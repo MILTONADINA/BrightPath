@@ -1,0 +1,167 @@
+{
+  "verdict": "DONE",
+  "out_of_lane": [
+    "backend/operation-catalogue.json is STALE (node scripts/generate-operation-catalogue.mjs --check) because of the two new controllers; owner of the generated catalogue regenerates it",
+    "backend/src/communication/outbox/comm-dispatch-reference.spec-helper.ts, comm-dispatch-accept.row-proof-feature-09-fr-023.spec.ts and backend/src/common/tenancy/G3.3.first-half-operations.spec.ts seed audiences with no publication facts; they model neither a published nor an unpublished row and should add published_by",
+    "apps/portal/src/integrations/supabase/types.ts is generated and does not carry the new tables or columns",
+    "backend/src/communication/outbox/comm-dispatch-context.helper.ts:34 still says there is deliberately no public audience-definition write; that is no longer true"
+  ],
+  "items": {
+    "J009": "FULLY CODED (backend lifecycle and dispatch reader); not reachable over HTTP until CommAudienceModule is registered and the grant ports are bound; no screen",
+    "J010": "FULLY CODED (backend lifecycle and worker reader); not reachable over HTTP until CommQuietHoursPolicyModule is registered and the grant ports are bound; no screen"
+  },
+  "trace": {
+    "method": "git grep over the whole checkout for the model, table and raw SQL names (comm_dispatch_audiences, comm_dispatch_audience_members, comm_quiet_hours_policies, comm_quiet_hours_policy) in backend/src, backend/prisma, supabase (migrations, functions, seeds), deploy, scripts, apps and packages",
+    "J009": "Before this branch: readers only (outbox/comm-dispatch-capability.guard.ts:47, comm-dispatch-context.helper.ts:42, comm-dispatch-audience.helper.ts:56); migration 20261209100200 creates the tables; other hits are test doubles and supabase/migrations/tests/comm-dispatch-reference-contract.test.mjs. No seed, trigger insert, edge function or backend writer. No production writer existed.",
+    "J010": "Before this branch: reader only (cross-cutting/comm-quiet-hours.helper.ts); migration 20261110124516 creates the table; other hits are the generated portal types.ts, scripts/migration-review-declarations.json and the test double comm-outbox-fake.spec-helper.ts. No production writer existed."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "none (trace)",
+      "test": "docs/evidence/nb-comm-audiences-trace.txt",
+      "red": "no test: the criterion is a search result",
+      "green": "no production writer found for either record",
+      "code": "docs/evidence/nb-comm-audiences-report.json"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "features/feature-09-communication-moderation.md, 'Audience and quiet-hours policy lifecycles', criterion 1 (id for the CTO to assign; proposed BP-COMMS-AUDIENCE-LIFECYCLE)",
+      "test": "audiences/comm-audience.service.spec.ts :: 'AC2 audience draft' and 'AC2 audience publication'",
+      "red": "before code: Cannot find module './comm-audience-draft.service'; per refusal, by mutation: e.g. 'drafter may publish' Tests: 1 failed, 37 passed (refuses the drafter even when the school named them)",
+      "green": "Test Suites: 1 passed; Tests: 38 passed, 38 total",
+      "code": "backend/src/communication/audiences/"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "same section, criterion 2 (id for the CTO to assign; proposed BP-COMMS-QUIET-HOURS-LIFECYCLE)",
+      "test": "quiet-hours-policy/comm-quiet-hours-policy.service.spec.ts; cross-cutting/comm-quiet-hours.helper.spec.ts :: 'does not bring a superseded version back when its successor has ended'",
+      "red": "reader before code: Expected {kind: suppress, reason: QUIET_HOURS_POLICY_NOT_SIGNED}, Received {kind: dispatch}; lifecycle before code: Cannot find module './comm-quiet-hours-draft.service'; mutants 'worker reads the drafts' and 'worker takes newest row' fail",
+      "green": "Tests: 7 passed, 7 total (reader); Tests: 21 passed, 21 total (lifecycle)",
+      "code": "backend/src/communication/quiet-hours-policy/, cross-cutting/comm-quiet-hours.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "same section, criterion 3 (bullet 'Dispatch reads only the published version in force')",
+      "test": "outbox/comm-dispatch-audience.helper.spec.ts",
+      "red": "before code: 'refuses an audience row that was never published' and 'refuses a superseded version' Received promise resolved instead of rejected; purpose test by mutant: Tests: 1 failed, 5 passed (gives an audience of one purpose no recipient from a relationship of another)",
+      "green": "Tests: 6 passed, 6 total",
+      "code": "outbox/comm-dispatch-audience.helper.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "both lifecycle clauses",
+      "test": "the 'another tenant' and 'another school' cases of the service specs and the two reader specs",
+      "red": "by mutation, one predicate removed at a time, e.g. 'learner school predicate' Tests: 1 failed, 37 passed; 'worker school predicate' Tests: 1 failed, 6 passed; every predicate mutant was killed",
+      "green": "Test Suites: 8 passed; Tests: 95 passed, 95 total",
+      "code": "backend/src/communication/audiences/, quiet-hours-policy/"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "same section, first paragraph",
+      "test": "the two controller specs, the two module specs, audiences/comm-lifecycle-db.repo-contract.test.ts",
+      "red": "on the replayed chain before the fix: Argument `status` is missing (audit_logs.create); database guard mutants each gave Tests: 1 failed, 5 passed",
+      "green": "Test Suites: 1 passed; Tests: 6 passed, 6 total (whole migration chain replayed, real services through Prisma)",
+      "code": "controllers, modules, supabase/migrations/202612230110*"
+    }
+  ],
+  "commits": [
+    "605fabe3a6 feat(comm): purpose-bound audience drafting and two-person publication (J009)",
+    "d9245d6570 feat(comm): draft and two-person signature of the school quiet-hours policy (J010)",
+    "09026c2b2e test(comm): drop casts from the audience and quiet-hours specs and compile both modules"
+  ],
+  "migrations": [
+    "supabase/migrations/20261223011000_comm_audience_lifecycle.sql",
+    "supabase/migrations/20261223011010_comm_quiet_hours_policy_lifecycle.sql"
+  ],
+  "ports": [
+    {
+      "port": "COMM_SCHOOL_APPROVERS.isNamedApprover(schoolId, family, personId), families communication.audience and communication.quiet_hours",
+      "default": "DenyAllCommSchoolApprovers (audiences/comm-approver.port.ts), provided inside each of the two new modules",
+      "binder": "bld-approver-grants-1222: must replace the provider in both modules"
+    },
+    {
+      "port": "COMM_CAPABILITY_GRANTS (existing), capability communication.dispatch",
+      "default": "DenyAllCommCapabilityGrants, provided inside each of the two new modules",
+      "binder": "the communication grant owner: must replace the provider in both modules"
+    }
+  ],
+  "catalogue_entries_needed": [
+    "POST /api/v1/communication/audiences/drafts (communication.audience.draft)",
+    "POST /api/v1/communication/audiences/drafts/:id/publish (communication.audience.publish)",
+    "GET /api/v1/communication/audiences/drafts",
+    "GET /api/v1/communication/audiences/drafts/:id/members",
+    "GET /api/v1/communication/audiences",
+    "POST /api/v1/communication/quiet-hours-policies/drafts (communication.quiet_hours.draft)",
+    "POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign (communication.quiet_hours.sign)",
+    "GET /api/v1/communication/quiet-hours-policies/drafts",
+    "GET /api/v1/communication/quiet-hours-policies"
+  ],
+  "module_registration_needed": [
+    "CommAudienceModule (backend/src/communication/audiences/comm-audience.module.ts)",
+    "CommQuietHoursPolicyModule (backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.module.ts)"
+  ],
+  "error_codes_needed": [
+    "COMM_APPROVER_REQUIRED_INVITE_AND_NAME (403)",
+    "COMM_SELF_APPROVAL_REFUSED (403)",
+    "COMM_INTENT_REUSED (409)",
+    "COMM_VERSION_CONFLICT (409)",
+    "COMM_SCHOOL_NOT_AVAILABLE (404)",
+    "COMM_AUDIENCE_MEMBER_NOT_AVAILABLE (422)",
+    "COMM_AUDIENCE_CONVERSATION_NOT_AVAILABLE (422)",
+    "COMM_AUDIENCE_LOCALE_NOT_ACTIVATED (422)",
+    "COMM_AUDIENCE_NOT_IN_FORCE (409)",
+    "COMM_AUDIENCE_DRAFT_NOT_FOUND (404)",
+    "COMM_AUDIENCE_ALREADY_PUBLISHED (409)",
+    "COMM_QUIET_HOURS_INVALID (422)",
+    "COMM_QUIET_HOURS_DRAFT_NOT_FOUND (404)",
+    "COMM_QUIET_HOURS_ALREADY_SIGNED (409)",
+    "COMM_QUIET_HOURS_STALE_VERSION (409)"
+  ],
+  "proposed_invariant_clause": "A record a send path reads as authority (a dispatch audience, a quiet-hours policy) is drafted apart from the table the sender reads, enters that table only through a second, school-named person, is never updated or deleted, and the sender reads only the version in force; with none in force it refuses or suppresses. Database triggers enforce the two-person and append-only rules.",
+  "pins_to_move": {
+    "operation_catalogue": "STALE: backend/operation-catalogue.json does not match source",
+    "release_catalogue": "entries=176 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0 (check-release-catalogue.mjs:570 reads the committed backend/operation-catalogue.json, which does not list the nine new routes yet, so this zero does not cover them)",
+    "openapi_and_sdks": "unchanged until the modules are registered; regenerate then"
+  },
+  "picks_for_the_owner": [
+    "Which authority authors a dispatch audience (audit J009): a staff member holding communication.dispatch drafts, a school-named approver for communication.audience publishes; no release profile is enabled",
+    "Which authority signs quiet hours (audit J010): a school-named approver for communication.quiet_hours, never the drafter; no release profile is enabled",
+    "The drafter is the only sender of the audience; no drafting on behalf of another person",
+    "Drafting an audience needs an admin, school_admin or principal role row covering the school (the existing recipient-link read rule) as well as the capability; quiet-hours drafting needs the capability only",
+    "A signed quiet-hours version that has ended no longer falls back to an older signed version that still covers now (this changes the previous reader behaviour); the worker suppresses",
+    "A dispatch already accepted under an audience version stays on it after that version is superseded",
+    "The approver sees draft members as relationship ids only; a screen that shows names needs a read that does not exist yet",
+    "comm_quiet_hours_policies now refuses UPDATE and DELETE, so deleting a tenant that has a signed policy is refused despite the older ON DELETE CASCADE",
+    "REVOKE ALL was run on the existing comm_quiet_hours_policies table (client roles already had no default grant)",
+    "A later-numbered signed quiet-hours version always outranks an earlier one: signing version 3 while version 2 has a future start means version 2 never takes effect"
+  ],
+  "verification": {
+    "communication_module": "npx jest src/communication --coverage: Test Suites: 210 passed, 210 total; Tests: 2413 passed (run before the last spec-only commit)",
+    "new_tests": "Test Suites: 8 passed, 8 total; Tests: 95 passed, 95 total",
+    "route_censuses": "npx jest src/release-catalogue + G5.5, response-projection, separation-of-duty, durable-process: Test Suites: 41 passed; Tests: 538 passed",
+    "preflight_g3_4": "tests 319, pass 319, fail 0",
+    "parity_and_dispatch_contracts": "tests 7, pass 7, fail 0",
+    "migration_gates": "check-migration-rls PASS; check-migration-review PASS (0 baselined findings); check-migration-only-ddl PASS; check-migration-order PASS (2 added)",
+    "tenancy_and_inventories": "check-tenancy-invariants: 114 current / 114 recorded identities; security-inventories: current; check-backend-jest-mount-scope PASS",
+    "types_and_lint": "npx tsc --noEmit --incremental false: exit 0 (16 GB heap); eslint on changed backend files: no output",
+    "coverage": "communication module statements without test files: 97.91% (7302/7458) without the new folders; with them 97.77% (7808/7986) in the module run, which predates the two module specs, and 98.05% (7830/7986) once the 22 module-file statements those specs execute are counted (the later run over the changed files shows both module files at 100%). Derived figures; the base commit was not measured separately",
+    "semgrep": "sh scripts/semgrep-invariants-ratchet.sh: 0 findings; PASS",
+    "feature_spec_checkers": "node --test check-third-party-source-text + check-masterpiece-lifecycle: tests 53, pass 52, fail 1. INHERITED RED: two findings in docs/evidence/portal-unsaved-a11y-lessons-20261221.md:66 and portal-unsaved-a11y-report-20261222-r2.json:1026, both present on base 30bde52717 and not in this branch's diff",
+    "file_caps": "largest new service 167 lines (cap 200), largest controller 123 (cap 150)",
+    "surviving_mutants": "removing any of the three REVOKE lines survives: migration 20260822132000 already revokes default table privileges from anon and authenticated, so the mutant is equivalent",
+    "repo_contract": "npx jest -c jest.repo-contract.config.js: Test Suites: 90 passed, 90 total; Tests: 522 passed, 522 total"
+  },
+  "not_done": [
+    "module registration, release-catalogue entries, operation catalogue, shared error registry, generated clients",
+    "portal and Flutter screens (outside lanes)",
+    "real-PostgreSQL regression: merge path",
+    "PGlite proof runs as *.repo-contract.test.ts (gate [84]), not in the canonical backend coverage run"
+  ],
+  "lessons": [
+    "audit_logs.status and the user foreign key were invisible to the in-memory doubles; real services on the replayed chain caught it",
+    "the in-process wire server drops the connection on a raised database error; refusals are caught inside the database with a helper function",
+    "a guessed relationship state ('active', not 'established') yields an empty audience, caught by the positive-case assertion",
+    "the first version of the new specs used casts the hard limits forbid; removed in 09026c2b2e"
+  ]
+}

@@ -1,0 +1,182 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "OUT-OF-LANE: nine test files in backend/src/identity, backend/src/common/tenancy and backend/src/domain-persistence are red from the role-path duty check (their doubles lack the two new reads); sec019-future-clock is red because it re-runs one of them. Edits are in the owner list and are UNVERIFIED",
+    "OUT-OF-LANE: nine more authority-field declarations (cohort and communication DTOs) in backend/src/common/validation/authority-field-denylist.ts",
+    "OUT-OF-LANE: communication.audience and communication.quiet_hours are not in APPROVER_FAMILIES (backend/src/approver-grants/approver-families.ts)",
+    "DEPLOY ORDER: apply migrations before this backend serves; grants, role grants and invitation acceptance read the duty-rule tables"
+  ],
+  "head": "the commit that adds this file; last code commit 4c329a82e0",
+  "branches": [
+    {
+      "name": "bld-approver-grants",
+      "merged_commit": "97bfc55314 (merge ca0caf5397)",
+      "conflicts": "none by git; docs/security/inventories/crypto-inventory.json changes reverted to the batch version",
+      "modules_registered": "its own ApproverGrantsModule, imported by the three modules that bind it",
+      "ports_bound": [],
+      "error_codes_added": "none: not one of the four branches; its APPROVER_* codes are listed for its owner",
+      "casts_removed": 0,
+      "note": "files unchanged"
+    },
+    {
+      "name": "bld-auth-duty-conflicts",
+      "merged_commit": "4db2facca3 (merge ac7c6d70d8)",
+      "conflicts": "none by git; crypto inventory reverted to the batch version",
+      "modules_registered": "DutyConflictsModule now imports PrismaModule and ApproverGrantsModule (both controllers resolve)",
+      "ports_bound": [{ "port": "DUTY_RULE_AUTHORITY.isNamedApprover", "family": "access.duty_conflicts" }],
+      "error_codes_added": "none: reuses registered codes",
+      "casts_removed": 0,
+      "note": "DONE: four declarations added; assertGrantKeepsDutiesApart is called in writeRoleGrant before the grant row, so issue and invitation acceptance both refuse"
+    },
+    {
+      "name": "bld-auth-release-evidence",
+      "merged_commit": "aecdbef48d (merge acd8112e7d)",
+      "conflicts": "none",
+      "modules_registered": "ReleaseEvidenceModule already registered its controller and service; compile test added",
+      "ports_bound": [],
+      "error_codes_added": "none: reuses registered codes",
+      "casts_removed": 2,
+      "note": "DONE: the two casts replaced"
+    },
+    {
+      "name": "bld-nb-cohort-profiles",
+      "merged_commit": "6e2c1aecce (merge 8ef2635f77)",
+      "conflicts": "schema.prisma auto-merged",
+      "modules_registered": "CohortProfilesModule already registered both controllers and is already in app.module; compile test added",
+      "ports_bound": [],
+      "error_codes_added": "none: reuses registered codes",
+      "casts_removed": 2,
+      "note": "DONE: both raw reads (hasMembershipInForce, mergedMembershipRows) are reached only by listCohortMembers <- ReleaseControlReadService.cohorts <- GET /control/cohorts, after requirePlatform('release.cohort.read'). That can only be answered by a live PLATFORM operator grant (RoleGrantCohortProfilesGrants.platformGranted -> holdsOnPlatform). Platform operator only; today the capability maps to no list A operation, so it refuses everyone"
+    },
+    {
+      "name": "bld-nb-comm-audiences",
+      "merged_commit": "2dbfe37f4f (merge f7590848f3)",
+      "conflicts": "schema.prisma auto-merged",
+      "modules_registered": "CommAudienceModule and CommQuietHoursPolicyModule already registered their controllers; both now import ApproverGrantsModule",
+      "ports_bound": [
+        { "port": "COMM_SCHOOL_APPROVERS (audience module)", "family": "communication.audience", "refuses_until": "family is added to APPROVER_FAMILIES" },
+        { "port": "COMM_SCHOOL_APPROVERS (quiet-hours module)", "family": "communication.quiet_hours", "refuses_until": "family is added to APPROVER_FAMILIES" }
+      ],
+      "error_codes_added": "15 COMM.APPROVAL.*, COMM.LIFECYCLE.*, COMM.AUDIENCE.*, COMM.QUIET_HOURS.* with registry rows; each refusal now sends its code beside the same text and status",
+      "casts_removed": 0,
+      "note": "published_by added to the two fixtures in lane (G3.3 one is out of lane). REVOKE ALL on comm_quiet_hours_policies names anon and authenticated only; service_role, the role the server reads and signs with, is untouched, and no client code reads the table directly (only generated types name it). Stale 'no public audience write' comment corrected"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "wave merge rule (no new clause)",
+      "test": "git diff 7a0113f30a HEAD over the forbidden paths",
+      "red": "during the merges: diff showed '+      \"file\": \"backend/src/approver-grants/approver-grants-lifecycle.helper.ts\"' in crypto-inventory.json",
+      "green": "final diff over the forbidden paths prints nothing",
+      "code": "merge commits ca0caf5397 ac7c6d70d8 acd8112e7d 8ef2635f77 f7590848f3"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-015..FR-018 (feature 82), FR-023 (feature 80), FR-010/FR-011 (feature 08), feature 09 audience and quiet-hours lifecycles",
+      "test": "duty-rules.approver-binding.spec.ts :: resolves both controllers; release-evidence.module.spec.ts and cohort-profiles.module.spec.ts :: wave d; comm-audience.module.spec.ts; comm-quiet-hours-policy.module.spec.ts",
+      "red": "duty, before the imports: 'Nest can't resolve dependencies of the DutyRulesService (?, Symbol(DUTY_RULE_AUTHORITY))'; controller removed: 'Nest could not find ReleaseEvidenceController element', '... ProfileCellsController ...', '... CommAudienceController ...', '... CommQuietHoursPolicyController ...'",
+      "green": "module suites pass in the final module runs",
+      "code": "the four feature modules; release refusal is the unchanged global guards (release-evidence-release-gate.spec.ts, controller specs; G5.5 counts all eight mounted cohort bindings among the denied, its three failures are length pins 3241/3249, 3070/3078, 3236/3244)"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-015 (feature 82); feature 09 audience and quiet-hours lifecycles; FR-026..FR-028 (feature 30)",
+      "test": "duty-rules.approver-binding.spec.ts; comm-approver.binding.spec.ts (the two communication families are listed by jest.mock in that suite only)",
+      "red": "duty with the refusing class bound: 3 failed, 'DomainException: You may not change these duty rules'; comm with deny-all bound: Expected 'COMM_SELF_APPROVAL_REFUSED' Received 'COMM_APPROVER_REQUIRED_INVITE_AND_NAME' (2 failed)",
+      "green": "'Tests: 5 passed, 5 total' (duty); 'Tests: 5 passed, 5 total' (binding and two module specs)",
+      "code": "duty-rule-named-approver.authority.ts, duty-conflicts.module.ts, comm-audience.module.ts, comm-quiet-hours-policy.module.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-019 (feature 82): the role path",
+      "test": "role-grant-duty-rules.spec.ts",
+      "red": "'Tests: 6 failed, 3 passed, 9 total'",
+      "green": "'Tests: 9 passed, 9 total'",
+      "code": "role-grant-issue.helper.ts, role-grant-rules.helper.ts, principal-grant.store.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "BP-ERROR-CONTRACT-001 (feature 25); feature 09 lifecycles",
+      "test": "comm-lifecycle-errors.spec.ts; src/common/errors",
+      "red": "'Cannot find module './comm-lifecycle-errors''",
+      "green": "'Test Suites: 11 passed, 11 total / Tests: 121 passed, 121 total' (errors, codes, TCB closure, role path)",
+      "code": "error-codes.ts, error-contract.registry.ts, comm-lifecycle-errors.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "no cast or suppression rule",
+      "test": "git grep for 'as unknown as', 'as any', eslint-disable, ts-ignore over the added files",
+      "red": "four 'as unknown as' in release-evidence-release-gate.spec.ts, release-evidence.spec-helper.ts and the two cohort lifecycle specs",
+      "green": "affected suites 'Tests: 104 passed, 104 total'; see not_done for 'as never'",
+      "code": "those four files"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "verification",
+      "test": "module runs, tsc, tenancy checker",
+      "red": "first tsc: p2-gap2-admin-world.spec-helper.ts(270,40) TS2345 from the shared fake; first release-authority run: TCB closure listed the new rows file",
+      "green": "tsc exit 0 after both fixes; 'tenancy invariants: 436 findings ... 114 current / 114 recorded identities'; reds_left lists the rest",
+      "code": "4c329a82e0"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "owner list",
+      "test": "docs/evidence/b86-wave-d-owner-list.json",
+      "red": "not applicable (a document)",
+      "green": "not applicable (a document)",
+      "code": "docs/evidence/b86-wave-d-owner-list.json"
+    }
+  ],
+  "audit_items": {
+    "J168": "NOT FULLY CODED IN THE WAVE: app.module, catalogue, no drafter authority, platform authority unbound, no screen, elevation routes unmapped, nine fixtures red",
+    "J200": "NOT FULLY CODED IN THE WAVE: app.module, catalogue, producer authority unbound, release control can admit no manifest yet",
+    "J124": "coded in the wave; NOT usable: catalogue and pins, lifecycle authority unbound",
+    "J125": "coded in the wave; NOT usable: catalogue and pins, lifecycle authority unbound",
+    "J009": "NOT FULLY CODED IN THE WAVE: app.module, catalogue, family not listed, capability grant unbound, no screen",
+    "J010": "NOT FULLY CODED IN THE WAVE: app.module, catalogue, family not listed, capability grant unbound, no screen"
+  },
+  "tests": [
+    { "module": "auth", "command": "npx jest src/auth --maxWorkers=2", "last_line": "Test Suites: 447 passed, 447 total / Tests: 5211 passed, 5211 total" },
+    { "module": "auth/role-grants (rerun after the fake changed)", "command": "npx jest src/auth/role-grants --maxWorkers=2", "last_line": "Test Suites: 41 passed, 41 total / Tests: 375 passed, 375 total" },
+    { "module": "cohort-profiles", "command": "npx jest src/cohort-profiles --maxWorkers=2", "last_line": "Test Suites: 40 passed, 40 total / Tests: 318 passed, 318 total" },
+    { "module": "communication", "command": "npx jest src/communication --maxWorkers=2", "last_line": "Test Suites: 1 failed, 214 passed, 215 total / Tests: 1 failed, 2437 passed, 2438 total (sec019)" },
+    { "module": "security", "command": "npx jest src/security --maxWorkers=2", "last_line": "Test Suites: 109 passed, 109 total / Tests: 950 passed, 950 total" },
+    { "module": "common/errors, common/validation, common/tenancy, identity, release-catalogue, G5.5, SoD census", "command": "npx jest <those paths> --maxWorkers=2", "last_line": "Test Suites: 11 failed, 139 passed, 150 total / Tests: 28 failed, 1899 passed, 1927 total" },
+    { "module": "domain-persistence, platform, bff", "command": "npx jest src/domain-persistence src/platform src/bff --maxWorkers=2", "last_line": "Test Suites: 1 failed, 101 passed, 102 total / Tests: 3 failed, 1006 passed, 1009 total" },
+    { "module": "release-authority", "command": "npx jest src/release-authority --maxWorkers=2", "last_line": "1 failed (TCB closure), 2506 passed; fixed, then src/release-authority/tcb-import-closure passed" },
+    { "module": "repo-contract", "command": "npx jest -c jest.repo-contract.config.js src/auth/duty-conflicts src/cohort-profiles src/communication src/release-authority/control-plane-prerequisites", "last_line": "1 failed, 73 passed; the failed suite alone then 'Tests: 14 passed, 14 total'" },
+    { "module": "type check", "command": "NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false", "last_line": "exit 0 (third run; first failed, second and third passed)" }
+  ],
+  "reds_left": [
+    { "check": "identity (6 suites), G6.3 two-tenant (2), tenant-provisioning (1)", "cause": "this wave's role-path call; hand-built doubles", "red_on_batch_head": "no: the failing reads do not exist there (not executed on 7a0113f30a)" },
+    { "check": "communication/outbox/sec019-future-clock.spec.ts", "cause": "nested run includes the G6.3 sibling-school suite", "red_on_batch_head": "no (same reason)" },
+    { "check": "common/validation/dto-invariants.spec.ts", "cause": "nine undeclared authority fields from the cohort and communication branches", "red_on_batch_head": "no: the DTOs are not there" },
+    { "check": "common/validation/openapi-projected-response.spec.ts", "cause": "openapi.json not regenerated", "red_on_batch_head": "no: the DTOs are not there" },
+    { "check": "release-operation-disabled.census.G5.5 (3 tests)", "cause": "length pins for eight new cohort bindings", "red_on_batch_head": "no" },
+    { "check": "security-inventories --check", "cause": "crypto inventory kept at the batch version", "red_on_batch_head": "not run there" },
+    { "check": "catalogue --check, check-migration-rls, domain-persistence contract, preflight_g3_4", "cause": "registrations in the owner list (as the branch reports say; not rerun here)", "red_on_batch_head": "not run" },
+    { "check": "cohort-membership repo-contract 'reads cohort_members alone while the version table is not applied'", "cause": "flake: 'Server has closed the connection' once in a six-suite run, 14/14 alone", "red_on_batch_head": "no: the test is not there" }
+  ],
+  "owner_list_file": "docs/evidence/b86-wave-d-owner-list.json",
+  "answers_applied": ["A2", "A6"],
+  "notes": [
+    "The bound approver checks take no transaction, so they take no school lock: a point-in-time answer.",
+    "readDutyRulesInForce answers [] for a client without $queryRaw. A real Prisma client always has it, so the skip is unreachable in production.",
+    "The two communication module specs now expect APPROVER_FAMILY_UNKNOWN from the port instead of false; the consuming code still turns that into a refusal."
+  ],
+  "not_done": [
+    "Everything in the owner list.",
+    "'as never' remains in spec files the branches added (mainly duty-conflicts and cohort-profiles). AC5 was read as the patterns the brief names.",
+    "Module coverage numbers, against the base or otherwise: not measured.",
+    "real-PostgreSQL regression: merge path",
+    "No independent verifier.",
+    "agent-lessons.jsonl not appended: outside this job's only writable path; lines are under lessons."
+  ],
+  "lessons": [
+    "anomaly: a new call on a shared write path broke nine hand-built doubles outside the lane | instance: listed with exact edits | cause: brief lane omitted the consumers of writeRoleGrant | check: grep every spec naming the changed write path when cutting lanes | proof: git grep found 24 files naming it",
+    "anomaly: a new file imported by a TCB-measured module went red far from the change | instance: rows moved into the registry file | cause: the closure is only checked by the release-authority suite | check: existing tcb-import-closure.spec.ts; add it to the builder list for common/ changes | proof: 1 failed, then passed",
+    "anomaly: changing a shared fake's signature passed jest and failed tsc | instance: parameter type restored | cause: ts-jest is transpile-only | check: whole tsc after touching a spec-helper | proof: TS2345, then exit 0",
+    "anomaly: lint ran after a commit and found two format errors | instance: fixed in 4c329a82e0 | cause: the role-path commit skipped eslint | check: eslint the staged files before each commit | proof: 2 errors, then clean"
+  ]
+}

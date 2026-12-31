@@ -25,6 +25,7 @@ const DENY_ALL_INVENTORY = [
   'common/capabilities/lms-assignment-model.capabilities.ts#DenyAllLmsCapabilityGrants',
   'common/capabilities/timetable.capabilities.ts#TIMETABLE_CAPABILITY_GRANTS_DENY_ALL',
   'common/capabilities/work-and-leave.capabilities.ts#DENY_ALL_WORK_LEAVE_GRANTS',
+  'communication/audiences/comm-approver.port.ts#DenyAllCommSchoolApprovers',
   'communication/outbox/comm-capability-grants.ts#DenyAllCommCapabilityGrants',
   'communication/voice/voice-capability-grants.ts#DenyAllVoiceCapabilityGrants',
   'finance-collection/ledger/ledger-provider-reversal.seam.ts#DenyAllProviderReversalEvidenceVerifier',

@@ -1036,6 +1036,87 @@ const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
 // check refuses a runtime import here); its spec holds the two equal.
 // PENDING REGISTRATION (ledger BM-041, PROVISIONAL): the reads' own id. Not
 // BP-ENROLMENT-CREATE-001: that is on list A and would join the first release.
+// Literal copy of fragments/attendance-register-correction.entries.ts (its spec
+// holds the two equal): the build check refuses a runtime import here.
+/** Submitted-register correction. Listing is not admission: nothing is enabled. */
+function registerCorrectionEntry(
+  id: string,
+  binding: string,
+  authorityGates: readonly string[],
+  words: Pick<
+    CatalogueEntry,
+    | 'recovery_path'
+    | 'purpose'
+    | 'resource_scope'
+    | 'duty_separation'
+    | 'projection'
+  >,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'release-evidence-admission',
+      ...authorityGates,
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    ...words,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  [
+    registerCorrectionEntry(
+      'attendance.register.mark.correct',
+      'POST /api/v1/attendance/records/:id/corrections',
+      ['school-capability'],
+      {
+        recovery_path:
+          'intent replay returns the same version; a stale base_version_no is a typed conflict, never an in-place overwrite',
+        purpose:
+          'append one reasoned version of one stored mark of a submitted or completed register',
+        resource_scope:
+          'one register (path id) inside the caller tenant and its class school, for a caller permitted to mark that class',
+        duty_separation:
+          'the stored mark and earlier versions stay immutable; an approved register refuses',
+        projection: 'the appended correction version only',
+      },
+    ),
+    registerCorrectionEntry(
+      'attendance.register.reopen',
+      'POST /api/v1/attendance/records/:id/reopen',
+      ['school-capability', 'register-approver'],
+      {
+        recovery_path:
+          'intent replay returns the same reopening and never reopens a second time',
+        purpose: 'return one approved register to submitted, with a reason',
+        resource_scope:
+          'one register (path id) inside the caller tenant and its class school, for an administrator of that school who may approve it',
+        duty_separation:
+          'only approval authority reopens; no mark changes and no approval is recorded',
+        projection: 'the recorded reopening and the register status',
+      },
+    ),
+  ];
+
 /** FR-021 reads. Listing is not admission: nothing below is enabled. */
 const ENROLMENT_PREREQUISITE_READ_ACCEPTANCE: readonly string[] = [
   'BP-ENROLMENT-PREREQUISITE-READ-AC-001',
@@ -7730,6 +7811,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...waveBEntries(),
   ...hireExistingMemberEntries(),
+  ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
 ];
 
 /**

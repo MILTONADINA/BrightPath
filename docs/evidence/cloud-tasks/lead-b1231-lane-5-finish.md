@@ -18,3 +18,9 @@ Spec row first, then failing test, then code. Only the tests the spec names. No 
 7. Whole-project `npx tsc --noEmit -p tsconfig.json` (backend) and the portal type check pass on the final commit.
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
+
+## Second approvers from the menu (CTO 12-31; feature 41 FR-009f)
+THE table is RECORD_SCREEN_APPROVER_LISTS in backend/src/ux-journeys/record-screen-publication.helper.ts; merge 219c728372 (feature/build-approver-menu-20261231) for it. No second mechanism. Skip any line below that origin/feature/q-lane-2-finish-20261231 already did (look first).
+1. report_card_delivery: every delivery route has an empty @Roles() and no other door, so it refuses EVERYBODY. Bind to stored grants (named-grant rules), then the row 'reportcard.delivery.policy.draft.read', with a real-chain test.
+2. communication.audience and communication.quiet_hours: fold the second mechanism (ux-journeys/communication-nav-publication.helper.ts, BP-COMMS-AUDIENCE-PUBLISH-001, BP-COMMS-QUIET-HOURS-SIGN-001) into the one table.
+3. Row ready, add NAV_ALSO_ADMITS and a real-chain test: security.entry_procedures -> /security/entry-procedures (security.entry_procedure.draft.read); security.retention_policy -> /security/retention-policies (security.retention_policy.draft.read); security.round_assignments (security.round.assignment.read; needs a menu binding for round appointments, check /round-appointment-options for the approver); institution.programme -> /university/programme-versions (university.programme.draft_list; keep both sides of institution-rules-capability.guard.ts); tvet.competency_rules -> tvet.competency_rule_request.list; tvet.evidence_invalidation -> tvet.outcome_invalidation_request.list (check the approver is admitted).

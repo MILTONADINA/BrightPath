@@ -9,6 +9,8 @@ Merge current origin/dev before your first test.
 
 Read docs/evidence/cloud-reports/b1229-journeys-accounts-report.json. Only the typed ids it lists that nobody else holds: the enrolment prerequisite record id and the correction 'Earlier correction ID'. Replace each with a list the holder picks from (bounded, own school). NOT yours: fee item, fee draft, settlement, provisioning, platform grants, Playwright journeys, the F1 session question (stays refused).
 
+ALSO (CTO 12-31): the research examination screen /university/research/examination takes a TYPED project id: replace it with a list, and give /university/research/supervision and /examination a menu answer and list id so the second person reaches them. Leave J016-J019 (research decisions and supervisor records): built elsewhere.
+
 No migration. If one is unavoidable, add none and report `migration_numbers_needed`.
 Spec row and acceptance criteria first, then the failing test, then code. Only the tests the spec names. A new operation gets its own pending id on no release list. No edit to gates, workflows, baselines (except shrinking), release profile, requirement register or receipts. Generated files come from their generators (never the Dart client). Portal: MUI only.
 

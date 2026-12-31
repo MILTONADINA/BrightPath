@@ -18,6 +18,11 @@ import {
 } from './classes-policy.roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
+import {
+  AdmitsCohortHolder,
+  heldSchools,
+} from '../common/school-holder-list-door';
+
 const tenantOf = (req: RoleScopedRequest) =>
   requireTenantId(req.user?.tenant_id);
 const requestScope = (req: RoleScopedRequest) =>
@@ -66,6 +71,7 @@ export class ClassesController {
 
   @Get(':id')
   @Roles(...CLASSES_READ_ROLES)
+  @AdmitsCohortHolder()
   @ApiOperation({ summary: 'Get a single class by ID' })
   @ApiResponse({ status: 200, description: 'Class returned successfully' })
   @ApiResponse({ status: 404, description: 'Class not found' })
@@ -73,6 +79,8 @@ export class ClassesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: RoleScopedRequest,
   ) {
+    const held = heldSchools(req);
+    if (held) return this.classesService.findHeld(id, tenantOf(req), held);
     return this.classesService.findOne(id, tenantOf(req), requestScope(req));
   }
 

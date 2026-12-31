@@ -20,6 +20,8 @@ import {
   updateGradeLevelWithFeeGuard,
 } from './grade-level-reparent.helper';
 
+import { HELD_GRADE_LEVEL_SELECT } from '../common/school-holder-list-door';
+
 const GRADE_LEVEL_READ_ROLES = [
   'admin',
   'principal',
@@ -76,7 +78,11 @@ export class GradeLevelsService {
     });
   }
 
-  async findAll(userId: string, query: PaginationQueryDto = {}) {
+  async findAll(
+    userId: string,
+    query: PaginationQueryDto = {},
+    held?: string[],
+  ) {
     const user = userId
       ? await this.prisma.profiles.findUnique({
           where: { id: userId },
@@ -90,16 +96,20 @@ export class GradeLevelsService {
       );
     }
 
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      user.tenant_id,
-      userId,
-      GRADE_LEVEL_READ_ROLES,
-    );
+    const schools = held
+      ? { organization_id: { in: held } }
+      : organizationRecordScopeWhere(
+          await resolveActorCapabilityOrganizationScope(
+            this.prisma,
+            user.tenant_id,
+            userId,
+            GRADE_LEVEL_READ_ROLES,
+          ),
+        );
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
     const baseWhere: Prisma.grade_levelsWhereInput = {
       tenant_id: user.tenant_id,
-      ...organizationRecordScopeWhere(scope),
+      ...schools,
     };
     const [rows, total] = await Promise.all([
       this.prisma.grade_levels.findMany({
@@ -107,6 +117,7 @@ export class GradeLevelsService {
           ...baseWhere,
           ...(query.after ? { id: { gt: query.after } } : {}),
         },
+        ...(held ? { select: HELD_GRADE_LEVEL_SELECT } : {}),
         orderBy: { id: 'asc' },
         take: limit + 1,
       }),

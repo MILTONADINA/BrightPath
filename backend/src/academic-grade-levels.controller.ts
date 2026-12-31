@@ -33,6 +33,11 @@ import {
 } from './academic/dto/academic.dto';
 import { PaginationQueryDto } from './common/dto/pagination.dto';
 
+import {
+  AdmitsCohortHolder,
+  heldSchools,
+} from './common/school-holder-list-door';
+
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -69,16 +74,17 @@ export class AcademicGradeLevelsController {
     UserRole.EXAM_OFFICER,
     UserRole.OWNER,
   )
+  @AdmitsCohortHolder()
   @ApiOperation({ summary: 'List all grade levels for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of grade levels' })
   findAllGradeLevels(
     @Request() req: Express.Request,
     @Query() query: PaginationQueryDto,
   ) {
-    return this.gradeLevelsService.findAll(
-      requireActorId(req.user?.sub),
-      query,
-    );
+    const userId = requireActorId(req.user?.sub);
+    const held = heldSchools(req);
+    if (held) return this.gradeLevelsService.findAll(userId, query, held);
+    return this.gradeLevelsService.findAll(userId, query);
   }
 
   @Get('grade-levels/:id')

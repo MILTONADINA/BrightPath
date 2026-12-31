@@ -183,6 +183,8 @@ import {
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 
+import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+
 const reflector = new Reflector();
 const PROVERS = {
   SCHOOL: proveSchoolCapability,
@@ -199,6 +201,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  COHORT_HOLDER_READ: proveCohortHolderRead,
   STUDENTS_LIST_READ: proveStudentsListRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
@@ -262,8 +265,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
+  COHORT_HOLDER_READ: ['classes.grade_level.list', 'classes.class.read'],
   SCHOOL_GRANT_DOOR: [
-    'transport.handover_authority.issue',
+      'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
   ],
@@ -359,6 +363,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.cohort.list',
+    'publication.policy.template.read',
+            'publication.policy.draft.create',
+    'publication.policy.sign',
+    'identity.session.principal.revoke_all',
     'academic.assessment_assignment.list_mine',
     'academic.assignment.list',
     'academic.assessment_assignment.list_school',

@@ -440,6 +440,45 @@ const PENDING_REGISTRATION = [
   // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
+  // PENDING REGISTRATION, PROVISIONAL: calls of the academic set-up and
+  // role-grant screens. Ledger BM-296. Reason: no registered id of their own,
+  // and a list A id would enable them with no one choosing them.
+  {
+    operation: 'publication.policy.template.read',
+    requirement: 'publication.policy.template.read',
+    binding: 'GET /api/v1/academic-publication/policy/template',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.draft.create',
+    requirement: 'publication.policy.draft.create',
+    binding: 'POST /api/v1/academic-publication/policy/drafts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.sign',
+    requirement: 'publication.policy.sign',
+    binding: 'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'classes.grade_level.list',
+    requirement: 'classes.grade_level.list',
+    binding: 'GET /api/v1/classes/grade-levels',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'classes.class.read',
+    requirement: 'classes.class.read',
+    binding: 'GET /api/v1/classes/:id',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'identity.session.principal.revoke_all',
+    requirement: 'identity.session.principal.revoke_all',
+    binding: 'POST /api/v1/security/sessions/:userId/revoke-all',
+    ledger: 'BM-296',
+  },
   {
     operation: 'students.picker.list',
     requirement: 'BP-STUDENT-PICKER-LIST-001',

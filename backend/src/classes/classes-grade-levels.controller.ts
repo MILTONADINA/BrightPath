@@ -42,6 +42,11 @@ import {
 import { requireTenantId } from '../common/require-tenant-id';
 import { requireActorId } from '../common/require-actor-id';
 
+import {
+  AdmitsCohortHolder,
+  heldSchools,
+} from '../common/school-holder-list-door';
+
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
@@ -53,6 +58,7 @@ export class ClassesGradeLevelsController {
 
   @Get('grade-levels')
   @Roles(...CLASSES_READ_ROLES)
+  @AdmitsCohortHolder()
   @ApiOperation({ summary: 'List all grade levels' })
   @ApiResponse({
     status: 200,
@@ -60,9 +66,10 @@ export class ClassesGradeLevelsController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAllGradeLevels(@Req() req: Request) {
-    return this.classesService.findAllGradeLevels(
-      requireActorId(req.user?.sub),
-    );
+    const userId = requireActorId(req.user?.sub);
+    const held = heldSchools(req);
+    if (held) return this.classesService.findHeldGradeLevels(userId, held);
+    return this.classesService.findAllGradeLevels(userId);
   }
 
   // Static segment: lives here (alongside grade-levels) so it resolves ahead

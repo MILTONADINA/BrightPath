@@ -24,16 +24,26 @@ import { updateScopedClassGradeLevel } from './classes-grade-level-update.helper
 /**
  * ClassesGradeLevelsService — grade level CRUD + student count split from ClassesService.
  */
+import { HELD_GRADE_LEVEL_SELECT } from '../common/school-holder-list-door';
+
 @Injectable()
 export class ClassesGradeLevelsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAllGradeLevels(userId: string) {
+  async findAllGradeLevels(userId: string, held?: string[]) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
+    if (held) {
+      return this.prisma.grade_levels.findMany({
+        // prisma-scan-allow-unbounded: the grade levels of the granted schools.
+        where: { tenant_id: user.tenant_id, organization_id: { in: held } },
+        select: HELD_GRADE_LEVEL_SELECT,
+        orderBy: [{ level: 'asc' }, { name: 'asc' }, { id: 'asc' }],
+      });
+    }
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
       user.tenant_id,

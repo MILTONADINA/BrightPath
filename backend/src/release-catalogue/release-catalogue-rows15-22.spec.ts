@@ -27,6 +27,10 @@ import {
   RELEASE_CATALOGUE_ENTRIES,
 } from './release-catalogue.entries';
 import {
+  reachableIds,
+  releaseLists,
+} from './release-catalogue-excluded-family.helper';
+import {
   handlerBindings,
   type DiscoveredController,
 } from './release-catalogue-binding.helper';
@@ -248,16 +252,24 @@ const ROW_20 = {
       controller: AcademicAssessmentPolicyController,
       handler: policies.supersede,
     },
-    {
-      controller: AcademicPublicationPolicyController,
-      handler: publicationPolicies.draft,
-    },
-    {
-      controller: AcademicPublicationPolicyController,
-      handler: publicationPolicies.sign,
-    },
   ],
 } as const;
+
+/**
+ * CTO ruling 2026-12-31 (J004, PROVISIONAL): the grade workflow reads
+ * academic_publication_policies (loadSignedAcademicPolicy), so the publication
+ * policy's draft and sign are the writes that count. Each is listed once under
+ * its own pending id, on no release list, with no registry handler. They are
+ * not rows of BP-ASSESSMENT-POLICY-001, which still has no write row, and the
+ * other store's publish and supersede stay uncatalogued.
+ */
+const PENDING_POLICY_WRITES = [
+  {
+    id: 'publication.policy.draft.create',
+    handler: publicationPolicies.draft,
+  },
+  { id: 'publication.policy.sign', handler: publicationPolicies.sign },
+] as const;
 
 /** Writes near these rows that are not part of any row's catalogued effect. */
 const UNCATALOGUED = [
@@ -412,6 +424,29 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 15-22 release-catalogue entries', () => {
       expect(registry.definitions.has(handler)).toBe(false);
     }
   });
+
+  it.each(PENDING_POLICY_WRITES)(
+    'J004 $id is one pending row on no release list with no registry handler',
+    ({ id, handler }) => {
+      const [binding] = handlerBindings(
+        AcademicPublicationPolicyController,
+        handler,
+      );
+      const rows = RELEASE_CATALOGUE_ENTRIES.filter(
+        (e) => e.binding === binding,
+      );
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        catalogue_operation_id: id,
+        requirement_id: id,
+        acceptance_ids: [id],
+      });
+      expect(
+        reachableIds(RELEASE_CATALOGUE_ENTRIES, releaseLists()).has(id),
+      ).toBe(false);
+      expect(registry.definitions.has(handler)).toBe(false);
+    },
+  );
 
   it('row 20 lists only the effect-free own-school current policy read', () => {
     const entries = RELEASE_CATALOGUE_ENTRIES.filter(

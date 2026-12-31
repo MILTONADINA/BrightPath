@@ -1,8 +1,7 @@
 /**
  * Capability vocabulary for tertiary course attendance (features/feature-85).
- * Grants are deny-by-default: OWNER-GRANT-001 (which roles hold which capability)
- * is undecided, so no role is granted anything here and role rank never creates
- * authority.
+ * No role is granted anything: the admission guard reads the stored school grant
+ * (school-capability.catalogue.ts) and passes on the ids the caller holds.
  */
 export const TERTIARY_ATTENDANCE_CAPABILITIES = [
   'tertiary.attendance.session.publish',
@@ -21,18 +20,10 @@ export const TERTIARY_ATTENDANCE_CAPABILITIES = [
 export type TertiaryAttendanceCapability =
   (typeof TERTIARY_ATTENDANCE_CAPABILITIES)[number];
 
-/** Role -> granted capabilities. Intentionally empty until OWNER-GRANT-001 is decided. */
-export const TERTIARY_ATTENDANCE_GRANTS: Readonly<
-  Record<string, readonly TertiaryAttendanceCapability[]>
-> = Object.freeze({});
-
+/** `held` is what the admission guard proved for this request, never role names. */
 export function holdsTertiaryAttendanceCapability(
-  roles: readonly string[],
+  held: readonly string[],
   capability: string,
 ): boolean {
-  return roles.some(
-    (role) =>
-      Object.prototype.hasOwnProperty.call(TERTIARY_ATTENDANCE_GRANTS, role) &&
-      TERTIARY_ATTENDANCE_GRANTS[role].some((c) => c === capability),
-  );
+  return held.includes(capability);
 }

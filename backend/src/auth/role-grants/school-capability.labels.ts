@@ -29,6 +29,17 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     EXAM_SEAT_PLAN_PUBLISH: 'Publish exam seating plans',
     EXAM_SEAT_RESERVE: 'Reserve exam seats',
   },
+  'Course attendance': {
+    'tertiary.attendance.nfc.batch': 'Submit card-reader attendance batches',
+    'tertiary.attendance.qr.issue': 'Issue attendance QR challenges',
+    'tertiary.attendance.record.commit': 'Record course attendance',
+    'tertiary.attendance.record.correct': 'Correct course attendance records',
+    'tertiary.attendance.remark.write': 'Write remarks on attendance records',
+    'tertiary.attendance.roster.read': 'View course sessions and class rosters',
+    'tertiary.attendance.session.correct': 'Change published course sessions',
+    'tertiary.attendance.session.publish': 'Draft and publish course sessions',
+    'tertiary.attendance.signal.submit': 'Submit attendance capture signals',
+  },
   'Curriculum and certification': {
     CURRICULUM_EDIT: 'Edit and publish the curriculum',
     'tvet.certification_decision.record': 'Record certification decisions',

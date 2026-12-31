@@ -25,15 +25,14 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import * as recordDtos from './dto/capture-record.dto';
 import * as remarkDtos from './dto/capture-remark.dto';
 import * as signalDtos from './dto/capture-signal.dto';
-import {
-  TertiaryAttendanceAdmissionGuard,
-  TertiaryAttendanceOperation,
-} from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceOperation } from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
 import { TertiaryAttendanceCaptureService } from './tertiary-attendance-capture.service';
 import {
   CAPTURE_OPERATIONS,
@@ -59,6 +58,7 @@ export class TertiaryAttendanceCaptureController {
 
   @Post('sessions/:id/signals')
   @Roles(...TERTIARY_ATTENDANCE_CAPTURE_ROLES)
+  @AdmitsSchoolGrant(CAPTURE_OPERATIONS.signal)
   @TertiaryAttendanceOperation(CAPTURE_OPERATIONS.signal)
   @ApiHeader(doc.KEY_HEADER)
   @ApiParam(doc.SESSION_ID_PARAM)
@@ -81,6 +81,7 @@ export class TertiaryAttendanceCaptureController {
 
   @Post('sessions/:id/records')
   @Roles(...TERTIARY_ATTENDANCE_CAPTURE_ROLES)
+  @AdmitsSchoolGrant(CAPTURE_OPERATIONS.record)
   @TertiaryAttendanceOperation(CAPTURE_OPERATIONS.record, 'manual')
   @ApiHeader(doc.KEY_HEADER)
   @ApiParam(doc.SESSION_ID_PARAM)
@@ -103,6 +104,7 @@ export class TertiaryAttendanceCaptureController {
 
   @Post('records/:id/corrections')
   @Roles(...TERTIARY_ATTENDANCE_CAPTURE_ROLES)
+  @AdmitsSchoolGrant(CAPTURE_OPERATIONS.correction)
   @TertiaryAttendanceOperation(CAPTURE_OPERATIONS.correction)
   @ApiHeader(doc.KEY_HEADER)
   @ApiParam(doc.RECORD_ID_PARAM)
@@ -126,6 +128,7 @@ export class TertiaryAttendanceCaptureController {
   @Put('records/:id/remark')
   @HttpCode(HttpStatus.OK)
   @Roles(...TERTIARY_ATTENDANCE_CAPTURE_ROLES)
+  @AdmitsSchoolGrant(CAPTURE_OPERATIONS.remark)
   @TertiaryAttendanceOperation(CAPTURE_OPERATIONS.remark)
   @ApiHeader(doc.KEY_HEADER)
   @ApiParam(doc.RECORD_ID_PARAM)

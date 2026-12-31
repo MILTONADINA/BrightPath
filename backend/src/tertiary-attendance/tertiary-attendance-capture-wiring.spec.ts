@@ -23,9 +23,9 @@ import {
 import {
   DenyAllTertiaryAttendanceFlagSource,
   TERTIARY_ATTENDANCE_OPERATION_KEY,
-  TertiaryAttendanceAdmissionGuard,
   TertiaryAttendanceAdmissionService,
 } from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
 import { TertiaryAttendanceCaptureController } from './tertiary-attendance-capture.controller';
 import { TertiaryAttendanceCaptureService } from './tertiary-attendance-capture.service';
 import {

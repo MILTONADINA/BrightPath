@@ -531,6 +531,16 @@ export const SCHOOL_CAPABILITIES: Readonly<
   },
   'tertiary.structure.faculty_version.read': { spec: '62:78', mfa: 'REQUIRED' },
   'tertiary.waitlist.manage': { spec: '84:54', mfa: 'NONE' },
+  // Feature 85 course attendance (b1231, CTO default 21; PROVISIONAL).
+  'tertiary.attendance.nfc.batch': { spec: '85:106', mfa: 'NONE' },
+  'tertiary.attendance.qr.issue': { spec: '85:171', mfa: 'NONE' },
+  'tertiary.attendance.record.commit': { spec: '85:171', mfa: 'NONE' },
+  'tertiary.attendance.record.correct': { spec: '85:171', mfa: 'REQUIRED' },
+  'tertiary.attendance.remark.write': { spec: '85:171', mfa: 'NONE' },
+  'tertiary.attendance.roster.read': { spec: '85:171', mfa: 'NONE' },
+  'tertiary.attendance.session.correct': { spec: '85:165', mfa: 'REQUIRED' },
+  'tertiary.attendance.session.publish': { spec: '85:165', mfa: 'REQUIRED' },
+  'tertiary.attendance.signal.submit': { spec: '85:171', mfa: 'NONE' },
   'timetable.draft': {
     spec: '89:170',
     mfa: 'REQUIRED',

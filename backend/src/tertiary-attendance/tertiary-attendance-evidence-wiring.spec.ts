@@ -8,9 +8,9 @@ import { ErrorCode } from '../common/errors/error-codes';
 import {
   DenyAllTertiaryAttendanceFlagSource,
   TERTIARY_ATTENDANCE_OPERATION_KEY,
-  TertiaryAttendanceAdmissionGuard,
   TertiaryAttendanceAdmissionService,
 } from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
 import { BIOMETRIC_PREREQUISITES } from './tertiary-attendance-biometric.helper';
 import { TERTIARY_ATTENDANCE_CAPABILITIES } from '../common/capabilities/tertiary-attendance.capabilities';
 import { TertiaryAttendanceEvidenceController } from './tertiary-attendance-evidence.controller';

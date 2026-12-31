@@ -24,15 +24,14 @@ import {
 } from '@nestjs/swagger';
 import { APP_ROLES } from '../auth/app-roles';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import * as batchDtos from './dto/session-batch.dto';
 import * as correctionDtos from './dto/session-correction.dto';
 import * as queryDtos from './dto/session-query.dto';
-import {
-  TertiaryAttendanceAdmissionGuard,
-  TertiaryAttendanceOperation,
-} from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceOperation } from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
 import { TertiaryAttendanceSessionsService } from './tertiary-attendance-sessions.service';
 import * as doc from './tertiary-attendance-sessions.controller.swagger';
 import * as routes from './tertiary-attendance-sessions.controller.routes';
@@ -64,6 +63,7 @@ export class TertiaryAttendanceSessionsController {
 
   @Post('session-batches')
   @Roles(...STAFF)
+  @AdmitsSchoolGrant('tertiary.attendance.session.publish')
   @TertiaryAttendanceOperation('tertiary.attendance.session.publish')
   @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
   @ApiOperation(doc.DRAFT_OPERATION)
@@ -79,6 +79,7 @@ export class TertiaryAttendanceSessionsController {
 
   @Post('session-batches/:id/publish')
   @Roles(...STAFF)
+  @AdmitsSchoolGrant('tertiary.attendance.session.publish')
   @TertiaryAttendanceOperation('tertiary.attendance.session.publish')
   @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
   @ApiOperation(doc.PUBLISH_OPERATION)
@@ -96,6 +97,7 @@ export class TertiaryAttendanceSessionsController {
 
   @Get('sessions')
   @Roles(...READERS)
+  @AdmitsSchoolGrant('tertiary.attendance.roster.read')
   @TertiaryAttendanceOperation('tertiary.attendance.roster.read')
   @ApiOperation(doc.LIST_OPERATION)
   @ApiOkResponse(doc.LIST_OK)
@@ -108,6 +110,7 @@ export class TertiaryAttendanceSessionsController {
 
   @Post('sessions/:id/corrections')
   @Roles(...STAFF)
+  @AdmitsSchoolGrant('tertiary.attendance.session.correct')
   @TertiaryAttendanceOperation('tertiary.attendance.session.correct')
   @ApiHeader(doc.IDEMPOTENCY_KEY_HEADER)
   @ApiOperation(doc.CORRECT_OPERATION)
@@ -125,6 +128,7 @@ export class TertiaryAttendanceSessionsController {
 
   @Get('sessions/:id/roster')
   @Roles(...STAFF)
+  @AdmitsSchoolGrant('tertiary.attendance.roster.read')
   @TertiaryAttendanceOperation('tertiary.attendance.roster.read')
   @ApiOperation(doc.ROSTER_OPERATION)
   @ApiOkResponse(doc.ROSTER_OK)

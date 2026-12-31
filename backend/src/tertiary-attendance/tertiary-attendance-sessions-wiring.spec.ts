@@ -10,10 +10,10 @@ import { ErrorCode } from '../common/errors/error-codes';
 import {
   DenyAllTertiaryAttendanceFlagSource,
   TERTIARY_ATTENDANCE_OPERATION_KEY,
-  TertiaryAttendanceAdmissionGuard,
   TertiaryAttendanceAdmissionService,
   type TertiaryAttendanceFlagSource,
 } from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
 import type { PublicationVersion } from './tertiary-attendance-batch.helper';
 import {
   publicationRequest,
@@ -173,10 +173,12 @@ describe('FR-001 / US-85.1 admission denies everything while flags are off', () 
     }
   });
 
-  it('the guard refuses declared and undeclared routes before validation', () => {
+  it('the guard refuses declared and undeclared routes before validation', async () => {
+    // The activation lock answers before any read, so no database is given.
     const guard = new TertiaryAttendanceAdmissionGuard(
       new Reflector(),
       denyAll,
+      {} as never,
     );
     const handler = () => undefined;
     Reflect.defineMetadata(
@@ -190,12 +192,10 @@ describe('FR-001 / US-85.1 admission denies everything while flags are off', () 
         getClass: () => class {},
         switchToHttp: () => ({ getRequest: () => request() }),
       }) as unknown as ExecutionContext;
-    expect(codeOf(() => guard.canActivate(ctx(handler)))).toBe(
-      ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
-    );
-    expect(codeOf(() => guard.canActivate(ctx(() => undefined)))).toBe(
-      ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
-    );
+    for (const route of [handler, () => undefined])
+      await expect(guard.canActivate(ctx(route))).rejects.toMatchObject({
+        code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
+      });
   });
 
   it('every service handler denies before touching the store', async () => {

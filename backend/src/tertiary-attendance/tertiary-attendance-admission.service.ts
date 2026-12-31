@@ -1,13 +1,5 @@
-import {
-  CanActivate,
-  ExecutionContext,
-  Inject,
-  Injectable,
-  Logger,
-  SetMetadata,
-} from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import type { RoleScopedRequest } from '../auth/roles.guard';
+import { Inject, Injectable, Logger, SetMetadata } from '@nestjs/common';
+import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import {
   holdsTertiaryAttendanceCapability,
   TERTIARY_ATTENDANCE_CAPABILITIES,
@@ -42,11 +34,7 @@ export interface TertiaryAttendanceFlagSource {
   methodApprovals(): Readonly<MethodApprovals>;
 }
 
-/**
- * No owner decision and no approved tertiary release profile exist
- * (FULL_SCOPE_PROPOSAL_UNAPPROVED), so every flag and every method approval is
- * off. There is deliberately no environment switch that can turn them on.
- */
+/** Every flag and every method approval off. */
 export class DenyAllTertiaryAttendanceFlagSource implements TertiaryAttendanceFlagSource {
   flags(): Readonly<TertiaryAttendanceFlags> {
     return Object.freeze({
@@ -63,15 +51,29 @@ export class DenyAllTertiaryAttendanceFlagSource implements TertiaryAttendanceFl
   }
 }
 
+/**
+ * PROVISIONAL (b1231): course attendance is active only in a runtime that is not
+ * release-restricted; no release profile lists it. Biometric and the secondary
+ * effects stay off, and QR and NFC have no FR-010 approval record.
+ */
+export class UnrestrictedRuntimeTertiaryAttendanceFlagSource extends DenyAllTertiaryAttendanceFlagSource {
+  override flags(): Readonly<TertiaryAttendanceFlags> {
+    return Object.freeze({
+      ...super.flags(),
+      courseAttendance: !isReleaseRestrictedRuntime(process.env),
+    });
+  }
+}
+
 export const TERTIARY_ATTENDANCE_FLAG_SOURCE_PROVIDER = {
   provide: TERTIARY_ATTENDANCE_FLAG_SOURCE,
-  useClass: DenyAllTertiaryAttendanceFlagSource,
+  useClass: UnrestrictedRuntimeTertiaryAttendanceFlagSource,
 };
 
 export interface TertiaryAttendanceAdmissionInput {
   /** Capture method, when the operation is method-gated (FR-010). */
   readonly method?: string;
-  /** Roles effective for the caller in the target school. */
+  /** Capability ids the guard proved for the caller in the target school. */
   readonly roles: readonly string[];
 }
 
@@ -84,11 +86,8 @@ export class TertiaryAttendanceAdmissionService {
     private readonly source: TertiaryAttendanceFlagSource,
   ) {}
 
-  /** Throws the registered denial; returns only when the operation is admitted. */
-  assertAdmitted(
-    operation: string,
-    input: TertiaryAttendanceAdmissionInput,
-  ): void {
+  /** The activation and method locks, before any grant is read. */
+  assertEnabled(operation: string, method?: string): void {
     const flags = this.source.flags();
     const activation = attendanceActivation(flags);
     if (activation.denial)
@@ -106,9 +105,9 @@ export class TertiaryAttendanceAdmissionService {
       );
     }
 
-    if (input.method !== undefined) {
+    if (method !== undefined) {
       const gate = captureMethodGate(
-        input.method,
+        method,
         this.source.methodApprovals(),
         flags,
       );
@@ -120,15 +119,24 @@ export class TertiaryAttendanceAdmissionService {
         );
       }
     }
+  }
 
-    if (!holdsTertiaryAttendanceCapability(input.roles, operation)) {
-      // OWNER-GRANT-001 is undecided: no role holds any capability yet.
-      this.deny(
-        operation,
-        ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
-        'capability.grant',
-      );
-    }
+  /** Throws the registered denial; returns only when the operation is admitted. */
+  assertAdmitted(
+    operation: string,
+    input: TertiaryAttendanceAdmissionInput,
+  ): void {
+    this.assertEnabled(operation, input.method);
+    if (!holdsTertiaryAttendanceCapability(input.roles, operation))
+      this.denyGrant(operation);
+  }
+
+  denyGrant(operation: string): never {
+    this.deny(
+      operation,
+      ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
+      'capability.grant',
+    );
   }
 
   private deny(
@@ -165,32 +173,3 @@ export const TertiaryAttendanceOperation = (
     operation,
     method,
   } satisfies TertiaryAttendanceOperationMetadata);
-
-/**
- * Runs after SupabaseGuard + RolesGuard and BEFORE the ValidationPipe, so a
- * disabled operation answers one denial before any DTO validation, domain read
- * or store call. A route with no declared operation is refused (deny by
- * default). Services repeat assertAdmitted with the school-effective roles.
- */
-@Injectable()
-export class TertiaryAttendanceAdmissionGuard implements CanActivate {
-  constructor(
-    private readonly reflector: Reflector,
-    private readonly admission: TertiaryAttendanceAdmissionService,
-  ) {}
-
-  canActivate(context: ExecutionContext): boolean {
-    const meta =
-      this.reflector.getAllAndOverride<TertiaryAttendanceOperationMetadata>(
-        TERTIARY_ATTENDANCE_OPERATION_KEY,
-        [context.getHandler(), context.getClass()],
-      );
-    const request = context.switchToHttp().getRequest<RoleScopedRequest>();
-    const roles = (request.authorizedRoles ?? []) as readonly string[];
-    this.admission.assertAdmitted(meta?.operation ?? 'undeclared', {
-      method: meta?.method,
-      roles,
-    });
-    return true;
-  }
-}

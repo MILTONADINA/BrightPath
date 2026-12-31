@@ -4,7 +4,7 @@ jest.mock('../common/capabilities/tertiary-attendance.capabilities', () => {
   );
   return {
     ...actual,
-    // Simulates an approved grant decision: 'lecturer' holds qr.respond only.
+    // Simulates a held set: 'lecturer' stands for holding qr.respond only.
     holdsTertiaryAttendanceCapability: (
       roles: readonly string[],
       cap: string,
@@ -16,10 +16,11 @@ import { Reflector } from '@nestjs/core';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   DenyAllTertiaryAttendanceFlagSource,
-  TertiaryAttendanceAdmissionGuard,
   TertiaryAttendanceAdmissionService,
   type TertiaryAttendanceFlagSource,
 } from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
 
 const enabled: TertiaryAttendanceFlagSource = {
   flags: () => ({
@@ -76,42 +77,35 @@ describe('TertiaryAttendanceAdmissionService', () => {
 });
 
 describe('TertiaryAttendanceAdmissionGuard', () => {
-  const ctx = (roles?: string[]) =>
+  const ctx = () =>
     ({
       getHandler: () => undefined,
       getClass: () => undefined,
-      switchToHttp: () => ({ getRequest: () => ({ authorizedRoles: roles }) }),
+      switchToHttp: () => ({
+        getRequest: () => ({ user: { sub: 'learner', tenant_id: 'tenant' } }),
+      }),
     }) as never;
-
-  it('lets a declared, admitted operation through', () => {
-    const reflector = {
-      getAllAndOverride: () => ({ operation: QR, method: 'qr' }),
-    } as unknown as Reflector;
-    const guard = new TertiaryAttendanceAdmissionGuard(
-      reflector,
+  const guardFor = (meta: object | undefined, records: object[]) =>
+    new TertiaryAttendanceAdmissionGuard(
+      { getAllAndOverride: () => meta } as unknown as Reflector,
       new TertiaryAttendanceAdmissionService(enabled),
+      { students: { findMany: () => Promise.resolve(records) } } as never,
     );
-    expect(guard.canActivate(ctx(['lecturer']))).toBe(true);
+  const declared = { operation: QR, method: 'qr' };
+  const disabled = { code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED };
+
+  it('lets a declared, admitted operation through', async () => {
+    const guard = guardFor(declared, [{ organization_id: 'school' }]);
+    await expect(guard.canActivate(ctx())).resolves.toBe(true);
   });
 
-  it('refuses an undeclared route and a caller without roles', () => {
-    const none = { getAllAndOverride: () => undefined } as unknown as Reflector;
-    const guard = new TertiaryAttendanceAdmissionGuard(
-      none,
-      new TertiaryAttendanceAdmissionService(enabled),
-    );
-    expect(() => guard.canActivate(ctx(['lecturer']))).toThrow(
-      expect.objectContaining({ code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED }),
-    );
-    const declared = {
-      getAllAndOverride: () => ({ operation: QR, method: 'qr' }),
-    } as unknown as Reflector;
-    const g2 = new TertiaryAttendanceAdmissionGuard(
-      declared,
-      new TertiaryAttendanceAdmissionService(enabled),
-    );
-    expect(() => g2.canActivate(ctx(undefined))).toThrow(
-      expect.objectContaining({ code: ErrorCode.TERTIARY_ATTENDANCE_DISABLED }),
-    );
+  it('refuses an undeclared route and a caller who holds nothing', async () => {
+    const own = [{ organization_id: 'school' }];
+    await expect(
+      guardFor(undefined, own).canActivate(ctx()),
+    ).rejects.toMatchObject(disabled);
+    await expect(
+      guardFor(declared, []).canActivate(ctx()),
+    ).rejects.toMatchObject(disabled);
   });
 });

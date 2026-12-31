@@ -10,12 +10,11 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import {
-  TertiaryAttendanceAdmissionGuard,
-  TertiaryAttendanceOperation,
-} from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceOperation } from './tertiary-attendance-admission.service';
+import { TertiaryAttendanceAdmissionGuard } from './tertiary-attendance-admission.guard';
 import {
   EVIDENCE_CARD_ADMIN_ROLES,
   EVIDENCE_LEARNER_ROLES,
@@ -58,6 +57,7 @@ export class TertiaryAttendanceEvidenceController {
 
   @Post('sessions/:id/qr-challenges')
   @Roles(...EVIDENCE_LECTURER_ROLES)
+  @AdmitsSchoolGrant('tertiary.attendance.qr.issue')
   @TertiaryAttendanceOperation('tertiary.attendance.qr.issue', 'qr')
   @Throttle(PER_SESSION_THROTTLE)
   @docs.ApiQrChallengeIssueCreated()
@@ -85,6 +85,7 @@ export class TertiaryAttendanceEvidenceController {
 
   @Post('nfc/batches')
   @Roles(...EVIDENCE_LECTURER_ROLES)
+  @AdmitsSchoolGrant('tertiary.attendance.nfc.batch')
   @TertiaryAttendanceOperation('tertiary.attendance.nfc.batch', 'nfc')
   @Throttle(PER_READER_THROTTLE)
   @docs.ApiNfcBatchSubmitCreated()

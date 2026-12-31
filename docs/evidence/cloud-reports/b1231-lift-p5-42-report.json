@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "verdict_reason": "The lift is complete and no failing test name is new against dev. Not all of the brief's 'every touched spec' is green: G3.3.first-half-operations fails on dev's own missing rows. The lifted DTOs also add entries to two censuses that are already red on dev.",
+  "verdict_reason": "The lifted DTOs add 5 entries to the FR-003 bounds census and 3 to the FR-004 authority-field census (both already red on dev). One touched spec, G3.3.first-half-operations, stays red on dev's own missing rows. Every other failure block shared with dev was compared line by line and shows no lift addition.",
   "branch": "feature/cloud-b1231-lift-p5-42",
   "head": "846f733929 (code head; this report is committed on top)",
   "base": "origin/dev df4e8c8304, the newest at branch time. Dev later moved to 1fb8975992 (PR 1176 to 1179); not merged, and no check here covers it. Its only change under supabase/migrations is tests/preflight-g3-4.helper.mjs.",
@@ -23,7 +23,7 @@
     "backend jest src/lms src/approver-grants src/release-catalogue src/release-authority src/common": "head before the race-spec fix: Tests: 37 failed, 16561 passed, 16598 total. dev base: Tests: 36 failed, 15769 passed, 15805 total. The one new name was the race spec, fixed afterwards (16 passed). The five folders were not rerun together after the fix.",
     "backend jest src/lms after the fix": "Test Suites: 1 failed, 183 passed, 184 total; Tests: 1 failed, 1939 passed, 1940 total (dev's FR-073 AS-R9-AC1)",
     "backend repo-contract, same folders": "head: Tests: 29 failed, 433 passed, 462 total. base: Tests: 30 failed, 391 passed, 421 total. No new failing name.",
-    "production admission census": "Tests: 3 passed, 3 total",
+    "production admission census": "Tests: 3 passed, 3 total (run after writing the matrix in update mode, so the rows were reviewed against dev): 72 rows added, none changed or removed; 36 BEARER rows REFUSED and 36 BFF_SESSION rows ADMITTED under the census's synthetic all-enabled profile for non-first-release operations, as dev's own non-first-release rows are; first_release_bff_admitted 102 on dev and head. BM-147 release-root failure blocks are identical on dev and head (no LMS id selected).",
     "portal vitest components/lms/unlocking": "Tests 11 passed (11)",
     "shared": "Tests 25 passed (25)",
     "tsc backend": "exit 0",
@@ -35,18 +35,22 @@
     "check-migration-order": "PASS (823 migrations at HEAD, 5 added vs merge base, base newest 20261230013100)",
     "restore-note-dependencies": "PASS: 292 notes, 0 problems",
     "release catalogue, migration-rls, persistence contract [72], migration-review": "exit 1 on head and on base with the same lines (release catalogue: 24 failures both)",
-    "wire-contract": "exit 1; the base FAIL lines only, after the inventory was refreshed",
+    "wire-contract": "exit 1 with the same FAIL lines as dev, rerun after the inventory refresh",
     "unbounded-queries": "PASS: 9191 backend files, 1947 findMany calls, zero unbounded",
     "god-files": "PASS: 8575 source files scanned with four per-tree floors",
-    "gitleaks 8.30.1 origin/dev..HEAD": "no leaks found, exit 0"
+    "gitleaks 8.30.1 origin/dev..HEAD": "no leaks found, exit 0",
+    "failure blocks shared with dev": "unit and repo-contract blocks diffed in full: only FR-003 and FR-004 gain lines; other differences are interleaved console output and timings. FR-011 projection digest is red on dev and head (the observed Dart digest changes with the regenerated SDK; the reviewed digest was not touched).",
+    "openapi freshness gate": "exit 1: its temporary build fails with TS2304 Cannot find name 'jest' in common/testing/app-module-routes.spec-helper.ts (a file the lift does not change). openapi.json was exported from the normal build with the gate's environment.",
+    "dart sdk": "contract SDK generated; the mobile script first failed (rsync: command not found), and after installing rsync it ran to 'Generated mobile Dart SDK' with no tracked change"
   },
   "missing": [
-    "G3.3.first-half-operations 'every catalogue entry has a row': red on base and head with the same 47 dev ids; no LMS id among them.",
     "FR-003 bounds census (red on dev): the lift adds LmsAccessDecisionDto.baseVersion, LmsGuardianTargetDto.publicationVersion, LmsEvidenceWriteDto.baseVersion, LmsGovernancePublishDto.baseVersion and GovernedDraftDto.baseVersion as unbounded integers. Needs @Max on each.",
     "FR-004 authority-field census (red on dev): the lift adds LmsGuardianReadQueryDto.schoolId, LmsGovernancePublishDto.schoolId and LmsSchoolQueryDto.schoolId. Needs a reviewed ruling or a change. Both left as verified: the brief says fix nothing else.",
+    "G3.3.first-half-operations 'every catalogue entry has a row': red on base and head with the same 47 dev ids; no LMS id among them.",
     "Join steps not done: gate [28] LMS jest block (gate edit); preflight G3.4 operation and table counts (file under supabase/migrations/tests, not re-measured, needs Postgres).",
     "Not run: ci-local-gates.sh sections, semgrep, Docker verification, flutter analyze of the regenerated SDK beyond what the generator scripts run.",
-    "As before the lift: no screens or menu entries; governance, access-decision and evidence routes refuse everyone in shipped wiring."
+    "As before the lift: no screens or menu entries; governance, access-decision and evidence routes refuse everyone in shipped wiring.",
+    "FR-011 surface projection digest needs its reviewed value updated at the join (already red on dev)."
   ],
   "design_choices": [
     "Lifted from 520424303c rather than 045370a76b because the verdict names it.",
@@ -61,6 +65,8 @@
     "aa42008120 admission census and census pins",
     "dc3514b34e wire-contract inventory",
     "f740ec361e Dart SDK projections",
-    "846f733929 race spec clock fake"
-  ]
+    "846f733929 race spec clock fake",
+    "(this commit and the one before it) the report"
+  ],
+  "overlap_with_later_dev": "1fb8975992 also changes openapi.json, operation-catalogue.json, G5.5 pins, G3.3.first-half-operations.spec.ts, release-catalogue-fr-007.spec.ts, release-catalogue.entries.ts, release-list-cites-registered-rows, both admission census copies, two dart-sdk/lib files, shared operations.ts and wire-contract-inventory.json. The join must merge and regenerate these."
 }

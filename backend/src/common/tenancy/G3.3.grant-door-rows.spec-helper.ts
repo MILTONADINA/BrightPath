@@ -1,5 +1,4 @@
 /** INV-TENANCY-099: routes only the stored school grant admits (FR-072c door). */
-import { SCHOOL_CAPABILITIES } from '../../auth/role-grants/school-capability.catalogue';
 import {
   grantWorld,
   OTHER_TENANT,
@@ -22,6 +21,16 @@ import {
   type Extra,
   type Prover,
 } from './G3.3.row-kit.spec-helper';
+
+/**
+ * The only doors here that ask for no second factor. Written out, so that a
+ * capability losing its step-up in the catalogue fails its row.
+ */
+const NO_SECOND_FACTOR: ReadonlySet<string> = new Set([
+  'university.research_policy.draft',
+  'university.research_policy.read',
+  'university.research_decision.read',
+]);
 
 export const proveSchoolGrantDoor: Prover = async (route) => {
   requireGuard(route, RolesGuard);
@@ -97,11 +106,9 @@ export const proveSchoolGrantDoor: Prover = async (route) => {
       foreignTenant: '403',
       suppliedTenant: '403',
       impersonated: '403',
-      // Only a capability catalogued with a second factor asks for the step-up.
-      noSecondFactor:
-        SCHOOL_CAPABILITIES[capability].mfa === 'REQUIRED'
-          ? '403 SECURITY.STEP_UP.REQUIRED'
-          : `ADMIT:${SCHOOL}`,
+      noSecondFactor: NO_SECOND_FACTOR.has(capability)
+        ? `ADMIT:${SCHOOL}`
+        : '403 SECURITY.STEP_UP.REQUIRED',
       afterRevocation: '403',
     },
   };

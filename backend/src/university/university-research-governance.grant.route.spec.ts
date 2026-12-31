@@ -195,14 +195,17 @@ describe('policy read routes', () => {
       expect(answer.body).toMatchObject(expected(published.id, draft.id));
     });
 
-    it.each(refused(READ_POLICY))('refuses %s', async (_case, arrange, user) => {
-      const { built, published } = await policies();
-      arrange(built);
+    it.each(refused(READ_POLICY))(
+      'refuses %s',
+      async (_case, arrange, user) => {
+        const { built, published } = await policies();
+        arrange(built);
 
-      const answer = await call(built, 'get', ...target(published.id), user);
+        const answer = await call(built, 'get', ...target(published.id), user);
 
-      expect([403, 404]).toContain(answer.status);
-    });
+        expect([403, 404]).toContain(answer.status);
+      },
+    );
   });
 });
 
@@ -256,6 +259,28 @@ describe('publish and withdraw from another school', () => {
       expect(built.rows('research_policy_events')).toHaveLength(2);
     },
   );
+});
+
+describe('policy writes in a support session', () => {
+  it.each([
+    ['drafts', 'university.research_policy.draft'],
+    ['publications', PUBLISH],
+    ['withdrawals', PUBLISH],
+  ])('refuses %s', async (path, capability) => {
+    const built = world();
+    built.named(capability);
+
+    const answer = await call(
+      built,
+      'post',
+      `${POLICIES}/${FAMILY}/${path}`,
+      { ...sent('2030-01-02'), values: values[FAMILY] },
+      SUPPORT,
+    );
+
+    expect(answer.status).toBe(403);
+    expect(built.rows('research_policy_events')).toEqual([]);
+  });
 });
 
 const decision = (extra: object) => ({
@@ -385,12 +410,15 @@ describe.each(['current', 'version'])('decision read %s', (route) => {
     expect(answer.body).toMatchObject({ id: row.id, action: 'issue' });
   });
 
-  it.each(refused(READ_DECISION))('refuses %s', async (_case, arrange, user) => {
-    const { built, target } = await issued();
-    arrange(built);
+  it.each(refused(READ_DECISION))(
+    'refuses %s',
+    async (_case, arrange, user) => {
+      const { built, target } = await issued();
+      arrange(built);
 
-    const answer = await call(built, 'get', ...target, user);
+      const answer = await call(built, 'get', ...target, user);
 
-    expect([403, 404]).toContain(answer.status);
-  });
+      expect([403, 404]).toContain(answer.status);
+    },
+  );
 });

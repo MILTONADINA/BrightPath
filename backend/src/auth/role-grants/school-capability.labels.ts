@@ -14,7 +14,8 @@ export interface SchoolCapabilityLabel {
 
 const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   'Research governance': {
-    'university.research_policy.draft': 'Draft research and examination policies',
+    'university.research_policy.draft':
+      'Draft research and examination policies',
     'university.research_policy.publish':
       'Publish or withdraw research and examination policies',
     'university.research_policy.read': 'View research and examination policies',

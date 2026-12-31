@@ -13,7 +13,6 @@ import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { researchAuthorityContext } from './research-impersonation.helper';
-import { ApiTertiaryReadOk } from './university-tertiary-http.helper';
 import { ExaminationPoliciesService } from './examination-policies/examination-policies.service';
 import {
   ResearchPolicyParamsDto,

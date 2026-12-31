@@ -1,9 +1,9 @@
 {
  "verdict": "PARTIAL",
- "head": "a3fac143210e12a634c17926ed362a3988b1b6db (product head; the commit after it carries only this report)",
+ "head": "the commit before this report commit (git log -2); product code unchanged since a3fac14321 apart from the census inventory and clause text",
  "base": "origin/feature/q-integration-8ac4-20261231 (900f48c0e8) with origin/dev e2c85bb443 merged",
  "questions": [
-  "QUESTION (blocks P8-60): price-list-authority.ts on 8ac4 needs saas.catalog.manage / saas.catalog.approve on the live platform grant. platform-grant-issue.helper.ts:172 writes only ROLE_CAPABILITIES.platform_operator, which has neither, and no other product writer was found. So no grant issued through the product can draft, approve or list the price list. Fixing it widens who is admitted, so nothing was changed. Which designed chain should give these two ids?",
+  "QUESTION (blocks P8-60): price-list-authority.ts on 8ac4 needs saas.catalog.manage / saas.catalog.approve on the live platform grant. platform-grant-issue.helper.ts:172 writes only ROLE_CAPABILITIES.platform_operator, which has neither, and no other product writer was found. So no grant issued through the product can draft, approve or list the price list. Fixing it widens who is admitted, so nothing was changed. Which designed chain should give these two ids? The gap is on the base too: backend/src/platform-pricing/platform-pricing.route.b1229.spec.ts:11 says no product route writes saas.catalog.* into a grant and adds it by hand.",
   "PROVISIONAL, carried over: the Price List entry is gated on BP-SAAS-ACTIVATE-001, so an operator without the two ids sees the entry and is then refused. School Plan is gated on BP-INVITATION-ISSUE-001. The pre-school price shows only to a confirmed pre-school session. The price answer carries every region.",
   "The wire-contract ratchet cannot close without growing its unmapped list: platform_school_offers.amount_minor (served through SQL functions, which the inventory cannot trace) and school_trial_payments.amount (served by no API). Accept two baseline entries, or change the inventory rule?"
  ],
@@ -47,8 +47,74 @@
    }
   },
   {
-   "item": "P8-59, P8-62, P8-63, P8-64",
-   "state": "only what the c7ce4ef7a5..a9dca378e5 delta carried (standing banner, trial-terms seed, trial reaper schedule, tests); not assessed item by item"
+   "item": "P8-59 sign-up way in",
+   "state": "missing for release: development builds only, no real e-mail",
+   "code": [
+    "apps/portal/src/pages/Auth.tsx:283",
+    "apps/portal/src/routes/public.routes.tsx:58"
+   ],
+   "self_check": {
+    "menu": "link on the sign-in page",
+    "picked_from_lists": "yes",
+    "route_mounted": "development builds only",
+    "stored_grant": "n/a (before sign-in)",
+    "catalogue_rows": "yes, sign-up routes; disabled in release",
+    "guard_chain_test": "served-journey.test.mjs passes (practice)",
+    "typecheck": "pass",
+    "no_made_up_values": "yes"
+   }
+  },
+  {
+   "item": "P8-62 reopen on verified payment",
+   "state": "missing: no bound payment provider; the delta adds nothing",
+   "code": [
+    "backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts:26"
+   ],
+   "self_check": {
+    "menu": "no screen",
+    "picked_from_lists": "n/a",
+    "route_mounted": "no route",
+    "stored_grant": "n/a",
+    "catalogue_rows": "n/a",
+    "guard_chain_test": "not run",
+    "typecheck": "pass",
+    "no_made_up_values": "yes"
+   }
+  },
+  {
+   "item": "P8-63 standing banner and export",
+   "state": "banner done in development builds; export half missing (no export grant source, OWNER-EXPORT-001)",
+   "code": [
+    "apps/portal/src/components/layout/RoleBasedLayout.tsx:32",
+    "apps/portal/src/components/onboarding/SchoolStandingBanner.tsx"
+   ],
+   "self_check": {
+    "menu": "banner on the layout, no screen",
+    "picked_from_lists": "yes",
+    "route_mounted": "GET practice/school-standing mounted",
+    "stored_grant": "NO stored grant: the read admits any signed-in member of the school",
+    "catalogue_rows": "row exists but cites BP-SAAS-TRIAL-001 (release-catalogue.entries.ts:1264), not a pending id of its own",
+    "guard_chain_test": "other-school and support-session refusals of this read not checked",
+    "typecheck": "pass",
+    "no_made_up_values": "yes"
+   }
+  },
+  {
+   "item": "P8-64 abandoned sign-up expiry",
+   "state": "done for the practice runtime; no automated-client challenge; clause id needed: backend/src/signup-integration/signup-reaper.schedule.ts",
+   "code": [
+    "backend/src/signup-integration/signup-reaper.schedule.ts:24"
+   ],
+   "self_check": {
+    "menu": "no screen",
+    "picked_from_lists": "n/a",
+    "route_mounted": "no route",
+    "stored_grant": "n/a",
+    "catalogue_rows": "n/a",
+    "guard_chain_test": "n/a; signup-reaper.schedule.spec.ts passes",
+    "typecheck": "pass",
+    "no_made_up_values": "yes"
+   }
   },
   {
    "item": "clauses INV-AUTHZ-590..593",
@@ -98,14 +164,17 @@
   "portal typecheck": "0 errors (baseline 0)",
   "unbounded-queries": "PASS: 9167 backend files, zero unbounded",
   "god-files": "PASS: 8557 source files",
-  "gates [36] [43] [44]": "PASS",
+  "gates [36] [43] [44]": "PASS, selftests included",
   "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found (rerun after the report commit before push)",
   "dev migrations": "no file of dev changed; 16 added",
   "banned commits": "none of the four is an ancestor",
   "check-migration-rls": "2 violations (signup_safeguard_reservations, signup_safeguard_trial_decisions unclassified-no-tenant-id); output identical on 8ac4",
   "check-restore-note-dependencies": "FAIL 41 problems; 8ac4 has 40, the extra one names dev's 20261230003400",
   "gate [72] persistence contract": "FAIL (billing, pricing and subscription_policy_drafts findings); not compared with the base",
-  "check-openapi-freshness": "cannot run: its build pulls app-module-routes.spec-helper.ts (jest globals) through auth/role-grants/guardian-routes.census.ts, present on dev too. openapi.json was exported from the normal build with the gate's env values"
+  "check-openapi-freshness": "cannot run: its build pulls app-module-routes.spec-helper.ts (jest globals) through auth/role-grants/guardian-routes.census.ts, present on dev too. openapi.json was exported from the normal build with the gate's env values",
+  "generate-operation-catalogue --check": "rc=0, count=3522 unclassified=67",
+  "production-mode-admission-census.spec.ts": "9 passed, without update mode; vendor-backend-jest-inputs --check PASS",
+  "check-spec-traceability": "PASS: 591 clauses, 0 UNENFORCED"
  },
  "changed_assertions": [
   "release-catalogue-fr-007.spec.ts: PINNED gains 14 communication.* and publication.policy.* ids already in the catalogue",
@@ -125,5 +194,9 @@
   "Only the tests the brief and the delta name were run, not whole folders (the brief overrides the rules)",
   "No migration added"
  ],
- "migration_numbers_needed": 0
+ "migration_numbers_needed": 0,
+ "other_edits": [
+  "scripts/check-migration-rls.mjs: one comment names the renumbered migration",
+  "docs/evidence/signup-criteria-map.json still says 'clause id needed' for rows now covered by INV-AUTHZ-590..593"
+ ]
 }

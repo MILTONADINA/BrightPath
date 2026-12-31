@@ -29,18 +29,17 @@ const UUID = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
 const GRADE = '6b2d7c11-4a3e-4c8f-9d10-58e2a9f4b6c3';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ grantSchools: [GRADE] }) }));
-vi.mock('@/lib/api/backend-api-client', () => ({
-  backendApi: { get: async () => ({ data: { id: GRADE, name: 'Hill School' } }) },
+vi.mock('./fee-choices-api', () => ({
+  readFeeChoices: async () => ({
+    schools: [{ id: GRADE, name: 'Hill School', currency: 'KES' }],
+    academic_years: [{ id: UUID, name: '2026' }],
+    terms: [],
+    grade_levels: [{ id: GRADE, name: 'Grade 7' }],
+    fee_structures: [
+      { id: UUID, name: 'Tuition' }, { id: GRADE, name: 'Books' },
+    ].map((fee) => ({ ...fee, category: 'tuition', academic_year_id: UUID, grade_level_id: null, grade_name: null, is_active: true })),
+  }),
 }));
-vi.mock('@/lib/api/academic-list-pages', () => ({
-  fetchAcademicYearRows: async () => [{ id: UUID, name: '2026' }],
-}));
-vi.mock('@/lib/api/financial/fee-structure-pages', () => ({
-  fetchAllFeeStructures: async () => [
-    { id: UUID, name: 'Tuition', amount: '50.00' }, { id: GRADE, name: 'Books', amount: '20.00' },
-  ].map((fee) => ({ ...fee, organization_id: GRADE, academic_year_id: UUID, is_active: true })),
-}));
-
 const saved = {
   id: 'd1',
   tenant_id: 't1',
@@ -94,8 +93,8 @@ async function fillAndSave() {
   await choose(/Due rule/, 'Days after the issue date (1-366)');
   await userEvent.type(screen.getByLabelText(/Due offset/), '14');
   await userEvent.type(screen.getByLabelText(/Discount order/), 'sibling, staff');
-  await choose(/^Fee structures/, 'Tuition · 50.00');
-  await choose(/^Fee structures/, 'Books · 20.00');
+  await choose(/^Fee structures/, 'Tuition');
+  await choose(/^Fee structures/, 'Books');
   await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
 }
 

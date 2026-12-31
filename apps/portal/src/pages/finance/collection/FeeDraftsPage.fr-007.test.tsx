@@ -23,7 +23,11 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('./collection-api', () => api);
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ grantSchools: [] }) }));
-vi.mock('@/lib/api/academic-list-pages', () => ({ fetchAcademicYearRows: async () => [] }));
+vi.mock('./fee-choices-api', () => ({
+  readFeeChoices: async () => ({
+    schools: [], academic_years: [], terms: [], grade_levels: [], fee_structures: [],
+  }),
+}));
 
 import FeeDraftsPage from './FeeDraftsPage';
 

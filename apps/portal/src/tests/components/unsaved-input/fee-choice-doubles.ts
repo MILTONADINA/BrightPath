@@ -10,28 +10,26 @@ export const NEXT_STRUCTURE = '66666666-6666-4666-8666-666666666666';
 
 const session = { grantSchools: [SCHOOL] };
 export const auth = { useAuth: () => session };
-export const api = {
-  backendApi: { get: async () => ({ data: { id: SCHOOL, name: 'Hill School' } }) },
-};
-export const academic = {
-  fetchAcademicYearRows: async () => [
-    { id: YEAR, name: '2026' },
-    { id: NEXT_YEAR, name: '2027' },
-  ],
-  fetchAcademicListPages: async (path: string) =>
-    path === '/academic/terms'
-      ? []
-      : [{ id: SCHOOL, name: 'Grade 7', organization_id: SCHOOL, is_active: true }],
-};
-export const structures = {
-  fetchAllFeeStructures: async (year: string) => [
-    {
-      id: year === YEAR ? STRUCTURE : NEXT_STRUCTURE,
-      name: year === YEAR ? 'Tuition levy' : 'Next levy',
-      amount: '50.00',
-      organization_id: SCHOOL,
-      academic_year_id: year,
-      is_active: true,
-    },
-  ],
+const years = [
+  { id: YEAR, name: '2026' },
+  { id: NEXT_YEAR, name: '2027' },
+];
+export const choices = {
+  readFeeChoices: async (_session: string, _school: string, year: string) => ({
+    schools: [{ id: SCHOOL, name: 'Hill School', currency: 'KES' }],
+    academic_years: years,
+    terms: [],
+    grade_levels: [{ id: SCHOOL, name: 'Grade 7' }],
+    fee_structures: years
+      .filter((row) => !year || row.id === year)
+      .map((row) => ({
+        id: row.id === YEAR ? STRUCTURE : NEXT_STRUCTURE,
+        name: row.id === YEAR ? 'Tuition levy' : 'Next levy',
+        category: 'tuition',
+        academic_year_id: row.id,
+        grade_level_id: null,
+        grade_name: null,
+        is_active: true,
+      })),
+  }),
 };

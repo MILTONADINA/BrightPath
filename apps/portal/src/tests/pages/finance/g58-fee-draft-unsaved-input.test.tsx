@@ -19,18 +19,9 @@ vi.mock(
   async () => (await import('@/tests/components/unsaved-input/fee-choice-doubles')).auth
 );
 vi.mock(
-  '@/lib/api/backend-api-client',
-  async () => (await import('@/tests/components/unsaved-input/fee-choice-doubles')).api
+  '@/pages/finance/collection/fee-choices-api',
+  async () => (await import('@/tests/components/unsaved-input/fee-choice-doubles')).choices
 );
-vi.mock(
-  '@/lib/api/academic-list-pages',
-  async () => (await import('@/tests/components/unsaved-input/fee-choice-doubles')).academic
-);
-vi.mock(
-  '@/lib/api/financial/fee-structure-pages',
-  async () => (await import('@/tests/components/unsaved-input/fee-choice-doubles')).structures
-);
-
 import { FeeDraftEditor } from '@/pages/finance/collection/FeeDraftEditor';
 
 const draft: FeePolicyVersion = {

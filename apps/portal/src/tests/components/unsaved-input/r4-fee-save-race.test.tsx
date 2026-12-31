@@ -23,14 +23,9 @@ vi.mock('@/pages/finance/collection/collection-api', () => api);
 vi.mock('@/pages/finance/collection/fee-item-api', () => items);
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/contexts/AuthContext', async () => (await import('./fee-choice-doubles')).auth);
-vi.mock('@/lib/api/backend-api-client', async () => (await import('./fee-choice-doubles')).api);
 vi.mock(
-  '@/lib/api/academic-list-pages',
-  async () => (await import('./fee-choice-doubles')).academic
-);
-vi.mock(
-  '@/lib/api/financial/fee-structure-pages',
-  async () => (await import('./fee-choice-doubles')).structures
+  '@/pages/finance/collection/fee-choices-api',
+  async () => (await import('./fee-choice-doubles')).choices
 );
 const draft: FeePolicyVersion = {
   id: 'draft-1',

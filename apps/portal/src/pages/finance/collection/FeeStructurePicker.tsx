@@ -1,7 +1,8 @@
 import Autocomplete from '@mui/material/Autocomplete';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
-import { fetchAllFeeStructures } from '@/lib/api/financial/fee-structure-pages';
+import { useCallback } from 'react';
+import { readFeeChoices } from './fee-choices-api';
 import { FeeListNotice } from './FeeChoice';
 import { listed, useFeeList, type FeeList } from './use-fee-choices';
 
@@ -13,16 +14,23 @@ export function useFeeStructures(
   school: string | null,
   grade: string,
 ): FeeList {
-  const list = useFeeList(session, year, fetchAllFeeStructures);
+  const load = useCallback(async (parameter: string) => {
+    const [id, chosen] = JSON.parse(parameter) as [string, string];
+    return (await readFeeChoices(session, id, chosen)).fee_structures;
+  }, [session]);
+  const list = useFeeList(
+    session,
+    year === null ? null : JSON.stringify([school ?? '', year]),
+    load,
+  );
   return {
     ...list,
     rows: list.rows.filter((fee) =>
       fee.is_active && fee.academic_year_id === year &&
-      (fee.organization_id === null || fee.organization_id === school) &&
       (!grade || !fee.grade_level_id || fee.grade_level_id === grade)
     ).map((fee) => ({
       id: fee.id,
-      name: [fee.name, fee.grade_levels?.name, fee.amount].filter(Boolean).join(' · '),
+      name: [fee.name, fee.grade_name].filter(Boolean).join(' · '),
     })),
   };
 }

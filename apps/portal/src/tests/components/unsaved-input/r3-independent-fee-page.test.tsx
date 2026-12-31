@@ -10,16 +10,10 @@ const api = vi.hoisted(() => ({ listFeePolicies: vi.fn(), listPublishedVersions:
 vi.mock('@/pages/finance/collection/collection-api', () => api);
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 vi.mock('@/contexts/AuthContext', async () => (await import('./fee-choice-doubles')).auth);
-vi.mock('@/lib/api/backend-api-client', async () => (await import('./fee-choice-doubles')).api);
 vi.mock(
-  '@/lib/api/academic-list-pages',
-  async () => (await import('./fee-choice-doubles')).academic
+  '@/pages/finance/collection/fee-choices-api',
+  async () => (await import('./fee-choice-doubles')).choices
 );
-vi.mock(
-  '@/lib/api/financial/fee-structure-pages',
-  async () => (await import('./fee-choice-doubles')).structures
-);
-
 const draft: FeePolicyVersion = {
   id: 'draft-1',
   tenant_id: 'tenant-1',

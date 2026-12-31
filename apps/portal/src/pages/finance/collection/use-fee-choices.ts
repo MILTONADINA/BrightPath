@@ -1,14 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { authorizedSchoolsOf } from '@/lib/auth/current-school';
-import { fetchAcademicListPages, fetchAcademicYearRows } from '@/lib/api/academic-list-pages';
-import { backendApi } from '@/lib/api/backend-api-client';
+import { readFeeChoices } from './fee-choices-api';
 import { isUuid } from './collection-ids';
 import { collectionRead } from './collection-online-only';
 
 export type Choice = { id: string; name: string };
-type Grade = Choice & { organization_id: string | null; is_active: boolean };
-type Term = Choice & { academic_year_id: string; source_calendar_organization_id?: string | null };
 
 export function useFeeSession() {
   const { profile, grantSchools, isLoading } = useAuth();
@@ -52,22 +49,6 @@ export function useFeeList<T extends Choice>(
   return { status, rows: rows ?? [], retry: () => retry((n) => n + 1) };
 }
 
-async function loadSchools(ids: string) {
-  if (!ids) return [];
-  return Promise.all(ids.split(',').map(async (id) => {
-    if (!isUuid(id)) throw new Error('Invalid school');
-    const { data } = await backendApi.get<Choice>(`/organization/schools/${id}/basic`);
-    if (data.id !== id) throw new Error('School mismatch');
-    return { id, name: data.name };
-  }));
-}
-
-const loadYears = () => fetchAcademicYearRows<Choice>();
-const loadGrades = () => fetchAcademicListPages<Grade>('/academic/grade-levels');
-const loadTerms = (year: string) => fetchAcademicListPages<Term>('/academic/terms', {
-  academic_year_id: year,
-});
-
 export const listed = (list: FeeList, id: string) =>
   list.status === 'ready' && list.rows.some((row) => row.id === id);
 
@@ -78,18 +59,25 @@ export function useFeeChoices(
   needGrades: boolean,
   needTerms: boolean,
 ) {
-  const schools = useFeeList(session.key, session.schools.join(','), loadSchools);
-  const years = useFeeList(session.key, '', loadYears);
-  const levels = useFeeList(session.key, needGrades ? '' : null, loadGrades);
-  const periods = useFeeList(session.key, needTerms && listed(years, year) ? year : null, loadTerms);
-  const grades = {
-    ...levels,
-    rows: levels.rows.filter((g) => g.is_active && (g.organization_id === null || g.organization_id === school)),
-  };
-  const terms = {
-    ...periods,
-    rows: periods.rows.filter((t) => t.academic_year_id === year &&
-      (!t.source_calendar_organization_id || t.source_calendar_organization_id === school)),
-  };
+  const key = session.key;
+  const loadSchools = useCallback(async () => (await readFeeChoices(key, '', '')).schools, [key]);
+  const loadYears = useCallback(async () => (await readFeeChoices(key, '', '')).academic_years, [key]);
+  const loadGrades = useCallback(
+    async (id: string) => (await readFeeChoices(key, id, '')).grade_levels,
+    [key],
+  );
+  const loadTerms = useCallback(async (parameter: string) => {
+    const [id, chosen] = JSON.parse(parameter) as [string, string];
+    const { terms } = await readFeeChoices(key, id, chosen);
+    return terms.filter((term) => term.academic_year_id === chosen);
+  }, [key]);
+  const schools = useFeeList(key, '', loadSchools);
+  const years = useFeeList(key, '', loadYears);
+  const grades = useFeeList(key, needGrades ? school : null, loadGrades);
+  const terms = useFeeList(
+    key,
+    needTerms && listed(years, year) ? JSON.stringify([school, year]) : null,
+    loadTerms,
+  );
   return { schools, years, grades, terms };
 }

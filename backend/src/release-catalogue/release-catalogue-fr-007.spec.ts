@@ -235,6 +235,16 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/profile/locales/:locale/evidence-submissions',
   'release.manifest.draft': 'POST /api/v1/control/manifest-drafts',
   // Feature 30 approver naming, listed and on no release list.
+  'platform.redirect_allowlist.draft.create':
+    'POST /api/v1/platform/redirect-allowlist/drafts',
+  'platform.redirect_allowlist.publish':
+    'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
+  'platform.redirect_allowlist.draft.read':
+    'GET /api/v1/platform/redirect-allowlist/drafts',
+  'platform.redirect_allowlist.version.read':
+    'GET /api/v1/platform/redirect-allowlist/versions',
+  'platform.redirect_allowlist.in_force.read':
+    'GET /api/v1/platform/redirect-allowlist/in-force',
   'progression.policy.version.draft':
     'POST /api/v1/progression/policy-versions',
   'progression.policy.version.approve':

@@ -33,7 +33,7 @@ jest.mock('../../auth/bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
 }));
 jest.mock('../../auth/web-ceremonies/ceremony-context.helper', () => ({
-  resolveCeremonyContext: (req: { user: { sub: string } }) =>
+  resolveCeremonyContext: (_deps: unknown, req: { user: { sub: string } }) =>
     Promise.resolve({
       tenantId: null,
       userId: req.user.sub,
@@ -78,17 +78,17 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
     grants = grantStoreFake();
     seedOperator(grants, { principal_id: DRAFTER });
     seedOperator(grants, { principal_id: APPROVER });
-    const stored = asRoot(grants) as unknown;
+    const stored: object = asRoot(grants);
     const prisma = new Proxy(db.client, {
       get: (target, key: string) =>
         Reflect.get(
           ['access_grants', 'platform_grant_revocations', 'profiles'].includes(
             key,
           )
-            ? (stored as object)
-            : (target as object),
+            ? stored
+            : target,
           key,
-        ) as unknown,
+        ),
     });
     const elevations = {
       decide: () => Promise.resolve({ elevated: session.steppedUp }),
@@ -191,7 +191,9 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
     session.steppedUp = false;
     const res = await http().post(`${BASE}/drafts`).send(body).expect(403);
     expect(codeOf(res)).toBe('AUTH.ELEVATION.REQUIRED');
-    await http().post(`${BASE}/drafts/${INTENT}/publish`).send(publication)
+    await http()
+      .post(`${BASE}/drafts/${INTENT}/publish`)
+      .send(publication)
       .expect(403);
     expect(writes()).toEqual([]);
   });

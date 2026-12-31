@@ -12,7 +12,6 @@ import {
   moduleOver,
   refusals,
   SCHOOL,
-  SIBLING,
   TENANT,
   type GrantWorld,
   type Row,
@@ -28,73 +27,112 @@ interface Door {
   capability: string;
   method: 'get' | 'post';
   body: Row;
+  /** The code the admitted holder reads from the empty school. */
+  code: string;
 }
 
-const post = (path: string, capability: string, body: Row): Door => ({
-  path,
-  capability,
-  method: 'post',
-  body,
-});
+const post = (
+  path: string,
+  capability: string,
+  code: string,
+  body: Row,
+): Door => ({ path, capability, code, method: 'post', body });
 
 const DOORS: Door[] = [
-  post('/tertiary/offering-publications', 'TERTIARY_OFFERING_CREATE', {
-    ...base,
-    offering_id: ID,
-    catalogue_publication_version: 1,
-    programme_key: 'bsc',
-    programme_version: 1,
-    period_key: 'sem1',
-    period_version: 1,
-    delivery_provider: 'campus',
-    category: 'core',
-    capacity: { physical: 1, instructional: 1, safety: 1 },
-    lecturer_ids: [],
-  }),
-  post('/tertiary/prerequisite-evaluations', 'TERTIARY_PREREQUISITE_EVALUATE', {
-    ...base,
-    student_id: ID,
-    course_key: 'cs101',
-    catalogue_publication_version: 1,
-  }),
-  post('/tertiary/section-allocations', 'TERTIARY_SECTION_PLACE', {
-    ...base,
-    offering_id: ID,
-    student_id: ID,
-    section_id: ID,
-    policy_version: 1,
-  }),
-  post('/tertiary/lecturer-workload/assignments', 'TERTIARY_WORKLOAD_ASSIGN', {
-    ...base,
-    staff_id: ID,
-    offering_id: ID,
-  }),
+  post(
+    '/tertiary/offering-publications',
+    'TERTIARY_OFFERING_CREATE',
+    'OFFERING_NOT_FOUND',
+    {
+      ...base,
+      offering_id: ID,
+      catalogue_publication_version: 1,
+      programme_key: 'bsc',
+      programme_version: 1,
+      period_key: 'sem1',
+      period_version: 1,
+      delivery_provider: 'campus',
+      category: 'core',
+      capacity: { physical: 1, instructional: 1, safety: 1 },
+      lecturer_ids: [],
+    },
+  ),
+  post(
+    '/tertiary/prerequisite-evaluations',
+    'TERTIARY_PREREQUISITE_EVALUATE',
+    'PREREQUISITE_SUBJECT_NOT_FOUND',
+    {
+      ...base,
+      student_id: ID,
+      course_key: 'cs101',
+      catalogue_publication_version: 1,
+    },
+  ),
+  post(
+    '/tertiary/section-allocations',
+    'TERTIARY_SECTION_PLACE',
+    'SECTION_STUDENT_NOT_FOUND',
+    {
+      ...base,
+      offering_id: ID,
+      student_id: ID,
+      section_id: ID,
+      policy_version: 1,
+    },
+  ),
+  post(
+    '/tertiary/lecturer-workload/assignments',
+    'TERTIARY_WORKLOAD_ASSIGN',
+    'LECTURER_OR_OFFERING_NOT_FOUND',
+    {
+      ...base,
+      staff_id: ID,
+      offering_id: ID,
+    },
+  ),
   post(
     '/tertiary/lecturer-workload/assignments/end',
     'TERTIARY_WORKLOAD_ASSIGN',
+    'LECTURER_ASSIGNMENT_NOT_FOUND',
     { ...base, assignment_id: ID },
   ),
   {
     path: `/tertiary/lecturer-workload?organization_id=${SCHOOL}&staff_id=${ID}`,
     capability: 'TERTIARY_WORKLOAD_VIEW',
+    code: 'WORKLOAD_RULE_UNCONFIGURED',
     method: 'get',
     body: {},
   },
-  post('/tertiary/waitlist/positions', WAITLIST, {
-    ...base,
-    offering_id: ID,
-    student_id: ID,
-    rank: 1,
-  }),
-  post('/tertiary/waitlist/offers', WAITLIST, {
-    organization_id: SCHOOL,
-    offering_id: ID,
-    release_id: ID,
-  }),
-  post(`/tertiary/waitlist/offers/${ID}/response`, WAITLIST, {
-    ...base,
-    decision: 'accept',
-  }),
+  post(
+    '/tertiary/waitlist/positions',
+    WAITLIST,
+    'WAITLIST_OFFERING_NOT_PUBLISHED',
+    {
+      ...base,
+      offering_id: ID,
+      student_id: ID,
+      rank: 1,
+    },
+  ),
+  post(
+    '/tertiary/waitlist/offers',
+    WAITLIST,
+    'WAITLIST_OFFERING_NOT_PUBLISHED',
+    {
+      organization_id: SCHOOL,
+      offering_id: ID,
+      release_id: ID,
+    },
+  ),
+  post(
+    `/tertiary/waitlist/offers/${ID}/response`,
+    WAITLIST,
+    'LEARNER_NOT_FOUND',
+    {
+      ...base,
+      decision: 'accept',
+    },
+  ),
 ];
 
 /** One open offer, so the response route reaches its capability check. */
@@ -157,15 +195,14 @@ describe.each(DOORS)('P5-43 grant door $method $path', (door) => {
     built.named(door.capability);
     const answer = await call(built, door);
     // What the empty school answers once the caller is admitted.
-    expect([200, 404, 409, 422]).toContain(answer.status);
+    expect(answer.status).toBe(422);
+    expect(answer.body).toMatchObject({ code: door.code });
   });
 
   it.each(refusals(door.capability))('refuses %s', async (_name, arrange) => {
     const built = world();
     arrange(built);
-    const answer = await call(built, door);
-    // A holder only at the sibling school is told the named school is not found.
-    expect([403, 404]).toContain(answer.status);
+    expect((await call(built, door)).status).toBe(403);
     expect(built.rows('audit_logs')).toHaveLength(0);
   });
 
@@ -181,11 +218,5 @@ describe.each(DOORS)('P5-43 grant door $method $path', (door) => {
     const built = world();
     built.named('TERTIARY_BROWSE');
     expect((await call(built, door)).status).toBe(403);
-  });
-
-  it('gives a sibling-school holder nothing at this school', async () => {
-    const built = world();
-    built.named(door.capability, { organization_id: SIBLING });
-    expect([403, 404]).toContain((await call(built, door)).status);
   });
 });

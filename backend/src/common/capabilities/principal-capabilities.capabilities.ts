@@ -114,7 +114,11 @@ export const GRANT_MANAGEMENT_OPERATION: Record<
 export const PRINCIPAL_OPERATION_METADATA: Record<
   string,
   PrincipalOperationMetadata | undefined
-> = { ...PRINCIPAL_CAPABILITY_OPERATIONS };
+> = {
+  ...PRINCIPAL_CAPABILITY_OPERATIONS,
+  'tertiary.accommodation.read': op('tertiary.accommodation.read'),
+  'tertiary.accommodation.approve': op('tertiary.accommodation.approve'),
+};
 
 /**
  * Operations a profile has not admitted. Narrowing is revoke-and-reissue in V1

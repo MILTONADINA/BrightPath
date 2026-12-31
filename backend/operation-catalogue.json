@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:4021a07150a30a617d7551be23140429d2b44ff0409d202ee1fc70e359ad75ca",
-  "count": 3343,
+  "digest": "sha256:c26139760be66e9d986d8eeed10ddb71ff799b0336cbbfb652ac8901a65ebea6",
+  "count": 3347,
   "unclassified_count": 67,
   "operations": [
     {
@@ -19362,6 +19362,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-deferral.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/exam-accommodations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/exam-accommodations",
+      "owning_module": "tertiary-accommodation",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryAccommodationGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary-accommodation/exam-accommodations.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/exam-accommodations/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/exam-accommodations/:id",
+      "owning_module": "tertiary-accommodation",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryAccommodationGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary-accommodation/exam-accommodations.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/exams/:id/eligibility",
@@ -42288,6 +42316,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-equivalency.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/exam-accommodations/:id/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/exam-accommodations/:id/approve",
+      "owning_module": "tertiary-accommodation",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryAccommodationGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary-accommodation/exam-accommodations.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/exam-accommodations/:id/draft",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/exam-accommodations/:id/draft",
+      "owning_module": "tertiary-accommodation",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryAccommodationGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary-accommodation/exam-accommodations.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tertiary/hostel-allocations",

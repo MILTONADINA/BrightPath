@@ -34,7 +34,10 @@ export class UniversityExamArrangementsService {
         where: { tenant_id: tenantId, intent_id: dto.intent_id },
       });
     if (replay) {
-      if (replay.registration_id !== registrationId) {
+      if (
+        replay.registration_id !== registrationId ||
+        replay.reason.startsWith('exam-v1:')
+      ) {
         throw new ConflictException(
           'intent_id was already used for another arrangement request',
         );
@@ -42,6 +45,7 @@ export class UniversityExamArrangementsService {
       return replay;
     }
 
+    if (dto.reason.trim().startsWith('exam-v1:')) throw new ConflictException();
     const registration =
       await this.prisma.university_exam_registrations.findFirst({
         where: { id: registrationId, tenant_id: tenantId },

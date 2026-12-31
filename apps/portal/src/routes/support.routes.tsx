@@ -44,6 +44,7 @@ const TertiaryCatalogueAuthoringPage = lazyWithRetry(() => import("@/pages/terti
 const TertiaryExamsHome = lazyWithRetry(() => import("@/pages/tertiary/exams/TertiaryExamsHome"), "TertiaryExamsHome");
 const ExamModesPage = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamModesPage"), "ExamModesPage");
 const ExamPeriodsPage = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamPeriodsPage"), "ExamPeriodsPage");
+const ExamAccommodations = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamAccommodations"), "ExamAccommodations");
 const ExamRegistrationsPage = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamRegistrationsPage"), "ExamRegistrationsPage");
 const ExamSlipPage = lazyWithRetry(() => import("@/pages/tertiary/exams/ExamSlipPage"), "ExamSlipPage");
 const TimetableBuilderPage = lazyWithRetry(() => import("@/pages/tertiary/exams-schedule/TimetableBuilderPage"), "TimetableBuilderPage");
@@ -144,6 +145,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/exams", TertiaryExamsHome),
   rbacRoute("/tertiary/exams/modes", ExamModesPage),
   rbacRoute("/tertiary/exams/periods", ExamPeriodsPage),
+  rbacRoute("/tertiary/exams/accommodations", ExamAccommodations),
   rbacRoute("/tertiary/exams/registrations", ExamRegistrationsPage),
   rbacRoute("/tertiary/exams/slips", ExamSlipPage),
   rbacRoute("/tertiary/exams/timetable", TimetableBuilderPage),

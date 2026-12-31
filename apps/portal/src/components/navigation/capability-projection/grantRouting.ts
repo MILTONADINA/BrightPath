@@ -11,11 +11,16 @@
  * projections admit nothing. The backend still authorizes every call.
  */
 import type { CapabilityProjection } from './capabilityProjection.types';
-import { NAV_OPERATION_BINDINGS } from './navOperationBindings';
+import { EXAM_ACCOMMODATIONS, NAV_OPERATION_BINDINGS } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 
 type Bindings = Readonly<Record<string, string>>;
+
+const grantRoutes: Bindings = Object.freeze({
+  ...NAV_OPERATION_BINDINGS,
+  [EXAM_ACCOMMODATIONS.href]: EXAM_ACCOMMODATIONS.operationId,
+});
 
 function admittedSet(projection: CapabilityProjection, nowMs: number): ReadonlySet<string> | null {
   if (projection.status !== 'ready' || isProjectionStale(projection, nowMs)) return null;
@@ -37,7 +42,7 @@ export function projectionHasGrantedOperations(
  */
 export function grantHomeRoute(
   projection: CapabilityProjection,
-  bindings: Bindings = NAV_OPERATION_BINDINGS,
+  bindings: Bindings = grantRoutes,
   nowMs: number = Date.now(),
 ): string | null {
   const admitted = admittedSet(projection, nowMs);
@@ -70,7 +75,7 @@ function routeOwns(root: string, path: string): boolean {
 }
 
 /** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
-const GRANT_ONLY_ROUTES: readonly string[] = ['/platform-admin/administrator-invitations'];
+const GRANT_ONLY_ROUTES: readonly string[] = ['/platform-admin/administrator-invitations', EXAM_ACCOMMODATIONS.href];
 
 export function isGrantOnlyRoute(path: string): boolean {
   return GRANT_ONLY_ROUTES.some((root) => routeOwns(root, path));
@@ -89,7 +94,7 @@ export function operatorPageAdmittedByGrant(path: string, projection: Capability
 export function routeAdmittedByGrant(
   path: string,
   projection: CapabilityProjection,
-  bindings: Bindings = NAV_OPERATION_BINDINGS,
+  bindings: Bindings = grantRoutes,
   nowMs: number = Date.now(),
 ): boolean {
   const admitted = admittedSet(projection, nowMs);

@@ -68,6 +68,8 @@ export async function checkOperations(
 
 /** Plain-language label for an operation id; the id stays visible for exactness. */
 export function operationLabel(operationId: string): string {
+  if (operationId === 'tertiary.accommodation.read') return 'Read and draft private exam arrangements';
+  if (operationId === 'tertiary.accommodation.approve') return 'Review and approve exam arrangements';
   const parts = operationId.split(".");
   return parts.slice(1).join(" ").replace(/_/g, " ");
 }

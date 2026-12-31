@@ -546,7 +546,70 @@ function tertiaryAccommodationEntry(
   };
 }
 
+function examArrangement(
+  id: string,
+  binding: string,
+  projection: string,
+): CatalogueEntry {
+  const write = binding.startsWith('POST ');
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-BLUEPRINT-0575-001',
+    acceptance_ids: ['BP-BLUEPRINT-0575-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tertiary-accommodation-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+      ...(write ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: write
+      ? 'retry the same draft intent or approval request id'
+      : 'repeat scoped read',
+    purpose: 'separate private exam requests from operational adjustments',
+    resource_scope:
+      'approved registration of a linked learner at a granted school',
+    duty_separation: 'a different named principal approves the current draft',
+    projection,
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  // Pending FR-019 J088/J104; no profile admission.
+  examArrangement(
+    'tertiary.exam_accommodation.list',
+    'GET /api/v1/tertiary/exam-accommodations',
+    'registration choices without reasons',
+  ),
+  examArrangement(
+    'tertiary.exam_accommodation.detail',
+    'GET /api/v1/tertiary/exam-accommodations/:id',
+    'one private request for a named holder',
+  ),
+  examArrangement(
+    'tertiary.exam_accommodation.draft',
+    'POST /api/v1/tertiary/exam-accommodations/:id/draft',
+    'request receipt only',
+  ),
+  examArrangement(
+    'tertiary.exam_accommodation.approve',
+    'POST /api/v1/tertiary/exam-accommodations/:id/approve',
+    'decision receipt only',
+  ),
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',

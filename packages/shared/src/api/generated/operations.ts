@@ -5030,6 +5030,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/evidence-holds/{id}/snapshot',
     tags: ['Communication'],
   },
+  ExamAccommodationsController_approve: {
+    method: 'POST',
+    path: '/api/v1/tertiary/exam-accommodations/{id}/approve',
+    tags: ['University'],
+  },
+  ExamAccommodationsController_detail: {
+    method: 'GET',
+    path: '/api/v1/tertiary/exam-accommodations/{id}',
+    tags: ['University'],
+  },
+  ExamAccommodationsController_draft: {
+    method: 'POST',
+    path: '/api/v1/tertiary/exam-accommodations/{id}/draft',
+    tags: ['University'],
+  },
+  ExamAccommodationsController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/exam-accommodations',
+    tags: ['University'],
+  },
   ExamTimetableSlotsController_createSlot: {
     method: 'POST',
     path: '/api/v1/exams/timetable/slots',

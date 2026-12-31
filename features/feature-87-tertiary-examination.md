@@ -78,6 +78,20 @@
 **Acceptance scenarios:** see ### US-87.7 under Acceptance Criteria
 
 ### US-87.8: Eligibility, planning and accommodations are explicit, noticed and minimal
+
+#### FR-019-J088-J104 — exam arrangements (PROVISIONAL, CTO 2026-12-31)
+
+| Named school permission | Connected act | Disclosure |
+| --- | --- | --- |
+| `tertiary.accommodation.read` | Pick a registration, record a request, inspect one request | Private reason on detail only |
+| `tertiary.accommodation.approve` | Inspect one request and approve operational adjustments | Private reason on detail only |
+
+Neither permission is assigned by default; both require a live second factor and an explicit current grant in the learner's active school. Neither grants hostel or financial access. Pending operations are not release admissions. PROVISIONAL: a request is a draft, not a decision. Refuse missing school/learner identity, self-service, stale drafts and ambiguous scope. No reason in lists, exports, logs or operational decisions.
+
+- AC1 (`ExamAccommodations.test.tsx`, `exam-accommodations.http.spec.ts`): from the exams menu pick a learner and period without entering IDs; submit a draft, review its detail and approve separately. Show empty, loading, success and refusal states.
+- AC2 (`exam-accommodations.http.spec.ts`): real session-to-school guard chain with access_grants only; deny missing, revoked, wrong school/tenant, unelevated and support access. Lists omit reasons.
+- AC3 (`exam-accommodations.http.spec.ts`): deny the drafter even with approval authority; only a different principal can append the decision.
+- AC4: backend and portal type checks, 300-line portal, 200-line service and 150-line controller caps.
 **As a** exam officer and invigilator  
 **I want to** restrictions to be explicit, noticed and appealable, plans to be human-published, and invigilators to see only operational adjustments  
 **So that** no implicit debt or attendance bar, no algorithm-conferred authority and no diagnosis in a roster

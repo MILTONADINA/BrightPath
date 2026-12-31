@@ -283,6 +283,16 @@ const PINNED: Record<string, string> = {
   // FR-012 adds one immutable effect binding; it is not release admission.
   'asset.stock.lot.quarantine_expired':
     'POST /api/v1/assets/stores/lots/quarantine-expired',
+  // J088/J104 private exam workflow pending; merge-receipts/verifier-accommodations-80437719dc.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.exam_accommodation.list':
+    'GET /api/v1/tertiary/exam-accommodations',
+  'tertiary.exam_accommodation.detail':
+    'GET /api/v1/tertiary/exam-accommodations/:id',
+  'tertiary.exam_accommodation.draft':
+    'POST /api/v1/tertiary/exam-accommodations/:id/draft',
+  'tertiary.exam_accommodation.approve':
+    'POST /api/v1/tertiary/exam-accommodations/:id/approve',
   // Tertiary accommodation (J088, J104): fourteen listed bindings, none admitted.
   'tertiary.hostel.create': 'POST /api/v1/tertiary/hostels',
   'tertiary.hostel.amend': 'PATCH /api/v1/tertiary/hostels/:hostelId',

@@ -3,8 +3,7 @@ import type { TertiaryAccommodationCapability } from '../common/capabilities/ter
 
 /**
  * In which leaf schools of the tenant does the principal hold the capability.
- * No grant source exists yet (OWNER-GRANT-001), so the bound implementation
- * answers none. A real source binds here; tests bind a granting double.
+ * Only exam grants are connected. No exam permission authorizes a hostel.
  */
 export abstract class TertiaryAccommodationGrants {
   abstract schoolsWith(

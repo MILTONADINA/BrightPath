@@ -53,6 +53,7 @@ export class UxJourneysCapabilitiesService {
     tenantId: string | null,
     userId: string,
     query: UxJourneysCapabilitiesQueryDto,
+    elevated = false,
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { releaseState, published, granted } = await this.admission(
       tenantId,
@@ -66,7 +67,11 @@ export class UxJourneysCapabilitiesService {
       surface: query.surface,
     });
     const after = query.after;
-    const remaining = after ? admitted.filter((id) => id > after) : admitted;
+    const remaining = admitted.filter(
+      (id) =>
+        (!after || id > after) &&
+        (elevated || id !== 'tertiary.exam_accommodation.list'),
+    );
     const limit = query.limit ?? 25;
     const page = remaining.slice(0, limit);
     const hasMore = remaining.length > limit;

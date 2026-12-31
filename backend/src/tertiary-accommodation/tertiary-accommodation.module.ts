@@ -4,10 +4,10 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { TertiaryAccommodationChargeController } from './tertiary-accommodation-charge.controller';
 import { TertiaryAccommodationChargeService } from './tertiary-accommodation-charge.service';
 import { TertiaryAccommodationGuard } from './tertiary-accommodation.guard';
-import {
-  DenyAllTertiaryAccommodationGrants,
-  TertiaryAccommodationGrants,
-} from './tertiary-accommodation.grants';
+import { TertiaryAccommodationGrants } from './tertiary-accommodation.grants';
+import { StoredExamGrants } from './stored-exam-grants';
+import { ExamAccommodationsController } from './exam-accommodations.controller';
+import { ExamAccommodationsService } from './exam-accommodations.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
 import { TertiaryHostelAllocationsController } from './tertiary-hostel-allocations.controller';
 import { TertiaryHostelRoomsController } from './tertiary-hostel-rooms.controller';
@@ -29,14 +29,24 @@ export const TERTIARY_ACCOMMODATION_CONTROLLERS = [
 ];
 
 @Module({
-  imports: [PrismaModule, FinanceCollectionModule],
-  controllers: [...TERTIARY_ACCOMMODATION_CONTROLLERS],
+  imports: [PrismaModule],
+  controllers: [ExamAccommodationsController],
+  exports: [TertiaryAccommodationGrants, TertiaryAccommodationGuard],
   providers: [
+    ExamAccommodationsService,
     TertiaryAccommodationGuard,
     {
       provide: TertiaryAccommodationGrants,
-      useClass: DenyAllTertiaryAccommodationGrants,
+      useClass: StoredExamGrants,
     },
+  ],
+})
+class ExamAccommodationsModule {}
+
+@Module({
+  imports: [PrismaModule, FinanceCollectionModule, ExamAccommodationsModule],
+  controllers: [...TERTIARY_ACCOMMODATION_CONTROLLERS],
+  providers: [
     TertiaryHostelsService,
     TertiaryHostelRoomsService,
     TertiaryAllocationsService,

@@ -15,4 +15,9 @@ export const TERTIARY_ACCOMMODATION_CAPABILITIES = [
 ] as const;
 
 export type TertiaryAccommodationCapability =
-  (typeof TERTIARY_ACCOMMODATION_CAPABILITIES)[number];
+  | (typeof TERTIARY_ACCOMMODATION_CAPABILITIES)[number]
+  | typeof EXAM_READ
+  | typeof EXAM_APPROVE;
+
+export const EXAM_READ = 'tertiary.accommodation.read';
+export const EXAM_APPROVE = 'tertiary.accommodation.approve';

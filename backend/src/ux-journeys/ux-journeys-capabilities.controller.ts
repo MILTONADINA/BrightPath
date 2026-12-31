@@ -8,6 +8,8 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { requestGrantPrincipalId } from '../common/request-identity';
+import { readSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
@@ -44,6 +46,16 @@ export class UxJourneysCapabilitiesController {
     @Req() req: AuthenticatedRequest,
   ): Promise<UxJourneysCapabilityProjectionDto> {
     const { tenantId, userId } = uxJourneysViewerOf(req);
+    requestGrantPrincipalId(req);
+    const snapshot = readSnapshot(req);
+    if (
+      snapshot?.assurance === 'aal2' &&
+      !snapshot.revoked &&
+      snapshot.subjectId === userId &&
+      snapshot.tenantId === tenantId
+    ) {
+      return this.capabilities.project(tenantId, userId, query, true);
+    }
     return this.capabilities.project(tenantId, userId, query);
   }
 }

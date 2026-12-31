@@ -136,3 +136,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // authorizes by a live platform grant. Appended last: no grant home moves.
   '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
 });
+
+// J088/J104: pending exam screen, not a list A operation. Requires the live
+// picker projection and build admission. merge-receipts/verifier-accommodations-80437719dc.json
+// supervisor ruling 2026-12-23, owner confirms before main
+export const EXAM_ACCOMMODATIONS = Object.freeze({
+  href: '/tertiary/exams/accommodations',
+  operationId: 'tertiary.exam_accommodation.list',
+});

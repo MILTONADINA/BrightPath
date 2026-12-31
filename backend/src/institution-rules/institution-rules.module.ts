@@ -8,7 +8,6 @@ import {
   ACADEMIC_PROGRAMME_APPROVER_FAMILY,
   type AcademicProgrammeApprovers,
 } from './academic-programme.ports';
-import { ProgrammeReaderGuard } from './programme-reader.guard';
 import { AcademicProgrammeService } from './academic-programme.service';
 import { InstitutionRulesAccreditorsController } from './institution-rules-accreditors.controller';
 import { InstitutionRulesCapabilityGuard } from './institution-rules-capability.guard';
@@ -41,7 +40,6 @@ import { TvetCertificationDecisionService } from '../tvet/tvet-certification-dec
   ],
   providers: [
     InstitutionRulesCapabilityGuard,
-    ProgrammeReaderGuard,
     InstitutionRulesVocabularyService,
     InstitutionRulesRegulatorService,
     InstitutionRulesCertificationService,

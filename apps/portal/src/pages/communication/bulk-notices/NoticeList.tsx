@@ -8,6 +8,7 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import CancelIcon from '@mui/icons-material/Cancel';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { LeftOutCounts } from './LeftOutCounts';
 import { decideNotice, readNotices, writeFailure, type Notice, type NoticeQueue } from './bulk-notices-api';
 import { STRINGS } from './bulk-notices.strings';
 
@@ -64,6 +65,9 @@ export function NoticeList({ queue }: { queue: NoticeQueue }) {
             </Box>
             {queue === 'pending' && notice.requested_by_me && (
               <Typography variant="body2">You drafted this notice. Another person must decide it.</Typography>
+            )}
+            {queue === 'pending' && !notice.requested_by_me && (
+              <LeftOutCounts leftOut={notice.left_out} />
             )}
             {queue === 'pending' && !notice.requested_by_me && (
               <Stack direction="row" spacing={1} sx={{ mt: 1 }}>

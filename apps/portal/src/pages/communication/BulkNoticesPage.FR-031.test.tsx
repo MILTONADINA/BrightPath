@@ -99,4 +99,53 @@ describe('FR-031 bulk notices screen', () => {
     expect(screen.queryByText('No notices yet.')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
+
+  const pendingWith = (left_out?: object) =>
+    state.get.mockReset().mockImplementation(async (url: string) => ({
+      data: url.endsWith('/approvals')
+        ? { items: [{ ...NOTICE, left_out }], next_cursor: null }
+        : answer(url),
+    }));
+
+  it('tells the approver how many are left out per kind of reason before deciding', async () => {
+    state.admitted = new Set(['communication.dispatch']);
+    pendingWith({
+      total: 6,
+      by_reason: [
+        { reason: 'consent_withdrawn', count: 1 },
+        { reason: 'blocked', count: 2 },
+        { reason: 'opted_out', count: 2 },
+        { reason: 'no_current_relationship', count: 1 },
+      ],
+    });
+    show();
+    expect(await screen.findByText('Guardians left out: 6')).toBeInTheDocument();
+    for (const line of [
+      'Consent withdrawn or refused: 1',
+      'Blocked: 2',
+      'Opted out: 2',
+      'No current relationship: 1',
+    ]) {
+      expect(screen.getByText(line)).toBeInTheDocument();
+    }
+    expect(state.post).not.toHaveBeenCalled();
+  });
+
+  it('shows only the total when the server gives no breakdown', async () => {
+    state.admitted = new Set(['communication.dispatch']);
+    pendingWith({ total: 2, by_reason: null });
+    show();
+    expect(await screen.findByText('Guardians left out: 2')).toBeInTheDocument();
+    expect(screen.queryByText(/opted out|blocked|consent/i)).not.toBeInTheDocument();
+  });
+
+  it('never shows an uncounted notice as leaving nobody out', async () => {
+    state.admitted = new Set(['communication.dispatch']);
+    pendingWith(undefined);
+    show();
+    expect(
+      await screen.findByText('The number left out could not be counted.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Guardians left out:/)).not.toBeInTheDocument();
+  });
 });

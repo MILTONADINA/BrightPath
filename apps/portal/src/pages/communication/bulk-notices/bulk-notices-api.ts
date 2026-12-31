@@ -18,6 +18,16 @@ export interface Audience {
   class_name: string;
 }
 
+export interface LeftOut {
+  total: number;
+  by_reason:
+    | {
+        reason: 'consent_withdrawn' | 'blocked' | 'opted_out' | 'no_current_relationship';
+        count: number;
+      }[]
+    | null;
+}
+
 export interface Notice {
   id: string;
   class_name: string;
@@ -27,6 +37,7 @@ export interface Notice {
   estimated_count: number;
   recipient_count: number;
   requested_by_me: boolean;
+  left_out?: LeftOut;
 }
 
 export interface Page<T> {

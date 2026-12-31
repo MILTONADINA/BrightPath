@@ -20482,6 +20482,38 @@ operator, so the screen could never be released; a wider match would admit a rou
 **Enforced by:**
 `backend/src/release-authority/first-school-platform-execution.spec.ts`.
 
+### INV-AUTHZ-594 — A published entitlement operation map MUST stop the requests it maps
+
+**Applies to:** every request of a school's principal to a mappable operation (feature 36 FR-010, J135,
+PROVISIONAL), at the global lifecycle boundary.
+
+**Normative:** The server MUST take the request's operation id from the compiled release catalogue
+binding, never from a client value or a route marker. A school whose plan holds none of the features the
+map in force names for that operation MUST be refused with a plain sentence before the handler runs. The
+map in force is the approved version with the highest number; with no approved version the request is
+decided as before. A school's plan is its subscription's plan tier and that tier's current enabled
+entitlements; a school with no resolvable plan holds no feature. A school whose billing period began
+before the publication MUST be refused only from its next period, that is, only when the map in force at
+the start of its period also refuses it; a school with no recorded period is refused at once. A
+suspension MUST stop the mapped catalogue operations it recorded. A map MUST NOT name, and MUST NOT be
+enforced on, a read (GET or HEAD), sign-in, sign-out or account recovery, an export or download of the
+school's data, paying or disputing a payment, cancelling, withdrawing or revoking, safeguarding and
+safety, appeals, or support: the draft refuses such an operation and the boundary ignores it. A principal
+with no school is not subject to this clause. The five `platform.entitlement_maps.*` operations that
+publish the map are matched by the operator platform adapter only as exact tuples, under the same
+conditions as INV-AUTHZ-567.
+
+**Falsified by:** a school without the feature reaching a mapped handler after its next period began; a
+school with the feature refused; a request refused with no approved version; a school refused inside the
+period that began before publication; a protected operation drafted into a map or refused because of one.
+
+**Why:** A published map that stops nothing lets a school use features its plan does not hold, and a map
+that could name a read, a payment or a safeguarding act would let a commercial setting hold a school's
+records or a child's safety behind a paywall.
+
+**Enforced by:** `backend/src/tenancy-lifecycle/plan-operation-map.INV-AUTHZ-594.spec.ts`
+and `backend/src/release-authority/first-school-platform-execution.spec.ts`.
+
 ### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list
 
 **Applies to:** every controller-, guard- or helper-level release check that

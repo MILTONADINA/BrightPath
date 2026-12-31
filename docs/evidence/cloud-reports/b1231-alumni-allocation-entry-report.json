@@ -1,0 +1,121 @@
+{
+ "verdict": "PARTIAL",
+ "head": "02148ca3d5",
+ "head_note": "Last code commit; only this report follows it.",
+ "base": "feature/cloud-b1229-b3-alumni-tvet-money ba33a1fc501811c68b21366cf56ed040e1655bee. origin/dev not merged.",
+ "why_partial": "The screen, the read and the checks are built, but no real person can use them on this base: see not_done.",
+ "spec_map": [
+  {
+   "criterion": "SL-1 settled donations of the school with a remainder",
+   "clause": "feature 48 SL-1",
+   "test": "backend/src/finance/restricted-fund-settlement-list.http.spec.ts 'lists the settled donations of the school with their unallocated remainder' and 'leaves out %s'",
+   "red": "Expected: 200 Received: 404",
+   "green": "Tests: 24 passed, 24 total",
+   "code": "backend/src/finance/restricted-fund-settlement-list.helper.ts:21"
+  },
+  {
+   "criterion": "SL-2 refuse without grant, other school, support session; pages",
+   "clause": "feature 48 SL-2",
+   "test": "backend/src/finance/restricted-fund-settlement-list.http.spec.ts 'SL-2 who may read, and pages'",
+   "red": "Expected: 403 Received: 404 (route absent)",
+   "green": "Tests: 24 passed, 24 total",
+   "code": "backend/src/finance/restricted-fund-settlements.controller.ts:27"
+  },
+  {
+   "criterion": "SL-3 over-remainder and race",
+   "clause": "feature 48 SL-3, FR-006",
+   "test": "backend/src/finance/restricted-fund-settlement-list.http.spec.ts 'refuses a second allocation above the remainder', 'admits one of two racing requests for the same remainder'",
+   "red": "first run of the file failed all 24; the two that passed on the second run before any code were these two, so the behaviour was already on the base",
+   "green": "passed",
+   "code": "backend/src/finance/restricted-fund-allocation.helper.ts (settlement FOR UPDATE, unchanged)"
+  },
+  {
+   "criterion": "SL-3 fund restriction held at write time",
+   "clause": "feature 48 SL-3",
+   "test": "backend/src/finance/restricted-fund-settlement-list.http.spec.ts 'holds the fund under a share lock while it decides, in the tenant and school'",
+   "red": "Received array: []",
+   "green": "passed",
+   "code": "backend/src/finance/restricted-fund-allocation.helper.ts (FOR SHARE on restricted_funds)"
+  },
+  {
+   "criterion": "SL-4 TND and LYD refused, not rounded",
+   "clause": "feature 48 SL-4",
+   "test": "backend/src/finance/restricted-fund-settlement-list.http.spec.ts 'SL-4 %s is not allocated'",
+   "red": "Received: undefined (list); allocation and correction did not answer 422",
+   "green": "passed",
+   "code": "backend/src/finance/restricted-fund-settlement.helper.ts:17"
+  },
+  {
+   "criterion": "SL-5 the entry offers settlements and funds, passes the settlement",
+   "clause": "feature 48 SL-5, INV-TRUTH-001",
+   "test": "apps/portal/src/tests/pages/alumni/US-48.3.settlement-pick.test.tsx",
+   "red": "Tests 7 failed (7)",
+   "green": "in Test Files 81 passed (81), Tests 509 passed (509)",
+   "code": "apps/portal/src/pages/alumni/fund-allocation/AllocateFundWithPicker.tsx:20"
+  },
+  {
+   "criterion": "catalogue row, pending, on no list",
+   "clause": "BP-FUND-ALLOCATION-SETTLEMENT-LIST-001",
+   "test": "release-list-cites-registered-rows.repo-contract.test.ts, release-root-selected-ids.repo-contract.test.ts",
+   "red": "none recorded",
+   "green": "repo-contract finance, release-catalogue, alumni: Tests: 118 passed, 118 total",
+   "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
+  }
+ ],
+ "changed_assertions": [
+  "restricted-fund-allocation-minor-digits.spec.ts: old: a TND settlement is allocated whole and one minor unit more is refused. new: TND is refused with FINANCE.AMOUNT.NOT_REPRESENTABLE and nothing stored (brief item 3).",
+  "restricted-fund-allocation-proof.spec.ts: old: $queryRaw toHaveBeenCalledTimes(2). new: exactly 2 of the calls are the FOR UPDATE settlement lock (the fund share lock adds calls).",
+  "US-48.3.mount.test.tsx: old: dialog says 'No settled contribution is selected'. new: with empty reads it says 'No settled donation has an unallocated amount.'"
+ ],
+ "commits": [
+  "7633c6a446",
+  "52ec6180fb",
+  "00cf42c8b0",
+  "6545a812fe",
+  "02148ca3d5"
+ ],
+ "design_choices": [
+  "New requirement id BP-FUND-ALLOCATION-SETTLEMENT-LIST-001, operation finance.fund_allocation.settlement.list; added to PENDING_REGISTRATION and to PINNED of release-catalogue-fr-007.spec.ts. No unmapped baseline line added or removed.",
+  "The read admits on finance.fund.allocate only, not on finance.fund.correct.",
+  "'Settled donation' = a finance contribution in state RECEIVED_SETTLED with a completed or paid payment of the school.",
+  "A TND or LYD settlement is listed, disabled, with no amount, so the person sees why it cannot be picked.",
+  "Added a row share lock on the fund during allocation so a close cannot land between the check and the insert."
+ ],
+ "owner_questions": [
+  "finance.fund.allocate needs a second factor and StoredAlumniOecGrantResolver passes none (feature 48 AO-4), so the registered source refuses every holder, for the allocation and for this list. Default taken: unchanged, nobody new admitted. Should the request's proven factor be passed to the source?"
+ ],
+ "owner_must_add": [
+  "Register BP-FUND-ALLOCATION-SETTLEMENT-LIST-001 before main (ledger BM-242)."
+ ],
+ "not_done": [
+  "Real wiring admits nobody (six points 2 not holding): AO-4 as above, and UNSIGNED_PROFILE_ALUMNI_OEC_FLAGS keeps alumni.fundalloc.enabled off. The admitting cases swap the grant source and turn the flag on; one case pins that the registered source refuses.",
+  "Admitting cases are role-label cases (seeded user_roles for RolesGuard). The grant-only case waits for staff admission on dev.",
+  "apps/portal/src/pages/alumni/capabilities.ts:26 returns an empty set, so the allocate entry renders for nobody in the product (six points 3 and 5 not holding). Not changed: it also gates invite and correction, outside this brief.",
+  "backend/openapi.json publishes neither GET /finance/fund-allocations/settlements nor GET /finance/restricted-funds; the portal calls both by hand-written path through backendApi. Join step: regenerate openapi and packages.",
+  "The race is proven against a double that models the row lock, not against PostgreSQL (no Docker).",
+  "Six points 4 and 6 (grant written by a product route, donation produced through the product on the same chain) were not exercised."
+ ],
+ "tests": {
+  "settlement-list http spec": "Tests: 24 passed, 24 total ; src/finance/restricted-fund* after the last commit: 74 passed of 74",
+  "backend jest src/finance src/release-catalogue release-root-selected-ids": "head 3 failed, 7482 passed of 7485; base 3 failed, 7459 of 7462; same three names (FR-007 pin, rows 15-22 block, feature-19 scope scan). Run before the last test edits were committed.",
+  "backend jest src/common": "37 failed, 10421 passed of 10458; output identical to base",
+  "backend repo-contract finance, release-catalogue, alumni": "118 passed of 118; base 117 of 117",
+  "portal vitest tests/pages/alumni pages/alumni": "509 passed of 509; base 502 of 502",
+  "portal vitest src/lib/api src/tests/lib/api": "3435 passed of 3435 (195 files)",
+  "backend tsc": "exit 0",
+  "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+  "eslint touched": "portal clean; backend two prettier findings in the new spec, fixed with prettier --write",
+  "prettier portal": "not applied; the base files of this area are not prettier-formatted either"
+ },
+ "checks": {
+  "unbounded-queries": "PASS: 8850 backend files, 1850 findMany calls, zero unbounded",
+  "god-files": "PASS: 8434 source files scanned with four per-tree floors",
+  "[36] [43] [44]": "PASS, PASS, PASS (and cross-surface source proofs PASS)",
+  "[72] domain persistence": "red on platform_trial_term_versions, same on base",
+  "migration-rls": "red on platform_trial_term_versions, same on base; no migration added",
+  "restore-note": "FAIL 292 notes, 21 problems, same on base",
+  "release catalogue": "failures=17 unmapped_new=17, same count as base; the new route is mapped (entries 273 to 274)",
+  "wire contract": "FAIL, output identical to base",
+  "gitleaks": "not installed here; the pre-commit secret scan passed on every commit; none of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor"
+ }
+}

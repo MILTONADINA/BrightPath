@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEmail,
   IsInt,
@@ -32,10 +32,45 @@ export class SignupBffConfirmDto {
   @Matches(/^\d{6}$/)
   code!: string;
 }
+/** Approved prices by region; amounts are integer minor units as text. */
+export class SignupBffPriceDto {
+  @ApiProperty({ enum: ['published', 'unpublished', 'unreadable'] })
+  @IsIn(['published', 'unpublished', 'unreadable'])
+  status!: 'published' | 'unpublished' | 'unreadable';
+  @ApiPropertyOptional({ minimum: 1 })
+  trial_days?: number;
+  @ApiPropertyOptional({ format: 'uuid' })
+  price_list_version_id?: string;
+  @ApiPropertyOptional({ format: 'uuid' })
+  region_map_version_id?: string;
+  @ApiPropertyOptional({
+    type: Object,
+    description: 'Country code to KENYA, AFRICA or WORLD',
+  })
+  countries?: Record<string, string>;
+  @ApiPropertyOptional({
+    type: Object,
+    description: 'Region to currency, period, unit_minor and minimum_minor',
+  })
+  regions?: Partial<
+    Record<
+      'KENYA' | 'AFRICA' | 'WORLD',
+      {
+        currency: string;
+        period: string;
+        unit_minor: string;
+        minimum_minor: string;
+      }
+    >
+  >;
+}
 export class SignupBffProgressDto {
   @ApiProperty({ enum: ['register', 'confirm_email', 'school_details'] })
   @IsIn(['register', 'confirm_email', 'school_details'])
   stage!: 'register' | 'confirm_email' | 'school_details';
+  /** Only for a confirmed person, before their school exists (P8-61). */
+  @ApiPropertyOptional({ type: () => SignupBffPriceDto })
+  price?: SignupBffPriceDto;
 }
 export class SignupBffSchoolDto {
   @ApiProperty({ minLength: 2, maxLength: 255 })

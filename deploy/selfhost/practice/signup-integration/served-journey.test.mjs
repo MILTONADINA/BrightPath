@@ -439,7 +439,7 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     class SessionGuard {
       canActivate(context) {
         const probe = context.switchToHttp().getRequest();
-        probe.user = { sub: caller.subject, id: caller.subject, tenant_id: caller.tenant };
+        probe.user = { sub: caller.subject, id: caller.subject, tenant_id: caller.tenant, ...caller.support };
         attachSnapshot(probe, { kind: 'request', subjectId: caller.subject, principalTenantId: caller.tenant,
           roleRows: [], mfa: { requireMfa: false, sessionProven: proven, hasVerifiedFactor: proven,
             factor: proven ? { id: 'factor', version: 1, verifiedAtMs: Date.now() } : null,
@@ -484,6 +484,11 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
     caller = { subject: randomUUID(), tenant: opened.a.result.tenantId };
     assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
+    // A support session over the founder's own school is refused (INV-AUTHZ-351).
+    as(opened.a);
+    caller.support = { actorSub: randomUUID(), impersonationSessionId: randomUUID() };
+    const supported = await read().expect(403);
+    assert.match(JSON.stringify(supported.body), /not available while impersonating/);
     // A session with no school yet is refused the same way.
     caller = { subject: opened.a.founder_subject, tenant: null };
     assert.equal((await read().expect(403)).body.error.code, 'SCHOOL_OFFER_NOT_PERMITTED');
@@ -543,6 +548,10 @@ test('served practice runtime opens, guards and safeguards a self sign-up school
     const offer = admitted.body.data ?? admitted.body;
     assert.deepEqual([offer.school_ref, offer.trial_days, offer.price.region, offer.price.price_list_version_id],
       [opened.a.result.schoolId, 30, 'KENYA', versions.price_list]);
+    // The School Plan menu entry asks for this id; the founder's stored grant holds it.
+    const { rows: [grant] } = await pg.query(`SELECT 'BP-INVITATION-ISSUE-001' = ANY(operations) AS holds
+      FROM access_grants WHERE principal_id = $1 AND status = 'ACTIVE'`, [founder.subject]);
+    assert.equal(grant.holds, true);
     // Another school's founder reads their own school, whatever they name.
     const other = signedIn(opened.b.founder_subject);
     await secondFactor(other);

@@ -5,6 +5,7 @@
 # release-restricted mode, so this file sets NODE_ENV back to development. Then seed once:
 #
 #   psql "$PRACTICE_DATABASE_URL" -v ON_ERROR_STOP=1 -f practice/signup-safeguard-policy.sql
+#   psql "$PRACTICE_DATABASE_URL" -v ON_ERROR_STOP=1 -f practice/signup-trial-terms.sql
 #
 # NOT YET BOOTED. It names the sign-up settings only. Still to settle on a real stack: a development boot needs
 # a reachable search service (docker-compose.staging.yml starts one; this file does not), the release overlay's

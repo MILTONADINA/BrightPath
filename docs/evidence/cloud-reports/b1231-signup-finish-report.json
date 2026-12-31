@@ -1,0 +1,94 @@
+{
+ "verdict": "DONE",
+ "head": "the commit that carries this report; product code head is the sign-up price lookup fix, merged with ed8b9d4394",
+ "continued_from": "5d62e913cebb39b9bce38295321fdb04bde43823",
+ "done": [
+  {
+   "item": "P8-60 operator screen",
+   "code": [
+    "apps/portal/src/pages/platform/price-list/PriceListPage.tsx",
+    "apps/portal/src/routes/platform.routes.tsx",
+    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"
+   ],
+   "note": "draft and approve all three kinds; no typed identifiers; approval names the scheduled versions it replaces; menu entry Price List. The two-different-operators rule is the server's and its refusal is shown"
+  },
+  {
+   "item": "P8-60 publish over HTTP then sign up",
+   "code": [
+    "deploy/selfhost/practice/signup-integration/published-then-signup.test.mjs"
+   ],
+   "note": "one built application; the operators hold only access_grants rows"
+  },
+  {
+   "item": "P8-61 price before the school exists",
+   "code": [
+    "backend/src/signup-integration/signup-price-preview.helper.ts",
+    "backend/src/signup-integration/signup-person-bff.service.ts",
+    "apps/portal/src/pages/signup/PracticeSignupPrice.tsx"
+   ],
+   "note": "PROVISIONAL, not anonymous: an added field on the published resume and confirm answers, only for the confirmed pre-school session; the existing 20 per minute throttle applies. No new operation, route, migration or catalogue row"
+  }
+ ],
+ "missing": [],
+ "not_yours_still_open": [
+  "release mounting",
+  "real e-mail",
+  "payment provider",
+  "export grant (OWNER-EXPORT-001)",
+  "bot challenge",
+  "concurrency run"
+ ],
+ "tests": {
+  "published-then-signup + served-journey + journey + trial-terms-seed (node --test)": "# pass 23, # fail 0",
+  "signup-person-bff.price.spec.ts": "red: Tests 3 failed, 3 passed (the refusal cases passed before the code); green: Tests: 6 passed, 6 total",
+  "PracticeSignupPrice.test.tsx": "red: Tests 5 failed (5); green: Tests 5 passed (5)",
+  "PriceListPage.test.tsx": "red against an empty page: Tests 6 failed (6); green: Tests 6 passed (6)",
+  "published-then-signup.test.mjs red": "no product red: it pins existing publication and sign-up behaviour; it refuses before publication and succeeds after",
+  "portal folders (navigation, hooks, routes, release, pages/platform, pages/signup, lib/api/self-signup)": "Test Files 69 passed (69), Tests 506 passed (506)",
+  "backend signup-integration, platform-pricing, school-signup, signup-safeguards, school-standing, release-catalogue": "Test Suites: 1 failed, 72 passed; Tests: 1 failed, 931 passed (FR-007, also red on 5d62e913ce)",
+  "backend common/validation": "Test Suites: 2 failed, 14 passed; Tests: 2 failed, 366 passed (FR-006, FR-008, also red on 5d62e913ce)",
+  "backend tsc --noEmit -p tsconfig.json": "exit 0",
+  "portal typecheck": "0 errors (baseline 0); PASS",
+  "god-files": "PASS: 8397 source files scanned with four per-tree floors",
+  "unbounded-queries": "PASS: 8813 backend files, 1805 findMany calls, zero unbounded",
+  "gates [36] [43] [44] (dev not merged: verdict first)": "all PASS",
+  "check-wire-contract-roundtrip": "FAIL with the same four lines on 5d62e913ce",
+  "check-openapi-freshness": "FAIL: stale (SignupBffProgressDto gained price)"
+ },
+ "red_already_on_the_branch": [
+  "release-catalogue-fr-007.spec.ts: the six platform.pricing.* ids are not in PINNED (the test's list, not edited)",
+  "response-projection-route-wide.spec.ts: 3160 unprojected routes against a ceiling of 3151",
+  "openapi-projected-response.spec.ts: a projected DTO schema is missing from backend/openapi.json",
+  "check-wire-contract-roundtrip: mappedFloor and three money fields"
+ ],
+ "join_steps": [
+  "Regenerate backend/openapi.json and the generated clients (SignupBffPriceDto)",
+  "Add /platform-admin/price-list to docs/architecture/ROUTE_CLASSIFICATION.md",
+  "clause id needed: apps/portal/src/pages/platform/price-list/PriceListPage.tsx",
+  "clause id needed: backend/src/signup-integration/signup-price-preview.helper.ts"
+ ],
+ "changed_assertions": [
+  "FR-010.prototypeModulesAbsent.test.ts: reviewed bindings gain ['/platform-admin/price-list','BP-SAAS-ACTIVATE-001']",
+  "FR-010.everyBoundScreenEntry.test.tsx: NOT_IN_RELEASE_BUILD gains '/platform-admin/price-list'",
+  "booted-app.mjs (test helper): PostgreSQL socket takes 10 connections so a pool reconnect after an idle wait is accepted"
+ ],
+ "not_verified": [
+  "The Price List menu entry against a real GET /me/capabilities: the bare practice boot of the test answers AUTHORITY_UNAVAILABLE with no items, so the entry was tested only with a stand-in projection",
+  "No browser run",
+  "The sign-up screens mount in development and test builds only (apps/portal/src/routes/public.routes.tsx), so the pre-school price is not reachable in a release build"
+ ],
+ "migration_numbers_needed": 0,
+ "questions": [
+  "PROVISIONAL: the price list has no capability id of its own that /me/capabilities emits, so the menu entry and page gate use BP-SAAS-ACTIVATE-001 (held by the platform operator grant). The routes themselves check the live grant. Is that acceptable?",
+  "PROVISIONAL: the price before the school exists is shown only to a confirmed pre-school session, not anonymously. Should it show earlier?",
+  "PROVISIONAL: the sign-up price answer carries every region's price and the country map, and the page picks the typed country's row. Acceptable?"
+ ],
+ "commits": [
+  "75c004ae1e fix(portal): keep the sign-up price lookup within the portal's library target",
+  "66a5a0c979 feat(portal): operator screen to draft and approve the price list and trial terms (P8-60, PROVISIONAL entry)",
+  "b4e268f41a feat(signup): show the published price on the sign-up session before the school exists (P8-61, PROVISIONAL)",
+  "4ea87f072e test(signup): publish the price list over HTTP, then sign up against it (P8-60, INV-AUTHZ-554)",
+  "8dd32f2965 docs(signup): spec rows for the b1231 sign-up finish steps"
+ ],
+ "merged_from_origin": "ed8b9d4394: two commits pushed to this branch while this work ran (a served-journey assertion and a corrected b1231 running report); merged without conflict, served-journey rerun: # pass 19, # fail 0"
+}

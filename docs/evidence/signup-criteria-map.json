@@ -23,7 +23,7 @@
       "criterion": "Trial terms of a new school are read on the server from the approved, published price list version (ApprovedPriceReader.require()); nothing comes from the request; with none published sign-up answers SCHOOL_TRIAL_OFFER_UNAVAILABLE and creates nothing. The school's owner of record reads that school's offer: its stored trial terms and the approved price of its country's region; no identifier is accepted and another school's offer is never returned. PROVISIONAL: the price shown is the version in force at read time, verbatim, with no computed amount",
       "test": "deploy/selfhost/practice/signup-integration/served-journey.test.mjs :: 'F1 AC1 with no approved published version the route refuses before the provider', 'F1 AC2 a new school gets the terms of the published version', 'F1 AC3 the owner of record reads only their own school offer', 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
       "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts, signup-school-offer.service.ts, signup-school-offer.controller.ts",
-      "missing": "A mounted operator route to publish the price list in a running application (the pricing module is not registered); a portal screen for the offer; admission in a release runtime"
+      "missing": "The school plan screen and offer in a release runtime; the price before the school exists in a release runtime (operator screen and pre-school price: see the b1231 rows)"
     },
     {
       "item": "P8-62",
@@ -47,7 +47,7 @@
       "criterion": "Rate limits, duplicate schools and abandoned sign-ups are bounded",
       "test": "backend/src/signup-safeguards/signup-budgets-progress.spec.ts :: 'interleaves independent instances without overspending a global reservation'; backend/src/school-signup/school-signup.spec.ts :: 'refuses the same school submitted again by the same founder or owner email with its own code'; backend/src/signup-safeguards/signup-continuation-reaper.spec.ts :: 'bounded dry-run previews every action, live reaper audits both expiry kinds exactly once and never deletes'",
       "code": "backend/src/signup-safeguards/",
-      "missing": "A scheduled job that runs the reaper; an automated-client challenge beyond the budgets"
+      "missing": "An automated-client challenge beyond the budgets; the schedule in a release runtime, where sign-up is not admitted"
     },
     {
       "item": "P8-65",
@@ -80,6 +80,56 @@
       "test": "backend/src/commercial-policies/commercial-policy.spec.ts :: 'keeps the platform default and a tenant subscription policy apart'; backend/src/commercial-policies/commercial-policy-readers.spec.ts :: 'keeps a tenant version however many newer defaults exist'",
       "code": "backend/src/commercial-policies/, backend/src/subscriptions/lifecycle/saas-lifecycle-store.helper.ts",
       "missing": "A bound authority, a register row and catalogue entry"
+    }
+  ],
+  "b1231": [
+    {
+      "item": "P8-60",
+      "clause": "INV-AUTHZ-561",
+      "criterion": "The tracked practice seed publishes the price list, region map and trial terms (PROVISIONAL, two synthetic actors, applied by hand), so the practice runtime can open a school; applying it twice changes nothing; without it sign-up refuses",
+      "test": "deploy/selfhost/practice/signup-integration/trial-terms-seed.test.mjs"
+    },
+    {
+      "item": "P8-59",
+      "clause": "INV-AUTHZ-561",
+      "criterion": "The sign-in page offers practice sign-up in non-release builds only, where the page is mounted",
+      "test": "apps/portal/src/tests/pages/Auth.test.tsx :: 'offers practice sign-up for a new school in a non-release build (P8-59)'"
+    },
+    {
+      "item": "P8-61",
+      "clause": "clause id needed",
+      "criterion": "The owner of record finds School Plan in the menu and reads the published trial and price verbatim; a person without the grant sees no entry; a failed read is never shown as no offer",
+      "test": "apps/portal/src/pages/signup/SchoolOfferPage.test.tsx"
+    },
+    {
+      "item": "P8-63",
+      "clause": "INV-AUTHZ-555",
+      "criterion": "The portal shows the standing banner from GET practice/school-standing: days left in a trial, read-only and restricted notices, nothing where there is no standing, and Could not load with retry on any other failure; non-release builds only (PROVISIONAL)",
+      "test": "apps/portal/src/components/onboarding/SchoolStandingBanner.test.tsx"
+    },
+    {
+      "item": "P8-64",
+      "clause": "clause id needed",
+      "criterion": "An admitted practice runtime expires abandoned sign-ups on a schedule without a new sign-up; a runtime that does not admit practice sign-up schedules nothing; one failed run does not stop the next",
+      "test": "backend/src/signup-integration/signup-reaper.schedule.spec.ts"
+    },
+    {
+      "item": "P8-60",
+      "clause": "INV-AUTHZ-554; operator screen: clause id needed",
+      "criterion": "A platform operator drafts a price list, region map or trial terms version and a second operator approves it on one portal screen; no identifier is typed (the draft and the versions an approval replaces are taken from the list read); amounts stay whole minor-unit text; a failed read is never shown as no versions; a person without the operator menu authority sees no entry",
+      "test": "apps/portal/src/pages/platform/price-list/PriceListPage.test.tsx"
+    },
+    {
+      "item": "P8-60",
+      "clause": "INV-AUTHZ-554",
+      "criterion": "Versions published over HTTP by two operators are the versions a new school signs up against; before publication the school route refuses SCHOOL_TRIAL_OFFER_UNAVAILABLE; no operator grant, an operator grant on an account with a school, a support session and a drafter approving their own draft are each refused",
+      "test": "deploy/selfhost/practice/signup-integration/published-then-signup.test.mjs"
+    },
+    {
+      "item": "P8-61",
+      "clause": "clause id needed",
+      "criterion": "PROVISIONAL, not anonymous: a person holding the confirmed pre-school sign-up session sees the approved price of each region, the country map and the trial length before the school exists; no other stage and no caller without that session receives them; minor units stay text; nothing published and a failed read are each stated, never shown as zero; the existing sign-up request budget limits the read",
+      "test": "backend/src/signup-integration/signup-person-bff.price.spec.ts; apps/portal/src/pages/signup/PracticeSignupPrice.test.tsx"
     }
   ]
 }

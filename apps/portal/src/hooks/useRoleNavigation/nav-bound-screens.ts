@@ -60,6 +60,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
   { label: "School Audiences", href: "/communication/audiences", icon: GroupsIcon },
   { label: "Quiet Hours", href: "/communication/quiet-hours", icon: BedtimeIcon },
+  { label: "School Plan", href: "/school-plan", icon: ReceiptLongIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
@@ -67,6 +68,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   // Feature 38 FR-015.b: the named handover-authority grant.
   { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
   { label: "Capture Settings", href: "/hr/work-leave/capture-settings", icon: RuleIcon },
+  { label: "Price List", href: "/platform-admin/price-list", icon: ReceiptLongIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },

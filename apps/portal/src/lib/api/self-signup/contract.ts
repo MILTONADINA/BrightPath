@@ -10,9 +10,27 @@ export const schoolInputSchema = z.object({
   expectedStudents: z.number().int().nonnegative().safe(),
 }).strict();
 export type SchoolInput = z.infer<typeof schoolInputSchema>;
+const regionName = z.enum(['KENYA', 'AFRICA', 'WORLD']);
+const minorUnits = z.string().regex(/^[0-9]+$/);
+const regionPrice = z.object({
+  currency: z.enum(['KES', 'USD']), period: z.enum(['term', 'month']),
+  unit_minor: minorUnits, minimum_minor: minorUnits,
+}).strict();
+export const signupPriceSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('unpublished') }).strict(),
+  z.object({ status: z.literal('unreadable') }).strict(),
+  z.object({
+    status: z.literal('published'), trial_days: z.number().int().positive(),
+    price_list_version_id: text, region_map_version_id: text,
+    countries: z.record(z.string(), regionName),
+    regions: z.partialRecord(regionName, regionPrice),
+  }).strict(),
+]);
+export type SignupPrice = z.infer<typeof signupPriceSchema>;
 export const progressSchema = z.object({
   stage: z.enum(['register', 'confirm_email', 'school_details', 'opening', 'open']),
   school: schoolInputSchema.optional(),
+  price: signupPriceSchema.optional(),
 }).strict();
 export type SignupProgress = z.infer<typeof progressSchema>;
 export const quoteSchema = z.object({

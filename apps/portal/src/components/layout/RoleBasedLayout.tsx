@@ -13,6 +13,7 @@ import { BottomNav } from "@/components/mobile/BottomNav";
 import { SkipToContent } from "@/components/accessibility/SkipToContent";
 import { HelpReportFAB } from "@/components/common/HelpReportFAB";
 import { TenantRestrictedBanner } from "@/components/tenancy-lifecycle/TenantRestrictedBanner";
+import { SchoolStandingBanner } from "@/components/onboarding/SchoolStandingBanner";
 
 export function RoleBasedLayout() {
   return (
@@ -27,6 +28,8 @@ export function RoleBasedLayout() {
           <Box sx={{ mx: 'auto', maxWidth: '80rem', width: '100%' }}>
             {/* Feature 36 FR-023: the single restricted-tenant banner, mounted once. */}
             <TenantRestrictedBanner />
+            {/* P8-63 (PROVISIONAL): practice sign-up only, so non-release builds only. */}
+            {import.meta.env.DEV && <SchoolStandingBanner />}
             <Outlet />
           </Box>
         </Box>

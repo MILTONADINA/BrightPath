@@ -3,6 +3,7 @@ import { Alert, Box, Button, CircularProgress, Stack, TextField, Typography } fr
 import { createPracticePersonClient, type OpenedSchool, type PracticeSchoolInput } from '@/lib/api/self-signup/practice-person-client';
 import { SCHOOL_OPEN_REFUSALS, SchoolOpenRefusedError } from '@/lib/api/self-signup/school-open-refusal';
 import { PracticeSchoolForm } from './PracticeSchoolForm';
+import { PracticeSignupPrice } from './PracticeSignupPrice';
 import type { SignupProgress } from '@/lib/api/self-signup/contract';
 
 /** No release screen admission. This entry shows the exact implemented boundary. */
@@ -57,7 +58,9 @@ export default function PracticePersonSignupPage() {
         set up an authenticator app when asked.
       </Typography>
       <Button href="/auth" variant="contained" sx={{ minHeight: 48 }}>Sign in and set up two-step sign-in</Button>
-    </Stack> :progress?.stage === 'school_details' ? <PracticeSchoolForm busy={busy} onSubmit={(input, intent) => void openSchool(input, intent)} /> : progress && <Box component="form" onSubmit={(event) => {
+      <Typography>After that, your trial and price are under School Plan in the menu.</Typography>
+    </Stack> :progress?.stage === 'school_details' ? <PracticeSchoolForm busy={busy} onSubmit={(input, intent) => void openSchool(input, intent)}
+      price={(country) => progress.price && <PracticeSignupPrice price={progress.price} country={country} busy={busy} onRetry={() => void run(client.resume)} />} /> : progress && <Box component="form" onSubmit={(event) => {
       event.preventDefault(); if (busy) return;
       const fields = new FormData(event.currentTarget);
       if (progress.stage === 'register') void run(() => client.register({ email: String(fields.get('email') ?? ''), password: String(fields.get('password') ?? '') }));

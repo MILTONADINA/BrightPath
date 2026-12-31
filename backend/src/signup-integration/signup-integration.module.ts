@@ -16,6 +16,7 @@ import {
   SIGNUP_PERSON_BFF_RUNTIME,
   createSignupPersonBffRuntime,
 } from './signup-person-bff.runtime';
+import { SignupReaperSchedule } from './signup-reaper.schedule';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { SignupApprovalBoundary } from './signup-approval-boundary.helper';
 import { SupabaseStrategy } from '../auth/supabase.strategy';
@@ -61,6 +62,7 @@ import {
     // not imported: that would mount its operator routes.
     ApprovedPriceReader,
     SignupSchoolOfferService,
+    SignupReaperSchedule,
     {
       provide: SIGNUP_TRIAL_TERMS,
       inject: [ApprovedPriceReader],
@@ -89,6 +91,7 @@ import {
         SupabaseStrategy,
         SIGNUP_TRIAL_OFFERS,
         SIGNUP_TRIAL_TERMS,
+        ApprovedPriceReader,
       ],
       useFactory: (
         db: PrismaService,
@@ -97,11 +100,13 @@ import {
         strategy: SupabaseStrategy,
         offers: SignupTrialOffers | null,
         terms: SignupTrialTermsSource,
+        prices: ApprovedPriceReader,
       ) =>
         createSignupPersonBffRuntime(db, boot, bff, () => process.env, {
           strategy,
           offers,
           terms,
+          prices,
         }),
     },
   ],

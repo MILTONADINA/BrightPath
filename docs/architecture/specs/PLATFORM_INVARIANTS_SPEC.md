@@ -6037,6 +6037,38 @@ operations from hand-written lists and dependencies, not from the register.
 `backend/src/release-authority/production-mode-admission-census.spec.ts` and
 `backend/src/signup-integration/signup-release-refusal.spec.ts` (the ceremony's disabled answer).
 
+### INV-AUTHZ-590 — The operator price-list screen MUST offer nothing without operator authority
+
+**Applies to:** `apps/portal/src/pages/platform/price-list/PriceListPage.tsx`
+
+**Normative:** `PriceListPage.tsx` MUST offer nothing and read nothing without the operator authority, and MUST NOT show a failed read as no versions.
+
+**Enforced by:** `apps/portal/src/pages/platform/price-list/PriceListPage.test.tsx`.
+
+### INV-AUTHZ-591 — The pre-school price answer MUST be the approved versions or say why not
+
+**Applies to:** `backend/src/signup-integration/signup-price-preview.helper.ts`
+
+**Normative:** `signup-price-preview.helper.ts` MUST reach only a confirmed pre-school sign-up session with the approved published price, and MUST state a failed read as `unreadable`, never as `unpublished`.
+
+**Enforced by:** `backend/src/signup-integration/signup-person-bff.price.spec.ts`.
+
+### INV-AUTHZ-592 — The School Plan screen MUST follow the founder's grant
+
+**Applies to:** `apps/portal/src/pages/signup/SchoolOfferPage.tsx`
+
+**Normative:** `SchoolOfferPage.tsx` MUST give a person without the founder's grant no menu entry and no read, MUST show a holder the published trial and price, and MUST NOT show a failed read as no offer.
+
+**Enforced by:** `apps/portal/src/pages/signup/SchoolOfferPage.test.tsx`.
+
+### INV-AUTHZ-593 — Sign-up MUST show the published price before the school is requested
+
+**Applies to:** `apps/portal/src/pages/signup/PracticePersonSignupPage.tsx`
+
+**Normative:** `PracticePersonSignupPage.tsx` MUST show the server's published price for the typed country before the school is requested, computing no amount itself, and MUST say a failed read could not load.
+
+**Enforced by:** `apps/portal/src/pages/signup/PracticeSignupPrice.test.tsx`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

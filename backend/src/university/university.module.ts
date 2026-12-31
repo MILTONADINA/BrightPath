@@ -140,6 +140,8 @@ import { ApproverGrantsModule } from '../approver-grants/approver-grants.module'
 import { QualificationFactsService } from './qualifications/qualification-facts.service';
 import { QualificationLookupsService } from './qualifications/qualification-lookups.service';
 import { QualificationPoliciesService } from './qualifications/qualification-policies.service';
+import { TertiaryStaffChoicesController } from './tertiary-staff-choices.controller';
+import { UniversityStaffChoicesService } from './university-staff-choices.service';
 import { UniversityQualificationFactsController } from './university-qualification-facts.controller';
 import { UniversityQualificationPoliciesController } from './university-qualification-policies.controller';
 
@@ -202,6 +204,7 @@ const UNIVERSITY_CONTROLLERS = [
   TertiaryWaitlistResponseController,
   UniversityQualificationPoliciesController,
   UniversityQualificationFactsController,
+  TertiaryStaffChoicesController,
 ];
 
 @Module({
@@ -291,6 +294,7 @@ const UNIVERSITY_CONTROLLERS = [
     QualificationPoliciesService,
     QualificationFactsService,
     QualificationLookupsService,
+    UniversityStaffChoicesService,
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     FamilyRouteAdmissionMiddleware,
   ],

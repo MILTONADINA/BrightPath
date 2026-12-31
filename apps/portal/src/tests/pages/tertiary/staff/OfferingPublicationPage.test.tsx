@@ -8,7 +8,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError, AxiosHeaders } from 'axios';
 
-const auth = vi.hoisted(() => ({ roles: ['program_coordinator'] as string[], org: 'org-1' as string | null }));
+const auth = vi.hoisted(() => ({ roles: ['program_coordinator'] as string[], holds: ['TERTIARY_OFFERING_CREATE'], org: 'org-1' as string | null }));
 const online = vi.hoisted(() => ({ value: true }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -18,6 +18,10 @@ vi.mock('@/contexts/AuthContext', () => ({
     getCurrentOrganizationId: () => auth.org,
   }),
 }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set(auth.holds) }),
+}));
+vi.mock('@/lib/api/tertiary-staff-choices', () => ({ fetchStaffChoices: vi.fn() }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 vi.mock('@/lib/api/tertiary-staff', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api/tertiary-staff')>('@/lib/api/tertiary-staff');
@@ -34,6 +38,7 @@ vi.mock('@/lib/api/tertiary-staff', async () => {
 import OfferingPublicationPage from '@/pages/tertiary/staff/OfferingPublicationPage';
 import { assessCapacity } from '@/pages/tertiary/staff/offering-capacity';
 import * as api from '@/lib/api/tertiary-staff';
+import { fetchStaffChoices } from '@/lib/api/tertiary-staff-choices';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const OFFERING = '22222222-2222-4222-8222-222222222222';
@@ -63,14 +68,28 @@ function set(id: string, value: string) {
   fireEvent.change(el, { target: { value } });
 }
 
-function fillPublishForm(override = '') {
-  set('offering-offering_id', OFFERING);
-  set('offering-catalogue_publication_version', '3');
-  set('offering-programme_key', 'BSC-CS');
-  set('offering-programme_version', '2');
-  set('offering-period_key', '2027-S1');
-  set('offering-period_version', '1');
-  set('offering-delivery_provider', 'onsite');
+/** Picks options by their visible names, as a person does. */
+async function pick(id: string, ...names: string[]) {
+  const box = document.getElementById(id) as HTMLInputElement;
+  await waitFor(() => expect(box).toBeEnabled());
+  fireEvent.mouseDown(box);
+  for (const name of names) fireEvent.click(await screen.findByRole('option', { name }));
+  fireEvent.blur(box);
+}
+
+const CHOICES: Record<string, object[]> = {
+  offering: [{ id: OFFERING, label: 'CS101 Algebra, 2027 semester 1' }],
+  programme: [{ id: 'BSC-CS', label: 'BSC-CS (v2)', version: 2, catalogue_version: 3 }],
+  period: [{ id: '2027-S1', label: '2027-S1: 2027-01-01 to 2027-06-30', version: 1 }],
+  provider: [{ id: 'onsite', label: 'onsite' }],
+  lecturer: [{ id: STAFF, label: 'Ada (S1)' }],
+};
+
+async function fillPublishForm(override = '') {
+  await pick('offering-offering', 'CS101 Algebra, 2027 semester 1');
+  await pick('offering-programme', 'BSC-CS (v2)');
+  await pick('offering-period', '2027-S1: 2027-01-01 to 2027-06-30');
+  await pick('offering-provider', 'onsite');
   set('offering-category', 'core');
   set('offering-physical', '60');
   set('offering-instructional', '40');
@@ -84,30 +103,82 @@ describe('US-88.8 offerings are published with effective staff authority, bounde
   beforeEach(() => {
     vi.clearAllMocks();
     auth.roles = ['program_coordinator'];
+    auth.holds = ['TERTIARY_OFFERING_CREATE'];
+    vi.mocked(fetchStaffChoices).mockImplementation((_, query) => Promise.resolve(CHOICES[query.kind] as never));
     auth.org = ORG;
     online.value = true;
   });
 
   it('US-88.8 shows a non-disclosing denied state and calls nothing for a viewer without staff authority', () => {
     auth.roles = ['student'];
+    auth.holds = [];
     renderPage();
     expect(screen.getByTestId('denied-state')).toBeInTheDocument();
     expect(screen.queryByRole('form', { name: 'Publish offering' })).not.toBeInTheDocument();
     expect(api.publishOffering).not.toHaveBeenCalled();
   });
 
-  it('US-88.8 is online-only: offline shows "needs a connection" and nothing is submitted', () => {
-    online.value = false;
+  it('US-88.8 a role label alone does not show publishing; the stored grant alone does, and only that', async () => {
+    auth.holds = [];
+    const first = renderPage();
+    expect(screen.queryByRole('form', { name: 'Publish offering' })).not.toBeInTheDocument();
+    expect(fetchStaffChoices).not.toHaveBeenCalled();
+    first.unmount();
+    auth.roles = ['staff'];
+    auth.holds = ['TERTIARY_OFFERING_CREATE'];
     renderPage();
-    expect(screen.getByTestId('needs-connection')).toHaveTextContent(/needs a connection/i);
-    fillPublishForm();
+    expect(publishForm()).toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Assign lecturer' })).not.toBeInTheDocument();
+  });
+
+  it('J150 offers lecturers only for the picked programme and sends the picked one', async () => {
+    vi.mocked(api.publishOffering).mockResolvedValue({
+      status: 'published', offering_id: OFFERING, organization_id: ORG, effective_capacity: 40, lecturer_count: 1,
+    });
+    renderPage();
+    expect(await screen.findByText('Pick the programme first.')).toBeInTheDocument();
+    await fillPublishForm();
+    await pick('offering-lecturers', 'Ada (S1)');
+    expect(fetchStaffChoices).toHaveBeenCalledWith('offerings', {
+      organization_id: ORG, kind: 'lecturer', programme_key: 'BSC-CS',
+    });
+    fireEvent.submit(publishForm());
+    await waitFor(() => expect(api.publishOffering).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(api.publishOffering).mock.calls[0][0]).toMatchObject({
+      lecturer_ids: [STAFF], delivery_provider: 'onsite',
+    });
+  });
+
+  it('J151 says what to do when no provider is admitted, and publishes nothing', async () => {
+    vi.mocked(fetchStaffChoices).mockImplementation((_, query) =>
+      Promise.resolve((query.kind === 'provider' ? [] : CHOICES[query.kind]) as never));
+    renderPage();
+    expect(await screen.findByText(/No delivery provider is admitted/)).toBeInTheDocument();
     fireEvent.submit(publishForm());
     expect(api.publishOffering).not.toHaveBeenCalled();
   });
 
-  it('US-88.8 warns and refuses locally when an override would exceed physical or safety capacity', () => {
+  it('a list that failed says so and can be tried again', async () => {
+    vi.mocked(fetchStaffChoices).mockRejectedValue(new Error('down'));
     renderPage();
-    fillPublishForm('20'); // 40 + 20 = 60 > min(60, 50)
+    const retry = await screen.findByRole('button', { name: 'Retry Offering' });
+    vi.mocked(fetchStaffChoices).mockImplementation((_, query) => Promise.resolve(CHOICES[query.kind] as never));
+    fireEvent.click(retry);
+    await pick('offering-offering', 'CS101 Algebra, 2027 semester 1');
+  });
+
+  it('US-88.8 is online-only: offline shows "needs a connection" and nothing is submitted', () => {
+    online.value = false;
+    renderPage();
+    expect(screen.getByTestId('needs-connection')).toHaveTextContent(/needs a connection/i);
+    fireEvent.submit(publishForm());
+    expect(fetchStaffChoices).not.toHaveBeenCalled();
+    expect(api.publishOffering).not.toHaveBeenCalled();
+  });
+
+  it('US-88.8 warns and refuses locally when an override would exceed physical or safety capacity', async () => {
+    renderPage();
+    await fillPublishForm('20'); // 40 + 20 = 60 > min(60, 50)
     expect(screen.getByTestId('safety-cap-warning')).toHaveTextContent('(50)');
     fireEvent.submit(publishForm());
     expect(api.publishOffering).not.toHaveBeenCalled();
@@ -118,7 +189,7 @@ describe('US-88.8 offerings are published with effective staff authority, bounde
       status: 'published', offering_id: OFFERING, organization_id: ORG, effective_capacity: 50, lecturer_count: 0,
     });
     renderPage();
-    fillPublishForm('5');
+    await fillPublishForm('5');
     expect(screen.getByTestId('capacity-summary')).toHaveTextContent('Effective capacity: 45');
     fireEvent.submit(publishForm());
     await waitFor(() => expect(api.publishOffering).toHaveBeenCalledTimes(1));
@@ -138,7 +209,7 @@ describe('US-88.8 offerings are published with effective staff authority, bounde
       .mockRejectedValueOnce(apiError(409, 'OFFERING_LECTURER_ASSIGNMENT_STALE'))
       .mockRejectedValueOnce(apiError(409, 'OFFERING_LECTURER_ASSIGNMENT_STALE', 'req-89'));
     renderPage();
-    fillPublishForm();
+    await fillPublishForm();
     fireEvent.submit(publishForm());
     const alert = await screen.findByTestId('staff-error');
     expect(alert).toHaveTextContent('no longer current');

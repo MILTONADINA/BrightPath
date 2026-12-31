@@ -853,6 +853,28 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-TERTIARY-QUAL-RECORDLIST-001',
     binding: 'GET /api/v1/university/governance/qualifications/:family/facts',
   },
+  // Reason: no register row names the lists behind the catalogue and offering
+  // screens (J150, J151, J155, J156). Ledger BM-242. Review: the independent
+  // verdict on this lane, not yet written.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.staff_choices.drafts',
+    requirement: 'BP-TERTIARY-CHOICES-DRAFTS-001',
+    binding: 'GET /api/v1/tertiary/staff-choices/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.staff_choices.catalogue_items',
+    requirement: 'BP-TERTIARY-CHOICES-CATALOGUE-001',
+    binding: 'GET /api/v1/tertiary/staff-choices/catalogue-items',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.staff_choices.offerings',
+    requirement: 'BP-TERTIARY-CHOICES-OFFERINGS-001',
+    binding: 'GET /api/v1/tertiary/staff-choices/offerings',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the six platform pricing routes (feature 36 FR-031,
   // FR-032, FR-034). Ledger BM-242 (mounted under BM-244). Reason: the only
   // registered ids are BP-SAAS-CATALOG-001 and BP-SAAS-ACTIVATE-001, which a

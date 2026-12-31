@@ -1,76 +1,82 @@
 /**
- * US-88.9 / FR-021: review a catalogue manifest, see its closure diff and
- * publish it atomically. Publish is disabled for editors without the
- * publisher capability (presentation only; the server refuses a publisher
- * who authored a draft in the manifest, or any non-publisher).
+ * US-88.9 / FR-021: pick the drafts of the next catalogue, review each one,
+ * see the closure diff and publish it atomically. Items and what they need
+ * come from the server. A review holds for the version it was given to: a
+ * newer version of an item is unreviewed again. The server refuses a
+ * publisher who authored a draft in the manifest.
  */
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import {
-  Alert, Box, Button, Checkbox, MenuItem, Stack, Table, TableBody, TableCell,
-  TableContainer, TableHead, TablePagination, TableRow, TextField, Typography,
+  Alert, Box, Button, Checkbox, Stack, Table, TableBody, TableCell,
+  TableContainer, TableHead, TablePagination, TableRow, Typography,
 } from '@mui/material';
 import { visuallyHidden } from '@mui/utils';
-import { publishCatalogueClosure, type CatalogueItemKind, type CatalogueManifestItem } from '@/lib/api/tertiary-staff';
+import { publishCatalogueClosure, type CatalogueManifestItem } from '@/lib/api/tertiary-staff';
+import type { StaffChoice } from '@/lib/api/tertiary-staff-choices';
+import { ChoicesPicker } from './ChoicePicker';
 import { closureDiff, itemLabel } from './catalogue-closure';
-import { KEY_PATTERN, parseKeyList } from './staff-intent';
 import { LiveResult, StaffErrorAlert } from './StaffStates';
 import { useStaffAction } from './useStaffAction';
+import { useStaffChoices } from './useStaffChoices';
 
 interface Props {
   organizationId: string;
   online: boolean;
-  canPublish: boolean;
-  items: CatalogueManifestItem[];
-  onItemsChange: (items: CatalogueManifestItem[]) => void;
 }
 
-export function CatalogueManifestPanel({ organizationId, online, canPublish, items, onItemsChange }: Props) {
-  const [kind, setKind] = useState<CatalogueItemKind>('course');
-  const [key, setKey] = useState('');
-  const [deps, setDeps] = useState('');
+const keyOf = (c: StaffChoice) => `${c.kind}:${c.id}`;
+const versionOf = (c: StaffChoice) => `${keyOf(c)}@${c.version}`;
+const manifestItem = (c: StaffChoice, reviewed: string[]): CatalogueManifestItem => ({
+  kind: c.kind ?? 'course', id: c.id, reviewed: reviewed.includes(versionOf(c)), depends_on: c.depends_on ?? [],
+});
+
+export function CatalogueManifestPanel({ organizationId, online }: Props) {
+  const choices = useStaffChoices('catalogue-items', organizationId, {}, online);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [reviewed, setReviewed] = useState<string[]>([]);
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(25);
+  // A person never publishes their own draft, so theirs are counted, not offered.
+  const mine = choices.items.filter((c) => c.drafted_by_you).length;
+  const open = choices.items.filter((c) => !c.drafted_by_you);
+  const chosen = open.filter((c) => picked.includes(keyOf(c)));
+  const items = chosen.map((c) => manifestItem(c, reviewed));
   const diff = closureDiff(items);
-  const action = useStaffAction(publishCatalogueClosure, JSON.stringify(items));
-  const addValid = KEY_PATTERN.test(key.trim()) && key.trim().length <= 64;
+  const action = useStaffAction(publishCatalogueClosure, JSON.stringify(chosen.map((c) => [versionOf(c), reviewed.includes(versionOf(c))])));
 
-  const add = (ev: FormEvent) => {
-    ev.preventDefault();
-    if (!addValid) return;
-    onItemsChange([...items, { kind, id: key.trim(), reviewed: false, depends_on: parseKeyList(deps) }]);
-    setKey('');
-    setDeps('');
-  };
-  const update = (index: number, patch: Partial<CatalogueManifestItem>) =>
-    onItemsChange(items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
-  const remove = (index: number) => onItemsChange(items.filter((_, i) => i !== index));
+  const pick = (keys: string[]) => { setPicked(keys); setPage(0); };
+  const review = (choice: StaffChoice, on: boolean) =>
+    setReviewed((prev) => (on ? [...prev, versionOf(choice)] : prev.filter((v) => v !== versionOf(choice))));
 
   const publish = async () => {
-    if (!canPublish || !diff.closed || !online) return;
+    if (!diff.closed || !online) return;
     await action.run({ organization_id: organizationId, items });
   };
 
   const start = page * rowsPerPage;
   return (
     <Stack spacing={2}>
-      <Box component="form" noValidate onSubmit={add} aria-label="Add manifest item">
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'flex-start' }}>
-          <TextField select id="manifest-kind" label="Kind" value={kind} size="small" sx={{ minWidth: 140 }}
-            onChange={(e) => setKind(e.target.value as CatalogueItemKind)}>
-            <MenuItem value="course">Course</MenuItem>
-            <MenuItem value="programme">Programme</MenuItem>
-          </TextField>
-          <TextField id="manifest-key" label="Key" value={key} onChange={(e) => setKey(e.target.value)} size="small" fullWidth />
-          <TextField id="manifest-deps" label="Depends on (keys)" value={deps} onChange={(e) => setDeps(e.target.value)} size="small" fullWidth />
-          <Button type="submit" variant="outlined" disabled={!addValid} sx={{ minHeight: 44, whiteSpace: 'nowrap' }}>
-            Add item
-          </Button>
-        </Stack>
-      </Box>
+      <Typography variant="body2" color="text.secondary">
+        The published catalogue replaces the current one, so include everything that stays on offer.
+      </Typography>
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'flex-start' }}>
+        <ChoicesPicker id="manifest-items" label="Drafts to publish" value={picked} onChange={pick}
+          empty="No draft by another person is waiting."
+          choices={{ ...choices, items: open.map((c) => ({ ...c, id: keyOf(c), label: `${c.kind}: ${c.label}` })) }} />
+        <Button variant="outlined" disabled={open.length === 0} onClick={() => pick(open.map(keyOf))}
+          sx={{ minHeight: 44, whiteSpace: 'nowrap' }}>
+          Add all
+        </Button>
+      </Stack>
+      {mine > 0 ? (
+        <Alert severity="info" data-testid="own-drafts">
+          {mine} {mine === 1 ? 'item has a version' : 'items have a version'} you wrote. Another publisher has to publish {mine === 1 ? 'it' : 'them'}.
+        </Alert>
+      ) : null}
 
       {items.length === 0 ? (
         <Alert severity="info" data-testid="manifest-empty">
-          The manifest is empty. Save draft versions above or add reviewed items by key.
+          The manifest is empty. Pick the drafts to publish.
         </Alert>
       ) : (
         <TableContainer>
@@ -84,21 +90,21 @@ export function CatalogueManifestPanel({ organizationId, online, canPublish, ite
               </TableRow>
             </TableHead>
             <TableBody>
-              {items.slice(start, start + rowsPerPage).map((item, offset) => {
-                const index = start + offset;
+              {chosen.slice(start, start + rowsPerPage).map((choice) => {
+                const item = manifestItem(choice, reviewed);
                 return (
-                  <TableRow key={`${itemLabel(item)}-${index}`}>
-                    <TableCell>{itemLabel(item)}</TableCell>
+                  <TableRow key={keyOf(choice)}>
+                    <TableCell>{item.kind}: {choice.label}</TableCell>
                     <TableCell>{item.depends_on.length ? item.depends_on.join(', ') : '—'}</TableCell>
                     <TableCell>
                       <Checkbox
                         checked={item.reviewed}
-                        onChange={(e) => update(index, { reviewed: e.target.checked })}
+                        onChange={(e) => review(choice, e.target.checked)}
                         slotProps={{ input: { 'aria-label': `Reviewed ${itemLabel(item)}` } }}
                       />
                     </TableCell>
                     <TableCell>
-                      <Button size="small" onClick={() => remove(index)} aria-label={`Remove ${itemLabel(item)}`}>Remove</Button>
+                      <Button size="small" onClick={() => pick(picked.filter((k) => k !== keyOf(choice)))} aria-label={`Remove ${itemLabel(item)}`}>Remove</Button>
                     </TableCell>
                   </TableRow>
                 );
@@ -126,11 +132,6 @@ export function CatalogueManifestPanel({ organizationId, online, canPublish, ite
         {diff.closed ? <Typography variant="body2" color="success.main">The manifest is closed and fully reviewed.</Typography> : null}
       </Box>
 
-      {!canPublish ? (
-        <Alert severity="info" data-testid="publisher-required">
-          Publishing needs the catalogue publisher capability, which is separate from editing drafts.
-        </Alert>
-      ) : null}
       <StaffErrorAlert error={action.error} />
       <LiveResult>
         {action.result ? (
@@ -142,7 +143,7 @@ export function CatalogueManifestPanel({ organizationId, online, canPublish, ite
       </LiveResult>
       <Box>
         <Button variant="contained" onClick={() => void publish()} sx={{ minHeight: 44 }}
-          disabled={!canPublish || !diff.closed || !online || action.pending}>
+          disabled={!diff.closed || !online || action.pending}>
           {action.pending ? 'Publishing…' : 'Publish catalogue'}
         </Button>
       </Box>

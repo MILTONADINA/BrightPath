@@ -834,6 +834,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.qualification.programmes.list',
   'university.qualification.subjects.list',
   'university.qualification_record.list',
+  'university.staff_choices.drafts',
+  'university.staff_choices.catalogue_items',
+  'university.staff_choices.offerings',
   // Wave a1: one actor drafts or reads.
   'staffing.department_membership.version.draft',
   'staffing.department_membership.version.list',

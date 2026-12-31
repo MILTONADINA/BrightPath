@@ -168,6 +168,12 @@ describe('FR-010 prototype modules stay absent', () => {
       // named-approver grant; the operations are disabled and on no release list.
       // Ledger BM-242.
       // supervisor ruling 2026-12-23, owner confirms before main
+      // Reason: feature 88 catalogue and offering screens (J150, J151, J155, J156):
+      // every list and write behind them asks the stored school grant; the
+      // operations are disabled and on no release list. Ledger BM-242.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/tertiary/catalogue', 'CURRICULUM_EDIT'],
+      ['/tertiary/offerings/publish', 'TERTIARY_OFFERING_CREATE'],
       ['/university/governance/qualifications', 'BP-TERTIARY-QUAL-DRAFTLIST-001'],
       // Reviewed (feature 03 FR-022, feature 62 SR-012, feature 63 FR-022): the
       // three record screens call only their record routes and the record

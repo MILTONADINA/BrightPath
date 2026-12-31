@@ -73,6 +73,7 @@ beforeEach(async () => {
     id: 'programme-draft',
     is_offered: true,
     name: 'Computer Science',
+    effective_from: new Date(0),
   });
   prisma.tertiary_registration_policies.rows.push({
     ...scope,
@@ -221,6 +222,184 @@ it('drafts, publishes, evaluates, waives and evaluates again on stored grants al
   }).expect(200);
   expect((await evaluate(EVALUATOR, 3).expect(200)).body.outcome).toBe('unmet');
   expect(w.userRoles.rows).toHaveLength(0);
+});
+
+describe('what the screens pick from', () => {
+  const get = (as: string, path: string, query: Row = {}) => {
+    w.person = as;
+    return request(app.getHttpServer())
+      .get(`/tertiary/staff-choices/${path}`)
+      .query({ organization_id: SCHOOL, ...query });
+  };
+  const OFFICER = person(6);
+  const LECTURER = person(7);
+  const OFFERING = '41000000-0000-4000-8000-000000000001';
+  const TAKEN = '41000000-0000-4000-8000-000000000002';
+  const authored = async () => {
+    await course(DRAFTER, 'MATH', []).expect(200);
+    await course(DRAFTER, 'PHYS', ['MATH']).expect(200);
+    await programme(DRAFTER).expect(200);
+  };
+
+  it('gives the drafter the courses, programmes and load kinds with their versions', async () => {
+    await authored();
+    const list = async (kind: string) =>
+      (await get(DRAFTER, 'drafts', { kind }).expect(200)).body.data as Row[];
+    expect(await list('course')).toEqual([
+      expect.objectContaining({ id: 'MATH', version: 1, depends_on: [] }),
+      expect.objectContaining({ id: 'PHYS', version: 1, depends_on: ['MATH'] }),
+    ]);
+    expect(await list('programme')).toMatchObject([{ id: 'CS', version: 1 }]);
+    expect(await list('academic_programme')).toEqual([
+      expect.objectContaining({ id: PROGRAMME }),
+    ]);
+    expect(await list('load_kind')).toEqual([
+      { id: 'credits', label: 'credits' },
+    ]);
+  });
+
+  it('tells a publisher which drafts are their own, page by page', async () => {
+    await authored();
+    const seen: Row[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await get(PUBLISHER, 'catalogue-items', {
+        limit: 1,
+        ...(cursor ? { cursor } : {}),
+      }).expect(200);
+      expect(page.body.data).toHaveLength(1);
+      seen.push(...page.body.data);
+      cursor = page.body.next_cursor ?? undefined;
+    } while (cursor);
+    expect(seen.map((c) => [c.kind, c.id, c.drafted_by_you])).toEqual([
+      ['course', 'MATH', false],
+      ['course', 'PHYS', false],
+      ['programme', 'CS', false],
+    ]);
+    w.accessGrants.rows.push(
+      grant({
+        principal_id: DRAFTER,
+        operations: ['tertiary.programme.publish'],
+      }),
+    );
+    const own = await get(DRAFTER, 'catalogue-items').expect(200);
+    expect((own.body.data as Row[]).every((c) => c.drafted_by_you)).toBe(true);
+  });
+
+  it('offers only what an offering publication accepts now', async () => {
+    const { prisma } = w;
+    staff(OFFICER, 'TERTIARY_OFFERING_CREATE');
+    await authored();
+    const list = async (kind: string, query: Row = {}) =>
+      (await get(OFFICER, 'offerings', { kind, ...query }).expect(200)).body
+        .data as Row[];
+    expect(await list('programme')).toEqual([]);
+    await catalogue(PUBLISHER).expect(200);
+    expect(await list('programme')).toEqual([
+      { id: 'CS', label: 'CS (v1)', version: 1, catalogue_version: 1 },
+    ]);
+    const offering = (id: string, over: Row = {}) => ({
+      ...scope,
+      id,
+      semester: 1,
+      is_active: true,
+      courses: { course_code: 'MATH', course_name: 'Algebra' },
+      academic_years: { name: '2026/27' },
+      ...over,
+    });
+    prisma.course_offerings.rows.push(
+      offering(OFFERING),
+      offering(TAKEN),
+      offering(person(8), { organization_id: SIBLING }),
+      offering(person(9), { is_active: false }),
+    );
+    prisma.tertiary_offering_publications.rows.push({
+      ...scope,
+      offering_id: TAKEN,
+    });
+    expect(await list('offering')).toEqual([
+      { id: OFFERING, label: 'MATH Algebra, 2026/27 semester 1' },
+    ]);
+    const period = (period_key: string, version: number, end: string) => ({
+      ...scope,
+      id: `${period_key}-${version}`,
+      period_key,
+      version,
+      start_date: new Date('2026-01-01'),
+      end_date: new Date(end),
+    });
+    prisma.tertiary_academic_period_versions.rows.push(
+      period('S1', 1, '2098-01-01'),
+      period('S1', 2, '2099-01-01'),
+      period('OLD', 1, '2026-02-01'),
+    );
+    expect(await list('period')).toEqual([
+      { id: 'S1', label: 'S1: 2026-01-01 to 2099-01-01', version: 2 },
+    ]);
+    const accepted = (family: string, over: Row) => ({
+      ...scope,
+      id: `${family}-${String(over.criterion)}-${String(over.state ?? 'ok')}`,
+      family,
+      programme_id: PROGRAMME,
+      rule_course_key: '',
+      version: 1,
+      state: 'accepted',
+      effective_from: new Date(0),
+      effective_to: new Date('2099-01-01'),
+      ...over,
+    });
+    prisma.university_qualification_facts.rows.push(
+      accepted('delivery_provider', { subject_id: NOMINEE, criterion: 'ACME' }),
+      accepted('delivery_provider', {
+        subject_id: NOMINEE,
+        criterion: 'GONE',
+        state: 'revoked',
+      }),
+      accepted('lecturer_qualification', {
+        subject_id: LECTURER,
+        criterion: 'PHD',
+      }),
+      accepted('lecturer_qualification', {
+        subject_id: OFFICER,
+        criterion: 'MSC',
+        effective_to: new Date(1),
+      }),
+    );
+    for (const id of [LECTURER, OFFICER])
+      prisma.staff.rows.push({
+        ...scope,
+        id,
+        user_id: id,
+        staff_number: 'S1',
+        employment_status: 'active',
+      });
+    prisma.profiles.rows.push({ ...scope, id: LECTURER, full_name: 'Ada' });
+    expect(await list('provider')).toEqual([{ id: 'ACME', label: 'ACME' }]);
+    expect(await list('lecturer')).toEqual([]);
+    expect(await list('lecturer', { programme_key: 'CS' })).toEqual([
+      { id: LECTURER, label: 'Ada (S1)' },
+    ]);
+  });
+
+  it.each([
+    ['drafts', DRAFTER, { kind: 'course' }],
+    ['catalogue-items', PUBLISHER, {}],
+    ['offerings', OFFICER, { kind: 'offering' }],
+  ] as const)(
+    '%s refuses everybody but its own holder at that school',
+    async (path, own, query) => {
+      staff(OFFICER, 'TERTIARY_OFFERING_CREATE');
+      for (const as of [DRAFTER, PUBLISHER, OFFICER, NOMINEE])
+        await get(as, path, query).expect(as === own ? 200 : 403);
+      const elsewhere = await get(own, path, {
+        ...query,
+        organization_id: SIBLING,
+      });
+      expect([403, 404]).toContain(elsewhere.status);
+      w.actingFor.actorSub = 'support';
+      await get(own, path, query).expect(403);
+    },
+  );
 });
 
 describe('the same routes refuse', () => {

@@ -5,35 +5,38 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError, AxiosHeaders } from 'axios';
 
-const auth = vi.hoisted(() => ({ roles: ['admin'] as string[], org: 'org-1' as string | null }));
+const auth = vi.hoisted(() => ({ holds: [] as string[], org: 'org-1' as string | null }));
 const online = vi.hoisted(() => ({ value: true }));
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     isLoading: false,
-    hasAnyRole: (list: string[]) => list.some((r) => auth.roles.includes(r)),
     getCurrentOrganizationId: () => auth.org,
   }),
 }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set(auth.holds) }),
+}));
+vi.mock('@/lib/api/tertiary-staff-choices', () => ({ fetchStaffChoices: vi.fn() }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 vi.mock('@/lib/api/tertiary-staff', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api/tertiary-staff')>('@/lib/api/tertiary-staff');
   return {
     ...actual,
     createProgrammeDraftVersion: vi.fn(),
-    offeredProgrammes: vi.fn().mockResolvedValue([{ id: 'p1', name: 'Science', code: 'SCI' }]),
     createCourseDraftVersion: vi.fn(),
     publishCatalogueClosure: vi.fn(),
   };
 });
 
 import CatalogueAuthoringPage from '@/pages/tertiary/staff/CatalogueAuthoringPage';
-import { withAuthoredDraft } from '@/pages/tertiary/staff/CatalogueAuthoringPage.helpers';
 import { closureDiff } from '@/pages/tertiary/staff/catalogue-closure';
-import { parseLoadUnits } from '@/pages/tertiary/staff/CourseDraftForm.helpers';
+import { readLoadUnits } from '@/pages/tertiary/staff/CourseDraftForm.helpers';
 import * as api from '@/lib/api/tertiary-staff';
+import { fetchStaffChoices, type StaffChoice } from '@/lib/api/tertiary-staff-choices';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 
@@ -51,38 +54,71 @@ function apiError(status: number, code: string) {
   });
 }
 
+/** Picks options by their visible names, as a person does. */
+async function pick(id: string, ...names: string[]) {
+  const box = document.getElementById(id) as HTMLInputElement;
+  await waitFor(() => expect(box).toBeEnabled());
+  fireEvent.mouseDown(box);
+  for (const name of names) fireEvent.click(await screen.findByRole('option', { name }));
+  fireEvent.blur(box);
+}
+
+const course = (id: string, version = 1, depends_on: string[] = [], drafted_by_you = false): StaffChoice => ({
+  id, label: `${id} (v${version})`, version, kind: 'course', depends_on, drafted_by_you,
+});
+const lists: Record<string, StaffChoice[]> = {};
+
+function renderPage() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}><CatalogueAuthoringPage /></QueryClientProvider>);
+}
+
 const publishButton = () => screen.getByRole('button', { name: 'Publish catalogue' });
 
 describe('US-88.9 catalogue is authored as immutable versions and published as a reviewed closure', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    auth.roles = ['admin'];
+    auth.holds = ['CURRICULUM_EDIT', 'tertiary.programme.publish'];
     auth.org = ORG;
     online.value = true;
+    Object.assign(lists, {
+      course: [course('CS100L')], programme: [], academic_programme: [{ id: 'p1', label: 'Science (SCI)' }],
+      load_kind: [{ id: 'credits', label: 'credits' }, { id: 'contact_hours', label: 'contact hours' }],
+      items: [course('CS101'), { ...course('BSC-CS', 1, ['CS101']), kind: 'programme' }],
+    });
+    vi.mocked(fetchStaffChoices).mockImplementation((list, query) =>
+      Promise.resolve([...lists[list === 'catalogue-items' ? 'items' : query.kind]]));
   });
 
-  it('US-88.9 denies a viewer with neither editor nor publisher authority without disclosing anything', () => {
-    auth.roles = ['lecturer'];
-    render(<CatalogueAuthoringPage />);
+  it('US-88.9 denies a viewer who holds neither capability and asks the server nothing', () => {
+    auth.holds = [];
+    renderPage();
     expect(screen.getByTestId('denied-state')).toBeInTheDocument();
+    expect(fetchStaffChoices).not.toHaveBeenCalled();
   });
 
-  it('US-88.9 draft-edit authority alone cannot publish: publish is disabled for an editor without the publisher capability', () => {
-    auth.roles = ['registrar'];
-    render(<CatalogueAuthoringPage />);
+  it('US-88.9 each part shows only to the holder of its own capability', () => {
+    auth.holds = ['CURRICULUM_EDIT'];
+    const editor = renderPage();
     expect(screen.getByRole('form', { name: 'Course draft version' })).toBeInTheDocument();
-    expect(screen.getByTestId('publisher-required')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Publish catalogue' })).not.toBeInTheDocument();
+    editor.unmount();
+    auth.holds = ['tertiary.programme.publish'];
+    renderPage();
+    expect(screen.queryByRole('form', { name: 'Course draft version' })).not.toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
   });
 
-  it('US-88.9 a course draft is created with base 0, exact load units and an intent id, then enters the manifest unreviewed', async () => {
+  it('US-88.9 a new course is created from base 0 with picked courses and one box per load kind', async () => {
     vi.mocked(api.createCourseDraftVersion).mockResolvedValue({
       status: 'applied', course_key: 'CS101', organization_id: ORG, version: 1,
     });
-    render(<CatalogueAuthoringPage />);
+    renderPage();
+    await pick('course-corequisites', 'CS100L (v1)');
     set('course-key', 'CS101');
-    set('course-corequisites', 'CS100L');
-    set('course-load-units', 'credits=3\ncontact_hours=45');
+    set('course-load-credits', '3');
+    set('course-load-contact_hours', '45');
+    const reads = vi.mocked(fetchStaffChoices).mock.calls.length;
     fireEvent.submit(screen.getByRole('form', { name: 'Course draft version' }));
     await waitFor(() => expect(api.createCourseDraftVersion).toHaveBeenCalledTimes(1));
     const [input, intentId] = vi.mocked(api.createCourseDraftVersion).mock.calls[0];
@@ -92,39 +128,64 @@ describe('US-88.9 catalogue is authored as immutable versions and published as a
     });
     expect(typeof intentId).toBe('string');
     expect(await screen.findByTestId('course-draft-result')).toHaveTextContent('Version 1');
-    expect(screen.getByLabelText('Reviewed course:CS101')).not.toBeChecked();
-    expect((document.getElementById('course-base-version') as HTMLInputElement).value).toBe('1');
+    await waitFor(() => expect(vi.mocked(fetchStaffChoices).mock.calls.length).toBeGreaterThan(reads));
   });
 
-  it('US-88.9 a stale base refuses with a typed, plain-language message and the reference id', async () => {
+  it('US-88.9 an existing course is superseded from the latest version, and its code cannot be retyped as new', async () => {
+    lists.course = [course('CS101', 4), course('CS100L')];
+    vi.mocked(api.createCourseDraftVersion).mockResolvedValue({
+      status: 'applied', course_key: 'CS101', organization_id: ORG, version: 5,
+    });
+    renderPage();
+    await waitFor(() => expect(document.getElementById('course-load-credits')).not.toBeNull());
+    set('course-key', 'CS101');
+    set('course-load-credits', '3');
+    expect(await screen.findByText(/This code is in use/)).toBeInTheDocument();
+    fireEvent.submit(screen.getByRole('form', { name: 'Course draft version' }));
+    expect(api.createCourseDraftVersion).not.toHaveBeenCalled();
+    await pick('course-existing', 'CS101 (v4)');
+    expect(screen.getByTestId('course-base')).toHaveTextContent('Replaces version 4');
+    fireEvent.submit(screen.getByRole('form', { name: 'Course draft version' }));
+    await waitFor(() => expect(api.createCourseDraftVersion).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(api.createCourseDraftVersion).mock.calls[0][0]).toMatchObject({ course_key: 'CS101', base_version: 4 });
+  });
+
+  it('US-88.9 a stale base refuses in plain language, and the lists are read again', async () => {
     vi.mocked(api.createProgrammeDraftVersion).mockRejectedValue(apiError(409, 'STALE_PROGRAMME_BASE'));
-    render(<CatalogueAuthoringPage />);
-    await screen.findByRole('option', { name: 'Science (SCI)' });
-    set('academic-programme', 'p1');
+    renderPage();
+    await pick('academic-programme', 'Science (SCI)');
     set('programme-key', 'BSC-CS');
-    set('programme-components', 'CS101');
+    await pick('programme-components', 'CS100L (v1)');
     set('programme-effective-from', '2027-01-01');
+    lists.programme = [{ ...course('BSC-CS', 1), kind: 'programme' }];
     fireEvent.submit(screen.getByRole('form', { name: 'Programme draft version' }));
     const alert = await screen.findByTestId('staff-error');
-    expect(vi.mocked(api.createProgrammeDraftVersion).mock.calls[0][0]).toMatchObject({ academic_program_id: 'p1' });
+    expect(vi.mocked(api.createProgrammeDraftVersion).mock.calls[0][0]).toMatchObject({
+      academic_program_id: 'p1', programme_key: 'BSC-CS', base_version: 0, components: ['CS100L'],
+    });
     expect(alert).toHaveTextContent('A newer version of this programme exists');
     expect(alert).toHaveTextContent('req-cat');
+    expect(await screen.findByText(/This code is in use/)).toBeInTheDocument();
+  });
+
+  it('US-88.9 without a registration policy the form says so and saves nothing', async () => {
+    lists.load_kind = [];
+    renderPage();
+    expect(await screen.findByTestId('load-kinds-empty')).toBeInTheDocument();
   });
 
   it('US-88.9 publishes only a fully reviewed, closed manifest and sends it as one atomic request', async () => {
     vi.mocked(api.publishCatalogueClosure).mockResolvedValue({
       status: 'published', organization_id: ORG, publication_version: 1, item_count: 2,
     });
-    render(<CatalogueAuthoringPage />);
-    set('manifest-key', 'CS101');
-    fireEvent.submit(screen.getByRole('form', { name: 'Add manifest item' }));
-    set('manifest-key', 'BSC-CS');
-    set('manifest-deps', 'CS101');
-    fireEvent.submit(screen.getByRole('form', { name: 'Add manifest item' }));
+    renderPage();
+    await pick('manifest-items', 'programme: BSC-CS (v1)');
+    expect(screen.getByTestId('closure-diff')).toHaveTextContent('needs CS101');
+    fireEvent.click(screen.getByRole('button', { name: 'Add all' }));
     expect(publishButton()).toBeDisabled();
     expect(screen.getByTestId('closure-diff')).toHaveTextContent('Not reviewed');
     fireEvent.click(screen.getByLabelText('Reviewed course:CS101'));
-    fireEvent.click(screen.getByLabelText('Reviewed course:BSC-CS'));
+    fireEvent.click(screen.getByLabelText('Reviewed programme:BSC-CS'));
     expect(screen.getByTestId('closure-diff')).toHaveTextContent('closed and fully reviewed');
     fireEvent.click(publishButton());
     await waitFor(() => expect(api.publishCatalogueClosure).toHaveBeenCalledTimes(1));
@@ -132,15 +193,41 @@ describe('US-88.9 catalogue is authored as immutable versions and published as a
       organization_id: ORG,
       items: [
         { kind: 'course', id: 'CS101', reviewed: true, depends_on: [] },
-        { kind: 'course', id: 'BSC-CS', reviewed: true, depends_on: ['CS101'] },
+        { kind: 'programme', id: 'BSC-CS', reviewed: true, depends_on: ['CS101'] },
       ],
     });
     expect(await screen.findByTestId('catalogue-publish-result')).toHaveTextContent('Publication version 1');
   });
 
+  it('US-88.9 a person is not offered their own drafts and is told why', async () => {
+    lists.items = [course('CS101', 1, [], true), course('CS102')];
+    renderPage();
+    expect(await screen.findByTestId('own-drafts')).toHaveTextContent('1 item has a version you wrote');
+    fireEvent.click(screen.getByRole('button', { name: 'Add all' }));
+    expect(screen.getByLabelText('Reviewed course:CS102')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Reviewed course:CS101')).not.toBeInTheDocument();
+  });
+
+  it('US-88.9 a new version of a reviewed item is unreviewed again', async () => {
+    vi.mocked(api.createCourseDraftVersion).mockResolvedValue({
+      status: 'applied', course_key: 'CS900', organization_id: ORG, version: 1,
+    });
+    lists.items = [course('CS101')];
+    renderPage();
+    await pick('manifest-items', 'course: CS101 (v1)');
+    fireEvent.click(screen.getByLabelText('Reviewed course:CS101'));
+    expect(publishButton()).toBeEnabled();
+    lists.items = [course('CS101', 2)];
+    set('course-key', 'CS900');
+    set('course-load-credits', '1');
+    fireEvent.submit(screen.getByRole('form', { name: 'Course draft version' }));
+    await waitFor(() => expect(screen.getByLabelText('Reviewed course:CS101')).not.toBeChecked());
+    expect(publishButton()).toBeDisabled();
+  });
+
   it('US-88.9 offline shows "needs a connection" and keeps publish disabled', () => {
     online.value = false;
-    render(<CatalogueAuthoringPage />);
+    renderPage();
     expect(screen.getByTestId('needs-connection')).toBeInTheDocument();
     expect(publishButton()).toBeDisabled();
   });
@@ -159,18 +246,11 @@ describe('US-88.9 catalogue is authored as immutable versions and published as a
     expect(closureDiff([]).closed).toBe(false);
   });
 
-  it('US-88.9 a new version of a reviewed item resets its review (changed reference invalidates the attempt)', () => {
-    const items = [{ kind: 'course' as const, id: 'C1', reviewed: true, depends_on: [] }];
-    expect(withAuthoredDraft(items, { kind: 'course', key: 'C1', version: 2, dependsOn: ['C0'] })).toEqual([
-      { kind: 'course', id: 'C1', reviewed: false, depends_on: ['C0'] },
-    ]);
-  });
-
-  it('US-88.9 load units carry no default: blank, malformed or duplicate kinds are rejected', () => {
-    expect(parseLoadUnits('')).toBeNull();
-    expect(parseLoadUnits('credits')).toBeNull();
-    expect(parseLoadUnits('credits=3\ncredits=4')).toBeNull();
-    expect(parseLoadUnits('credits=-1')).toBeNull();
-    expect(parseLoadUnits('credits=3')).toEqual({ credits: 3 });
+  it('US-88.9 load units carry no default: nothing given or a malformed value is rejected', () => {
+    expect(readLoadUnits({})).toBeNull();
+    expect(readLoadUnits({ credits: ' ' })).toBeNull();
+    expect(readLoadUnits({ credits: '-1' })).toBeNull();
+    expect(readLoadUnits({ credits: '3', contact_hours: '1.5' })).toBeNull();
+    expect(readLoadUnits({ credits: '3', contact_hours: '' })).toEqual({ credits: 3 });
   });
 });

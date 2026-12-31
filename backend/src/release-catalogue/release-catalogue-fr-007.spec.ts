@@ -134,6 +134,12 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/university/governance/qualifications/:family/facts',
   'university.qualification_record.list':
     'GET /api/v1/university/governance/qualifications/:family/facts',
+  'university.staff_choices.drafts':
+    'GET /api/v1/tertiary/staff-choices/drafts',
+  'university.staff_choices.catalogue_items':
+    'GET /api/v1/tertiary/staff-choices/catalogue-items',
+  'university.staff_choices.offerings':
+    'GET /api/v1/tertiary/staff-choices/offerings',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
   'platform.pricing.version.list': 'GET /api/v1/platform/pricing/versions',

@@ -153,6 +153,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/students/list-for-statements and /finance/students/:id/statement,
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
+  // Feature 88 staff screens: drafts are CURRICULUM_EDIT, publication is in
+  // NAV_ALSO_ADMITS; offerings are published by TERTIARY_OFFERING_CREATE.
+  '/tertiary/catalogue': 'CURRICULUM_EDIT',
+  '/tertiary/offerings/publish': 'TERTIARY_OFFERING_CREATE',
   // University qualification records (J150, J151, J155, J156): the server emits
   // this id only to holders of a named-approver grant in one of the families.
   '/university/governance/qualifications': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
@@ -202,6 +206,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/tertiary/catalogue': 'tertiary.programme.publish',
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [
     'activity.participation.record',

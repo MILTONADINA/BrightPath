@@ -49,6 +49,7 @@
 - AC4: A withdrawal names the accepted record it ends. It needs no current evidence and no rule that is still published.
 - AC5: The stored `intent_id` answers a repeated write, after the live nomination, school and proof. These writes keep no answer in the shared request-key cache.
 - AC6: Course drafts, programme drafts, catalogue publication, offering publication and prerequisite evaluation admit the holder of the stored school capability, with a current second factor where the capability asks for one. The capability is asked again at the write. A drafter never publishes their own draft.
+- AC7: The catalogue and offering screens open from the menu for the holder of the stored capability of the act, and ask nobody to type an id, a key of an existing item or a version. `GET /tertiary/staff-choices/{drafts,catalogue-items,offerings}` list what the write accepts now, to the holder of `CURRICULUM_EDIT`, `tertiary.programme.publish` or `TERTIARY_OFFERING_CREATE` at that school with a second factor; no role label admits. Providers are those admitted now; lecturers are active staff with a current accepted qualification for the picked programme. A publisher is told which drafts are their own and is not offered them. A new version of a reviewed item is unreviewed again.
 
 ### US-88.4: Prerequisites come from immutable catalogue and achievement versions with explainable outcomes
 **As a** learner or advisor  

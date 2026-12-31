@@ -195,6 +195,9 @@ export function world(elevated = false) {
     tertiary_catalogue_publications: table([]),
     tertiary_programme_versions: table([]),
     tertiary_prerequisite_decisions: table([]),
+    course_offerings: table([]),
+    tertiary_offering_publications: table([]),
+    tertiary_academic_period_versions: table([]),
     tertiary_registration_policies: table([]),
     academic_programme_drafts: table([]),
     academic_programme_versions: {

@@ -1,43 +1,44 @@
 /**
  * Staff: catalogue (feature 88, US-88.9; FR-019, FR-020, FR-021).
  *
- * Author immutable programme and course draft versions (components first,
- * so there is no programme/course cycle), review them into a manifest and
- * publish the reviewed closure atomically. A newly saved version of an item
- * already in the manifest resets its review: changing a referenced reviewed
- * version invalidates the attempt. Publish is disabled for editors without
- * the publisher capability. Online-only; role checks are presentation only.
+ * Author immutable programme and course draft versions (courses first, so
+ * there is no programme/course cycle); another person reviews them into a
+ * manifest and publishes the reviewed closure atomically. Each part shows only
+ * to a holder of its stored capability; the server decides every request.
+ * Online-only.
  */
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Box, Container, Stack, Typography } from '@mui/material';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import type { CatalogueManifestItem } from '@/lib/api/tertiary-staff';
 import { CatalogueManifestPanel } from './CatalogueManifestPanel';
 import { CourseDraftForm } from './CourseDraftForm';
-import { ProgrammeDraftForm, type AuthoredDraft } from './ProgrammeDraftForm';
+import { ProgrammeDraftForm } from './ProgrammeDraftForm';
 import { DeniedState, FormSkeleton, NeedsConnectionNotice, StaffSection } from './StaffStates';
-import { CATALOGUE_EDITOR_ROLES, CATALOGUE_PUBLISHER_ROLES } from './staff-roles';
-import { withAuthoredDraft } from './CatalogueAuthoringPage.helpers';
-
-/** Adds or replaces one authored draft in the manifest, unreviewed. */
+import { STAFF_CHOICES_KEY } from './useStaffChoices';
 
 export default function CatalogueAuthoringPage() {
-  const { isLoading, hasAnyRole, getCurrentOrganizationId } = useAuth();
+  const { isLoading, getCurrentOrganizationId } = useAuth();
+  const projection = useCapabilityProjection();
+  const queryClient = useQueryClient();
   const online = useOnlineStatus();
   const organizationId = getCurrentOrganizationId();
-  const [items, setItems] = useState<CatalogueManifestItem[]>([]);
-  const onAuthored = useCallback((draft: AuthoredDraft) => setItems((prev) => withAuthoredDraft(prev, draft)), []);
+  const onAuthored = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [STAFF_CHOICES_KEY, organizationId] });
+  }, [organizationId, queryClient]);
 
-  if (isLoading) {
+  if (isLoading || projection.status === 'loading') {
     return (
       <Container maxWidth="lg" sx={{ py: 3 }}>
         <FormSkeleton rows={6} />
       </Container>
     );
   }
-  const canEdit = hasAnyRole([...CATALOGUE_EDITOR_ROLES]);
-  const canPublish = hasAnyRole([...CATALOGUE_PUBLISHER_ROLES]);
+  const holds = (id: string) => projection.status === 'ready' && projection.admitted.has(id);
+  const canEdit = holds('CURRICULUM_EDIT');
+  const canPublish = holds('tertiary.programme.publish');
   if (!organizationId || !(canEdit || canPublish)) {
     return (
       <Container maxWidth="lg" sx={{ py: 3 }}>
@@ -54,8 +55,8 @@ export default function CatalogueAuthoringPage() {
             Catalogue
           </Typography>
           <Typography color="text.secondary">
-            Author course versions first, then programmes that reference them. Review every item, then publish the
-            closure as one effective-dated manifest. Learners keep the versions they registered against.
+            Author course versions first, then programmes that use them. Another person reviews every item and
+            publishes them together. Learners keep the versions they registered against.
           </Typography>
         </Box>
         <NeedsConnectionNotice online={online} />
@@ -77,19 +78,15 @@ export default function CatalogueAuthoringPage() {
             </StaffSection>
           </>
         ) : null}
-        <StaffSection
-          id="catalogue-manifest"
-          title="Review and publish"
-          description="Publication succeeds only for the exact, fully reviewed closure; otherwise nothing is published."
-        >
-          <CatalogueManifestPanel
-            organizationId={organizationId}
-            online={online}
-            canPublish={canPublish}
-            items={items}
-            onItemsChange={setItems}
-          />
-        </StaffSection>
+        {canPublish ? (
+          <StaffSection
+            id="catalogue-manifest"
+            title="Review and publish"
+            description="Publication succeeds only for the exact, fully reviewed closure; otherwise nothing is published."
+          >
+            <CatalogueManifestPanel organizationId={organizationId} online={online} />
+          </StaffSection>
+        ) : null}
       </Stack>
     </Container>
   );

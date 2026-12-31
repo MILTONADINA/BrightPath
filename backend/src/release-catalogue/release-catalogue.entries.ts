@@ -9079,6 +9079,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:tvet.placement_record_request.list',
   },
   ...qualificationRecordEntries(),
+  ...tertiaryStaffChoiceEntries(),
   {
     catalogue_operation_id: 'tvet.placement_record_request.review',
     operation_class: 'BUSINESS_HTTP',
@@ -10778,6 +10779,69 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       'progression.policy.version.read',
       '/:id',
       'read one policy version of the school',
+    ),
+  ];
+}
+
+/**
+ * Feature 88 lists behind the catalogue and offering screens, all DISABLED.
+ * Each cites its own requirement id PENDING REGISTRATION (ledger BM-242).
+ */
+function tertiaryStaffChoiceEntries(): CatalogueEntry[] {
+  const row = (
+    path: string,
+    requirement: string,
+    capability: string,
+    purpose: string,
+  ): CatalogueEntry => ({
+    catalogue_operation_id: `university.staff_choices.${path.replace('-', '_')}`,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: `GET /api/v1/tertiary/staff-choices/${path}`,
+    client_versions: [],
+    requirement_id: `BP-TERTIARY-CHOICES-${requirement}-001`,
+    acceptance_ids: [`BP-TERTIARY-CHOICES-${requirement}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      `stored-school-grant:${capability}`,
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose,
+    resource_scope: 'the catalogue and offerings of one school in scope',
+    duty_separation: 'a read; no second actor',
+    projection: 'the declared choice fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:university.staff_choices.${path.replace('-', '_')}`,
+  });
+  return [
+    row(
+      'drafts',
+      'DRAFTS',
+      'CURRICULUM_EDIT',
+      'list what a course or programme draft can name',
+    ),
+    row(
+      'catalogue-items',
+      'CATALOGUE',
+      'tertiary.programme.publish',
+      'list the drafts a catalogue publication can name',
+    ),
+    row(
+      'offerings',
+      'OFFERINGS',
+      'TERTIARY_OFFERING_CREATE',
+      'list what an offering publication can name',
     ),
   ];
 }

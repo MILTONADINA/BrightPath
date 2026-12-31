@@ -1,104 +1,106 @@
 /**
- * US-88.9 / FR-020: create (base 0) or supersede one immutable course draft
- * version with exact load units and same-school rule references. Cycles,
- * unknown or cross-school references and stale bases are refused by the
- * server; prerequisites and co-requisites are entered separately so a
- * permitted co-requisite is never mistaken for a cycle. No grade scale or
- * load value is defaulted.
+ * US-88.9 / FR-020: create or supersede one immutable course draft version
+ * with exact load units and same-school rule references. Cycles, unknown or
+ * cross-school references and stale bases are refused by the server;
+ * prerequisites and co-requisites are picked separately so a permitted
+ * co-requisite is never mistaken for a cycle. No load value is defaulted.
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Box, Button, Stack, TextField } from '@mui/material';
 import { createCourseDraftVersion, type CourseDraftVersionInput } from '@/lib/api/tertiary-staff';
-import { KEY_PATTERN, parseKeyList, parseWhole } from './staff-intent';
-import type { AuthoredDraft } from './ProgrammeDraftForm';
+import { ChoicesPicker } from './ChoicePicker';
+import { DraftKeyField } from './DraftKeyField';
+import { NO_DRAFT_KEY, resolveDraftKey } from './draft-key';
+import { readLoadUnits } from './CourseDraftForm.helpers';
 import { LiveResult, StaffErrorAlert } from './StaffStates';
 import { useStaffAction } from './useStaffAction';
-import { parseLoadUnits } from './CourseDraftForm.helpers';
+import { useStaffChoices } from './useStaffChoices';
 
 interface Props {
   organizationId: string;
   online: boolean;
-  onAuthored: (draft: AuthoredDraft) => void;
+  onAuthored: () => void;
 }
 
-const EMPTY = { course_key: '', base_version: '0', prerequisites: '', corequisites: '', equivalencies: '', load_units: '' };
 const LISTS = [
-  ['prerequisites', 'Prerequisite course keys'],
-  ['corequisites', 'Co-requisite course keys'],
-  ['equivalencies', 'Equivalent course keys'],
+  ['prerequisites', 'Prerequisite courses'],
+  ['corequisites', 'Co-requisite courses'],
+  ['equivalencies', 'Equivalent courses'],
 ] as const;
+const NO_LISTS = { prerequisites: [] as string[], corequisites: [] as string[], equivalencies: [] as string[] };
 
 export function CourseDraftForm({ organizationId, online, onAuthored }: Props) {
-  const [v, setV] = useState(EMPTY);
-  const base = parseWhole(v.base_version);
-  const lists = Object.fromEntries(LISTS.map(([f]) => [f, parseKeyList(v[f])])) as Record<(typeof LISTS)[number][0], string[]>;
-  const loadUnits = parseLoadUnits(v.load_units);
-  const listInvalid = (keys: string[]) => keys.length > 50 || keys.some((k) => !KEY_PATTERN.test(k) || k.length > 64);
-  const errors = {
-    course_key: !KEY_PATTERN.test(v.course_key.trim()) || v.course_key.trim().length > 64,
-    base_version: base === undefined,
-    prerequisites: listInvalid(lists.prerequisites),
-    corequisites: listInvalid(lists.corequisites),
-    equivalencies: listInvalid(lists.equivalencies),
-    load_units: loadUnits === null,
-  };
-  const valid = !Object.values(errors).some(Boolean);
-  const action = useStaffAction(createCourseDraftVersion, JSON.stringify(v));
-  const set = (f: keyof typeof EMPTY) => (e: { target: { value: string } }) => setV((p) => ({ ...p, [f]: e.target.value }));
+  const [name, setName] = useState(NO_DRAFT_KEY);
+  const [lists, setLists] = useState(NO_LISTS);
+  const [loads, setLoads] = useState<Record<string, string>>({});
+  const courses = useStaffChoices('drafts', organizationId, { kind: 'course' }, online);
+  const kinds = useStaffChoices('drafts', organizationId, { kind: 'load_kind' }, online);
+  const { key, base, valid: keyValid } = resolveDraftKey(name, courses);
+  const others = { ...courses, items: courses.items.filter((c) => c.id !== key) };
+  const loadUnits = readLoadUnits(loads);
+  const valid = keyValid && loadUnits !== null && Object.values(lists).every((keys) => keys.length <= 50 && !keys.includes(key));
+  const action = useStaffAction(createCourseDraftVersion, JSON.stringify([key, base, lists, loads]));
+
+  const { retry } = courses;
+  const conflict = action.error?.kind === 'conflict';
+  useEffect(() => {
+    if (conflict) retry();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per refusal
+  }, [conflict]);
 
   const submit = async (ev: FormEvent) => {
     ev.preventDefault();
-    if (!valid || !online || base === undefined || !loadUnits) return;
+    if (!valid || !online || !loadUnits) return;
     const input: CourseDraftVersionInput = {
-      organization_id: organizationId,
-      course_key: v.course_key.trim(),
-      base_version: base,
-      prerequisites: lists.prerequisites,
-      corequisites: lists.corequisites,
-      equivalencies: lists.equivalencies,
-      load_units: loadUnits,
+      organization_id: organizationId, course_key: key, base_version: base, ...lists, load_units: loadUnits,
     };
     const result = await action.run(input);
     if (result) {
-      const dependsOn = [...new Set([...lists.prerequisites, ...lists.corequisites])];
-      onAuthored({ kind: 'course', key: input.course_key, version: result.version, dependsOn });
-      setV((p) => ({ ...p, base_version: String(result.version) }));
+      setName(NO_DRAFT_KEY);
+      setLists(NO_LISTS);
+      setLoads({});
+      onAuthored();
     }
   };
 
   return (
     <Box component="form" noValidate onSubmit={(ev) => { void submit(ev); }} aria-label="Course draft version">
       <Stack spacing={2}>
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
-          <TextField id="course-key" label="Course key" value={v.course_key} onChange={set('course_key')}
-            error={Boolean(v.course_key) && errors.course_key} size="small" fullWidth />
-          <TextField id="course-base-version" label="Base version"
-            helperText="0 for a new course; otherwise the latest version you read."
-            value={v.base_version} onChange={set('base_version')} error={errors.base_version} size="small" fullWidth
-            slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
-        </Stack>
+        <DraftKeyField noun="course" value={name} choices={courses} onChange={setName} />
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           {LISTS.map(([f, label]) => (
-            <TextField key={f} id={`course-${f}`} label={label} value={v[f]} onChange={set(f)} error={errors[f]}
-              helperText="Same-school keys, comma or line separated" multiline minRows={2} size="small" fullWidth />
+            <ChoicesPicker key={f} id={`course-${f}`} label={label} choices={others} value={lists[f]}
+              empty="No other course yet." onChange={(ids) => setLists((p) => ({ ...p, [f]: ids }))} />
           ))}
         </Stack>
-        <TextField id="course-load-units" label="Load units (one kind=value per line)"
-          helperText="Exact whole numbers for kinds named by the school load policy, for example credits=3. Nothing is defaulted."
-          value={v.load_units} onChange={set('load_units')} error={Boolean(v.load_units) && errors.load_units}
-          multiline minRows={2} size="small" fullWidth />
+        {kinds.state === 'failed' ? (
+          <Alert severity="error" action={<Button onClick={kinds.retry}>Retry</Button>}>Could not load the load units.</Alert>
+        ) : null}
+        {kinds.state === 'ready' && online && kinds.items.length === 0 ? (
+          <Alert severity="info" data-testid="load-kinds-empty">
+            The school has no registration policy in force, so no load unit can be recorded yet. Publish the policy first.
+          </Alert>
+        ) : null}
+        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
+          {kinds.items.map((kind) => (
+            <TextField key={kind.id} id={`course-load-${kind.id}`} label={`Load: ${kind.label}`} size="small" fullWidth
+              value={loads[kind.id] ?? ''} onChange={(e) => setLoads((p) => ({ ...p, [kind.id]: e.target.value }))}
+              error={Boolean(loads[kind.id]?.trim()) && !/^\d+$/.test(loads[kind.id].trim())}
+              helperText="Whole number, or leave empty." slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
+          ))}
+        </Stack>
         <StaffErrorAlert error={action.error} />
         <LiveResult>
           {action.result ? (
             <Alert severity="success" data-testid="course-draft-result">
               {action.result.status === 'replayed' ? 'Already saved (same request).' : 'Course draft saved.'} Version{' '}
-              {action.result.version}. Added to the manifest as not yet reviewed.
+              {action.result.version}. Another person can now review and publish it.
             </Alert>
           ) : null}
         </LiveResult>
         <Box>
           <Button type="submit" variant="contained" disabled={!valid || !online || action.pending} sx={{ minHeight: 44 }}>
-            {action.pending ? 'Saving…' : base && base > 0 ? 'Save superseding version' : 'Create draft version'}
+            {action.pending ? 'Saving…' : base > 0 ? 'Save superseding version' : 'Create draft version'}
           </Button>
         </Box>
       </Stack>

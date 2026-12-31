@@ -1,0 +1,67 @@
+{
+  "verdict": "FIX",
+  "head": "91bdc199d493ac3ddd7fe6dcdebed7d5cb024ec0",
+  "head_note": "Code head 0c1983e690 plus two report-only commits. Merge base with dev is e2c85bb443. origin/dev was d66c5ee934 at this verdict and has moved in product code and migrations; this head was not judged against it.",
+  "summary": "No cross-tenant or cross-school path and no permission or sign-in check weaker than dev was found in what was read. The head cannot join: two censuses that pass on e2c85bb443 fail here, 16 migrations sort before dev's, and the secret-scan rule is not met.",
+  "criteria": [
+    "Tenant and school scope: MET in what was read. School governed stores state tenant_id and organization_id on every query (backend/src/release-control/governed/governed.stores.ts:129-215); schoolActor checks tenant and role reach (governed-http.ts:105-121); LMS lifecycle routes check live school and scope (backend/src/lms/lms-lifecycle-scope.service.ts:34-60). Platform stores carry no tenant by design. Text scan of changed Prisma and raw calls found no unscoped tenant table; it is a heuristic, not a proof.",
+    "Platform writers refuse everyone: MET. PLATFORM_OPERATOR_AUTHORITY is bound by no module; services default to REFUSING_PLATFORM_OPERATOR (backend/src/release-control/governed/governed.ports.ts:75).",
+    "School record drafting refuses everyone: MET. SchoolNamedRecordAuthority.canDraft answers false (backend/src/release-control/governed/school-named-record-authority.ts:20).",
+    "LMS effects refuse: MET. Admission ports refuse (lms-access-grants.module.ts, lms-governance.module.ts, lms-governed-records.module.ts) and evidence admission answers false (backend/src/lms/lms-lifecycle-approvers.ts:129). Named-approver refusal throws, so callers that ignore the boolean are still refused (lms-lifecycle-approvers.ts:52-79).",
+    "Tertiary capture stays closed: MET. Flags and method approvals are all off (backend/src/tertiary-attendance/tertiary-attendance-admission.service.ts:45-66) and release runtimes bind disabled stores (tertiary-attendance-runtime.helper.ts).",
+    "Feature 86 grant and rule lifecycles: MET for dev/test only. TertiaryLifecycleRuntimeGuard refuses other runtimes; grant, revoke, rule draft and publish require a school-named approver, re-checked in the transaction, and forbid self-grant and self-publish (backend/src/attendance/tertiary-grant-lifecycle.service.ts:41-60, tertiary-rule-publish.helper.ts).",
+    "Support session: MET where NamedApproverService, requestGrantPrincipalId or platformActor decides. NOT enforced by the routes that resolve with requestActorId (follow_ups 2). No path on this head sets actorSub (backend/src/auth/supabase.strategy.ts:300).",
+    "Money: no money write found in the diff. Provider callback change only adds published routes over legacy ones (backend/src/integrations/governed-callback-routing.helper.ts); none can be published today.",
+    "Dev migrations untouched: MET against the merge base. git diff --no-renames on modified dev migrations shows comment lines only.",
+    "Flagged secret-history commits 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5: none is an ancestor.",
+    "Item 1 wave-f tertiary attendance: merged; the report does not claim DONE; correct. A user cannot do it: no screen or menu entry, capture denied for all, grant-only holder not admitted.",
+    "Item 2 LMS governed: merged; not claimed DONE; correct. A user cannot do it: every write is refused by admission; no screen.",
+    "Item 3 J005 operator roster: merged, identical to judged c79602a6d3 in the two files compared; spec passes. A user can do it only after the owner installs a boot policy and a signed roster file; no screen (backend/src/auth/role-grants/operator-roster-file.source.ts).",
+    "Items 4a and 4b menu pieces: not merged; reasons stated in the builder report; not re-verified."
+  ],
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "title": "Two censuses that pass on dev e2c85bb443 fail on this head",
+      "evidence": "common/separation-of-duty.census.spec.ts: 'classifies every catalogue entry exactly once', 76 ids unclassified. release-authority/production-mode-admission-census.spec.ts: committed matrix lacks the new rows (first mismatch analytics.national_exam_result.draft). Both suites pass on a clean e2c85bb443 worktree. The 12 platform operator rows built by waveFEntries() (backend/src/release-catalogue/release-catalogue.entries.ts:7950 onward, and fragments/wave-f.entries.ts) carry no deny_only: true, which the CTO rule requires for platform operator rows no release may run.",
+      "fix": "Mark the platform operator rows deny_only: true in both copies; classify the 76 ids with checked proofs; regenerate the admission matrix. deny_only alone was not tried and is not expected to green either census."
+    },
+    {
+      "id": "H2",
+      "severity": "HIGH",
+      "title": "16 migrations sort before migrations dev already has",
+      "evidence": "node scripts/check-migration-order.mjs: FAIL (16 violations), versions 20261230000600..20261230002100. Current origin/dev already reaches 20261230013100.",
+      "fix": "New numbers after dev's newest at the time of the join (the builder report's 'after 20261230003400' is out of date), then re-check citations."
+    }
+  ],
+  "follow_ups": [
+    "Secret scan (join blocker, not a leaked live secret): the builder reports gitleaks exit 1 on commit 8794d07f29, a local 127.0.0.1 test connection string in backend/src/tertiary-attendance/tertiary-attendance-prisma-components.spec-helper.ts:97 (the builder cites line 100). I confirmed the line and the ancestry; 8794d07f29 is not on dev. The head was pushed against the SECRET-SCAN rule, as the builder says. Owner must rule before any join.",
+    "Support session: tertiary engagement computation (a write, under a .read capability) resolves the actor with requestActorId and does not refuse impersonation (backend/src/attendance/tertiary-attendance-decisions.helper.ts resolveTertiaryActor). Same as dev's existing feature-86 routes; not reachable while nothing sets actorSub. Add the refusal in the shared resolver.",
+    "Builder report says nothing new is admitted. That overstates it: in dev/test a school-named approver can write feature 86 grants and rules; a stored-grant holder can compute engagement; school-named approvers can list exam results and evidence holds, and LMS governed-record reads have no admission port in front of them (lms-governed-records-reads.service.ts), though no write can create such records.",
+    "Capability grant target needs only any user_roles row at the school, parent or student included, and no active-profile check (tertiary-grant-lifecycle.service.ts, member query). Feature 86 route roles still keep such a person out.",
+    "Message retraction isolation changed from Serializable to ReadCommitted with a row lock (messages/message-versions/message-retract.helper.ts). A hold writer that does not take that row lock would not be seen; confirm every hold writer does.",
+    "docs/evidence/b86-wave-f-decider-check.mjs does not reproduce the reported PASS 64/64 on the final head: it compares with census output that is empty once the pins are updated (FAIL: 0 undecided, 64 named). No evidence-line mismatch was printed. Deciders were spot-checked by reading, not all 64.",
+    "The admission matrix regeneration refusal for integration.provider_callback_account.draft (EXECUTION_IDENTITY_UNRESOLVED) is builder-reported; I did not run the generator.",
+    "node scripts/check-migration-rls.mjs: 8 new violations here, 6 on e2c85bb443; platform_record_drafts and platform_record_publications are the two this lane adds.",
+    "Join must merge current dev again: e2c85bb443..d66c5ee934 is large."
+  ],
+  "tests": {
+    "lane_folders": "jest src/tertiary-attendance src/attendance src/lms src/auth/role-grants src/integrations src/queues src/analytics src/files src/release-control: 7 failed, 871 passed suites; 23 failed, 9022 passed tests. The same 7 suites alone on e2c85bb443 fail the same 23 tests.",
+    "censuses_and_catalogue": "separation-of-duty, production-mode admission, controller-contract-invariants, adr007-cohort-change, src/release-catalogue: 2 failed, 58 passed suites; 2 failed, 740 passed tests. The two censuses pass on e2c85bb443.",
+    "more_folders": "jest src/wiring src/messages src/common/errors src/common/tenancy src/approver-grants: 6 failed, 90 passed suites; 50 failed, 2959 passed. On e2c85bb443: the same folders without wiring give 5 failed suites, 47 tests; wiring/wave-m-authority.http.spec.ts gives the other 3. No failing test name is new.",
+    "backend_tsc": "whole project, exit 0 (13312 MB heap)",
+    "shared_tsc": "packages/shared tsc --noEmit: no diagnostics",
+    "unbounded_queries": "PASS: 9166 backend files, 1931 findMany calls, zero unbounded",
+    "god_files": "PASS: 8520 source files scanned with four per-tree floors"
+  },
+  "migration_numbers_needed": 16,
+  "not_done": [
+    "gitleaks not run: not installed here. This branch adds only this report on top of the lane head, which is already on origin.",
+    "No portal type check or portal tests: the head changes nothing under apps/.",
+    "Persistence contract, wire contract, migration review and release catalogue scripts not re-judged; builder reports them red.",
+    "The 2424-suite folder run of the builder was not repeated (common and auth whole folders not run).",
+    "Tertiary attendance persistence helpers (behind deny-all, dev/test only) were scanned, not read line by line.",
+    "Conduct: the only conduct files in the diff are three migration comment headers; no conduct code to judge."
+  ]
+}

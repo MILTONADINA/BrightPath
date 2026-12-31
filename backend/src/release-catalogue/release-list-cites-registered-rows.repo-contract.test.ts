@@ -497,10 +497,6 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic/assignments/staff-choices',
     ledger: 'BM-242',
   },
-  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
-  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
-  // them in every list-A selector with no one choosing them. Owner confirms
-  // the id and the ledger row before main.
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root

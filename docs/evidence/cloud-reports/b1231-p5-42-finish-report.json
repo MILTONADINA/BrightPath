@@ -1,7 +1,7 @@
 {
   "verdict": "PARTIAL",
   "branch": "feature/cloud-b1231-p5-42-finish",
-  "head": "1369f8c3f1 (code head; this report is committed on top)",
+  "head": "the commit below this report; see commits",
   "base": "origin/feature/cloud-b1231-p5-42-lms-pieces at 55a915881e, two commits past the brief's a73ba7ab82 (an earlier renumber and its report). origin/dev 216d4d59fe was not merged.",
   "read": "verifier report at 7bb67cdd39 (its corrected version) and the builder report",
   "done": [
@@ -20,21 +20,26 @@
       "item": "3. Screens and menu entries for governance, access decisions and evidence",
       "state": "NOT DONE: no screen built",
       "why": "In shipped wiring every one of these routes refuses everyone, so no screen can show an admitted act: governance/lms-governance.module.ts:28-29 (noGovernanceAdmission, noGovernanceSource), access-grants/lms-access-grants.module.ts:29 (REFUSE_ACCESS_ADMISSION), lms-lifecycle-approvers.ts:61-63 (isOperationAdmitted false) and empty proposal, outcome and media sources. Binding them is an admission change.",
-      "also_needed": "No BP-* capability that /me/capabilities emits represents an LMS named approver, so there is nothing to gate a menu entry on. Source references (governance sourceRef, evidence outcome and measurement ids) have no list to pick from."
+      "also_needed": "backend/src/auth/role-grants/school-capability.catalogue.ts holds no id for an LMS named approver, so a menu entry needs a new capability row (a capability change, and the 12-30 menu rule's route) as well as bound admission ports. Source references (governance sourceRef, evidence outcome and measurement ids) have no list to pick from."
     },
     {
       "item": "Governed-record drafting by a grant-only person",
       "state": "unchanged and pinned: 403 LMS.GOVERNED.DRAFTER_NOT_AUTHORISED",
       "why": "governed-records/lms-governed-authority.ts:31-56 reads role labels only (lms-staff-authority.helper.ts). The draft step therefore has no admitting case without a role label (bar point 4), and accepting staff role grants there would widen who may draft."
+    },
+    {
+      "item": "Screen for the 8 governed-record routes (live outside a release-restricted runtime)",
+      "state": "NOT BUILT",
+      "why": "not one of the three screen families item 3 names; it also has no capability id for a menu entry and no list of drafts to pick from (only GET by draft id)."
     }
   ],
   "spec_map": [
     {
       "criterion": "F1 governed-record routes over the real guard chain",
       "clause": "feature 66 FR-009.c",
-      "test": "backend/src/lms/governed-records/lms-governed-grant-holder.route.spec.ts (7 cases)",
+      "test": "backend/src/lms/governed-records/lms-governed-grant-holder.route.spec.ts (9 cases, revocation fact and own draft included)",
       "red": "none: a proof gap, the cases pass on the unchanged code",
-      "green": "Tests: 7 passed, 7 total",
+      "green": "Tests: 9 passed, 9 total",
       "note": "Publisher and reader hold grants only. The drafter is a ROLE-LABEL case."
     },
     {
@@ -49,7 +54,7 @@
       "criterion": "One chain per record id in any letter case",
       "clause": "feature 67 FR-013.b (PROVISIONAL mapping: no clause states letter case)",
       "test": "backend/src/lms/governed-records/lms-governed-chain-case.spec.ts",
-      "red": "ConflictException: This operation is not available.",
+      "red": "ConflictException: This operation is not available. NOTE: this is the upper-case contribution id failing to match on the first draft; the second-chain assertion itself was never seen failing",
       "green": "governed-records: Tests: 37 passed, 37 total",
       "code": "governed-records/lms-governed-projections.helper.ts normalize; lms-governed-records-reads.service.ts chainKey"
     },
@@ -59,7 +64,8 @@
       "test": "backend/src/lms/lms-guardian-grant.helper.spec.ts 'never widens a stored summary grant to content'",
       "red": "Expected \"summary\", Received \"content\"",
       "green": "passes (src/lms run below)",
-      "code": "lms-guardian-grant.helper.ts"
+      "code": "lms-guardian-grant.helper.ts",
+      "note": "PROVISIONAL, noted on feature 66 FR-003. Consequence: a later approved upgrade from summary to content on the same grant row is served as summary (guardian-grant.service.ts reuses the existing row). The access routes refuse everyone in shipped wiring."
     }
   ],
   "tests": {
@@ -77,7 +83,11 @@
     "check-migration-review": "fails on 20261230003400 (dev's migration); no LMS line in the output read",
     "check-release-catalogue": "failures=30 unmapped_new=29, same counts as the builder report; no route added here",
     "check-wire-contract-roundtrip": "same FAIL lines as the builder report, including the stale inventory (join step)",
-    "not run": "ci-local-gates sections [36] [43] [44], Docker verification, whole portal or common folders, G3.3, INV-AUTHZ-167"
+    "not run": "other ci-local-gates sections, Docker verification, whole portal or common folders, INV-AUTHZ-167",
+    "backend jest G3.3 folder, separation-of-duty census, wave-f.entries (outside src/lms, importers of changed code)": "Test Suites: 2 failed, 6 passed, 8 total | Tests: 3 failed, 430 passed, 433 total. Same count of G3.3 reds the verifier recorded before these changes (two pins behind, one enumeration of non-LMS ids).",
+    "[36]": "PASS: 674 Flutter test files — 0 orphans (backend: 7712 suites, 0 orphans line also PASS)",
+    "[43]": "applied-schema deps: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0) over 9391 files; PASS",
+    "[44]": "PASS (both scripts)"
   },
   "self_check": {
     "1 menu entry": "no screen built",
@@ -96,7 +106,8 @@
     "QUESTION: should a named approver with no live staff role grant and no role label be admitted (brief item 2)? It contradicts feature 30 FR-022. Default taken: refused (PROVISIONAL note on feature 66 FR-009.c).",
     "QUESTION: may a teacher role-grant holder with no role label draft governed records? Default: no.",
     "QUESTION: what authority should an access-decision draft need before access admission is bound? Today any school-scoped caller may store one and it confers nothing. Default: unchanged.",
-    "QUESTION (from the verifier): should the 8 governed-record routes be live on dev with no admission port while the other 28 are closed? Default: unchanged."
+    "QUESTION (from the verifier): should the 8 governed-record routes be live on dev with no admission port while the other 28 are closed? Default: unchanged.",
+    "QUESTION: may an approved decision raise a stored summary guardian grant to content? Default taken: no (served as summary)."
   ],
   "owner_must_add": [
     "The join steps of docs/evidence/cloud-reports/b1231-p5-42-lms-pieces-report.json stand (census pins, INV-AUTHZ-167 matrix, wire-contract inventory, dart SDK, gate [28] block, G3.4 counts)."
@@ -109,6 +120,7 @@
     "a1daedb2bb chore(lms): renumber the five LMS migrations to 20261230014000..014400 (P5-42 finish)",
     "832d26c7af fix(lms): one governed chain per record id in any letter case; real-guard route cases for governed records (P5-42 F1)",
     "28969f04f1 test(lms): real-guard admit and refuse cases for governance and evidence routes (P5-42 F1)",
-    "1369f8c3f1 fix(lms): a guardian decision never widens a stored summary grant (FR-003); note the membership condition on FR-009.c"
+    "1369f8c3f1 fix(lms): a guardian decision never widens a stored summary grant (FR-003); note the membership condition on FR-009.c",
+    "the report commits and the revocation/own-draft cases on top"
   ]
 }

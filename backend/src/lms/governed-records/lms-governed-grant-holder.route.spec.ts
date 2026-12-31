@@ -178,6 +178,44 @@ it.each([
   expect(published().lms_offline_quiz_proofs.rows).toHaveLength(0);
 });
 
+it('refuses publication and every read once the nomination is revoked', async () => {
+  const id = await draft();
+  const own = approverOperation('lms.offline_quiz_proofs');
+  const nomination = w.db.access_grants.rows.find((r) =>
+    (r.operations as string[]).includes(own),
+  ) as Row;
+  // The grant row stays: only the revocation fact ends it.
+  w.db.access_grant_revocations.rows.push({
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    grant_id: nomination.id,
+  });
+  expect([403, 404]).toContain((await publish(id)).status);
+  for (const path of reads(id)) {
+    const read = await http().get(path).query({ schoolId: SCHOOL });
+    expect([403, 404]).toContain(read.status);
+  }
+  expect(published().lms_offline_quiz_proofs.rows).toHaveLength(0);
+});
+
+it('nobody publishes their own draft, named or not', async () => {
+  // A ROLE-LABEL case: one person who may both draft and publish.
+  w.db.user_roles.rows.push({
+    id: 'label-holder',
+    user_id: PERSON,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    role: 'teacher',
+  });
+  const answer = await http()
+    .post(`${base}/drafts`)
+    .send(draftBody)
+    .expect(201);
+  const own = await publish(String(answer.body.id)).expect(403);
+  expect(own.body.code).toBe('LMS.GOVERNED.SELF_APPROVAL_DENIED');
+  expect(published().lms_offline_quiz_proofs.rows).toHaveLength(0);
+});
+
 it('a grant holder without a role label cannot draft (drafting is unchanged)', async () => {
   const answer = await http().post(`${base}/drafts`).send(draftBody);
   expect(answer.status).toBe(403);

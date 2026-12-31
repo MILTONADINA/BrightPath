@@ -308,10 +308,9 @@ async function appOver(world: World) {
   };
   const prisma = { ...base, $transaction };
   const controllers = (
-    Reflect.getMetadata(
-      MODULE_METADATA.CONTROLLERS,
-      FinanceModule,
-    ) as Array<new (...args: never[]) => unknown>
+    Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, FinanceModule) as Array<
+      new (...args: never[]) => unknown
+    >
   ).filter((controller) =>
     String(Reflect.getMetadata(PATH_METADATA, controller)).startsWith(
       'finance/fund-allocations',
@@ -489,12 +488,7 @@ describe('SL-1 the settlements offered', () => {
 
 describe('SL-2 who may read, and pages', () => {
   it.each<[string, World, number, string | undefined]>([
-    [
-      'no grant',
-      { grants: [staff] },
-      403,
-      ErrorCode.ALUMNI_CAPABILITY_MISSING,
-    ],
+    ['no grant', { grants: [staff] }, 403, ErrorCode.ALUMNI_CAPABILITY_MISSING],
     [
       'the correction grant alone',
       { grants: [staff, named('finance.fund.correct')] },

@@ -11,7 +11,7 @@ Read docs/evidence/cloud-reports/b1231-exam-writers-report.json. 1. J016 J017: b
 ## Named grants (CTO ruling 2026-12-31, PROVISIONAL)
 First reuse an existing catalogue id if one covers the act. A new named school grant: needs a second factor, has a label in the named-permissions labels, is held by nobody until granted, reads and writes the holder's own school only, refuses support and impersonated sessions. Record the ruling in the feature file.
 
-Migration number, only if a migration is unavoidable: 20261230010700 (yours alone). New table: tenant_id not null and row security.
+Migration number, only if a migration is unavoidable: 20261230010700 (yours alone). New table: tenant_id not null and row security. Before adding a migration, compare its name (without the number) with those on origin/dev and on every origin/feature/q-lane-* and q-integration-8ac4 branch: if one exists, do not add a second copy (report it).
 Spec row and acceptance criteria first, then the failing test, then code. Only the tests the spec names. A new operation gets its own pending id on no release list. No edit to gates, workflows, baselines (except shrinking), release profile, requirement register or receipts. Generated files come from their generators (never the Dart client). Portal: MUI only.
 
 ## SELF-CHECK BEFORE YOU REPORT DONE (CTO; answer every point, per item, in the report)

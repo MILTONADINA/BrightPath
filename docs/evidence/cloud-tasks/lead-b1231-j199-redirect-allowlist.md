@@ -9,7 +9,7 @@ Merge current origin/dev before your first test.
 
 J199: routes and rows exist but the platform operator port refuses (redirect-allowlist-lifecycle.module.ts, REFUSING_PLATFORM_OPERATORS). Bind it to the existing live platform operator grant (tenant-less account, fresh step-up, not impersonated); publication needs a second, different operator. NO new grant. Code history: 6e2aa180d6~1 holds the earlier controller, DTO and route spec. Screen with menu entry and pickers, catalogue rows. For tables a persistence or row-security check reports, add no allowlist or class entry: name them.
 
-Migration number, only if a migration is unavoidable: 20261230010500 (yours alone). New table: tenant_id not null and row security.
+Migration number, only if a migration is unavoidable: 20261230010500 (yours alone). New table: tenant_id not null and row security. Before adding a migration, compare its name (without the number) with those on origin/dev and on every origin/feature/q-lane-* and q-integration-8ac4 branch: if one exists, do not add a second copy (report it).
 Spec row and acceptance criteria first, then the failing test, then code. Only the tests the spec names. A new operation gets its own pending id on no release list. No edit to gates, workflows, baselines (except shrinking), release profile, requirement register or receipts. Generated files come from their generators (never the Dart client). Portal: MUI only.
 
 ## SELF-CHECK BEFORE YOU REPORT DONE (CTO; answer every point, per item, in the report)

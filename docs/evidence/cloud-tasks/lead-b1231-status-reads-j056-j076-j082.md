@@ -9,7 +9,7 @@ Merge current origin/dev before your first test.
 
 Read docs/evidence/cloud-reports/b1229-unavailable-status-reads-report.json. 1. J076: menu entry (dev's generator now emits school capability ids: regenerate). 2. J082: a grant-only holder has no way in (the host staff screen is admitted by role labels): give the act its own screen or entry that the stored grant admits, picking the staff member from a list; do not widen who reads the staff record. 3. J056: a durable platform telemetry store and producer behind GET /platform/performance, platform operator only; numbers come from the store, never a per-instance counter.
 
-Migration number, only if a migration is unavoidable: 20261230010400 (yours alone). New table: tenant_id not null and row security.
+Migration number, only if a migration is unavoidable: 20261230010400 (yours alone). New table: tenant_id not null and row security. Before adding a migration, compare its name (without the number) with those on origin/dev and on every origin/feature/q-lane-* and q-integration-8ac4 branch: if one exists, do not add a second copy (report it).
 Spec row and acceptance criteria first, then the failing test, then code. Only the tests the spec names. A new operation gets its own pending id on no release list. No edit to gates, workflows, baselines (except shrinking), release profile, requirement register or receipts. Generated files come from their generators (never the Dart client). Portal: MUI only.
 
 ## SELF-CHECK BEFORE YOU REPORT DONE (CTO; answer every point, per item, in the report)

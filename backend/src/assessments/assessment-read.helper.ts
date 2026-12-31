@@ -350,7 +350,6 @@ export async function findReadableAssessments(
   if (caller.grantedSchoolIds?.length) {
     return {
       success: true,
-      pagination: 'LIVE_KEYSET' as const,
       ...(await withDefinitions(
         prisma,
         tenantId,

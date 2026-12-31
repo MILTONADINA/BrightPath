@@ -11,11 +11,11 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 320,
+  "catalogue_entry_count": 385,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 3969,
-    "NOT-ENABLED": 690
+    "UNCATALOGUED": 3955,
+    "NOT-ENABLED": 715
   },
   "failures": 4670,
   "screens": [

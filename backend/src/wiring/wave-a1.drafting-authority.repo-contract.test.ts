@@ -15,7 +15,13 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { ParticipationDefinitionLifecycleModule } from '../analytics/participation-definition-lifecycle.module';
 import { approverOperation } from '../approver-grants/approver-families';
+import { ApproverGrantsHttpModule } from '../approver-grants/approver-grants-http.module';
+import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
+import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
+import { MfaBindingStore } from '../auth/web-ceremonies/mfa-binding.store';
+import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.runtime';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { DepartmentMembershipModule } from '../departments/school-records/department-membership.module';
 import { startSchoolRecordDb } from '../departments/school-records/school-record-pglite.spec-helper';
@@ -27,9 +33,14 @@ import {
 import { SubjectAssignmentModule } from '../hod/subject-assignments/subject-assignment.module';
 import { MilestoneDefinitionModule } from '../institution/services/milestone-definitions/milestone-definition.module';
 import { PrismaService } from '../prisma/prisma.service';
+import { SchoolCapabilityGrantsModule } from '../school-capability-grants/school-capability-grants.module';
 import { LearnerRecordsModule } from '../students/learner-records/learner-records.module';
 
 jest.setTimeout(300_000);
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  ...jest.requireActual<object>('../auth/bff-request-intake.guard'),
+  hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
+}));
 
 const TEAM = uuid(95);
 const DERIVED_ELSEWHERE = uuid(53);
@@ -37,6 +48,65 @@ const DAY = 86_400_000;
 
 let db: Awaited<ReturnType<typeof startSchoolRecordDb>>;
 let app: INestApplication;
+/** The browser session of the administrator now acting; nobody else has one. */
+let signedIn = { userId: '', sessionId: '', providerSessionId: '' };
+
+/** The stores are the real ones; only the BFF session lookup stands in. */
+function ceremonies() {
+  return {
+    context: {
+      policy: { sessionHandle: () => 'handle' },
+      store: {
+        load: () =>
+          Promise.resolve({
+            binding: { ...signedIn, tenantId: W.tenant, generation: 1 },
+          }),
+      },
+      crypto: { digestHandle: () => 'digest' },
+    },
+    purposeElevation: new PurposeElevationVerifier({
+      bindings: new MfaBindingStore(db.prisma),
+      elevations: new SessionElevationStore(db.prisma),
+    }),
+  };
+}
+
+/** Sign in as an administrator and complete the role-grant step-up. */
+async function signIn(userId: string) {
+  signedIn = {
+    userId,
+    sessionId: randomUUID(),
+    providerSessionId: randomUUID(),
+  };
+  const factors = new MfaBindingStore(db.prisma);
+  if ((await factors.active(userId)).length === 0)
+    await db.prisma.mfa_factor_bindings.create({
+      data: {
+        user_id: userId,
+        provider_factor_id: randomUUID(),
+        status: 'ACTIVE',
+        factor_version: 1,
+        enrolment_session_id: signedIn.sessionId,
+        enrolment_generation: 1,
+        enrolment_handle_digest: 'digest',
+        pending_expires_at: new Date(Date.now() + 600_000),
+        activated_at: new Date(),
+      },
+    });
+  const [factor] = await factors.active(userId);
+  await new SessionElevationStore(db.prisma).grant(
+    {
+      tenantId: W.tenant,
+      userId,
+      sessionId: signedIn.sessionId,
+      sessionGeneration: 1,
+    },
+    'ROLE_GRANT',
+    { id: factor.providerFactorId, version: factor.factorVersion },
+    'PASSWORD_TOTP',
+    Date.now() - 1000,
+  );
+}
 
 /** Seeding bypasses the append-only and issue triggers; requests do not. */
 async function seeding(work: () => Promise<unknown>) {
@@ -115,8 +185,20 @@ beforeAll(async () => {
       });
   });
 
+  // In the app AuthModule is global and provides the ceremonies runtime.
+  class Ceremonies {}
   const builder = Test.createTestingModule({
     imports: [
+      {
+        module: Ceremonies,
+        global: true,
+        providers: [
+          { provide: WEB_CEREMONIES_RUNTIME, useFactory: ceremonies },
+        ],
+        exports: [WEB_CEREMONIES_RUNTIME],
+      },
+      SchoolCapabilityGrantsModule,
+      ApproverGrantsHttpModule,
       DepartmentMembershipModule,
       SubjectAssignmentModule,
       MilestoneDefinitionModule,
@@ -134,7 +216,15 @@ beforeAll(async () => {
           user: object;
         }>();
         const sub = req.headers['x-person'];
-        req.user = { sub, userId: sub, tenant_id: W.tenant };
+        // An administrator is in a browser session that completed a step-up.
+        const admin = sub === signedIn.userId;
+        Object.assign(req, { __bff: admin });
+        req.user = {
+          sub,
+          userId: sub,
+          tenant_id: W.tenant,
+          ...(admin && { sessionId: signedIn.providerSessionId }),
+        };
         return true;
       },
     });
@@ -471,4 +561,81 @@ describe('what the second person is shown, and a revocation', () => {
       subject_id: DERIVED_ELSEWHERE,
     }).expect(404);
   });
+});
+
+describe('SR-002 a drafting grant given on the real routes', () => {
+  const ADMIN_ONE = uuid(61);
+  const ADMIN_TWO = uuid(62);
+
+  beforeAll(() =>
+    seeding(async () => {
+      for (const id of [ADMIN_ONE, ADMIN_TWO]) {
+        await db.prisma.$executeRaw`
+          INSERT INTO auth.users (id, email, email_confirmed_at)
+          VALUES (${id}::uuid, ${`${id}@fixture.example`}, now())`;
+        await db.prisma.public_users.create({
+          data: {
+            id,
+            tenant_id: W.tenant,
+            email: `${id}@fixture.example`,
+            first_name: 'Fixture',
+            last_name: 'Administrator',
+          },
+        });
+        await db.prisma.profiles.upsert({
+          where: { id },
+          create: { id, tenant_id: W.tenant, status: 'active' },
+          update: {},
+        });
+        await grant(id, {
+          role: 'school_administrator',
+          operations: [...ROLE_CAPABILITIES.school_administrator],
+        });
+      }
+    }),
+  );
+
+  it.each([1, 2, 4].map((i) => [FAMILIES[i].family, FAMILIES[i]] as const))(
+    'one administrator grants, a second names the approver, then drafting and publishing %s work',
+    async (family, route) => {
+      await seeding(() =>
+        db.prisma.access_grants.deleteMany({
+          where: { tenant_id: W.tenant, role: null },
+        }),
+      );
+      const access = `/access/schools/${W.schoolA}`;
+      // Inside the administrators' own ten days.
+      const until = new Date(Date.now() + 5 * DAY).toISOString();
+      const draft = () => post(W.drafterUser, route.draftUrl, route.body());
+      await draft().expect(403);
+
+      await signIn(ADMIN_ONE);
+      const granted = await post(ADMIN_ONE, `${access}/capabilities`, {
+        intent_id: randomUUID(),
+        capability: route.capability,
+        person_id: W.drafterUser,
+        effective_to: until,
+        reason: 'Appointed by the head of school',
+      }).set('Idempotency-Key', randomUUID());
+      expect([granted.status, granted.text]).toEqual([201, granted.text]);
+      await signIn(ADMIN_TWO);
+      const named = await post(ADMIN_TWO, `${access}/approvers`, {
+        intent_id: randomUUID(),
+        family,
+        person_id: W.approverUser,
+        effective_to: until,
+        reason: 'Second person for this record',
+      }).set('Idempotency-Key', randomUUID());
+      expect([named.status, named.text]).toEqual([201, named.text]);
+
+      const drafted = await draft();
+      expect([drafted.status, drafted.text]).toEqual([201, drafted.text]);
+      const published = await post(
+        W.approverUser,
+        route.publishUrl(route.id(drafted.body as Record<string, unknown>)),
+        { intent_id: randomUUID() },
+      );
+      expect([published.status, published.text]).toEqual([201, published.text]);
+    },
+  );
 });

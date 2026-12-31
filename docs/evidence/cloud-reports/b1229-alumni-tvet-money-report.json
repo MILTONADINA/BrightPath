@@ -51,8 +51,8 @@
     "unbounded-queries": "PASS: 8846 backend files, 1848 findMany calls, zero unbounded",
     "god-files": "PASS: 8431 source files scanned with four per-tree floors",
     "ratchets 36, 43, 44": "all PASS",
-    "domain_persistence": "exit non-zero on tables not of this branch (platform_pricing_publications, platform_region_map_versions, platform_trial_term_versions among them)",
-    "migration_rls": "new violations reported for the same platform_* tables; no migration added by this session",
+    "domain_persistence": "exit 1; every table named is a platform_* table already on origin/dev, none is this branch's",
+    "migration_rls": "exit 1; every table named is a platform_* table already on origin/dev; no migration added by this session",
     "restore_note_dependencies": "FAIL: 292 notes, 21 problems (base report: dev 20, plus this branch's 48 alumni note)",
     "wire_contract": "FAIL: floors, platform_school_offers.amount_minor, stale inventory; no money column added by this session"
   },

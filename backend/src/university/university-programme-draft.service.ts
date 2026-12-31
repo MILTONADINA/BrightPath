@@ -13,21 +13,24 @@ import {
 import { validateProgrammeDraft } from '../academic/tertiary-registration.helper';
 import { requireOfferableProgramme } from '../institution-rules/academic-programme-read.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import { isGrantHolderOnly } from '../auth/role-grants/school-grant-door.helper';
+import {
+  TertiaryCapabilityGrants,
+  requireTertiaryCapability,
+} from './university-capability-grants';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { CreateProgrammeDraftVersionDto } from './dto/tertiary-programme-draft.dto';
 import {
   PROGRAMME_DRAFT_REFUSALS,
   latestProgrammeByKey,
   type ProgrammeVersionRow,
+  programmeDraftChanged,
+  programmeDraftResult,
+  type ProgrammeDraftWriteResult,
 } from './university-programme-draft.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
-export interface ProgrammeDraftWriteResult {
-  status: 'applied' | 'replayed';
-  programme_key: string;
-  organization_id: string;
-  version: number;
-}
+export type { ProgrammeDraftWriteResult };
 
 /**
  * UniversityProgrammeDraftService — FR-019 / BP-TERTIARY-PROGRAMME-VERSION-001.
@@ -38,7 +41,10 @@ export interface ProgrammeDraftWriteResult {
  */
 @Injectable()
 export class UniversityProgrammeDraftService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grants: TertiaryCapabilityGrants,
+  ) {}
 
   async createVersion(
     context: UniversityAuthorizationContext,
@@ -54,11 +60,7 @@ export class UniversityProgrammeDraftService {
         error instanceof Prisma.PrismaClientKnownRequestError &&
         (error.code === 'P2034' || error.code === 'P2002')
       ) {
-        throw new ConflictException({
-          code: 'PROGRAMME_DRAFT_CHANGED_CONCURRENTLY',
-          message:
-            'The programme draft changed concurrently; re-read and retry',
-        });
+        throw programmeDraftChanged();
       }
       throw error;
     }
@@ -79,6 +81,15 @@ export class UniversityProgrammeDraftService {
         message: 'Your role is not scoped to this school',
       });
     }
+    // A person no role admitted needs the same stored grant as a course draft.
+    if (isGrantHolderOnly(context.roleRows))
+      await requireTertiaryCapability(
+        this.grants,
+        context,
+        'CURRICULUM_EDIT',
+        dto.organization_id,
+        'PROGRAMME_DRAFT_AUTHORITY_REFUSED',
+      );
     const prior = await tx.tertiary_programme_versions.findFirst({
       where: {
         tenant_id: tenantId,
@@ -99,7 +110,7 @@ export class UniversityProgrammeDraftService {
           message: 'intent_id was already used for a different programme draft',
         });
       }
-      return this.resultOf(prior, 'replayed');
+      return programmeDraftResult(prior, 'replayed');
     }
     const school = await tx.organizations.findFirst({
       where: { id: dto.organization_id, tenant_id: tenantId },
@@ -183,18 +194,6 @@ export class UniversityProgrammeDraftService {
         status: 'success',
       },
     });
-    return this.resultOf(row, 'applied');
-  }
-
-  private resultOf(
-    row: { programme_key: string; organization_id: string; version: number },
-    status: 'applied' | 'replayed',
-  ): ProgrammeDraftWriteResult {
-    return {
-      status,
-      programme_key: row.programme_key,
-      organization_id: row.organization_id,
-      version: row.version,
-    };
+    return programmeDraftResult(row, 'applied');
   }
 }

@@ -5,10 +5,12 @@
  */
 import { Injectable } from '@nestjs/common';
 import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
-import type { TertiaryOfferingCapability } from '../common/capabilities/tertiary-offering.capabilities';
 import { PrismaService } from '../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
-import { TertiaryCapabilityGrants } from './university-capability-grants';
+import {
+  TertiaryCapabilityGrants,
+  type UniversityCapability,
+} from './university-capability-grants';
 import type {
   TertiaryCapabilityGrantSource,
   TertiaryCapabilityRequest,
@@ -22,7 +24,7 @@ export class StoredTertiaryCapabilityGrants extends TertiaryCapabilityGrants {
 
   async has(
     context: UniversityAuthorizationContext,
-    capability: TertiaryOfferingCapability,
+    capability: UniversityCapability,
     organizationId: string,
   ): Promise<boolean> {
     if (context.impersonated) return false;

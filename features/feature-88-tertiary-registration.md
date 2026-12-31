@@ -45,6 +45,10 @@
 
 - AC1: Only the current school nominee may draft, publish another person's draft or decide a record. Require fresh school-duty proof before each write and replay. Refuse support sessions and cross-school labels. A refused intent can be retried without duplicating a decision.
 - AC2: From the menu, page through programmes and subjects. Bind programme versions to an offered school programme. Select published learner achievements for prior achievement and show waiver nominees only the learner’s current accepted evidence choices. Resolve versions on the server; unavailable provenance blocks acceptance.
+- AC3: A waiver answers one published course rule of the selected programme. If no rule is named and not exactly one fits the programme and prerequisite, refuse and write nothing. Waivers of different courses are separate histories. A decision applies a waiver only for the same course and rule version, and only while every published programme that lists the course has its own current waiver for that learner, because a decision does not know the learner's programme.
+- AC4: A withdrawal names the accepted record it ends. It needs no current evidence and no rule that is still published.
+- AC5: The stored `intent_id` answers a repeated write, after the live nomination, school and proof. These writes keep no answer in the shared request-key cache.
+- AC6: Course drafts, programme drafts, catalogue publication, offering publication and prerequisite evaluation admit the holder of the stored school capability, with a current second factor where the capability asks for one. The capability is asked again at the write. A drafter never publishes their own draft.
 
 ### US-88.4: Prerequisites come from immutable catalogue and achievement versions with explainable outcomes
 **As a** learner or advisor  

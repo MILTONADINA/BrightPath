@@ -8,21 +8,22 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { publishCatalogueClosure } from '../academic/tertiary-registration.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import {
+  TertiaryCapabilityGrants,
+  holdsByGrantAlone,
+} from './university-capability-grants';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { PublishCatalogueClosureDto } from './dto/tertiary-catalogue-publication.dto';
 import {
   CATALOGUE_PUBLISHER_ROLES,
   CATALOGUE_PUBLICATION_REFUSALS,
   loadManifestDrafts,
+  cataloguePublicationResult,
+  type CataloguePublicationResult,
 } from './university-catalogue-publication.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
 
-export interface CataloguePublicationResult {
-  status: 'published' | 'replayed';
-  organization_id: string;
-  publication_version: number;
-  item_count: number;
-}
+export type { CataloguePublicationResult };
 
 /**
  * UniversityCataloguePublicationService — FR-021 / BP-TERTIARY-CATALOGUE-PUBLICATION-001.
@@ -32,7 +33,10 @@ export interface CataloguePublicationResult {
  */
 @Injectable()
 export class UniversityCataloguePublicationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly grants: TertiaryCapabilityGrants,
+  ) {}
 
   async publish(
     context: UniversityAuthorizationContext,
@@ -82,7 +86,7 @@ export class UniversityCataloguePublicationService {
           message: 'intent_id was already used for a different publication',
         });
       }
-      return this.resultOf(prior, 'replayed');
+      return cataloguePublicationResult(prior, 'replayed');
     }
     if (
       !scopeCoversOrganization(context.organizationScope, dto.organization_id)
@@ -133,9 +137,14 @@ export class UniversityCataloguePublicationService {
         reviewed: i.reviewed,
         dependsOn: i.depends_on,
       })),
-      publisherAuthorised: context.roleRows.some((r) =>
-        CATALOGUE_PUBLISHER_ROLES.has(r.role),
-      ),
+      publisherAuthorised:
+        context.roleRows.some((r) => CATALOGUE_PUBLISHER_ROLES.has(r.role)) ||
+        (await holdsByGrantAlone(
+          this.grants,
+          context,
+          'tertiary.programme.publish',
+          dto.organization_id,
+        )),
       publisherIsDraftEditor: authoredByPublisher,
       // Authority is read from this request's role rows, so it cannot be stale here.
       stalePublisherAuthority: false,
@@ -179,22 +188,6 @@ export class UniversityCataloguePublicationService {
         status: 'success',
       },
     });
-    return this.resultOf(row, 'published');
-  }
-
-  private resultOf(
-    row: {
-      organization_id: string;
-      publication_version: number;
-      item_count: number;
-    },
-    status: 'published' | 'replayed',
-  ): CataloguePublicationResult {
-    return {
-      status,
-      organization_id: row.organization_id,
-      publication_version: row.publication_version,
-      item_count: row.item_count,
-    };
+    return cataloguePublicationResult(row, 'published');
   }
 }

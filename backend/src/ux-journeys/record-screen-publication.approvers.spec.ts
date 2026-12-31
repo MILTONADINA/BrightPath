@@ -184,6 +184,10 @@ const TABLE = Object.entries({
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'university.qualification_verification': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
+  'university.provider_admission': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
+  'university.prior_achievement': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
+  'university.waivers': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
 });
 
 beforeAll(() => {

@@ -54,3 +54,28 @@ export function latestProgrammeByKey(
   }
   return latest;
 }
+
+export interface ProgrammeDraftWriteResult {
+  status: 'applied' | 'replayed';
+  programme_key: string;
+  organization_id: string;
+  version: number;
+}
+
+export function programmeDraftResult(
+  row: { programme_key: string; organization_id: string; version: number },
+  status: 'applied' | 'replayed',
+): ProgrammeDraftWriteResult {
+  return {
+    status,
+    programme_key: row.programme_key,
+    organization_id: row.organization_id,
+    version: row.version,
+  };
+}
+
+export const programmeDraftChanged = () =>
+  new ConflictException({
+    code: 'PROGRAMME_DRAFT_CHANGED_CONCURRENTLY',
+    message: 'The programme draft changed concurrently; re-read and retry',
+  });

@@ -1,10 +1,12 @@
 import { ValidationPipe, type ExecutionContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { auditFactsTableFake } from '../audit/integrity/testing/audit-facts.spec-helper';
 import { AuditService } from '../audit/audit.service';
 import { requestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
 import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUALIFICATION_APPROVERS } from './qualifications/qualification-contract';
@@ -135,17 +137,78 @@ const programmeRow = (
   },
 });
 
-export function world() {
-  const reads = requestSnapshotReads({ tenantId: TENANT });
+/** What the global request-key interceptor stores; unique on the key. */
+const keyTable = () => {
+  const rows: Row[] = [];
+  const hit = (where: Row) =>
+    rows.filter((row) => row.key === where.key || !where.key);
+  return {
+    rows,
+    create: jest.fn(({ data }: { data: Row }) => {
+      if (rows.some((row) => row.key === data.key))
+        return Promise.reject(
+          new Prisma.PrismaClientKnownRequestError('taken', {
+            code: 'P2002',
+            clientVersion: 'test',
+          }),
+        );
+      rows.push({ ...data });
+      return Promise.resolve(data);
+    }),
+    findUnique: jest.fn(({ where }: { where: Row }) =>
+      Promise.resolve(hit(where)[0] ?? null),
+    ),
+    findFirst: jest.fn(({ where }: { where: Row }) =>
+      Promise.resolve(hit(where)[0] ?? null),
+    ),
+    updateMany: jest.fn(({ where, data }: { where: Row; data: Row }) => {
+      const found = hit(where);
+      for (const row of found) Object.assign(row, data);
+      return Promise.resolve({ count: found.length });
+    }),
+    deleteMany: jest.fn(({ where }: { where: Row }) => {
+      const found = hit(where);
+      for (const row of found) rows.splice(rows.indexOf(row), 1);
+      return Promise.resolve({ count: found.length });
+    }),
+  };
+};
+
+/** `elevated`: the session has a current second factor. */
+export function world(elevated = false) {
+  const reads = requestSnapshotReads({
+    tenantId: TENANT,
+    elevations: elevated
+      ? [{ factor_id: 'factor-1', elevated_at: new Date(), principal_epoch: 1 }]
+      : [],
+    verifiedFactor: elevated,
+  });
   const accessGrants = table([grant({ role: 'teacher' })]);
   const revocations = table([]);
   const userRoles = table([]);
+  const programmeVersions = table([]);
   const prisma = {
     ...reads,
     ...auditFactsTableFake(),
     audit_logs: table([]),
     tertiary_course_versions: table([]),
     tertiary_catalogue_publications: table([]),
+    tertiary_programme_versions: table([]),
+    tertiary_prerequisite_decisions: table([]),
+    tertiary_registration_policies: table([]),
+    academic_programme_drafts: table([]),
+    academic_programme_versions: {
+      ...programmeVersions,
+      groupBy: jest.fn(({ where }: { where: Row }) =>
+        programmeVersions.findMany({ where }).then((rows) =>
+          rows.map((row) => ({
+            programme_id: row.programme_id,
+            _max: { version_no: row.version_no },
+          })),
+        ),
+      ),
+    },
+    idempotency_keys: keyTable(),
     session_reauth_proofs: table([
       {
         tenant_id: TENANT,
@@ -179,13 +242,14 @@ export function world() {
     university_qualification_policies: table([]),
     $executeRaw: jest.fn(() => Promise.resolve(1)),
     // No duty-conflict rule is published; every other raw read is the clock.
-    $queryRaw: jest.fn((sql: unknown) =>
-      Promise.resolve(
-        JSON.stringify(sql).includes('access_duty_')
-          ? []
-          : ([{ epoch_ms: Date.now(), isolation: 'read committed' }] as Row[]),
-      ),
-    ),
+    $queryRaw: jest.fn((sql: unknown) => {
+      const text = JSON.stringify(sql);
+      if (text.includes('access_duty_')) return Promise.resolve([] as Row[]);
+      if (text.includes('auth_mfa_elevations')) return reads.$queryRaw();
+      return Promise.resolve([
+        { epoch_ms: Date.now(), isolation: 'read committed' },
+      ] as Row[]);
+    }),
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation(
@@ -193,6 +257,7 @@ export function world() {
   );
   return {
     person: PERSON,
+    school: SCHOOL,
     prisma,
     accessGrants,
     revocations,
@@ -232,7 +297,7 @@ export async function qualificationApp(w: ReturnType<typeof world>) {
         };
         w.prisma.profiles.findUnique.mockResolvedValue({
           tenant_id: TENANT,
-          organization_id: SCHOOL,
+          organization_id: w.school,
           status: 'active',
           updated_at: new Date(),
           must_change_password: false,
@@ -253,6 +318,7 @@ export async function qualificationApp(w: ReturnType<typeof world>) {
       transform: true,
     }),
   );
+  app.useGlobalInterceptors(new IdempotencyInterceptor(w.prisma as never));
   await app.init();
   return app;
 }

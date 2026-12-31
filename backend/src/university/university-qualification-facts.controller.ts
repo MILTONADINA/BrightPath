@@ -9,6 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -79,6 +80,7 @@ export class UniversityQualificationFactsController {
   }
 
   @Post(':family/facts')
+  @SkipIdempotency() // intent_id answers a repeat, after the live nomination
   @UseGuards(RecentReauthGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Accept, reject or revoke one record' })

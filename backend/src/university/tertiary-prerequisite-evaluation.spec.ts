@@ -132,6 +132,28 @@ async function setup(
   return { tables, controller, asRegistrar, body };
 }
 
+/** The published programmes that list MTH201; null names no programme record. */
+function listCourse(tables: Tables, programmes: Array<string | null>) {
+  Object.assign(tables.tertiary_catalogue_publications[0], {
+    created_at: new Date('2026-12-01T00:00:00Z'),
+    manifest: programmes.map((_, i) => ({
+      kind: 'programme',
+      id: `P${i}`,
+      reviewed: true,
+    })),
+  });
+  tables.tertiary_programme_versions = programmes.map((id, i) => ({
+    id: `pv-${i}`,
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    programme_key: `P${i}`,
+    version: 1,
+    academic_program_id: id,
+    components: ['MTH201'],
+    created_at: new Date('2026-11-01T00:00:00Z'),
+  }));
+}
+
 async function refusal(promise: Promise<unknown>): Promise<string | undefined> {
   try {
     await promise;
@@ -230,10 +252,13 @@ describe('FR-006 prerequisite decisions (BP-BLUEPRINT-0506-001)', () => {
       organization_id: SCHOOL,
       student_id: LEARNER,
       course_key: 'PHY101',
+      rule_course_key: 'MTH201',
+      programme_id: 'ap-maths',
       rule_version: version,
       approved: true,
       evidence_id: tables.university_qualification_facts[0].id,
     });
+    listCourse(tables, ['ap-maths']);
     tables.university_qualification_facts.push(...[waiver(1)].map(waiverFact));
     expect(
       (await controller.evaluate(body(1), asRegistrar())).decisions[1].outcome,
@@ -246,6 +271,67 @@ describe('FR-006 prerequisite decisions (BP-BLUEPRINT-0506-001)', () => {
     tables.university_qualification_facts[0].state = 'revoked';
     const lapsed = await controller.evaluate(body(3), asRegistrar());
     expect(lapsed.decisions[1].outcome).toBe('unmet');
+  });
+
+  it.each([
+    ['another course at the same rule version', 'PHY201', ['ap-maths']],
+    [
+      'one of the two programmes that list it',
+      'MTH201',
+      ['ap-maths', 'ap-other'],
+    ],
+    ['a programme that does not list it', 'MTH201', ['ap-other']],
+    ['a course no published programme lists', 'MTH201', []],
+    ['an older version naming no programme too', 'MTH201', ['ap-maths', null]],
+  ])(
+    'FR-006 a waiver recorded for %s never changes this decision',
+    async (_name, ruleCourse, listedBy) => {
+      const { tables, controller, asRegistrar, body } = await setup();
+      tables.university_qualification_facts.length = 0;
+      const passed = achievementFact(evidence('MTH101', 1));
+      tables.university_qualification_facts.push(
+        passed,
+        waiverFact({
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          student_id: LEARNER,
+          course_key: 'PHY101',
+          rule_course_key: ruleCourse,
+          programme_id: 'ap-maths',
+          rule_version: 2,
+          evidence_id: passed.id,
+        }),
+      );
+      listCourse(tables, listedBy);
+      const result = await controller.evaluate(body(1), asRegistrar());
+      expect(result.decisions[1].outcome).toBe('unmet');
+      expect(result.outcome).toBe('unmet');
+    },
+  );
+
+  it('FR-006 a waiver by each programme that lists the course waives', async () => {
+    const { tables, controller, asRegistrar, body } = await setup();
+    tables.university_qualification_facts.length = 0;
+    const passed = achievementFact(evidence('MTH101', 1));
+    const waived = (programme_id: string) =>
+      waiverFact({
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        student_id: LEARNER,
+        course_key: 'PHY101',
+        rule_course_key: 'MTH201',
+        programme_id,
+        rule_version: 2,
+        evidence_id: passed.id,
+      });
+    tables.university_qualification_facts.push(
+      passed,
+      waived('ap-maths'),
+      waived('ap-other'),
+    );
+    listCourse(tables, ['ap-maths', 'ap-other']);
+    const result = await controller.evaluate(body(1), asRegistrar());
+    expect(result.decisions[1].outcome).toBe('waived');
   });
 
   it('FR-006 an unpublished grade and a transfer equivalency corrected mid-evaluation give an appeal outcome with the exact evidence', async () => {

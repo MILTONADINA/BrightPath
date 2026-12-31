@@ -12,8 +12,23 @@ import {
   Typography,
 } from '@mui/material';
 import { FieldsDialog } from '@/components/governed/FieldsDialog';
-import { evidenceChoices, currentPolicy, facts, send, subjects, type FamilyId } from './api';
-import { factBody, factFields } from './fact-fields';
+import {
+  evidenceChoices,
+  currentPolicy,
+  facts,
+  send,
+  subjects,
+  waiverRules,
+  type Fact,
+  type FamilyId,
+} from './api';
+import {
+  factBody,
+  factFields,
+  withdrawable,
+  withdrawalBody,
+  withdrawalFields,
+} from './fact-fields';
 import { LoadProblem } from './LoadProblem';
 
 interface Props {
@@ -26,6 +41,7 @@ interface Props {
 export function RecordsSection({ family, personLabel, programmeId }: Props) {
   const [subjectId, setSubjectId] = useState('');
   const [open, setOpen] = useState(false);
+  const [ending, setEnding] = useState<Fact | null>(null);
   const people = useQuery({
     queryKey: ['qualification-subjects', family],
     retry: false,
@@ -43,8 +59,16 @@ export function RecordsSection({ family, personLabel, programmeId }: Props) {
         family === 'prerequisite_waiver' || family === 'achievement'
           ? (await evidenceChoices(family, programmeId, subjectId)).data
           : [],
+      rules: family === 'prerequisite_waiver' ? (await waiverRules(programmeId)).data : [],
     }),
   });
+  const record = (body: Record<string, unknown>, intentId: string) =>
+    send(family, 'facts', {
+      ...body,
+      intent_id: intentId,
+      programme_id: programmeId,
+      subject_id: subjectId,
+    });
   if (people.isPending) return <CircularProgress aria-label="Loading" />;
   if (people.isError)
     return <LoadProblem error={people.error} retry={() => void people.refetch()} />;
@@ -73,7 +97,9 @@ export function RecordsSection({ family, personLabel, programmeId }: Props) {
       )}
       {records.isSuccess && (
         <>
-          {records.data.policy && (family === 'achievement' || family === 'prerequisite_waiver') && !records.data.achievements.length ? (
+          {records.data.policy &&
+          (family === 'achievement' || family === 'prerequisite_waiver') &&
+          !records.data.achievements.length ? (
             <Alert severity="info">No current published evidence is available.</Alert>
           ) : records.data.policy ? (
             <Button variant="contained" sx={{ minHeight: 48 }} onClick={() => setOpen(true)}>
@@ -89,12 +115,19 @@ export function RecordsSection({ family, personLabel, programmeId }: Props) {
             <Card key={fact.id} variant="outlined">
               <CardContent>
                 <Typography variant="subtitle2">
-                  {fact.criterion}: {fact.state} (version {fact.version})
+                  {fact.criterion}
+                  {fact.rule_course_key && ` for ${fact.rule_course_key}`}: {fact.state} (version{' '}
+                  {fact.version})
                 </Typography>
                 <Typography variant="body2">
                   Valid until {fact.effective_to.slice(0, 10)}
                 </Typography>
                 <Typography variant="body2">{fact.reason}</Typography>
+                {withdrawable(fact, records.data.history) && (
+                  <Button sx={{ minHeight: 48 }} onClick={() => setEnding(fact)}>
+                    Withdraw
+                  </Button>
+                )}
               </CardContent>
             </Card>
           ))}
@@ -105,17 +138,23 @@ export function RecordsSection({ family, personLabel, programmeId }: Props) {
               fields={factFields(
                 family,
                 records.data.policy.codes,
-                records.data.achievements
+                records.data.achievements,
+                records.data.rules
               )}
               onClose={() => setOpen(false)}
               onSubmit={(values, intentId) =>
-                send(family, 'facts', {
-                  ...factBody(family, values, records.data.history),
-                  intent_id: intentId,
-                  programme_id: programmeId,
-                  subject_id: subjectId,
-                })
+                record(factBody(family, values, records.data.history, records.data.rules), intentId)
               }
+              invalidate={queryKey}
+            />
+          )}
+          {ending && (
+            <FieldsDialog
+              title={`Withdraw ${ending.criterion}`}
+              submitLabel="Withdraw"
+              fields={withdrawalFields()}
+              onClose={() => setEnding(null)}
+              onSubmit={(values, intentId) => record(withdrawalBody(ending, values), intentId)}
               invalidate={queryKey}
             />
           )}

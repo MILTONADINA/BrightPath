@@ -5,7 +5,7 @@ import {
   isCurrentlyAccepted,
   latestQualificationFacts,
 } from './governed-qualification-reads.helper';
-import { refuse, type QualificationScope } from './qualification-contract';
+import type { QualificationScope } from './qualification-contract';
 
 /** Only the latest published version counts, including when it withdraws a record. */
 export async function publishedSources(
@@ -91,60 +91,4 @@ export async function evidenceChoices(
   return choices
     .filter(({ id }) => !cursor || id > cursor)
     .sort((a, b) => a.id.localeCompare(b.id));
-}
-
-/** A prerequisite code alone cannot distinguish two different published rules. */
-export async function publishedRuleVersion(
-  tx: Prisma.TransactionClient,
-  scope: QualificationScope,
-  criterion: string,
-) {
-  const publication = await tx.tertiary_catalogue_publications.findFirst({
-    where: scope,
-    orderBy: { publication_version: 'desc' },
-    select: { manifest: true, created_at: true },
-  });
-  if (!publication || !Array.isArray(publication.manifest))
-    return refuse('QUALIFICATION_RULE_NOT_PUBLISHED');
-  const keys = publication.manifest.flatMap((item) =>
-    item &&
-    typeof item === 'object' &&
-    !Array.isArray(item) &&
-    item.kind === 'course' &&
-    item.reviewed === true &&
-    typeof item.id === 'string'
-      ? [item.id]
-      : [],
-  );
-  const rules = await readCompleteSet(
-    'published prerequisite rules',
-    (take, cursor) =>
-      tx.tertiary_course_versions.findMany({
-        where: {
-          ...scope,
-          course_key: { in: keys },
-          created_at: { lte: publication.created_at },
-        },
-        select: {
-          id: true,
-          course_key: true,
-          version: true,
-          prerequisites: true,
-        },
-        orderBy: { id: 'asc' },
-        take,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      }),
-    UNIVERSITY_READ_BUDGET,
-  );
-  const latest = new Map<string, (typeof rules)[number]>();
-  for (const rule of rules) {
-    if ((latest.get(rule.course_key)?.version ?? 0) < rule.version)
-      latest.set(rule.course_key, rule);
-  }
-  const matching = [...latest.values()].filter((rule) =>
-    rule.prerequisites.includes(criterion),
-  );
-  if (matching.length !== 1) return refuse('QUALIFICATION_RULE_NOT_PUBLISHED');
-  return matching[0].version;
 }

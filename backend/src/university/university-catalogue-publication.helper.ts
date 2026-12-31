@@ -82,3 +82,26 @@ export async function loadManifestDrafts(
   );
   return { found, authoredByPublisher };
 }
+
+export interface CataloguePublicationResult {
+  status: 'published' | 'replayed';
+  organization_id: string;
+  publication_version: number;
+  item_count: number;
+}
+
+export function cataloguePublicationResult(
+  row: {
+    organization_id: string;
+    publication_version: number;
+    item_count: number;
+  },
+  status: 'published' | 'replayed',
+): CataloguePublicationResult {
+  return {
+    status,
+    organization_id: row.organization_id,
+    publication_version: row.publication_version,
+    item_count: row.item_count,
+  };
+}

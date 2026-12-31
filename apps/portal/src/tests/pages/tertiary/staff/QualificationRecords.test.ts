@@ -2,7 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { NAV_OPERATION_BINDINGS, opensRoute } from '@/components/navigation/capability-projection/navOperationBindings';
 import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
 import { evidenceChoices, FAMILIES, programmes, send, subjects } from '@/pages/university/governance/qualifications/api';
-import { factFields } from '@/pages/university/governance/qualifications/fact-fields';
+import type { Fact } from '@/pages/university/governance/qualifications/api';
+import { factBody, factFields, withdrawable, withdrawalBody } from '@/pages/university/governance/qualifications/fact-fields';
 
 const transport = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: transport }));
@@ -36,8 +37,38 @@ it('walks programme, person and evidence pages using the same family authority',
   }
   expect(transport.get).toHaveBeenLastCalledWith(`${root}/prerequisite_waiver/subjects`, { params: { programme_id: 'p', subject_id: 's', limit: 100, cursor: '99' } });
   for (const id of ['achievement', 'prerequisite_waiver'] as const) {
-    const fields = factFields(id, ['A'], [last]);
+    const fields = factFields(id, ['A'], [last], []);
     expect(fields.some((f) => f.name.endsWith('_version'))).toBe(false);
     expect(fields.find((f) => f.name.endsWith('_id'))).toMatchObject({ type: 'select', options: [{ value: 'last', label: 'Last' }] });
   }
+});
+
+const waiver = (over: Partial<Fact>): Fact => ({
+  id: 'w1', subject_id: 's', criterion: 'A', rule_course_key: 'B', version: 1, state: 'accepted',
+  effective_to: '2098-01-01T00:00:00.000Z', reason: 'r', ...over,
+});
+
+it('offers one choice per prerequisite and course, and replaces only that course’s record', () => {
+  const rules = [
+    { id: 'rule-b', label: 'B (v2)', course_key: 'B', prerequisites: ['A', 'Z'] },
+    { id: 'rule-c', label: 'C (v1)', course_key: 'C', prerequisites: ['A'] },
+  ];
+  const pair = factFields('prerequisite_waiver', ['A'], [], rules).find((f) => f.name === 'pair');
+  expect(pair?.options?.map((o) => o.label)).toEqual(['A for B (v2)', 'A for C (v1)']);
+  const values = { pair: pair!.options![1].value, state: 'accepted', effective_to: '2098-01-01T00:00', reason: 'r', evidence: 'x', evidence_id: 'e' };
+  const history = [waiver({}), waiver({ id: 'w2', rule_course_key: 'C' })];
+  expect(factBody('prerequisite_waiver', values, history, rules)).toMatchObject({ criterion: 'A', rule_id: 'rule-c', supersedes_id: 'w2', evidence_id: 'e' });
+  expect(factBody('prerequisite_waiver', values, history.slice(0, 1), rules).supersedes_id).toBeNull();
+});
+
+it('withdraws only the newest accepted record in force, with its own dates and no new evidence', () => {
+  const now = new Date('2027-01-01T00:00:00Z');
+  const first = waiver({});
+  expect(withdrawable(first, [first, waiver({ id: 'c', rule_course_key: 'C', version: 5 })], now)).toBe(true);
+  expect(withdrawable(first, [waiver({ id: 'w2', version: 2, state: 'revoked' }), first], now)).toBe(false);
+  expect(withdrawable(waiver({ state: 'rejected' }), [], now)).toBe(false);
+  expect(withdrawable(waiver({ effective_to: '2026-01-01T00:00:00Z' }), [], now)).toBe(false);
+  expect(withdrawalBody(first, { reason: 'ended', evidence: 'letter' })).toEqual({
+    criterion: 'A', state: 'revoked', effective_to: first.effective_to, reason: 'ended', evidence: ['letter'], supersedes_id: 'w1',
+  });
 });

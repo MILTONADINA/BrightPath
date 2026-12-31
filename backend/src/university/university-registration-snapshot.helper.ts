@@ -106,7 +106,11 @@ export async function snapshotOf(
         tx,
         leaf,
         studentId,
-        { prerequisites: rule.prerequisites, version: rule.version },
+        {
+          courseKey: rule.code,
+          prerequisites: rule.prerequisites,
+          version: rule.version,
+        },
         // Decided on the live catalogue; a changed catalogue is the explicit version conflict.
         { client: sources.catalogueLive, live: sources.catalogueLive },
       )

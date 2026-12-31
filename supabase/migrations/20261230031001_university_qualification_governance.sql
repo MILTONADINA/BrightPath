@@ -57,12 +57,14 @@ CREATE TABLE public.university_qualification_facts (
   grade_state text CHECK (grade_state IN ('published','unpublished')),
   -- waiver (J156)
   rule_version integer CHECK (rule_version > 0),
+  -- The course whose rule is waived: one history per course; '' elsewhere.
+  rule_course_key text NOT NULL DEFAULT '',
   evidence_id uuid,
   actor_id uuid NOT NULL,
   intent_id varchar(128) NOT NULL CHECK (length(intent_id) > 0),
   request text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT uq_qualification_fact_version UNIQUE (tenant_id,organization_id,family,programme_id,subject_id,criterion,version),
+  CONSTRAINT uq_qualification_fact_version UNIQUE (tenant_id,organization_id,family,programme_id,subject_id,criterion,rule_course_key,version),
   CONSTRAINT uq_qualification_fact_intent UNIQUE (tenant_id,organization_id,intent_id),
   CONSTRAINT uq_qualification_fact_scope UNIQUE (tenant_id,organization_id,id),
   FOREIGN KEY (tenant_id,organization_id) REFERENCES public.organizations(tenant_id,id),
@@ -77,6 +79,7 @@ CREATE TABLE public.university_qualification_facts (
   CHECK (num_nonnulls(source_kind,source_id,source_version,passed,transfer_corrected,grade_state)
     = CASE WHEN family = 'achievement' THEN 6 ELSE 0 END),
   CHECK (num_nonnulls(rule_version,evidence_id) = CASE WHEN family = 'prerequisite_waiver' THEN 2 ELSE 0 END),
+  CHECK ((family = 'prerequisite_waiver') = (length(btrim(rule_course_key)) > 0)),
   CHECK (family <> 'achievement' OR state <> 'accepted' OR (grade_state = 'published' AND NOT transfer_corrected))
 );
 CREATE INDEX idx_qualification_facts_subject
@@ -100,6 +103,7 @@ BEGIN
     ELSE
       SELECT * INTO prior FROM public.university_qualification_facts WHERE id = NEW.supersedes_id;
       IF prior.subject_id IS DISTINCT FROM NEW.subject_id OR prior.criterion IS DISTINCT FROM NEW.criterion
+        OR prior.rule_course_key IS DISTINCT FROM NEW.rule_course_key
         OR prior.subject_person_id IS DISTINCT FROM NEW.subject_person_id THEN
         RAISE EXCEPTION 'QUALIFICATION_LINEAGE_CONFLICT' USING ERRCODE = '23514';
       END IF;

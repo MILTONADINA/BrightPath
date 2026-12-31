@@ -14,6 +14,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -46,6 +47,7 @@ export class TertiaryPrerequisiteEvaluationController {
 
   @Post()
   @Roles(...PREREQUISITE_ROUTE_ROLES)
+  @AdmitsSchoolGrant('TERTIARY_PREREQUISITE_EVALUATE')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

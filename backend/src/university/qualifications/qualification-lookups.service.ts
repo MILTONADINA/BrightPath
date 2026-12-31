@@ -20,10 +20,13 @@ import {
 
 import { subjectPerson } from './qualification-fact-rules.helper';
 import { evidenceChoices } from './qualification-evidence.helper';
+import { ruleChoices } from './qualification-rule.helper';
 
 export interface Choice {
   id: string;
   label: string;
+  course_key?: string;
+  prerequisites?: string[];
 }
 
 const paged = <T extends { id: string }>(rows: T[], limit: number) => {
@@ -72,6 +75,13 @@ export class QualificationLookupsService {
   ) {
     return qualificationTransaction(this.prisma, async (tx) => {
       await requireQualificationApprover(tx, this.approvers, actor, family);
+      if (family === 'prerequisite_waiver' && programme && !student) {
+        const { page, next_cursor } = paged(
+          await ruleChoices(tx, scopeOf(actor), programme, cursor),
+          limit,
+        );
+        return { pagination: 'LIVE_KEYSET' as const, data: page, next_cursor };
+      }
       if (student || programme) {
         if (
           !student ||

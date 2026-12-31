@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Button,
@@ -41,8 +41,13 @@ export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, in
   const client = useQueryClient();
   const [intentId] = useState(() => crypto.randomUUID());
   const [values, setValues] = useState<FieldValues>({});
+  // Set at once: the button is only disabled after the next render.
+  const sending = useRef(false);
   const save = useMutation({
     mutationFn: () => onSubmit(values, intentId),
+    onSettled: () => {
+      sending.current = false;
+    },
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: invalidate });
       onClose();
@@ -107,7 +112,11 @@ export function FieldsDialog({ title, submitLabel, fields, onClose, onSubmit, in
           sx={{ minHeight: 48 }}
           variant="contained"
           disabled={!complete || save.isPending}
-          onClick={() => save.mutate()}
+          onClick={() => {
+            if (sending.current) return;
+            sending.current = true;
+            save.mutate();
+          }}
         >
           {submitLabel}
         </Button>

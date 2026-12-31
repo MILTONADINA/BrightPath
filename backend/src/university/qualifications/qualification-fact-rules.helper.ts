@@ -1,14 +1,13 @@
 import type { Prisma, university_qualification_facts } from '@prisma/client';
 import type { QualificationFactDto } from '../dto/university-qualification.dto';
 import {
+  conflict,
   refuse,
   type QualificationFamily,
   type QualificationScope,
 } from './qualification-contract';
-import {
-  publishedRuleVersion,
-  publishedSources,
-} from './qualification-evidence.helper';
+import { publishedSources } from './qualification-evidence.helper';
+import { publishedRule } from './qualification-rule.helper';
 import { requireProgramme } from './qualification-scope.helper';
 
 /** The person behind a subject id, so an id cannot conceal self-approval. */
@@ -102,10 +101,12 @@ export async function familyColumns(
       select: { id: true },
     });
     if (newer) refuse('QUALIFICATION_WAIVER_EVIDENCE_STALE');
-    const rule_version = await publishedRuleVersion(tx, scope, dto.criterion);
-    if (dto.rule_version != null && dto.rule_version !== rule_version)
-      refuse('QUALIFICATION_RULE_NOT_PUBLISHED');
-    return { rule_version, evidence_id };
+    const rule = await publishedRule(tx, scope, dto);
+    return {
+      rule_version: rule.version,
+      rule_course_key: rule.course_key,
+      evidence_id,
+    };
   }
   return {};
 }
@@ -124,8 +125,38 @@ export const carriedFrom = (prior: university_qualification_facts) => ({
   transfer_corrected: prior.transfer_corrected,
   grade_state: prior.grade_state,
   rule_version: prior.rule_version,
+  rule_course_key: prior.rule_course_key,
   evidence_id: prior.evidence_id,
 });
+
+/**
+ * The course whose rule a waiver answers; '' in every other family. Records of
+ * one course are one history, so a waiver of one never replaces another's.
+ */
+export async function ruleCourse(
+  tx: Prisma.TransactionClient,
+  scope: QualificationScope,
+  family: QualificationFamily,
+  dto: QualificationFactDto,
+): Promise<string> {
+  if (family !== 'prerequisite_waiver') return '';
+  // A withdrawal names the record it ends; its rule may no longer be published.
+  if (dto.state === 'revoked' && dto.supersedes_id) {
+    const ended = await tx.university_qualification_facts.findFirst({
+      where: {
+        ...scope,
+        family,
+        id: dto.supersedes_id,
+        programme_id: dto.programme_id,
+        subject_id: dto.subject_id,
+        criterion: dto.criterion,
+      },
+      select: { rule_course_key: true },
+    });
+    return ended?.rule_course_key ?? conflict();
+  }
+  return (await publishedRule(tx, scope, dto)).course_key;
+}
 
 /** What an acceptance or rejection needs: current programme, person and policy. */
 export async function admissionBasis(

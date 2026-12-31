@@ -22,10 +22,13 @@ const HOLDER_ROW = 'school_capability_holder';
 export const AdmitsSchoolGrant = (capability: string) =>
   SetMetadata(SCHOOL_GRANT_DOOR_KEY, capability);
 
+/** The rows of a request that only the grant door admitted. */
+export const isGrantHolderOnly = (rows: readonly { role: string }[]) =>
+  rows.length > 0 && rows.every((row) => row.role === HOLDER_ROW);
+
 /** True only when the grant door, not a role row, admitted the request. */
 export function isAdmittedBySchoolGrant(request: RoleScopedRequest): boolean {
-  const rows = request.authorizedRoleRows ?? [];
-  return rows.length > 0 && rows.every((row) => row.role === HOLDER_ROW);
+  return isGrantHolderOnly(request.authorizedRoleRows ?? []);
 }
 
 /**

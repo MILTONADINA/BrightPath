@@ -139,8 +139,20 @@ describe.each(
     });
     prisma.tertiary_catalogue_publications.rows.push({
       ...scope,
-      manifest: [{ kind: 'course', id: 'B', reviewed: true }],
+      manifest: [
+        { kind: 'course', id: 'B', reviewed: true },
+        { kind: 'programme', id: 'CS', reviewed: true },
+      ],
       created_at: new Date(),
+    });
+    prisma.tertiary_programme_versions.rows.push({
+      ...scope,
+      id: PERSON,
+      programme_key: 'CS',
+      version: 1,
+      academic_program_id: PROGRAMME,
+      components: ['B'],
+      created_at: new Date(0),
     });
     prisma.tertiary_course_versions.rows.push({
       ...scope,

@@ -8,7 +8,11 @@ import {
   refuse,
   type QualificationFamily,
 } from './qualification-contract';
-import { admissionBasis, carriedFrom } from './qualification-fact-rules.helper';
+import {
+  admissionBasis,
+  carriedFrom,
+  ruleCourse,
+} from './qualification-fact-rules.helper';
 import {
   qualificationAudit,
   qualificationTransaction,
@@ -48,6 +52,7 @@ export class QualificationFactsService {
           programme_id: dto.programme_id,
           subject_id: dto.subject_id,
           criterion: dto.criterion,
+          rule_course_key: await ruleCourse(tx, scope, family, dto),
         },
         orderBy: { version: 'desc' },
       });

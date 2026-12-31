@@ -31405,13 +31405,15 @@ model university_qualification_facts {
   transfer_corrected  Boolean?
   grade_state         String?
   rule_version        Int?
+  /// The course whose rule a waiver answers; '' in every other family.
+  rule_course_key     String   @default("")
   evidence_id         String?  @db.Uuid
   actor_id            String   @db.Uuid
   intent_id           String   @db.VarChar(128)
   request             String
   created_at          DateTime @default(now()) @db.Timestamptz(6)
 
-  @@unique([tenant_id, organization_id, family, programme_id, subject_id, criterion, version], map: "uq_qualification_fact_version")
+  @@unique([tenant_id, organization_id, family, programme_id, subject_id, criterion, rule_course_key, version], map: "uq_qualification_fact_version")
   @@unique([tenant_id, organization_id, intent_id], map: "uq_qualification_fact_intent")
   @@unique([tenant_id, organization_id, id], map: "uq_qualification_fact_scope")
   @@index([tenant_id, organization_id, family, subject_id], map: "idx_qualification_facts_subject")

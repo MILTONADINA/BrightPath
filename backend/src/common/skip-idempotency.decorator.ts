@@ -23,5 +23,7 @@ export const SKIP_IDEMPOTENCY_KEY = 'skipIdempotency';
  *   lesson scheduling (replays current state from lms_lessons.intent_id plus
  *   request_digest, which binds the required header) and the join handoff
  *   (a one-time capability must never be cached in plain text).
+ * - feature 88 qualification records: `intent_id` answers a repeat, after the live
+ *   nomination (SECURITY_SPEC.md section 1.5).
  */
 export const SkipIdempotency = () => SetMetadata(SKIP_IDEMPOTENCY_KEY, true);

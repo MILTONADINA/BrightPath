@@ -445,6 +445,15 @@ Each of these still requires its own idempotency control (the lesson
 `Idempotency-Key` guard, or the webhook's provider event id). No other video
 route inherits the exemption.
 
+Qualification-record exemption (feature 88). `POST
+/university/governance/qualifications/:family/drafts`, `/publications` and
+`/facts` carry `@SkipIdempotency()`. The shared cache would answer a repeat
+before the live check, also after the nomination ended or the person moved to
+another school. Each write keeps its own durable replay control: under the
+school lock, after the live nomination, `intent_id` (unique per tenant and
+school) returns the stored record only for the same person and the same request.
+Proof: `backend/src/university/university-qualification-waiver.http.spec.ts`.
+
 Replay-declared routes (feature 56) also carry `@SkipIdempotency()` so the
 method-keyed interceptor cannot reserve a second identity. Their replay is the
 intent primitive (`x-brightpath-replay`), not an exemption from idempotency.

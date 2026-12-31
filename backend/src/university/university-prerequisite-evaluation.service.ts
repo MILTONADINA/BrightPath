@@ -127,7 +127,11 @@ export class UniversityPrerequisiteEvaluationService {
       tx,
       leaf,
       dto.student_id,
-      { prerequisites: course.prerequisites, version: course.version },
+      {
+        courseKey: dto.course_key,
+        prerequisites: course.prerequisites,
+        version: course.version,
+      },
       { client: dto.catalogue_publication_version, live },
     );
     const outcome = overallOutcome(decisions);

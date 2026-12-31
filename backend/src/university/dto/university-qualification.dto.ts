@@ -140,6 +140,13 @@ export class QualificationFactDto extends QualificationRecordDto {
   @Min(1)
   @Max(2147483647)
   rule_version?: number;
+  @ApiPropertyOptional({
+    description:
+      'Waiver: the published course rule it answers, from the rule choices',
+  })
+  @IsOptional()
+  @IsUUID()
+  rule_id?: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() evidence_id?: string;
 }
 
@@ -166,6 +173,8 @@ export class QualificationFactViewDto {
   @ApiProperty() id!: string;
   @ApiProperty() subject_id!: string;
   @ApiProperty() criterion!: string;
+  @ApiProperty({ description: 'Waiver: the course it is for; else empty' })
+  rule_course_key!: string;
   @ApiProperty() version!: number;
   @ApiProperty() state!: string;
   @ApiProperty({ format: 'date-time' }) effective_to!: Date;
@@ -180,6 +189,13 @@ export class QualificationFactPageDto {
 export class QualificationChoiceDto {
   @ApiProperty() id!: string;
   @ApiProperty() label!: string;
+  @ApiPropertyOptional({ description: 'Rule choice: its course' })
+  course_key?: string;
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Rule choice: the prerequisites that can be waived',
+  })
+  prerequisites?: string[];
 }
 export class QualificationChoicePageDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';

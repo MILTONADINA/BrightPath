@@ -9,6 +9,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import {
   ApiBearerAuth,
   ApiOkResponse,
@@ -40,6 +41,7 @@ export class UniversityQualificationPoliciesController {
   constructor(private readonly service: QualificationPoliciesService) {}
 
   @Post(':family/drafts')
+  @SkipIdempotency() // intent_id answers a repeat, after the live nomination
   @UseGuards(RecentReauthGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Draft a qualification code policy' })
@@ -54,6 +56,7 @@ export class UniversityQualificationPoliciesController {
   }
 
   @Post(':family/publications')
+  @SkipIdempotency() // intent_id answers a repeat, after the live nomination
   @UseGuards(RecentReauthGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Publish a draft written by another person' })

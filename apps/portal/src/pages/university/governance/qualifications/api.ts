@@ -18,6 +18,11 @@ export interface Choice {
   id: string;
   label: string;
 }
+/** One published course rule; `prerequisites` are the codes it can waive. */
+export interface RuleChoice extends Choice {
+  course_key: string;
+  prerequisites: string[];
+}
 export interface ChoicePage {
   data: Choice[];
   next_cursor: string | null;
@@ -43,6 +48,8 @@ export interface Fact {
   id: string;
   subject_id: string;
   criterion: string;
+  /** Waivers: the course it is for; empty in the other families. */
+  rule_course_key: string;
   version: number;
   state: string;
   effective_to: string;
@@ -72,6 +79,8 @@ export const programmes = () => allPages<Choice>('programmes', {});
 export const subjects = (family: FamilyId) => allPages<Choice>(`${family}/subjects`, {});
 export const evidenceChoices = (family: FamilyId, programme_id: string, subject_id: string) =>
   allPages<Choice>(`${family}/subjects`, { programme_id, subject_id });
+export const waiverRules = (programme_id: string) =>
+  allPages<RuleChoice>('prerequisite_waiver/subjects', { programme_id });
 export const drafts = (family: FamilyId, programme_id: string) =>
   get<DraftPage>(`${family}/drafts`, { programme_id });
 export const facts = (family: FamilyId, programme_id: string, subject_id: string) =>

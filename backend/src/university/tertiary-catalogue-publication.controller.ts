@@ -14,6 +14,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -45,6 +46,7 @@ export class TertiaryCataloguePublicationController {
 
   @Post()
   @Roles(...CATALOGUE_ROLES)
+  @AdmitsSchoolGrant('tertiary.programme.publish')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

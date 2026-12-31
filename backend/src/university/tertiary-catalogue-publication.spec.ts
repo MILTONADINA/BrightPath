@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   UnprocessableEntityException,
 } from '@nestjs/common';
+import { TertiaryCapabilityGrants } from './university-capability-grants';
 import { Test } from '@nestjs/testing';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
@@ -166,6 +167,7 @@ async function setup() {
     controllers: [TertiaryCataloguePublicationController],
     providers: [
       UniversityCataloguePublicationService,
+      { provide: TertiaryCapabilityGrants, useValue: { has: () => false } },
       { provide: PrismaService, useValue: buildPrisma(state) },
     ],
   })

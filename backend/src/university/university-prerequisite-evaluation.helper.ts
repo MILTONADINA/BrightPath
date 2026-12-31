@@ -107,19 +107,13 @@ export async function decidePrerequisites(
   tx: Prisma.TransactionClient,
   leaf: Leaf,
   studentId: string,
-  rule: { prerequisites: string[]; version: number },
+  rule: { courseKey: string; prerequisites: string[]; version: number },
   catalogue: { client: number; live: number },
 ): Promise<ExplainedDecision[]> {
   if (rule.prerequisites.length === 0) return [];
   const [evidence, waivers] = await Promise.all([
     readAchievementEvidence(tx, leaf, studentId, rule.prerequisites),
-    readPrerequisiteWaivers(
-      tx,
-      leaf,
-      studentId,
-      rule.prerequisites,
-      rule.version,
-    ),
+    readPrerequisiteWaivers(tx, leaf, studentId, rule),
   ]);
   return rule.prerequisites.map((courseKey) => {
     const latest = evidence.find((e) => e.course_key === courseKey);

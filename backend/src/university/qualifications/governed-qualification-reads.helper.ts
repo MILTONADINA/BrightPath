@@ -2,10 +2,11 @@ import type { Prisma, university_qualification_facts } from '@prisma/client';
 import { readCompleteSet } from '../../common/complete-read.helper';
 import { UNIVERSITY_READ_BUDGET } from '../university-catalogue-reads.helper';
 import type { QualificationFamily } from './qualification-contract';
+import { programmesListing } from './qualification-rule.helper';
 
 /**
  * What registration and publication read: the newest version of each
- * (programme, subject, criterion) stream. Legacy tertiary_* rows are not read
+ * (programme, subject, criterion, course of the rule) stream. Legacy tertiary_* rows are not read
  * (PROVISIONAL: nothing writes them, so this only admits less).
  */
 export async function latestQualificationFacts(
@@ -37,7 +38,7 @@ export async function latestQualificationFacts(
   );
   const latest = new Map<string, university_qualification_facts>();
   for (const row of rows) {
-    const key = `${row.programme_id}|${row.subject_id}|${row.criterion}`;
+    const key = `${row.programme_id}|${row.subject_id}|${row.criterion}|${row.rule_course_key}`;
     if ((latest.get(key)?.version ?? 0) < row.version) latest.set(key, row);
   }
   return [...latest.values()];
@@ -128,40 +129,57 @@ export async function readAchievementEvidence(
 }
 
 /**
- * J156: waivers recorded for exactly this rule version. An approval lapses with
- * the achievement record it rests on.
+ * J156: waivers recorded for exactly this course's rule version. An approval
+ * lapses with the achievement record it rests on, and counts only while every
+ * programme that lists the course has its own.
  */
 export async function readPrerequisiteWaivers(
   tx: Prisma.TransactionClient,
   leaf: Leaf,
   studentId: string,
-  courseKeys: string[],
-  ruleVersion: number,
+  rule: { courseKey: string; version: number; prerequisites: string[] },
 ) {
-  const rows = await latestQualificationFacts(tx, leaf, 'prerequisite_waiver', {
-    subject_id: studentId,
-    criterion: { in: courseKeys },
-  });
   const now = new Date();
-  const achievements = await latestQualificationFacts(tx, leaf, 'achievement', {
-    subject_id: studentId,
-  });
+  const recorded = (
+    await latestQualificationFacts(tx, leaf, 'prerequisite_waiver', {
+      subject_id: studentId,
+      criterion: { in: rule.prerequisites },
+    })
+  ).filter(
+    (row) =>
+      row.rule_course_key === rule.courseKey &&
+      row.rule_version === rule.version &&
+      row.state !== 'revoked' &&
+      row.effective_to > now,
+  );
+  if (!recorded.length) return [];
   const standing = new Set(
-    achievements
+    (
+      await latestQualificationFacts(tx, leaf, 'achievement', {
+        subject_id: studentId,
+      })
+    )
       .filter((row) => isCurrentlyAccepted(row, now))
       .map((row) => row.id),
   );
-  return rows
-    .filter(
-      (row) =>
-        row.rule_version === ruleVersion &&
-        row.state !== 'revoked' &&
-        row.effective_to > now &&
-        (row.state !== 'accepted' || standing.has(row.evidence_id ?? '')),
-    )
-    .map((row) => ({
-      course_key: row.criterion,
-      rule_version: ruleVersion,
-      approved: row.state === 'accepted',
-    }));
+  const programmes = await programmesListing(tx, leaf, rule.courseKey);
+  return [...new Set(recorded.map((row) => row.criterion))].map((criterion) => {
+    const covered = new Set(
+      recorded
+        .filter(
+          (row) =>
+            row.criterion === criterion &&
+            row.state === 'accepted' &&
+            standing.has(row.evidence_id ?? ''),
+        )
+        .map((row) => row.programme_id),
+    );
+    return {
+      course_key: criterion,
+      rule_version: rule.version,
+      approved:
+        programmes.length > 0 &&
+        programmes.every((id) => id !== null && covered.has(id)),
+    };
+  });
 }

@@ -1,0 +1,17 @@
+# b1231 platform scale successor: 13 routes and the retention exception grant (P5-41 P5-43 P5-44 J173)
+
+> CLOUD FORM. Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS.
+> CONTINUE `feature/cloud-b1229-b3-platform-scale-finish` (head ad77499c945fa98cc3f13d6a0c7ce589aab08680) with new commits only. No push to dev or main, no pull request, no amend, rebase, force-push, stash, restore or reset. The repository is PUBLIC.
+> Report `docs/evidence/cloud-reports/b1231-platform-scale-rulings-finish-report.json` (verdict DONE or PARTIAL, head, per item done or missing with file:line, tests with last lines, questions, owner_decisions_rows and ledger_lines as text).
+
+Money and permission code. Read docs/evidence/cloud-reports/b1229-platform-scale-finish-report.json on the branch. First merge current origin/dev and 813493518a (MENU-READY).
+CTO rulings, all PROVISIONAL: write each in the feature file, give the owner-decisions row and the ledger line as text in your report (main enters them).
+1. Evidence reads admitted by a role label: replace by a named school grant for reading (own pending id), own institution only; the label no longer admits. The named approver of that evidence reads the drafts he must judge.
+2. Restricted funds: update and close are drafted by the holder of the fund grant and take effect only after a different, named approver; approve is that approver's act; read = fund grant or approver. Amounts decimal, in the fund's currency; a closed fund takes no new allocation; nothing already allocated changes.
+3. Alumnus feedback: only by the alumnus for the own record; it needs the alumni self-service, which stays closed (LB-08): keep refusing, one line in the item.
+4. Retained path and custody exceptions: two new capability ids named by the institution's owner: institution.retention_exception.draft and, for a DIFFERENT person, institution.retention_exception.approve. Reason, end date and scope required; it ends by itself; it never shortens a legal retention and never deletes; read for both holders. A platform operator can neither grant nor approve it. This is the grant source for backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts:114 and :118. Holders are named on the existing approvers panel and grants.
+5. All 13 routes get their G3.3 decider, catalogue row and OpenAPI entry here. Also close: the portal calls /alumni/quiet-hours-policies (and publish) which openapi does not publish; menus for the organization network screens; J173 way in for a named approver.
+Spec row first, then failing test, then code. Only the tests the spec names. New operation: own id, PENDING_REGISTRATION with a reason, on no release list, PINNED line. No migration without need: then report `migration_numbers_needed`. No edit to gates, workflows, baselines (except shrinking), release profile, register or receipts; census pins only with their own writer. Before the report: whole-project backend tsc and the portal type check pass.
+
+## BEFORE YOU REPORT DONE (CTO): check each yourself, per item, and write the answer in the report
+1. Menu entry. 2. Things picked from lists, no typed or pasted id. 3. Route mounted. 4. Admitted by a stored grant. 5. A release catalogue row for EVERY route the screen calls, reads too (own id, pending, on no release list, PINNED line added, unmapped baseline only shrinks). 6. A test through the real guard chain: admit, and refuse without the grant, for another school and for a support session.

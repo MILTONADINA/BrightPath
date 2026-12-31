@@ -5,6 +5,7 @@
  */
 import { ClassesGradeLevelsController } from '../../classes/classes-grade-levels.controller';
 import { ClassesGradeLevelsService } from '../../classes/classes-grade-levels.service';
+import { CLASSES_WRITE_ROLES } from '../../classes/classes-policy.roles';
 import { ClassesService } from '../../classes/classes.service';
 import {
   PERSON,
@@ -125,13 +126,24 @@ export const proveGradeLevelCreate: Prover = async (route) => {
   );
   if (!role) throw new Error(`${route.binding}: no school role holds it`);
 
-  const world = (grantTenant: string) => {
+  const world = (grantTenant: string, label?: string) => {
     const w = grantWorld();
-    const id = w.grant(grantTenant, LEAF_A1, role);
+    // A role-label world holds a user_roles row and no grant.
+    const id = label ? '' : w.grant(grantTenant, LEAF_A1, role);
+    const labels = label
+      ? [
+          {
+            user_id: PRINCIPAL_A1,
+            tenant_id: TENANT_A,
+            role: label,
+            organization_id: LEAF_A1,
+          },
+        ]
+      : [];
     const written: Record<string, unknown>[] = [];
     const prisma = liveSnapshotPrisma(TENANT_A, {
       ...w.prisma,
-      user_roles: table([], []),
+      user_roles: table(labels, []),
       profiles: table(
         [{ id: PRINCIPAL_A1, tenant_id: TENANT_A, status: 'active' }],
         [],
@@ -178,6 +190,10 @@ export const proveGradeLevelCreate: Prover = async (route) => {
   actual.beforeRevocation = await decide(live);
   live.w.revoke(TENANT_A, live.id);
   actual.afterRevocation = await decide(live);
+  // The older role-label door of the same route: its own school resolution.
+  const label = world(TENANT_A, CLASSES_WRITE_ROLES[0]);
+  actual.roleLabelHolder = await decide(label);
+  actual.roleLabelSibling = await decide(label, { organization_id: LEAF_A2 });
 
   const admit = `ADMIT written=${TENANT_A}/${LEAF_A1}`;
   const refused = '403 written=none';
@@ -191,6 +207,8 @@ export const proveGradeLevelCreate: Prover = async (route) => {
       impersonated: refused,
       beforeRevocation: admit,
       afterRevocation: refused,
+      roleLabelHolder: admit,
+      roleLabelSibling: '404 written=none',
     },
   };
 };

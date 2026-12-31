@@ -4,6 +4,10 @@
  * owner records, the step-up and the contract query are doubles.
  */
 import { AuthoritySourceResolver } from '../../auth/role-grants/authority-source.resolver';
+import {
+  grantStoreFake,
+  seedOperator,
+} from '../../auth/role-grants/role-grants.spec-helper';
 import { PrismaTenantOwnerRecords } from '../../auth/role-grants/tenant-owner-records.store';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
@@ -79,7 +83,15 @@ export const proveOwnerContractRead: Prover = async (route) => {
           archived_at: null,
         }),
     });
+    // The operator holds a LIVE platform grant; it must open nothing here.
+    const store = grantStoreFake();
+    seedOperator(store, {
+      principal_id: OPERATOR,
+      operations: ['saas.catalog.manage', 'saas.catalog.approve'],
+    });
     Object.assign(prisma as object, {
+      access_grants: (store as unknown as { access_grants: unknown })
+        .access_grants,
       $queryRaw: (_sql: TemplateStringsArray, ...values: unknown[]) => {
         asked.push(...values);
         return Promise.resolve([]);
@@ -144,7 +156,7 @@ export const proveOwnerContractRead: Prover = async (route) => {
       // Their own session reads their own tenant, whatever the request names.
       otherTenantsOwnerAtHome: `ADMIT read=${TENANT_B}`,
       impersonated: '403 read=none',
-      withoutStepUp: '403 AUTH.ELEVATION_REQUIRED read=none',
+      withoutStepUp: '403 AUTH.ELEVATION.REQUIRED read=none',
     },
   };
 };

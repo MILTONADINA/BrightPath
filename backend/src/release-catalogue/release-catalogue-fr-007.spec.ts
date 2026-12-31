@@ -301,7 +301,6 @@ const PINNED: Record<string, string> = {
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
   'academic.assessment_assignment.list_school':
     'GET /api/v1/academic/assessment-assignments/school',
-  'locale.policy.read': 'GET /api/v1/settings/locale-policy',
   'academic.assessment_assignment.list_mine':
     'GET /api/v1/academic/assessment-assignments',
   'students.picker.list': 'GET /api/v1/students/picker',

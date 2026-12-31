@@ -8162,43 +8162,6 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
   // root selects the read. Listing is not enabling.
   {
-    catalogue_operation_id: 'locale.policy.read',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'GET /api/v1/settings/locale-policy',
-    client_versions: [],
-    requirement_id: 'BP-LOCALE-POLICY-READ-001',
-    acceptance_ids: ['BP-LOCALE-POLICY-READ-AC-001'],
-    scope_kind: 'TENANT_SCHOOL',
-    authentication_class: 'USER',
-    dependencies: [],
-    data_class: 'TENANT_ACADEMIC_RECORD',
-    effect_class: 'NONE',
-    idempotency: 'NONE',
-    gates: [
-      'locale-policy-admission',
-      'supabase-session',
-      'locale-policy-capability',
-      'tenant-school-predicate',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'repeat the read after session or grant refresh',
-    purpose:
-      'read the curriculum variants and jurisdiction profile a school may choose from',
-    resource_scope:
-      'one granted school inside the session tenant; the variant catalogue is narrowed to its institution type',
-    duty_separation:
-      'read-only; publishing a variant or a jurisdiction profile are separate operations',
-    projection:
-      'institution type, jurisdiction profile and curriculum variants',
-    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-    semantic_digest: 'sem.v1:locale.policy.read',
-  },
-  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
-  // root selects the read. Listing is not enabling.
-  {
     catalogue_operation_id: 'academic.assessment_assignment.list_mine',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,

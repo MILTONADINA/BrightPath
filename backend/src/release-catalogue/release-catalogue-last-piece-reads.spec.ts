@@ -1,7 +1,6 @@
 import { AcademicAssessmentAssignmentsController } from '../academic/academic-assessment-assignments.controller';
 import { AcademicAssessmentReadController } from '../academic/academic-assessment-read.controller';
 import { AcademicPublicationReadsController } from '../academic-publication/academic-publication-reads.controller';
-import { LocalePolicySettingsController } from '../settings/locale-policy.controller';
 import { AttendanceMarkableClassesController } from '../attendance/attendance-markable-classes.controller';
 import { AssessmentsReadController } from '../assessments/assessments-read.controller';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
@@ -82,16 +81,6 @@ it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the school assignment list is cat
     requirement: 'BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-001',
     controller: AcademicAssessmentAssignmentsController,
     handler: AcademicAssessmentAssignmentsController.prototype.school,
-  });
-});
-
-it('BP-ACADEMIC-LEVEL-001 FR-012: the school locale policy read is catalogued and refused until its own id is admitted', () => {
-  expectCatalogued({
-    id: 'locale.policy.read',
-    binding: 'GET /api/v1/settings/locale-policy',
-    requirement: 'BP-LOCALE-POLICY-READ-001',
-    controller: LocalePolicySettingsController,
-    handler: LocalePolicySettingsController.prototype.view,
   });
 });
 

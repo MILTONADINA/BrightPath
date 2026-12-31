@@ -1,0 +1,51 @@
+{
+  "verdict": "ACCEPT",
+  "verdict_scope": "ACCEPT covers the changes since a73ba7ab82. It does not mean P5-42 is finished: brief items 2 and 3 are open and the builder verdict PARTIAL is correct.",
+  "head": "520424303c80e60a6466cbfeb5de55460ada4681",
+  "head_note": "The brief expects 045370a76b. The head is one commit later; that commit changes one spec, the builder report and one feature-66 line, no product code.",
+  "criteria": [
+    "Migrations renumbered 20261230014000 to 014400: HOLDS. Five renames at 100% similarity; no old 2026123000 3500-3900 or 9500-9900 version left outside docs/evidence; origin/dev d66c5ee934 ends at 20261230013100. The four older migrations differ from merge base e2c85bb443 in comment lines only.",
+    "Tenant and school boundary: HOLDS. The product delta adds no route, guard, query predicate or admission change; it is id casing (governed-records/lms-governed-projections.helper.ts:45-69, lms-governed-records-reads.service.ts:23) and a narrower guardian projection.",
+    "Permission and sign-in not weaker than dev: HOLDS for the delta. No auth, guard or module-binding file changed since a73ba7ab82.",
+    "Money: HOLDS. No money column, charge or payment-record path in the delta.",
+    "F1 governed-record routes: HOLDS for publish and read. governed-records/lms-governed-grant-holder.route.spec.ts:131-234 runs over HTTP with the real RolesGuard, only SupabaseGuard stubbed, a holder with access_grants rows and no user_roles row; refuses without the named grant, sibling school, other tenant, support session, revoked nomination and no staff role grant. 9 passed.",
+    "F1 drafting: ROLE-LABEL case, named as one (same spec, header and line 201). A grant-only person gets 403 DRAFTER_NOT_AUTHORISED (line 219). The grant-only drafting case waits for staff admission on dev.",
+    "F1 governance and evidence routes: real guard chain HOLDS, shipped wiring does NOT. lms-lifecycle-grant-holder-families.route.spec.ts:137-215 keeps RolesGuard but the shared helper fakes the admission ports; evidence writes stop at a spied lifecycle method and governance publish at PUBLISHED_SOURCE_REQUIRED. 12 passed. The builder spec_map says this; its one-line 'done' entry does not mention the faked ports.",
+    "One chain per record id in any letter case: HOLDS. The DTOs require UUIDs for contributionId and planKey; a quiz-proof chain id keeps its case on write and read. governed-records/lms-governed-chain-case.spec.ts covers retention plans only; holds are read, not run.",
+    "A decision never widens a stored summary grant: HOLDS for the material read (lms-guardian-grant.helper.ts:114-116), spec 12 passed. The guardian-access verdict route differs, see follow_ups.",
+    "Refusal of a named holder with no role grant (brief item 2): correct per the CTO 05:25 ruling; no finding. The builder's owner question on it is answered by that ruling.",
+    "changed_assertions [] : HOLDS. The two edited existing specs add a case and a world parameter, and prefix test names with FR-009.c; no assertion changed.",
+    "Can a user really do it, renumbering and test proofs: not a user act.",
+    "Can a user really do it, governed records: API only and not on an operator-provisioned school. Publish and read admit stored grants, but drafting reads role labels only, which no operator product route writes. No screen, no menu entry (bar points 3, 4 for the draft step, and 5 fail).",
+    "Can a user really do it, governance, access decisions and evidence: NO. Shipped wiring refuses everyone: governance/lms-governance.module.ts:28-29, access-grants/lms-access-grants.module.ts:29, lms-lifecycle-approvers.ts:62-64. The builder does not claim otherwise."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "MEDIUM, dormant (read not run): GET guardian-access still returns projection 'content' for a row stored as 'summary' (access-grants/guardian-read.ts:54), while the material read serves summary. The new feature-66 FR-003 sentence 'serves the summary only' is true for material reads only. The route serves no content and refuses everyone in shipped wiring.",
+    "MEDIUM, owner question: an approved summary-to-content upgrade now has no effect on material reads (guardian-grant.service.ts reuses the stored row). Decide before access admission is bound.",
+    "Before governed records are usable on an operator school, drafting needs a stored-grant source (governed-records/lms-governed-authority.ts).",
+    "Access decisions: the only real-guard HTTP admit case is access-policy publish and read (lms-lifecycle-grant-holder.route.spec.ts); guardian, accommodation and channel routes have none.",
+    "dev's own red, confirmed on merge base e2c85bb443: lms/lms-assignment.named-grant.route.spec.ts 'FR-073 AS-R9-AC1: lms.assignment.publish admits its named holder' (1 failed, 18 passed). Not caused by this branch.",
+    "The earlier verifier's open LOW and MEDIUM follow-ups (access draft needs no authority of its own; lms_access_decisions REVOKE and search_path; no organisation cascade) are unchanged."
+  ],
+  "tests": {
+    "lms-governed-grant-holder.route.spec": "Tests: 9 passed, 9 total",
+    "lms-lifecycle-grant-holder-families.route.spec": "Tests: 12 passed, 12 total",
+    "lms-governed-chain-case.spec": "Tests: 1 passed, 1 total",
+    "lms-guardian-grant.helper.spec": "Tests: 12 passed, 12 total",
+    "lms-lifecycle-grant-holder.route.spec": "Tests: 4 passed, 4 total",
+    "jest src/lms": "Test Suites: 1 failed, 183 passed, 184 total; Tests: 1 failed, 1939 passed, 1940 total (the dev red above)",
+    "repo-contract src/lms": "Test Suites: 4 passed, 4 total; Tests: 6 passed, 6 total",
+    "tsc backend (tsconfig.json)": "exit 0",
+    "portal typecheck": "not run: no portal file changed since a73ba7ab82",
+    "unbounded-queries": "PASS: 9077 backend files, 1912 findMany calls, zero unbounded",
+    "god-files": "PASS: 8500 source files scanned with four per-tree floors",
+    "flagged secret-scan commits": "gh api compare for 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 against 520424303c: all 'diverged', none is an ancestor"
+  },
+  "not_done": [
+    "No screens or menu entries exist for any P5-42 route (brief item 3 open).",
+    "Grant-only holder with no staff role grant: refused, correct per CTO 05:25.",
+    "Grant-only governed drafting waits for staff admission on dev.",
+    "Not run: ci-local-gates sections, gitleaks (not installed here; this branch adds only this report to the builder head), release-catalogue, wire-contract, restore-note, migration-review and persistence-contract checks, Docker verification. No mutants or probes."
+  ]
+}

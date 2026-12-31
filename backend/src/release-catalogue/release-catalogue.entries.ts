@@ -9383,7 +9383,101 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...tenantLifecycleEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...thesisCatalogueEntries(),
 ];
+
+/**
+ * Feature 77 FR-032: the thesis routes, each on its own pending requirement id
+ * (ledger BM-242) and on no release list.
+ */
+function thesisCatalogueEntries(): CatalogueEntry[] {
+  const entry = (
+    id: string,
+    requirement: string,
+    binding: string,
+    purpose: string,
+    projection: string,
+    gates: string[],
+    write = false,
+  ): CatalogueEntry => ({
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: requirement,
+    acceptance_ids: [requirement.replace(/-001$/, '-AC-001')],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      ...gates,
+      'tenant-school-predicate',
+      ...(write ? ['intent-idempotency'] : []),
+      'manifest-admission',
+    ],
+    audit_policy: write ? 'atomic-audit-and-fact' : 'none',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: write
+      ? 'resume the same intent_id and content; changed content under that intent is refused'
+      : 'stateless read; no effect to replay',
+    purpose,
+    resource_scope: 'one leaf school inside the session tenant',
+    duty_separation: write
+      ? 'the enrolled student of the project only'
+      : 'read only; no decision is taken',
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  });
+  return [
+    entry(
+      'university.research_thesis.submit',
+      'BP-THESIS-SUBMIT-001',
+      'POST /api/v1/university/research/:id/submissions',
+      'submit one exact-bytes thesis version as the enrolled student',
+      'the version number and its receipt',
+      ['student-relationship'],
+      true,
+    ),
+    entry(
+      'university.research_thesis.own_project_list',
+      'BP-THESIS-OWN-PROJECT-LIST-001',
+      'GET /api/v1/university/research/own/projects',
+      "list the student's own research projects",
+      'at most 100 project ids and titles, keyset-paged',
+      ['student-relationship'],
+    ),
+    entry(
+      'university.research_thesis.dvc_list',
+      'BP-THESIS-DVC-LIST-001',
+      'GET /api/v1/university/dvc/thesis',
+      'list the theses of the institution',
+      'thesis title, status, submission day and student name',
+      ['school-capability'],
+    ),
+    entry(
+      'university.research_thesis.dvc_stats',
+      'BP-THESIS-DVC-STATS-001',
+      'GET /api/v1/university/dvc/stats',
+      'count the faculties, departments, research projects and theses',
+      'six counts of the granted schools',
+      ['school-capability'],
+    ),
+    entry(
+      'university.research_thesis.dvc_pending_list',
+      'BP-THESIS-DVC-PENDING-LIST-001',
+      'GET /api/v1/university/dvc/pending/thesis',
+      'list the theses with no recorded result',
+      'thesis title, status, submission day and student name, keyset-paged',
+      ['school-capability'],
+    ),
+  ];
+}
 
 /**
  * The wave d rows, all DISABLED: no boot rule, admitted by no manifest.

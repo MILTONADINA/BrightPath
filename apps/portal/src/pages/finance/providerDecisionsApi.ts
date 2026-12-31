@@ -4,6 +4,9 @@ const root = '/finance/operation-decisions';
 
 export const OPERATIONS = ['COLLECTION', 'REFUND', 'PAYOUT', 'MANDATE', 'TOKENIZE', 'PROMPT'];
 
+/** The exact provider ids the money gates match. */
+export const PROVIDERS = ['mpesa', 'mtn', 'airtel', 'stripe', 'paystack', 'flutterwave'];
+
 export interface Terms {
   organization_id: string;
   operation: string;
@@ -20,6 +23,9 @@ export interface Draft extends Terms {
   id: string;
   published_at: string | null;
   drafted_by_me: boolean;
+  drafter_name: string | null;
+  evidence_digest: string;
+  created_at: string;
 }
 export interface Decision extends Terms {
   id: string;

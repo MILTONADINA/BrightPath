@@ -10,6 +10,7 @@ import {
   STAFF,
   STAFF_2,
   TENANT_A,
+  TENANT_B,
   grantStoreFake,
   seedGrant,
 } from '../../auth/role-grants/role-grants.spec-helper';
@@ -60,7 +61,7 @@ async function setup() {
       role: null,
       purposes: [],
       delegable: false,
-      operations: [`finance.governance.provider.${duty}`],
+      operations: [`finance.provider_decision.${duty}`],
       effective_from: new Date(0),
     });
   }
@@ -68,19 +69,22 @@ async function setup() {
     sub: STAFF,
     actorSub: undefined as string | undefined,
     proof: true,
+    tenant: TENANT_A,
   };
   const store: object = Object.assign(db, {
     provider_operation_decisions: money.provider_operation_decisions,
     // A second empty table of the fixture, standing in for the drafts.
     provider_operation_decision_drafts:
       createProviderOperationFakePrisma().payouts,
+    profiles: {
+      ...(db as unknown as { profiles: object }).profiles,
+      findMany: () =>
+        Promise.resolve([{ id: STAFF, full_name: 'Drafting Person' }]),
+    },
     $transaction: (fn: (tx: object) => Promise<unknown>) => fn(store),
   });
   const module = await Test.createTestingModule({
-    controllers: [
-        OperationDecisionReadController,
-        OperationDecisionController,
-      ],
+    controllers: [OperationDecisionReadController, OperationDecisionController],
     providers: [
       OperationDecisionReadService,
       OperationDecisionService,
@@ -98,14 +102,14 @@ async function setup() {
         Object.assign(req, {
           user: {
             sub: session.sub,
-            tenant_id: TENANT_A,
+            tenant_id: session.tenant,
             actorSub: session.actorSub,
           },
         });
         attachSnapshot(req, {
           kind: 'request',
           subjectId: session.sub,
-          tenantId: TENANT_A,
+          tenantId: session.tenant,
           leafSchoolId: SCHOOL_A,
           userActive: true,
           tenantActive: true,
@@ -197,6 +201,56 @@ it('J196: the gate admits only after a second person publishes, and denies after
       revoked_by: STAFF_2,
     });
     await revoke().send({ reason: 'Again' }).expect(409);
+  } finally {
+    await app.close();
+  }
+});
+
+it('J196 reads: a grant holder sees its own school only; nobody else reads', async () => {
+  const { app, api, session, money } = await setup();
+  try {
+    await money.provider_operation_decisions.create({
+      data: {
+        tenant_id: TENANT_A,
+        organization_id: SCHOOL_A2,
+        family: 'MONEY',
+        operation: 'PAYOUT',
+      },
+    });
+    await api.post(`${root}/drafts`).send(terms).expect(201);
+    const reads = [root, `${root}/drafts`, `${root}/school-options`];
+    const all = async (status: number) => {
+      for (const path of reads) await api.get(path).expect(status);
+    };
+    session.sub = STAFF_2;
+    await all(200);
+    const listed = await api.get(root).expect(200);
+    expect(listed.body.items).toEqual([]);
+    const drafts = await api.get(`${root}/drafts`).expect(200);
+    expect(drafts.body.items[0]).toMatchObject({
+      drafter_name: 'Drafting Person',
+      evidence_digest: terms.evidence_digest,
+    });
+    session.sub = ADMIN;
+    await all(403);
+    session.sub = STAFF_2;
+    session.tenant = TENANT_B;
+    await all(403);
+    session.tenant = TENANT_A;
+    session.actorSub = ADMIN;
+    await all(403);
+  } finally {
+    await app.close();
+  }
+});
+
+it('J196: a provider the gates do not match is refused', async () => {
+  const { app, api } = await setup();
+  try {
+    await api
+      .post(`${root}/drafts`)
+      .send({ ...terms, provider: 'M-Pesa' })
+      .expect(400);
   } finally {
     await app.close();
   }

@@ -23,8 +23,8 @@ import {
 } from './dto/operation-decision.dto';
 import { OperationDecisionService } from './operation-decision.service';
 
-const DRAFT = 'finance.governance.provider.draft';
-const PUBLISH = 'finance.governance.provider.publish';
+const DRAFT = 'finance.provider_decision.draft';
+const PUBLISH = 'finance.provider_decision.publish';
 
 /** Feature 75: provider operation decisions of a school. */
 @ApiTags('Provider Operation Decisions')

@@ -4,10 +4,9 @@ import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { OPERATIONS, evidenceDigest, type School } from './providerDecisionsApi';
+import { OPERATIONS, PROVIDERS, evidenceDigest, type School } from './providerDecisionsApi';
 
 const fields = [
-  ['provider', 'Provider name'],
   ['product_version', 'Product and version'],
   ['account_ref', 'Account reference (never a secret)'],
   ['country', 'Country (two uppercase letters)'],
@@ -51,6 +50,9 @@ export function ProviderDecisionDraftForm({ schools, busy, onDraft }: {
       </TextField>
       <TextField required select label="Operation" name="operation" defaultValue="">
         {OPERATIONS.map((value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}
+      </TextField>
+      <TextField required select label="Provider" name="provider" defaultValue="">
+        {PROVIDERS.map((value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}
       </TextField>
       {fields.map(([name, label]) => <TextField required={name !== 'currency'} name={name} key={name} label={label} />)}
       {['valid_from', 'valid_to'].map((name) => (

@@ -152,7 +152,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /finance/students/list-for-statements and /finance/students/:id/statement,
   // both @SchoolCapability('BP-STATEMENT-VIEW-001').
   '/finance/reports': 'BP-STATEMENT-VIEW-001',
-  '/finance/provider-decisions': 'finance.governance.provider.draft',
+  '/finance/provider-decisions': 'finance.provider_decision.draft',
   // Feature 03 LearnerRecordsPage calls /learner-records; drafting is the
   // activity result, participation or certificate grant (FR-018).
   '/records/learners': 'activity.result.record',
@@ -189,7 +189,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
-  '/finance/provider-decisions': 'finance.governance.provider.publish',
+  '/finance/provider-decisions': 'finance.provider_decision.publish',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).

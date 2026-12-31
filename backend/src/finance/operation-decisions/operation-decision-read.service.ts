@@ -34,10 +34,20 @@ export class OperationDecisionReadService {
       take: limit + 1,
     });
     const found = page(rows, limit);
+    const people = await this.prisma.profiles.findMany({
+      where: {
+        tenant_id: actor.tenantId,
+        id: { in: found.items.map((row) => row.drafted_by) },
+      },
+      select: { id: true, full_name: true },
+      take: 100,
+    });
+    const names = new Map(people.map((p) => [p.id, p.full_name]));
     return {
       ...found,
       items: found.items.map((row) => ({
         ...row,
+        drafter_name: names.get(row.drafted_by) ?? null,
         drafted_by_me: row.drafted_by === actor.userId,
       })),
     };

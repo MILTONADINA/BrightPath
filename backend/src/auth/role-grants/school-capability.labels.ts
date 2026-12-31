@@ -241,6 +241,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'finance.export.retrieve': 'Download finance export files',
     'finance.fund.allocate': 'Allocate contributions to restricted funds',
     'finance.fund.correct': 'Correct fund allocations',
+    'finance.provider_decision.draft': 'Draft payment provider decisions',
+    'finance.provider_decision.publish': 'Publish payment provider decisions',
     'finance.governance.fund.draft': 'Draft restricted funds',
     'finance.governance.fund.publish': 'Publish restricted funds',
     'finance.governance.fund_policy.draft': 'Draft fund policy',

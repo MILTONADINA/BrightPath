@@ -27,7 +27,7 @@ it('J196 publisher publishes a listed draft and revokes with a reason, typing no
   const terms={organization_id:'school',operation:'REFUND',provider:'Example',product_version:'One',environment:'SANDBOX',country:'KE'};
   api.get.mockImplementation((url:string)=>Promise.resolve({data:{next_cursor:null,items:url.endsWith('school-options')?[{id:'school',name:'Hill School'}]:url.endsWith('drafts')?[{id:'draft',...terms,published_at:null,drafted_by_me:false}]:[{id:'decision',...terms,revoked_at:null}]}}));
   api.post.mockResolvedValue({data:{}});
-  open('/finance/provider-decisions','finance.governance.provider.publish');
+  open('/finance/provider-decisions','finance.provider_decision.publish');
   fireEvent.click(await screen.findByRole('button',{name:'Publish decision'},{timeout:15000}));
   await waitFor(()=>expect(api.post).toHaveBeenCalledWith('/finance/operation-decisions/drafts/draft/publication'));
   fireEvent.change(await screen.findByLabelText('Revocation reason'),{target:{value:'Contract ended'}});

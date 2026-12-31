@@ -12,9 +12,11 @@ const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), stepUp: vi.fn() }
 vi.mock("@/lib/web-session/session-mode", () => ({ isBffSessionMode: () => true }));
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
 
+import { isGrantOnlyRoute } from "@/components/navigation/capability-projection/grantRouting";
+import { NAV_OPERATION_BINDINGS } from "@/components/navigation/capability-projection/navOperationBindings";
+import { addBoundScreenNavItems } from "@/hooks/useRoleNavigation/nav-bound-screens";
 import SubscriptionPoliciesPage from "./SubscriptionPoliciesPage";
 import { registerStepUpHandler } from "@/lib/web-session/step-up-broker";
-import { addPlatformOwnerNavItems } from "@/hooks/useRoleNavigation/nav-platform-owner";
 
 const BASE = "/platform/subscription-policies";
 const SCHOOL = { id: "school-1", name: "Test School" };
@@ -105,12 +107,11 @@ describe("FR-017 subscription policies screen", () => {
     expect(screen.queryByText(/no drafts/i)).not.toBeInTheDocument();
   });
 
-  it("has a platform menu entry", () => {
+  it("has a menu entry that only the operator's live grant opens", () => {
     const added: string[] = [];
-    addPlatformOwnerNavItems(
-      (item) => added.push(item.href),
-      (path) => path === BASE,
-    );
+    addBoundScreenNavItems((item) => added.push(item.href), (path) => path === BASE);
     expect(added).toEqual([BASE]);
+    expect(NAV_OPERATION_BINDINGS[BASE]).toBe("platform.subscription_policy.version.list");
+    expect(isGrantOnlyRoute(BASE)).toBe(true);
   });
 });

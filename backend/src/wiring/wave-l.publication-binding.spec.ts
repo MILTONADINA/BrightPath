@@ -87,7 +87,9 @@ function catalogueDatabase() {
   /** What the database answers to the projection write, when it refuses. */
   const fault: { write?: Error } = {};
 
-  const query = (sql: Sql): Promise<unknown[]> => {
+  const query = (sql: Sql, ...rest: unknown[]): Promise<unknown[]> => {
+    // A tagged statement is the grant reader's own (duty rules): the fake's.
+    if (Array.isArray(sql)) return w.db.$queryRaw(sql, ...rest);
     const v = sql.values;
     if (sql.text.includes('clock_timestamp')) return w.db.$queryRaw(sql);
     if (sql.text.includes('FROM public.students'))

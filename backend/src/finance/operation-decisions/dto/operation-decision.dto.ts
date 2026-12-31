@@ -24,6 +24,15 @@ export const MONEY_OPERATIONS = [
   'PROMPT',
 ] as const;
 
+export const DECISION_PROVIDERS = [
+  'mpesa',
+  'mtn',
+  'airtel',
+  'stripe',
+  'paystack',
+  'flutterwave',
+];
+
 export class OperationDecisionDraftDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
@@ -37,10 +46,9 @@ export class OperationDecisionDraftDto {
   @IsIn(MONEY_OPERATIONS)
   operation!: string;
 
-  @ApiProperty({ maxLength: 60 })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(60)
+  /** The exact ids the money gates match; anything else would admit nothing. */
+  @ApiProperty({ enum: DECISION_PROVIDERS })
+  @IsIn(DECISION_PROVIDERS)
   provider!: string;
 
   @ApiProperty({ maxLength: 60 })

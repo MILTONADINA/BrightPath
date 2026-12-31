@@ -46,6 +46,8 @@ export default function ProviderDecisions() {
         {drafts.data?.items.filter((d) => !d.published_at).map((draft) => (
           <Stack key={draft.id} component="article" spacing={1} sx={card}>
             {describe(draft)}
+            <Typography>Drafted by {draft.drafter_name ?? 'a person with no recorded name'} on {draft.created_at}</Typography>
+            <Typography sx={{ wordBreak: 'break-all' }}>Contract evidence digest (SHA-256): {draft.evidence_digest}</Typography>
             {draft.drafted_by_me
               ? <Typography>A different named publisher must publish your draft.</Typography>
               : <Button disabled={act.isPending} onClick={() => act.mutate(() => api.publish(draft.id))}>Publish decision</Button>}

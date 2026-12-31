@@ -18,8 +18,8 @@ import { OperationDecisionPageDto } from './dto/operation-decision-page.dto';
 import { OperationDecisionListQueryDto } from './dto/operation-decision.dto';
 import { OperationDecisionReadService } from './operation-decision-read.service';
 
-const DRAFT = 'finance.governance.provider.draft';
-const PUBLISH = 'finance.governance.provider.publish';
+const DRAFT = 'finance.provider_decision.draft';
+const PUBLISH = 'finance.provider_decision.publish';
 
 /** The reads import no writer, so no audit source sits behind a list. */
 @ApiTags('Provider Operation Decisions')

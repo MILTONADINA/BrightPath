@@ -165,7 +165,7 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
       // BM-242: J196 named decision holders. Review: merge-receipts/verifier-connectors-e49ec4efa2.json
       // supervisor ruling 2026-12-23, owner confirms before main
-      ['/finance/provider-decisions', 'finance.governance.provider.draft'],
+      ['/finance/provider-decisions', 'finance.provider_decision.draft'],
       // Reviewed (feature 03 FR-022, feature 62 SR-012, feature 63 FR-022): the
       // three record screens call only their record routes and the record
       // choices; no role admits, each route asks the grant or nomination.
@@ -178,8 +178,6 @@ describe('FR-010 prototype modules stay absent', () => {
       // school routes assert their owner capability with the TENANT_LIFECYCLE step-up;
       // the claim routes assert the grant (assertGranted). The ids are
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
-  // BM-242: J196 pending registration; supervisor ruling 2026-12-23.
-      ['/finance/provider-decisions', 'finance.governance.provider.draft'],
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through

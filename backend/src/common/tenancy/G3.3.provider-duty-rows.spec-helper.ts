@@ -66,7 +66,7 @@ export const proveProviderDuty: Prover = async (route) => {
     ...base,
     role: null,
     delegable: false,
-    operations: [`finance.governance.provider.${duty}`],
+    operations: [`finance.provider_decision.${duty}`],
   });
   const positive = await decide();
   // The refusal may carry a step-up code; the status is what is proven.

@@ -58,10 +58,16 @@ describe('the price list and school offer catalogue rows', () => {
   });
 
   it('cites a requirement the release lists do not name, so no root enables it', () => {
-    expect(new Set(ROWS.map((row) => row.requirement_id))).toEqual(
-      new Set(['BP-SAAS-CATALOG-001']),
-    );
-    expect(LIST_A_OPERATION_IDS).not.toContain('BP-SAAS-CATALOG-001');
+    expect(ROWS.map((row) => row.requirement_id)).toEqual([
+      'BP-PRICING-LIST-001',
+      'BP-PRICING-READ-001',
+      'BP-PRICING-DRAFT-001',
+      'BP-PRICING-APPROVE-001',
+      'BP-SCHOOL-OFFER-DRAFT-001',
+      'BP-SCHOOL-OFFER-APPROVE-001',
+    ]);
+    for (const row of ROWS)
+      expect(LIST_A_OPERATION_IDS).not.toContain(row.requirement_id);
     const reachable = reachableIds(RELEASE_CATALOGUE_ENTRIES, releaseLists());
     expect(ids.filter((id) => reachable.has(id))).toEqual([]);
   });

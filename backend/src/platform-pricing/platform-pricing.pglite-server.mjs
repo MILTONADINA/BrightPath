@@ -65,7 +65,7 @@ async function operator() {
   await db.query(
     `INSERT INTO public.access_grants(scope_kind,principal_id,operations,effective_from,status,granted_by,
        intent_id,request_digest,grant_key,role)
-     VALUES ('PLATFORM',$1,ARRAY['BP-SAAS-ACTIVATE-001'],now() - interval '1 day','ACTIVE',$5,$2,$3,$4,'platform_operator')`,
+     VALUES ('PLATFORM',$1,ARRAY['saas.catalog.manage','saas.catalog.approve'],now() - interval '1 day','ACTIVE',$5,$2,$3,$4,'platform_operator')`,
     [
       id,
       randomUUID(),

@@ -15,6 +15,7 @@ part 'comm_moderation_case_list_response_dto.g.dart';
 ///
 /// Properties:
 /// * [data]
+/// * [pagination]
 /// * [meta]
 @BuiltValue()
 abstract class CommModerationCaseListResponseDto
@@ -23,6 +24,10 @@ abstract class CommModerationCaseListResponseDto
             CommModerationCaseListResponseDtoBuilder> {
   @BuiltValueField(wireName: r'data')
   BuiltList<CommModerationCaseSummaryDto> get data;
+
+  @BuiltValueField(wireName: r'pagination')
+  CommModerationCaseListResponseDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   @BuiltValueField(wireName: r'meta')
   CommModerationCaseListMetaDto get meta;
@@ -63,6 +68,12 @@ class _$CommModerationCaseListResponseDtoSerializer
       specifiedType:
           const FullType(BuiltList, [FullType(CommModerationCaseSummaryDto)]),
     );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(CommModerationCaseListResponseDtoPaginationEnum),
+    );
     yield r'meta';
     yield serializers.serialize(
       object.meta,
@@ -101,6 +112,14 @@ class _$CommModerationCaseListResponseDtoSerializer
           ) as BuiltList<CommModerationCaseSummaryDto>;
           result.data.replace(valueDes);
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(CommModerationCaseListResponseDtoPaginationEnum),
+          ) as CommModerationCaseListResponseDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'meta':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +154,22 @@ class _$CommModerationCaseListResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class CommModerationCaseListResponseDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const CommModerationCaseListResponseDtoPaginationEnum LIVE_KEYSET =
+      _$commModerationCaseListResponseDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<CommModerationCaseListResponseDtoPaginationEnum>
+      get serializer =>
+          _$commModerationCaseListResponseDtoPaginationEnumSerializer;
+
+  const CommModerationCaseListResponseDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<CommModerationCaseListResponseDtoPaginationEnum> get values =>
+      _$commModerationCaseListResponseDtoPaginationEnumValues;
+  static CommModerationCaseListResponseDtoPaginationEnum valueOf(String name) =>
+      _$commModerationCaseListResponseDtoPaginationEnumValueOf(name);
 }

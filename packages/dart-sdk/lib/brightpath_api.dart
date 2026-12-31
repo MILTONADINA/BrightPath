@@ -1485,6 +1485,9 @@ export 'package:brightpath_api/src/model/comm_moderation_decisions_controller_re
 export 'package:brightpath_api/src/model/comm_moderation_decisions_controller_restrict201_response.dart';
 export 'package:brightpath_api/src/model/comm_moderation_remedy_dto.dart';
 export 'package:brightpath_api/src/model/comm_moderation_remedy_result_dto.dart';
+export 'package:brightpath_api/src/model/comm_moderation_remedy_target_dto.dart';
+export 'package:brightpath_api/src/model/comm_moderation_remedy_targets_controller_list200_response.dart';
+export 'package:brightpath_api/src/model/comm_moderation_remedy_targets_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_moderation_restoration_response_dto.dart';
 export 'package:brightpath_api/src/model/comm_moderation_restore_dto.dart';
 export 'package:brightpath_api/src/model/comm_moderation_restrict_dto.dart';
@@ -2884,6 +2887,7 @@ export 'package:brightpath_api/src/model/learner_record_content_dto.dart';
 export 'package:brightpath_api/src/model/learner_record_controller_draft_achievement201_response.dart';
 export 'package:brightpath_api/src/model/learner_record_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/learner_record_controller_publish201_response.dart';
+export 'package:brightpath_api/src/model/learner_record_in_force_dto.dart';
 export 'package:brightpath_api/src/model/learner_record_list_dto.dart';
 export 'package:brightpath_api/src/model/learner_record_list_item_dto.dart';
 export 'package:brightpath_api/src/model/learner_record_publication_view_dto.dart';
@@ -4372,6 +4376,8 @@ export 'package:brightpath_api/src/model/school_offer_controller_draft201_respon
 export 'package:brightpath_api/src/model/school_offer_draft_dto.dart';
 export 'package:brightpath_api/src/model/school_offer_view_dto.dart';
 export 'package:brightpath_api/src/model/school_preferences_dto.dart';
+export 'package:brightpath_api/src/model/school_record_in_force_dto.dart';
+export 'package:brightpath_api/src/model/school_record_list_item_dto.dart';
 export 'package:brightpath_api/src/model/school_record_page_dto.dart';
 export 'package:brightpath_api/src/model/school_record_page_meta_dto.dart';
 export 'package:brightpath_api/src/model/school_record_publish_dto.dart';
@@ -5496,6 +5502,9 @@ export 'package:brightpath_api/src/model/university_research_examiner_controller
 export 'package:brightpath_api/src/model/university_research_grants_controller_create_grant201_response.dart';
 export 'package:brightpath_api/src/model/university_research_grants_controller_participant_data_access200_response.dart';
 export 'package:brightpath_api/src/model/university_research_minimised_examiner_view.dart';
+export 'package:brightpath_api/src/model/university_research_own_project_page_dto.dart';
+export 'package:brightpath_api/src/model/university_research_own_project_view_dto.dart';
+export 'package:brightpath_api/src/model/university_research_own_projects_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/university_research_participant_data_access_view.dart';
 export 'package:brightpath_api/src/model/university_research_progress_controller_create_check_in201_response.dart';
 export 'package:brightpath_api/src/model/university_research_progress_controller_create_rule201_response.dart';
@@ -5560,6 +5569,10 @@ export 'package:brightpath_api/src/model/university_tertiary_waitlist_controller
 export 'package:brightpath_api/src/model/university_tertiary_waitlist_controller_offer200_response.dart';
 export 'package:brightpath_api/src/model/university_tertiary_waitlist_join_view.dart';
 export 'package:brightpath_api/src/model/university_tertiary_waitlist_offer_view.dart';
+export 'package:brightpath_api/src/model/university_thesis_list_controller_list200_response.dart';
+export 'package:brightpath_api/src/model/university_thesis_list_item_dto.dart';
+export 'package:brightpath_api/src/model/university_thesis_page_dto.dart';
+export 'package:brightpath_api/src/model/university_thesis_student_dto.dart';
 export 'package:brightpath_api/src/model/unregister_device_token_dto.dart';
 export 'package:brightpath_api/src/model/update_ai_settings_detailed_dto.dart';
 export 'package:brightpath_api/src/model/update_academic_year_dto.dart';

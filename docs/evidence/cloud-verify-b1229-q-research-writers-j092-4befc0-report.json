@@ -1,0 +1,89 @@
+{
+  "verdict": "FIX",
+  "head": "4befc0bc7e",
+  "answers": {
+    "1": "No path found. All 13 new routes have SupabaseGuard and RolesGuard with no role declaration, so only the stored school grant opens them (backend/src/auth/roles.guard.ts admitByGrant; the three university-research-*.controller.ts files). Policy writes predicate tenant, school and programme (examination-policies.service.ts:56-64). Policy decisions and governance decisions also require the named approver (university-research-named-approver.helper.ts:29-58). Grant-only admit is proved over HTTP for drafting only, not for publication, reads or any decision route.",
+    "2": "No money is read or written by this diff.",
+    "3": "Self-approval is refused (policy-lifecycle.helper.ts:65-93; research-governance-authority.helper.ts:30-33; database checks in the migrations). Withdrawal and ending are not effective as the feature asks: findings F1 and F2.",
+    "4": "No secret found by a pattern search of added lines. The two-actor proofs cited for the new operations do not prove them: finding F3. The only publication-path service test replaces the approver check with a stand-in (policy-validation.spec.ts:16-17)."
+  },
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "Withdrawing a published policy does not stop it for the academic gates. A projection row is written only on publish; a withdrawal changes no projection, and the consumers read the projection tables directly, not the publication ledger. The screen and the current read then show nothing in force while the rule still applies. The same shape: a non_capstone publication writes no projection, so an earlier capstone rule stays in force; an expired or superseded publication can leave an older row in force or selectable. This branch is the first product writer of these tables found under backend/src.",
+      "files": [
+        "backend/src/university/examination-policies/examination-policies.service.ts:129-130",
+        "backend/src/university/examination-policies/policy-projection.helper.ts:37,76",
+        "backend/src/university/university-research-examiner.service.ts:98",
+        "backend/src/university/university-research-defence.service.ts:99",
+        "backend/src/university/university-research-decision.service.ts:109",
+        "backend/src/university/university-research-capstone.helper.ts:61,166",
+        "backend/src/university/research-supervisor-facts.helper.ts:33",
+        "backend/src/university/university-research-supervision-read.service.ts:84",
+        "backend/src/university/university-research-review-receipt.helper.ts:74"
+      ]
+    },
+    {
+      "id": "F2",
+      "severity": "MEDIUM",
+      "title": "An ending or revocation may be recorded with a later effective time and then cannot be replaced by an earlier one, because one ending per base is allowed. Authority stays in force until that time, against FR-031 (stops on the next request). For a row recorded outside the ledger there is no upper bound on that time.",
+      "files": [
+        "backend/src/university/panels/research-governance.service.ts:80-84",
+        "backend/src/university/panels/research-governance-write.helper.ts:61-72,86-92",
+        "supabase/migrations/20261222151100_research_governance_out_of_ledger_endings.sql:15-17"
+      ]
+    },
+    {
+      "id": "F3",
+      "severity": "MEDIUM",
+      "title": "Six new two-actor census entries (policy publish and withdraw; decision record, end, issue, revoke) cite policy-validation.spec.ts, which holds no self-approval or second-actor assertion and never loads the governance service. No spec exercises ResearchGovernanceService or the decision routes, and no test found makes a recorded ending take effect (the added stubs answer nothing).",
+      "files": [
+        "backend/src/common/separation-of-duty.census.spec.ts:239-263",
+        "backend/src/university/examination-policies/policy-validation.spec.ts",
+        "backend/src/university/panels/research-governance.service.ts"
+      ]
+    },
+    {
+      "id": "F4",
+      "severity": "MEDIUM",
+      "title": "The production-mode admission census fails on this head and passes on current dev: the committed matrix has no rows for the new operations. The builder report names no join step for it. The matrix is an inventory, so this is a join step, not a lane edit.",
+      "files": [
+        "backend/src/release-authority/production-mode-admission-census.spec.ts",
+        "docs/security/inventories/production-mode-admission-census.json",
+        "backend/test/fixtures/canonical-mount/docs/security/inventories/production-mode-admission-census.json"
+      ]
+    },
+    {
+      "id": "F5",
+      "severity": "LOW",
+      "title": "The lifecycle panel treats every 404, 409 and 422 on the current read as nothing in force, so a refusal can show as empty.",
+      "files": ["apps/portal/src/components/governed/LifecyclePanel.tsx:39-41"]
+    },
+    {
+      "id": "F6",
+      "severity": "LOW",
+      "title": "The menu entry is gated on university.research_policy.read, not a BP- id, and the branch has no portal screen or menu spec (both already stated in the builder report).",
+      "files": ["apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"]
+    }
+  ],
+  "tests": {
+    "command": "jest: the branch's own backend spec files, src/release-catalogue, src/release-authority/production-mode-admission-census.spec.ts",
+    "head": "Test Suites: 4 failed, 71 passed, 75 total; Tests: 4 failed, 938 passed, 942 total",
+    "red_only_on_head": ["production-mode-admission-census.spec.ts"],
+    "red_also_on_dev_9f402f1494": [
+      "release-catalogue-fr-007.spec.ts",
+      "release-catalogue-rows15-22.spec.ts",
+      "separation-of-duty.census.spec.ts"
+    ],
+    "dev_comparison": "the four red files run on dev 9f402f1494: Test Suites: 3 failed, 1 passed, 4 total; Tests: 3 failed, 79 passed, 82 total. The changed lines of fr-007 and rows15-22 are identical; separation-of-duty differs by two attendance ids that are newer on dev than the merge base a562202298.",
+    "operation_ids": "13 new catalogue ids and 5 new capability ids, each with three segments",
+    "release_restricted_refusal": "pinned for pending ids by release-list-cites-registered-rows.repo-contract.test.ts, which passed"
+  },
+  "not_done": [
+    "backend/openapi.json and packages/shared generated operations not read",
+    "apps/portal/src/components/governed/inputs.ts, refusal.tsx and describe-refusal.ts, and the route and nav-bound-screens edits, not fully read",
+    "the one-line stub edits in existing specs seen by search only",
+    "no database migration applied; no portal test or type check run"
+  ]
+}

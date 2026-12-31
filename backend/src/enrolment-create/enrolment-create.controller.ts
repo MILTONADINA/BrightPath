@@ -1,3 +1,4 @@
+import { AcademicDutyGuard } from '../auth/role-grants/academic-duty.guard';
 import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -38,6 +39,7 @@ export class EnrolmentCreateController {
   constructor(private readonly service: EnrolmentCreateService) {}
 
   @Post()
+  @UseGuards(AcademicDutyGuard)
   @ApiOperation({
     summary:
       'Create one learner-school-period-cohort membership from an authorized prerequisite (idempotent by intent_id)',

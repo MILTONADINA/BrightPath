@@ -1,3 +1,4 @@
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { Module } from '@nestjs/common';
 import { AcademicPublicationPolicyController } from './academic-publication-policy.controller';
 import { AcademicPublicationPolicyService } from './academic-publication-policy.service';
@@ -22,6 +23,7 @@ import { GradeSubmissionService } from './grade-submission.service';
 
 /** Feature 01: versioned grade lifecycle and attendance bulk denial. */
 @Module({
+  imports: [ApproverGrantsModule],
   controllers: [
     AcademicPublicationPolicyController,
     AcademicPublicationGradesController,

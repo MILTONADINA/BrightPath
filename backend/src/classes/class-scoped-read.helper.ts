@@ -15,6 +15,8 @@ import { assigneesCountingAt } from '../teacher/teaching-assignee.helper';
  * A foreign-tenant, sibling-school or missing class is the same 404 — never a
  * 200 with a null body.
  */
+import { HELD_CLASS_SELECT } from '../common/school-holder-list-door';
+
 export async function findScopedClass(
   prisma: PrismaService,
   id: string,
@@ -24,6 +26,21 @@ export async function findScopedClass(
   const found = await prisma.classes.findFirst({
     where: { id, tenant_id: tenantId, ...classOrganizationWhere(scope) },
     include: CLASS_WITH_TEACHER_INCLUDE,
+  });
+  if (!found) throw new NotFoundException('Class not found');
+  return found;
+}
+
+/** The school-grant door's class read: named columns of a granted school only. */
+export async function findHeldClass(
+  prisma: PrismaService,
+  id: string,
+  tenantId: string,
+  held: string[],
+) {
+  const found = await prisma.classes.findFirst({
+    where: { id, tenant_id: tenantId, organization_id: { in: held } },
+    select: HELD_CLASS_SELECT,
   });
   if (!found) throw new NotFoundException('Class not found');
   return found;

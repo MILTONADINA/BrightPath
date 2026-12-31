@@ -627,3 +627,12 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - ADR-007 acceptance for artifact binding: release-authority lane (TRUST-R1/R2).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL 2026-12-31: platform request telemetry (J056)
+
+`BP-OPS-SIGNAL-001` operator observability; this section is pending the owner and names no new invariant clause. The measure is deliberately small: counts, server-error counts and handler latency of signed-in tenant requests. It holds no principal, address, parameter, query or body.
+
+- **AC-J056-1 (store):** every request of a session with a tenant that reaches a handler adds to one durable row per tenant, UTC hour, method and route template (`platform_request_telemetry`): request count, server-error (status 500 or above) count, total and maximum latency. The addition is one atomic statement, so instances cannot overwrite each other. A request with no tenant, or with no matched route, is not recorded. A failed write never changes the response.
+- **AC-J056-2 (read):** `GET /platform/performance` answers the last 24 hours from that store only, never from a process-local counter: totals, per-hour and per-route figures (at most 100 routes, with a truncation flag). A figure with no sample is `null`, not zero latency. Uptime and latency percentiles are not measured and are not answered.
+- **AC-J056-3 (admission):** only a live platform-operator grant admits it; a role label, a revoked grant, a tenant principal and a support session are refused. The operation is listed on the pending requirement `BP-PLATFORM-PERFORMANCEREAD-001` (ledger BM-242), on no release list, and refused in a release-restricted runtime.
+- **AC-J056-4 (screen):** the screen is in the menu for the operator (`BP-OPS-SIGNAL-001`, which only the operator holds), reads the route, and shows a failed or refused read as such, never as zero.

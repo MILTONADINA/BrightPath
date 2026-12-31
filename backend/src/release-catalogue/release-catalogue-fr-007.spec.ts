@@ -696,6 +696,9 @@ const PINNED: Record<string, string> = {
   'employment.transition.current_read':
     'GET /api/v1/staff/:id/employment-transitions/current',
   'employment.exit_subject.list': 'GET /api/v1/employment-exit/staff',
+  'platform.performance.read': 'GET /api/v1/platform/performance',
+  'platform.performance.database_size_read':
+    'GET /api/v1/analytics/performance/metrics',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

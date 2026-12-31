@@ -159,6 +159,10 @@ import {
   proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import {
+  proveOperatorGrantRead,
+  proveOperatorLabelRead,
+} from './G3.3.performance-rows.spec-helper';
 import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
@@ -216,6 +220,8 @@ const PROVERS = {
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
+  OPERATOR_GRANT_READ: proveOperatorGrantRead,
+  OPERATOR_LABEL_READ: proveOperatorLabelRead,
   PLATFORM_INVITATION: provePlatformInvitation,
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
@@ -581,6 +587,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.tenant.restrict',
     'platform.tenant.restriction_lift',
   ],
+  OPERATOR_GRANT_READ: ['platform.performance.read'],
+  OPERATOR_LABEL_READ: ['platform.performance.database_size_read'],
   RELEASE_CONTROL: [
     'release.control.admit_manifest',
     'release.control.activate_manifest',

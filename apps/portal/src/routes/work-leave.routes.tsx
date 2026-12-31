@@ -10,14 +10,12 @@
  *
  * The time day-view (/hr/work-leave/time) is registered the same way. The
  * capture settings screen (/hr/work-leave/capture-settings, J172) is mounted
- * for the named grant holder; no entry admits it yet.
+ * and offered in the menu to the named grant holder.
  */
 import type { RouteObject } from "react-router-dom";
 import { rbacRoute } from "./route-helpers";
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
-// J172: no way in yet. The menu entry waits for the portal capability id list
-// to carry named school grants (docs/evidence/cloud-reports/b1229-j172-entry.patch).
 const CaptureSettingsPage = lazyWithRetry(
   () => import("@/pages/hr/work-leave/capture/CaptureSettingsManagePage"),
   "CaptureSettingsManagePage",

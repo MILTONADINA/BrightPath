@@ -859,3 +859,4 @@ Replaces the "no writer" default of 2026-12-23 under the CTO build order for J17
 - **AC5** The portal screen offers a switch only for QR and card, only to a holder, for the school the session acts in, with a menu entry.
 
 This admits no capture event: the capture routes keep the deny-all work-and-leave grant source.
+- **AC6** (menu) A person holding only the stored grant `employment.capture.configure` is offered "Capture Settings" (`/hr/work-leave/capture-settings`) in the sidebar and can open it; a person without the grant is offered no entry, and a release build offers none.

@@ -150,6 +150,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // J172: CaptureSettingsManagePage calls only /staff/capture-settings, admitted
+  // by this named school grant (work-leave-capture-settings.controller.ts).
+  '/hr/work-leave/capture-settings': 'employment.capture.configure',
 });
 
 /**

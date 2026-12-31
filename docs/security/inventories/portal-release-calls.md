@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=109 UNCATALOGUED=3955 NOT-ENABLED=715; unsuppressed failures=4670. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=109 UNCATALOGUED=3969 NOT-ENABLED=690; unsuppressed failures=4659. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 

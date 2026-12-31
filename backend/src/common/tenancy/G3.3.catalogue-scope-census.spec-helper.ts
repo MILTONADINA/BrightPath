@@ -51,6 +51,7 @@ import { SubjectAssignmentController } from '../../hod/subject-assignments/subje
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { UniversityCourseCatalogueGuard } from '../../university/university-course-catalogue.guard';
+import { OwnerContractController } from '../../platform/owner-contract.controller';
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -116,7 +117,10 @@ type Decider =
   // requireNamedApprover / the publisher's naming grant, in all three methods:
   | 'AdmissionsNamedApproverHandler'
   // Feature 88 FR-025: only the stored named course grant, read on every call.
-  | 'UniversityCourseCatalogueGuard';
+  | 'UniversityCourseCatalogueGuard'
+  // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
+  // J108), the current tenant owner of the session's tenant after step-up.
+  | 'OwnerContractAuthorityResolver';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -268,6 +272,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ReportCardDeliveryRolesGuard';
   if (guards.includes(UniversityCourseCatalogueGuard))
     return 'UniversityCourseCatalogueGuard';
+  if (r.handler === OwnerContractController.prototype.read)
+    return 'OwnerContractAuthorityResolver';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

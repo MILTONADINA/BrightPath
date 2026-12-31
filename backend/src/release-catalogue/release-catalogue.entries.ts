@@ -880,6 +880,67 @@ const WAVE_A2_REACH: Readonly<Record<WaveA2Family, string>> = {
     'records of one leaf school inside the session tenant; the server checks the school',
 };
 
+function planEntitlementEntries(): CatalogueEntry[] {
+  const operations = [
+    ['list', 'GET', '', 'list drafts and publications by cursor'],
+    [
+      'choices',
+      'GET',
+      '/choices',
+      'list active tiers or feature keys for drafting',
+    ],
+    ['read', 'GET', '/:id', 'read one draft and publication'],
+    ['draft', 'POST', '', 'draft a plan feature under approved pricing'],
+    [
+      'publish',
+      'POST',
+      '/:id/publish',
+      'publish a separately drafted plan feature',
+    ],
+  ] as const;
+  return operations.map(([action, method, path, purpose]): CatalogueEntry => {
+    const id = `platform.plan_entitlements.${action}`;
+    const write = method === 'POST';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${method} /api/v1/platform/plan-entitlements${path}`,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'PUBLICATION',
+      authentication_class: 'CONTROL_PLANE',
+      dependencies: [],
+      data_class: 'PLAN_ENTITLEMENT_VERSION',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'live-platform-grant',
+        ...(write ? ['aal2'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'immutable-draft-or-publication-fact'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write
+        ? 'retry the same actor and intent'
+        : 'repeat the read',
+      purpose,
+      resource_scope:
+        'deployment catalogue only; no tenant activation or school data',
+      duty_separation:
+        'a different live platform operator must publish the draft',
+      projection:
+        'feature version, approval and pricing provenance; no intent keys',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 function waveA2Entry(op: WaveA2Operation): CatalogueEntry {
   const platform = op.family === 'PLATFORM';
   return {
@@ -4039,7 +4100,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     dutySeparation:
       'read-only; publishing stays its own operation and refuses the preparer',
     projection:
-      'approved version rows with assessment and subject name; no learner name, rank, ability or risk field',
+      'approved version rows with assessment, subject and learner display name of the caller school; no rank, ability or risk field',
   }),
   academicPublicationRead({
     id: 'publication.grade.history.read',
@@ -4607,6 +4668,39 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.school_offer.approve',
+  },
+  ...planEntitlementEntries(),
+  {
+    catalogue_operation_id: 'owner.billing.contract_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/owner/billing/contract',
+    client_versions: [],
+    requirement_id: 'owner.billing.contract_read',
+    acceptance_ids: ['owner.billing.contract_read'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_SUBSCRIPTION_TERMS',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant.lifecycle.read',
+      'tenant-owner-step-up',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after verification',
+    purpose:
+      'show the school plan issued from accepted terms to its tenant owner',
+    resource_scope:
+      'session tenant and the exact school bound to its approved offer',
+    duty_separation: 'read only; no issue, renewal or price decision',
+    projection: 'school name, contracted plan code, state and window only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:owner.billing.contract_read',
   },
 
   // ------------- INVITATIONS AND ROLE GRANTS (FIRST_SCHOOL_PORTAL_V1 rows 10-14)
@@ -5683,81 +5777,6 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'version id, status and the draft error codes only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.calendar.validation',
-  },
-  {
-    catalogue_operation_id: 'academic.cohort.list',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'GET /api/v1/academic/cohorts',
-    client_versions: [],
-    requirement_id: 'BP-ACADEMIC-COHORT-001',
-    acceptance_ids: [
-      'BP-ACADEMIC-COHORT-AC-001',
-      'BP-BLUEPRINT-0050-R02-AC-001',
-    ],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
-    authentication_class: 'USER',
-    dependencies: [],
-    data_class: 'TENANT_ACADEMIC_RECORD',
-    effect_class: 'NONE',
-    idempotency: 'NONE',
-    gates: [
-      'supabase-session',
-      'school-capability',
-      'read-only',
-      'tenant-school-predicate',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'stateless read; no effect to replay',
-    purpose: 'list the current cohorts of a school',
-    resource_scope:
-      'the published cohort versions of the one resolved school inside the session tenant',
-    duty_separation:
-      'read-only; publish and supersede change what this read returns and this read changes nothing',
-    projection: 'cohort version views only',
-    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-    semantic_digest: 'sem.v1:academic.cohort.list',
-  },
-  {
-    catalogue_operation_id: 'academic.assignment.list',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'GET /api/v1/academic/assignments',
-    client_versions: [],
-    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
-    acceptance_ids: [
-      'BP-ACADEMIC-ASSIGNMENT-AC-001',
-      'BP-BLUEPRINT-0050-R03-AC-001',
-      'BP-BLUEPRINT-0087-R01-AC-001',
-      'BP-BLUEPRINT-0130-R03-AC-001',
-      'BP-BLUEPRINT-0178-R01-AC-001',
-    ],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
-    authentication_class: 'USER',
-    dependencies: [],
-    data_class: 'TENANT_ACADEMIC_RECORD',
-    effect_class: 'NONE',
-    idempotency: 'NONE',
-    gates: [
-      'supabase-session',
-      'school-capability',
-      'read-only',
-      'tenant-school-predicate',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'stateless read; no effect to replay',
-    purpose: 'list the current teaching assignments of a school',
-    resource_scope:
-      'the published assignments of the one resolved school inside the session tenant, within the caller assignment grant schools',
-    duty_separation:
-      'read-only; assign, supersede and end change what this read returns and this read changes nothing',
-    projection: 'assignment version views only',
-    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-    semantic_digest: 'sem.v1:academic.assignment.list',
   },
   {
     catalogue_operation_id: 'academic.class_teacher.list',
@@ -8490,6 +8509,148 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'assessment rows with class, subject and term labels and a grade count; no learner or grade row',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.list',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'academic.assessment_assignment.list_school',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assessment-assignments/school',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-001',
+    acceptance_ids: ['BP-ASSESSMENT-ASSIGNMENT-SCHOOL-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose:
+      'name the subject, cohort and holder pairs an administrator chooses from',
+    resource_scope:
+      'live subject and cohort assignments of one granted school inside the session tenant, at most 100 per response',
+    duty_separation:
+      'read-only; publishing, superseding and ending an assignment are separate operations',
+    projection: 'assignment id, subject, cohort and holder labels only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_assignment.list_school',
+  },
+  {
+    catalogue_operation_id: 'academic.assignment.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assignments',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the current teaching assignments of a school',
+    resource_scope:
+      'the published assignments of the one resolved school inside the session tenant, within the caller assignment grant schools',
+    duty_separation:
+      'read-only; assign, supersede and end change what this read returns and this read changes nothing',
+    projection: 'assignment version views only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.list',
+  },
+  {
+    catalogue_operation_id: 'academic.cohort.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/cohorts',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-COHORT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-COHORT-AC-001',
+      'BP-BLUEPRINT-0050-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the current cohorts of a school',
+    resource_scope:
+      'the published cohort versions of the one resolved school inside the session tenant',
+    duty_separation:
+      'read-only; publish and supersede change what this read returns and this read changes nothing',
+    projection: 'cohort version views only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.cohort.list',
+  },
+  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
+  // root selects the read. Listing is not enabling.
+  {
+    catalogue_operation_id: 'students.picker.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/students/picker',
+    client_versions: [],
+    requirement_id: 'BP-STUDENT-PICKER-LIST-001',
+    acceptance_ids: ['BP-STUDENT-PICKER-LIST-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'Find a learner by name for a picker',
+    resource_scope: 'Learners of the caller school',
+    duty_separation: 'Read only; no second actor',
+    projection: 'learner id, names and admission number',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:students.picker.list',
   },
   ...progressionPolicyEntries(),
   ...admissionsPolicySetUpEntries(),

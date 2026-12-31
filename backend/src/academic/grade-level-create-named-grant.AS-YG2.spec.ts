@@ -161,9 +161,7 @@ describe('AS-YG2 a new school grants the first grade level', () => {
     'the administrator grants it and that person creates on %s',
     async (route) => {
       await issue(PERSON);
-      expect(
-        world.rows('access_grants').filter((row) => !row.role),
-      ).toEqual([
+      expect(world.rows('access_grants').filter((row) => !row.role)).toEqual([
         expect.objectContaining({
           operations: [CAPABILITY],
           principal_id: PERSON,
@@ -203,9 +201,7 @@ describe('AS-YG2 a new school grants the first grade level', () => {
     await expect(issue(PERSON, false)).rejects.toEqual(
       refusal('CAPABILITY_GRANT_SECOND_FACTOR_REQUIRED'),
     );
-    expect(
-      world.rows('access_grants').filter((row) => !row.role),
-    ).toEqual([]);
+    expect(world.rows('access_grants').filter((row) => !row.role)).toEqual([]);
   });
 });
 

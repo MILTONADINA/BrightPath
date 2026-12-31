@@ -25,7 +25,7 @@
    "criterion": "SL-3 over-remainder and race",
    "clause": "feature 48 SL-3, FR-006",
    "test": "backend/src/finance/restricted-fund-settlement-list.http.spec.ts 'refuses a second allocation above the remainder', 'admits one of two racing requests for the same remainder'",
-   "red": "first run of the file failed all 24; the two that passed on the second run before any code were these two, so the behaviour was already on the base",
+   "red": "none: behaviour already on the base. At test commit 7633c6a446 (22 failed, 2 passed) the two passing tests are exactly these two.",
    "green": "passed",
    "code": "backend/src/finance/restricted-fund-allocation.helper.ts (settlement FOR UPDATE, unchanged)"
   },
@@ -58,7 +58,7 @@
    "clause": "BP-FUND-ALLOCATION-SETTLEMENT-LIST-001",
    "test": "release-list-cites-registered-rows.repo-contract.test.ts, release-root-selected-ids.repo-contract.test.ts",
    "red": "none recorded",
-   "green": "repo-contract finance, release-catalogue, alumni: Tests: 118 passed, 118 total",
+   "green": "repo-contract finance, release-catalogue, alumni: 118 passed of 118. release-root-selected-ids: 3 failed, 1 passed, on head and on base with the same diff.",
    "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
   }
  ],
@@ -97,15 +97,16 @@
  ],
  "tests": {
   "settlement-list http spec": "Tests: 24 passed, 24 total ; src/finance/restricted-fund* after the last commit: 74 passed of 74",
-  "backend jest src/finance src/release-catalogue release-root-selected-ids": "head 3 failed, 7482 passed of 7485; base 3 failed, 7459 of 7462; same three names (FR-007 pin, rows 15-22 block, feature-19 scope scan). Run before the last test edits were committed.",
   "backend jest src/common": "37 failed, 10421 passed of 10458; output identical to base",
   "backend repo-contract finance, release-catalogue, alumni": "118 passed of 118; base 117 of 117",
   "portal vitest tests/pages/alumni pages/alumni": "509 passed of 509; base 502 of 502",
   "portal vitest src/lib/api src/tests/lib/api": "3435 passed of 3435 (195 files)",
   "backend tsc": "exit 0",
-  "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+  "portal typecheck": "rerun at head: portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
   "eslint touched": "portal clean; backend two prettier findings in the new spec, fixed with prettier --write",
-  "prettier portal": "not applied; the base files of this area are not prettier-formatted either"
+  "prettier portal": "not applied; the base files of this area are not prettier-formatted either",
+  "backend jest src/finance src/release-catalogue": "default config, so it ran src/finance and src/release-catalogue only: head 3 failed, 7482 passed of 7485; base 3 failed, 7459 of 7462; same three names (FR-007 pin, rows 15-22 block, feature-19 scope scan).",
+  "release-root-selected-ids (jest.repo-contract.config.js)": "Tests: 3 failed, 1 passed, 4 total on head AND on base ba33a1fc50; the expected/received diff is identical (ids such as enrolment.membership.list and enrolment.prerequisite-policy.read). The new operation id is in no selected list."
  },
  "checks": {
   "unbounded-queries": "PASS: 8850 backend files, 1850 findMany calls, zero unbounded",
@@ -117,5 +118,10 @@
   "release catalogue": "failures=17 unmapped_new=17, same count as base; the new route is mapped (entries 273 to 274)",
   "wire contract": "FAIL, output identical to base",
   "gitleaks": "not installed here; the pre-commit secret scan passed on every commit; none of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor"
+ },
+ "wire_shape": "Not tested end to end (the backend spec mounts no ResponseInterceptor, the portal tests mock backendApi). Read in code: packages/shared/src/api/client.ts:80-87 unwraps the {success,data} envelope once, so {data,next_cursor} reaches the wrapper intact.",
+ "generated_files": "backend/operation-catalogue.json was regenerated with scripts/generate-operation-catalogue.mjs (commit 02148ca3d5) although the rules list it under Must not: the release catalogue check refuses the new row's binding without it. The joiner can drop that commit and rerun the generator.",
+ "six_points": {
+  "allocation by picking a settlement": "1 holds only with the named stand-ins (release switch, grant source, seeded role label, mocked portal client); 2, 3 and 5 do not hold; 4 and 6 not shown."
  }
 }

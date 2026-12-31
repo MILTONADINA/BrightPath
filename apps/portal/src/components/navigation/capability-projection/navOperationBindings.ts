@@ -171,6 +171,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/admin/core-subjects': 'academic.subject.write',
   '/admin/progression-policy': 'BP-PROGRESSION-POLICY-001:APPROVE',
   '/admin/duty-rules': 'duty_rules.school.draft',
+  // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
+  '/university/dvc/dashboard': 'university.research.thesis.read',
 });
 
 /**

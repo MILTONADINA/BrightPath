@@ -6,6 +6,8 @@ import { UniversityFacultyController } from './university-faculty.controller';
 import { UniversityFacultyDirectoryController } from './university-faculty-directory.controller';
 import { UniversityDepartmentsController } from './university-departments.controller';
 import { UniversityDashboardController } from './university-dashboard.controller';
+import { UniversityThesisListController } from './university-thesis-list.controller';
+import { UniversityThesisPageService } from './university-thesis-page.service';
 import { UniversityDVCPendingController } from './university-dvc-pending.controller';
 import { UniversityChairController } from './university-chair.controller';
 import { UniversityChairSectionsController } from './university-chair-sections.controller';
@@ -147,6 +149,8 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityFacultyDirectoryController,
   UniversityDepartmentsController,
   UniversityDashboardController,
+  // Before the :kind queue, so that pending/thesis reaches its own route.
+  UniversityThesisListController,
   UniversityDVCPendingController,
   UniversityChairController,
   UniversityChairSectionsController,
@@ -245,6 +249,7 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityDepartmentsService,
     UniversityDepartmentsMutationsService,
     UniversityDashboardService,
+    UniversityThesisPageService,
     UniversityRegistrarDashboardService,
     UniversityExamInvigilatorsReadService,
     UniversityStructurePagesService,

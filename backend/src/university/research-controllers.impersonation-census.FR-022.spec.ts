@@ -49,6 +49,9 @@ const REFUSING = [
   'POST :id/defences',
   'POST :id/examiners/:aid/receipts',
   'POST :id/supervisors',
+  // FR-032: the student's own thesis read and submit
+  'GET own/projects',
+  'POST :id/submissions',
   // rank 2
   'GET :id/examiners/:aid/review-state',
   'GET :id/supervision-capacity',
@@ -69,7 +72,6 @@ const RANK_3_OPEN = [
   'GET :id/proposal-versions/:version',
   'GET :id/reviews/:reviewId/corrections',
   'GET :id/reviews/:reviewId/feedback',
-  'GET own/projects',
   'GET supervision/assigned',
   'POST :id/calendar-intervals',
   'POST :id/corrections',
@@ -81,7 +83,6 @@ const RANK_3_OPEN = [
   'POST :id/reminders',
   'POST :id/reviews',
   'POST :id/reviews/:reviewId/corrections',
-  'POST :id/submissions',
   'POST progress-rules',
   'POST reminder-consents',
   'POST reminder-rules',

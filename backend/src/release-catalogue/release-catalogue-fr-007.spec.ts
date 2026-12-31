@@ -399,6 +399,9 @@ const PINNED: Record<string, string> = {
   'university.research_thesis.own_project_list':
     'GET /api/v1/university/research/own/projects',
   'university.research_thesis.dvc_list': 'GET /api/v1/university/dvc/thesis',
+  'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
+  'university.research_thesis.dvc_pending_list':
+    'GET /api/v1/university/dvc/pending/thesis',
   'transport.handover_authority.issue':
     'POST /api/v1/transport/handover-authorities',
   'transport.handover_authority.revoke':

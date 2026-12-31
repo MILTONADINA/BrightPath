@@ -14,7 +14,7 @@ import {
   UniversityResearchOwnProjectPageDto,
   UniversityResearchOwnProjectsQueryDto,
 } from './dto/university-research-own-projects.dto';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import { UniversityResearchOwnProjectsService } from './university-research-own-projects.service';
 
@@ -43,6 +43,6 @@ export class UniversityResearchOwnProjectsController {
     @Query() query: UniversityResearchOwnProjectsQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.list(universityAuthorizationContext(req), query);
+    return this.service.list(researchAuthorityContext(req), query);
   }
 }

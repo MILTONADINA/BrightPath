@@ -9475,7 +9475,23 @@ function thesisCatalogueEntries(): CatalogueEntry[] {
       'GET /api/v1/university/dvc/thesis',
       'list the theses of the institution',
       'thesis title, status, submission day and student name',
-      ['dvc-role'],
+      ['school-capability'],
+    ),
+    entry(
+      'university.research_thesis.dvc_stats',
+      'BP-THESIS-DVC-STATS-001',
+      'GET /api/v1/university/dvc/stats',
+      'count the faculties, departments, research projects and theses',
+      'six counts of the granted schools',
+      ['school-capability'],
+    ),
+    entry(
+      'university.research_thesis.dvc_pending_list',
+      'BP-THESIS-DVC-PENDING-LIST-001',
+      'GET /api/v1/university/dvc/pending/thesis',
+      'list the theses with no recorded result',
+      'thesis title, status, submission day and student name, keyset-paged',
+      ['school-capability'],
     ),
   ];
 }

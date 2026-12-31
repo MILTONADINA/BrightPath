@@ -85,6 +85,10 @@ describe('FR-081 no other writer makes a capability grant', () => {
       'src/auth/role-grants/platform-operator-bootstrap.helper.ts',
       'src/auth/role-grants/release-owner-grant.helper.ts',
       'src/auth/role-grants/role-grant-issue.helper.ts',
+      // Feature 30 "Founder set-up grants": the persistence proof, and the
+      // founding sign-up's closed list of named set-up grants.
+      'src/school-signup/founder-setup-grants.persistence-runner.cjs',
+      'src/school-signup/school-signup-setup-grants.helper.ts',
     ]);
   });
 

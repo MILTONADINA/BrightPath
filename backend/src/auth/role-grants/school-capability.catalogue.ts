@@ -33,11 +33,17 @@ export const SCHOOL_CAPABILITIES: Readonly<
   // The one role operation that is also a named capability (feature 30, "Who
   // may create a grade level"): the holder is granted it by name. PROVISIONAL.
   'BP-ACADEMIC-LEVEL-001': {
-    spec: '30:182',
+    spec: '30:201',
     mfa: 'NONE',
     requirement: 'BP-ACADEMIC-LEVEL-001',
     namedOnly: true,
   },
+  CLINICAL_CONTENT_READ: { spec: '07:171', mfa: 'REQUIRED' },
+  CLINICAL_ENCOUNTER_CREATE: { spec: '07:172', mfa: 'REQUIRED' },
+  CLINICAL_ENCOUNTER_LIST: { spec: '07:171', mfa: 'REQUIRED' },
+  CLINICAL_ENCOUNTER_READ: { spec: '07:171', mfa: 'REQUIRED' },
+  CLINICAL_MEDICATION_ORDER_LIST: { spec: '07:171', mfa: 'REQUIRED' },
+  CLINICAL_MEDICATION_ORDER_READ: { spec: '07:171', mfa: 'REQUIRED' },
   CURRICULUM_EDIT: { spec: '88:90', mfa: 'REQUIRED' },
   EXAM_ACCOMMODATION_DECIDE: { spec: '87:72', mfa: 'REQUIRED' },
   EXAM_ATTENDANCE_RECORD: { spec: '87:81', mfa: 'NONE' },

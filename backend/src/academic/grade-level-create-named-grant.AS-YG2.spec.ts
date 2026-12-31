@@ -23,8 +23,7 @@ import { ClassesGradeLevelsService } from '../classes/classes-grade-levels.servi
 import { ClassesService } from '../classes/classes.service';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
-import { SchoolCapabilityGrantsController } from '../school-capability-grants/school-capability-grants.controller';
-import { SchoolCapabilityGrantsService } from '../school-capability-grants/school-capability-grants.service';
+import { grantCapability } from '../school-capability-grants/school-capability-grants.lifecycle.helper';
 import { GradeLevelsService } from './grade-levels.service';
 
 // Real controllers, RolesGuard, step-up guard, validation, services and grant
@@ -61,6 +60,18 @@ function newSchool() {
         method: 'password',
       },
     ],
+    // The step-up the grant route binds to one school (feature 30 FR-086).
+    session_elevations: [
+      {
+        id: 'e1000000-0000-4000-8000-000000000001',
+        tenant_id: TENANT,
+        user_id: ADMIN,
+        session_id: 'admin-session',
+        purpose: 'ROLE_GRANT',
+        revoked_at: null,
+        granted_at: new Date(),
+      },
+    ],
   });
   world.rows('profiles').push({
     id: ADMIN,
@@ -79,16 +90,11 @@ function newSchool() {
 
 beforeAll(async () => {
   const metadata: ModuleMetadata = {
-    controllers: [
-      AcademicGradeLevelsController,
-      ClassesGradeLevelsController,
-      SchoolCapabilityGrantsController,
-    ],
+    controllers: [AcademicGradeLevelsController, ClassesGradeLevelsController],
     providers: [
       GradeLevelsService,
       ClassesService,
       ClassesGradeLevelsService,
-      SchoolCapabilityGrantsService,
       { provide: PrismaService, useValue: prisma },
     ],
   };
@@ -127,30 +133,43 @@ const create = (route: string, body: object = {}) =>
   server()
     .post(route)
     .send({ ...LEVEL, ...body });
-const issue = (personId: string) =>
-  server()
-    .post(`/access/schools/${SCHOOL}/capabilities`)
-    .set('Idempotency-Key', 'e0000000-0000-4000-8000-000000000001')
-    .send({
-      intent_id: 'e0000000-0000-4000-8000-000000000001',
+// The product's one grant writer: issuer, self, step-up and grantee rules run.
+const issue = (personId: string, mfaVerified = true) =>
+  grantCapability(
+    world.db as never,
+    {
+      tenantId: TENANT,
+      principalId: ADMIN,
+      impersonated: false,
+      mfaVerified,
+    },
+    {
+      organizationId: SCHOOL,
+      sessionId: 'admin-session',
       capability: CAPABILITY,
-      person_id: personId,
-      effective_to: new Date(Date.now() + 86_400_000).toISOString(),
+      personId,
+      intentId: 'e0000000-0000-4000-8000-000000000001',
+      effectiveTo: new Date(Date.now() + 86_400_000),
       reason: 'Sets up the class levels',
-    });
+    },
+  );
+const refusal = (code: string) =>
+  expect.objectContaining({ response: { code } });
 
 describe('AS-YG2 a new school grants the first grade level', () => {
   it.each(ROUTES)(
-    'the administrator grants it over the route and that person creates on %s',
+    'the administrator grants it and that person creates on %s',
     async (route) => {
-      asAdmin();
-      const issued = await issue(PERSON);
-      expect(issued.status).toBe(201);
-      expect(issued.body).toMatchObject({
-        capability: CAPABILITY,
-        person_id: PERSON,
-        granted_by: ADMIN,
-      });
+      await issue(PERSON);
+      expect(
+        world.rows('access_grants').filter((row) => !row.role),
+      ).toEqual([
+        expect.objectContaining({
+          operations: [CAPABILITY],
+          principal_id: PERSON,
+          granted_by: ADMIN,
+        }),
+      ]);
 
       asStaff();
       expect(world.rows('user_roles')).toEqual([]);
@@ -172,20 +191,20 @@ describe('AS-YG2 a new school grants the first grade level', () => {
   );
 
   it('the administrator cannot grant it to themselves', async () => {
+    await expect(issue(ADMIN)).rejects.toEqual(
+      refusal('CAPABILITY_GRANT_SELF'),
+    );
     asAdmin();
-    const refused = await issue(ADMIN);
-    expect(refused.status).toBe(403);
-    expect(refused.body.code).toBe('CAPABILITY_GRANT_SELF');
     for (const route of ROUTES) expect((await create(route)).status).toBe(403);
     expect(levels()).toEqual([]);
   });
 
-  it('the grant route refuses without the step-up', async () => {
-    asAdmin();
-    actor = { sub: ADMIN, sessionId: 'unproven-session' };
-    expect((await issue(PERSON)).status).toBe(403);
+  it('the grant is refused without the step-up', async () => {
+    await expect(issue(PERSON, false)).rejects.toEqual(
+      refusal('CAPABILITY_GRANT_SECOND_FACTOR_REQUIRED'),
+    );
     expect(
-      world.rows('access_grants').filter((row) => row.role === null),
+      world.rows('access_grants').filter((row) => !row.role),
     ).toEqual([]);
   });
 });

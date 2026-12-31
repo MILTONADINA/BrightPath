@@ -270,13 +270,21 @@ describe('INV-AUTHZ-558 billing and standing only: no export is admitted (export
 
   it('the owner of record is a stored grant with no user_roles row', async () => {
     expect(holder.user_roles).toEqual([]);
-    expect(holder.access_grants).toEqual([
+    // One role grant; sign-up also writes the founder's named set-up grants
+    // (feature 30), each of them that person's, in that tenant, with no role.
+    expect(holder.access_grants.filter((grant) => grant.role)).toEqual([
       expect.objectContaining({
         tenant_id: scope.tenantId,
         principal_id: ACTOR,
         role: 'school_administrator',
       }),
     ]);
+    for (const grant of holder.access_grants) {
+      expect(grant).toMatchObject({
+        tenant_id: scope.tenantId,
+        principal_id: ACTOR,
+      });
+    }
     const snapshot = await buildRequestAuthorizationSnapshot(prisma as never, {
       subjectId: ACTOR,
       sessionId: null,

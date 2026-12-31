@@ -207,7 +207,7 @@ describe('FR-080 the closed school capability catalogue', () => {
         .map((line) => line.split(',')[3]),
     );
     const named = ids.filter((id) => SCHOOL_CAPABILITIES[id].requirement);
-    expect(named).toHaveLength(25);
+    expect(named).toHaveLength(26);
     expect(
       named.filter(
         (id) => !registered.has(String(SCHOOL_CAPABILITIES[id].requirement)),
@@ -230,13 +230,24 @@ describe('FR-080 the closed school capability catalogue', () => {
     const timetable: Readonly<Record<string, string>> =
       TIMETABLE_CATALOGUE_OPERATION_ID;
     const named = ids.filter((id) => SCHOOL_CAPABILITIES[id].requirement);
-    const own = named.filter((id) => !id.startsWith('institution_model.'));
+    // A named-only row is itself a registered requirement id, not an operation
+    // id, so it cites itself (feature 30, "Who may create a grade level").
+    const own = named.filter(
+      (id) =>
+        !id.startsWith('institution_model.') &&
+        !SCHOOL_CAPABILITIES[id].namedOnly,
+    );
+    expect(
+      named
+        .filter((id) => SCHOOL_CAPABILITIES[id].namedOnly)
+        .map((id) => [id, SCHOOL_CAPABILITIES[id].requirement]),
+    ).toEqual([['BP-ACADEMIC-LEVEL-001', 'BP-ACADEMIC-LEVEL-001']]);
     expect(own.map((id) => [id, SCHOOL_CAPABILITIES[id].requirement])).toEqual(
       own.map((id) => [id, timetable[id] ?? cited.get(id)]),
     );
     // Dev's institution-model rows: the ids are no operation ids and no release
     // row cites these requirements yet, so each pair is pinned as dev has it.
-    const rest = named.filter((id) => !own.includes(id));
+    const rest = named.filter((id) => id.startsWith('institution_model.'));
     expect(rest.map((id) => [id, SCHOOL_CAPABILITIES[id].requirement])).toEqual(
       [
         [

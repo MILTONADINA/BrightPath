@@ -40,6 +40,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       'Publish new university curriculum rule versions',
   },
   'Academic setup': {
+    'BP-ACADEMIC-LEVEL-001': 'Add the school grade levels',
     'academic.assessment_assignment.list_holders':
       'See who holds each assessment assignment',
     'academic.assessment_assignment.list_school':

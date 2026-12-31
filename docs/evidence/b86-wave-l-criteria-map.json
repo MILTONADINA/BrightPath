@@ -84,7 +84,7 @@
       },
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
-        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+        "name": "refuses the platform-reviewer family %s to a person without a reviewer source"
       }
     ],
     "code": [
@@ -129,7 +129,7 @@
       },
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
-        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+        "name": "refuses the platform-reviewer family %s to a person without a reviewer source"
       }
     ],
     "code": [
@@ -151,7 +151,7 @@
       },
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
-        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+        "name": "refuses the platform-reviewer family %s to a person without a reviewer source"
       }
     ],
     "code": [
@@ -250,7 +250,7 @@
       },
       {
         "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
-        "name": "refuses the platform-reviewer family %s: no reviewer source exists"
+        "name": "refuses the platform-reviewer family %s to a person without a reviewer source"
       }
     ],
     "code": [

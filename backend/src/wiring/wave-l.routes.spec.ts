@@ -27,6 +27,7 @@ import {
 } from './wave-l.globals.spec-helper';
 import { controllersOf, reaches } from './wave-l.routes.spec-helper';
 import { WaveLWiringModule } from './wave-l.wiring.module';
+import { WebhookEventTypeCatalogueModule } from '../integrations/webhook-event-types/webhook-event-type-catalogue.module';
 
 /** AC4. Wave l declares no HTTP route. J083 rides one route that already
  * existed; it is put to the real release guard in a restricted runtime. */
@@ -79,7 +80,10 @@ describe('wave l routes', () => {
   });
   const binding = handlerBindings(controller, handler)[0];
 
-  it('declares no HTTP route: no controller in its modules or publication classes', () => {
+  it('declares no controller itself: the event-type routes come from an imported module', () => {
+    expect(Reflect.getMetadata('imports', WaveLWiringModule)).toContain(
+      WebhookEventTypeCatalogueModule,
+    );
     for (const module of [WaveLWiringModule, ApproverGrantsModule])
       expect(Reflect.getMetadata('controllers', module) ?? []).toEqual([]);
     for (const provider of [

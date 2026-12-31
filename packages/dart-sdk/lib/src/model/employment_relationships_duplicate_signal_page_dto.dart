@@ -14,6 +14,7 @@ part 'employment_relationships_duplicate_signal_page_dto.g.dart';
 /// EmploymentRelationshipsDuplicateSignalPageDto
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class EmploymentRelationshipsDuplicateSignalPageDto
     implements
         Built<EmploymentRelationshipsDuplicateSignalPageDto,
             EmploymentRelationshipsDuplicateSignalPageDtoBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<EmploymentRelationshipsDuplicateSignalDto> get data;
 
@@ -62,6 +67,12 @@ class _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer
     EmploymentRelationshipsDuplicateSignalPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(
+          EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -98,6 +109,14 @@ class _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(
+                EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum),
+          ) as EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -140,4 +159,28 @@ class _$EmploymentRelationshipsDuplicateSignalPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum
+    extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum
+      LIVE_KEYSET =
+      _$employmentRelationshipsDuplicateSignalPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum>
+      get serializer =>
+          _$employmentRelationshipsDuplicateSignalPageDtoPaginationEnumSerializer;
+
+  const EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum._(
+      String name)
+      : super(name);
+
+  static BuiltSet<EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum>
+      get values =>
+          _$employmentRelationshipsDuplicateSignalPageDtoPaginationEnumValues;
+  static EmploymentRelationshipsDuplicateSignalPageDtoPaginationEnum valueOf(
+          String name) =>
+      _$employmentRelationshipsDuplicateSignalPageDtoPaginationEnumValueOf(
+          name);
 }

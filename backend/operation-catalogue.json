@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c1ec2d0fbbadf28c64a8a38419494f90ca892f5299fd9d32bbd68aa5754909b8",
-  "count": 3516,
+  "digest": "sha256:7ea29b39cc9b66ba33b14af27dbd56f63e3c516f6081555075a90141654cd646",
+  "count": 3517,
   "unclassified_count": 67,
   "operations": [
     {
@@ -881,7 +881,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11719,6 +11718,21 @@
       "source": "backend/src/hod/hod.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/hr/employment-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/hr/employment-choices",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "EmploymentAdmissionGuard",
+        "EmploymentCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/employment-choices.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/hr/employments",
       "surface": "backend-http",
       "method": "GET",
@@ -11728,7 +11742,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11744,7 +11757,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11760,7 +11772,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11776,7 +11787,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -11792,7 +11802,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -35563,7 +35572,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -35579,7 +35587,7 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
+        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -35595,7 +35603,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -35611,7 +35618,6 @@
       "guards": [
         "EmploymentAdmissionGuard",
         "EmploymentCapabilityGuard",
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

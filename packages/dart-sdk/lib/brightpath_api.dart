@@ -2077,6 +2077,11 @@ export 'package:brightpath_api/src/model/employment_case_workspace_finding_dto.d
 export 'package:brightpath_api/src/model/employment_case_workspace_investigation_dto.dart';
 export 'package:brightpath_api/src/model/employment_case_workspace_notices_dto.dart';
 export 'package:brightpath_api/src/model/employment_case_workspace_page_meta_dto.dart';
+export 'package:brightpath_api/src/model/employment_choice_dto.dart';
+export 'package:brightpath_api/src/model/employment_choice_employment_dto.dart';
+export 'package:brightpath_api/src/model/employment_choice_exit_dto.dart';
+export 'package:brightpath_api/src/model/employment_choice_page_dto.dart';
+export 'package:brightpath_api/src/model/employment_choices_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/employment_complaint_case_controller_route201_response.dart';
 export 'package:brightpath_api/src/model/employment_complaint_controller_list_for_supervisor200_response.dart';
 export 'package:brightpath_api/src/model/employment_complaint_controller_submit201_response.dart';
@@ -2884,6 +2889,7 @@ export 'package:brightpath_api/src/model/learner_record_content_dto.dart';
 export 'package:brightpath_api/src/model/learner_record_controller_draft_achievement201_response.dart';
 export 'package:brightpath_api/src/model/learner_record_controller_list200_response.dart';
 export 'package:brightpath_api/src/model/learner_record_controller_publish201_response.dart';
+export 'package:brightpath_api/src/model/learner_record_in_force_dto.dart';
 export 'package:brightpath_api/src/model/learner_record_list_dto.dart';
 export 'package:brightpath_api/src/model/learner_record_list_item_dto.dart';
 export 'package:brightpath_api/src/model/learner_record_publication_view_dto.dart';
@@ -4372,6 +4378,8 @@ export 'package:brightpath_api/src/model/school_offer_controller_draft201_respon
 export 'package:brightpath_api/src/model/school_offer_draft_dto.dart';
 export 'package:brightpath_api/src/model/school_offer_view_dto.dart';
 export 'package:brightpath_api/src/model/school_preferences_dto.dart';
+export 'package:brightpath_api/src/model/school_record_in_force_dto.dart';
+export 'package:brightpath_api/src/model/school_record_list_item_dto.dart';
 export 'package:brightpath_api/src/model/school_record_page_dto.dart';
 export 'package:brightpath_api/src/model/school_record_page_meta_dto.dart';
 export 'package:brightpath_api/src/model/school_record_publish_dto.dart';

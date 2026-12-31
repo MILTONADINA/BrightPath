@@ -13630,6 +13630,84 @@
         ]
       }
     },
+    "/api/v1/hr/employment-choices": {
+      "get": {
+        "operationId": "EmploymentChoicesController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EmploymentChoicePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability missing"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Staff of the schools you read, with any current employment",
+        "tags": [
+          "HR Employment"
+        ]
+      }
+    },
     "/api/v1/hr/employments": {
       "post": {
         "operationId": "EmploymentRelationshipsController_create",
@@ -237285,6 +237363,127 @@
           "effect"
         ]
       },
+      "EmploymentChoiceExitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "effected"
+            ]
+          },
+          "effective_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "effective_at"
+        ]
+      },
+      "EmploymentChoiceEmploymentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "current_version": {
+            "type": "number"
+          },
+          "effective_from": {
+            "type": "string",
+            "nullable": true
+          },
+          "effective_to": {
+            "type": "string",
+            "nullable": true
+          },
+          "exit": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmploymentChoiceExitDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "current_version",
+          "effective_from",
+          "effective_to",
+          "exit"
+        ]
+      },
+      "EmploymentChoiceDto": {
+        "type": "object",
+        "properties": {
+          "staff_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_name": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "employment": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EmploymentChoiceEmploymentDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "staff_id",
+          "organization_id",
+          "school_name",
+          "display_name",
+          "employment"
+        ]
+      },
+      "EmploymentChoicePageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmploymentChoiceDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "data",
+          "next_cursor"
+        ]
+      },
       "EmploymentRelationshipsCreateDto": {
         "type": "object",
         "properties": {
@@ -237634,6 +237833,12 @@
       "EmploymentProjectionPageView": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -237645,6 +237850,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -238103,6 +238309,12 @@
       "EmploymentRelationshipsDuplicateSignalPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -238114,6 +238326,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]
@@ -238171,6 +238384,12 @@
       "EmploymentRelationshipsLinkagePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "data": {
             "type": "array",
             "items": {
@@ -238182,6 +238401,7 @@
           }
         },
         "required": [
+          "pagination",
           "data",
           "meta"
         ]

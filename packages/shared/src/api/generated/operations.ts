@@ -4950,6 +4950,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/staff/employment-complaints/{id}/workspace',
     tags: ['Staff'],
   },
+  EmploymentChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/hr/employment-choices',
+    tags: ['HR Employment'],
+  },
   EmploymentComplaintCaseController_route: {
     method: 'POST',
     path: '/api/v1/staff/employment-complaints/{id}/routing',

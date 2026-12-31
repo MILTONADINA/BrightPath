@@ -14,6 +14,7 @@ part 'employment_projection_page_view.g.dart';
 /// EmploymentProjectionPageView
 ///
 /// Properties:
+/// * [pagination]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class EmploymentProjectionPageView
     implements
         Built<EmploymentProjectionPageView,
             EmploymentProjectionPageViewBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  EmploymentProjectionPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<EmploymentProjectionView> get data;
 
@@ -57,6 +62,11 @@ class _$EmploymentProjectionPageViewSerializer
     EmploymentProjectionPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(EmploymentProjectionPageViewPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +103,14 @@ class _$EmploymentProjectionPageViewSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(EmploymentProjectionPageViewPaginationEnum),
+          ) as EmploymentProjectionPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +153,20 @@ class _$EmploymentProjectionPageViewSerializer
     );
     return result.build();
   }
+}
+
+class EmploymentProjectionPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const EmploymentProjectionPageViewPaginationEnum LIVE_KEYSET =
+      _$employmentProjectionPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<EmploymentProjectionPageViewPaginationEnum>
+      get serializer => _$employmentProjectionPageViewPaginationEnumSerializer;
+
+  const EmploymentProjectionPageViewPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<EmploymentProjectionPageViewPaginationEnum> get values =>
+      _$employmentProjectionPageViewPaginationEnumValues;
+  static EmploymentProjectionPageViewPaginationEnum valueOf(String name) =>
+      _$employmentProjectionPageViewPaginationEnumValueOf(name);
 }

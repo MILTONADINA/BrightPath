@@ -633,7 +633,7 @@ const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     binding: 'GET /api/v1/school-records/choices',
     client_versions: [],
     requirement_id: 'school.record_choices.read',
-    acceptance_ids: ['SR-AC11', 'LR-AC-8'],
+    acceptance_ids: ['school.record_choices.read'],
     scope_kind: 'TENANT_SCHOOL',
     authentication_class: 'USER',
     dependencies: [],

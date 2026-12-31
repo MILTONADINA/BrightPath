@@ -13,6 +13,7 @@ interface Args {
   where?: Row;
   orderBy?: Row | Row[];
   take?: number;
+  distinct?: string[];
   include?: Row;
   data?: Row;
 }
@@ -126,10 +127,19 @@ export function fakeDb() {
     };
     const select = (args: Args = {}) => {
       note(args);
+      const seen = new Set<string>();
+      const firstOfKind = (r: Row) => {
+        if (!args.distinct) return true;
+        const key = JSON.stringify(args.distinct.map((column) => r[column]));
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      };
       return order(
         rows(name).filter((r) => matches(r, args.where)),
         args.orderBy,
       )
+        .filter(firstOfKind)
         .slice(0, args.take)
         .map((r) => shape(r, args));
     };

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
+import { drafterNames } from './drafter-names.helper';
 import { writeSchoolRecordAudit } from './school-record-audit.helper';
 import { payloadView } from './school-record-payload.helper';
 import {
@@ -292,12 +293,63 @@ export class SchoolRecordLifecycle<Input extends SchoolRecordDraftInput> {
     });
     const page = rows.slice(0, limit);
     return {
-      data: page.map(versionView),
+      data: await this.forReview(actor.tenantId, query.school_id, page),
       meta: {
         limit,
         nextCursor: rows.length > limit ? page[page.length - 1].id : null,
       },
       pagination: 'LIVE_KEYSET' as const,
     };
+  }
+
+  /**
+   * SR-014: a draft is listed with who drafted it and the published version it
+   * would follow, so the second person reads what changes. Same school only.
+   */
+  private async forReview(
+    tenantId: string,
+    schoolId: string,
+    page: VersionRow[],
+  ) {
+    const drafts = page.filter((row) => !row.publication);
+    if (drafts.length === 0) return page.map(versionView);
+    const keys = [...new Set(drafts.map((row) => row.record_key))];
+    const [names, current] = await Promise.all([
+      drafterNames(
+        this.prisma,
+        tenantId,
+        [schoolId],
+        drafts.map((row) => row.drafted_by),
+      ),
+      this.prisma.school_record_versions.findMany({
+        where: {
+          tenant_id: tenantId,
+          organization_id: schoolId,
+          family: this.rules.family,
+          record_key: { in: keys },
+          publication: { isNot: null },
+        },
+        include: WITH_PUBLICATION,
+        orderBy: [{ record_key: 'asc' }, { version_no: 'desc' }],
+        distinct: ['record_key'],
+        take: keys.length,
+      }),
+    ]);
+    const inForce = new Map(current.map((row) => [row.record_key, row]));
+    return page.map((row) => {
+      if (row.publication) return versionView(row);
+      const now = inForce.get(row.record_key);
+      return {
+        ...versionView(row),
+        drafted_by_name: names.get(row.drafted_by),
+        ...(now && {
+          in_force: {
+            version_no: now.version_no,
+            payload: payloadView(now),
+            ends: now.ends,
+          },
+        }),
+      };
+    });
   }
 }

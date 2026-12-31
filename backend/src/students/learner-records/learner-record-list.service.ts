@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { toIdCursorPage } from '../../common/id-cursor-page.helper';
+import { drafterNames } from '../../departments/school-records/drafter-names.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { studentRecordPageArgs } from '../students-record-page.helper';
 import {
@@ -53,6 +54,7 @@ export class LearnerRecordListService {
       organization_id: { in: schools },
       version_id: { in: data.map((row) => row.id) },
     });
+    const review = await this.reviewOf(family, tenantId, schools, data);
     return {
       data: data.map((row) => ({
         ...versionView(row),
@@ -61,9 +63,69 @@ export class LearnerRecordListService {
         drafted_at: row.drafted_at,
         published_at: row.publication?.published_at ?? null,
         content: content.get(row.id),
+        ...(row.publication ? {} : review(row)),
       })),
       meta,
       pagination: 'LIVE_KEYSET' as const,
+    };
+  }
+
+  /**
+   * FR-023: who drafted each draft of the page and the published version it
+   * would follow, inside the same schools.
+   */
+  private async reviewOf(
+    family: LearnerRecordFamily,
+    tenantId: string,
+    schools: string[],
+    page: {
+      record_id: string;
+      drafted_by: string;
+      publication: object | null;
+    }[],
+  ) {
+    const drafts = page.filter((row) => !row.publication);
+    const records = [...new Set(drafts.map((row) => row.record_id))];
+    const current = records.length
+      ? await this.prisma.learner_record_versions.findMany({
+          where: {
+            tenant_id: tenantId,
+            organization_id: { in: schools },
+            family,
+            record_id: { in: records },
+            publication: { is: {} },
+          },
+          select: { id: true, record_id: true, record_version: true },
+          orderBy: [{ record_id: 'asc' }, { record_version: 'desc' }],
+          distinct: ['record_id'],
+          take: records.length,
+        })
+      : [];
+    const [names, content] = await Promise.all([
+      drafterNames(
+        this.prisma,
+        tenantId,
+        schools,
+        drafts.map((row) => row.drafted_by),
+      ),
+      this.contentOf(family, {
+        tenant_id: tenantId,
+        organization_id: { in: schools },
+        version_id: { in: current.map((row) => row.id) },
+      }),
+    ]);
+    const inForce = new Map(current.map((row) => [row.record_id, row]));
+    return (row: { record_id: string; drafted_by: string }) => {
+      const now = inForce.get(row.record_id);
+      return {
+        drafted_by_name: names.get(row.drafted_by),
+        ...(now && {
+          in_force: {
+            version: now.record_version,
+            content: content.get(now.id),
+          },
+        }),
+      };
     };
   }
 

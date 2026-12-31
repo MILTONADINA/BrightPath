@@ -37,6 +37,14 @@ export class LearnerRecordPublicationViewDto {
   published_at!: Date;
 }
 
+export class LearnerRecordInForceDto {
+  @ApiProperty({ type: 'integer' })
+  version!: number;
+
+  @ApiPropertyOptional({ type: () => LearnerRecordContentDto })
+  content?: LearnerRecordContentDto;
+}
+
 export class LearnerRecordListItemDto extends LearnerRecordVersionViewDto {
   @ApiProperty({ type: String, nullable: true })
   reason!: string | null;
@@ -55,6 +63,13 @@ export class LearnerRecordListItemDto extends LearnerRecordVersionViewDto {
   // inventory follows that, not the allOf a description or nullable produces.
   @ApiPropertyOptional({ type: () => LearnerRecordContentDto })
   content?: LearnerRecordContentDto;
+
+  // FR-023: on a draft only, who drafted it and the version it would follow.
+  @ApiPropertyOptional()
+  drafted_by_name?: string;
+
+  @ApiPropertyOptional({ type: () => LearnerRecordInForceDto })
+  in_force?: LearnerRecordInForceDto;
 }
 
 export class LearnerRecordListDto {

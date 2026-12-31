@@ -12,6 +12,9 @@ export interface LearnerRecordRow {
   drafted_at: string;
   published_at: string | null;
   content?: Record<string, string | number | null | undefined>;
+  /** On a draft only. */
+  drafted_by_name?: string;
+  in_force?: { version: number; content?: Record<string, string | number | null | undefined> };
 }
 
 export interface FieldSpec {

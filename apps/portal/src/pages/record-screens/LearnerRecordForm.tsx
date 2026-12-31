@@ -9,7 +9,14 @@ import { Failure } from './RecordStates';
 import { callOperation } from './recordApi';
 import { SearchChoiceField } from './SearchChoiceField';
 import { useRecordAction } from './useRecordAction';
-import { contentOf, FAMILIES, formValuesOf, keptOf, type LearnerFamily, type LearnerRecordRow } from './learnerRecordsModel';
+import {
+  contentOf,
+  FAMILIES,
+  formValuesOf,
+  keptOf,
+  type LearnerFamily,
+  type LearnerRecordRow,
+} from './learnerRecordsModel';
 
 export function LearnerRecordForm({
   family,
@@ -24,7 +31,9 @@ export function LearnerRecordForm({
 }) {
   const spec = FAMILIES[family];
   const [studentId, setStudentId] = useState(base?.student_id ?? '');
-  const [values, setValues] = useState<Record<string, string>>(base ? formValuesOf(family, base) : {});
+  const [values, setValues] = useState<Record<string, string>>(
+    base ? formValuesOf(family, base) : {}
+  );
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState<string | null>(null);
 
@@ -36,10 +45,13 @@ export function LearnerRecordForm({
       setValues({});
       setReason('');
       onDone();
-    },
+    }
   );
 
-  const complete = studentId !== '' && spec.fields.every((f) => !f.required || (values[f.name] ?? '').trim() !== '');
+  const complete =
+    studentId !== '' &&
+    (!base || reason.trim() !== '') &&
+    spec.fields.every((f) => !f.required || (values[f.name] ?? '').trim() !== '');
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setMessage(null);
@@ -80,12 +92,21 @@ export function LearnerRecordForm({
             type={field.type ?? 'text'}
             value={values[field.name] ?? ''}
             onChange={(e) => setValues((old) => ({ ...old, [field.name]: e.target.value }))}
-            inputProps={{ maxLength: field.maxLength, min: field.type === 'number' ? 0 : undefined }}
+            inputProps={{
+              maxLength: field.maxLength,
+              min: field.type === 'number' ? 0 : undefined,
+            }}
             InputLabelProps={field.type === 'date' ? { shrink: true } : undefined}
           />
-        ),
+        )
       )}
-      <TextField label="Reason (optional)" value={reason} onChange={(e) => setReason(e.target.value)} inputProps={{ maxLength: 500 }} />
+      <TextField
+        label={base ? 'Reason' : 'Reason (optional)'}
+        required={Boolean(base)}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        inputProps={{ maxLength: 500 }}
+      />
       {message && (
         <Alert severity="success" role="status">
           {message}

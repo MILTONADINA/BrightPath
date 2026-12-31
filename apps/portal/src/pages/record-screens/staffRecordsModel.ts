@@ -12,6 +12,9 @@ export interface SchoolRecordRow {
   effective_from: string;
   reason: string;
   published_at: string | null;
+  /** On a draft only. */
+  drafted_by_name?: string;
+  in_force?: { version_no: number; payload: Record<string, unknown> };
 }
 
 export interface StaffField {

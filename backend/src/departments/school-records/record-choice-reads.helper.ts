@@ -50,8 +50,9 @@ const named = (id: string, ...parts: (string | null | undefined)[]) => ({
 });
 
 /**
- * SR-011, FR-020: id, name and position only. Subjects and sports teams carry
- * no school column: the tenant is their scope.
+ * SR-011, FR-020: id, name and position only. Sports teams carry no school
+ * column: the tenant is their scope. A subject a school's own subject version
+ * wrote is that school's; the others are the tenant's.
  */
 export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
   async staff(prisma, scope) {
@@ -108,6 +109,10 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
       where: {
         tenant_id: scope.tenantId,
         is_active: true,
+        OR: [
+          { source_organization_id: null },
+          { source_organization_id: scope.schoolId },
+        ],
         ...narrowed(scope),
         ...titled(scope.q),
       },

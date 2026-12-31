@@ -56,6 +56,7 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
+import { RosterCommercialPolicyAuthority } from '../commercial-policies/commercial-policy-authority';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
 const OPERATOR = '30000000-0000-4000-8000-000000000001';
@@ -104,6 +105,8 @@ const BOOTSTRAP_OPERATOR = [
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  // J136: rostered for either saas.catalog capability, with a live grant.
+  'platform.commercial_policy.cancellation.tenants_read',
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -242,6 +245,7 @@ interface Who {
   actorSub?: string;
 }
 const operator: Who = { sub: OPERATOR, tenant_id: null };
+const POLICY_SCREEN = 'platform.commercial_policy.cancellation.tenants_read';
 
 describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator', () => {
   let app: INestApplication | undefined;
@@ -263,7 +267,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     rawEntries: [
       {
         person_id: OPERATOR,
-        capabilities: Object.values(OPERATOR_SCREEN_CAPABILITIES),
+        capabilities: Object.values(OPERATOR_SCREEN_CAPABILITIES).flat(),
         effective_from: new Date(now - 60_000).toISOString(),
         expires_at: new Date(now + 3_600_000).toISOString(),
         revoked: false,
@@ -362,6 +366,35 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     const ids = await answered({ ...operator, actorSub: ADMIN });
     expect(ids.filter((id) => id in OPERATOR_SCREEN_CAPABILITIES)).toEqual([]);
   });
+
+  it.each(['saas.catalog.manage', 'saas.catalog.approve'])(
+    'J136 AC5: an operator rostered for %s alone is answered the cancellation policy screen',
+    async (capability) => {
+      const only = rosterFixture({
+        issuedAt: new Date(now - 60_000),
+        expiresAt: new Date(now + 3_600_000),
+        sequence: 2,
+        rawEntries: [
+          {
+            person_id: OPERATOR,
+            capabilities: [capability],
+            effective_from: new Date(now - 60_000).toISOString(),
+            expires_at: new Date(now + 3_600_000).toISOString(),
+            revoked: false,
+          },
+        ],
+      }).current();
+      installed = only;
+      try {
+        const ids = await answered(operator);
+        expect(
+          ids.filter((id) => id in OPERATOR_SCREEN_CAPABILITIES),
+        ).toEqual([POLICY_SCREEN]);
+      } finally {
+        installed = roster;
+      }
+    },
+  );
 
   it('INV-AUTHZ-045 FR-009b: a bootstrap operator is answered its own screens', async () => {
     await expect(answered(operator)).resolves.toEqual(BOOTSTRAP_OPERATOR);
@@ -503,6 +536,26 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
         screen(capability as CohortProfileCapability),
       ]),
     ),
+    // J136: the page's own read check, over the same roster and grant.
+    [POLICY_SCREEN]: (who, world) =>
+      admits(() =>
+        new RosterCommercialPolicyAuthority(
+          new TenancyLifecycleAuthority(
+            new RoleGrantTenancyLifecycleGrants(
+              new RoleGrantResolver(prisma(world)),
+              new AuthoritySourceResolver(
+                prisma(world),
+                undefined,
+                undefined,
+                undefined,
+                { current: () => Promise.resolve(roster) },
+                marks,
+              ),
+            ),
+            { hasFreshElevation: () => Promise.resolve(false) },
+          ),
+        ).assert(who.sub, 'read'),
+      ),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

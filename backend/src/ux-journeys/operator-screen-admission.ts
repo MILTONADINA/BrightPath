@@ -6,6 +6,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { authoritySourceOf } from '../common/capabilities/authority-sources.capabilities';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 import {
   OPERATOR_ROSTER_MARK,
@@ -15,10 +16,23 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import { PrismaService } from '../prisma/prisma.service';
 
-/** Each operator screen's operation id and the capability its route asks for. */
+export type OperatorScreenCapability =
+  CohortProfileCapability | TenancyLifecycleCapability;
+
+/**
+ * Each operator screen's operation id and the capability its route asks for. A
+ * list means the route admits a person holding any one of them.
+ */
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
-  Partial<Record<string, CohortProfileCapability>>
+  Partial<
+    Record<string, OperatorScreenCapability | readonly OperatorScreenCapability[]>
+  >
 > = Object.freeze({
+  // J136: the cancellation policy page reads with either catalogue capability.
+  'platform.commercial_policy.cancellation.tenants_read': [
+    'saas.catalog.manage',
+    'saas.catalog.approve',
+  ],
   'profile.claims.tenant_read': 'profile.claims.read',
   'profile.claims.check': 'profile.claims.check',
   'profile.budget.record': 'profile.budget.record',
@@ -28,10 +42,19 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
 });
 
+/**
+ * Capabilities whose screen writes although the source map records their order
+ * per call, not per capability (the lifecycle write paths).
+ */
+const WRITE_SCREEN_CAPABILITIES: ReadonlySet<string> = new Set([
+  'saas.catalog.manage',
+  'saas.catalog.approve',
+]);
+
 export interface OperatorScreenAdmission {
   wouldAdmit(
     personId: string,
-    capability: CohortProfileCapability,
+    capability: OperatorScreenCapability,
   ): Promise<boolean>;
 }
 
@@ -51,7 +74,7 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
 
   async wouldAdmit(
     personId: string,
-    capability: CohortProfileCapability,
+    capability: OperatorScreenCapability,
   ): Promise<boolean> {
     try {
       const refusal = await operatorRefusal(
@@ -62,7 +85,9 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
           now: new Date(),
           tx: this.prisma,
           records: false,
-          previews: authoritySourceOf(capability)?.writes === true,
+          previews:
+            authoritySourceOf(capability)?.writes === true ||
+            WRITE_SCREEN_CAPABILITIES.has(capability),
         },
       );
       return refusal === null;

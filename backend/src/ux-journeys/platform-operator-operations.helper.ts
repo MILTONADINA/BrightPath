@@ -51,14 +51,23 @@ export async function platformScopeOperations(
   // FR-094: an operator screen needs its roster entry besides the grant.
   const answered = new Set<string>();
   for (const id of held) {
-    const capability = OPERATOR_SCREEN_CAPABILITIES[id];
-    if (
-      !capability ||
-      (await screens.wouldAdmit(input.principalId, capability))
-    )
-      answered.add(id);
+    if (await admitsScreen(screens, input.principalId, id)) answered.add(id);
   }
   return answered;
+}
+
+/** An id with no screen entry needs only its grant; else any listed one. */
+async function admitsScreen(
+  screens: OperatorScreenAdmission,
+  principalId: string,
+  operationId: string,
+): Promise<boolean> {
+  const needed = OPERATOR_SCREEN_CAPABILITIES[operationId];
+  if (!needed) return true;
+  for (const capability of typeof needed === 'string' ? [needed] : needed) {
+    if (await screens.wouldAdmit(principalId, capability)) return true;
+  }
+  return false;
 }
 
 interface PlatformGrantQuestion {
@@ -89,6 +98,8 @@ async function heldWithLiveGrant<Id extends string>(
  */
 export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
+  // J136: the cancellation policy page, rostered for a catalogue capability.
+  'platform.commercial_policy.cancellation.tenants_read',
   // operator claims and signals: J023–J027 menu vocabulary only; answered
   // per person by the roster and stored grant (operator-screen-admission.ts).
   'profile.claims.tenant_read',

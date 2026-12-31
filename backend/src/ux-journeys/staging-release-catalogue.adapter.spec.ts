@@ -125,6 +125,7 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
         'BP-TENANT-PROVISION-001',
         'BP-TENANT-RESTRICT-001',
         // Operator screens (J023-J027): vocabulary; answered per person only.
+        'platform.commercial_policy.cancellation.tenants_read',
         'profile.claims.tenant_read',
         'profile.claims.check',
         'profile.budget.record',

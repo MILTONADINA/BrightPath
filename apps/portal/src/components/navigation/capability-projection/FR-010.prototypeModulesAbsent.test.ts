@@ -178,6 +178,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (feature 38 FR-015.b): TransportHandoverAuthorities calls only
       // /transport/handover-authorities routes, each @AdmitsSchoolGrant of this named grant.
       ['/transport/handover-authorities', 'transport.handover_authority.manage'],
+      // Reviewed J136 (platform control plane): CancellationPoliciesPage calls only the
+      // /platform/commercial-policies/cancellation routes, admitted by a live operator
+      // grant and the operator roster; published per person only.
+      ['/platform-admin/cancellation-policies', 'platform.commercial_policy.cancellation.tenants_read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -169,6 +169,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // The school-named approver's way in is in NAV_ALSO_ADMITS.
   '/communication/audiences': 'communication.dispatch',
   '/communication/quiet-hours': 'communication.dispatch',
+  // J136: CancellationPoliciesPage, a live operator grant plus the operator roster.
+  '/platform-admin/cancellation-policies': 'platform.commercial_policy.cancellation.tenants_read',
 });
 
 /**

@@ -76,6 +76,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/admit-locale',
   '/platform-admin/draft-inventory',
   '/platform-admin/approve-inventory',
+  // J136: the pending requirement BP-TENANT-CANCEL-POLICY-001 is on no release list.
+  '/platform-admin/cancellation-policies',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

@@ -19,6 +19,7 @@ import { SchoolCapabilityReadsModule } from './school-capability-grants/school-c
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { PurchasesModule } from './purchases/purchases.module';
 import { OperationDecisionModule } from './finance/operation-decisions/operation-decision.module';
 import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
 import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
@@ -263,6 +264,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     UsersModule,
     AcademicModule,
     FinanceModule,
+    PurchasesModule,
     OperationDecisionModule,
     FinanceAdjustmentsModule,
     FinanceCollectionModule,

@@ -98,7 +98,6 @@ const SuccessStoryEditor = lazyWithRetry(() => import("@/pages/alumni/success-st
 const SportsCoachDashboard = lazyWithRetry(() => import("@/pages/support/sports/Dashboard"), "SportsCoachDashboard");
 const LabTechnicianDashboard = lazyWithRetry(() => import("@/pages/support/lab/Dashboard"), "LabTechnicianDashboard");
 const TransportOfficerDashboard = lazyWithRetry(() => import("@/pages/support/transport/Dashboard"), "TransportOfficerDashboard");
-const ProcurementDashboard = lazyWithRetry(() => import("@/pages/support/procurement/Dashboard"), "ProcurementDashboard");
 const MaintenanceDashboard = lazyWithRetry(() => import("@/pages/support/maintenance/Dashboard"), "MaintenanceDashboard");
 const CateringDashboard = lazyWithRetry(() => import("@/pages/support/catering/Dashboard"), "CateringDashboard");
 // Feature 20 (ICT support), FR-005: the route is mounted, but the server denies
@@ -202,7 +201,6 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/sports/dashboard", SportsCoachDashboard),
   rbacRoute("/lab/dashboard", LabTechnicianDashboard),
   rbacRoute("/transport/dashboard", TransportOfficerDashboard),
-  rbacRoute("/procurement/dashboard", ProcurementDashboard),
   rbacRoute("/maintenance/dashboard", MaintenanceDashboard),
   rbacRoute("/catering/dashboard", CateringDashboard),
   rbacRoute("/it/dashboard", ITSupportDashboard),

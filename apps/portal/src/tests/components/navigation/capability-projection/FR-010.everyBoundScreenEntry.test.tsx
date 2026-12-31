@@ -67,6 +67,8 @@ const NO_ENTRY: Record<string, string> = {
  * their routes. Enabling one fails the check below and takes it off this list.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // FR-031.a, BM-061: pending registration, not in a release (no completion receipt yet).
+  '/finance/purchases', '/finance/suppliers',
   '/owner/schools/topology',
   '/owner/settings/domain',
   '/owner/settings/custom-domain',

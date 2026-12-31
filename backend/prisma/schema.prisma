@@ -5017,6 +5017,9 @@ model organizations {
   alumni_external_profiles       alumni_external_profiles[]
   alumni_free_text               alumni_free_text[]
   alumni_grant_withdrawal_events alumni_grant_withdrawal_events[]
+  purchasing_requests            procurement_requests[]
+  purchasing_policies            procurement_currencies[]
+  school_suppliers               suppliers[]
 
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@unique([id, tenant_id], map: "organizations_id_tenant_key")
@@ -9960,12 +9963,21 @@ model suppliers {
   address         String?
   tax_id          String? @db.VarChar(100)
   payment_terms   String? @db.VarChar(100)
+  revision        Int?
+  approved_revision Int?
+  pending_tax_id  String? @db.VarChar(100)
+  ended_at        DateTime? @db.Timestamptz(6)
+  school          organizations? @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: Restrict)
+  events          procurement_supplier_events[]
+  requests        procurement_lines[]
+  orders          procurement_orders[]
   rating          Decimal?  @db.Decimal(3, 2)
   is_active       Boolean?  @default(true)
   notes           String?
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
   updated_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  @@unique([tenant_id, organization_id, id])
   @@index([tenant_id])
   @@schema("public")
 }
@@ -13762,7 +13774,9 @@ model finance_approval_policies {
   request_digest              String                             @db.Char(64)
   created_at                  DateTime                           @default(now()) @db.Timestamptz(6)
   approval                    finance_approval_policy_approvals?
+  requests                    procurement_requests[]
 
+  @@unique([tenant_id, organization_id, id, currency], map: "finance_purchase_currency_key")
   @@unique([tenant_id, organization_id, currency, version], map: "finance_approval_policies_version_key")
   @@unique([tenant_id, intent_id], map: "finance_approval_policies_intent_key")
   @@schema("public")
@@ -31229,6 +31243,147 @@ model school_record_versions {
   @@unique([tenant_id, organization_id, family, record_key, version_no], map: "school_record_versions_series_key")
   @@unique([tenant_id, organization_id, id], map: "school_record_versions_scope_key")
 
+  @@schema("public")
+}
+
+model procurement_requests {
+  id              String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  requester_id    String @db.Uuid
+  policy_id       String? @db.Uuid
+  purchasing_policy_id String? @db.Uuid
+  school          organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: Restrict)
+  policy          finance_approval_policies? @relation(fields: [tenant_id, organization_id, policy_id, currency], references: [tenant_id, organization_id, id, currency], onDelete: Restrict, onUpdate: Restrict)
+  purchasingPolicy procurement_currencies? @relation(fields: [tenant_id, organization_id, purchasing_policy_id, currency], references: [tenant_id, organization_id, id, currency], onDelete: Restrict, onUpdate: Restrict)
+  order           procurement_orders?
+  currency        String @db.Char(3)
+  intent_id       String @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  lines           procurement_lines[]
+  decisions       procurement_decisions[]
+
+  @@unique([tenant_id, organization_id, intent_id])
+  @@unique([tenant_id, organization_id, id, currency])
+  @@unique([tenant_id, organization_id, id, requester_id])
+  @@index([tenant_id, organization_id, created_at, id])
+  @@schema("public")
+}
+
+model procurement_lines {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  request_id      String @db.Uuid
+  position        Int
+  supplier_id     String @db.Uuid
+  supplier_name   String @db.VarChar(255)
+  supplier        suppliers @relation(fields: [tenant_id, organization_id, supplier_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: Restrict)
+  description     String @db.VarChar(160)
+  quantity        Int
+  amount          Decimal @db.Decimal(14,4)
+  currency        String @db.Char(3)
+  request         procurement_requests @relation(fields: [tenant_id, organization_id, request_id, currency], references: [tenant_id, organization_id, id, currency], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenant_id, organization_id, request_id, position])
+  @@schema("public")
+}
+
+model procurement_decisions {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  request_id      String @db.Uuid
+  requester_id    String @db.Uuid
+  action          String @db.VarChar(16)
+  order_id        String? @db.Uuid
+  order           procurement_orders? @relation(fields: [tenant_id, organization_id, request_id, order_id], references: [tenant_id, organization_id, request_id, id], onDelete: Restrict, onUpdate: Restrict, map: "procurement_order_decision_fk")
+  actor_id        String @db.Uuid
+  reason          String @db.VarChar(500)
+  intent_id       String @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  request         procurement_requests @relation(fields: [tenant_id, organization_id, request_id, requester_id], references: [tenant_id, organization_id, id, requester_id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenant_id, organization_id, request_id, action])
+  @@unique([tenant_id, organization_id, intent_id])
+  @@schema("public")
+}
+
+model procurement_supplier_events {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  supplier_id     String @db.Uuid
+  revision        Int
+  action          String @db.VarChar(10)
+  name            String? @db.VarChar(255)
+  tax_id          String? @db.VarChar(100)
+  payment_terms   String? @db.VarChar(100)
+  reason          String @db.VarChar(500)
+  actor_id        String @db.Uuid
+  intent_id       String @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  supplier        suppliers @relation(fields: [tenant_id, organization_id, supplier_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenant_id, organization_id, supplier_id, revision])
+  @@unique([tenant_id, organization_id, intent_id], map: "supplier_event_intent_key")
+  @@schema("public")
+}
+
+model procurement_currencies {
+  id              String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  currency        String @db.Char(3)
+  proposal_id     String? @db.Uuid
+  reason          String @db.VarChar(500)
+  actor_id        String @db.Uuid
+  intent_id       String @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  school          organizations @relation(fields: [tenant_id, organization_id], references: [tenant_id, id], onDelete: Restrict, onUpdate: Restrict)
+  proposal        procurement_currencies? @relation("publication", fields: [tenant_id, organization_id, proposal_id, currency], references: [tenant_id, organization_id, id, currency], onDelete: Restrict, onUpdate: Restrict)
+  publications    procurement_currencies[] @relation("publication")
+  requests        procurement_requests[]
+
+  @@unique([tenant_id, organization_id, id, currency])
+  @@unique([tenant_id, organization_id, intent_id])
+  @@unique([tenant_id, organization_id, proposal_id])
+  @@schema("public")
+}
+
+model procurement_orders {
+  id              String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  request_id      String @db.Uuid
+  supplier_id     String @db.Uuid
+  supplier_name   String @db.VarChar(255)
+  number          Int
+  currency        String @db.Char(3)
+  total           Decimal @db.Decimal(20,4)
+  issuer_id       String @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+  supplier        suppliers @relation(fields: [tenant_id, organization_id, supplier_id], references: [tenant_id, organization_id, id], onDelete: Restrict, onUpdate: Restrict)
+  request         procurement_requests @relation(fields: [tenant_id, organization_id, request_id, currency], references: [tenant_id, organization_id, id, currency], onDelete: Restrict, onUpdate: Restrict)
+  decisions       procurement_decisions[]
+  lines           procurement_order_lines[]
+
+  @@unique([tenant_id, organization_id, number])
+  @@unique([tenant_id, organization_id, request_id])
+  @@unique([tenant_id, organization_id, request_id, currency], map: "procurement_order_currency_key")
+  @@unique([tenant_id, organization_id, request_id, id], map: "ordered_request_key")
+  @@schema("public")
+}
+
+model procurement_order_lines {
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  request_id      String @db.Uuid
+  order_id        String @db.Uuid
+  position        Int
+  description     String @db.VarChar(160)
+  quantity        Int
+  amount          Decimal @db.Decimal(14,4)
+  order           procurement_orders @relation(fields: [tenant_id, organization_id, request_id, order_id], references: [tenant_id, organization_id, request_id, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([tenant_id, organization_id, order_id, position])
   @@schema("public")
 }
 

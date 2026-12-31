@@ -33,6 +33,44 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // J109/J110 have no registered procurement row; BM-242, pending review
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  {
+    operation: 'finance.supplier.list',
+    requirement: 'BP-PROCUREMENT-SUPPLIER-001',
+    binding: 'GET /api/v1/finance/suppliers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.supplier.change',
+    requirement: 'BP-PROCUREMENT-SUPPLIER-001',
+    binding: 'POST /api/v1/finance/suppliers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase_currency.change',
+    requirement: 'BP-PROCUREMENT-CURRENCY-001',
+    binding: 'POST /api/v1/finance/purchases/currencies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase.list',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'GET /api/v1/finance/purchases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase.submit',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'POST /api/v1/finance/purchases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase.decide',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'POST /api/v1/finance/purchases/decisions',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

@@ -1293,7 +1293,87 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// J109/J110, pending registration BM-242. No release profile selects these.
+function purchaseEntry(
+  id: string,
+  binding: string,
+  purpose: string,
+  subject: 'REQUEST' | 'SUPPLIER' | 'CURRENCY' = 'REQUEST',
+): CatalogueEntry {
+  const writes = binding.startsWith('POST ');
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `BP-PROCUREMENT-${subject}-001`,
+    acceptance_ids: [`BP-PROCUREMENT-${subject}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_FINANCIAL_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-record-version-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes ? 'retry the identical intent' : 'repeat the read',
+    purpose,
+    resource_scope: 'the finance grant school within the authenticated tenant',
+    duty_separation: writes
+      ? 'separate school preparer and named approver; independent order receiver'
+      : 'read-only school finance grant',
+    projection: writes
+      ? 'one procurement fact reference'
+      : 'one scoped keyset page of procurement records',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  purchaseEntry(
+    'finance.purchase.list',
+    'GET /api/v1/finance/purchases',
+    'list school requests and active supplier choices',
+  ),
+  purchaseEntry(
+    'finance.purchase.submit',
+    'POST /api/v1/finance/purchases',
+    'submit typed purchase lines',
+  ),
+  purchaseEntry(
+    'finance.purchase.decide',
+    'POST /api/v1/finance/purchases/decisions',
+    'decide, withdraw, issue, receive or cancel a school purchase',
+  ),
+  purchaseEntry(
+    'finance.supplier.list',
+    'GET /api/v1/finance/suppliers',
+    'list suppliers and pending details',
+    'SUPPLIER',
+  ),
+  purchaseEntry(
+    'finance.supplier.change',
+    'POST /api/v1/finance/suppliers',
+    'propose, approve, correct or end a supplier',
+    'SUPPLIER',
+  ),
+  purchaseEntry(
+    'finance.purchase_currency.change',
+    'POST /api/v1/finance/purchases/currencies',
+    'propose or publish a purchasing currency',
+    'CURRENCY',
+  ),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

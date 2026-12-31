@@ -366,11 +366,17 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
+    // J109/J110: school grant routes; BM-242.
+    // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+    'finance.supplier.list',
+    'finance.supplier.change',
+    'finance.purchase_currency.change',
+    'finance.purchase.list',
+    'finance.purchase.submit',
+    'finance.purchase.decide',
     'academic.institution_level.set',
     'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',

@@ -13,6 +13,7 @@
  */
 
 export interface SchoolCapabilityEntry {
+  readonly label?: string;
   /** `NN:line` of features/feature-NN-*.md, or `30:FR-087` (no line at all). */
   readonly spec: string;
   /** REQUIRED: the reader answers yes only after a proven second factor. */
@@ -253,6 +254,36 @@ export const SCHOOL_CAPABILITIES: Readonly<
   },
   'finance.fund.allocate': { spec: '48:210', mfa: 'REQUIRED' },
   'finance.fund.correct': { spec: '48:211', mfa: 'REQUIRED' },
+  'finance.governance.fund.draft': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.governance.fund.publish': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.governance.fund_policy.draft': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'finance.governance.fund_policy.publish': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'finance.governance.provider.draft': {
+    spec: '75:335',
+    mfa: 'REQUIRED',
+    label: 'Draft payment provider decisions',
+    requirement: 'BP-PROVIDER-DECISION-001',
+  },
+  'finance.governance.provider.publish': {
+    spec: '75:335',
+    mfa: 'REQUIRED',
+    label: 'Publish payment provider decisions',
+    requirement: 'BP-PROVIDER-DECISION-001',
+  },
+  'finance.governance.provider_policy.draft': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'finance.governance.provider_policy.publish': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
   'finance.plan.agree': { spec: '18:251', mfa: 'REQUIRED' },
   'finance.plan.referral.read': { spec: '18:38', mfa: 'NONE' },
   'finance.policy.threshold': { spec: '18:250', mfa: 'REQUIRED' },

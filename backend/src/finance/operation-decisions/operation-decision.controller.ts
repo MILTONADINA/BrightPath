@@ -22,6 +22,7 @@ import { schoolGrantActor } from '../../common/school-grant-actor.helper';
 import {
   OperationDecisionDraftDto,
   OperationDecisionListQueryDto,
+  OperationDecisionRevocationDto,
 } from './dto/operation-decision.dto';
 import { OperationDecisionService } from './operation-decision.service';
 
@@ -46,6 +47,14 @@ export class OperationDecisionController {
     @Query() query: OperationDecisionListQueryDto,
   ) {
     return this.decisions.list(schoolGrantActor(req), query);
+  }
+
+  @Get('school-options')
+  @StoredSchoolCapability(DRAFT, PUBLISH)
+  @RequireMfaProof()
+  @ApiOperation({ summary: 'Schools where the caller holds a decision grant' })
+  schools(@Req() req: SchoolCapabilityRequest) {
+    return this.decisions.schools(schoolGrantActor(req));
   }
 
   @Get('drafts')
@@ -88,7 +97,8 @@ export class OperationDecisionController {
   revoke(
     @Req() req: SchoolCapabilityRequest,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: OperationDecisionRevocationDto,
   ) {
-    return this.decisions.revoke(schoolGrantActor(req), id);
+    return this.decisions.revoke(schoolGrantActor(req), id, dto.reason);
   }
 }

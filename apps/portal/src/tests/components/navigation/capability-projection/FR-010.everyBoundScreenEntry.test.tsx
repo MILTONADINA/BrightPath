@@ -65,7 +65,15 @@ const NO_ENTRY: Record<string, string> = {
  * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
  * their routes. Enabling one fails the check below and takes it off this list.
  */
-const NOT_IN_RELEASE_BUILD: readonly string[] = ['/owner/schools/topology', '/owner/settings/domain'];
+const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  '/owner/schools/topology',
+  '/owner/settings/domain',
+  // Feature 76 FR-014: pending registration, so off the release list.
+  '/platform-admin/webhook-event-types',
+  // BM-242: J196 pending registration. Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/finance/provider-decisions',
+];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)

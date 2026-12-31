@@ -148,6 +148,7 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      ['/platform-admin/webhook-event-types', 'integrations.webhook_event_type.source_list'],
       // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
       // operation (CTO order 2026-12-23).
       // Ledger BM-171.
@@ -160,6 +161,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // BM-242: J196 named decision holders. Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/finance/provider-decisions', 'finance.governance.provider.draft'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
       // school routes; TenantClaimsPage calls the slug and domain claim routes. Each

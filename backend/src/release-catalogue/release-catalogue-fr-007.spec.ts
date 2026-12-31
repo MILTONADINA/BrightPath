@@ -16,6 +16,24 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // BM-242: freeze J196 decision and J197 withdrawal bindings before release.
+  // Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'finance.governance.provider.list': 'GET /api/v1/finance/operation-decisions',
+  'finance.governance.provider.school_list':
+    'GET /api/v1/finance/operation-decisions/school-options',
+  'finance.governance.provider.draft_list':
+    'GET /api/v1/finance/operation-decisions/drafts',
+  'finance.governance.provider.draft':
+    'POST /api/v1/finance/operation-decisions/drafts',
+  'finance.governance.provider.publish':
+    'POST /api/v1/finance/operation-decisions/drafts/:draftId/publication',
+  'finance.governance.provider.revoke':
+    'POST /api/v1/finance/operation-decisions/:id/revocation',
+  'integrations.webhook_event_type.withdraw_request':
+    'POST /api/v1/platform/webhook-event-types/withdrawal-requests',
+  'integrations.webhook_event_type.withdraw':
+    'POST /api/v1/platform/webhook-event-types/withdrawals',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).
@@ -86,6 +104,16 @@ const PINNED: Record<string, string> = {
   'conduct.safety_assignment.list':
     'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
+  'integrations.webhook_event_type.list':
+    'GET /api/v1/platform/webhook-event-types',
+  'integrations.webhook_event_type.source_list':
+    'GET /api/v1/platform/webhook-event-types/sources',
+  'integrations.webhook_event_type.source_stage':
+    'POST /api/v1/platform/webhook-event-types/sources',
+  'integrations.webhook_event_type.source_decide':
+    'POST /api/v1/platform/webhook-event-types/sources/decisions',
+  'integrations.webhook_event_type.source_publish':
+    'POST /api/v1/platform/webhook-event-types/sources/publications',
   'enrolment.existing_batch.commit':
     'POST /api/v1/enrolment-batches/:batchId/commit',
   'enrolment.existing_batch.read': 'GET /api/v1/enrolment-batches/:batchId',

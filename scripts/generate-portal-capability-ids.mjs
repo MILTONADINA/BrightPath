@@ -32,6 +32,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ROLE_CATALOGUE = 'backend/src/auth/role-grants/first-school-role.catalogue.ts';
+const SCHOOL_CATALOGUE = 'backend/src/auth/role-grants/school-capability.catalogue.ts';
 const PLATFORM_ROUTES = 'backend/src/ux-journeys/platform-operator-operations.helper.ts';
 const OWNER_OPERATIONS = 'backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts';
 const STAGING_OPERATOR = 'backend/src/ux-journeys/staging-operator-publication.helper.ts';

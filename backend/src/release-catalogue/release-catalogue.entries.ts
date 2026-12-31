@@ -8437,6 +8437,36 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     deny_only: true,
     semantic_digest: 'sem.v1:release.cohort.read',
   },
+  // Feature 76 FR-014: PENDING REGISTRATION, on no release list.
+  webhookEventTypeEntry('list', 'GET', '', 'NONE'),
+  webhookEventTypeEntry(
+    'withdraw_request',
+    'POST',
+    '/withdrawal-requests',
+    'ZERO_OR_ONE',
+  ),
+  webhookEventTypeEntry('withdraw', 'POST', '/withdrawals', 'ZERO_OR_ONE'),
+  // Feature 75 J196: PENDING REGISTRATION, on no release list.
+  providerDecisionEntry('list', 'GET', ''),
+  providerDecisionEntry('school_list', 'GET', '/school-options'),
+  providerDecisionEntry('draft_list', 'GET', '/drafts'),
+  providerDecisionEntry('draft', 'POST', '/drafts'),
+  providerDecisionEntry('publish', 'POST', '/drafts/:draftId/publication'),
+  providerDecisionEntry('revoke', 'POST', '/:id/revocation'),
+  webhookEventTypeEntry('source_list', 'GET', '/sources', 'NONE'),
+  webhookEventTypeEntry('source_stage', 'POST', '/sources', 'ZERO_OR_ONE'),
+  webhookEventTypeEntry(
+    'source_decide',
+    'POST',
+    '/sources/decisions',
+    'ZERO_OR_ONE',
+  ),
+  webhookEventTypeEntry(
+    'source_publish',
+    'POST',
+    '/sources/publications',
+    'ZERO_OR_ONE',
+  ),
 ];
 
 /**
@@ -9114,4 +9144,100 @@ function waveBEntries(): CatalogueEntry[] {
       };
     }),
   );
+}
+
+function providerDecisionEntry(
+  action: string,
+  method: 'GET' | 'POST',
+  path: string,
+): CatalogueEntry {
+  const id = `finance.governance.provider.${action}`;
+  const write = method === 'POST';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/finance/operation-decisions${path}`,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'FINANCE_POLICY',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'school-capability',
+      'aal2',
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'immutable-decision-facts'
+      : 'redacted-authorization-denial',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'refresh the scoped list; replay the same intent or publication',
+    purpose:
+      'record permitted provider operations without routing or payment effects',
+    resource_scope: 'one leaf school in the authenticated tenant',
+    duty_separation: 'named publisher must differ from draft author',
+    projection: 'decision metadata without actor or account identifiers',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+/** One platform event-type catalogue operation (feature 76 FR-014). */
+function webhookEventTypeEntry(
+  action: string,
+  method: 'GET' | 'POST',
+  path: string,
+  effect: 'NONE' | 'ZERO_OR_ONE',
+): CatalogueEntry {
+  const id = `integrations.webhook_event_type.${action}`;
+  const withdrawal = action.startsWith('withdraw');
+  const write = effect !== 'NONE';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/platform/webhook-event-types${path}`,
+    client_versions: [],
+    requirement_id: withdrawal
+      ? 'BP-WEBHOOK-WITHDRAW-001'
+      : 'BP-WEBHOOKCATALOGUE-PUBLISH-001',
+    acceptance_ids: [
+      withdrawal
+        ? 'BP-WEBHOOK-WITHDRAW-AC-001'
+        : 'BP-WEBHOOKCATALOGUE-PUBLISH-AC-001',
+    ],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_CATALOGUE_RECORD',
+    effect_class: effect,
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'live-platform-grant',
+      ...(write ? ['aal2'] : []),
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'append-only-source-and-decision-facts'
+      : 'redacted-authorization-denial',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: write
+      ? 'the same source key and content replays; a changed body is refused'
+      : 'repeat the bounded read',
+    purpose: 'govern which webhook event types a school may subscribe to',
+    resource_scope: 'the platform event-type catalogue; no tenant row',
+    duty_separation:
+      'live platform_operator grant; the drafter never approves their own source',
+    projection: 'catalogue metadata only, never a payload or a secret',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
 }

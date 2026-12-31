@@ -21,13 +21,32 @@ import {
  * challenge in a 2xx answer. Redirects are never followed.
  */
 
+/** Only expose withdrawal of a type already on this scoped page. */
+export async function withdrawnEvents(
+  prisma: Pick<PrismaService, 'webhook_event_types'>,
+  subscriptions: readonly { events: string[] }[],
+) {
+  const events = [...new Set(subscriptions.flatMap((row) => row.events))];
+  if (!events.length) return new Set<string>();
+  const rows = await prisma.webhook_event_types.findMany({
+    where: { event_type: { in: events }, withdrawn_at: { not: null } },
+    select: { event_type: true },
+    take: events.length,
+  });
+  return new Set(rows.map((row) => row.event_type));
+}
+
 /** Only approved catalogue event types may be subscribed (FR-002). */
 export async function assertApprovedEventTypes(
   prisma: Pick<PrismaService, 'webhook_event_types'>,
   events: readonly string[],
 ): Promise<void> {
   const approved = await prisma.webhook_event_types.findMany({
-    where: { event_type: { in: [...events] }, approved_at: { not: null } },
+    where: {
+      event_type: { in: [...events] },
+      approved_at: { not: null },
+      withdrawn_at: null,
+    },
     select: { event_type: true },
     take: events.length,
   });

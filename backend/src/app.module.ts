@@ -212,6 +212,7 @@ import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { ConductSafetyAssignmentReadModule } from './disciplinary/conduct/conduct-safety-assignment-read.module';
+import { WaveLWiringModule } from './wiring/wave-l.wiring.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
@@ -440,6 +441,7 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     ReleaseAuthorityModule,
     ApiReplayModule,
     PrivacyRightsModule,
+    WaveLWiringModule,
     WaveA1WiringModule,
     BoardingAssignmentsModule,
     HrStaffAssignmentsModule,

@@ -34,6 +34,7 @@ export type WebhookDeliveryStatus = 'PENDING' | 'IN_FLIGHT' | 'DELIVERED' | 'FAI
 export interface WebhookSubscriptionView {
   id: string;
   destination_host: string;
+  withdrawn_events?: string[];
   events: string[];
   status: WebhookStatus | string;
   version: number;
@@ -101,6 +102,7 @@ function toView(raw: WebhookSubscriptionView): WebhookSubscriptionView {
     id: raw.id,
     destination_host: raw.destination_host,
     events: Array.isArray(raw.events) ? [...raw.events] : [],
+    ...(Array.isArray(raw.withdrawn_events) ? { withdrawn_events: [...raw.withdrawn_events] } : {}),
     status: raw.status,
     version: raw.version,
     verified_at: raw.verified_at ?? null,

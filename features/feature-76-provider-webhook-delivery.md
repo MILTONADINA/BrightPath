@@ -69,6 +69,8 @@
 - **FR-011** (BP-BLUEPRINT-0462-001): Before activation of any provider or webhook operation, independent tests MUST cover wrong environment/account/tenant, credential/key rotation, signature canonicalization, replay, SSRF, duplicate/reordered/late callbacks, callback-before-request, timeout after effect, partial batch, rate/quota exhaustion, provider outage, disable/re-enable, subscription/profile revocation, privacy deletion, migration and manual recovery.
 - **FR-012** (BP-BLUEPRINT-0462-001): Those tests MUST exercise the exact allowed sandbox (and, where required, a controlled live account) without causing unauthorized real effects, and every expected denial and reconciliation MUST be independently recorded.
 - **FR-013** (BP-BLUEPRINT-0459-001): Listing and history endpoints MUST be tenant- and school-scoped, paged at 100 or fewer, and MUST never return secrets or full payloads.
+- **FR-014** (BP-WEBHOOKCATALOGUE-PUBLISH-001, `PENDING_REGISTRATION`; PROVISIONAL): the platform event-type catalogue (`webhook_event_types`) MUST be written only through the governed publication: one platform operator drafts a type, a different one approves it, and the drafter publishes it. Each actor MUST hold a live stored PLATFORM `platform_operator` grant, have no tenant and not be impersonating; a role label admits nobody. Both lists are paged at 100 or fewer. Criterion `BP-WEBHOOKCATALOGUE-PUBLISH-AC-001`: operator routes under `/platform/webhook-event-types`, operations disabled and on no release list.
+- **FR-014 J197** (BP-WEBHOOK-WITHDRAW-001, PENDING_REGISTRATION): AC1 select a published type from the menu and request withdrawal with a reason. AC2 same platform-only checks. AC3 a different operator confirms version 2, withdrawn; subscriptions identify stopped types and new enqueue refuses, without changing earlier deliveries. PROVISIONAL: withdrawal is terminal. AC4 both surfaces compile.
 
 ### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
 
@@ -548,3 +550,10 @@ Detected by the signals above; contained by the profile gate, global/tenant flag
 - **FIXED-NOT-LIVE** owner actions to name: ReleaseAdmissionGuard deployment (LB-12), data-class decision for payloads (LB-08), Edge Function retention decision for inbound callbacks. None may be reported closed until recorded.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### PROVISIONAL: wave l publication routes (2026-12-23)
+
+J197 (outbound webhook event type publication) has no route. No person holds platform
+catalogue review. PROVISIONAL default: publication stays refused for everyone.
+
+The owner or CTO may change this default. Evidence: `docs/evidence/cloud-routes-wave-l-report.json`.

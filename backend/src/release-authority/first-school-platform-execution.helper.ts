@@ -6,6 +6,23 @@ import { deriveCredentialChannel } from '../auth/web-credentials/credential-chan
 import type { ExecutionBoundaryDefinition } from './release-authority-execution-boundary.helper';
 
 const BINDINGS: Readonly<Record<string, string>> = Object.freeze({
+  // BM-242: J197 publication identity only, never a release-list admission.
+  // Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'integrations.webhook_event_type.list':
+    'GET /api/v1/platform/webhook-event-types',
+  'integrations.webhook_event_type.source_list':
+    'GET /api/v1/platform/webhook-event-types/sources',
+  'integrations.webhook_event_type.source_stage':
+    'POST /api/v1/platform/webhook-event-types/sources',
+  'integrations.webhook_event_type.source_decide':
+    'POST /api/v1/platform/webhook-event-types/sources/decisions',
+  'integrations.webhook_event_type.source_publish':
+    'POST /api/v1/platform/webhook-event-types/sources/publications',
+  'integrations.webhook_event_type.withdraw_request':
+    'POST /api/v1/platform/webhook-event-types/withdrawal-requests',
+  'integrations.webhook_event_type.withdraw':
+    'POST /api/v1/platform/webhook-event-types/withdrawals',
   'platform.tenant.restrict':
     'POST /api/v1/platform/tenants/:tenantId/restrictions',
   'platform.tenant.restriction_lift':

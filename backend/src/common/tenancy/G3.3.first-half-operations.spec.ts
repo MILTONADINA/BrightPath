@@ -178,9 +178,15 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import {
+  proveWebhookOperator,
+} from './G3.3.connector-rows.spec-helper';
+import { proveProviderDuty } from './G3.3.provider-duty-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  PROVIDER_DUTY: proveProviderDuty,
+  WEBHOOK_OPERATOR: proveWebhookOperator,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -518,6 +524,23 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  PROVIDER_DUTY: [
+    'finance.governance.provider.list',
+    'finance.governance.provider.school_list',
+    'finance.governance.provider.draft_list',
+    'finance.governance.provider.draft',
+    'finance.governance.provider.publish',
+    'finance.governance.provider.revoke',
+  ],
+  WEBHOOK_OPERATOR: [
+    'integrations.webhook_event_type.list',
+    'integrations.webhook_event_type.source_list',
+    'integrations.webhook_event_type.source_stage',
+    'integrations.webhook_event_type.source_decide',
+    'integrations.webhook_event_type.source_publish',
+    'integrations.webhook_event_type.withdraw_request',
+    'integrations.webhook_event_type.withdraw',
+  ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',
@@ -661,6 +684,17 @@ const MFA_PROOF: readonly string[] = [
   'identity.platform_administrator.invitation_issue',
   'platform.subscription_policy.draft.create',
   'platform.subscription_policy.draft.publish',
+  'integrations.webhook_event_type.source_stage',
+  'integrations.webhook_event_type.source_decide',
+  'integrations.webhook_event_type.source_publish',
+  'integrations.webhook_event_type.withdraw_request',
+  'integrations.webhook_event_type.withdraw',
+  'finance.governance.provider.list',
+  'finance.governance.provider.school_list',
+  'finance.governance.provider.draft_list',
+  'finance.governance.provider.draft',
+  'finance.governance.provider.publish',
+  'finance.governance.provider.revoke',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

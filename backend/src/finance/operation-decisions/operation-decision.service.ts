@@ -12,9 +12,14 @@ import type {
   OperationDecisionDraftDto,
   OperationDecisionListQueryDto,
 } from './dto/operation-decision.dto';
-import { decisionTerms, page, scoped } from './operation-decision-rows.helper';
+import {
+  decisionTerms,
+  page,
+  recordDecisionAct,
+  schoolNames,
+  scoped,
+} from './operation-decision-rows.helper';
 
-const RESOURCE = 'finance.provider_operation_decision';
 const conflict = (code: string, message: string) =>
   new ConflictException({ code, message });
 
@@ -65,7 +70,14 @@ export class OperationDecisionService {
           ...decisionTerms(payload),
         },
       });
-      await this.record(tx, actor, 'CREATE', row.id, organization_id);
+      await recordDecisionAct(
+        this.audit,
+        tx,
+        actor,
+        'CREATE',
+        row.id,
+        organization_id,
+      );
       return row;
     });
   }
@@ -110,7 +122,8 @@ export class OperationDecisionService {
         if (marked.count !== 1) {
           throw conflict('OPERATION.DECISION.PUBLISHED', 'Already published');
         }
-        await this.record(
+        await recordDecisionAct(
+          this.audit,
           tx,
           actor,
           'CREATE',
@@ -123,19 +136,30 @@ export class OperationDecisionService {
     );
   }
 
-  async revoke(actor: SchoolGrantActor, id: string) {
+  async revoke(actor: SchoolGrantActor, id: string, reason: string) {
     const where = { id, family: 'MONEY', ...scoped(actor) };
     return this.prisma.$transaction(async (tx) => {
       const changed = await tx.provider_operation_decisions.updateMany({
         where: { ...where, revoked_at: null },
-        data: { revoked_at: new Date() },
+        data: {
+          revoked_at: new Date(),
+          revoked_by: actor.userId,
+          revocation_reason: reason,
+        },
       });
       const row = await tx.provider_operation_decisions.findFirst({ where });
       if (!row) throw new NotFoundException('Record not found');
       if (changed.count === 0) {
         throw conflict('OPERATION.DECISION.REVOKED', 'Already revoked');
       }
-      await this.record(tx, actor, 'UPDATE', id, row.organization_id);
+      await recordDecisionAct(
+        this.audit,
+        tx,
+        actor,
+        'UPDATE',
+        id,
+        row.organization_id,
+      );
       return row;
     });
   }
@@ -164,26 +188,17 @@ export class OperationDecisionService {
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
-    return page(rows, limit);
+    const found = page(rows, limit);
+    return {
+      ...found,
+      items: found.items.map((row) => ({
+        ...row,
+        drafted_by_me: row.drafted_by === actor.userId,
+      })),
+    };
   }
 
-  private record(
-    tx: Prisma.TransactionClient,
-    actor: SchoolGrantActor,
-    action: 'CREATE' | 'UPDATE',
-    resourceId: string,
-    schoolId: string,
-  ) {
-    return this.audit.logAwait(
-      {
-        tenantId: actor.tenantId,
-        userId: actor.userId,
-        action,
-        resourceType: RESOURCE,
-        resourceId,
-        schoolId,
-      },
-      { tx },
-    );
+  schools(actor: SchoolGrantActor) {
+    return schoolNames(this.prisma, actor);
   }
 }

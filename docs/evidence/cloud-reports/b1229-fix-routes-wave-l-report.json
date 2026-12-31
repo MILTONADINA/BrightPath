@@ -1,0 +1,75 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The verdict's one MEDIUM finding (J083, J091, J135, J138, J192, J193, J194, J195, J197 not delivered) is still open. Each item still needs a holder or a source that only the owner or CTO can name. Nothing was built, admitted or enabled for them. There is no HIGH finding. The two LOW findings are outside this brief and were not touched.",
+  "branch": "feature/cloud-routes-wave-l-20261222",
+  "start": "d6b2c1a051",
+  "code_head": "32831d985fb63f064efd6ad79b1f98b0c8c2efbd",
+  "dev_merged": "4146089a4c",
+  "findings": [
+    {
+      "finding": "MEDIUM: nine items not delivered",
+      "status": "OPEN",
+      "rechecked_on_merged_head": {
+        "J083": "backend/src/platform/platform-admin.controller.ts:75 still has @Roles() with no role; the route is still listed as withheld operator content (common/platform-operator-content-routes.ts).",
+        "J091_J135": "No price list projection; saas.catalog.manage and saas.catalog.approve are unmapped in role-grant-module-adapters.ts. OWNER-GRANT-001 provisional names them as platform operator authority only, and no operator operation holds them.",
+        "J138_J193_J194_J197": "backend/src/platform/catalogue-named-review.helper.ts: isPlatformReviewer() still answers false for every person.",
+        "J192": "backend/src/approver-grants/approver-families.ts on dev has no video provider evidence family.",
+        "J195": "The nomination gap from the earlier report is closed: ApproverGrantsHttpModule is mounted (app.module.ts) and the exchange.external_identifiers family exists. Publication still needs a J193 publication of the connection, so the item stays blocked."
+      }
+    }
+  ],
+  "owner_questions": [
+    { "question": "Who holds platform catalogue review (J138, J193, J194, J197)?", "default_taken": "Nobody. PROVISIONAL, as already marked in features 55, 74 and 76." },
+    { "question": "Which operator operation holds saas.catalog.manage and saas.catalog.approve, with a second operator approving, and where do plan entitlement terms come from (J091, J135)?", "default_taken": "No holder and no terms. PROVISIONAL, as marked in feature 36." },
+    { "question": "Which school-named approver family covers video provider evidence (J192)?", "default_taken": "None. PROVISIONAL, as marked in feature 72." },
+    { "question": "Is GET /api/v1/platform/audit-logs ever admitted (J083)?", "default_taken": "No. PROVISIONAL, as marked in feature 37." }
+  ],
+  "spec_map": [
+    {
+      "criterion": "[44] ratchet red on this line (not a verdict finding): the wave l criteria-map test counted as source-only proof debt",
+      "clause": "INV-VERIFY-024",
+      "test": "backend/src/wiring/wave-l.criteria-map.repo-contract.test.ts: refuses a cited file that is not a test file",
+      "red": "Tests:       1 failed, 2 passed, 3 total (cited files checked by existence only)",
+      "green": "Tests:       3 passed, 3 total",
+      "code": "backend/src/wiring/wave-l.criteria-map.repo-contract.test.ts: citations are checked against the walked test files; file-level INV-VERIFY-024-CLASS marker. No gate script or baseline changed."
+    }
+  ],
+  "changed_assertions": [
+    "wave-l.criteria-map.repo-contract.test.ts: old, a cited test file passes if it exists; new, it must be a .spec or .test file under backend/src or docs/evidence. Stricter."
+  ],
+  "design_choices": [
+    "No spec row was added: the open finding has no fix to specify without a holder.",
+    "Did not add an approver family, a platform reviewer source or an operator operation. Each confers authority.",
+    "One merge conflict in backend/src/app.module.ts: kept both WaveLWiringModule and WaveA2WiringModule."
+  ],
+  "spec_tests": [
+    "wave-l.app-registration.spec.ts: Tests: 1 passed, 1 total",
+    "wave-l.publication-binding.spec.ts: Tests: 33 passed, 33 total",
+    "wave-l.routes.spec.ts: Tests: 6 passed, 6 total",
+    "wave-l.wiring.module.spec.ts: Tests: 1 passed, 1 total",
+    "catalogue-publication-source.spec.ts: Tests: 22 passed, 22 total",
+    "catalogue-publication.spec.ts: Tests: 38 passed, 38 total",
+    "provider-auth-audit-reader.helper.spec.ts: Tests: 9 passed, 9 total",
+    "wave-l.criteria-map.repo-contract.test.ts: Tests: 3 passed, 3 total",
+    "wave-l.fragment.repo-contract.test.ts: Tests: 2 passed, 2 total"
+  ],
+  "checks": {
+    "section_36": "PASS: 7317 backend suites, 0 orphans; 671 Flutter test files, 0 orphans",
+    "section_43": "PASS: 0 RPC / 0 table / 0 column unapplied (baseline 0/0/0)",
+    "section_44": "PASS: both scripts",
+    "type_check": "backend tsc --noEmit: exit 0",
+    "unbounded_queries": "PASS: 8434 backend files, 1743 findMany calls, zero unbounded",
+    "god_files": "PASS: 8306 source files scanned with four per-tree floors"
+  },
+  "commits": [
+    "517e8f10c2 merge origin/dev",
+    "8ce5ae9735 test(wave-l): check criteria-map citations against the walked test files",
+    "32831d985f merge origin/dev (4146089a4c)",
+    "the commit that adds this report"
+  ],
+  "migration": "None added. 20261223233000 unused.",
+  "owner_must_add": [],
+  "not_done": [
+    "J083, J091, J135, J138, J192, J193, J194, J195, J197: no route, screen or price list."
+  ]
+}

@@ -45,11 +45,24 @@ import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { SessionCustodyModule } from '../common/session-custody/session-custody.module';
 import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenant-lifecycle.module';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { CataloguePublicationService } from './catalogue-publication.service';
+import { NamedPublicationReview } from './catalogue-named-review.helper';
+import { DatabasePublicationSource } from './catalogue-publication-source.helper';
+import {
+  PUBLICATION_REVIEW_PORT,
+  PUBLICATION_SOURCE_PORT,
+} from './catalogue-publication.types';
 
 @Module({
   // SlugClaimService: tenant create reserves + confirms its slug claim (FR-024).
   // The lifecycle module imports nothing from PlatformModule (no cycle).
-  imports: [PrismaModule, SessionCustodyModule, PlatformTenantLifecycleModule],
+  imports: [
+    PrismaModule,
+    SessionCustodyModule,
+    PlatformTenantLifecycleModule,
+    ApproverGrantsModule,
+  ],
   controllers: [
     // Feature 61 coverage reads first so no `platform/:param` route shadows them.
     FullPlatformCoverageController,
@@ -99,7 +112,13 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
     ACTIVE_RELEASE_PROFILE_PROVIDER,
     PlatformReleaseReadinessReader,
+    // Reviewed catalogue publications: no route. The persisted source serves
+    // the noncommercial families; the commercial price list stays unbound.
+    CataloguePublicationService,
+    NamedPublicationReview,
+    { provide: PUBLICATION_REVIEW_PORT, useExisting: NamedPublicationReview },
+    { provide: PUBLICATION_SOURCE_PORT, useClass: DatabasePublicationSource },
   ],
-  exports: [PlatformService],
+  exports: [PlatformService, CataloguePublicationService],
 })
 export class PlatformModule {}

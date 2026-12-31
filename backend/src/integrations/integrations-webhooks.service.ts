@@ -16,6 +16,7 @@ import type {
 import {
   assertApprovedEventTypes,
   assertPublicDestination,
+  withdrawnEvents,
 } from './integrations-webhooks-ceremony.helper';
 import {
   WEBHOOK_STATUS,
@@ -148,10 +149,12 @@ export class IntegrationsWebhooksService {
       },
     });
     const page = rows.slice(0, limit);
+    const stopped = await withdrawnEvents(this.prisma, page);
     return {
-      data: page.map((r) =>
-        toSubscriptionView(r, r.webhook_signing_keys[0]?.created_at ?? null),
-      ),
+      data: page.map((r) => ({
+        ...toSubscriptionView(r, r.webhook_signing_keys[0]?.created_at ?? null),
+        withdrawn_events: r.events.filter((event) => stopped.has(event)),
+      })),
       next_cursor: rows.length > limit ? page[page.length - 1].id : null,
     };
   }

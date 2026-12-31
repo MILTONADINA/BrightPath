@@ -1,0 +1,68 @@
+{
+  "verdict": "PARTIAL",
+  "head": "02cf58711d (code head; the commit after it adds only this report)",
+  "branch": "feature/cloud-b1229-b3-connectors",
+  "base": "origin/feature/cloud-routes-wave-l-20261222 e57d6aa57f plus origin/dev 9f402f1494 (dev is now 7901315941; not merged again). Merge conflicts in app.module.ts and schema.prisma resolved by keeping both sides.",
+  "built": ["J197: platform routes, stored platform_operator admission, five disabled catalogue rows, portal screen and menu entry (feature 76 FR-014)"],
+  "already_on_branch": {
+    "J193": "feature/cloud-b1229-item-export-exchange 880095de39: backend routes, no screen; its verifier says FIX (fd90462389). Not rebuilt or merged here.",
+    "J194": "as J193",
+    "J195": "as J193"
+  },
+  "missing": {
+    "J193": ["screen and menu entry (export-exchange lane)"],
+    "J194": ["screen and menu entry (export-exchange lane)"],
+    "J195": ["screen and menu entry (export-exchange lane)"],
+    "J196": ["named in the successor note as staying with connectors but has no row in this brief and is a money-risk item: nothing built"],
+    "J197": [
+      "release admission: the five operations are disabled, on no release list, and the screen is not in enabled-screens",
+      "withdrawal of a published event type",
+      "route test over the real guard chain and a routed screen test: not written (brief box). Unit tests of the reviewer, the revoke refusal and the session checks only; written before the code but the first run failed to load, so it is no red proof",
+      "no proof on real PostgreSQL"
+    ],
+    "persistence_bar": "8 findings remain on governed_catalogue_sources, _source_decisions and _publications (FR-008 source_binding and body; FR-014 nullable tenant_id and organization_id). NOT fixed: these tables came from the base, export-exchange-finish is briefed to reshape the same files, and two shapes would conflict at the join. check-migration-rls has no governed_catalogue finding."
+  },
+  "questions": [
+    "QUESTION: confirm export-exchange-finish owns the governed_catalogue_* reshape (8 persistence findings), or give it to connectors. J197 reaches the tables only through the publication helpers plus one list query in webhook-event-type-catalogue.service.ts, which would follow the new shape.",
+    "QUESTION: migration_numbers_needed = 2 (provisional 20261222192000 and 20261222192001, from wave-l). J197 adds no migration.",
+    "QUESTION: how is a published webhook event type withdrawn? Default taken: revocation is refused after publication."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: a live platform_operator grant drafts, reviews and publishes webhook event types.",
+    "PROVISIONAL: pending ids BP-WEBHOOKCATALOGUE-PUBLISH-001 and -AC-001."
+  ],
+  "design_choices": [
+    "Source key is the event type; one publication per type, because the table keys on event_type.",
+    "Replay is keyed by source and content, not an Idempotency-Key header; the catalogue rows say INTENT_ID.",
+    "Write routes require a current MFA proof.",
+    "catalogue-named-review.helper.ts mirrors export-exchange (family list plus holdsLivePlatformOperator). Join: union the two family lists. That branch also renames isNamedApprover and adds a decision hook in catalogue-publication-source.helper.ts, next to the new webhook revoke check."
+  ],
+  "changed_assertions": [
+    "wave-l.publication-binding.spec.ts: 'no reviewer source exists' -> 'to a person without a reviewer source' (same refusals, grant read stubbed false)",
+    "wave-l.routes.spec.ts: publication classes reached by [] -> by WebhookEventTypeCatalogueController only",
+    "release-catalogue-fr-007.spec.ts: five pinned ids added",
+    "release-list-cites-registered-rows: five PENDING_REGISTRATION rows",
+    "G3.3.first-half-operations.spec.ts: three MFA_PROOF ids added",
+    "portal: binding snapshot and operator route-operation list gain the new entry; NOT_IN_RELEASE_BUILD gains the new screen"
+  ],
+  "join_steps": [
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json: compiledBindings 3322 -> 3327, typedCatalogueBindings 242 -> 247 (three G5.5 tests red until then)",
+    "production-mode-admission-census.spec.ts is red at the new rows: UNCLASSIFIED REFUSAL integrations.webhook_event_type.list BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED. It passes on the merged base. The routes therefore fail closed; an execution definition or a reviewed GAP classification is needed, and neither was added. The census stops at the first row, so the other four were not measured. The same class of finding is HIGH on export-exchange.",
+    "scripts/wire-contract-inventory.json: node scripts/check-wire-contract-roundtrip.mjs --write (stale because of this branch; its other failures are on the base)",
+    "Dart clients not regenerated"
+  ],
+  "owner_must_add": [],
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "PASS",
+    "unbounded_queries": "PASS: 8852 backend files, 1847 findMany calls, zero unbounded",
+    "god_files": "PASS: 8415 source files scanned with four per-tree floors",
+    "portal_navigation_release_routes_folders": "29 files, 301 tests passed",
+    "jest_src_common": "before the MFA_PROOF fix: 15 suites / 28 tests failed; merged base: 14 / 24. The difference was MFA_PROOF (fixed) and the three G5.5 pins",
+    "release_catalogue_ux_journeys_census": "merged base already red (4 suites, 14 tests); added here: the production-mode census above (the list paging census failure was fixed). Those folders were not rerun together after the last edits",
+    "release_catalogue_and_restore_note_scripts": "17 failures and 29 problems, same counts as the merged base",
+    "openapi_freshness": "cannot run: build fails on app-module-routes.spec-helper.ts (jest names), same on the merged base. openapi.json was exported with the gate's placeholder settings",
+    "domain_persistence_and_migration_rls": "red; governed_catalogue findings above, platform pricing findings are on dev"
+  },
+  "not_done": ["[36] [43] [44] and other gate sections not run (brief box)", "no pull request (brief)"]
+}

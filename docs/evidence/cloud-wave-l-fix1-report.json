@@ -1,0 +1,221 @@
+{
+  "verdict": "DONE",
+  "base": "feature/cloud-wave-l-20261222 at 3ef895a651877ae5ec6780c98cb3774bbe3be36b",
+  "branch": "feature/cloud-wave-l-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'refuses to stage / decide / publish under an id that is not the signed-in person' and 'matches the signed-in id exactly, so no other spelling passes the self-review check'",
+      "failing_line": "Received promise resolved instead of rejected (stage, decide, publish); Tests: 4 failed, 14 passed, 18 total",
+      "passing_line": "Tests: 18 passed, 18 total",
+      "commit": "4082599eab6d01e0655699001cda4d8f383ce4ba",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'refuses a mapping on a connection that was never published, with a stable code'; docs/evidence/cloud-wave-l-fix1-persistence.test.mjs subtest 1",
+      "failing_line": "Received promise resolved instead of rejected (Tests: 1 failed, 20 passed, 21 total); real chain: expected 'CATALOGUE_CONNECTION_PUBLICATION_REQUIRED', actual '23503'",
+      "passing_line": "Tests: 33 passed, 33 total (final); real chain: # pass 9, # fail 0",
+      "commit": "5a32b7bedec6d0ba8f120abb36e633ee2246223a",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'refuses a source whose scope names another tenant, at every step'; backend/src/platform/catalogue-publication-source.spec.ts: 'predicates every $family source and decision read by the session scope'",
+      "failing_line": "Received promise resolved instead of rejected; Tests: 3 failed, 17 passed, 20 total. Guard removal: load, decide, decision-read and replay-read predicates each give 2 or 4 failed of 78; publication helper comparison and service stage comparison each 1 failed of 78",
+      "passing_line": "Tests: 79 passed, 79 total (six suites)",
+      "commit": "ae67750e9fff333a534984d1453f3700f73ed7f3",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'refuses a mapping for %s' (no record, sibling school learner, another tenant's learner) and 'publishes a mapping for a staff member of the publishing school'; docs/evidence/cloud-wave-l-fix1-persistence.test.mjs subtests 2-6",
+      "failing_line": "Received promise resolved instead of rejected, three cases (Tests: 3 failed, 22 passed, 25 total); real chain: Missing expected rejection, three cases",
+      "passing_line": "Tests: 88 passed, 88 total (six suites); real chain: # pass 9, # fail 0",
+      "commit": "666c98c9a5136077175fdec387c9c6229bec0eee",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'does not take another tenant\\'s school, even with a nomination of its own that names it', 'does not borrow a nomination from the school next door, even for a member of both', 'refuses publication once the reviewer is no longer a named approver'",
+      "failing_line": "Guard removal M01, M15, M02 against the AC3 spec alone: each Tests: 1 failed, 31 passed, 32 total",
+      "passing_line": "Tests: 32 passed, 32 total",
+      "commit": "220e5904daaea7abcd2dfca922e9433c51707073",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/platform/catalogue-publication.spec.ts: 'reads the $family replay and version chain only in its own scope'; backend/src/wiring/wave-l.publication-binding.spec.ts: 'resolves a source only for its own author, not for another named approver'",
+      "failing_line": "Guard removal: M12 and M18 each Tests: 2 failed, 91 passed, 93 total; M11 Tests: 1 failed, 92 passed, 93 total",
+      "passing_line": "Tests: 98 passed, 98 total (six suites)",
+      "commit": "cee6268902b9d26fd587e48e63cb9f84df225d71",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'answers another tenant about an existing source exactly as about a missing one' and 'refuses a request from another tenant'",
+      "failing_line": "Expected code CATALOGUE_SOURCE_UNAVAILABLE, received HttpException 'Not available until the institution invites and names a different approver for this family.' (Tests: 3 failed, 17 passed, 20 total)",
+      "passing_line": "Tests: 79 passed, 79 total (six suites)",
+      "commit": "ae67750e9fff333a534984d1453f3700f73ed7f3",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "severity": "low",
+      "status": "closed",
+      "test": "backend/src/wiring/wave-l.routes.spec.ts: 'no controller AppModule serves can reach the publication classes', 'no PlatformModule route names a publication or a catalogue', 'would find a controller that reaches the publication through a service'",
+      "failing_line": "Planted controller injecting the service: + \"Planted\", Tests: 1 failed, 5 passed, 6 total; planted platform/catalogue-publications route: Tests: 1 failed, 5 passed, 6 total",
+      "passing_line": "Tests: 6 passed, 6 total",
+      "commit": "d16933003ce835f727f73811ccc167d23e581774",
+      "why_left": ""
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC3 (own source, F1)",
+      "clause": "INV-AUTHZ-001",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'refuses to decide under an id that is not the signed-in person'",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 33 passed, 33 total",
+      "code": "backend/src/platform/catalogue-publication-actor.helper.ts:15, catalogue-publication.service.ts:60"
+    },
+    {
+      "criterion": "AC3 (another tenant, F3 F7)",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'refuses a source whose scope names another tenant, at every step'",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 33 passed, 33 total",
+      "code": "backend/src/platform/catalogue-publication-source.helper.ts (readableScope, latestDecision), catalogue-publication.helper.ts:35"
+    },
+    {
+      "criterion": "AC3 (positive publication on the real schema, F2)",
+      "clause": "INV-AUTHZ-001",
+      "test": "docs/evidence/cloud-wave-l-fix1-persistence.test.mjs",
+      "red": "actual '23503'",
+      "green": "# pass 9, # fail 0",
+      "code": "backend/src/platform/catalogue-publication-write.helper.ts:94"
+    },
+    {
+      "criterion": "resource predicate (F4)",
+      "clause": "INV-TENANCY-001",
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts: 'refuses a mapping for %s'",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 33 passed, 33 total",
+      "code": "backend/src/platform/catalogue-publication-write.helper.ts:12"
+    }
+  ],
+  "needs_decision": [],
+  "design_choices": [
+    "F1: the actor id must equal the signed-in sub exactly; a mismatch is refused (CATALOGUE_ACTOR_MISMATCH, 409), never silently replaced. Impersonated and tenant-less sessions still reach the review port, so school families keep answering CATALOGUE_NAMED_APPROVER_REQUIRED.",
+    "F3: the caller type PublicationRequest is unchanged; only the service sets tenantId, from the session, and null matches no school row. A foreign or foreign-scoped source answers as a missing one (CATALOGUE_SOURCE_UNAVAILABLE). Staging a foreign-scoped draft answers CATALOGUE_NAMED_APPROVER_REQUIRED: there is no existing source to reveal.",
+    "F3: the source primary key is global, so staging a key held in another scope now inserts ON CONFLICT DO NOTHING and refuses CATALOGUE_SOURCE_VERSION_CONFLICT (the same code as before, without reading the other row).",
+    "F2: a published connection means a governed_catalogue_publications row, as for exchange_schema_versions, not any exchange_connections row. Neither path checks the effective window.",
+    "F4: internalId must be a students or staff record of the publishing tenant and school, the two subjects an exchange submits (PROVIDER_DATA_EXCHANGE_DATASETS, backend/src/export/dto/provider-data-exchange.dto.ts:32). Soft-deleted records still count: the check is ownership, not current enrolment.",
+    "F2 sweep: any SQLSTATE class 23 from a publication command answers CATALOGUE_PROJECTION_CONFLICT (409); every other database failure still propagates."
+  ],
+  "sibling_sweep": [
+    "F1: publish, stageSource and decideSource all check the actor.",
+    "F2: exchange_schema_versions already had the check; the other projection writes, stage and decide now answer constraint violations with a stable code.",
+    "F3: lms_video_provider_profiles shares the school-scoped read path and gets the same predicate; the publication journal reads already carried scope_key.",
+    "F4: no other projection carries an unbound record id (video profile scope has the organisation foreign key; connectionPublicationId is looked up).",
+    "F7: the publish path had the same existence difference as decide; both now answer alike."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+      "test": "refuses a request from another tenant",
+      "old": "outsider.publish rejects refused('CATALOGUE_NAMED_APPROVER_REQUIRED')",
+      "new": "outsider.publish rejects refused('CATALOGUE_SOURCE_UNAVAILABLE')",
+      "why": "F7: the old code differed from the one for a missing source and so told that the source existed."
+    },
+    {
+      "file": "docs/evidence/module-build-platform-integrations-persistence.test.mjs",
+      "test": "whole-chain production publication writes, history, denial, rollback and retry",
+      "old": "assert.rejects(publish(overlap), code('23P01')) for the sibling school claiming this school's learner",
+      "new": "assert.rejects(publish(overlap), code('CATALOGUE_INTERNAL_RECORD_REQUIRED')), plus the sibling's own learner with the same external id rejects code('23P01')",
+      "why": "F4: the test published a mapping for an internalId that matched no record. It now seeds the two learners it names."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication.spec.ts",
+      "test": "binds the Nest service to the transaction and source/reviewer ports; default bindings refuse",
+      "old": "module.get(CataloguePublicationService) with no signed-in principal",
+      "new": "module.resolve with a request signed in as the author; expectations unchanged",
+      "why": "F1: the service is request-scoped and refuses a command with no signed-in person."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication-source.spec.ts",
+      "test": "the Nest source commands use the same transaction and configured review authority",
+      "old": "module.get(CataloguePublicationService) with no signed-in principal",
+      "new": "one signed-in request for the author and one for the reviewer; expectations unchanged",
+      "why": "F1."
+    },
+    {
+      "file": "backend/src/platform/catalogue-publication.spec-helper.ts",
+      "test": "fixtures (requestFor)",
+      "old": "request without tenantId",
+      "new": "request with tenantId TENANT, as the service builds it",
+      "why": "F3. The in-memory database of the binding spec also now applies the predicates each query carries."
+    }
+  ],
+  "owner_must_add": [
+    "Register docs/evidence/cloud-wave-l-fix1-persistence.test.mjs in CI: nothing under scripts/ or .github/ runs it. Command: node --test docs/evidence/cloud-wave-l-fix1-persistence.test.mjs; last lines: # pass 9, # fail 0.",
+    "J195 is blocked on J193: a mapping publishes only after its connection has a governed publication, and exchange_connections refuses because no platform catalogue reviewer source exists."
+  ],
+  "test_last_lines": {
+    "catalogue-publication.spec.ts": "Tests: 38 passed, 38 total",
+    "catalogue-publication-source.spec.ts": "Tests: 22 passed, 22 total",
+    "provider-auth-audit-reader.helper.spec.ts": "Tests: 9 passed, 9 total",
+    "wave-l.publication-binding.spec.ts": "Tests: 33 passed, 33 total",
+    "wave-l.routes.spec.ts": "Tests: 6 passed, 6 total",
+    "wave-l.wiring.module.spec.ts": "Tests: 1 passed, 1 total",
+    "wave-l.app-registration.spec.ts": "Tests: 1 passed, 1 total",
+    "wave-l.fragment.repo-contract.test.ts": "Tests: 2 passed, 2 total",
+    "wave-l.criteria-map.repo-contract.test.ts": "Tests: 2 passed, 2 total",
+    "module-build-platform-integrations-persistence.test.mjs": "# pass 1, # fail 0",
+    "cloud-wave-l-fix1-persistence.test.mjs": "# pass 9, # fail 0"
+  },
+  "checks": {
+    "backend_type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0 (run alone; a first run beside another heavy command was killed for memory)",
+    "lint": "eslint --max-warnings=0 on every changed backend file: no findings",
+    "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+    "release_catalogue": "release-catalogue: entries=176 failures=0 unmapped_new=0",
+    "tenancy_invariants": "node scripts/check-tenancy-invariants.mjs: exit 0",
+    "jest_mount_scope": "PASS: 7085 backend jest specs read only inside backend/",
+    "test_doubles": "PASS: no suite mocks its own subject"
+  },
+  "commits": [
+    "4082599eab6d01e0655699001cda4d8f383ce4ba",
+    "ae67750e9fff333a534984d1453f3700f73ed7f3",
+    "5a32b7bedec6d0ba8f120abb36e633ee2246223a",
+    "666c98c9a5136077175fdec387c9c6229bec0eee",
+    "c3c67ea603361d9b420efce869aebff59eb4244a",
+    "220e5904daaea7abcd2dfca922e9433c51707073",
+    "cee6268902b9d26fd587e48e63cb9f84df225d71",
+    "d16933003ce835f727f73811ccc167d23e581774",
+    "58bf146b5afb1b1a8153df53b2c2b09ca523ae32",
+    "a72ba61b3a0d5226added6960652afb59dac981e",
+    "the commit that adds this report"
+  ],
+  "not_done": [
+    "No HTTP route, so no production caller reaches the publication (unchanged by this repair).",
+    "Residual: the source primary key is global, so another tenant staging a held key is told the key is taken. Closing that changes a key, which is not additive.",
+    "Residual: inside one tenant, a person not named at a school gets CATALOGUE_NAMED_APPROVER_REQUIRED for an existing source and CATALOGUE_SOURCE_UNAVAILABLE for a missing one; platform families differ the same way with CATALOGUE_REVIEWER_REQUIRED. F7 names another tenant only.",
+    "A future platform reviewer port must itself refuse impersonated sessions: the actor check compares the effective sub.",
+    "No test of the real NamedApproverService against real PostgreSQL (the chain test uses a stub reviewer), and no concurrency test.",
+    "Not run: the full backend suite, scripts/ci-local-gates.sh, the semgrep ratchet (semgrep is not installed), the Docker canonical backend verification, the Dart SDK generators, anything on staging or a device."
+  ]
+}

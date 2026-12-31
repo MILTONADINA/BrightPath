@@ -334,6 +334,25 @@ const PLATFORM_BFF_ONLY = {
     'backend/src/release-authority/first-school-platform-execution.helper.ts (firstSchoolPlatformDefinition: channel is not BFF_SESSION)',
 };
 const ADDED_OPERATIONS: ReadonlyMap<string, AddedOperation> = new Map([
+  // BM-242: J197 requires tenantless BFF identity; none is first-release.
+  // Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'integrations.webhook_event_type.list',
+    'integrations.webhook_event_type.source_list',
+    'integrations.webhook_event_type.source_stage',
+    'integrations.webhook_event_type.source_decide',
+    'integrations.webhook_event_type.source_publish',
+    'integrations.webhook_event_type.withdraw_request',
+    'integrations.webhook_event_type.withdraw',
+  ].map((id): [string, AddedOperation] => [
+    id,
+    {
+      principal: 'PLATFORM_OPERATOR',
+      firstRelease: false,
+      bearerRefusal: PLATFORM_BFF_ONLY,
+    },
+  ]),
   // Own-principal shell read. It stays a portal read, not a native member.
   [
     'identity.self.roles.read',

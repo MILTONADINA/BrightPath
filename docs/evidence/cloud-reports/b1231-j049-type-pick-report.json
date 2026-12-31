@@ -1,0 +1,176 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_note": "Both steps are built. PARTIAL because of the open points under not_done, not because a step is missing.",
+  "head": "4ed84d4801",
+  "head_note": "last code commit; the commit that adds this report follows it",
+  "branch": "feature/cloud-b1229-b3-schema-variant-screens",
+  "base_note": "The brief names head eb9f74e081; the branch was at f0d3325942 (two later commits) and was continued from there. origin/dev was merged twice: e2c85bb443 (8edcf3b71b), then d66c5ee934 (0f4570177a, derived files regenerated). The clone is shallow; none of the four flagged shas is an ancestor of the head.",
+  "done": [
+    {
+      "item": "1. The owner picks the institution type",
+      "code": [
+        "backend/src/tenancy-lifecycle/school-institution-type.controller.ts",
+        "backend/src/tenancy-lifecycle/school-institution-type.service.ts",
+        "backend/src/organization/organization-institutions-taxonomy-append.helper.ts (optional reason in digest and audit)",
+        "apps/portal/src/pages/tenancy-lifecycle/organization/SchoolInstitutionTypePage.tsx",
+        "apps/portal/src/pages/tenancy-lifecycle/organization/SchoolInstitutionTypeDialog.tsx"
+      ]
+    },
+    {
+      "item": "2. The level-structure screen reads no GET /settings/locale-policy",
+      "code": [
+        "apps/portal/src/pages/settings/locale-policy/LevelStructuresPage.tsx",
+        "backend/src/locale-policy/locale-policy-school-variants.controller.ts (answers institution_type; an unclassified school is 200 with no rows, not 404)"
+      ]
+    }
+  ],
+  "missing": [],
+  "design_choices": [
+    "Owner = the live recorded tenant owner (feature 30 FR-074), asked through the existing school.rename owner authority with its TENANT_LIFECYCLE step-up: no new holder, role or capability id.",
+    "First classification only: a classified school answers INSTITUTION.VERSION.CONFLICT.",
+    "The reason has no column, so it is stored in the same-transaction audit event and the intent digest: no migration.",
+    "A separate screen (/owner/schools/institution-type) so it calls exactly one read and one write; the school records screen's other routes have no catalogue rows.",
+    "Step-up itself uses the existing auth ceremony routes; no catalogue row was added for those.",
+    "After dev made LOCALE_LEVEL_STRUCTURE_READ role-held for every handler, the school variant list is marked named-grant-only (locale-policy-named-grant.decorator.ts), so SV-4 admits who it did before and nobody new."
+  ],
+  "tests": {
+    "backend_locale_policy_after_last_fix": "Tests: 11 failed, 393 passed, 404 total (all 11 are VR-1, failing the same way on d66c5ee934)",
+    "backend_common_release_catalogue_release_authority": "Tests: 37 failed, 14190 passed, 14227 total; no test name that is not also red on d66c5ee934",
+    "backend_tenancy_lifecycle_organization": "in the 0f4570177a run (1071 suites): no red from these folders beyond dev",
+    "backend_repo_contract": "Tests: 3 failed, 157 passed, 160 total (the 3 wire-contract tests, red on dev)",
+    "portal": "Tests 1 failed | 467 passed (468) at 0f4570177a; dev: 1 failed | 438 passed (439); same census test",
+    "subgates": [
+      "PASS: 9119 backend files, 1933 findMany calls, zero unbounded",
+      "PASS: 8554 source files scanned with four per-tree floors"
+    ],
+    "gates": {
+      "36": "PASS (0 orphans)",
+      "43": "PASS",
+      "44": "PASS",
+      "72": "FAIL, same new entries on dev (platform price tables, subscription_policy_drafts)",
+      "check-migration-rls": "FAIL on platform price tables, no migration in this piece",
+      "check-restore-note-dependencies": "PASS: 292 notes, 0 problems",
+      "check-release-catalogue": "failures=24, unmapped_new=23, same on dev (entries 384 -> 387)",
+      "check-wire-contract-roundtrip": "FAIL, same last lines on dev"
+    }
+  },
+  "changed_assertions": [
+    {
+      "file": "LocalePolicy.FR-007.test.tsx",
+      "old": "banner fed by the locale-policy view",
+      "new": "the stub answers the school list with institution_type; assertions unchanged"
+    },
+    {
+      "file": "tests/support/school-variants-stub.ts and LevelStructures.variant-picker.test.tsx",
+      "old": "list without institution_type",
+      "new": "list carries institution_type"
+    },
+    {
+      "file": "FR-010.prototypeModulesAbsent and FR-010.everyBoundScreenEntry",
+      "old": "reviewed bindings and release-hidden list",
+      "new": "add /owner/schools/institution-type"
+    },
+    {
+      "file": "release-catalogue-fr-007, release-catalogue-schema-variants, separation-of-duty census, G3.3 rows (new TENANT_OWNER prover), release-list-cites-registered-rows, census pins and production-mode census",
+      "old": "without the two new rows",
+      "new": "with them"
+    },
+    {
+      "file": "release-auth-envelope-e2e.spec.ts",
+      "old": "two TENANT business reads listed",
+      "new": "adds school.institution_type.list; the test stays red on dev for other rows"
+    },
+    {
+      "file": "feature-24-fr-008-applicability.repo-contract.test.ts",
+      "old": "14 paths",
+      "new": "15 paths (the school variant list)"
+    },
+    {
+      "file": "locale-policy.VR-1.provisional-variant.route.spec.ts",
+      "old": "no taxonomy row",
+      "new": "setup gives the school the variant's type (SV-7); no assertion changed"
+    },
+    {
+      "file": "G3.3 school type rows",
+      "old": "G3.3.tenant-owner-rows.spec-helper.ts (dev added a file of the same name)",
+      "new": "G3.3.school-type-rows.spec-helper.ts, kind SCHOOL_TYPE_OWNER"
+    }
+  ],
+  "self_check": {
+    "1_menu_entry": "holds: 'School types', nav-bound-screens.ts, gated on school.rename; the level screen keeps its entry",
+    "2_picked_from_list": "holds: school from the owner's list, type from the taxonomy; no typed id",
+    "3_route_mounted": "holds: owner.routes.tsx and TenancyLifecycleModule",
+    "4_admitted_by_recorded_owner": "holds: tenant_owner_records plus step-up; a role label admits nobody. The record is seeded in the test, so the product chain that writes it (FR-075) is not exercised here",
+    "5_catalogue_rows": "holds for both new routes: school.institution_type.list/pick, pending BP-SCHOOL-TYPE-LIST-001 / -PICK-001, on no release list, PINNED lines added. The level screen's own routes are unchanged",
+    "6_real_guard_chain": "holds: school-institution-type.route.spec.ts admits the owner; refuses an administrator, an ended record, no step-up, a support session and another tenant's school; nothing written",
+    "7_type_checks": "holds on af2524e91a: whole-project backend tsc PASS; portal typecheck 0 errors, PASS. 4ed84d4801 adds Dart files only.",
+    "8_no_made_up_secrets": "holds"
+  },
+  "red_on_base": [
+    "scripts/check-openapi-freshness.mjs cannot compile on dev: backend/src/auth/role-grants/guardian-routes.census.ts (not excluded by tsconfig.build.json) imports a spec helper that uses jest. openapi.json was exported with a scratch copy of that script that only adds jest types.",
+    "G3.3 enumeration: academic.grade_level.create and conduct.safety_assignment.list have no row.",
+    "portal-capability-id-census: useListAdmission.ts is not in PASSED_THROUGH.",
+    "check-wire-contract-roundtrip: floors below measured, platform_school_offers.amount_minor not in baseline, two stale hr_staff_assignments entries.",
+    "VR-1 route spec: 11 tests",
+    "API-PAGE-AC-002 and the other backend censuses listed in the run"
+  ],
+  "not_done": [
+    "The activation gate of feature 62 FR-021 is not consulted by the two new routes; it admits nothing anywhere today. Release is closed by the disabled rows (PROVISIONAL, SV-8).",
+    "A release build has neither the screen's routes nor the school list, so J049 completes only in a non-release build.",
+    "School subject list and subject writes stay held.",
+    "Waits for the join: wire-contract baseline, register rows.",
+    "'gitleaks git --log-opts=origin/dev..HEAD' was built from source in this session and reported no leaks before each push.",
+    "Dart contract APIs regenerated with Dart 3.14.0; the mobile SDK generation changed nothing. No Flutter tests were run."
+  ],
+  "owner_questions": [
+    "QUESTION: dev now admits the role-holding school administrator to the level-structure list and create routes, but SV-4's school list asks the named academic.level.read grant. An administrator without that grant gets no picker and no type banner. Should SV-4 follow LG-6? That widens who is admitted, so it was not done.",
+    "PROVISIONAL (OWNER-GRANT-001, SV-8): the recorded owner classifies under the school.rename authority. Should this be its own capability id?",
+    "PROVISIONAL: how is a wrong pick corrected? Today it cannot be changed from this screen.",
+    "PROVISIONAL: FR-021 activation gate not applied to the pick. Confirm before main."
+  ],
+  "migration_numbers_needed": 0,
+  "commits": [
+    "8edcf3b71b merge dev",
+    "366b70c30c feature",
+    "81081534d8 pin and census",
+    "0f4570177a merge dev",
+    "af2524e91a named grant kept, VR-1 fixture",
+    "4ed84d4801 Dart contract APIs"
+  ],
+  "spec_map": [
+    {
+      "clause": "SV-8, SV-AC9",
+      "test": "backend/src/tenancy-lifecycle/school-institution-type.route.spec.ts",
+      "red": "4 of 4 failed against a stub controller",
+      "green": "4 passed"
+    },
+    {
+      "clause": "SV-AC10",
+      "test": "apps/portal/.../organization/__tests__/SchoolInstitutionType.SV-8.test.tsx",
+      "red": "4 failed",
+      "green": "4 passed"
+    },
+    {
+      "clause": "SV-9",
+      "test": "backend/src/locale-policy/locale-policy-level-institution-type.route.spec.ts",
+      "red": "2 failed, 5 passed",
+      "green": "passed"
+    },
+    {
+      "clause": "SV-AC11",
+      "test": "apps/portal/src/pages/settings/locale-policy/LevelStructures.variant-picker.test.tsx",
+      "red": "2 failed, 4 passed",
+      "green": "passed"
+    },
+    {
+      "clause": "SV-10",
+      "test": "release-catalogue-schema-variants.spec.ts, release-catalogue-fr-007.spec.ts",
+      "red": "none recorded: rows and pins written together",
+      "green": "passed"
+    }
+  ],
+  "owner_must_add": [
+    "Register rows for BP-SCHOOL-TYPE-LIST-001, BP-SCHOOL-TYPE-PICK-001 and BP-SCHEMA-VARIANT-LIST-001 (ledger BM-242)",
+    "Wire-contract baseline at the join"
+  ]
+}

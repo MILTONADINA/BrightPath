@@ -100,7 +100,11 @@ describe("BPB-LMS-ASSIGNMENT-MODEL D4 joined journey", () => {
   it("BP-BLUEPRINT-0635-AC-001: Change the due window or rubric after publication", async () => {
     // Given an assignment is published with due window D1 bound to policy version 1.
     await authorAndFillPolicy();
-    expect(post).toHaveBeenCalledWith("/lms/assignments", expect.objectContaining({ class_id: "cl-7a", subject_id: "sub-maths" }));
+    expect(post).toHaveBeenCalledWith(
+      "/lms/assignments",
+      expect.objectContaining({ class_id: "cl-7a", subject_id: "sub-maths" }),
+      { headers: { "Idempotency-Key": expect.any(String) } },
+    );
     post.mockResolvedValueOnce({
       data: { assignment: row({ lifecycle_state: "published", policy_version: 1, assignment_version: 2 }), policy: policyV1 },
     });

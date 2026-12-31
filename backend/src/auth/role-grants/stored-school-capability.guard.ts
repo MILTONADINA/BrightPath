@@ -1,3 +1,4 @@
+import { secondFactorProven } from './session-second-factor';
 import {
   CanActivate,
   ExecutionContext,
@@ -9,30 +10,16 @@ import { Reflector } from '@nestjs/core';
 import { requestGrantPrincipalId } from '../../common/request-identity';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { PrismaService } from '../../prisma/prisma.service';
-import { requireRequestSnapshot } from '../request-authorization-snapshot.helper';
 import type { SchoolCapabilityRequest } from './school-capability.guard';
 import { schoolsHolding } from './school-capability-schools.helper';
+
+export { secondFactorProven };
 
 const KEY = 'storedSchoolCapability';
 
 /** Closed-catalogue capability ids (feature 30 FR-072); any one suffices. */
 export const StoredSchoolCapability = (...capabilities: string[]) =>
   SetMetadata(KEY, capabilities);
-
-/** True only when this session's one snapshot proved a second factor. */
-export function secondFactorProven(req: {
-  user?: { sub?: string | null };
-}): boolean {
-  try {
-    const snapshot = requireRequestSnapshot(req);
-    return (
-      snapshot.subjectId === req.user?.sub &&
-      snapshot.mfa.sessionProven === true
-    );
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Admits a holder of a declared capability and narrows the request school

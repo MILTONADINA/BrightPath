@@ -97,6 +97,7 @@ export async function catalogueDb(seed: Record<string, Row[]> = {}) {
     ],
     subject_catalog: [],
     subject_catalogue_drafts: [],
+    subject_catalogue_draft_intents: [],
     subject_catalogue_versions: [],
     ...seed,
   };

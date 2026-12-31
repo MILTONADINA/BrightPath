@@ -654,7 +654,7 @@ School data (`tenant_id` plus the school `organization_id`). The canonical subje
 - **STRUCT-SUBJ-004 (routes)**: Every input is a validated DTO; the draft list is keyset paginated at 100 rows at most; a replayed write is applied once.
 - **STRUCT-SUBJ-005 (PROVISIONAL, admission)**: The subject-configuration capability of STRUCT-SUBJ-001 is the school-issued grant `academic.subject.write`. The draft list is read by the holder of `academic.subject.read` or `academic.subject.write` at that school, or by the person the school named for the family `academic.subject_catalogue`, so the publisher can find a draft. A role name admits nothing.
   - PROVISIONAL J115: the same scoped list supplies active shared and own-school subject names and codes to the picker; refuse drafting if the choice list exceeds 100 rather than silently truncating it.
-  - STRUCT-SUBJ-006 (PROVISIONAL J115): both writes require current session second-factor proof. Release keys only on known pre-write refusals. Serialize per school and subject; retrying identical content by the same author returns the newest still-open draft even with a fresh intent. Only that latest draft can be published.
+  - STRUCT-SUBJ-006 (PROVISIONAL J115): both writes require current session second-factor proof. Release keys only on known pre-write refusals. Serialize per school and subject; retrying identical content by the same author returns the newest still-open draft even with a fresh intent. Every accepted request id is bound, in the same transaction, to the draft it was answered with, so repeating it always answers that draft, also after a later correction or after the stored answer was cleaned up. Only that latest draft can be published.
 
 ### Academic period used by course enrolment (J094)
 

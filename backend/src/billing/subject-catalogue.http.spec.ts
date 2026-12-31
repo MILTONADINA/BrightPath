@@ -29,11 +29,13 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
   const writer = p.person();
   const reader = p.person();
   const publisher = p.person();
+  const colleague = p.person();
   const other = p.person(p.otherTenant, p.otherTenantSchool);
   const nomination = {
     operations: [approverOperation('academic.subject_catalogue')],
   };
   p.grantRow(writer, ids.school, { operations: ['academic.subject.write'] });
+  p.grantRow(colleague, ids.school, { operations: ['academic.subject.write'] });
   p.grantRow(reader, ids.school, { operations: ['academic.subject.read'] });
   p.grantRow(publisher, ids.school, nomination);
   p.grantRow(other, p.otherTenantSchool, nomination);
@@ -46,6 +48,7 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
     ['missingPublisher', { ...publisher, proofUntil: null }],
     ['publisher', publisher],
     ['reader', reader],
+    ['colleague', colleague],
     ['none', p.person()],
     ['label', p.labelOnly()],
     ['other', other],
@@ -74,11 +77,16 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
       },
     ],
   });
-  const { subjects, subject_catalogue_drafts, subject_catalogue_versions } =
-    db.tables;
+  const {
+    subjects,
+    subject_catalogue_drafts,
+    subject_catalogue_draft_intents,
+    subject_catalogue_versions,
+  } = db.tables;
   Object.assign(prisma, {
     subjects,
     subject_catalogue_drafts,
+    subject_catalogue_draft_intents,
     subject_catalogue_versions,
     access_grants: listed(prisma.rows('access_grants')),
   });
@@ -175,6 +183,26 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
     await expect(
       loadAllCoreSubjectCodes(db.prisma, ids.tenant, ids.school),
     ).resolves.toEqual([{ subject_code: 'MATH' }]);
+    // STRUCT-SUBJ-006: after a colleague's correction both of the writer's
+    // earlier requests still answer their own draft, by any route spelling.
+    const correction = await http
+      .post(path)
+      .set('x-test-person', 'colleague')
+      .set('Idempotency-Key', 'idem-0004')
+      .send({ ...body, is_core: false, base_version: 1 })
+      .expect(201);
+    expect(correction.body.id).not.toBe(id);
+    for (const spelling of [path, `${path}/`, '/Subject-Catalogue/drafts'])
+      for (const key of ['idem-0001', 'idem-0003']) {
+        const again = await http
+          .post(spelling)
+          .set('x-test-person', 'writer')
+          .set('Idempotency-Key', key)
+          .send(body)
+          .expect(201);
+        expect(again.body.id).toBe(id);
+      }
+    expect(db.data.subject_catalogue_drafts).toHaveLength(2);
   } finally {
     await app.close();
   }

@@ -26,6 +26,7 @@ import {
   type CatalogueDrafter,
   checkChoice,
 } from './subject-catalogue.helper';
+import { answeredDraft, bindIntent } from './subject-catalogue-intent.helper';
 import { publishInTransaction } from './subject-catalogue-publish.helper';
 
 /** STRUCT-SUBJ-001..004: a school's append-only core-subject designation. */
@@ -59,9 +60,7 @@ export class SubjectCatalogueService {
         [tenantId, dto.organization_id, dto.subject_code],
         async (tx) => {
           await authorize(tx).catch(beforeAppend);
-          const prior = await tx.subject_catalogue_drafts.findFirst({
-            where: { ...scope, intent_id: key },
-          });
+          const prior = await answeredDraft(tx, scope, key);
           if (prior) {
             const same = Object.entries(content).every(
               ([field, value]) =>
@@ -85,11 +84,14 @@ export class SubjectCatalogueService {
             !(await tx.subject_catalogue_versions.findFirst({
               where: { ...scope, draft_id: newest.id },
             }))
-          )
+          ) {
+            await bindIntent(tx, newest, key);
             return newest;
+          }
           const row = await tx.subject_catalogue_drafts.create({
             data: { ...scope, ...content, drafted_by: userId, intent_id: key },
           });
+          await bindIntent(tx, row, key);
           await writeAuditWithFact(tx, {
             data: {
               tenant_id: tenantId,

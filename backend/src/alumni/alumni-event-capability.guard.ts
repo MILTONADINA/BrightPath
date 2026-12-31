@@ -8,6 +8,7 @@ import {
   NotFoundException,
   SetMetadata,
 } from '@nestjs/common';
+import { alumniSecondFactorProven } from './alumni-second-factor.helper';
 import { Reflector } from '@nestjs/core';
 import { type RoleScopedRequest } from '../auth/roles.guard';
 import { type AlumniEventCapability } from '../common/capabilities/alumni-events.capabilities';
@@ -45,6 +46,8 @@ export interface AlumniEventGrantSource {
     tenantId: string;
     principalId: string;
     capability: AlumniEventCapability;
+    /** This request's proof; only the second-factor doors use it. */
+    secondFactorVerified?: boolean;
   }): Promise<string[]>;
 }
 
@@ -110,6 +113,9 @@ export class AlumniEventCapabilityGuard implements CanActivate {
         tenantId,
         principalId,
         capability,
+        ...(alumniSecondFactorProven(request, principalId) && {
+          secondFactorVerified: true,
+        }),
       });
       held.forEach((school) => schools.add(school));
     }

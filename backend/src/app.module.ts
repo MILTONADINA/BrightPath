@@ -19,6 +19,7 @@ import { SchoolCapabilityReadsModule } from './school-capability-grants/school-c
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { OperationDecisionModule } from './finance/operation-decisions/operation-decision.module';
 import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
 import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
 import { FinanceLedgerModule } from './finance-collection/ledger/finance-ledger.module';
@@ -138,6 +139,7 @@ import { ItSupportModule } from './it-support/it-support.module';
 import { LogsModule } from './logs/logs.module';
 import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
+import { SubscriptionPolicyModule } from './subscriptions/policies/subscription-policy.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
 import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generation.guard';
@@ -214,6 +216,7 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
 import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { ConductSafetyAssignmentReadModule } from './disciplinary/conduct/conduct-safety-assignment-read.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
@@ -268,6 +271,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     UsersModule,
     AcademicModule,
     FinanceModule,
+    OperationDecisionModule,
     FinanceAdjustmentsModule,
     FinanceCollectionModule,
     FinanceLedgerModule,
@@ -387,6 +391,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     LogsModule,
     ConsentsModule,
     SyncModule,
+    SubscriptionPolicyModule,
     EntitlementsModule,
     TenancyLifecycleModule,
     PlatformTenantLifecycleModule,
@@ -455,6 +460,7 @@ import { PlatformPricingModule } from './platform-pricing/platform-pricing.modul
     WaveA1WiringModule,
     BoardingAssignmentsModule,
     HrStaffAssignmentsModule,
+    ConductSafetyAssignmentReadModule,
     WaveA2WiringModule,
     EnrolmentPrerequisiteReadsWiringModule,
     WaveBWiringModule,

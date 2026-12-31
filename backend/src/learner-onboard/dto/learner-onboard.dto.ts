@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
@@ -81,6 +82,7 @@ export class LearnerOnboardDto {
       'Published cohort version; the academic period is derived from it',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   cohort_version_id!: string;
 
@@ -102,6 +104,7 @@ export class LearnerOnboardDto {
     (dto: LearnerOnboardDto) =>
       dto.mode === 'commit' || dto.intent_id !== undefined,
   )
+  @CanonicalUuid()
   @IsUUID()
   intent_id?: string;
 }

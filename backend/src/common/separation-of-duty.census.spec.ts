@@ -33,6 +33,8 @@ interface FindingRow {
   readonly note: string;
 }
 
+const NO_DRAFTER_PROOF =
+  'src/auth/role-grants/authority-source.no-drafter.spec.ts';
 const FR_011 = 'src/finance-adjustments/rows/FR-011.spec.ts';
 const PROGRAMME_PROOF =
   'src/institution-rules/academic-programme.wiring.spec.ts';
@@ -369,6 +371,27 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'admissions.capacity.version.publish',
     proofs: ['src/admissions-publication-http/capacity.http.spec.ts'],
   },
+  // Cloud b1229 (feature 30 FR-063, feature 36 FR-008): the drafter or author
+  // is refused as approver.
+  {
+    id: 'saas.catalog.offer_draft',
+    proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_approve',
+    proofs: [
+      'src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts',
+      'src/tenancy-lifecycle/commercial-offer.stored-operator-grant.FR-008.spec.ts',
+    ],
+  },
+  { id: 'profile.locale.admit', proofs: [NO_DRAFTER_PROOF] },
+  { id: 'ops.signal_inventory.draft', proofs: [NO_DRAFTER_PROOF] },
+  { id: 'ops.signal_inventory.approve', proofs: [NO_DRAFTER_PROOF] },
+  { id: 'release.manifest.admit', proofs: [NO_DRAFTER_PROOF] },
+  {
+    id: 'release.manifest.transition',
+    proofs: ['src/auth/role-grants/authority-source.drafter.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -643,6 +666,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Cloud b1229: reads and single-operator records.
+  'saas.catalog.offer_list',
+  'profile.claims.check',
+  'profile.budget.record',
+  'release.manifest.read',
+  'release.cohort.read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

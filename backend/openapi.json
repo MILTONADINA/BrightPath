@@ -148191,7 +148191,17 @@
     "/api/v1/owner/billing/contract": {
       "get": {
         "operationId": "OwnerContractController_read",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "features_after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 500,
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -211324,7 +211334,39 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BillingCatalogFeatureDto"
+                      }
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -335098,10 +335140,16 @@
             "type": "string"
           },
           "features": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "features_next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Send as features_after for the rest"
           },
           "plan_code": {
             "type": "string"
@@ -335124,6 +335172,7 @@
         "required": [
           "school",
           "features",
+          "features_next",
           "plan_code",
           "status",
           "started_at",
@@ -374823,6 +374872,32 @@
           "intent_id",
           "organizationId",
           "id"
+        ]
+      },
+      "BillingCatalogFeatureDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price_minor": {
+            "type": "string",
+            "example": "150000",
+            "description": "Integer minor units"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "price_minor",
+          "currency"
         ]
       },
       "CreateUpgradeRequestDto": {

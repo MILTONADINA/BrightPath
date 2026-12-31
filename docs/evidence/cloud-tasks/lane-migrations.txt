@@ -1,5 +1,5 @@
 # LANE 2 EXTRA (CTO): also merge origin/feature/build-menu-j172-20261230 (b2a56934ba, J172 with its menu entry, contains the ready menu head); your writer run regenerates the admission matrix (two employment.capture_setting rows are red until then). Re-fetch this folder before your final step for further LANE 2 EXTRA lines.
-# LANE 2 EXTRA (CTO): also merge origin/feature/build-menu-enrol-setup-20261230 (0d791b46df, J009 and J010 menus).
+# LANE 2 EXTRA (CTO): also merge origin/feature/build-menu-enrol-setup-20261230 (0d791b46df, J009 and J010 menus; it takes the place of the menu work of enrol-setup-rest, do not build those menus twice).
 # Table review entries are now in docs/evidence/cloud-tasks/lane-table-entries.txt (L1: read its plan_entitlements note; L3: no fee publishing).
 # NOTE FOR LANES (CTO): do not take c1f90f3b63 alone (portal type error). Take the HEAD of origin/feature/build-menu-named-ids-20261230, only once
 # docs/evidence/cloud-tasks/lane-menu-ready.txt exists here. If you already merged c1f90f3b63, merge that branch's head then. dev is 9f402f1494.

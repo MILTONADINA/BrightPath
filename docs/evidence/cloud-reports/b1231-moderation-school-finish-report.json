@@ -1,7 +1,7 @@
 {
  "brief": "lead-b1231-moderation-school-finish",
  "verdict": "PARTIAL",
- "head": "50b3e2ba3c5d23ddca82a5de7a603ed16100f0c6 (last product/test commit; this report is the one commit after it)",
+ "head": "9bdb49fdf2ffedac5fb2a592dee96a87c6cf4a39 (last product/test commit; only report commits follow it)",
  "base": "origin/feature/cloud-b1229-b3-capability-projection-read b235462f06",
  "branch": "feature/cloud-b1231-moderation-school",
  "why_partial": [
@@ -12,13 +12,16 @@
  ],
  "spec_vs_ruling": "features/feature-09 stated no other rule; the CTO ruling is written into it as FR-024.b.",
  "done": [
-  "Spec FR-024.b written first (features/feature-09-communication-moderation.md:101)",
-  "School derived by the server: backend/src/communication/moderation/comm-moderation-school.helper.ts",
-  "Grant required at exactly that school on list, detail and every grant-gated act, again at the effect for restrict and restore: backend/src/communication/moderation/comm-moderation-authority.helper.ts, comm-moderation-case-list.helper.ts, comm-moderation-case.helper.ts, comm-moderation-decision.helper.ts, comm-moderation-restrict.helper.ts, comm-moderation-restore.helper.ts",
-  "Reporter, author and current or former participants excluded: backend/src/communication/moderation/comm-moderation-rules.helper.ts, comm-moderation-case-scan.helper.ts",
-  "Second factor passed from the session; step-up refuses before any write: backend/src/communication/moderation/comm-moderation-caller.helper.ts",
-  "without_school_count in the list response for school_administrator grant holders admitted to the list: backend/src/communication/moderation/comm-moderation-case-list.helper.ts, comm-moderation-case-list.dto.ts",
-  "Release catalogue rows for 7 routes, pending requirement BP-COMMS-MODERATION-ACCESS-001 (on no release list): backend/src/release-catalogue/release-catalogue.entries.ts"
+  "features/feature-09-communication-moderation.md:101 spec FR-024.b, written first",
+  "backend/src/communication/moderation/comm-moderation-school.helper.ts:27 school derived by the server",
+  "backend/src/communication/moderation/comm-moderation-authority.helper.ts:34 grant required at the case's school",
+  "backend/src/communication/moderation/comm-moderation-case-list.helper.ts:44 list shows held schools only; without_school_count for grant approvers admitted to the list",
+  "backend/src/communication/moderation/comm-moderation-case.helper.ts:34 and comm-moderation-decision.helper.ts:43 checked on the case read and each grant-gated act",
+  "backend/src/communication/moderation/comm-moderation-restrict.helper.ts:64 and comm-moderation-restore.helper.ts:71 checked again at the effect",
+  "backend/src/communication/moderation/comm-moderation-rules.helper.ts:108 and comm-moderation-case-scan.helper.ts:32 parties excluded",
+  "backend/src/communication/moderation/comm-moderation-caller.helper.ts:14 second factor from the session; step-up refuses before any write",
+  "backend/src/communication/moderation/comm-moderation-case-list.dto.ts:73 without_school_count",
+  "backend/src/release-catalogue/release-catalogue.entries.ts:1098 rows for 7 routes, pending requirement BP-COMMS-MODERATION-ACCESS-001; all 14 census rows have first_release false and the first-release count is unchanged (186)"
  ],
  "spec_map": [
   {
@@ -26,7 +29,7 @@
    "clause": "features/feature-09-communication-moderation.md:101 (FR-024.b)",
    "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts: 'admits a stored holder at the conversation school', 'a stale second factor ...' (decision)",
    "red": "14 failed, 2 passed (16 tests, before the code); the 2 that passed are the no-grant and support-session refusals",
-   "green": "20 passed",
+   "green": "22 passed",
    "code": "backend/src/communication/moderation/comm-moderation-authority.helper.ts"
   },
   {
@@ -34,7 +37,7 @@
    "clause": "features/feature-09-communication-moderation.md:101 (FR-024.b)",
    "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts: refusal tests and it.each over decision, appeal outcome, restriction, restoration",
    "red": "14 failed, 2 passed (16 tests, before the code); the 2 that passed are the no-grant and support-session refusals. The 4 act-level refusal tests were added after the code: no red run",
-   "green": "20 passed",
+   "green": "22 passed",
    "code": "backend/src/communication/moderation/comm-moderation-authority.helper.ts, comm-moderation-rules.helper.ts"
   },
   {
@@ -42,7 +45,7 @@
    "clause": "features/feature-09-communication-moderation.md:101 (FR-024.b)",
    "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts: 'the author had no school' cases, 'counts the cases without a school ...'",
    "red": "14 failed, 2 passed (16 tests, before the code); the 2 that passed are the no-grant and support-session refusals",
-   "green": "20 passed",
+   "green": "22 passed",
    "code": "backend/src/communication/moderation/comm-moderation-school.helper.ts, comm-moderation-case-scan.helper.ts"
   },
   {
@@ -50,7 +53,7 @@
    "clause": "features/feature-09-communication-moderation.md:101 (FR-024.b)",
    "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts: 'a stale second factor refuses with the step-up ...'",
    "red": "14 failed, 2 passed (16 tests, before the code); the 2 that passed are the no-grant and support-session refusals",
-   "green": "20 passed",
+   "green": "22 passed",
    "code": "backend/src/communication/moderation/comm-moderation-caller.helper.ts"
   }
  ],
@@ -77,10 +80,11 @@
   "b1d541751b feature",
   "9a46aef6cd catalogue rows",
   "95f2666f9e G3.3 decider",
-  "50b3e2ba3c act refusal tests"
+  "50b3e2ba3c act refusal tests",
+  "9bdb49fdf2 earliest record and restrict admission tests"
  ],
  "tests": {
-  "fr-024b": "Tests: 20 passed, 20 total",
+  "fr-024b": "Tests: 22 passed, 22 total (the last 6 tests were added after the code, with no red run)",
   "backend_full_jest_at_95f2666f9e": "Test Suites: 56 failed, 7382 passed, 7438 total; Tests: 200 failed, 81992 passed, 82192 total. 3 suites crashed out of memory there and pass alone (Tests: 49 passed, 49 total). The other failing suites rerun on the base: Tests: 194 failed, 1205 passed. The 6 extra failures are the admission census (1), G3.3 (2) and G5.5 (3): see join_steps.",
   "brief_folders_before_the_4_last_tests": "head: Test Suites: 11 failed, 278 passed, 289 total; Tests: 67 failed, 3587 passed, 3654 total. base: 10 failed, 278 passed, 288 total; Tests: 65 failed, 3573 passed, 3638 total. The 2 extra are G3.3 pins.",
   "repo_contract": "head: Tests: 40 failed, 1363 passed, 1403 total. base: 39 failed, 1357 passed, 1396 total. The extra one was a 429 rate limit under load in staff-grant-admission.app; that file alone: 8 passed, 8 total.",
@@ -93,7 +97,7 @@
   "ratchet_44": "behavioural proofs PASS; cross-surface source proofs PASS",
   "ratchets_note": "run on this branch without merging dev",
   "release_catalogue_check": "entries=256 failures=17 unmapped_new=17; base: entries=249, the same 17 failures",
-  "lint": "one prettier error in an untouched file in each of src/communication (communication-school-reach.helper.ts:137) and src/release-catalogue (fragments/enrolment-reads.entries.spec.ts:34)"
+  "lint": "one prettier error in each of src/communication/communication-school-reach.helper.ts:137 and src/release-catalogue/fragments/enrolment-reads.entries.spec.ts:34; neither file is in this branch diff"
  },
  "verify_report": {
   "ref": "origin/feature/cloud-verify-b1231-capability-close 5edfb30bb3",
@@ -107,9 +111,10 @@
   "4_stored_grant": "Yes for every moderator act. The appeal is the affected person's own act and asks no grant.",
   "5_catalogue_rows": "7 of 8. Missing: GET /api/v1/communication/moderation/cases.",
   "6_real_chain_test": {
-   "list, read, triage": "admit and all refusals",
+   "list, read, triage": "admit and refusals",
    "decision": "admit and refusals",
-   "appeal outcome, restriction, restoration": "refusals only on the real chain (no grant, other school, support session); admission is tested at service level",
+   "restriction": "admit and refusals",
+   "appeal outcome, restoration": "refusals only on the real chain (no grant, other school, support session); admission is tested at service level",
    "appeal": "not in the new real-chain spec"
   },
   "7_typechecks": "Yes (see tests).",
@@ -117,8 +122,8 @@
  },
  "the_bar": {
   "1_real_route_test": "backend yes; no new portal screen test",
-  "2_stored_holder_admitted": "yes (list, read, triage, decision)",
-  "3_capability_ids_emitted": "not verified this session",
+  "2_stored_holder_admitted": "yes (list, read, triage, decision, restriction)",
+  "3_capability_ids_emitted": "the moderation ids are in SCHOOL_CAPABILITIES (school-capability.catalogue.ts:153-158), which GET /me/capabilities publishes on a local staging stack (staging-release-catalogue.adapter.ts:56); not on a release list",
   "4_written_by_product_routes": "reports: communication/message-report.service.ts; group school: messages/conversation-write-concurrency.helper.ts; grant writing not re-verified",
   "5_way_in": "menu entry exists, release list absent",
   "6_producible": "not proven end to end"

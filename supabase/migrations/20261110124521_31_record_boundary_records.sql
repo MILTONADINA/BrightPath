@@ -15,7 +15,9 @@
 --   bp_finance_record_append_only_guard(), internal_transfer_guard(),
 --   internal_transfer_no_delete(), bp_record_boundary_append_only_guard().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes).
+--   (20261229225000_report_card_delivery_policy_drafts,
+--   20261229224900_report_card_delivery_policy_versions,
+--   20261126235000_scoped_access_path_indexes).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

@@ -1,0 +1,278 @@
+{
+ "verdict": "PARTIAL",
+ "summary": "Stored-grant doors exist for all 12 reads (3 added here). Only 2 of 12 have a catalogue row. No screen is finished.",
+ "base": "origin/dev a609c822ae49cd98cae348bf8038b17129c61190; none of the four barred commits is in it",
+ "head": "02a53b4e124f59c0b549473a52bdbfb1036a8f2b (the report commit follows it)",
+ "roadmap_note": "roadmap/ is not in the repository, so the unfinished items could not be checked against it; every screen in the brief's table was measured",
+ "screens": [
+  {
+   "screen": "/finance/adjustments/settlements/new",
+   "state": "missing (partial)",
+   "calls": [
+    {
+     "route": "GET /finance/students/list-for-statements",
+     "stored_grant_door": "existing: BP-STATEMENT-VIEW-001 (finance-students.controller.ts:65)",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE, OFFSET_PARAM, OFFSET_SOURCE common/dto/page-window.dto.ts (also needs keyset paging); needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    }
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "none seen on the form (learner is picked)"
+  },
+  {
+   "screen": "/finance/collection/fee-drafts",
+   "state": "missing (partial)",
+   "calls": [
+    {
+     "route": "GET /finance/fee-policy-drafts",
+     "stored_grant_door": "existing: finance-collection capability guard",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE; needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    }
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:121,150,207 (academic year, grade level, fee structure ids)"
+  },
+  {
+   "screen": "/finance/collection/fee-items",
+   "state": "missing (partial)",
+   "calls": [
+    {
+     "route": "GET /finance/fee-items",
+     "stored_grant_door": "existing: finance-collection capability guard",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE; needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    }
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:64-73 (school, academic year, term, grade level)"
+  },
+  {
+   "screen": "/finance/collection/issue",
+   "state": "missing (partial)",
+   "calls": [
+    {
+     "route": "GET /finance/fee-policy-drafts",
+     "stored_grant_door": "existing: finance-collection capability guard",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE; needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    },
+    {
+     "route": "GET /finance/fee-policy-drafts/:id",
+     "stored_grant_door": "existing: finance-collection capability guard",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "finance.fee_draft.read / BP-FEE-DRAFT-READ-001"
+    },
+    {
+     "route": "GET /finance/obligation-batches/:id",
+     "stored_grant_door": "existing: finance-collection capability guard",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "finance.obligation_batch.read / BP-INVOICE-BATCH-READ-001"
+    },
+    {
+     "route": "GET /finance/obligation-batches/:id/items",
+     "stored_grant_door": "existing: finance-collection capability guard",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE; needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    }
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "not re-measured"
+  },
+  {
+   "screen": "/finance/collection/reversals",
+   "state": "missing (partial)",
+   "calls": [
+    {
+     "route": "GET /finance/settlements/:id/allocations",
+     "stored_grant_door": "existing: finance-collection capability guard",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE; needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    }
+   ],
+   "menu_entry": "existing",
+   "typed_ids": "not re-measured"
+  },
+  {
+   "screen": "/finance/collection/settlements/:settlementId",
+   "state": "missing (partial)",
+   "calls": [
+    {
+     "route": "GET /finance/settlements/:id/allocations",
+     "stored_grant_door": "existing: finance-collection capability guard",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE; needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    },
+    {
+     "route": "GET /finance/students/:studentId/invoices/unpaid",
+     "stored_grant_door": "existing: BP-PAYMENT-ALLOCATE-001",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): BARE_ARRAY"
+    }
+   ],
+   "menu_entry": "reached from the settlement record (one-record page)",
+   "typed_ids": "not re-measured"
+  },
+  {
+   "screen": "/finance/payments and /finance/payments-receipts",
+   "state": "missing (partial)",
+   "calls": [
+    {
+     "route": "GET /finance/payments",
+     "stored_grant_door": "NEW: named grant finance.report.view (finance-payments.controller.ts)",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE, OFFSET_PARAM, OFFSET_SOURCE common/dto/page-window.dto.ts; needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    }
+   ],
+   "menu_entry": "MISSING",
+   "typed_ids": "not re-measured"
+  },
+  {
+   "screen": "/finance/reports",
+   "state": "missing (partial)",
+   "calls": [
+    {
+     "route": "GET /finance/invoices/export",
+     "stored_grant_door": "NEW: named grant finance.export.generate (finance-invoice-ops.controller.ts)",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "G3.3 catalogue scope census: a catalogued row on this route has no current-grant decider, because its first guard is the role-label RolesGuard"
+    },
+    {
+     "route": "GET /finance/payments/export-page",
+     "stored_grant_door": "NEW: named grant finance.export.generate (finance-payments-extra.controller.ts)",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE, OFFSET_SOURCE common/dto/page-window.dto.ts; needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    },
+    {
+     "route": "GET /finance/students/:studentId/statement",
+     "stored_grant_door": "existing: BP-STATEMENT-VIEW-001 (finance-students.controller.ts:100)",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-rows-views.spec.ts pins that this row-41 route has no catalogue entry and that the execution registry holds 7"
+    },
+    {
+     "route": "GET /finance/students/list-for-statements",
+     "stored_grant_door": "existing: BP-STATEMENT-VIEW-001 (finance-students.controller.ts:65)",
+     "real_chain_test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+     "catalogue_row": "missing",
+     "blocked_by": "release-catalogue-list-paging.census.spec.ts (INV-VERIFY-202): NO_MODE, OFFSET_PARAM, OFFSET_SOURCE common/dto/page-window.dto.ts (also needs keyset paging); needs a response contract change and regenerated backend/openapi.json, which this brief forbids"
+    }
+   ],
+   "menu_entry": "existing (bound to BP-STATEMENT-VIEW-001; a holder of only that grant is refused the two export reads)",
+   "typed_ids": "not re-measured"
+  }
+ ],
+ "self_check": {
+  "1_menu_entry": "all but /finance/payments (see not_done)",
+  "2_picked_from_lists": "no: fee drafts and fee items still take typed ids",
+  "3_route_mounted": "yes, portal routes and backend routes",
+  "4_stored_grant": "yes for all 12 reads; the finance-collection reads also need a signed release set, because their applicability guard refuses PENDING rows",
+  "5_catalogue_row_every_route": "no: 2 of 12",
+  "6_real_chain_test": "yes for 12 reads: admits, refuses with no grant, with another tenant's grant and for a support session; a sibling-school grant is scoped to the sibling. Domain services and persistence are doubles",
+  "7_type_checks": "backend tsc --noEmit -p tsconfig.json exit 0 before the last row withdrawal and no output after it; portal typecheck PASS (no portal file changed)",
+  "8_no_key_like_values": "yes"
+ },
+ "bar_point_4_grant_written_by_product_route": "not proven: the test seeds the grants",
+ "spec_map": [
+  {
+   "criterion": "payment list and export reads admit a stored named grant",
+   "clause": "clause id needed (backend/src/finance/finance-screen-reads.admission.spec.ts)",
+   "test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+   "red": "Tests: 5 failed, 48 passed, 53 total (first run, before the doors)",
+   "green": "Tests: 65 passed, 65 total",
+   "code": "the three controllers' @AdmitsSchoolGrant lines"
+  },
+  {
+   "criterion": "the other nine reads admit a stored grant",
+   "clause": "clause id needed",
+   "test": "backend/src/finance/finance-screen-reads.admission.spec.ts",
+   "red": "none: no product code changed, this records existing behaviour",
+   "green": "Tests: 65 passed, 65 total",
+   "code": "test only"
+  },
+  {
+   "criterion": "catalogue rows for draft read and batch read",
+   "clause": "INV-AUTHZ-566",
+   "test": "fragments/finance-screen-reads.entries.spec.ts and jest.repo-contract.config.js src/release-catalogue",
+   "red": "none kept",
+   "green": "Tests: 92 passed, 92 total (repo-contract folder)",
+   "code": "fragments/finance-screen-reads.entries.ts"
+  }
+ ],
+ "tests": {
+  "folders": "src/finance src/release-catalogue src/finance-collection src/auth src/common",
+  "base": "24918 tests, 24896 passed, 22 failed, 16 of 1784 suites failed",
+  "head": "24986 tests, 24956 passed, 30 failed, 20 of 1786 suites failed",
+  "new_reds": "8, all from the two new rows against pinned censuses (join_steps); the other 22 also fail on the base"
+ },
+ "join_steps": [
+  "common/guards/release-operation-disabled.census.G5.5.spec.ts: typedCatalogueBindings 309 -> 311 (3 tests)",
+  "common/separation-of-duty.census.spec.ts: classify finance.fee_draft.read and finance.obligation_batch.read",
+  "common/tenancy/G3.3.catalogue-scope-census.spec.ts: cataloguedTenantRoutes 214 -> 216; FinanceCollectionCapabilityGuard 20 -> 22",
+  "common/tenancy/G3.3.finance-guard-scope-matrix.spec.ts: enumerated 49 -> 51; held collection operations 11 -> 13",
+  "after a response contract change and regeneration: rows for the 8 list reads"
+ ],
+ "gate_lines": {
+  "unbounded_queries": "PASS: 9017 backend files, 1905 findMany calls, zero unbounded",
+  "god_files": "PASS: 8482 source files scanned with four per-tree floors",
+  "36": "PASS: 674 Flutter test files \u2014 0 orphans (last line printed)",
+  "43": "PASS",
+  "44": "PASS (both scripts)",
+  "restore_note_dependencies": "PASS: restore-note dependencies - 292 notes, 0 problems",
+  "wire_contract": "FAIL on base and head: baseline lists hr_staff_assignments.effective_to as unmapped but it is mapped or gone",
+  "release_catalogue_check": "base entries=316 failures=30 unmapped_new=29 unmapped_total=3087; head entries=318 failures=30 unmapped_new=29 unmapped_total=3085"
+ },
+ "changed_assertions": [
+  {
+   "file": "release-catalogue-fr-007.spec.ts",
+   "change": "PINNED gains two ids; nothing removed"
+  },
+  {
+   "file": "release-list-cites-registered-rows.repo-contract.test.ts",
+   "change": "PENDING_REGISTRATION gains two rows (BM-242)"
+  },
+  {
+   "file": "release-catalogue-unmapped.baseline",
+   "change": "two lines removed"
+  }
+ ],
+ "design_choices": [
+  "Payment list door: finance.report.view. Both export reads: finance.export.generate, which demands a second factor (the stricter choice). Both are PROVISIONAL.",
+  "Doors are added beside the role gate (@AdmitsSchoolGrant); no existing admission is removed."
+ ],
+ "owner_questions": [
+  "Is finance.export.generate (BP-FIN-EXPORT-001, list B) the right holder for the legacy CSV reads? Default taken: yes, second factor required.",
+  "These doors admit named-grant holders to three legacy reads that only role labels reached. The brief asked for it; confirm before main.",
+  "May the row-41 statement route get a pending-id row? release-catalogue-rows-views.spec.ts pins that it has none.",
+  "The clause id for the admission test."
+ ],
+ "found_outside_lane": [
+  "auth/role-grants/role-grants.spec-helper.ts matches() ignores `has` and `isEmpty`, so a test on it can admit a named grant for any capability. This piece's spec applies both itself; other specs using the fake may be over-admitting."
+ ],
+ "not_done": [
+  "catalogue rows for 10 of 12 reads (see screens)",
+  "menu entry for /finance/payments: binding it to finance.report.view fails FR-010.everyBoundScreenEntry 'offers no named-grant screen in a production build', because the route is in the release build; withdrawn",
+  "typed ids on fee drafts and fee items (fee structures and fee item replacement are the Mac builder's lane)",
+  "writes made by these screens, and shared-layout calls, were not inventoried",
+  "a grant-only admitting case for the payment reads rests on a finance_preparer role grant for school membership plus the named grant"
+ ],
+ "migrations": [],
+ "commits": [
+  "02a53b4e12 fix(release-catalogue): withdraw the invoice export row, its route has no current-grant decider (B1231)",
+  "b6dbb3a551 feat(release-catalogue): disabled rows for three finance screen reads under their own pending ids (B1231, BM-242)",
+  "e03e600037 feat(finance): named-grant doors for the payment list and the two CSV export reads (B1231)",
+  "c10b2cc5d2 test(finance): the finance screen reads admit a stored grant and refuse everyone else (B1231)"
+ ],
+ "owner_must_add": []
+}

@@ -161,7 +161,7 @@
     "[36]": "PASS: 675 Flutter test files — 0 orphans",
     "[43]": "PASS (0/0/0 unapplied)",
     "[44]": "behavioural-proofs PASS; cross-surface-source-proofs PASS",
-    "unbounded-queries": "PASS: 9023 backend files, 1905 findMany calls, zero unbounded (not rerun after the two later test-only commits)",
+    "unbounded-queries": "PASS: 9024 backend files, 1905 findMany calls, zero unbounded (final code head)",
     "god-files": "PASS: 8489 source files scanned with four per-tree floors",
     "restore-note dependencies": "PASS: 292 notes, 0 problems",
     "[72] persistence contract": "rc 1, output identical to base",
@@ -170,7 +170,7 @@
     "wire contract check": "remaining FAIL lines are the base ones",
     "backend tsc": "rc 0, no output",
     "portal typecheck": "0 errors (baseline 0), PASS",
-    "portal lint:ci": "3 warnings, all in pages/finance/collection/fee-version-identity.tsx, which this branch does not touch; the branch's own portal files lint with 0 warnings",
+    "portal lint:ci": "3 warnings, all in pages/finance/collection/fee-version-identity.tsx, untouched by this branch and reported the same by eslint on base; the branch's own portal files lint with 0 warnings",
     "gitleaks": "run on origin/dev..HEAD including this report before the push; the branch is pushed only on exit 0"
   },
   "commits": [

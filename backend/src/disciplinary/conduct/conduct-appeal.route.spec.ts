@@ -119,11 +119,11 @@ function prismaWith(opts: {
         .mockResolvedValue([{ role: 'principal', organization_id: ORG_ID }]),
     },
     conduct_policy_versions: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue(
-          opts.policy === undefined ? policyRow() : opts.policy,
-        ),
+      // FR-027: a read by id is the intent's replay lookup; none is stored.
+      findFirst: jest.fn(async (args?: { where?: { id?: string } }) => {
+        if (args?.where?.id) return null;
+        return opts.policy === undefined ? policyRow() : opts.policy;
+      }),
       create: jest.fn(async ({ data }: { data: object }) => ({
         id: 'policy-new',
         effective_from: new Date('2026-01-01T00:00:00Z'),
@@ -694,6 +694,7 @@ describe('FR-015 versioned conduct policy (route level)', () => {
 
     const result = await controller.createPolicy(
       {
+        intent_id: '30000000-0000-4000-8000-00000000000c',
         organization_id: ORG_ID,
         jurisdiction: 'NG-LAG',
         effective_from: '2026-01-01T00:00:00Z',
@@ -720,6 +721,7 @@ describe('FR-015 versioned conduct policy (route level)', () => {
     await expect(
       controller.createPolicy(
         {
+          intent_id: '30000000-0000-4000-8000-00000000000c',
           organization_id: 'org-other',
           jurisdiction: 'NG-LAG',
           effective_from: '2026-01-01T00:00:00Z',
@@ -736,6 +738,7 @@ describe('FR-015 versioned conduct policy (route level)', () => {
 
     const result = await controller.createPolicy(
       {
+        intent_id: '30000000-0000-4000-8000-00000000000c',
         organization_id: ORG_ID,
         jurisdiction: 'NG-LAG',
         effective_from: '2026-01-01T00:00:00Z',
@@ -752,6 +755,7 @@ describe('FR-015 versioned conduct policy (route level)', () => {
 
     const named = await controller.createPolicy(
       {
+        intent_id: '30000000-0000-4000-8000-00000000000c',
         organization_id: ORG_ID,
         jurisdiction: 'NG-LAG',
         effective_from: '2026-01-01T00:00:00Z',
@@ -770,6 +774,7 @@ describe('FR-015 versioned conduct policy (route level)', () => {
 
     const unset = await controller.createPolicy(
       {
+        intent_id: '30000000-0000-4000-8000-00000000000c',
         organization_id: ORG_ID,
         jurisdiction: 'NG-LAG',
         effective_from: '2026-01-01T00:00:00Z',

@@ -5,6 +5,7 @@ import { assertOrganizationAccessibleToActor } from '../../common/organization-t
 import { PrismaService } from '../../prisma/prisma.service';
 import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
 import { CreateConductPolicyVersionDto } from '../dto/conduct-appeal.dto';
+import { writeOncePerIntent } from './conduct-policy-intent.helper';
 
 const CONDUCT_POLICY_ORG_MISSING = 'Organization not found';
 
@@ -57,23 +58,9 @@ export class ConductPolicyVersionService {
         dto.organization_id,
         DISCIPLINE_MANAGE_ROLES,
       );
-    const row = await this.prisma.conduct_policy_versions.create({
-      data: {
-        tenant_id: tenantId,
-        organization_id: dto.organization_id,
-        jurisdiction: dto.jurisdiction,
-        effective_from: new Date(dto.effective_from),
-        effective_until: dto.effective_until
-          ? new Date(dto.effective_until)
-          : null,
-        appeal_window_days: dto.appeal_window_days ?? null,
-        proof_standard: dto.proof_standard ?? null,
-        aggregate_min_cell_size: dto.aggregate_min_cell_size ?? null,
-        allowed_outcome_types: dto.allowed_outcome_types,
-        created_by: actorId,
-      },
-    });
-    return toView(row);
+    return toView(
+      await writeOncePerIntent(this.prisma, tenantId, actorId, dto),
+    );
   }
 
   /** The version in force at `now` for this school, or null when none is configured. */

@@ -1175,6 +1175,16 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the conduct policy publish route (feature 60 FR-027,
+  // J141 J142). No registered id fits it and a list-A id would grow a release
+  // list. Ledger BM-242. Review: the verifier's report file, not yet written.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'conduct.policy.publish',
+    requirement: 'BP-CONDUCT-POLICY-PUBLISH-001',
+    binding: 'POST /api/v1/disciplinary/conduct-policy-versions',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

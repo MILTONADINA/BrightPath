@@ -821,6 +821,8 @@ const PINNED: Record<string, string> = {
   'tertiary.policy_rule.list': 'GET /api/v1/tertiary/attendance/policy-rules',
   'tertiary.policy_rule.publish':
     'POST /api/v1/tertiary/attendance/policy-rules/:ruleId/publication',
+  'conduct.policy.publish':
+    'POST /api/v1/disciplinary/conduct-policy-versions',
   'conduct.safety_assignment.list':
     'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
   'conduct.purpose_grant.list':

@@ -59,11 +59,13 @@ describe('INV-CONTRACT-023 conduct appeal responses match their published DTOs',
     const prisma = db.client();
     const policies = new ConductPolicyVersionService(prisma);
     const bare = await policies.create(TENANT, ACTOR, {
+      intent_id: uuid(6),
       organization_id: SCHOOL,
       jurisdiction: 'KE',
       effective_from: '2026-01-01T00:00:00Z',
     });
     const configured = await policies.create(TENANT, ACTOR, {
+      intent_id: uuid(7),
       organization_id: SCHOOL,
       jurisdiction: 'KE',
       effective_from: '2026-01-01T00:00:00Z',

@@ -2003,7 +2003,6 @@ POST /api/v1/disciplinary/actions/:id/complete
 POST /api/v1/disciplinary/allegations
 POST /api/v1/disciplinary/appeals/:id/decision
 POST /api/v1/disciplinary/appeals/:id/restorations
-POST /api/v1/disciplinary/conduct-policy-versions
 POST /api/v1/disciplinary/conduct/cases/:id/investigations
 POST /api/v1/disciplinary/conduct/conflict-checks
 POST /api/v1/disciplinary/conduct/offline-drafts/validate

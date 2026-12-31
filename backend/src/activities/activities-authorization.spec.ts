@@ -54,8 +54,8 @@ describe('canonical activities authorization profile', () => {
     ActivitiesSessionsController.prototype.createSession,
     ActivitiesSessionActionsController.prototype.recordSessionAttendance,
     ActivitiesSportsController.prototype.getSportsStats,
-    // J095: getSportsTeams and createSportsTeam left the role profile — the
-    // stored school grant admits both instead (asserted below).
+    ActivitiesSportsController.prototype.getSportsTeams,
+    // J095: creating a team left the role profile; the stored grant admits.
     ActivitiesSportsController.prototype.getSportsEvents,
     ActivitiesSportsWritesController.prototype.createSportsEvent,
     ActivitiesSportsWritesController.prototype.updateSportsEvent,
@@ -82,8 +82,10 @@ describe('canonical activities authorization profile', () => {
     ]) {
       const capability = Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, handler);
       expect(capability).toBe(SPORTS_TEAM_MANAGE_CAPABILITY);
-      expect(rolesFor(handler)).toHaveLength(0);
     }
+    expect(
+      rolesFor(ActivitiesSportsWritesController.prototype.createSportsTeam),
+    ).toHaveLength(0);
   });
 });
 

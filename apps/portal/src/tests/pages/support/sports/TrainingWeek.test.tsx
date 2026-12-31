@@ -77,7 +77,6 @@ vi.mock('@/hooks/useSports', () => ({
         }
       : { data: [], isLoading: false, isError: false, refetch: vi.fn() },
   useCreateSportsEvent: () => ({ mutate: vi.fn(), isPending: false }),
-  useCreateSportsTeam: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/components/ui/card', () => ({

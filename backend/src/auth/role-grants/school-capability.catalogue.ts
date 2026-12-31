@@ -95,7 +95,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'academic_structure.policy.publish': { spec: '02:18', mfa: 'REQUIRED' },
   'academic_structure.policy.read': { spec: '02:18', mfa: 'REQUIRED' },
   'academic_structure.policy.supersede': { spec: '02:18', mfa: 'REQUIRED' },
-  'activities.sports_team.manage': { spec: '03:797', mfa: 'REQUIRED' },
+  'activities.sports_team.manage': { spec: '03:797', mfa: 'NONE' },
   'activity.event.schedule': { spec: '03:36', mfa: 'NONE' },
   'activity.media.publish': { spec: '03:63', mfa: 'REQUIRED' },
   'activity.media.withdraw': { spec: '03:63', mfa: 'REQUIRED' },

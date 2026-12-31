@@ -9,6 +9,7 @@ import { backendApi } from '@/lib/backend-api';
 import { unwrapEnvelope } from '@/lib/api/academic-versions';
 
 const RECORD_OPERATIONS = {
+  ActivitiesSportsController_createSportsTeam: API_OPERATIONS.ActivitiesSportsController_createSportsTeam,
   DepartmentMembershipController_draft: API_OPERATIONS.DepartmentMembershipController_draft,
   DepartmentMembershipController_list: API_OPERATIONS.DepartmentMembershipController_list,
   DepartmentMembershipController_publish: API_OPERATIONS.DepartmentMembershipController_publish,

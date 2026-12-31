@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 
-export type { SportsTeam, SportsEvent, SportsStats, CreateEventInput, CreateSportsTeamInput } from "@/lib/api/sports";
+export type { SportsTeam, SportsEvent, SportsStats, CreateEventInput } from "@/lib/api/sports";
 
 export function useSportsStats() {
   const { profile } = useAuth();
@@ -52,28 +52,6 @@ export function useCreateSportsEvent() {
       return result;
     },
     onSuccess: () => { toast.success("Event scheduled"); void Promise.all([queryClient.invalidateQueries({ queryKey: ["sports-events"] }), queryClient.invalidateQueries({ queryKey: ["sports-stats"] })]); },
-    onError: (error: Error) => toast.error(`Failed: ${error.message}`),
-  });
-}
-
-/**
- * J095: create one sports team. The stored capability is the authority on the
- * server; this preflight mirrors the pattern of useCreateSportsEvent so the
- * button stays honest in the UI. The intent id travels with the content, so a
- * retry after a lost response or a second-factor step replays the first team.
- */
-export function useCreateSportsTeam() {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (input: sportsApi.CreateSportsTeamInput) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      await requirePermission(profile.id, "create", "sports_team");
-      const result = await sportsApi.createSportsTeam(input);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "sports_team.created", entityType: "sports_team", entityId: result?.id });
-      return result;
-    },
-    onSuccess: () => { toast.success("Team created"); void Promise.all([queryClient.invalidateQueries({ queryKey: ["sports-teams"] }), queryClient.invalidateQueries({ queryKey: ["sports-stats"] })]); },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }

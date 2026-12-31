@@ -30,6 +30,10 @@ import {
 describe('ActivitiesSportsFacadeService', () => {
   let facade: ActivitiesSportsFacadeService;
 
+  const actingSchools = {
+    heldAt: jest.fn<Promise<string | null>, []>(async () => 'school-1'),
+  };
+
   const mockPrismaService = {
     $queryRaw: jest.fn(),
     $executeRaw: jest.fn().mockResolvedValue(1),
@@ -130,7 +134,7 @@ describe('ActivitiesSportsFacadeService', () => {
           // J095: the acting-school door; the unit tests exercise the effect,
           // not the grant resolution.
           provide: ActingSchoolCapabilities,
-          useValue: { heldAt: jest.fn(async () => 'school-1') },
+          useValue: actingSchools,
         },
       ],
     }).compile();
@@ -744,86 +748,19 @@ describe('ActivitiesSportsFacadeService', () => {
   });
 
   describe('createSportsTeam', () => {
-    it('should create a sports team with no coach (FK guard skipped)', async () => {
-      mockPrismaService.sports_teams.create.mockResolvedValue({
-        id: 'st1',
-        sport: 'Football',
-      });
-
-      const result = await facade.createSportsTeam(
-        { tenantId: 'tenant-1', userId: 'user-1' },
-        {
-          name: 'Eagles',
-          sport: 'Football',
-        },
-      );
-
-      expect(result.sport).toBe('Football');
-      // No coach_id supplied → the staff FK lookup must not run.
-      expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
-      expect(mockPrismaService.sports_teams.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          tenant_id: 'tenant-1',
-          name: 'Eagles',
-          sport: 'Football',
-        }),
-      });
-    });
-
-    it('should create a sports team after validating an in-tenant coach', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'coach-1' });
-      mockPrismaService.sports_teams.create.mockResolvedValue({
-        id: 'st1',
-        sport: 'Football',
-      });
-
-      await facade.createSportsTeam(
-        { tenantId: 'tenant-1', userId: 'user-1' },
-        {
-          name: 'Eagles',
-          sport: 'Football',
-          coach_id: 'coach-1',
-        },
-      );
-
-      // FK-tenant guard: the coach must be looked up scoped to the caller tenant.
-      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'coach-1', tenant_id: 'tenant-1', deleted_at: null },
-        select: { id: true },
-      });
-      expect(mockPrismaService.sports_teams.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          tenant_id: 'tenant-1',
-          coach_id: 'coach-1',
-        }),
-      });
-    });
-
-    // Cross-tenant FK-on-create (sibling of R11-01/R11-02): a foreign coach_id
-    // must NOT create a team that would later leak the foreign staff id via
-    // getSportsTeams' include:{ staff }.
-    it('should 404 (and not write) when coach_id belongs to another tenant', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+    // The effect itself runs over the real route in
+    // activities-sports-team.routes.spec.ts.
+    it('refuses before any read of a team when the acting school holds no grant', async () => {
+      actingSchools.heldAt.mockResolvedValueOnce(null);
 
       await expect(
         facade.createSportsTeam(
           { tenantId: 'tenant-1', userId: 'user-1' },
-          {
-            name: 'Eagles',
-            sport: 'Football',
-            coach_id: 'foreign-coach',
-          },
+          { name: 'Eagles', sport: 'Football', intent_id: 'intent-1' },
         ),
-      ).rejects.toThrow('Coach not found');
+      ).rejects.toMatchObject({ provenNoEffect: true });
 
-      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: {
-          id: 'foreign-coach',
-          tenant_id: 'tenant-1',
-          deleted_at: null,
-        },
-        select: { id: true },
-      });
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
       expect(mockPrismaService.sports_teams.create).not.toHaveBeenCalled();
     });
   });

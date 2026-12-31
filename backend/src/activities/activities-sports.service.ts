@@ -2,11 +2,12 @@ import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { resolveTenantInstant } from '../common/tenant-timezone.util';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { ActingSchoolCapabilities } from '../auth/role-grants/acting-school-capability.helper';
 import { SPORTS_TEAM_MANAGE_CAPABILITY } from './activities-access';
-import { createSportsTeamRecord } from './activities-sports-team.helper';
+import {
+  createSportsTeamRecord,
+  sportsTeamGrantRefusal,
+} from './activities-sports-team.helper';
 import type { CreateSportsTeamDto } from './dto/activities.dto';
 
 @Injectable()
@@ -64,12 +65,7 @@ export class ActivitiesSportsService {
           SPORTS_TEAM_MANAGE_CAPABILITY,
         )
       : null;
-    if (!actingSchoolId) {
-      throw new DomainException(
-        ErrorCode.ACTIVITY_CAPABILITY_NOT_GRANTED,
-        'This operation is not granted to the caller.',
-      );
-    }
+    if (!actingSchoolId) throw sportsTeamGrantRefusal();
     return createSportsTeamRecord(this.prisma, {
       tenantId: actor.tenantId,
       actorUserId: actor.userId,

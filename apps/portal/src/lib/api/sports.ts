@@ -21,12 +21,12 @@ import { backendApi } from './backendApi';
 
 export interface SportsTeam {
   id: string;
+  tenant_id: string;
   name: string;
   sport: string;
-  category?: string;
+  category?: string | null;
   season?: string | null;
-  coach_id?: string;
-  tenant_id: string;
+  coach_id?: string | null;
   sports_team_members?: { id: string; status: string }[];
 }
 

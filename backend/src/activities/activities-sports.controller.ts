@@ -100,6 +100,7 @@ export class ActivitiesSportsController {
   }
 
   @Get('sports/teams')
+  @Roles(...ACTIVITIES_OPERATOR_ROLES)
   @AdmitsSchoolGrant(SPORTS_TEAM_MANAGE_CAPABILITY)
   @ApiOperation({ summary: 'List sports teams' })
   getSportsTeams(@Req() req: RoleScopedRequest) {

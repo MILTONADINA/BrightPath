@@ -207,6 +207,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'activity.participation.record',
     'learner.certificate_record.version.draft',
     'learner.record.version.list',
+    'activities.sports_team.manage',
   ],
   '/records/staff': [
     'staffing.subject_assignment.version.draft',

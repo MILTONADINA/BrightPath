@@ -1,8 +1,8 @@
 /**
- * J095 "New team" (feature-03 FR-024): the create form of the team members
- * page and of its empty state. Name, sport and season are typed; the coach is
- * picked by name from the staff of the acting school through the record
- * picker, so no reference is a typed identifier.
+ * J095 "New team" (feature-03 FR-024): the create form of the Team membership
+ * tab. The server alone decides who may create; a refusal shows its message.
+ * Name, sport and season are typed; the coach is picked by name from the
+ * staff of the acting school, so no reference is a typed identifier.
  *
  * The form keeps one intent id per content: a second-factor step, a lost
  * response, trimmed whitespace or an undone edit still answers with the first
@@ -15,17 +15,47 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
-import { useCreateSportsTeam } from '@/hooks/useSports';
-import { SearchChoiceField } from '@/pages/record-screens/SearchChoiceField';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { Failure } from './RecordStates';
+import { callOperation } from './recordApi';
+import { SearchChoiceField } from './SearchChoiceField';
 
 const trimmed = (value: string) => value.trim();
 
-export function NewTeamDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+interface NewTeam {
+  name: string;
+  sport: string;
+  season?: string;
+  coach_id?: string;
+  intent_id: string;
+}
+
+export function NewTeamDialog({
+  open,
+  online,
+  onClose,
+}: {
+  open: boolean;
+  online: boolean;
+  onClose: () => void;
+}) {
   const [name, setName] = useState('');
   const [sport, setSport] = useState('');
   const [season, setSeason] = useState('');
   const [coachId, setCoachId] = useState('');
-  const createTeam = useCreateSportsTeam();
+  const queryClient = useQueryClient();
+  const createTeam = useMutation({
+    mutationFn: (data: NewTeam) =>
+      callOperation('ActivitiesSportsController_createSportsTeam', { data }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['record-choices', 'team'] });
+      setName('');
+      setSport('');
+      setSeason('');
+      setCoachId('');
+      onClose();
+    },
+  });
 
   // One intent id per content signature. The map lives as long as this page,
   // so a retry, a step-up or an undone edit reuses the id of the content it
@@ -46,31 +76,21 @@ export function NewTeamDialog({ open, onClose }: { open: boolean; onClose: () =>
 
   const incomplete = !trimmed(name) || !trimmed(sport);
   const submit = () => {
-    if (incomplete) return;
-    createTeam.mutate(
-      {
-        name: trimmed(name),
-        sport: trimmed(sport),
-        season: trimmed(season) || undefined,
-        coach_id: coachId || undefined,
-        intent_id: intentIdFor(),
-      },
-      {
-        onSuccess: () => {
-          setName('');
-          setSport('');
-          setSeason('');
-          setCoachId('');
-          onClose();
-        },
-      },
-    );
+    if (incomplete || !online) return;
+    createTeam.mutate({
+      name: trimmed(name),
+      sport: trimmed(sport),
+      season: trimmed(season) || undefined,
+      coach_id: coachId || undefined,
+      intent_id: intentIdFor(),
+    });
   };
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>New team</DialogTitle>
       <DialogContent>
+        {createTeam.isError && <Failure error={createTeam.error} />}
         <TextField
           autoFocus
           margin="dense"
@@ -100,8 +120,8 @@ export function NewTeamDialog({ open, onClose }: { open: boolean; onClose: () =>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={submit} disabled={incomplete || createTeam.isPending}>
-          New team
+        <Button variant="contained" onClick={submit} disabled={!online || incomplete || createTeam.isPending}>
+          Create team
         </Button>
       </DialogActions>
     </Dialog>

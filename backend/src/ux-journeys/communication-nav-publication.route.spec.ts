@@ -7,6 +7,7 @@ import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { isDutyRuleRead } from '../auth/duty-conflicts/duty-reads.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { immutableSet } from '../identity/identity-requirement-gate';
 import { PrismaService } from '../prisma/prisma.service';
@@ -144,9 +145,9 @@ function database() {
     profiles: table([DRAFTER, SIGNER, TEACHER].map(profile)),
     tenants: table([{ id: TENANT, status: 'active', is_active: true }]),
     // No duty rule version is published in this world.
-    $queryRaw: (query: TemplateStringsArray) =>
+    $queryRaw: (query: unknown) =>
       Promise.resolve(
-        query.join('').includes('access_duty_')
+        isDutyRuleRead(query)
           ? []
           : [{ epoch_ms: Date.now(), isolation: 'read committed' }],
       ),

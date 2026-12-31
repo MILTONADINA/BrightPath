@@ -12,9 +12,13 @@
  * install-time CLI runs.
  *
  * Seeded rows, none of them a grant or a role label: the tenant, its billing
- * row, its school (with level 'primary'), one grade level, three accounts.
+ * row, two schools (with level 'primary'), one grade level, four accounts.
  * The school level and the grade level are seeded because no route on the grant
  * chain writes either; see the b1229-proof-j046 report.
+ *
+ * B1231-AC2 (J046 to J048) continues on the same application: the teacher is
+ * invited, accepts and is hired through product routes, so the assignment's
+ * staff record is not seeded.
  */
 import {
   createHash,
@@ -65,6 +69,7 @@ const secret = () => randomBytes(32).toString('base64url');
 const JWT_SECRET = secret();
 const TENANT = randomUUID();
 const SCHOOL = randomUUID();
+const SIBLING = randomUUID();
 const LEVEL_CODE = 'G4';
 
 const account = (name: string) => ({
@@ -76,7 +81,8 @@ type Account = ReturnType<typeof account>;
 const OPERATOR = account('operator');
 const ADMIN = account('administrator');
 const BYSTANDER = account('bystander');
-const ACCOUNTS = [OPERATOR, ADMIN, BYSTANDER];
+const TEACHER = account('teacher');
+const ACCOUNTS = [OPERATOR, ADMIN, BYSTANDER, TEACHER];
 
 const env = () => ({
   NODE_ENV: 'test',
@@ -270,16 +276,18 @@ function browser(server: () => Parameters<typeof request>[0]) {
     if (token) csrf = token;
   };
   return {
-    async post(path: string, body: object) {
+    async post(path: string, body: object, extra: Record<string, string> = {}) {
       const response = await request(server())
         .post(`/api/v1/${path}`)
-        .set(headers())
+        .set({ ...headers(), ...extra })
         .send(body);
       keep(response);
       return response;
     },
-    get: (path: string) =>
-      request(server()).get(`/api/v1/${path}`).set(headers()),
+    get: (path: string, extra: Record<string, string> = {}) =>
+      request(server())
+        .get(`/api/v1/${path}`)
+        .set({ ...headers(), ...extra }),
     async login(who: Account) {
       const response = await request(server())
         .post('/api/v1/auth/web-session/login')
@@ -325,6 +333,7 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
   const server = () => app.getHttpServer() as Parameters<typeof request>[0];
 
   let adminBrowser: Browser;
+  let adminFactor: Awaited<ReturnType<typeof signInWithSecondFactor>>;
   let bystanderBrowser: Browser;
   let superseded: Cohort;
   let replacement: Cohort;
@@ -399,7 +408,8 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
       200,
     );
     // The school's administrator role carries a second-factor rule.
-    return (await signInWithSecondFactor(ADMIN)).session;
+    adminFactor = await signInWithSecondFactor(ADMIN);
+    return adminFactor.session;
   }
 
   beforeAll(async () => {
@@ -484,26 +494,30 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
       data: { tenant_id: TENANT, status: 'active' },
     });
     // One transaction: a school organization must hold exactly one profile.
-    await db.prisma.$transaction(async (tx) => {
-      await tx.organizations.create({
-        data: {
-          id: SCHOOL,
-          tenant_id: TENANT,
-          name: 'J046 School',
-          type: 'school',
-          is_active: true,
-        },
+    for (const [id, name] of [
+      [SCHOOL, 'J046 School'],
+      [SIBLING, 'J046 Sibling School'],
+    ])
+      await db.prisma.$transaction(async (tx) => {
+        await tx.organizations.create({
+          data: {
+            id,
+            tenant_id: TENANT,
+            name,
+            type: 'school',
+            is_active: true,
+          },
+        });
+        await tx.schools.create({
+          data: {
+            tenant_id: TENANT,
+            organization_id: id,
+            name,
+            type: 'school',
+            level: 'primary',
+          },
+        });
       });
-      await tx.schools.create({
-        data: {
-          tenant_id: TENANT,
-          organization_id: SCHOOL,
-          name: 'J046 School',
-          type: 'school',
-          level: 'primary',
-        },
-      });
-    });
     await db.prisma.grade_levels.create({
       data: {
         tenant_id: TENANT,
@@ -707,5 +721,187 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
       },
     });
     expect(await historyOf(superseded.cohort_key)).toEqual(before);
+  });
+
+  interface Assignment {
+    id: string;
+    assignment_key: string;
+    version_no: number;
+    staff_id: string;
+    cohort_version_id: string;
+    effective_to: string | null;
+    status: string;
+  }
+  interface Page<T> {
+    data: T[];
+  }
+
+  /** The admin invites a teacher, the teacher accepts: a live staff role grant. */
+  async function teacherWithStaffRole(): Promise<void> {
+    const step = await freshStep(adminFactor.step);
+    expectData(
+      await adminBrowser.post('auth/web-session/elevate', {
+        purpose: 'ROLE_GRANT',
+        password: ADMIN.password,
+        factor_ref: adminFactor.factorRef,
+        code: totp(adminFactor.seed, step),
+      }),
+      200,
+    );
+    const invitation = expectData<{ setup_link?: string }>(
+      await adminBrowser.post('identity/invitations', {
+        intent_id: randomUUID(),
+        organization_id: SCHOOL,
+        contact_email: TEACHER.email,
+        capability_ceiling_ref: 'ceiling:teacher',
+      }),
+      201,
+    );
+    const fragment = new URL(invitation.setup_link ?? '').hash.slice(1);
+    const invitee = browser(server);
+    expectData(await invitee.login(TEACHER), 200);
+    expectData(
+      await invitee.post('identity/invitations/accept', {
+        token: new URLSearchParams(fragment).get('t'),
+        intent_id: randomUUID(),
+      }),
+      200,
+    );
+  }
+
+  const assignmentHistory = async (key: string) =>
+    expectData<Assignment[]>(
+      await adminBrowser.get(`academic/assignments/${key}/versions`),
+      200,
+    );
+
+  let assignment: Assignment;
+
+  it('BP-ACADEMIC-ASSIGNMENT-001 B1231-AC2: the grant-only administrator hires, assigns, supersedes and ends from server answers', async () => {
+    await teacherWithStaffRole();
+    const candidates = expectData<{
+      items: { userId: string; displayName: string }[];
+    }>(await adminBrowser.get(`schools/${SCHOOL}/staff-candidates`), 200);
+    expect(candidates.items.map((c) => c.userId)).toEqual([TEACHER.id]);
+    const hired = expectData<{ staffId: string }>(
+      await adminBrowser.post(
+        `schools/${SCHOOL}/staff-records`,
+        { userId: candidates.items[0].userId },
+        { 'Idempotency-Key': randomUUID() },
+      ),
+      201,
+    );
+
+    // The screen's two lists: the ids below come from their answers.
+    const staff = expectData<Page<{ id: string }>>(
+      await adminBrowser.get('academic/assignments/staff-choices'),
+      200,
+    );
+    expect(staff.data.map((s) => s.id)).toEqual([hired.staffId]);
+    const cohorts = expectData<Page<Cohort>>(
+      await adminBrowser.get('academic/cohorts'),
+      200,
+    );
+    const cohort = cohorts.data.find((c) => c.id === replacement.id);
+    expect(cohort).toBeDefined();
+
+    const first = expectData<Assignment>(
+      await adminBrowser.post('academic/assignments', {
+        intent_id: randomUUID(),
+        staff_id: staff.data[0].id,
+        cohort_version_id: cohort!.id,
+        subject_code: 'MATH',
+        effective_from: '2027-01-06',
+      }),
+      201,
+    );
+    assignment = expectData<Assignment>(
+      await adminBrowser.post(
+        `academic/assignments/${first.assignment_key}/supersede`,
+        {
+          intent_id: randomUUID(),
+          base_version_no: first.version_no,
+          cohort_version_id: first.cohort_version_id,
+          subject_code: 'ENG',
+          effective_from: '2027-02-01',
+        },
+      ),
+      201,
+    );
+    expect(assignment).toMatchObject({
+      assignment_key: first.assignment_key,
+      version_no: first.version_no + 1,
+    });
+    const ended = expectData<Assignment>(
+      await adminBrowser.post(
+        `academic/assignments/${assignment.assignment_key}/end`,
+        {
+          intent_id: randomUUID(),
+          base_version_no: assignment.version_no,
+          effective_to: '2027-03-31',
+        },
+      ),
+      201,
+    );
+    expect(ended).toMatchObject({
+      version_no: assignment.version_no + 1,
+      effective_to: '2027-03-31',
+    });
+    assignment = ended;
+    expect(
+      await db.prisma.user_roles.count({ where: { user_id: ADMIN.id } }),
+    ).toBe(0);
+  });
+
+  it('B1231-AC2: every screen read and write refuses a person without the grant, another school and a support session', async () => {
+    const reads = [
+      'academic/calendar-years',
+      `academic/calendars?academic_year_id=${randomUUID()}`,
+      `academic/calendars/${replacement.calendar_version_id}/validation`,
+      'academic/cohorts',
+      'academic/assignments',
+      'academic/assignments/staff-choices',
+    ];
+    const writes = [
+      'academic/calendars',
+      `academic/calendars/${replacement.calendar_version_id}/publish`,
+      'academic/cohorts',
+      `academic/cohorts/${superseded.cohort_key}/supersede`,
+      'academic/assignments',
+      `academic/assignments/${assignment.assignment_key}/supersede`,
+      `academic/assignments/${assignment.assignment_key}/end`,
+    ];
+    const support = {
+      'X-Impersonation-Token': `impersonation_${randomUUID()}`,
+    };
+    const stored = async () => [
+      await historyOf(superseded.cohort_key),
+      await assignmentHistory(assignment.assignment_key),
+      await db.prisma.audit_logs.count({ where: { tenant_id: TENANT } }),
+    ];
+    const before = await stored();
+    const named = (path: string) =>
+      `${path}${path.includes('?') ? '&' : '?'}organization_id=${SIBLING}`;
+
+    const answers: Record<string, number[]> = {};
+    for (const path of reads)
+      answers[`GET ${path}`] = [
+        (await bystanderBrowser.get(path)).status,
+        (await adminBrowser.get(named(path))).status,
+        (await adminBrowser.get(path, support)).status,
+      ];
+    for (const path of writes) {
+      const body = { intent_id: randomUUID() };
+      answers[`POST ${path}`] = [
+        (await bystanderBrowser.post(path, body)).status,
+        (await adminBrowser.post(path, { ...body, organization_id: SIBLING }))
+          .status,
+        (await adminBrowser.post(path, body, support)).status,
+      ];
+    }
+
+    for (const [route, statuses] of Object.entries(answers))
+      expect([route, statuses]).toEqual([route, [403, 404, 403]]);
+    expect(await stored()).toEqual(before);
   });
 });

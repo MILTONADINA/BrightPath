@@ -1,0 +1,20 @@
+# b1231 lane 5 finish: J141 J142 whole, lane 5 leftovers
+
+> CLOUD FORM. Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS.
+> Base `origin/feature/q-lane-5-wavef-20261231`. Deliver ONE new branch `feature/q-lane-5-finish-20261231`; if it is on origin, continue it. No push to dev or main, no pull request, no amend, rebase, force-push, stash, restore or reset. The repository is PUBLIC.
+> Report `docs/evidence/cloud-reports/b1231-lane-5-finish-report.json` (verdict DONE or PARTIAL, head, per item done or missing with file:line, tests with last lines, questions).
+> Never merge, base on or cherry-pick a head that contains 012b1416b8, 2b1a9d22df, a432f79de9 or fd6f990fd5. `gitleaks git --log-opts=origin/dev..HEAD` exits 0 before a push.
+
+Read docs/evidence/cloud-reports/b1231-lane-5-wavef-report.json and, on origin/feature/cloud-b1229-b3-hr-grant-lists-screens, b1231-conduct-chain-finish-report.json (merge that head, 006709e819, if the base lacks it).
+1. J141 J142: POST /disciplinary/conduct-policy-versions gets a catalogue row (own pending id, on no release list; it needs an intent id: add one to the route) and one test through the real guard chain of the WHOLE act (admit; refuse without grant, other school, support session).
+2. conduct-safety-assignment.controller.ts (about line 50) is still marked ReleaseOperationDisabled for J142: say in the report whether that is only the release list (fine, leave it) or refuses every caller (then bind it to the stored grant).
+3. The lane report's own missing list, building only.
+Spec row first, then failing test, then code. Only the tests the spec names. No migration beyond the unused numbers of the L5 block in lane-migrations.txt; compare a migration's name with dev and the other lanes first. No edit to gates, workflows, baselines (except shrinking), release profile, requirement register or receipts.
+
+## SELF-CHECK BEFORE YOU REPORT DONE (CTO; answer every point, per item, in the report)
+1. Menu entry for every screen. 2. Things are picked from lists: no typed or pasted id. 3. The route is mounted. 4. Admitted by a stored grant (or the recorded owner the spec names).
+5. A release catalogue row for EVERY route the screen calls, reads too (own pending id, on no release list, PINNED line added, unmapped baseline only shrinks).
+6. A test through the real guard chain: it admits, and it refuses without the grant, for another school and for a support session.
+7. Whole-project `npx tsc --noEmit -p tsconfig.json` (backend) and the portal type check pass on the final commit.
+8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
+Prefer finishing WHOLE items over touching many.

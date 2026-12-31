@@ -27,11 +27,10 @@ function assertV1(values: AcademicPublicationPolicyDraftDto): void {
   }
 }
 
-function conflict(): DomainException {
-  return new DomainException(
-    ErrorCode.ACADEMIC_POLICY_CONFLICT,
-    'The policy changed or is already signed or superseded; reload before retrying',
-  );
+const STALE =
+  'The policy changed or is already signed or superseded; reload before retrying';
+function conflict(message = STALE): DomainException {
+  return new DomainException(ErrorCode.ACADEMIC_POLICY_CONFLICT, message);
 }
 
 async function audit(
@@ -148,13 +147,9 @@ export class AcademicPublicationPolicyService {
           'Policy draft not found',
         );
       if (row.signed_at || row.superseded_at) throw conflict();
-      // FR-025: a second person signs; a draft with no recorded drafter cannot
-      // prove that and is saved again.
+      // FR-025: a second person signs; no recorded drafter cannot prove one.
       if (!row.drafted_by || row.drafted_by === actor.actorId)
-        throw new DomainException(
-          ErrorCode.ACADEMIC_POLICY_CONFLICT,
-          'Another person than the one who saved this draft must sign it',
-        );
+        throw conflict('Another person than the drafter must sign this draft');
       assertV1(row);
       // Serializable predicate reads fence concurrent signs, including the
       // first policy (where there is no existing current row to lock).

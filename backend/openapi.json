@@ -359821,11 +359821,18 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "OfflineOperationOptionDto": {

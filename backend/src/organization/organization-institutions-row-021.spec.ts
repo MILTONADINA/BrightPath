@@ -12,7 +12,8 @@ import {
   buildServices,
   createDto,
 } from './organization-institutions-spec-fixture';
-import { INSTITUTION_AUTHORITY_GRANTS } from '../common/capabilities/institution-model-authority.capabilities';
+import { rolesHolding } from '../auth/role-grants/first-school-role.catalogue';
+import { INSTITUTION_AUTHORITY_OPERATIONS } from '../common/capabilities/institution-model-authority.capabilities';
 
 describe('feature 62 row FR-021', () => {
   it('BP-BLUEPRINT-0493-001 BP-BLUEPRINT-0494-001 BP-BLUEPRINT-0495-001 BP-BLUEPRINT-0496-001 BP-BLUEPRINT-0497-001 BP-BLUEPRINT-0498-001 BP-BLUEPRINT-0499-001 BP-BLUEPRINT-0500-001 BP-BLUEPRINT-0501-001 BP-BLUEPRINT-0502-001 BP-BLUEPRINT-0501-ASSIGNMENT-001 BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 BP-BLUEPRINT-0501-MERCHANT-CONFIGURE-001 BP-TERTIARY-FACULTY-VERSION-001 BP-TERTIARY-DEPARTMENT-VERSION-001 BP-TERTIARY-UNIT-APPOINT-001 BP-PROFESSIONAL-REGISTRATION-PREPARE-001 FR-021: tertiary and TVET types stay denied unless the signed profile admits the exact operation, whatever the table data', async () => {
@@ -56,7 +57,7 @@ describe('feature 62 row FR-021', () => {
       refusal: 'operation_not_admitted',
     });
     // Authority operations are deny-by-default: no role string grants any of them.
-    for (const grants of Object.values(INSTITUTION_AUTHORITY_GRANTS))
-      expect(grants).toHaveLength(0);
+    for (const operation of Object.values(INSTITUTION_AUTHORITY_OPERATIONS))
+      expect(rolesHolding(operation)).toHaveLength(0);
   });
 });

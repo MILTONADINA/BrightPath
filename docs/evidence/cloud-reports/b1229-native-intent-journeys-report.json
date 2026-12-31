@@ -1,17 +1,17 @@
 {
   "verdict": "PARTIAL",
-  "head": "3213966ade63c33fe543e1ff38fe986b3c2dc446",
+  "head": "daa72cab39192e2ea60ca66c8a246f91389d86ee",
   "base": "origin/dev 9f402f1494 (unchanged at the last fetch).",
   "built": [
     "Written journey (PROVISIONAL), features/feature-57-api-sync.md, capture, way in, list, send, server.",
     "Way in: the management home (also when its stats read fails) and the security home now show the Offline entry. The teacher home already had it.",
-    "Routed Flutter journey with the production sealer: patrol round captured, security home, Offline, Needs attention, sent, gone from the list. The admitting gate is a test override; a third test pins the shipped gate as admitting nothing.",
-    "PostgreSQL (PGlite, replayed chain): real-route refusals on all three intent routes; service-level commit, replay, no-grant and other-tenant cases.",
+    "Routed Flutter journey with the production sealer: patrol round captured through the round save service (not the round form), security home, Offline, Needs attention, sent, gone from the list. Test router built from the shipped Offline route lists, so the production router and capability redirect are not exercised. Faked: signed-in user, connectivity, intent transport, capture lease, session generation, home data reads, keystore channel, device queue storage. The admitting gate is a test override; a third test pins the shipped gate as admitting nothing.",
+    "PostgreSQL (PGlite, replayed chain): real-route refusals on all three intent routes; service-level commit, replay, no-grant, other-tenant status read, and writes by a granted teacher of another tenant (400 SYNC.DEPENDENCY_MISSING) and of a sibling school (404). AuditService is mocked.",
     "Fix found by that run (backend/src/common/joined-transaction.helper.ts): an interactive-transaction client was treated as the top-level client, so the attendance runner started a nested transaction that wrote into the shared SERIALIZABLE_TX options; later transactions using those options in the same process then failed.",
     "Fix found by that run (backend/src/sync/sync-upsert.service.ts): the archive-state read took a second pooled connection inside the commit transaction."
   ],
   "six_points": {
-    "1_real_route_or_routed_screen": "YES for the Flutter screens and for the server refusals. NO server admit through the route.",
+    "1_real_route_or_routed_screen": "PARTLY: routed screens from the shipped route lists under a test router, and real-route server refusals. No production router, no round form, no server admit through the route.",
     "2_stored_holder_in_real_wiring": "NO: sync.replay is unadmitted, so no route case admits anyone.",
     "3_capability_ids_from_me_capabilities": "NOT APPLICABLE: no new id.",
     "4_designed_chain_stored_record": "NO: the service case seeds a role label, a grant, a staff row and a class directly.",
@@ -80,7 +80,7 @@
     },
     "jest repo-contract sync, common, attendance, students, classes, release-catalogue": {
       "base": "5 failed, 244 passed, 249",
-      "head": "5 failed, 248 passed, 253"
+      "head": "5 failed, 249 passed, 254"
     },
     "flutter dashboard, security, offline, offline_attention, router, capabilities and other renderers of the two homes": {
       "base": "612 passed",
@@ -89,12 +89,14 @@
   },
   "checks": {
     "flutter_analyze": "No issues found!",
-    "backend_tsc": "no diagnostics",
+    "backend_tsc": "exit 0",
     "unbounded-queries": "PASS: 8832 backend files, 1846 findMany calls, zero unbounded",
     "god-files": "PASS: 8407 source files scanned with four per-tree floors",
-    "persistence_contract": "reports platform_region_map_versions and platform_trial_term_versions; this branch adds no table or migration",
-    "migration_rls": "run; this branch adds no migration",
-    "ratchets_36_43_44": "NOT RUN (owner order: no gate sections)"
+    "persistence_contract": "exit 1, last lines: NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_region_map_versions; same for platform_trial_term_versions (also platform_pricing_publications). Tables from origin/dev; this branch adds none.",
+    "migration_rls": "exit 1: new violation platform_region_map_versions / platform_trial_term_versions: unclassified-no-tenant-id (also platform_pricing_publications). This branch adds no migration.",
+    "ratchets_36_43_44": "NOT RUN (owner order: no gate sections)",
+    "fake_sealer_row_credit_guard_test": "+3: All tests passed!",
+    "repo_contract_gate": "ci-local-gates.sh runs the repo-contract config with a minimum floor; added tests raise the total, no pin to edit."
   },
   "toolchain": "SDK 3.50.4 (the brief) was downloaded; its gen-l10n output does not compile with the resolved packages (Undefined name 'delegates'). All Flutter results use the pinned 3.50.1, which regenerates the committed l10n file byte for byte.",
   "guard_refusal": "One compound command was refused: '[guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human'. It would have removed the first SDK copy in the session scratchpad. The deletion was not retried in any form; the second SDK was unpacked beside it.",
@@ -106,7 +108,8 @@
     "Grant-only admitting case: waits for staff admission on dev.",
     "Device, real keystore, Docker battery and deployed-environment proof: owed.",
     "Attendance has no typed-intent author in apps/flutter; the routed journey covers the patrol round only.",
-    "Background worker default sealer is still not exercised by a test."
+    "Background worker default sealer is still not exercised by a test.",
+    "No route-level admit was built with a policyInput() subclass (as sync-generated-contract.integration.spec.ts does): overriding an admission guard is not an admitting case under the rules."
   ],
   "not_done": [
     "The items under missing."
@@ -114,7 +117,7 @@
   "questions": [
     "roadmap/roadmap.json is in no ref on origin; P4-35 was taken from the brief and the two earlier P4 35 reports.",
     "/offline/outbox is not in capabilityUngatedRoutes and has no capability rule, so it looks denied by default once a profile shows its entry. Default taken: unchanged (it would widen admission). Should it be local custody like /offline?",
-    "Other reads on the sync commit path (grade authority, delete authorization, security round scope) still use the outer client inside the transaction. Not changed, not run here.",
+    "Other reads on the sync commit path (grade authority, delete authorization, security round scope) still use the outer client inside the transaction. Not changed. The src/sync folder ran (its red suites are listed), but none of them holds a one-connection pool on those paths.",
     "finance/pending-payment-idempotency.helper.ts tells a transaction client by the presence of $transaction, the same test that was wrong in the shared helper. Not changed. Recommend a sweep.",
     "The shared-options defect sits on a path the shipped policy refuses at /sync/intents. Other routes reaching the same runners were not checked; a verifier should."
   ],
@@ -125,6 +128,17 @@
     "edf8411c8e fix(backend): an interactive-transaction client is joined, not nested, so shared transaction options are never mutated",
     "8a64b9c973 fix(sync): read the tenant archive state on the commit transaction's own connection",
     "f755f85e3d test(flutter): routed native intent journey (red: no way in from the management and security homes)",
-    "3213966ade feat(flutter): the management and security homes reach saved offline work"
-  ]
+    "3213966ade feat(flutter): the management and security homes reach saved offline work",
+    "39e9aec179 docs(evidence): b1229 native intent journeys cloud report",
+    "daa72cab39 test: other-tenant and sibling-school refusals with granted teachers; state what the routed journey fakes"
+  ],
+  "red_on_base_and_head": {
+    "sync-grade-draft-grant.FR-004.spec.ts": "refuses another class's teacher: expected status 403, received 404",
+    "sync-record-grade-authz.FR-032.http.spec.ts": "its id in my context, no base: Expected: 403, Received: 404",
+    "sync-conflict-content-read.FR-032.http.spec.ts": "a row the caller may not read is named, not shown: Expected: 409, Received: 500",
+    "release-catalogue-fr-007.spec.ts": "catalogue_operation_id values: received 7 ids more than expected, among them enrolment.membership.list",
+    "release-catalogue-rows15-22.spec.ts": "rows 15-22 contiguous block: progression.enrolment.withdraw is not where expected",
+    "note": "Each suite is listed with one of its failures. The same failure names appear on origin/dev; causes not investigated. The sync assertions shown are status mismatches."
+  },
+  "not_added": "No route, DTO, operation id, catalogue row or migration."
 }

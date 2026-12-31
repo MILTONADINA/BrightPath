@@ -5,7 +5,10 @@ import {
   type AuthoritySourceEntry,
 } from '../../common/capabilities/authority-sources.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
-import { operatorRefusal } from './authority-source.operator.helper';
+import {
+  operatorRefusal,
+  rosteredOperator,
+} from './authority-source.operator.helper';
 import { liveCallerTenant } from './authority-source.profile.helper';
 import {
   NoOperatorRoster,
@@ -130,6 +133,21 @@ export class AuthoritySourceResolver {
       drafterId,
     };
     return (await this.decide(question)).granted;
+  }
+
+  /** FR-101: the platform operator identity, before any capability is asked. */
+  async isRosteredOperator(
+    personId: string,
+    records: boolean,
+  ): Promise<boolean> {
+    try {
+      return await rosteredOperator(
+        { roster: this.roster, marks: this.marks },
+        { personId, records, now: new Date(), tx: this.prisma },
+      );
+    } catch {
+      return false;
+    }
   }
 
   /** The signature of the research capability check, bound by its service. */

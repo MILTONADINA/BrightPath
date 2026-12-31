@@ -1099,6 +1099,15 @@ FR-056 built the durable mark. This binds the roster port of FR-046, which until
 - **AS-J005-AC2**: Unset path, relative path, missing file, unreadable file, expired roster, foreign signature, uninstalled boot and failing boot source each answer no roster, and the route refuses.
 - **AS-J005-AC3**: A rostered caller with a tenant, an unrostered caller and an impersonated (support) session are refused by the same route.
 
+### Platform operator execution identity (b1231, FR-101)
+
+PROVISIONAL. `clause id needed`: no INV clause id was issued for this.
+
+- **FR-101 (operator identity)**: In a release-restricted runtime, each platform route listed by exact operation id and binding in `release-authority/platform-operator-execution.helper.ts` MUST resolve a PUBLICATION identity only for a signed-in person on the portal session channel who has no tenant and no school, is not a support session, holds a live platform-operator grant and has a current, unrevoked entry on the verified, recorded roster (FR-092, FR-056). A write may record the roster order; a read never does. Anything else, and a runtime with no check installed, MUST refuse. The route's own guard and service still decide the capability, the second factor and that the publisher is not the drafter. Each route has a catalogue row citing a pending requirement and is on no release list.
+- **AS-B1231-AC1**: With a test-signed roster and a test-signed profile naming the operation, a rostered operator reaches each listed handler.
+- **AS-B1231-AC2**: With no roster, or with the operation on no list, each route is refused and no handler runs.
+- **AS-B1231-AC3**: A school user, a support session, a rostered person with no grant, an unrostered person and a native caller are refused; the drafter cannot publish their own draft.
+
 ## Test Coverage Map
 
 One row per `ac_map` entry of every graph task; the same rows, in the same order, are in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`. D1 rows are specification traces; D2-D5 rows are executable. Anchors whose file is not in the task's declared write paths are listed under `new_paths` in the anchors file and in the open items of this feature. New files that do not exist in the repository today and are created by their owning task inside its declared write paths: `backend/src/common/graph-principal-capabilities-policy-helper.ts` and its `.spec.ts` (D2), `backend/src/common/graph-principal-capabilities-acceptance.spec.ts` (D5); the three portal tests under `apps/portal/src/tests/pages/principal/` (D4) are new and listed under `new_paths`.

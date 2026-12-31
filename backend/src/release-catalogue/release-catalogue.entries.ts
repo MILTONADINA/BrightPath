@@ -976,7 +976,7 @@ const B1229_INTEGRATIONS_ENTRIES: readonly CatalogueEntry[] = [
     requirement_id: 'BP-CALLBACK-CONTRACT-DRAFT-001',
     acceptance_ids: ['BP-CALLBACK-CONTRACT-DRAFT-AC-001'],
     scope_kind: 'PUBLICATION',
-    authentication_class: 'USER',
+    authentication_class: 'CONTROL_PLANE',
     dependencies: [],
     data_class: 'PLATFORM_PROVIDER_CONTRACT',
     effect_class: 'ZERO_OR_ONE',
@@ -1011,7 +1011,7 @@ const B1229_INTEGRATIONS_ENTRIES: readonly CatalogueEntry[] = [
     requirement_id: 'BP-CALLBACK-CONTRACT-READ-001',
     acceptance_ids: ['BP-CALLBACK-CONTRACT-READ-AC-001'],
     scope_kind: 'PUBLICATION',
-    authentication_class: 'USER',
+    authentication_class: 'CONTROL_PLANE',
     dependencies: [],
     data_class: 'PLATFORM_PROVIDER_CONTRACT',
     effect_class: 'NONE',
@@ -1044,7 +1044,7 @@ const B1229_INTEGRATIONS_ENTRIES: readonly CatalogueEntry[] = [
     requirement_id: 'BP-CALLBACK-CONTRACT-REVIEW-001',
     acceptance_ids: ['BP-CALLBACK-CONTRACT-REVIEW-AC-001'],
     scope_kind: 'PUBLICATION',
-    authentication_class: 'USER',
+    authentication_class: 'CONTROL_PLANE',
     dependencies: [],
     data_class: 'PLATFORM_PROVIDER_CONTRACT',
     effect_class: 'ZERO_OR_ONE',
@@ -1079,7 +1079,7 @@ const B1229_INTEGRATIONS_ENTRIES: readonly CatalogueEntry[] = [
     requirement_id: 'BP-CALLBACK-CONTRACT-PUBLISH-001',
     acceptance_ids: ['BP-CALLBACK-CONTRACT-PUBLISH-AC-001'],
     scope_kind: 'PUBLICATION',
-    authentication_class: 'USER',
+    authentication_class: 'CONTROL_PLANE',
     dependencies: [],
     data_class: 'PLATFORM_PROVIDER_CONTRACT',
     effect_class: 'ZERO_OR_ONE',
@@ -1251,6 +1251,56 @@ const B1229_INTEGRATIONS_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:lms.video_evidence.source.publish',
   },
 ];
+
+// Feature 24 SV-1/SV-3, DISABLED: BP-SCHEMA-VARIANT-PUBLISH-001 is PENDING
+// REGISTRATION (ledger BM-242, supervisor ruling 2026-12-23, owner confirms
+// before main) and on no release list. Decided on the platform operator
+// identity (feature 30 FR-101).
+const SCHEMA_VARIANT_OPERATOR_ENTRIES: readonly CatalogueEntry[] = (
+  [
+    ['locale.schema_variant.draft', 'POST', '/drafts'],
+    ['locale.schema_variant.publish', 'POST', '/drafts/:id/publish'],
+    ['locale.schema_variant.draft_list', 'GET', '/drafts'],
+    ['locale.schema_variant.publication_list', 'GET', ''],
+  ] as const
+).map(([id, method, path]): CatalogueEntry => {
+  const write = method === 'POST';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/platform/institution-schema-variants${path}`,
+    client_versions: [],
+    requirement_id: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    acceptance_ids: ['BP-SCHEMA-VARIANT-PUBLISH-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_LOCALE_CATALOGUE',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'live-platform-grant',
+      ...(write ? ['aal2', 'intent-idempotency'] : ['read-only']),
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'mutation-and-denial-audited'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: write
+      ? 'repeat with the same intent; a repeat never applies a second effect'
+      : 'stateless read; no effect to replay',
+    purpose: 'draft, publish and list platform schema variant versions',
+    resource_scope: 'the platform schema variant catalogue',
+    duty_separation: 'the publisher is not the drafter',
+    projection: 'the declared version fields only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+});
 
 // Feature 24 SV-5, DISABLED: BP-SCHEMA-VARIANT-LIST-001 is PENDING
 // REGISTRATION (ledger BM-242, supervisor ruling 2026-12-23, owner confirms
@@ -1565,7 +1615,6 @@ function subscriptionPolicyEntries(): CatalogueEntry[] {
       purpose,
       duty_separation: duty,
       projection: 'the declared record fields only',
-      deny_only: true,
       semantic_digest: `sem.v1:${id}`,
     };
   };
@@ -1607,6 +1656,7 @@ function subscriptionPolicyEntries(): CatalogueEntry[] {
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   ...SCHEMA_VARIANT_ENTRIES,
+  ...SCHEMA_VARIANT_OPERATOR_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',

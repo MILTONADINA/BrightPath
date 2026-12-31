@@ -609,6 +609,35 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/control/cohorts',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the platform schema variant routes (feature 24 SV-1,
+  // SV-3). Ledger BM-242. Reason: no register row names them; on no release
+  // list. Review: no verifier report yet (this cloud build:
+  // docs/evidence/cloud-reports/b1231-platform-operator-routes-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'locale.schema_variant.draft',
+    requirement: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    binding: 'POST /api/v1/platform/institution-schema-variants/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'locale.schema_variant.publish',
+    requirement: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    binding: 'POST /api/v1/platform/institution-schema-variants/drafts/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'locale.schema_variant.draft_list',
+    requirement: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    binding: 'GET /api/v1/platform/institution-schema-variants/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'locale.schema_variant.publication_list',
+    requirement: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    binding: 'GET /api/v1/platform/institution-schema-variants',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

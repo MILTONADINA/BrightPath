@@ -78,3 +78,28 @@ export async function operatorRefusal(
   if (refusal) return refusal;
   return (await isLiveOperator(q.tx, q.personId)) ? null : 'PROFILE_NOT_LIVE';
 }
+
+/**
+ * Feature 30 FR-101: is this person a rostered platform operator at all. Some
+ * capability the roster names them for must be current and unrevoked, under the
+ * same verified, recorded roster as any other question.
+ */
+export async function rosteredOperator(
+  ports: { roster: OperatorRosterSource; marks: OperatorRosterMarkStore },
+  q: {
+    personId: string;
+    now: Date;
+    tx: RoleGrantClient;
+    records: boolean;
+  },
+): Promise<boolean> {
+  const verified = verifyOperatorRoster(
+    await ports.roster.current(q.tx),
+    q.now,
+  );
+  const named = verified?.entries.find((e) => e.person_id === q.personId);
+  for (const capability of named?.capabilities ?? []) {
+    if (!(await operatorRefusal(ports, { ...q, capability }))) return true;
+  }
+  return false;
+}

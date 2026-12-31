@@ -1,0 +1,27 @@
+import { describe, expect, it } from 'vitest';
+import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
+import { supportRoutes } from '@/routes/support.routes';
+import { EMITTABLE_CAPABILITY_IDS, emittable } from '@/tests/support/capability-stand-in';
+
+const SCREENS: readonly (readonly [string, string])[] = [
+  ['/tertiary/academic-periods', 'tertiary.academic_period.draft'],
+  ['/tertiary/academic-periods', 'tertiary.academic_period.publish'],
+];
+
+const menu = (ids: Iterable<string>, mode = 'development') =>
+  filterNavigation(
+    buildNavigationItems(() => true, mode),
+    { status: 'ready', admitted: emittable(ids), fetchedAtMs: Date.now() },
+    { mode },
+  ).items.map((item) => item.href);
+
+describe('J094-AC1', () => {
+  it.each(SCREENS)('%s is offered to the holder of %s only', (href, id) => {
+    expect(menu([id])).toContain(href);
+    expect(menu([...EMITTABLE_CAPABILITY_IDS].filter((held) => !held.startsWith('tertiary.academic_period.')))).not.toContain(href);
+    expect(menu([id], 'production')).not.toContain(href);
+    expect(supportRoutes.map((route) => route.path)).toContain(href);
+  });
+
+});

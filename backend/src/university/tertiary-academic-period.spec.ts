@@ -6,6 +6,9 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import type { ExecutionContext } from '@nestjs/common';
+import requestHttp from 'supertest';
+import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { PrismaService } from '../prisma/prisma.service';
@@ -152,6 +155,67 @@ const blockBody = (overrides: Record<string, unknown> = {}) => ({
   result_publication_date: '2027-03-20',
   effective_from: '2027-01-15',
   ...overrides,
+});
+
+it('J094-AC1 admits stored school grants only and separates draft and publication', async () => {
+  const state: State = { organizations: [{id:SCHOOL,tenant_id:TENANT}], versions: [], audit: [] };
+  const db = buildPrisma(state);
+  let subjectId = 'author';
+  let tenantId = TENANT;
+  let impersonate = false;
+  let proven = true;
+  let operation = 'tertiary.academic_period.draft';
+  const grants = jest.fn(({where}) => {
+    if (where.tenant_id !== TENANT || !operation) return [];
+    if (!where.role && !JSON.stringify(where).includes(operation)) return [];
+    return [{id:'grant', organization_id:SCHOOL, mfa_condition:'NONE'}];
+  });
+  const store = {
+    ...db, organizations:{findFirst:()=>({id:SCHOOL})},
+    profiles:{findFirst:()=>({status:'active',archived_at:null})},
+    access_grants:{findMany:grants}, access_grant_revocations:{findMany:()=>[]},
+  };
+  const module = await Test.createTestingModule({
+    controllers:[TertiaryAcademicPeriodController],
+    providers:[UniversityAcademicPeriodService,UniversityAcademicPeriodReadService,{provide:PrismaService,useValue:store}],
+  }).overrideGuard(SupabaseGuard).useValue({canActivate(ctx:ExecutionContext){
+    const req = ctx.switchToHttp().getRequest();
+    req.user={sub:subjectId,tenant_id:tenantId,actorSub:impersonate?'support':undefined};
+    const snapshot = {kind:'request',subjectId,tenantId,leafSchoolId:SCHOOL, userActive:true,tenantActive:true,subscriptionActive:true, assurance:'aal2' as const, revoked:false, capabilities:new Set<string>(),takenAt:new Date().toISOString(),mfa:{sessionProven:proven}};
+    attachSnapshot(req,snapshot);
+    return true;
+  }}).compile();
+  const app=module.createNestApplication();
+  await app.init();
+  const http=requestHttp(app.getHttpServer());
+  const base='/tertiary/academic-periods';
+  const list=()=>http.get(`${base}/${PERIOD}/versions`).query({organization_id:SCHOOL});
+  const publish=()=>http.post(`${base}/versions`).send(semesterBody());
+  try {
+    await list().expect(200);
+    await http.get(`${base}/${PERIOD}/versions`).query({organization_id:'other'}).expect(403);
+    impersonate=true;
+    grants.mockClear();
+    await list().expect(403);
+    expect(grants).not.toHaveBeenCalled();
+    impersonate=false;
+    tenantId='other';
+    await list().expect(403);
+    tenantId=TENANT;
+    operation='';
+    await list().expect(403);
+    operation='tertiary.academic_period.draft';
+    await publish().expect(403);
+    await http.post(`${base}/drafts`).send(semesterBody()).expect(201);
+    operation='tertiary.academic_period.publish';
+    await publish().expect(403);
+    subjectId='publisher';
+    proven=false;
+    await publish().expect(403);
+    proven=true;
+    await publish().expect(200);
+    expect(state.versions).toHaveLength(1);
+  } finally {await app.close();}
 });
 
 describe('FR-002 academic period versions (BP-BLUEPRINT-0504-001, US-88.2)', () => {

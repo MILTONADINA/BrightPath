@@ -466,6 +466,13 @@ PROVISIONAL (order O97, 2026-12-30; ledger BM-242). It replaces the sentence of 
 - **AS-R9-AC1**: In a release-restricted runtime the route is refused and nothing is stored.
 - **AS-R9-AC2**: A rostered drafter stores a draft; another rostered operator approves exactly that content; the drafter's own approval and an unrostered operator are refused.
 
+### The roster order is recorded at installation (FR-099)
+
+PROVISIONAL (CTO ruling 2026-12-31). A newly installed roster answered 403 to every read until some write had run, and FR-056 keeps a read from recording.
+
+- **FR-099 (installation)**: A starting process MUST record the order of its installed roster, only when the roster verifies (FR-091), only above the recorded mark and at most 1000 above (FR-067), in one transaction under the mark's lock. No caller is named: the act is the installation. No read writes. A failure never stops the start and leaves FR-056 refusals in place. A roster replaced under a running process is recorded at the next start or write.
+- **AS-R12-AC1**: After a start the recorded order is that of the installed roster; an older or unverified roster records nothing. Proof: `backend/src/auth/role-grants/operator-roster-installation.spec.ts`.
+
 ### Stored operator grant on every rostered decision (FR-094)
 
 PROVISIONAL (builder order, 2026-12-31). A rostered operator whose stored grant was revoked, ended or not yet valid could still read the claims of any tenant, the cohorts and the manifests, because only the write step-up read the grant.

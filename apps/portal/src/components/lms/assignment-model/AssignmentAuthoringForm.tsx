@@ -6,14 +6,14 @@
  * Online-only (LB-18): nothing is saved on the device.
  */
 import { useSingleFlightMutation } from "@/hooks/useSingleFlightMutation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { LmsModelAssignment, LmsPolicyVersion } from "@/lib/api/lmsAssignmentModel";
-import { useCreateLmsDraft, useLmsIntent, useUpdateLmsDraft } from "@/hooks/useLmsAssignmentModel";
+import { useCreateLmsDraft, useLmsContentIntent, useUpdateLmsDraft } from "@/hooks/useLmsAssignmentModel";
 import { AnchorChooser, type AnchorDraft } from "./AnchorChooser";
 import { EMPTY_ANCHOR, toAnchorInput } from "./AnchorChooser.helpers";
 import { PolicyFields } from "./PolicyFields";
@@ -39,10 +39,7 @@ export function AssignmentAuthoringForm({ onCancel }: Props) {
   const sendCreate = useSingleFlightMutation(create.mutate);
   const sendUpdate = useSingleFlightMutation(update.mutate);
   const busy = create.isPending || update.isPending;
-  const [intentId, renewIntent] = useLmsIntent();
-  useEffect(() => {
-    renewIntent();
-  }, [title, description, anchor, policy.submission_format, assignment, renewIntent]);
+  const intentFor = useLmsContentIntent();
 
   const anchorInput = toAnchorInput(anchor);
   const isPublished = assignment?.lifecycle_state === "published";
@@ -55,18 +52,15 @@ export function AssignmentAuthoringForm({ onCancel }: Props) {
 
   const createDraft = () => {
     if (!anchorInput || createProblems.length > 0) return;
-    sendCreate(
-      { intentId, input: { anchor: anchorInput, title: title.trim(), description: description.trim(), submission_format: policy.submission_format } },
-      { onSuccess: (row) => setAssignment(row) },
-    );
+    const input = { anchor: anchorInput, title: title.trim(), description: description.trim(), submission_format: policy.submission_format };
+    sendCreate({ intentId: intentFor(input), input }, { onSuccess: (row) => setAssignment(row) });
   };
 
   const saveDraft = () => {
     if (!assignment || isPublished) return;
-    sendUpdate(
-      { intentId, id: assignment.id, input: { title: title.trim(), description: description.trim(), base_version: assignment.assignment_version } },
-      { onSuccess: (row) => setAssignment(row) },
-    );
+    const { id } = assignment;
+    const input = { title: title.trim(), description: description.trim(), base_version: assignment.assignment_version };
+    sendUpdate({ intentId: intentFor({ id, input }), id, input }, { onSuccess: (row) => setAssignment(row) });
   };
 
   return (

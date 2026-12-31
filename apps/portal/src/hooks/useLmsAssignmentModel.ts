@@ -4,7 +4,7 @@
  * caller's intent id so a retry of the same intent replays instead of duplicating.
  * Nothing is cached for offline use: the first-school portal is online-only (LB-18).
  */
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   createLmsDraftAssignment,
@@ -44,6 +44,20 @@ export function useLmsIntent(): [string, () => void] {
   const [intentId, setIntentId] = useState(newLmsIntentId);
   const renew = useCallback(() => setIntentId(newLmsIntentId()), []);
   return [intentId, renew];
+}
+
+/**
+ * One intent id per content as it is sent. The same body keeps its id across retries, a lost
+ * answer, a space that is trimmed and an edit that was undone; any other body gets its own.
+ */
+export function useLmsContentIntent(): (sent: unknown) => string {
+  const ids = useRef(new Map<string, string>());
+  return useCallback((sent) => {
+    const content = JSON.stringify(sent);
+    const id = ids.current.get(content) ?? newLmsIntentId();
+    ids.current.set(content, id);
+    return id;
+  }, []);
 }
 
 export function useCreateLmsDraft() {

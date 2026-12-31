@@ -199,3 +199,26 @@ it('keeps draft intent after cancellation and rotates on edit and version change
   expect(sent[0].method).toBe('patch');
   expect(ids()[0]).not.toEqual(createIntent);
 });
+
+it('keeps the draft intent for the same content: a trimmed space or an edit that was undone makes no second draft', async () => {
+  confirm.mockResolvedValue(false);
+  refusals = 4;
+  draft();
+  const send = async (count: number) => {
+    double('Create draft');
+    await waitFor(() => expect(sent).toHaveLength(count));
+    await waitFor(() => expect(button('Create draft')).toBeEnabled());
+  };
+  await send(1);
+  fill(/^Title/, 'Essay ');
+  await send(2);
+  fill(/^Title/, 'Other');
+  await send(3);
+  fill(/^Title/, 'Essay');
+  await send(4);
+  const ids = sent.map((req) => req.headers.get('Idempotency-Key'));
+  expect(ids[1]).toEqual(ids[0]);
+  expect(ids[2]).not.toEqual(ids[0]);
+  expect(ids[3]).toEqual(ids[0]);
+  expect(sent[1].data).toEqual(sent[0].data);
+});

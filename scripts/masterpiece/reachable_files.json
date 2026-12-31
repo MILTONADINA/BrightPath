@@ -2176,6 +2176,7 @@
 "apps/portal/src/lib/api/attendance-configured-register.ts",
 "apps/portal/src/lib/api/attendance-configured.ts",
 "apps/portal/src/lib/api/attendance-course-pages.ts",
+"apps/portal/src/lib/api/attendance-refusal.ts",
 "apps/portal/src/lib/api/attendance.ts",
 "apps/portal/src/lib/api/auditEvidence-artifact.ts",
 "apps/portal/src/lib/api/auditEvidence-errors.ts",

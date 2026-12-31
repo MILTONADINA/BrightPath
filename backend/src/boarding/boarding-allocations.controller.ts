@@ -15,7 +15,10 @@ import { BoardingApiController } from './boarding-api-controller.decorator';
 import { ApiOperation, ApiResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { requireActorId } from '../common/require-actor-id';
 import { RolesGuard } from '../auth/roles.guard';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { PlacementRoomSchoolGuard } from './placement-room-school.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   EndAllocationDto,
@@ -35,8 +38,16 @@ export class BoardingAllocationsController {
   constructor(private readonly boardingService: BoardingService) {}
 
   @Post('allocations/:id/end')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'End a bed allocation' })
+  // The same rule as POST placements/:id/end: ending takes the rule of placing.
+  @SkipRoles()
+  @UseGuards(PlacementRoomSchoolGuard)
+  @ApiOperation({
+    summary: 'End a bed allocation; requires BOARDING_PLACE for the dormitory',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'BOARDING_CAPABILITY_REQUIRED: no BOARDING_PLACE grant',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Allocation ended' })
   endAllocation(
@@ -50,6 +61,7 @@ export class BoardingAllocationsController {
       tenantId,
       new Date(data.endDate),
       boardingRequestScope(req),
+      requireActorId(req.user?.sub),
     );
   }
 

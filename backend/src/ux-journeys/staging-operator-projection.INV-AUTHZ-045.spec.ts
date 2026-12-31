@@ -209,6 +209,8 @@ function database({ grants, userRoles = [] }: World = {}) {
       { id: NOBODY, tenant_id: null, status: 'active', deleted_at: null },
     ]),
     user_sessions: table(),
+    // FR-009b: the owner record the projection asks for an own session.
+    tenant_owner_records: table(),
     user_mfa: table(),
     $queryRaw: () => Promise.resolve([]),
   };

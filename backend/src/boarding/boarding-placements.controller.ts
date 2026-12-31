@@ -14,10 +14,10 @@ import {
   ApiResponse,
   ApiConflictResponse,
 } from '@nestjs/swagger';
+import { PlacementRoomSchoolGuard } from './placement-room-school.guard';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { EndPlacementDto, PlaceLearnerDto } from './dto/boarding-placement.dto';
 import {
@@ -40,9 +40,11 @@ export class BoardingPlacementsController {
   constructor(private readonly boardingService: BoardingService) {}
 
   @Post('placements')
-  // BP-BOARDING-PLACE-001: no role list. The BOARDING_PLACE capability for the
-  // dormitory is the only authority; a role label never assigns a bed.
+  // BP-BOARDING-PLACE-001: no role list. The room's school admits its staff and
+  // the BOARDING_PLACE capability for the dormitory decides; a role label never
+  // assigns a bed.
   @SkipRoles()
+  @UseGuards(PlacementRoomSchoolGuard)
   @ApiOperation({
     summary:
       'Place a learner in a bed under the school placement policy (idempotent by intent_id); requires BOARDING_PLACE for the dormitory',
@@ -79,8 +81,17 @@ export class BoardingPlacementsController {
   }
 
   @Post('placements/:id/end')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'End a placement; its history is retained' })
+  // The same rule as placing: the placement room's school and BOARDING_PLACE.
+  @SkipRoles()
+  @UseGuards(PlacementRoomSchoolGuard)
+  @ApiOperation({
+    summary:
+      'End a placement; its history is retained; requires BOARDING_PLACE for the dormitory',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'BOARDING_CAPABILITY_REQUIRED: no BOARDING_PLACE grant',
+  })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
     status: 200,
@@ -98,6 +109,7 @@ export class BoardingPlacementsController {
       tenantId,
       new Date(data.end_date),
       boardingRequestScope(req),
+      requireActorId(req.user?.sub),
     );
   }
 }

@@ -18,3 +18,6 @@ Consent sending, price list, commercial offer, J135, J136, J160, moderation, fac
 4. Existing drafts get their author in the migration.
 Verifier: report each of the four per act, with file:line; a miss is a FIX.
 
+## NOT FINAL ON AN EMPTY GRANT MAP (CTO, 12-31)
+A piece is never FINAL while its route hangs on an empty grant map (backend/src/common/capabilities). The verifier NAMES the door that admits a real holder (file:line); none = FIX.
+

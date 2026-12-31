@@ -1,3 +1,6 @@
+## NOT FINAL ON AN EMPTY GRANT MAP (CTO, 12-31)
+A piece is never FINAL while its route hangs on an empty grant map (backend/src/common/capabilities). The verifier NAMES the door that admits a real holder (file:line); none = FIX.
+
 ## TWO-PERSON ACTS: WHAT WAS REVIEWED IS WHAT IS APPLIED (CTO, 12-31; builders do it, EVERY verifier checks it)
 Consent sending, price list, commercial offer, J135, J136, J160, moderation, facilities, P5-40, alumni, and any other draft-and-approve pair:
 1. The approve request carries the version the approver reviewed; if the draft changed since, 409, compared under the approval's lock.

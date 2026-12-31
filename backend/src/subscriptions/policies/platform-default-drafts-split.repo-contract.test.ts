@@ -32,6 +32,7 @@ describe('platform default subscription policy drafts split', () => {
       school: [],
       platform: [],
       editRefused: null,
+      inserts: null,
     });
   });
 
@@ -46,6 +47,11 @@ describe('platform default subscription policy drafts split', () => {
         },
       ],
       editRefused: true,
+      inserts: {
+        platformPublished: true,
+        schoolPublished: true,
+        platformNew: false,
+      },
     });
   });
 });

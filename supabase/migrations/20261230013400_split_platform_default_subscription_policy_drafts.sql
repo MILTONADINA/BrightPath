@@ -7,9 +7,9 @@
 -- Scope classes (scripts/check-migration-review.mjs):
 --   subscription_policy_drafts  TENANT  owner: platform operator authority; backend subscription policy service only
 --   platform_default_subscription_policy_drafts  CONTROL_PLANE  owner: platform operator authority; backend subscription policy service only
--- Restore path: move the platform rows back with a NULL tenant_id, drop the platform
--- table, the triggers, the guard function and the publication_whole check, and
--- drop NOT NULL from subscription_policy_drafts.tenant_id.
+-- Restore path, in this order: drop the triggers, the guard function and the
+-- publication_whole check; drop NOT NULL from subscription_policy_drafts.tenant_id;
+-- move the platform rows back with a NULL tenant_id; drop the platform table.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.platform_default_subscription_policy_drafts (
@@ -67,8 +67,9 @@ REVOKE ALL ON TABLE public.platform_default_subscription_policy_drafts FROM PUBL
 GRANT SELECT, INSERT ON TABLE public.platform_default_subscription_policy_drafts TO service_role;
 GRANT UPDATE (published_policy_id, published_by, published_at) ON TABLE public.platform_default_subscription_policy_drafts TO service_role;
 
--- Drafted columns are immutable, the publication is set once, and a draft is
--- never removed. A school draft publishes only that school's policy row; the
+-- A new draft starts unpublished, drafted columns are immutable, the publication
+-- is set once, and a draft is never removed. The row moves above run before these
+-- triggers exist, so an already published platform draft moves as it is. A school draft publishes only that school's policy row; the
 -- platform default only a row with no school.
 CREATE OR REPLACE FUNCTION public.subscription_policy_drafts_guard()
 RETURNS trigger
@@ -79,6 +80,13 @@ DECLARE
   publication constant text[] := ARRAY['published_policy_id', 'published_by', 'published_at'];
   owner_id uuid;
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF num_nonnulls(NEW.published_policy_id, NEW.published_by, NEW.published_at) > 0 THEN
+      RAISE EXCEPTION '% starts unpublished', TG_TABLE_NAME
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF TG_OP <> 'UPDATE' THEN
     RAISE EXCEPTION '% rows are never removed', TG_TABLE_NAME
       USING ERRCODE = 'insufficient_privilege';
@@ -105,7 +113,7 @@ REVOKE ALL ON FUNCTION public.subscription_policy_drafts_guard()
   FROM PUBLIC, anon, authenticated;
 DROP TRIGGER IF EXISTS subscription_policy_drafts_guard ON public.subscription_policy_drafts;
 CREATE TRIGGER subscription_policy_drafts_guard
-  BEFORE UPDATE OR DELETE ON public.subscription_policy_drafts
+  BEFORE INSERT OR UPDATE OR DELETE ON public.subscription_policy_drafts
   FOR EACH ROW EXECUTE FUNCTION public.subscription_policy_drafts_guard();
 DROP TRIGGER IF EXISTS subscription_policy_drafts_truncate_guard ON public.subscription_policy_drafts;
 CREATE TRIGGER subscription_policy_drafts_truncate_guard
@@ -113,7 +121,7 @@ CREATE TRIGGER subscription_policy_drafts_truncate_guard
   FOR EACH STATEMENT EXECUTE FUNCTION public.subscription_policy_drafts_guard();
 DROP TRIGGER IF EXISTS platform_default_subscription_policy_drafts_guard ON public.platform_default_subscription_policy_drafts;
 CREATE TRIGGER platform_default_subscription_policy_drafts_guard
-  BEFORE UPDATE OR DELETE ON public.platform_default_subscription_policy_drafts
+  BEFORE INSERT OR UPDATE OR DELETE ON public.platform_default_subscription_policy_drafts
   FOR EACH ROW EXECUTE FUNCTION public.subscription_policy_drafts_guard();
 DROP TRIGGER IF EXISTS platform_default_subscription_policy_drafts_truncate_guard ON public.platform_default_subscription_policy_drafts;
 CREATE TRIGGER platform_default_subscription_policy_drafts_truncate_guard

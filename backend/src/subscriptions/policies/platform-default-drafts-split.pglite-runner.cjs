@@ -54,12 +54,38 @@ async function main() {
       return true;
     }
   };
+  // As the service role: a draft cannot arrive already published.
+  const asService = async (query) => {
+    await db.exec('SET ROLE service_role');
+    try {
+      return await refused(query);
+    } finally {
+      await db.exec('RESET ROLE');
+    }
+  };
+  const draft = (table, scope, published) =>
+    `INSERT INTO public.${table} (${scope ? 'tenant_id, ' : ''}intent_id,
+        skew_tolerance_seconds, effective_at, reason, drafted_by
+        ${published ? ', published_policy_id, published_by, published_at' : ''})
+      VALUES (${scope ? `'${TENANT}', ` : ''}gen_random_uuid(), 60, now(), 'new', '${PERSON}'
+        ${published ? `, '${POLICY}', '${SECOND}', now()` : ''})`;
+  const platformTable = 'platform_default_subscription_policy_drafts';
+  const inserts = filled
+    ? {
+        platformPublished: await asService(draft(platformTable, false, true)),
+        schoolPublished: await asService(
+          draft('subscription_policy_drafts', true, true),
+        ),
+        platformNew: await asService(draft(platformTable, false, false)),
+      }
+    : null;
   const out = {
+    inserts,
     school: await all(
       'SELECT reason FROM public.subscription_policy_drafts ORDER BY reason',
     ),
     platform: await all(
-      `SELECT reason, published_policy_id FROM public.platform_default_subscription_policy_drafts`,
+      `SELECT reason, published_policy_id FROM public.platform_default_subscription_policy_drafts WHERE reason <> 'new'`,
     ),
     nullable: await all(
       `SELECT is_nullable FROM information_schema.columns WHERE table_name = 'subscription_policy_drafts' AND column_name = 'tenant_id'`,

@@ -35,6 +35,7 @@ import {
 const CAPABILITY = {
   submitLocaleEvidence: 'profile.locale.submit',
   draftManifest: 'release.manifest.draft',
+  draftSignalInventory: 'ops.signal_inventory.draft',
 } as const;
 
 const PLATFORM_OPERATOR: Extra = {
@@ -48,6 +49,7 @@ export const proveOperatorDraft: Prover = async (route) => {
     OperatorDraftsController,
     'submitLocaleEvidence',
     'draftManifest',
+    'draftSignalInventory',
   );
   const capability = CAPABILITY[route.handler.name as keyof typeof CAPABILITY];
   const held = new Set([`${PRINCIPAL_A1}:${capability}`]);
@@ -92,7 +94,9 @@ export const proveOperatorDraft: Prover = async (route) => {
     const answer = await outcome(() =>
       route.handler.name === 'submitLocaleEvidence'
         ? controller.submitLocaleEvidence(req, { locale: 'sw-KE' }, body)
-        : controller.draftManifest(req, body),
+        : route.handler.name === 'draftSignalInventory'
+          ? controller.draftSignalInventory(req, body)
+          : controller.draftManifest(req, body),
     );
     return `${answer} stored=${stored}`;
   };

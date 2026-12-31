@@ -236,6 +236,19 @@ function finding(
   return { rule: 'FR-014', subject: table, reason, detail };
 }
 
+export const SUBSCRIPTION_POLICY_DRAFT_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'platform_default_subscription_policy_drafts',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'features/feature-93-workflow-account-release-recovery.md#data-model-requirements',
+      reviewedBy:
+        'independent verifier, not the author (merge-receipts/table-review-platform-default-policy-drafts.json)',
+      reviewedOn: '2026-12-31',
+    },
+  ];
+
 export function reviewModelScope(
   model: PrismaModelFacts,
   declaration: ScopeClassDeclaration | undefined,
@@ -275,6 +288,7 @@ export function reviewModelScope(
       ...PLATFORM_OPERATOR_AUTHORITY_CONTRACTS,
       ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
       ...SECURITY_CONTENT_VERSION_CONTRACTS,
+      ...SUBSCRIPTION_POLICY_DRAFT_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

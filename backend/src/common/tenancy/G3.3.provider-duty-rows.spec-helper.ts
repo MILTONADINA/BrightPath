@@ -69,10 +69,14 @@ export const proveProviderDuty: Prover = async (route) => {
     operations: [`finance.governance.provider.${duty}`],
   });
   const positive = await decide();
-  const noFactor = await decide(TENANT_A, undefined, false);
+  // The refusal may carry a step-up code; the status is what is proven.
+  const noFactor = (await decide(TENANT_A, undefined, false)).split(' ')[0];
   const foreign = await decide(TENANT_B);
   const impersonated = await decide(TENANT_A, ADMIN);
-  db.access_grant_revocations.rows.push({ grant_id: grant.id });
+  db.access_grant_revocations.rows.push({
+    tenant_id: TENANT_A,
+    grant_id: grant.id,
+  });
   return {
     actual: {
       absent,

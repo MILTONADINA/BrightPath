@@ -178,14 +178,22 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
-import {
-  proveWebhookOperator,
-} from './G3.3.connector-rows.spec-helper';
+import { proveWebhookOperator } from './G3.3.connector-rows.spec-helper';
 import { proveProviderDuty } from './G3.3.provider-duty-rows.spec-helper';
+import {
+  proveCommercialOffer,
+  proveOperatorProfileWrite,
+  proveReleaseManifest,
+  proveSubscriptionPolicy,
+} from './G3.3.operator-release-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
   PROVIDER_DUTY: proveProviderDuty,
+  SUBSCRIPTION_POLICY: proveSubscriptionPolicy,
+  OPERATOR_PROFILE_WRITE: proveOperatorProfileWrite,
+  RELEASE_MANIFEST: proveReleaseManifest,
+  COMMERCIAL_OFFER: proveCommercialOffer,
   WEBHOOK_OPERATOR: proveWebhookOperator,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
@@ -522,7 +530,35 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
   OPS_SIGNAL: ['operations.signal.journey.read'],
-  OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
+  OPERATOR_DRAFT: [
+    'profile.locale.evidence_submit',
+    'release.manifest.draft',
+    'ops.signal_inventory.draft',
+  ],
+  SUBSCRIPTION_POLICY: [
+    'platform.subscription_policy.version.list',
+    'platform.subscription_policy.school_option.list',
+    'platform.subscription_policy.draft.list',
+    'platform.subscription_policy.draft.create',
+    'platform.subscription_policy.draft.publish',
+  ],
+  OPERATOR_PROFILE_WRITE: [
+    'profile.claims.check',
+    'profile.budget.record',
+    'profile.locale.admit',
+    'ops.signal_inventory.approve',
+  ],
+  RELEASE_MANIFEST: [
+    'release.manifest.admit',
+    'release.manifest.transition',
+    'release.manifest.read',
+    'release.cohort.read',
+  ],
+  COMMERCIAL_OFFER: [
+    'saas.catalog.offer_list',
+    'saas.catalog.offer_draft',
+    'saas.catalog.offer_approve',
+  ],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
   PROVIDER_DUTY: [
     'finance.governance.provider.list',

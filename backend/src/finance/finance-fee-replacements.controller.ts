@@ -1,3 +1,4 @@
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { Body, Controller, Get, Post, Query, Request } from '@nestjs/common';
 import {
   ApiCreatedResponse,
@@ -35,6 +36,7 @@ export class FinanceFeeReplacementsController {
   @Post()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Record which fee a fee replaces' })
+  @ProjectResponseOnto(FeeReplacementResponseDto)
   @ApiCreatedResponse({ type: FeeReplacementResponseDto })
   @FeePolicyResponses([201, FeeReplacementResponseDto], 400, 404, 409)
   @FeePolicyDraftAuthority()
@@ -57,6 +59,7 @@ export class FinanceFeeReplacementsController {
   @ApiOperation({
     summary: 'Old and new fees of the learners a batch refused (max 100)',
   })
+  @ProjectResponseOnto(FeeReplacementRefusalPageDto)
   @ApiOkResponse({ type: FeeReplacementRefusalPageDto })
   @FeePolicyResponses([200, FeeReplacementRefusalPageDto], 400, 404)
   @FeePolicyDraftAuthority()

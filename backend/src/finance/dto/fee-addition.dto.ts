@@ -12,9 +12,13 @@ import { FEE_KINDS, type FeeKind } from './fee-replacement.dto';
 
 /** FR-019.j: `new_fee` is charged in addition to the billed `old_fee`. */
 export class RecordFeeAdditionDto {
-  @ApiProperty({ format: 'uuid' })
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'The refused batch item; the server reads the school from its row',
+  })
   @IsUUID()
-  organization_id!: string;
+  batch_item_id!: string;
 
   @ApiProperty({ format: 'uuid' })
   @IsUUID()

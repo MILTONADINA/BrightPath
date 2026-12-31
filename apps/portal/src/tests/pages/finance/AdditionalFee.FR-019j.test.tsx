@@ -10,8 +10,12 @@ vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const waiting = (mine: boolean) => ({
-  id: id(7), status: 'waiting', new_fee_name: 'Bus levy', old_fee_name: 'Lab levy',
-  reason: 'A second levy', mine,
+  id: id(7),
+  status: 'waiting',
+  new_fee_name: 'Bus levy',
+  old_fee_name: 'Lab levy',
+  reason: 'A second levy',
+  mine,
 });
 const list = (mine: boolean) =>
   api.get.mockResolvedValue({ data: { rows: [waiting(mine)], next_cursor: null } });
@@ -19,7 +23,7 @@ const showList = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
       <AdditionalFees />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 
 beforeEach(() => {
@@ -38,25 +42,30 @@ describe('FR-019.j an additional fee', () => {
           new_fees: [{ kind: 'structure', id: id(3), name: 'Bus levy' }],
           old_fees: [{ kind: 'item', id: id(4), name: 'Lab levy' }],
         }}
-      />,
+      />
     );
     fireEvent.click(screen.getByRole('button', { name: 'This is an additional fee' }));
     const dialog = within(screen.getByRole('dialog'));
     const send = dialog.getByRole('button', { name: 'Send for approval' });
     expect(send).toBeDisabled();
-    fireEvent.change(dialog.getByRole('textbox', { name: 'Reason' }), { target: { value: 'A second levy' } });
+    fireEvent.change(dialog.getByRole('textbox', { name: 'Reason' }), {
+      target: { value: 'A second levy' },
+    });
     fireEvent.click(send);
     await waitFor(() =>
       expect(api.post).toHaveBeenCalledWith(
         '/finance/fee-additions',
         {
-          organization_id: id(1), academic_year_id: id(2),
-          new_fee_kind: 'structure', new_fee_id: id(3),
-          old_fee_kind: 'item', old_fee_id: id(4),
+          batch_item_id: id(9),
+          academic_year_id: id(2),
+          new_fee_kind: 'structure',
+          new_fee_id: id(3),
+          old_fee_kind: 'item',
+          old_fee_id: id(4),
           reason: 'A second levy',
         },
-        expect.anything(),
-      ),
+        expect.anything()
+      )
     );
     expect(await screen.findByText(/Sent for approval/)).toBeInTheDocument();
   });
@@ -66,7 +75,11 @@ describe('FR-019.j an additional fee', () => {
     showList();
     fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith(`/finance/fee-additions/${id(7)}/approve`, {}, expect.anything()),
+      expect(api.post).toHaveBeenCalledWith(
+        `/finance/fee-additions/${id(7)}/approve`,
+        {},
+        expect.anything()
+      )
     );
   });
 

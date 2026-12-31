@@ -6,11 +6,6 @@ export class FeePolicyChoicesQueryDto {
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUUID()
-  organization_id?: string;
-
-  @ApiPropertyOptional({ format: 'uuid' })
-  @IsOptional()
-  @IsUUID()
   academic_year_id?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 100 })
@@ -39,11 +34,18 @@ export class FeeChoiceDto {
   @ApiProperty() name!: string;
 }
 
-export class FeeChoiceTermDto extends FeeChoiceDto {
+/** A choice with the school it belongs to; null for a tenant-wide one. */
+export class FeeChoiceOfSchoolDto extends FeeChoiceDto {
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  organization_id!: string | null;
+  @ApiProperty({ type: String, nullable: true }) school_name!: string | null;
+}
+
+export class FeeChoiceTermDto extends FeeChoiceOfSchoolDto {
   @ApiProperty({ format: 'uuid' }) academic_year_id!: string;
 }
 
-export class FeeChoiceStructureDto extends FeeChoiceDto {
+export class FeeChoiceStructureDto extends FeeChoiceOfSchoolDto {
   @ApiProperty() category!: string;
   @ApiProperty({ format: 'uuid' }) academic_year_id!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
@@ -52,14 +54,14 @@ export class FeeChoiceStructureDto extends FeeChoiceDto {
   @ApiProperty() is_active!: boolean;
 }
 
-export class FeeChoiceItemDto extends FeeChoiceDto {
+export class FeeChoiceItemDto extends FeeChoiceOfSchoolDto {
   @ApiProperty() category!: string;
   @ApiProperty({ format: 'uuid' }) academic_year_id!: string;
   @ApiProperty({ format: 'uuid' }) grade_level_id!: string;
   @ApiProperty({ type: String, nullable: true }) grade_name!: string | null;
 }
 
-/** FR-015: what the fee screens choose from, for one school the caller holds. */
+/** FR-015: what the fee screens choose from, for the schools the caller holds. */
 export class FeePolicyChoicesResponseDto {
   /** FR-019.c: every list is one page; `has_more` says another page holds rows. */
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
@@ -69,7 +71,8 @@ export class FeePolicyChoicesResponseDto {
   @ApiProperty({ type: [FeeChoiceSchoolDto] }) schools!: FeeChoiceSchoolDto[];
   @ApiProperty({ type: [FeeChoiceDto] }) academic_years!: FeeChoiceDto[];
   @ApiProperty({ type: [FeeChoiceTermDto] }) terms!: FeeChoiceTermDto[];
-  @ApiProperty({ type: [FeeChoiceDto] }) grade_levels!: FeeChoiceDto[];
+  @ApiProperty({ type: [FeeChoiceOfSchoolDto] })
+  grade_levels!: FeeChoiceOfSchoolDto[];
   @ApiProperty({ type: [FeeChoiceStructureDto] })
   fee_structures!: FeeChoiceStructureDto[];
   @ApiProperty({ type: [FeeChoiceItemDto] }) fee_items!: FeeChoiceItemDto[];

@@ -79,21 +79,26 @@ export function recordFeeAddition(
   actor: AdditionActor,
   dto: RecordFeeAdditionDto,
 ) {
-  if (!actor.schools.includes(dto.organization_id)) {
-    throw financeForbidden(
-      'The finance capability for this school is required.',
-    );
-  }
-  const at = {
-    tenantId: actor.tenantId,
-    organizationId: dto.organization_id,
-    academicYearId: dto.academic_year_id,
-  };
   const recorded = withFeeCatalogRecording(
     prisma,
     actor.tenantId,
     true,
     async (tx) => {
+      // The school is that of the refused row, among those the caller holds.
+      const refused = await tx.finance_obligation_batch_items.findFirst({
+        where: {
+          id: dto.batch_item_id,
+          tenant_id: actor.tenantId,
+          organization_id: { in: actor.schools },
+        },
+        select: { organization_id: true },
+      });
+      if (!refused) throw new NotFoundException('Refused batch item not found');
+      const at = {
+        tenantId: actor.tenantId,
+        organizationId: refused.organization_id,
+        academicYearId: dto.academic_year_id,
+      };
       const added = await feeKey(
         tx,
         at,

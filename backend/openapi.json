@@ -34508,15 +34508,6 @@
         "operationId": "FinanceFeePolicyChoicesController_choices",
         "parameters": [
           {
-            "name": "organization_id",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
             "name": "academic_year_id",
             "required": false,
             "in": "query",
@@ -251688,6 +251679,15 @@
           "name": {
             "type": "string"
           },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true
+          },
           "academic_year_id": {
             "type": "string",
             "format": "uuid"
@@ -251696,7 +251696,36 @@
         "required": [
           "id",
           "name",
+          "organization_id",
+          "school_name",
           "academic_year_id"
+        ]
+      },
+      "FeeChoiceOfSchoolDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "organization_id",
+          "school_name"
         ]
       },
       "FeeChoiceStructureDto": {
@@ -251708,6 +251737,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true
           },
           "category": {
             "type": "string"
@@ -251732,6 +251770,8 @@
         "required": [
           "id",
           "name",
+          "organization_id",
+          "school_name",
           "category",
           "academic_year_id",
           "grade_level_id",
@@ -251748,6 +251788,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true
           },
           "category": {
             "type": "string"
@@ -251768,6 +251817,8 @@
         "required": [
           "id",
           "name",
+          "organization_id",
+          "school_name",
           "category",
           "academic_year_id",
           "grade_level_id",
@@ -251811,7 +251862,7 @@
           "grade_levels": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FeeChoiceDto"
+              "$ref": "#/components/schemas/FeeChoiceOfSchoolDto"
             }
           },
           "fee_structures": {
@@ -251842,9 +251893,10 @@
       "RecordFeeAdditionDto": {
         "type": "object",
         "properties": {
-          "organization_id": {
+          "batch_item_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The refused batch item; the server reads the school from its row"
           },
           "academic_year_id": {
             "type": "string",
@@ -251879,7 +251931,7 @@
           }
         },
         "required": [
-          "organization_id",
+          "batch_item_id",
           "academic_year_id",
           "new_fee_kind",
           "new_fee_id",

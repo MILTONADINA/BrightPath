@@ -1,4 +1,3 @@
-import { financeForbidden } from './finance-refusal';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -7,10 +6,9 @@ import type {
 } from './dto/fee-policy-choices.dto';
 
 /**
- * FR-015: the choices of the fee screens, for one school in the caller's
- * grant scope. Without a school choice, a caller holding several schools gets
- * only the schools and the years. Terms and fee structures are read for a
- * chosen year; terms serve drafting only.
+ * FR-015: the choices of the fee screens, for every school in the caller's
+ * grant scope; each row names its school and the screen filters by it. Terms
+ * and fee structures are read for a chosen year; terms serve drafting only.
  */
 export async function feePolicyChoices(
   db: PrismaService,
@@ -20,12 +18,6 @@ export async function feePolicyChoices(
   drafts: boolean,
 ): Promise<FeePolicyChoicesResponseDto> {
   const held = scope.organizationIds;
-  if (query.organization_id && !held.includes(query.organization_id)) {
-    throw financeForbidden(
-      'The finance capability for this school is required.',
-    );
-  }
-  const school = query.organization_id ?? (held.length === 1 ? held[0] : null);
   const limit = query.limit ?? 100;
   const take = limit + 1;
   // One position per list, in the order of `lists`; '-' is a list read out.
@@ -38,7 +30,7 @@ export async function feePolicyChoices(
   const year = query.academic_year_id
     ? { academic_year_id: query.academic_year_id }
     : {};
-  const own = [{ organization_id: null }, { organization_id: school }];
+  const own = [{ organization_id: null }, { organization_id: { in: held } }];
   const [schools, tenant, academicYears, terms, grades, structures, items] =
     await Promise.all([
       !open(0)
@@ -63,7 +55,7 @@ export async function feePolicyChoices(
             take,
             ...after(1),
           }),
-      open(2) && school && drafts && query.academic_year_id
+      open(2) && drafts && query.academic_year_id
         ? db.terms.findMany({
             where: {
               tenant_id: tenantId,
@@ -71,30 +63,36 @@ export async function feePolicyChoices(
               retired_at: null,
               OR: [
                 { source_calendar_organization_id: null },
-                { source_calendar_organization_id: school },
+                { source_calendar_organization_id: { in: held } },
               ],
             },
-            select: { id: true, name: true, academic_year_id: true },
+            select: {
+              id: true,
+              name: true,
+              academic_year_id: true,
+              source_calendar_organization_id: true,
+            },
             orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
             take,
             ...after(2),
           })
         : [],
-      open(3) && school
+      open(3)
         ? db.grade_levels.findMany({
             where: { tenant_id: tenantId, is_active: true, OR: own },
-            select: { id: true, name: true },
+            select: { id: true, name: true, organization_id: true },
             orderBy: [{ level: 'asc' }, { id: 'asc' }],
             take,
             ...after(3),
           })
         : [],
-      open(4) && school && query.academic_year_id
+      open(4) && query.academic_year_id
         ? db.fee_structures.findMany({
             where: { tenant_id: tenantId, ...year, deleted_at: null, OR: own },
             select: {
               id: true,
               name: true,
+              organization_id: true,
               category: true,
               academic_year_id: true,
               grade_level_id: true,
@@ -106,17 +104,18 @@ export async function feePolicyChoices(
             ...after(4),
           })
         : [],
-      open(5) && school && drafts && query.academic_year_id
+      open(5) && drafts && query.academic_year_id
         ? db.finance_fee_items.findMany({
             where: {
               tenant_id: tenantId,
-              organization_id: school,
+              organization_id: { in: held },
               ...year,
               status: 'current',
             },
             select: {
               id: true,
               name: true,
+              organization_id: true,
               category: true,
               academic_year_id: true,
               cohort_grade_level_id: true,
@@ -144,6 +143,21 @@ export async function feePolicyChoices(
         ).map((grade) => [grade.id, grade.name])
       : [],
   );
+  const schoolNames = new Map(
+    (
+      await db.organizations.findMany({
+        where: { tenant_id: tenantId, id: { in: held } },
+        select: { id: true, name: true },
+        take: held.length,
+      })
+    ).map((row) => [row.id, row.name]),
+  );
+  const ofSchool = (organizationId: string | null) => ({
+    organization_id: organizationId,
+    school_name: organizationId
+      ? (schoolNames.get(organizationId) ?? null)
+      : null,
+  });
   const more = lists.some((list) => list.length > limit);
   return {
     pagination: 'LIVE_KEYSET',
@@ -158,15 +172,23 @@ export async function feePolicyChoices(
       currency: tenant?.currency ?? null,
     })),
     academic_years: page(academicYears),
-    terms: page(terms),
-    grade_levels: page(grades),
+    terms: page(terms).map(({ source_calendar_organization_id, ...term }) => ({
+      ...term,
+      ...ofSchool(source_calendar_organization_id),
+    })),
+    grade_levels: page(grades).map((grade) => ({
+      ...grade,
+      ...ofSchool(grade.organization_id),
+    })),
     fee_items: page(items).map(({ cohort_grade_level_id, ...item }) => ({
       ...item,
+      ...ofSchool(item.organization_id),
       grade_level_id: cohort_grade_level_id,
       grade_name: gradeNames.get(cohort_grade_level_id) ?? null,
     })),
     fee_structures: page(structures).map(({ grade_levels, ...structure }) => ({
       ...structure,
+      ...ofSchool(structure.organization_id),
       grade_name: grade_levels?.name ?? null,
     })),
   };

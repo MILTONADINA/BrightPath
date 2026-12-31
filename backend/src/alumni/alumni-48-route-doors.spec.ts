@@ -20,14 +20,11 @@ it.each([
   [AlumniEventCheckInController, 'correct', 'alumni.event.operate'],
   [AlumniEventThanksController, 'compose', 'alumni.event.thanks.author'],
   [AlumniEventThanksController, 'dispatch', 'alumni.event.thanks.dispatch'],
-  [AlumniEventPublicationController, 'dispatch', 'alumni.event.publish'],
   [
     AlumniServiceContributionsController,
     'schedule',
     'alumni.contribution.schedule',
   ],
-  [AlumniOnboardingEventsContributionController, 'issue', 'alumni.invite'],
-  [AlumniEventModelController, 'publish', 'alumni.event.publish'],
   [AlumniEventOperationsController, 'checkIn', 'alumni.event.operate'],
   [AlumniEventOperationsController, 'decide', 'alumni.event.attendance'],
 ])(
@@ -37,6 +34,15 @@ it.each([
     expect(SCHOOL_CAPABILITIES[capability].mfa).toBe('NONE');
   },
 );
+
+it.each([
+  [AlumniEventPublicationController, 'dispatch', 'alumni.event.publish'],
+  [AlumniOnboardingEventsContributionController, 'issue', 'alumni.invite'],
+  [AlumniEventModelController, 'publish', 'alumni.event.publish'],
+])('%p.%s declares %s, whose door asks a second factor', (c, h, capability) => {
+  expect(door(c, h)).toBe(capability);
+  expect(SCHOOL_CAPABILITIES[capability].mfa).toBe('REQUIRED');
+});
 
 it.each([
   [AlumniServiceContributionsController, 'accept'],

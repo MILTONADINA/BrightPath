@@ -119,12 +119,13 @@ import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
+import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveResearchCapability } from './G3.3.research-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
-import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
+import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -164,6 +165,19 @@ import {
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
+import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
+import {
+  proveEvidenceCollector,
+  proveNamedApprover,
+  proveRoundApprover,
+  proveSecurityCapability,
+} from './G3.3.security-wave-rows.spec-helper';
+import {
+  proveBoundaryPublicationRefusal,
+  proveReportCardDelivery,
+  proveRetainedReportRefusal,
+} from './G3.3.delivery-wave-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -176,12 +190,13 @@ const PROVERS = {
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
   RESEARCH_CAPABILITY: proveResearchCapability,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
-  SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -207,6 +222,16 @@ const PROVERS = {
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  GUARDIAN_DIET_LIMIT: proveDietLimit,
+  // Wiring wave b.
+  NAMED_APPROVER: proveNamedApprover,
+  ROUND_APPROVER: proveRoundApprover,
+  EVIDENCE_COLLECTOR: proveEvidenceCollector,
+  SECURITY_CAPABILITY: proveSecurityCapability,
+  REPORT_CARD_DELIVERY: proveReportCardDelivery,
+  BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
+  RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
+  ADMISSIONS_POLICY: proveAdmissionsPolicy,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -326,6 +351,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.onboard.create',
     'publication.policy.current.read',
     'academic.year.create',
+    'academic.year.choices_read',
+    'academic.assignment.staff_choices_read',
     'academic.calendar.draft',
     'academic.calendar.publish',
     'academic.cohort.publish',
@@ -444,6 +471,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.record.version.publish',
     'learner.record.version.list',
   ],
+  ASSIGNMENT_APPROVER: [
+    'boarding.welfare_assignments.decide',
+    'boarding.welfare_assignments.history',
+    'boarding.placement_assignments.decide',
+    'boarding.placement_assignments.history',
+    'staff.hr_assignments.decide',
+    'staff.hr_assignments.history',
+  ],
   // Reason: the two hire routes, proven by G3.3.hire-rows.spec-helper.ts.
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -539,6 +574,63 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.wire_prerequisite.draft',
     'alumni.wire_prerequisite.publish',
   ],
+  ADMISSIONS_POLICY: [
+    'admissions.evidence_criteria.record.list',
+    'admissions.evidence_criteria.record.create',
+    'admissions.evidence_criteria.version.publish',
+    'admissions.offer_terms.record.list',
+    'admissions.offer_terms.record.create',
+    'admissions.offer_terms.version.publish',
+    'admissions.expiry_policy.record.list',
+    'admissions.expiry_policy.record.create',
+    'admissions.expiry_policy.version.publish',
+    'admissions.capacity.record.list',
+    'admissions.capacity.record.create',
+    'admissions.capacity.version.publish',
+  ],
+  GUARDIAN_DIET_LIMIT: [
+    'boarding.diet_limit.declare',
+    'boarding.diet_limit.list',
+    'boarding.diet_limit.withdraw',
+  ],
+  NAMED_APPROVER: [
+    'security.entry_procedure.draft.create',
+    'security.entry_procedure.publish',
+    'security.entry_procedure.draft.read',
+    'security.entry_procedure.version.read',
+    'security.entry_procedure.in_force.read',
+    'security.retention_policy.draft.create',
+    'security.retention_policy.publish',
+    'security.retention_policy.draft.read',
+    'security.retention_policy.version.read',
+    'security.retention_policy.in_force.read',
+  ],
+  ROUND_APPROVER: [
+    'security.round.assignment.issue',
+    'security.round.assignment.read',
+    'security.round.assignment.revoke',
+    'security.round.assignment.reassign',
+  ],
+  EVIDENCE_COLLECTOR: [
+    'audit.operation_evidence.publish',
+    'audit.operation_evidence.read',
+  ],
+  SECURITY_CAPABILITY: [
+    'facility.workorder_type.publish',
+    'facility.workorder_type.read',
+    'facility.workorder.safety.record',
+    'facility.workorder.safety.read',
+  ],
+  REPORT_CARD_DELIVERY: [
+    'reportcard.delivery.policy.draft.create',
+    'reportcard.delivery.policy.draft.read',
+    'reportcard.delivery.policy.publish',
+    'reportcard.delivery.policy.version.read',
+    'reportcard.delivery.observation.record',
+    'reportcard.delivery.observation.read',
+  ],
+  BOUNDARY_PUBLICATION_REFUSAL: ['offline.boundary.manifest.publish'],
+  RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */

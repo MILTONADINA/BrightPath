@@ -84,6 +84,7 @@ async function endScenario(mode: RowMode): Promise<string[]> {
     SHAPE_TENANT,
     new Date('2026-03-31T00:00:00.000Z'),
     SCOPE,
+    shapeUuid('placer'),
   );
   expect(ended).not.toBeNull();
   return mismatches('endPlacement', [ended]);

@@ -98,6 +98,20 @@ const read = (extra: Row = {}) =>
     .query({ ...query, ...extra });
 
 it('admits the guardian with no school in the request, at the material school', async () => {
+  // A stored grant and no role row: no seeded label admits this caller.
+  const labels = t.w.db.user_roles.rows;
+  labels.splice(
+    0,
+    labels.length,
+    ...labels.filter((r) => r.user_id !== PERSON),
+  );
+  // Staff membership as a stored role grant, as hiring writes it.
+  t.w.seed({
+    role: 'teacher',
+    principal_id: PERSON,
+    operations: ['BP-TEACHING-001'],
+    effective_to: null,
+  });
   const answer = await read().expect(200);
   expect(answer.body).toEqual({
     projection: 'summary',

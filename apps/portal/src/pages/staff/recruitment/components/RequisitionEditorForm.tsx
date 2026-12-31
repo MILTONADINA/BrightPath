@@ -6,6 +6,8 @@
 import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Checkbox from '@mui/material/Checkbox';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import TextField from '@mui/material/TextField';
 import type { RequisitionContent, RequisitionListItem } from '@/lib/api/recruitment';
 import { contentFrom, listOf, validate, valuesFrom, type RequisitionFormValues } from './requisition-form';
@@ -68,6 +70,16 @@ export function RequisitionEditorForm({ initial, organizationId, submitLabel, bu
           onChange={(ids) => setValues((prev) => ({ ...prev, [key]: ids.join(',') }))}
         />
       ))}
+      <FormControlLabel
+        label="No one has a conflict to declare"
+        control={(
+          <Checkbox
+            checked={values.no_conflicts === 'yes' && listOf(values.conflict_declarations).length === 0}
+            disabled={listOf(values.conflict_declarations).length > 0}
+            onChange={(event) => setValues((prev) => ({ ...prev, no_conflicts: event.target.checked ? 'yes' : '' }))}
+          />
+        )}
+      />
       <Box sx={{ gridColumn: '1 / -1', display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
         <Button onClick={onCancel} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="contained" disabled={busy}>{submitLabel}</Button>

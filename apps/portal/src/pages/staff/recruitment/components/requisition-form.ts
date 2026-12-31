@@ -17,6 +17,8 @@ export interface RequisitionFormValues {
   currency: string;
   reviewer_ids: string;
   conflict_declarations: string;
+  /** 'yes' when the author declares that nobody is conflicted. */
+  no_conflicts: string;
   outreach_channels: string;
 }
 
@@ -34,6 +36,10 @@ export function valuesFrom(row: RequisitionListItem | null): RequisitionFormValu
     reviewer_ids: (row?.reviewer_ids ?? []).join(', '),
     conflict_declarations: (row?.conflict_declarations ?? []).join(', '),
     outreach_channels: (row?.outreach_channels ?? []).join(', '),
+    no_conflicts:
+      row && !(row.missing ?? []).includes('conflict_declarations') && row.conflict_declarations.length === 0
+        ? 'yes'
+        : '',
   };
 }
 
@@ -49,6 +55,7 @@ export function contentFrom(values: RequisitionFormValues): RequisitionContent {
   if (values.currency.trim()) content.currency = values.currency.trim().toUpperCase();
   if (listOf(values.reviewer_ids).length) content.reviewer_ids = listOf(values.reviewer_ids);
   if (listOf(values.conflict_declarations).length) content.conflict_declarations = listOf(values.conflict_declarations);
+  else if (values.no_conflicts === 'yes') content.conflict_declarations = [];
   if (listOf(values.outreach_channels).length) content.outreach_channels = listOf(values.outreach_channels);
   return content;
 }

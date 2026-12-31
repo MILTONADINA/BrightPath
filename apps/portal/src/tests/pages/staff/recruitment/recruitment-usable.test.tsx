@@ -98,9 +98,10 @@ describe('FR-020 reviewers by name', () => {
     await userEvent.click(await screen.findByLabelText('Reviewers'));
     fireEvent.click(await screen.findByRole('option', { name: 'Grace Wanjiru, Head of Maths, Sciences' }));
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'No one has a conflict to declare' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    expect(post.mock.calls[0][1]).toMatchObject({ reviewer_ids: ['u-9'] });
+    expect(post.mock.calls[0][1]).toMatchObject({ reviewer_ids: ['u-9'], conflict_declarations: [] });
     expect(get).toHaveBeenCalledWith('/recruitment/staff-options', { params: { organization_id: 'school-a', limit: 100 } });
   });
 });

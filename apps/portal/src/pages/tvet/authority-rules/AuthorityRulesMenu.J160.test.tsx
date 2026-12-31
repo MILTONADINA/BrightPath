@@ -41,6 +41,13 @@ vi.mock('@/lib/auth/securityAuditLogger', () => ({
   logUnauthorizedAccess: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: state.get, post: state.post } }));
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: state.get,
+    post: state.post,
+    interceptors: { request: { use: vi.fn() }, response: { use: vi.fn() } },
+  },
+}));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: state.get, post: state.post } }));
 vi.mock('@/lib/web-session/session-mode', () => ({
   isBffSessionMode: () => true,
@@ -118,6 +125,20 @@ describe('J160-AUTHORITY-DATA: the way in', () => {
     expect(await screen.findByRole('heading', { name: HEADING })).toBeInTheDocument();
     expect(await screen.findByRole('button', { name: 'Save regulator draft' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save accreditor draft' })).not.toBeInTheDocument();
+  });
+
+  it('reads only the sections the holder was given', async () => {
+    backend(['tvet.accreditor_vocabulary.read']);
+    open(PAGE);
+    expect(
+      await screen.findByText('Your school has not given you access to regulator authorities.')
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(state.get).toHaveBeenCalledWith(
+        '/tvet/accreditor-vocabulary-versions',
+        expect.anything()
+      )
+    );
   });
 
   it('shows no entry and keeps the screen shut without a grant', async () => {

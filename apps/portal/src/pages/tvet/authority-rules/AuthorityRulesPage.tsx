@@ -46,6 +46,9 @@ export default function AuthorityRulesPage() {
   const ready = projection.status === 'ready';
   const writesVocabulary = ready && projection.admitted.has('tvet.accreditor_vocabulary.version');
   const writesRegulator = ready && projection.admitted.has('tvet.regulator_authority.version');
+  // Once the answer is in, a section the person cannot read sends no request.
+  const hidesVocabulary = ready && !projection.admitted.has('tvet.accreditor_vocabulary.read');
+  const hidesRegulator = ready && !projection.admitted.has('tvet.regulator_authority.read');
   const [searchParams] = useSearchParams();
   const tvetProgramme = searchParams.get('programme');
   const universityProgramme = searchParams.get('universityProgramme');
@@ -72,11 +75,17 @@ export default function AuthorityRulesPage() {
       </Box>
 
       <Section title="Accreditor vocabulary">
-        <AccreditorVocabularySelector
-          organizationId={organizationId}
-          value={vocabulary?.id ?? null}
-          onChange={setVocabulary}
-        />
+        {hidesVocabulary ? (
+          <Alert severity="info">
+            Your school has not given you access to accreditor vocabularies.
+          </Alert>
+        ) : (
+          <AccreditorVocabularySelector
+            organizationId={organizationId}
+            value={vocabulary?.id ?? null}
+            onChange={setVocabulary}
+          />
+        )}
         {writesVocabulary && (
           <>
             <VocabularyDraftForm organizationId={organizationId} />
@@ -86,11 +95,17 @@ export default function AuthorityRulesPage() {
       </Section>
 
       <Section title="Regulator authority">
-        <RegulatorAuthoritySelector
-          organizationId={organizationId}
-          value={regulator?.id ?? null}
-          onChange={setRegulator}
-        />
+        {hidesRegulator ? (
+          <Alert severity="info">
+            Your school has not given you access to regulator authorities.
+          </Alert>
+        ) : (
+          <RegulatorAuthoritySelector
+            organizationId={organizationId}
+            value={regulator?.id ?? null}
+            onChange={setRegulator}
+          />
+        )}
         {writesRegulator && (
           <>
             <RegulatorDraftForm organizationId={organizationId} />

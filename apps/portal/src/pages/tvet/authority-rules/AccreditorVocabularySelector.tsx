@@ -57,9 +57,7 @@ export function AccreditorVocabularySelector({ organizationId, value, onChange }
           label="Accreditor vocabulary version"
           value={selected ? selected.id : ''}
           displayEmpty
-          onChange={(event) =>
-            onChange(versions.find((v) => v.id === event.target.value) ?? null)
-          }
+          onChange={(event) => onChange(versions.find((v) => v.id === event.target.value) ?? null)}
         >
           <MenuItem value="" disabled>
             <em>Choose a vocabulary version</em>
@@ -89,7 +87,9 @@ export function AccreditorVocabularySelector({ organizationId, value, onChange }
               <li key={c.code}>
                 <Typography variant="body2">
                   {c.code} - {c.title}
-                  {c.status === 'retired' ? ' (Retired: kept on old assessments, not usable for new ones)' : ''}
+                  {c.status === 'retired'
+                    ? ' (Retired: kept on old assessments, not usable for new ones)'
+                    : ''}
                 </Typography>
               </li>
             ))}

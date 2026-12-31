@@ -107,6 +107,7 @@ describe('J160-AUTHORITY-DATA authority drafts on the authority rules screen', (
 
   it('drafts with a generated subject id, and retries the same intent after the second factor', async () => {
     admitted.add('tvet.regulator_authority.version');
+    admitted.add('tvet.regulator_authority.read');
     post.mockRejectedValueOnce(refusal(403, 'SECURITY.STEP_UP.REQUIRED')).mockResolvedValue({
       data: pending,
     });
@@ -138,6 +139,7 @@ describe('J160-AUTHORITY-DATA authority drafts on the authority rules screen', (
 
   it('publishes another person\u2019s draft with the digest that was read', async () => {
     admitted.add('tvet.regulator_authority.version');
+    admitted.add('tvet.regulator_authority.read');
     drafts = [pending];
     post.mockResolvedValue({ data: { version_id: 'v', version_no: 1, replayed: false } });
     const user = userEvent.setup();
@@ -153,6 +155,7 @@ describe('J160-AUTHORITY-DATA authority drafts on the authority rules screen', (
 
   it('offers no publish for your own draft or one a newer version overtook', async () => {
     admitted.add('tvet.regulator_authority.version');
+    admitted.add('tvet.regulator_authority.read');
     drafts = [
       { ...pending, authored_by_caller: true },
       { ...pending, id: '99999999-9999-4999-8999-999999999999', current: false },
@@ -167,6 +170,7 @@ describe('J160-AUTHORITY-DATA authority drafts on the authority rules screen', (
 
   it('says a published version is recorded by the school, and picks it from a list to revise', async () => {
     admitted.add('tvet.regulator_authority.version');
+    admitted.add('tvet.regulator_authority.read');
     versions = [
       {
         id: 'v1',
@@ -199,6 +203,7 @@ describe('J160-AUTHORITY-DATA authority drafts on the authority rules screen', (
 
   it('drafts an accreditor vocabulary from plain lines', async () => {
     admitted.add('tvet.accreditor_vocabulary.version');
+    admitted.add('tvet.accreditor_vocabulary.read');
     post.mockResolvedValue({ data: pending });
     const user = userEvent.setup();
     open();
@@ -223,6 +228,7 @@ describe('J160-AUTHORITY-DATA authority drafts on the authority rules screen', (
 
   it('says a failed draft list could not load and offers a retry', async () => {
     admitted.add('tvet.regulator_authority.version');
+    admitted.add('tvet.regulator_authority.read');
     get.mockImplementation((path: string) =>
       path === '/tvet/regulator-authority-drafts'
         ? Promise.reject(refusal(500, 'INTERNAL'))

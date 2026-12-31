@@ -88,7 +88,8 @@ export function CompositionRuleDisplay({ organizationId, programmeId }: Props) {
           </Typography>
           <Typography variant="caption" color="text.secondary" component="p">
             Regulator authority version {v.regulator_authority_version_id}; vocabulary version{' '}
-            {v.accreditor_vocabulary_version_id}; source {v.source_document_ref}; recorded by the school
+            {v.accreditor_vocabulary_version_id}; source {v.source_document_ref}; recorded by the
+            school
           </Typography>
           <CompositionRuleSummary rule={v.composition_rule} />
         </Paper>

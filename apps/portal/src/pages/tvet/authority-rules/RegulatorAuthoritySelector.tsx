@@ -53,9 +53,7 @@ export function RegulatorAuthoritySelector({ organizationId, value, onChange }: 
         label="Regulator authority version"
         value={selected ? selected.id : ''}
         displayEmpty
-        onChange={(event) =>
-          onChange(versions.find((v) => v.id === event.target.value) ?? null)
-        }
+        onChange={(event) => onChange(versions.find((v) => v.id === event.target.value) ?? null)}
       >
         <MenuItem value="" disabled>
           <em>Choose a regulator authority version</em>

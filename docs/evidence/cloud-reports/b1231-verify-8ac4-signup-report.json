@@ -1,17 +1,83 @@
 {
-  "verdict": "FIX",
-  "head": "05a2200b590b17b9be173f5d88bc00a565804731",
-  "status": "INTERIM: pushed at once on the first HIGH finding, as the brief orders; verification continues",
-  "findings": [
-    {
-      "id": "H1",
-      "severity": "HIGH",
-      "title": "Operator price list and school offer draft/approve routes refuse every legitimate caller",
-      "evidence": [
-        "backend/src/platform-pricing/price-list-authority.ts:45-70 admits only a live tenantless grant whose operations hold saas.catalog.manage / saas.catalog.approve",
-        "backend/src/auth/role-grants/platform-grant-issue.helper.ts:172 and platform-operator-bootstrap.helper.ts:132 write only ROLE_CAPABILITIES.platform_operator, which holds neither id; no other product writer of a tenantless grant found",
-        "backend/src/platform-pricing/platform-pricing.route.b1229.spec.ts:20-22 states no product route writes saas.catalog.* and adds it to the row by hand"
-      ]
-    }
-  ]
+ "verdict": "FIX",
+ "head": "05a2200b590b17b9be173f5d88bc00a565804731",
+ "base": "origin/feature/cloud-b1231-signup-delta; diff read as origin/dev...HEAD, merge base e2c85bb443",
+ "scope": "Money, sign-up, billing, permission and tenant code of a 695-file diff, 8ac4 hand lines first. Sampled by risk; other lanes' code was not read line by line.",
+ "findings": [
+  {
+   "id": "H1",
+   "severity": "HIGH",
+   "title": "Operator price list and school offer draft/approve routes, mounted by this diff, refuse every legitimate caller",
+   "evidence": [
+    "Routes are first mounted here: on e2c85bb443 AppModule does not import PlatformPricingModule, and price-list-authority.ts admitted any live operator grant; this diff mounts the module (backend/src/app.module.ts) and requires the two ids among the grant's operations",
+    "backend/src/platform-pricing/price-list-authority.ts:45-70 admits only a live tenantless grant whose operations hold saas.catalog.manage or saas.catalog.approve",
+    "backend/src/auth/role-grants/platform-grant-issue.helper.ts:172 and platform-operator-bootstrap.helper.ts:132 write only ROLE_CAPABILITIES.platform_operator, which holds neither; no other product writer of a tenantless grant found",
+    "deploy/selfhost/practice/signup-integration/published-then-signup.test.mjs:89 run here: POST /api/v1/platform/pricing/versions -> 403 LIFECYCLE.OPERATION.NOT_GRANTED (saas.catalog.manage)",
+    "backend/src/platform-pricing/platform-pricing.route.b1229.spec.ts:20-22 passes only by adding the operations to the grant row by hand"
+   ],
+   "consequence": "No operator can publish a price or trial terms through the product, so P8-60 is unusable and sign-up terms and price exist only where the practice seed SQL wrote them (deploy/selfhost/practice/signup-trial-terms.sql).",
+   "fix": "Needs an owner/CTO decision on which designed chain grants the two ids (it widens who is admitted). Then an admitting test whose grant is written by that chain."
+  }
+ ],
+ "criteria": [
+  "Tenant/school boundary: no crossing found in what was read (signup-school-offer.service.ts:45-66, school-standing.controller.ts:36-45, transport-handover-learners.service.ts:35-39, signup-person-bff-http.helper.ts:30-46); NOT proven for new catalogue ids with no G3.3 row (G3.3.first-half-operations.spec.ts red)",
+  "Permission/sign-in vs dev: no bypass found; release guard gains a refusal only (release-admission.guard.ts:98-106); release-root pinned ids pass",
+  "Permission vs dev, intended widening (spec-backed, owner should confirm): plan entitlement skipped on @SchoolDataExport handlers in every runtime, release included (entitlements/feature-entitlement.guard.ts:36-39, INV-AUTHZ-558); SubscriptionGuard skipped for an admitted trial school (common/guards/subscription.guard.ts:103-104)",
+  "Permission: institution-model authority moved from empty role tables to named school grants at the exact leaf, MFA and impersonation aware (common/capabilities/institution-model-authority.capabilities.ts:208-230; features/feature-62-institution-model.md:427, PROVISIONAL)",
+  "Money exact, no double record: no fault found in what was read. Trial payment compares Decimal values, replays only the identical receipt and refuses a shared key (tenancy-lifecycle/trial-lifecycle-payment.helper.ts:54-96); quote to provider amount compared in minor units (signup-integration/signup-verified-payment.helper.ts, toMinorUnits); both payment ports refuse by default; a late older term never moves paid-until back (subscriptions/lifecycle/saas-collection.service.ts:729-745). No provider is bound, and the two-connection double-payment test did not run",
+  "Admitting cases over the real route with stored grants: FAILS for the price list (H1); School Plan and sign-up pass in served-journey.test.mjs; other-school and support-session refusals of school-offer and school-standing have no test (read by code only)",
+  "INV-AUTHZ-590: holds, PriceListPage.test.tsx:44-58",
+  "INV-AUTHZ-591: holds, signup-person-bff.price.spec.ts:118-172",
+  "INV-AUTHZ-592: holds, SchoolOfferPage.test.tsx:109-151",
+  "INV-AUTHZ-593: holds, PracticeSignupPrice.test.tsx:31-38 (renders PracticePersonSignupPage)",
+  "Migrations: no migration of dev changed (git diff --no-renames --diff-filter=MDR empty); 16 renumbered files equal their 8ac4 originals except version numbers in comments; no duplicate version; the three repeated name parts are old files (20260119..20260403), not from this diff",
+  "History: the four banned commits are not in the full history; gitleaks 8.28.0 origin/dev..HEAD: no leaks found",
+  "8ac4 hand lines (d06e85d284..900f48c0e8): production changes are catalogue fragment rows and feature-77 id citations (comments)"
+ ],
+ "six_points_per_item": {
+  "note": "1 real route test, 2 stored holder admitted, 3 emitted BP ids, 4 product-written record, 5 way in, 6 record producible on the chain",
+  "P8-59 sign-up way in": "practice/development only; 1 and 5 hold there; others not applicable before sign-in or not checked",
+  "P8-60 price list": "5 holds; 1 and 2 only with a hand-added grant; 4 and 6 fail (H1); 3 entry gated on a provisional id that is not the server's authority",
+  "P8-61 School Plan": "1, 2, 4, 5 hold on practice for a self-signed-up founder; 3 not checked against live /me/capabilities; 6 fails outside a seed (H1)",
+  "P8-62 reopen on verified payment": "not built (no bound provider)",
+  "P8-63 banner and export": "banner only; export half missing (builder report; not checked)",
+  "P8-64 abandoned sign-up expiry": "practice only; no screen or route"
+ },
+ "tests": {
+  "portal, 9 spec files": "9 files passed, 132 tests passed",
+  "backend jest (named specs plus src/common/guards, src/organization)": "Suites 3 failed, 131 passed; Tests 6 failed, 1768 passed, 1774 total",
+  "release-root-selected-ids and release-list-cites (repo-contract)": "97 passed",
+  "node --test published-then-signup, served-journey, trial-terms-seed": "21 tests, 20 pass, 1 fail (H1)",
+  "node --test signup journey.test.mjs": "2 pass",
+  "G3.3 first-half and separation-of-duty census": "2 failed, 335 passed",
+  "response-projection-route-wide": "1 failed: expected <= 3151, received 3186",
+  "wire-contract-roundtrip": "3 failed, 3 passed",
+  "check-migration-rls.mjs": "exit 1, 18 new violations",
+  "typecheck": "backend tsc exit 0 (run alone; two earlier runs were killed for memory while other jobs ran); portal PASS; marketing and shared no errors",
+  "unbounded-queries": "PASS: 9167 backend files, zero unbounded",
+  "god-files": "PASS: 8557 source files",
+  "backend jest src/platform-billing, src/subscriptions/lifecycle, src/owner": "59 suites, 721 tests passed",
+  "backend jest billing-trial-payment.spec and src/tenancy-lifecycle": "66 suites, 513 tests passed"
+ },
+ "follow_ups": [
+  "Red from this diff: organization/organization-institutions-row-021.spec.ts:59 still reads the removed INSTITUTION_AUTHORITY_GRANTS, so its deny-by-default check is gone; replace it with the named-grant assertion",
+  "Red from this diff: release-operation-disabled.census.G5.5 (4 tests) pins 3391/300, measured 3437/340; the per-route refusal list itself was empty of wrong answers",
+  "Red on untouched dev file, not from this diff: FR-004.attendance-journey-denied.spec.ts (attendance-register-correction.controller.ts already carries @ReleaseJourney on dev)",
+  "Tenant proof and duty classification rows missing for communication.*, publication.policy.*, research qualification/conflict and other new ids (G3.3 and separation-of-duty censuses)",
+  "check-migration-rls: 18 violations, not the 2 the delta report states: 12 sign-up tables and 6 platform price tables (the price migrations are already on dev; dev's own lint result not compared). The sign-up tables read do enable RLS with a restrictive deny and revoke anon/authenticated (20261230011300); this is a missing class entry",
+  "FR-006 response projection and wire-contract ratchets red (4 new mismatches on enrolment_membership_ends and hr_staff_assignment*); wire-contract floors raised by hand",
+  "Builder-reported, not re-run here: gate [72] persistence contract FAIL, check-restore-note-dependencies FAIL",
+  "signup.school-standing.read cites BP-SAAS-TRIAL-001 (profile list C, disabled) instead of its own pending id (release-catalogue.entries.ts:1264)",
+  "Orphaned comment in app.module.ts (the FR-031/FR-034 pricing note sits above LmsModule)",
+  "origin/dev moved to 216d4d59 (adds 20261230003500 and 003600, both before the 16); it was not merged or judged",
+  "owner_questions from the delta report stay open: the price-list grant chain (H1) and two unmapped money fields",
+  "platform_billing_quote_charges is unique on provider_ref alone (20261230012200:84-85), not per provider and merchant account; the migration says to add merchant_account_id when a real provider is admitted"
+ ],
+ "not_done": [
+  "Dart SDK not analysed (no dart or flutter here)",
+  "Not read line by line: communication, TVET, learner-records, plan-catalogue, commercial-policy and most portal lanes",
+  "Whole jest/vitest folders and gate sections were not run (read-only verifier, spec tests only)",
+  "Reds were not compared with a separate dev checkout; 'from this diff' is by reading the changed files",
+  "scripts/signup-trial-payment-concurrency.test.mjs (INV-MONEY-072) not run: initdb refuses to run as root in this container"
+ ]
 }

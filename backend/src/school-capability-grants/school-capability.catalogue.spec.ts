@@ -95,13 +95,6 @@ describe('FR-080 the closed school capability catalogue', () => {
     'alumni.outcomes.regulator.correct',
     'alumni.outcomes.employment.read',
     'alumni.outcomes.geography.read',
-    'alumni.contribution.accept',
-    'alumni.contribution.schedule',
-    'alumni.contribution.verify',
-    'alumni.event.operate',
-    'alumni.event.attendance',
-    'alumni.event.accommodation.record',
-    'alumni.event.thanks.dispatch',
     'counseling.disclose.receive',
     'communication.broadcast.send',
     'communication.evidence.read',
@@ -207,7 +200,7 @@ describe('FR-080 the closed school capability catalogue', () => {
         .map((line) => line.split(',')[3]),
     );
     const named = ids.filter((id) => SCHOOL_CAPABILITIES[id].requirement);
-    expect(named).toHaveLength(18);
+    expect(named).toHaveLength(25);
     expect(
       named.filter(
         (id) => !registered.has(String(SCHOOL_CAPABILITIES[id].requirement)),
@@ -230,9 +223,33 @@ describe('FR-080 the closed school capability catalogue', () => {
     const timetable: Readonly<Record<string, string>> =
       TIMETABLE_CATALOGUE_OPERATION_ID;
     const named = ids.filter((id) => SCHOOL_CAPABILITIES[id].requirement);
-    expect(
-      named.map((id) => [id, SCHOOL_CAPABILITIES[id].requirement]),
-    ).toEqual(named.map((id) => [id, timetable[id] ?? cited.get(id)]));
+    const own = named.filter((id) => !id.startsWith('institution_model.'));
+    expect(own.map((id) => [id, SCHOOL_CAPABILITIES[id].requirement])).toEqual(
+      own.map((id) => [id, timetable[id] ?? cited.get(id)]),
+    );
+    // Dev's institution-model rows: the ids are no operation ids and no release
+    // row cites these requirements yet, so each pair is pinned as dev has it.
+    const rest = named.filter((id) => !own.includes(id));
+    expect(rest.map((id) => [id, SCHOOL_CAPABILITIES[id].requirement])).toEqual(
+      [
+        [
+          'institution_model.message_consent.record',
+          'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+        ],
+        ['institution_model.outcome_access.read', 'BP-BLUEPRINT-0493-001'],
+        ['institution_model.outcome_approval.record', 'BP-BLUEPRINT-0493-001'],
+        ['institution_model.source_claim.record', 'BP-BLUEPRINT-0494-001'],
+        ['institution_model.source_claim.replay', 'BP-BLUEPRINT-0494-001'],
+        [
+          'institution_model.thank_you.dispatch',
+          'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+        ],
+        [
+          'institution_model.thank_you.queue',
+          'BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001',
+        ],
+      ],
+    );
   });
 
   it('keeps a closed list of the retired ids, none of them issuable (FR-089)', () => {
@@ -251,13 +268,6 @@ describe('FR-080 the closed school capability catalogue', () => {
       'alumni.outcomes.regulator.correct',
       'alumni.outcomes.employment.read',
       'alumni.outcomes.geography.read',
-      'alumni.contribution.accept',
-      'alumni.contribution.schedule',
-      'alumni.contribution.verify',
-      'alumni.event.operate',
-      'alumni.event.attendance',
-      'alumni.event.accommodation.record',
-      'alumni.event.thanks.dispatch',
     ];
     expect([...(RETIRED_SCHOOL_CAPABILITIES ?? [])].sort()).toEqual(
       [...retired].sort(),

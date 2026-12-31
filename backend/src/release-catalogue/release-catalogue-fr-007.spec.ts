@@ -231,6 +231,31 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'admissions.evidence_criteria.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
+  'admissions.evidence_criteria.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
+  'admissions.evidence_criteria.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/evidence-criteria/publications',
+  'admissions.offer_terms.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/offer-terms/records',
+  'admissions.offer_terms.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/offer-terms/records',
+  'admissions.offer_terms.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/offer-terms/publications',
+  'admissions.expiry_policy.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/expiry-policy/records',
+  'admissions.expiry_policy.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/expiry-policy/records',
+  'admissions.expiry_policy.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/expiry-policy/publications',
+  'admissions.capacity.record.list':
+    'GET /api/v1/admissions/schools/:organizationId/capacity/records',
+  'admissions.capacity.record.create':
+    'POST /api/v1/admissions/schools/:organizationId/capacity/records',
+  'admissions.capacity.version.publish':
+    'POST /api/v1/admissions/schools/:organizationId/capacity/publications',
   'access.named_approver.read':
     'GET /api/v1/access/schools/:organizationId/approvers',
   'access.named_approver.issue':
@@ -291,6 +316,9 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
+  'attendance.register.mark.correct':
+    'POST /api/v1/attendance/records/:id/corrections',
+  'attendance.register.reopen': 'POST /api/v1/attendance/records/:id/reopen',
   'attendance.policy.draft': 'POST /api/v1/attendance/policies',
   'attendance.policy.publish': 'POST /api/v1/attendance/policies/:id/publish',
   'attendance.session.open': 'POST /api/v1/attendance/configured-sessions',

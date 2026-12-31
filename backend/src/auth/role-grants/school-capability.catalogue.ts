@@ -151,9 +151,11 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.event.create': { spec: '46:216', mfa: 'NONE' },
   'alumni.event.fee.read': { spec: '46:36', mfa: 'NONE' },
   'alumni.event.media.publish': { spec: '48:216', mfa: 'REQUIRED' },
+  'alumni.event.operate': { spec: '48:214', mfa: 'NONE' },
   'alumni.event.policy.manage': { spec: '46:227', mfa: 'NONE' },
   'alumni.event.publish': { spec: '48:72', mfa: 'REQUIRED' },
   'alumni.event.thanks.author': { spec: '48:218', mfa: 'NONE' },
+  'alumni.event.thanks.dispatch': { spec: '48:218', mfa: 'NONE' },
   'alumni.event.update': { spec: '46:217', mfa: 'NONE' },
   'alumni.invite': { spec: '48:207', mfa: 'REQUIRED' },
   'alumni.job.moderate': { spec: '47:168', mfa: 'NONE' },
@@ -593,6 +595,8 @@ export const SCHOOL_CAPABILITY_PAIRS: ReadonlyArray<readonly [string, string]> =
   Object.freeze([
     ['admissions.appeal_resolve', 'admissions.decide'],
     ['aid.appeal.decide', 'aid.decision.record'],
+    ['alumni.contribution.accept', 'finance.fund.allocate'],
+    ['alumni.contribution.schedule', 'alumni.contribution.verify'],
     ['alumni.job.moderate', 'alumni.job.post'],
     ['alumni.newsletter.approve', 'alumni.newsletter.compose'],
     ['communication.emergency.confirm', 'communication.emergency.initiate'],
@@ -647,13 +651,6 @@ export function isSchoolCapability(value: string): boolean {
  */
 export const RETIRED_SCHOOL_CAPABILITIES: ReadonlyArray<string> = Object.freeze(
   [
-    'alumni.contribution.accept',
-    'alumni.contribution.schedule',
-    'alumni.contribution.verify',
-    'alumni.event.accommodation.record',
-    'alumni.event.attendance',
-    'alumni.event.operate',
-    'alumni.event.thanks.dispatch',
     'alumni.outcomes.employment.read',
     'alumni.outcomes.geography.read',
     'alumni.outcomes.regulator.correct',

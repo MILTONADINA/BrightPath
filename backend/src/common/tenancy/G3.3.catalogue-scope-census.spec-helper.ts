@@ -23,6 +23,10 @@ import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.cont
 import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
 import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
 import { ParticipationDefinitionController } from '../../analytics/participation-definition.controller';
+import { EvidenceCriteriaPublicationController } from '../../admissions-publication-http/evidence-criteria-publication.controller';
+import { OfferTermsPublicationController } from '../../admissions-publication-http/offer-terms-publication.controller';
+import { ExpiryPolicyPublicationController } from '../../admissions-publication-http/expiry-policy-publication.controller';
+import { CapacityPublicationController } from '../../admissions-publication-http/capacity-publication.controller';
 import { BoardingDietLimitsController } from '../../boarding/boarding-diet-limits.controller';
 import { TvetAssessorQualificationController } from '../../tvet/tvet-assessor-qualification.controller';
 import { TvetPlacementRecordController } from '../../tvet/tvet-placement-record.controller';
@@ -107,7 +111,9 @@ type Decider =
   | 'SecurityRoundApproverHandler'
   // RolesGuard over record-boundary roles (no role holds them today), then the
   // one-school scope and, to publish or observe, the school-named approver.
-  | 'ReportCardDeliveryRolesGuard';
+  | 'ReportCardDeliveryRolesGuard'
+  // requireNamedApprover / the publisher's naming grant, in all three methods:
+  | 'AdmissionsNamedApproverHandler';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -120,6 +126,13 @@ const ASSIGNMENT_CONTROLLERS: readonly unknown[] = [
   BoardingWelfareAssignmentsController,
   BoardingPlacementAssignmentsController,
   HrStaffAssignmentsController,
+];
+
+const ADMISSIONS_POLICY_CONTROLLERS: readonly unknown[] = [
+  EvidenceCriteriaPublicationController,
+  OfferTermsPublicationController,
+  ExpiryPolicyPublicationController,
+  CapacityPublicationController,
 ];
 const SCHOOL_RECORD_CONTROLLERS: readonly unknown[] = [
   DepartmentMembershipController,
@@ -225,6 +238,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ProgressionPolicyHandlerAdmission';
   if (SCHOOL_RECORD_CONTROLLERS.includes(r.controller))
     return 'SchoolRecordPortAuthority';
+  if (ADMISSIONS_POLICY_CONTROLLERS.includes(r.controller))
+    return 'AdmissionsNamedApproverHandler';
   if (r.controller === BoardingDietLimitsController)
     return 'GuardianLinkHandler';
   if (guards.includes(SecurityOperationsCapabilityGuard))

@@ -15,7 +15,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Typography from '@mui/material/Typography';
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import {
-  createDraft, editDraft, publishDraft, retireCourse,
+  createDraft, discardDraft, editDraft, publishDraft, retireCourse,
   type CourseFields, type CourseView,
 } from '@/lib/api/university/course-catalogue';
 import { ReadFailed, WriteRefused } from './CatalogueFailure';
@@ -87,7 +87,8 @@ export default function CourseCataloguePage() {
         {draftRows.length === 0 ? <Alert severity="info" role="status">No draft is open.</Alert> : (
           <DraftsTable drafts={draftRows} mayDraft={mayDraft} mayPublish={mayPublish} busy={write.isPending}
             onEdit={(row) => setTarget({ kind: 'draft', row })}
-            onPublish={(row) => write.mutate(() => publishDraft(row.id, row.revision))} />
+            onPublish={(row) => write.mutate(() => publishDraft(row.id, row.revision))}
+            onDiscard={(row) => write.mutate(() => discardDraft(row.id))} />
         )}
         {drafts.hasNextPage && (
           <Button onClick={() => void drafts.fetchNextPage()} sx={{ alignSelf: 'flex-start', minHeight: 48 }}>

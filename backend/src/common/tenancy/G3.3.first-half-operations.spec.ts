@@ -288,6 +288,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.course.department_list',
     'university.course.draft',
     'university.course.draft_edit',
+    'university.course.draft_discard',
     'university.course.publish',
     'university.course.retire',
   ],

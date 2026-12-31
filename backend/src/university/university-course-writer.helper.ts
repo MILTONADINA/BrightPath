@@ -72,6 +72,26 @@ export async function departmentSchool(
   return department.faculties.organization_id;
 }
 
+/**
+ * A draft stays with the school it was written for. When its department has
+ * moved, it is neither edited nor published there.
+ */
+export async function assertDepartmentStill(
+  tx: Prisma.TransactionClient,
+  actor: CourseActor,
+  draft: { department_id: string; organization_id: string },
+): Promise<void> {
+  const department = await tx.academic_departments.findFirst({
+    where: { id: draft.department_id, tenant_id: actor.tenantId },
+    select: { faculties: { select: { organization_id: true } } },
+  });
+  if (department?.faculties.organization_id !== draft.organization_id)
+    throw conflict(
+      'COURSE_DEPARTMENT_MOVED',
+      'The department has moved to another school',
+    );
+}
+
 /** ILIKE treats these as wildcards; a course code is compared literally. */
 const literal = (value: string) => value.replace(/[\\%_]/g, '\\$&');
 

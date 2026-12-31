@@ -70,6 +70,13 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'university.course.draft_discard',
+    requirement: 'BP-UNIVERSITY-COURSE-DISCARD-001',
+    binding:
+      'POST /api/v1/university/course-catalogue/drafts/:draftId/discard',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'university.course.publish',
     requirement: 'BP-UNIVERSITY-COURSE-PUBLISH-001',
     binding: 'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',

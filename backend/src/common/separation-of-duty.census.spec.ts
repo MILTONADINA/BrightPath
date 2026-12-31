@@ -821,6 +821,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.course.list',
   'university.course.draft_list',
   'university.course.department_list',
+  // Feature 88 FR-025: the author alone takes back an unpublished draft.
+  'university.course.draft_discard',
   // Lanes 4 join: one actor. Owner-only, one roster entry or one named capability; no second actor in the text.
   'organization.school.create',
   'organization.school.rename',

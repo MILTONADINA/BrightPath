@@ -1,6 +1,9 @@
+import { ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { ErrorCode } from '../common/errors/error-codes';
 import {
   assertCodeFree,
+  assertDepartmentStill,
   conflict,
   courseAudit,
   departmentSchool,
@@ -32,7 +35,7 @@ export async function publishDraft(
   if (draft.editor_ids.includes(actor.userId)) throw notTheirOwnDraft();
   if (draft.revision !== expectedRevision)
     throw conflict('STALE_COURSE_DRAFT', 'The draft changed since read');
-  await departmentSchool(tx, actor, draft.department_id);
+  await assertDepartmentStill(tx, actor, draft);
   await assertCodeFree(
     tx,
     actor.tenantId,
@@ -89,6 +92,50 @@ export async function publishDraft(
     { version: draft.version, code: draft.code },
   );
   return draftView(row, actor.userId);
+}
+
+/**
+ * The author takes back the draft of a course that was never published. The
+ * row is removed, so its code and department are free; the audit row keeps what
+ * it said.
+ */
+export async function discardDraft(
+  tx: Prisma.TransactionClient,
+  actor: CourseActor,
+  draftId: string,
+) {
+  const draft = await tx.university_course_versions.findFirst({
+    where: {
+      id: draftId,
+      tenant_id: actor.tenantId,
+      organization_id: { in: [...actor.schools] },
+      state: 'draft',
+    },
+  });
+  if (!draft) throw conflict('COURSE_DRAFT_NOT_OPEN', 'No open draft');
+  if (draft.editor_ids[0] !== actor.userId)
+    throw new ForbiddenException({ code: ErrorCode.OPERATION_NOT_PERMITTED });
+  if (draft.version !== 1)
+    throw conflict(
+      'COURSE_DRAFT_NOT_NEW',
+      'Only the draft of a new course is discarded',
+    );
+  await tx.university_course_versions.deleteMany({
+    where: { id: draft.id, tenant_id: actor.tenantId, state: 'draft' },
+  });
+  await courseAudit(
+    tx,
+    actor,
+    'draft_discarded',
+    draft.organization_id,
+    draft.course_id,
+    {
+      code: draft.code,
+      name: draft.name,
+      department_id: draft.department_id,
+    },
+  );
+  return { id: draft.id, state: 'discarded' };
 }
 
 /**

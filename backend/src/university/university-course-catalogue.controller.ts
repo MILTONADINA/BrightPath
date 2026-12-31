@@ -28,6 +28,7 @@ import {
   EditCourseCatalogueDraftDto,
 } from './dto/university-course-catalogue.dto';
 import {
+  CourseCatalogueDiscardedView,
   CourseCatalogueDraftView,
   CourseCatalogueRetiredView,
 } from './dto/university-course-catalogue-response.dto';
@@ -77,6 +78,20 @@ export class UniversityCourseCatalogueController {
     @Body() dto: EditCourseCatalogueDraftDto,
   ) {
     return this.writer.editDraft(courseActorOf(req), draftId, dto);
+  }
+
+  @Post('drafts/:draftId/discard')
+  @CourseDuties(DRAFT)
+  @HttpCode(200)
+  @Throttle({ long: { limit: 60, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Discard your own draft of a new course' })
+  @ProjectedResponse(CourseCatalogueDiscardedView)
+  @ApiConflictResponse({ description: 'Not open or not a new course' })
+  discard(
+    @Req() req: RoleScopedRequest,
+    @Param('draftId', ParseUUIDPipe) draftId: string,
+  ) {
+    return this.writer.discard(courseActorOf(req), draftId);
   }
 
   @Post('drafts/:draftId/publish')

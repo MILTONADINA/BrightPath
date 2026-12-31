@@ -818,6 +818,8 @@ Anchors named in the Test Coverage Map are `JEST-CASE <file>::<describe> <it>` s
 - **FR-025-AC6** Given published, draft, retired and legacy courses, when any course figure is read, then it counts published, not retired courses once each, and drafts and retired are their own figures.
 - **FR-025-AC7** Given a holder of either grant, when they open the portal, then the menu offers "Course catalogue", departments and courses are chosen from lists, and a person without either grant sees no entry.
 - **FR-025-AC8** Given a department with course versions, when it is deleted, then the delete is refused with their number and nothing is deleted; a department with none is still deleted.
+- **FR-025-AC9** Given an open draft whose department has moved to another school, when it is edited or published, then it is refused as moved and nothing changes.
+- **FR-025-AC10** Given a draft of a new course, when its author discards it, then it is recorded and removed, its code is free and it no longer blocks deleting the department; no one else may discard it, and a new version of an existing course is not discarded.
 
 ---
 

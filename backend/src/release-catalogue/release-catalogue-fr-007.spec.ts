@@ -44,6 +44,8 @@ const PINNED: Record<string, string> = {
   'university.course.draft': 'POST /api/v1/university/course-catalogue/drafts',
   'university.course.draft_edit':
     'PUT /api/v1/university/course-catalogue/drafts/:draftId',
+  'university.course.draft_discard':
+    'POST /api/v1/university/course-catalogue/drafts/:draftId/discard',
   'university.course.publish':
     'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',
   'university.course.retire':

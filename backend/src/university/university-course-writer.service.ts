@@ -8,15 +8,16 @@ import type {
 } from './dto/university-course-catalogue.dto';
 import {
   assertCodeFree,
+  assertDepartmentStill,
   conflict,
   courseAudit,
   courseFields,
-  departmentSchool,
   draftView,
   type CourseActor,
 } from './university-course-writer.helper';
 import { createDraftTarget } from './university-course-draft-target.helper';
 import {
+  discardDraft,
   publishDraft,
   retireCourse,
 } from './university-course-publication.helper';
@@ -96,8 +97,7 @@ export class UniversityCourseWriterService {
       if (!draft) throw conflict('COURSE_DRAFT_NOT_OPEN', 'No open draft');
       if (draft.revision !== dto.expected_revision)
         throw conflict('STALE_COURSE_DRAFT', 'The draft changed since read');
-      // A department that moved to another school takes no edit here.
-      await departmentSchool(tx, actor, draft.department_id);
+      await assertDepartmentStill(tx, actor, draft);
       await assertCodeFree(
         tx,
         actor.tenantId,
@@ -130,6 +130,10 @@ export class UniversityCourseWriterService {
     return this.write((tx) =>
       publishDraft(tx, actor, draftId, expectedRevision),
     );
+  }
+
+  discard(actor: CourseActor, draftId: string) {
+    return this.write((tx) => discardDraft(tx, actor, draftId));
   }
 
   retire(actor: CourseActor, courseId: string) {

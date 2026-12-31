@@ -81,6 +81,10 @@ export async function publishDraft(draftId: string, expectedRevision: number): P
   });
 }
 
+export async function discardDraft(draftId: string): Promise<void> {
+  await backendApi.post(`${BASE}/drafts/${encodeURIComponent(draftId)}/discard`, {});
+}
+
 export async function retireCourse(courseId: string): Promise<void> {
   await backendApi.post(`${BASE}/courses/${encodeURIComponent(courseId)}/retire`, {});
 }

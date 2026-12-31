@@ -828,6 +828,9 @@ const WAVE_A2_ACCEPTANCE: Readonly<Record<string, readonly string[]>> = {
     'BP-UNIVERSITY-COURSE-DEPARTMENT-AC-001',
   ],
   'BP-UNIVERSITY-COURSE-DRAFT-001': ['BP-UNIVERSITY-COURSE-DRAFT-AC-001'],
+  'BP-UNIVERSITY-COURSE-DISCARD-001': [
+    'BP-UNIVERSITY-COURSE-DISCARD-AC-001',
+  ],
   'BP-UNIVERSITY-COURSE-EDIT-001': ['BP-UNIVERSITY-COURSE-EDIT-AC-001'],
   'BP-UNIVERSITY-COURSE-PUBLISH-001': ['BP-UNIVERSITY-COURSE-PUBLISH-AC-001'],
   'BP-UNIVERSITY-COURSE-RETIRE-001': ['BP-UNIVERSITY-COURSE-RETIRE-AC-001'],
@@ -970,6 +973,18 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
     purpose: 'edit one open course draft',
     duty: DRAFTER_NEVER_APPROVES,
     view: 'the course draft view only',
+  },
+  {
+    id: 'university.course.draft_discard',
+    binding:
+      'POST /api/v1/university/course-catalogue/drafts/:draftId/discard',
+    requirement: 'BP-UNIVERSITY-COURSE-DISCARD-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'discard your own draft of a course never published',
+    duty: DRAFTER_NEVER_APPROVES,
+    view: 'the draft id and state only',
   },
   {
     id: 'university.course.publish',

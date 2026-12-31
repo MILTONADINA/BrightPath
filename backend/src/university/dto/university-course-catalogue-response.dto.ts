@@ -71,3 +71,8 @@ export class CourseCatalogueRetiredView {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ enum: ['retired'] }) state!: string;
 }
+
+export class CourseCatalogueDiscardedView {
+  @ApiProperty() id!: string;
+  @ApiProperty({ enum: ['discarded'] }) state!: string;
+}

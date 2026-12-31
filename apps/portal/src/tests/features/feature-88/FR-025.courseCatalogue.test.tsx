@@ -156,6 +156,21 @@ describe('FR-025 the drafter', () => {
     expect(screen.queryByRole('button', { name: /^Retire/ })).not.toBeInTheDocument();
   });
 
+  it('discards their own draft of a new course, and no other draft', async () => {
+    drafts = [
+      draft({ written_by_me: true }),
+      draft({ id: 'draft-2', code: 'CSC101', version: 2, written_by_me: true }),
+      draft({ id: 'draft-3', code: 'CSC303' }),
+    ];
+    state.post.mockResolvedValue({ data: { id: 'draft-1', state: 'discarded' } });
+    serves([DRAFT]);
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard draft CSC202' }));
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(1));
+    expect(state.post.mock.calls[0][0]).toBe(`${BASE}/drafts/draft-1/discard`);
+    expect(screen.getAllByRole('button', { name: /^Discard draft/ })).toHaveLength(1);
+  });
+
   it('edits an open draft at the revision it read, and drafts a new version of a published course', async () => {
     drafts = [draft({})];
     state.put.mockResolvedValue({ data: draft({ revision: 4 }) });

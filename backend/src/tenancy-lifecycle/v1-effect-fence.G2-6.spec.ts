@@ -276,8 +276,6 @@ const AUTHENTICATED_BFF_CEREMONY_EFFECTFUL_ROUTES: ReadonlyArray<
  * the catalogue is not yet total for list A (G2.1).
  */
 const UNCATALOGUED_LIST_A_CAPABILITY_ROUTES: readonly string[] = [
-  'POST /api/v1/academic-publication/policy/drafts',
-  'POST /api/v1/academic-publication/policy/drafts/:id/sign',
   'POST /api/v1/academic/assessment-policies',
   'POST /api/v1/academic/assessment-policies/:id/supersede',
   'POST /api/v1/academic/assessments/:id/preview',

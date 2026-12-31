@@ -45,3 +45,16 @@ export async function refuseLinkedGuardian(
   });
   if (link) throw guardianReviewRequired();
 }
+
+export const GUARDIAN_HELD_SENTENCE =
+  "This person's access to this learner is on hold or ended. Open Guardian reviews.";
+
+/** The database fence's own error, from any write that would give access back. */
+export const isGuardianFence = (error: unknown): boolean =>
+  error instanceof Error && error.message.includes('GUARDIAN_LINK_HELD');
+
+export const guardianHeld = () =>
+  new ConflictException({
+    code: 'GUARDIAN_LINK_HELD',
+    message: GUARDIAN_HELD_SENTENCE,
+  });

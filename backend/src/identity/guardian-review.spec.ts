@@ -24,6 +24,11 @@ import {
   GuardianReviewController,
 } from './guardian-review.controller';
 import { GuardianReviewService } from './guardian-review.service';
+import { recheckOutboxRow } from '../communication/outbox/comm-outbox-recheck.helper';
+import { resolveInvoiceReminderContacts } from '../finance/finance-reminder-delivery.helper';
+import { assertReportCardRecipient } from '../notifications/report-card-email-authz.helper';
+import { dispatchCommunicationRecipients } from '../communication/communications-dispatch.helper';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { refuseLinkedGuardian } from '../guardians/guardian-review-required';
 
 // P3-34 on the whole migration chain: real SQL, triggers and school guard. The
@@ -501,6 +506,173 @@ describe('P3-34 guardian hold', () => {
       expected_version: c.version,
     }).expect(200);
     expect((await live())[0].n).toBe(1);
+  });
+
+
+  const raw = () => db.prisma.$queryRaw.bind(db.prisma);
+  const found = (value: unknown) => ({
+    findFirst: () => Promise.resolve(value),
+    findMany: () => Promise.resolve(value ? [value] : []),
+    findUnique: () => Promise.resolve(value),
+  });
+  const contactsOf = () =>
+    sql(
+      `UPDATE guardians SET email='held@example.test', phone_primary='+254700000001' WHERE id='${GUARDIAN}'`,
+    );
+
+  it('sending: a queued message to a held guardian is suppressed with a reason', async () => {
+    await hold().expect(200);
+    const client = {
+      $queryRaw: raw(),
+      comm_recipient_relationships: found({
+        learner_ref: STUDENT,
+        person_ref: GUARDIAN,
+      }),
+      students: found({ id: STUDENT }),
+      guardians: found({
+        user_id: PARENT,
+        phone_primary: '0700',
+        sms_opt_in: true,
+      }),
+    };
+    const answer = await recheckOutboxRow(
+      client as never,
+      {
+        id: uid(70),
+        tenant_id: T1,
+        organization_id: SCHOOL_A,
+        purpose: 'guardian_messaging',
+        recipient_relationship_id: uid(71),
+        body: 'Absent today',
+        generation: 1,
+        enqueued_by: HOLDER,
+        effect_id: uid(72),
+      },
+      new Date(),
+    );
+    expect(answer).toEqual({ ok: false, reason: 'GUARDIAN_ACCESS_PAUSED' });
+  });
+
+  it('sending: a fee reminder leaves out the held contacts typed on the learner', async () => {
+    await contactsOf();
+    await hold().expect(200);
+    const client = {
+      $queryRaw: raw(),
+      students: found({
+        first_name: 'Lea',
+        last_name: 'Rner',
+        profile_id: null,
+        guardian_phone: '0700000001',
+        guardian_email: 'HELD@example.test',
+      }),
+      student_guardians: found(null),
+      tenants: found({ country_code: 'KE' }),
+      profiles: found(null),
+    };
+    const { contacts } = await resolveInvoiceReminderContacts(
+      client as never,
+      T1,
+      STUDENT,
+    );
+    expect(contacts).toEqual({ phones: [], emails: [] });
+  });
+
+  it('sending: a report card does not go to the held address typed on the learner', async () => {
+    await contactsOf();
+    await hold().expect(200);
+    await expect(
+      assertReportCardRecipient(
+        { $queryRaw: raw(), student_guardians: found(null) } as never,
+        T1,
+        { id: STUDENT, guardian_email: 'held@example.test' },
+        'held@example.test',
+      ),
+    ).rejects.toThrow(/on file/);
+  });
+
+  it('sending: a queued announcement drops a recipient left with no learner', async () => {
+    await sql(`DELETE FROM student_guardians WHERE id='${OTHER_LINK}'`);
+    await hold().expect(200);
+    const sent: string[] = [];
+    const states: string[] = [];
+    const audit: unknown[] = [];
+    const recipient = {
+      id: uid(80),
+      recipient_id: PARENT,
+      delivery_status: 'pending',
+    };
+    const client = {
+      $queryRaw: raw(),
+      communication_recipients: {
+        findMany: () => Promise.resolve([recipient]),
+        updateMany: ({ data }: { data: { delivery_status: string } }) => {
+          states.push(data.delivery_status);
+          return Promise.resolve({ count: 1 });
+        },
+      },
+      profiles: found({ email: 'held@example.test', phone: null }),
+      audit_logs: {
+        create: ({ data }: { data: unknown }) => {
+          audit.push(data);
+          return Promise.resolve(data);
+        },
+      },
+    };
+    const email = {
+      sendEmail: () => {
+        sent.push('x');
+        return Promise.resolve({ success: true });
+      },
+    };
+    const send = () =>
+      dispatchCommunicationRecipients(
+        client as never,
+        email as never,
+        {} as never,
+        T1,
+        { id: uid(81), type: 'email', subject: 's', body: 'b' } as never,
+      );
+    await send();
+    expect(sent).toEqual([]);
+    expect(states).toContain('failed');
+    expect(audit).toEqual([
+      expect.objectContaining({
+        action: 'communication.recipient_dropped',
+        changes: { reason: 'GUARDIAN_ACCESS_PAUSED' },
+      }),
+    ]);
+    // With another learner still linked, the school's announcements go on.
+    await sql(
+      `INSERT INTO student_guardians (tenant_id,student_id,guardian_id,relationship) VALUES ('${T1}','${OTHER_STUDENT}','${GUARDIAN}','mother')`,
+    );
+    await send();
+    expect(sent).toEqual(['x']);
+  });
+
+  it('refusal: a fenced write is a 409 that points to Guardian reviews', async () => {
+    await hold().expect(200);
+    const message = await db.refusal(linkSql(GUARDIAN));
+    const answer: { status?: number; body?: Record<string, unknown> } = {};
+    const response = {
+      status(code: number) {
+        answer.status = code;
+        return this;
+      },
+      json(body: Record<string, unknown>) {
+        answer.body = body;
+      },
+      setHeader() {},
+      getHeader() {},
+    };
+    new HttpExceptionFilter().catch(new Error(message), {
+      switchToHttp: () => ({
+        getResponse: () => response,
+        getRequest: () => ({ url: '/x', method: 'POST', headers: {} }),
+      }),
+    } as never);
+    expect(answer.status).toBe(409);
+    expect(JSON.stringify(answer.body)).toContain('Open Guardian reviews');
+    expect(JSON.stringify(answer.body)).not.toContain('GUARDIAN_LINK_HELD"}');
   });
 
 });

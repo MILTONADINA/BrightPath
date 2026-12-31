@@ -122,6 +122,18 @@ learner blocks a lift. A new person added to the learner after the hold, whom th
 system cannot recognise, is flagged on the case. Decisions and writers lock the
 learner first.
 
+Sending: from the hold on, nothing about that learner is sent to the held
+person. A queued message is suppressed at its send step with reason
+`GUARDIAN_ACCESS_PAUSED`; an address typed free on the learner that is theirs is
+struck from fee reminders and report cards; a queued announcement naming no
+learner is dropped, with an audit row, for a held person left with no other linked
+learner. A write the database fence refuses answers 409 with the sentence that
+points to Guardian reviews.
+
+Data already on a phone cannot be recalled. The app keeps no guardian's learner
+in its offline store (the sync pull omits the learner roster for guardians) and
+reads the linked learners live, so the learner is gone at the next refresh.
+
 Boundaries (PROVISIONAL): data already synced to a device and messages already
 queued for sending are not recalled.
 
@@ -139,6 +151,8 @@ queued for sending are not recalled.
 8. AC8: A guardian named by a case or held copy cannot be deleted; a later account,
    a second record, a verified contact or a pickup authority does not get the
    person back in; a stranger added afterwards is flagged.
+9. AC9: No sender delivers about the learner to the held person, and a fenced
+   write is a 409 pointing to Guardian reviews.
 
 ### US-21.8: Establish, narrow, dispute and end guardian relationships per learner and purpose
 **As a** school administrator  

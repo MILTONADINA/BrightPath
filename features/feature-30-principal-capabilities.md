@@ -399,6 +399,14 @@ PROVISIONAL (order O97, 2026-12-30; ledger BM-242). It replaces the sentence of 
 - **AS-R9-AC1**: In a release-restricted runtime the route is refused and nothing is stored.
 - **AS-R9-AC2**: A rostered drafter stores a draft; another rostered operator approves exactly that content; the drafter's own approval and an unrostered operator are refused.
 
+### Stored operator grant on every rostered decision (FR-094)
+
+PROVISIONAL (builder order, 2026-12-31). A rostered operator whose stored grant was revoked, ended or not yet valid could still read the claims of any tenant, the cohorts and the manifests, because only the write step-up read the grant.
+
+- **FR-094 (roster and stored grant)**: A PLATFORM_OPERATOR capability passes only when, besides FR-091, the person holds a live stored PLATFORM `platform_operator` grant at the moment of the request (status, window, revocation and profile liveness as the grant reader answers them). It applies to every read and every write, is checked on the server per request and nothing is cached; a support or impersonated session stays refused. Not covered: `ops.signal.read`, which the first-school list admits by the stored grant alone and which therefore does not yet ask for a roster entry.
+
+- **AS-R10-AC1**: On the real routes a rostered operator whose stored grant is revoked, ended, not yet valid or absent is refused with 403 on the tenant claims, cohort and manifest reads and on a write; with a live grant each is admitted; the same operator in an impersonated session is refused.
+
 ## Success Criteria
 
 - **SC-001**: For each of 6 grant-issue adverse cases and the valid case, 0 active grants appear for any refused case and exactly 1 for the valid case.
@@ -1217,6 +1225,7 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | AS-R8-AC2: a signed roster admits the named operator on a real route and refuses another | FR-092 | owed |
 | AS-R9-AC1: a release-restricted runtime refuses the draft route | FR-093 | `JEST-CASE backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts` (red until its pins file is updated) |
 | AS-R9-AC2: a rostered drafter stores, another operator approves, the drafter is refused | FR-093 | owed on the mounted route; `backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts` covers the drafter records |
+| AS-R10-AC1: each read and a write refused without a live stored grant, admitted with it | FR-094 | `JEST-CASE backend/src/cohort-profiles/operator-reads-grant.repo-contract.test.ts` |
 
 ## Agent implementation request
 

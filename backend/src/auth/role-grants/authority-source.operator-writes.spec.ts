@@ -192,7 +192,10 @@ describe.each(WRITES)('AS-R4-AC2 %s', (capability, run) => {
   it('is refused to a principal with no platform-operator grant', async () => {
     const w = await cohortWorld(capability, { platformGrant: false });
     await w.elevate('PLATFORM_TENANT_LIFECYCLE');
-    await expect(run(w, w.request())).rejects.toMatchObject(stepUpRequired);
+    // FR-094: refused at the grant, before the step-up is asked.
+    await expect(run(w, w.request())).rejects.toMatchObject({
+      code: 'PROFILE.CAPABILITY.NOT_GRANTED',
+    });
     expect(w.effects()).toBe(0);
   });
 

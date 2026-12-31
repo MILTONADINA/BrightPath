@@ -1,10 +1,7 @@
 /**
- * Tests for usePlatformPerformance hook.
- *
- * No approved platform telemetry producer exists, so the hook sends no request
- * and degrades to an honest empty state (empty series, null aggregates): it
- * never invents metrics and never shows unavailable as a measured zero. It
- * keeps the ["platform-performance"] key.
+ * Tests for usePlatformPerformance (J056, AC-J056-4): it reads the published
+ * GET /platform/performance. A failed read is a failed query, never zeros, and
+ * a figure the server did not measure stays null.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
@@ -18,17 +15,24 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import { usePlatformPerformance } from '@/hooks/usePlatformPerformance';
 
+const body = {
+  window_hours: 24,
+  request_count: 4,
+  error_count: 1,
+  average_latency_ms: 25,
+  hourly: [{ hour: '2026-12-31T12:00:00.000Z', request_count: 4, error_count: 1, average_latency_ms: 25 }],
+  endpoints: [{ method: 'GET', route: '/api/v1/students/:id', request_count: 4, error_count: 1, average_latency_ms: 25, max_latency_ms: 50 }],
+  endpoints_truncated: false,
+};
+
 describe('usePlatformPerformance', () => {
   let queryClient: QueryClient;
-
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client: queryClient }, children);
 
   beforeEach(() => {
     vi.clearAllMocks();
-    queryClient = new QueryClient({
-      defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-    });
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   });
 
   async function resolved() {
@@ -37,35 +41,32 @@ describe('usePlatformPerformance', () => {
     return result.current;
   }
 
-  it('resolves without calling any backend route', async () => {
-    const query = await resolved();
-    expect(query.isSuccess).toBe(true);
-    expect(mockGet).not.toHaveBeenCalled();
+  it('reads the published route and maps the stored figures', async () => {
+    mockGet.mockResolvedValue({ data: body });
+    const { data } = await resolved();
+    expect(mockGet).toHaveBeenCalledExactlyOnceWith('/platform/performance');
+    expect(data).toMatchObject({
+      telemetryAvailable: true, totalRequests: 4, avgLatency: 25, avgErrorRate: 25, uptime: null, pageLoads: [],
+    });
+    expect(data!.endpoints).toEqual([
+      { endpoint: 'GET /api/v1/students/:id', avg_latency_ms: 25, p95_latency_ms: null, p99_latency_ms: null, request_count: 4, error_rate: 25 },
+    ]);
+    expect(data!.hourlyData).toEqual([expect.objectContaining({ latency: 25, requests: 4, errors: 1 })]);
   });
 
-  it('degrades to an honest empty state: telemetry unavailable, with a reason', async () => {
+  it('keeps an unmeasured figure null, not zero', async () => {
+    mockGet.mockResolvedValue({ data: { ...body, request_count: 0, error_count: 0, average_latency_ms: null, hourly: [], endpoints: [] } });
     const { data } = await resolved();
-    expect(data!.telemetryAvailable).toBe(false);
-    expect(data!.unavailableReason).toMatch(/not available/i);
-  });
-
-  it('fabricates no hourly, endpoint or page-load series', async () => {
-    const { data } = await resolved();
-    expect(data!.hourlyData).toHaveLength(0);
-    expect(data!.endpoints).toHaveLength(0);
-    expect(data!.pageLoads).toHaveLength(0);
-  });
-
-  it('reports no aggregate as measured: each is null, not zero or 99.95', async () => {
-    const { data } = await resolved();
-    expect(data!.totalRequests).toBeNull();
     expect(data!.avgLatency).toBeNull();
     expect(data!.avgErrorRate).toBeNull();
     expect(data!.uptime).toBeNull();
   });
 
-  it('uses the query key ["platform-performance"]', async () => {
-    await resolved();
-    expect(queryClient.getQueryData(['platform-performance'])).toBeDefined();
+  it('a failed or unrecognised read is a failure', async () => {
+    mockGet.mockRejectedValue(new Error('down'));
+    expect((await resolved()).isError).toBe(true);
+    queryClient.clear();
+    mockGet.mockResolvedValue({ data: null });
+    expect((await resolved()).isError).toBe(true);
   });
 });

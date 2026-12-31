@@ -52,23 +52,26 @@ afterEach(() => {
 });
 
 describe('affected screens: real MUI, axe and keyboard', () => {
-  it('J056 telemetry unavailable has no fabricated metrics or dead request; keyboard can leave the screen', async () => {
+  it('J056 shows the stored figures and leaves uptime unmeasured; keyboard can leave the screen', async () => {
     const user = userEvent.setup();
-    api.get.mockResolvedValue({ data: { databaseSize: '12 MB' } });
+    api.get.mockImplementation(async (path: string) =>
+      path === '/platform/performance'
+        ? { data: { window_hours: 24, request_count: 0, error_count: 0, average_latency_ms: null, hourly: [], endpoints: [], endpoints_truncated: false } }
+        : { data: { databaseSize: '12 MB' } });
     const { container } = mount(<><PerformanceMetricsDashboard /><button>Leave metrics</button></>);
     await screen.findByText('12 MB');
-    expect(screen.getByText(/telemetry is not available/i)).toBeVisible();
-    expect(screen.queryByText('Avg Latency')).not.toBeInTheDocument();
+    expect(screen.getByText('No requests recorded in the last 24 hours.')).toBeVisible();
+    expect(screen.queryByText('0ms')).not.toBeInTheDocument();
     await user.tab();
     expect(screen.getByRole('button', { name: 'Leave metrics' })).toHaveFocus();
-    expect(api.get).toHaveBeenCalledExactlyOnceWith('/analytics/performance/metrics', { params: { tenantId: undefined } });
+    expect(api.get).toHaveBeenCalledWith('/platform/performance');
     expect((await axe(container)).violations).toEqual([]);
   });
 
   it('J075 refused flags are not an empty inventory and retry is keyboard operable', async () => {
     const user = userEvent.setup();
     const failure = Object.assign(new Error('RELEASE.OPERATION.DISABLED'), { response: { status: 404 } });
-    api.request.mockRejectedValue(failure);
+    api.get.mockRejectedValue(failure);
     const { container } = mount(<FeatureFlagsManager />);
     await screen.findByText('Feature flags unavailable');
     expect(screen.queryByText('No feature flags configured.')).not.toBeInTheDocument();
@@ -77,8 +80,8 @@ describe('affected screens: real MUI, axe and keyboard', () => {
     const retry = screen.getByRole('button', { name: /retry|try again/i });
     expect(retry).toHaveFocus();
     await user.keyboard('{Enter}');
-    await waitFor(() => expect(api.request).toHaveBeenCalledTimes(2));
-    expect(api.get).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
+    expect(api.request).not.toHaveBeenCalled();
   });
 
   it('J058 unavailable history stays partial and assessment dialog can be closed by keyboard', async () => {

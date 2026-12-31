@@ -1,8 +1,8 @@
 {
   "verdict": "FIX",
-  "head": "0495cac116bfa5ff13aec3854934e3462d8f0cb2",
+  "head": "e161761924056034e3e2d758dc041faeac074c1a",
   "branch_judged": "feature/cloud-b1229-b3-schema-variant-screens",
-  "verdict_line": "FIX: a pick made after the 15-minute owner step-up lapses burns its Idempotency-Key and the dialog offers no step-up; no test over the real interceptor. Admission and tenant scope held.",
+  "verdict_line": "FIX: a pick made after the 15-minute owner step-up lapses burns its Idempotency-Key and the dialog offers no step-up; no test over the real interceptor. No admission or tenant-scope weakening found.",
   "findings": [
     {
       "severity": "HIGH",
@@ -16,22 +16,23 @@
       "evidence": "Temporary probe (copy of school-institution-type.route.spec.ts plus IdempotencyInterceptor over an in-memory key store; deleted, not committed): 'PROBE 403 LIFECYCLE.OPERATION.NOT_GRANTED -> 409 IDEMPOTENCY_OUTCOME_INDETERMINATE' for the same intent after the step-up was granted. Nothing was written by the refusal.",
       "user_effect": "The dialog says the action is not available for the account. Nothing is written; the owner gets on only by leaving or reloading the screen, which asks for the step-up again.",
       "rule": "b86 rules, STEP-UP AND IDEMPOTENCY: elevation refusal carries provenNoEffect; one test per screen over the real interceptor and real global guards (stale refused, step up, retry, done exactly once). Neither exists.",
-      "fix": "Throw the pre-write refusal with provenNoEffect; have the dialog call requestStepUp('TENANT_LIFECYCLE') on the denial and resend the same intent; add the one test."
+      "fix": "In this controller (not the shared TenancyLifecycleAuthority) throw the pre-write refusal with provenNoEffect; have the dialog call requestStepUp('TENANT_LIFECYCLE') on the denial and resend the same intent; add the one test over the real interceptor and global guards."
     }
   ],
   "criteria": [
     "Item 1, pick the type: built; a real recorded owner can do it in a non-release build in BFF session mode, within the step-up window (see finding). backend/src/tenancy-lifecycle/school-institution-type.service.ts:75-108",
-    "Door that admits a real holder: recorded owner via backend/src/tenancy-lifecycle/school-institution-type.controller.ts:56 and :66, then backend/src/auth/role-grants/authority-source.resolver.ts:201 (owner record plus step-up). No empty grant map. PASS",
+    "Door that admits a real holder: recorded owner via backend/src/tenancy-lifecycle/school-institution-type.controller.ts:56 and :66, then backend/src/auth/role-grants/authority-source.resolver.ts:201; production binds the owner record and owner step-up sources and the resolver at backend/src/auth/role-grants/role-grants.module.ts:39-45,53. No empty grant map. PASS",
     "Product writer of the owner record: invitation acceptance, backend/src/identity/identity-invitation-accept.helper.ts:330 (also signup SQL, migration 20261229203600). PASS; the route spec seeds it",
-    "Real chain, admit and refuse: backend/src/tenancy-lifecycle/school-institution-type.route.spec.ts (owner with no user_roles row admitted; role-holding admin, ended record, no step-up, support session, other tenant's school refused; only SupabaseGuard overridden; app-wide guards and interceptor not mounted). PASS except the step-up retry",
+    "Real chain, admit and refuse: backend/src/tenancy-lifecycle/school-institution-type.route.spec.ts (owner with no user_roles row admitted; role-holding admin, ended record, no step-up, support session, other tenant's school refused). SupabaseGuard is the only guard overridden; the BFF session check is mocked, the ceremony runtime hand-built, elevation rows seeded and providers assembled by the test; app-wide guards and the interceptor are not mounted. PASS except the step-up retry",
     "Tenant scope: backend/src/tenancy-lifecycle/school-institution-type.service.ts:22-27 names tenant, type school, active, not archived on list and pick. 'School of the record' is tenant-wide for the owner by design. PASS",
     "No new holder, role or capability id; classify once only (service.ts:98, base_version_no null, second pick 409). PASS",
     "Menu entry: apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:66, bound at navOperationBindings.ts:161 to school.rename, which GET /me/capabilities emits for the live owner in own session (backend/src/ux-journeys/staging-release-catalogue.adapter.ts:131). Not a BP-* id, same as the other owner screens. PASS",
-    "Item 2, level screen reads no locale-policy view: apps/portal/src/pages/settings/locale-policy/useLevelReads.ts:31-36; variant list keeps the named academic.level.read grant only (nobody new admitted). Usable only with that grant and a published variant. PASS",
+    "Item 2, level screen reads no locale-policy view: apps/portal/src/pages/settings/locale-policy/useLevelReads.ts:31-36; the variant list keeps the named academic.level.read grant only (read in locale-policy-capability.guard.ts; the route spec's no-grant case is a teacher grant, not an administrator). PARTIAL, as the builder's updated report says: the list and create are role-held, the variant list asks the named grant, so one person needs both (locale-policy-capability.guard.ts:71); SV-6's sentence that the grant already admits the version list is false since the dev merge",
     "Money: N/A, no money in the two routes",
-    "Two-person acts (four points): N/A, a single-actor choose-then-confirm by the owner (feature 24 SV-8), not a draft-and-approve pair",
+    "Two-person acts (four points): N/A, a choose-then-confirm by the owner. Defaults point 22 needs two people where the spec is silent and a rule, money or access changes; SV-8 names the owner alone and classifying publishes no rule, moves no money and admits nobody new",
     "mfa REQUIRED: N/A, school.rename is an owner authority with its own step-up; academic.level.read is mfa NONE (school-capability.catalogue.ts:86)",
-    "Catalogue: one row per route (release-catalogue.entries.ts:1013, :1042, :974), pending ids, listed in PENDING_REGISTRATION; no dev migration edited by the piece; no duplicate binding in entries.ts. PASS"
+    "Catalogue: one row per route (release-catalogue.entries.ts:974, :1013, :1042), pending ids, in PENDING_REGISTRATION, no duplicate binding in entries.ts, G5.5 pins +3 compiled and +3 typed. No deny_only: the production-mode census shows the three rows ADMITTED for a BFF session, as 58 pending rows on the base already are (18 refused), so not counted as a weakening. See follow_ups",
+    "Menu: FR-010.everyBoundScreenEntry.test.tsx 79 passed with /owner/schools/institution-type in it (extra run); SchoolInstitutionType.SV-8.test.tsx itself asserts no menu entry"
   ],
   "writers_of_lists": {
     "schools": "tenant provisioning and the school create routes (organizations of type school); the level screen also needs the schools row",
@@ -44,23 +45,25 @@
     "school-institution-type.route.spec.ts": "4 passed",
     "locale-policy-level-institution-type.route.spec.ts": "7 passed",
     "release-catalogue-schema-variants.spec.ts": "7 passed",
-    "release-catalogue-fr-007.spec.ts": "1 failed, 5 passed: rows such as access.duty_rules.* are in the entries and not in the spec at d66c5ee934 either (entries 8, spec 0); origin/dev e8dfb020fb has them in the spec. The base was not run",
+    "release-catalogue-fr-007.spec.ts": "1 failed, 5 passed: rows such as access.duty_rules.* are in the entries and not in the spec at d66c5ee934 either (entries 8, spec 0); origin/dev e8dfb020fb has them in the spec. The base was not run. The builder's spec_map says green; it is red at this head",
     "SchoolInstitutionType.SV-8.test.tsx": "4 passed",
     "LevelStructures.variant-picker.test.tsx": "6 passed",
     "backend tsc --noEmit -p tsconfig.json": "exit 0",
-    "portal typecheck": "0 errors, PASS"
+    "portal typecheck": "0 errors, PASS",
+    "FR-010.everyBoundScreenEntry.test.tsx": "79 passed"
   },
   "follow_ups": [
-    "SV-AC9 says both routes answer RELEASE.OPERATION.DISABLED in a release-restricted runtime; no test drives either route there (release-catalogue-schema-variants.spec.ts calls decideCatalogueGate only, and ReleaseOperationGuard defers compiled rows to ADR-007 admission).",
-    "The production-mode census records both new rows and the variant list as ADMITTED for a BFF session; defaults point 19 wants deny_only on rows no release list names. Decide at the join.",
-    "Not lifted onto current dev (e8dfb020fb); the rules ask for an -on-dev head before the join.",
-    "A wrong pick cannot be corrected from the screen (builder owner_question).",
-    "A school administrator without academic.level.read sees the level screen but no variants or type (builder QUESTION). Left refusing.",
-    "The school rename dialog shares the owner authority and may share the finding; not checked."
+    "Builder, with the fix: SV-AC9 says both routes answer RELEASE.OPERATION.DISABLED in a release-restricted runtime; no test drives either route there (release-catalogue-schema-variants.spec.ts calls decideCatalogueGate only, and ReleaseOperationGuard defers compiled rows to ADR-007 admission).",
+    "Builder or join: defaults point 19 asks deny_only plus the ids in the US-39.3 and G5.5 exact lists for rows no release list names; the three rows have none.",
+    "Join: no -on-dev head (git ls-remote shows only feature/cloud-b1229-b3-schema-variant-screens, at e161761924); the piece is not on current dev.",
+    "Owner question: a wrong pick cannot be corrected from the screen.",
+    "Owner question: a school administrator without academic.level.read sees the level screen but no variants or type. Left refusing. No test pins that refusal for an administrator.",
+    "Not checked: the school rename dialog shares the owner authority and may share the finding."
   ],
   "not_done": [
     "No whole folders, gate sections or censuses run (owner order: spec tests only); the builder's counts for them are not re-verified.",
     "Generated OpenAPI, shared and Dart outputs not regenerated or compared.",
     "No browser run; invitation-to-owner-to-pick chain not driven end to end."
-  ]
+  ],
+  "head_note": "The base moved during the check from 0495cac116 to e161761924. The two new commits change only the builder report and the generated docs/security portal release-call inventory, no product code, so the verdict covers e161761924; tests ran on 0495cac116."
 }

@@ -1,0 +1,154 @@
+{
+  "verdict": "PARTIAL",
+  "head": "c66da896f2 (code and contracts); this report is the next commit",
+  "base": "origin/dev 598cb9de0c, plus feature/cloud-b1229-class-section-create 6b86994737. feature/cloud-b1229-school-setup-doors does not exist on origin. origin/dev had moved to 1fafd7060c by the end; not merged (verdict first).",
+  "doors": {
+    "institution_level": "PUT /api/v1/organization/institution-level {organization_id, institution_level}; SchoolCapabilityGuard, BP-ACADEMIC-LEVEL-001; grant only",
+    "grade_level": "POST /api/v1/classes/grade-levels; school-grant-route (AdmitsBySchoolGrant), BP-ACADEMIC-LEVEL-001; role-label path unchanged"
+  },
+  "spec_map": [
+    {
+      "criterion": "AS-SD1",
+      "clause": "feature-30 FR-096",
+      "test": "backend/src/organization/school-setup-doors.FR-096.spec.ts :: AS-SD1",
+      "red": "Expected: 200, Received: 404",
+      "green": "Tests: 15 passed, 15 total (file)",
+      "code": "backend/src/organization/institution-level.controller.ts; institution-level.service.ts",
+      "note": "the calendar check is assertSchoolInstitutionModel called directly, not the calendar route"
+    },
+    {
+      "criterion": "AS-SD2",
+      "clause": "feature-30 FR-097",
+      "test": "backend/src/organization/school-setup-doors.FR-096.spec.ts :: AS-SD2",
+      "red": "Expected: 201, Received: 403",
+      "green": "Tests: 15 passed, 15 total (file)",
+      "code": "backend/src/classes/classes-grade-levels.controller.ts; classes-grade-levels.service.ts",
+      "note": "the cohort check is schoolHasLevel called directly, not the publish route"
+    },
+    {
+      "criterion": "AS-SD3",
+      "clause": "FR-096/FR-097",
+      "test": "backend/src/organization/school-setup-doors.FR-096.spec.ts :: AS-SD3",
+      "red": "the level route answered 404 before the code; the grade-level refusals already passed (role gate), so they bound the new path and are not mutation-proven",
+      "green": "Tests: 15 passed, 15 total (file)",
+      "code": "school-capability.guard.ts; school-grant-route.ts",
+      "note": "refusal is 403 (no grant, impersonation) or 404 (school outside the grant) on the level route and 403 on the grade route; the label-only case is a role-label case"
+    },
+    {
+      "criterion": "AS-SD4",
+      "clause": "FR-096",
+      "test": "backend/src/organization/school-setup-doors.FR-096.spec.ts :: AS-SD4",
+      "red": "Expected: 200, Received: 404",
+      "green": "Tests: 15 passed, 15 total (file)",
+      "code": "backend/src/organization/institution-level.service.ts"
+    },
+    {
+      "criterion": "AS-SD5",
+      "clause": "FR-096/FR-097",
+      "test": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts :: a release-restricted runtime refuses academic.institution_level.set / academic.grade_level.create",
+      "red": "none: added with the catalogue rows",
+      "green": "passes in the repo-contract run",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
+    }
+  ],
+  "six_points": {
+    "1_real_route": "holds: real controllers, guards, validation and services; session and persistence synthetic; global APP_GUARDs not mounted",
+    "2_stored_holder": "holds with in-memory persistence; no database run",
+    "3_screen_capability_id": "does not hold: no screen change",
+    "4_designed_chain": "partly: the test seeds the access_grants row shape; it does not call the grant issue route",
+    "5_way_in": "does not hold: no portal entry",
+    "6_prerequisite_records": "partly: level and grade level now have a door; nothing here covers academic year creation"
+  },
+  "folder_runs": {
+    "jest organization classes auth release-catalogue": "592 suites, 7057 tests: 7054 passed, 3 failed (2 also fail on base, 1 is the ratchet below)",
+    "repo-contract": "902 tests: 900 passed, 2 failed, the same two tests fail on base 598cb9de0c",
+    "packages/shared": "Tests 25 passed (25)",
+    "backend tsc": "exit 0",
+    "portal typecheck": "0 errors (baseline 0); PASS",
+    "shared typecheck": "no diagnostics"
+  },
+  "reds": {
+    "new_on_this_branch": [
+      "auth/role-grants/role-grant-rebinding.spec.ts BP-GRANT-REBIND-RATCHET: classes.controller.ts (from the merged class-section branch) and classes-grade-levels.controller.ts now name a list A id beside RolesGuard. The allowlist is shrink-only and was not edited.",
+      "node scripts/check-release-catalogue.mjs: STALE_UNMAPPED_BASELINE POST /api/v1/classes/grade-levels (the route now has a row). --tighten refuses while the base's 6 unmapped pricing routes remain; the baseline was not edited."
+    ],
+    "already_on_base": [
+      "role-grant-rebinding.spec.ts: enumerates every DenyAll* source definition",
+      "auth/supabase-token-call-sites.spec.ts: one production JWT-library verification boundary",
+      "surface-repo-conformance: reviewed dart digest (observed value differs on this branch)",
+      "boot-baseline-v2.repo-contract.test.ts: owner show",
+      "check-release-catalogue: 6 UNMAPPED_ROUTE platform/pricing",
+      "check-migration-rls and [72]: platform_* pricing tables unclassified-no-tenant-id"
+    ]
+  },
+  "checks": {
+    "36": "PASS: classifier selftest 45 shapes; PASS: 673 Flutter test files - 0 orphans",
+    "43": "PASS: 29 selftest cases; PASS",
+    "44": "PASS (both scripts and both selftests)",
+    "detector_self_tests": "all seven commands of gate-integrity.yml exit 0",
+    "restore_notes": "PASS: 292 notes, 0 problems",
+    "migration_rls": "exit 1, base red",
+    "72": "NEW FR-014 rows for platform pricing tables, base red; test file 3 pass",
+    "release_catalogue": "exit 1, see reds",
+    "openapi_freshness": "PASS",
+    "unbounded_queries": "PASS: 8613 backend files, 1776 findMany calls, zero unbounded",
+    "god_files": "PASS: 8347 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/classes/classes.controller.spec.ts",
+      "old": "createGradeLevel toHaveBeenCalledWith('u1', {})",
+      "new": "toHaveBeenCalledWith('u1', {}, undefined)"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "old": "PINNED without the two operations",
+      "new": "two ids appended with their bindings"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "old": "PENDING_REGISTRATION without the two operations",
+      "new": "BP-SCHOOL-LEVEL-SET-001 and BP-SCHOOL-GRADE-CREATE-001, ledger BM-242"
+    }
+  ],
+  "design_choices": [
+    "Level door is grant-only through the existing SchoolCapabilityGuard, not school-grant-route: a new route has no role-label path to keep, and school-grant-route acts only after a role refusal, so it would have needed a label role admitted on a new route. No new mechanism was written.",
+    "Grade level uses school-grant-route; it now also records request.schoolGrantSchool so the service does not resolve a school from role rows the holder does not have.",
+    "FR-096 and FR-097 are feature row ids chosen here; no INV clause id was written.",
+    "Catalogue rows declare idempotency INTENT_ID because an effectful row may declare nothing else. NEITHER ROUTE REPLAYS AN INTENT ID: build that before any release admits them."
+  ],
+  "migrations": [],
+  "join_steps": [
+    "Decide the BP-GRANT-REBIND-RATCHET red (list the two classes controllers, or give the ratchet a reviewed grant-door exclusion).",
+    "Remove 'POST /api/v1/classes/grade-levels' from backend/release-catalogue-unmapped.baseline with its --tighten writer once the pricing routes are mapped.",
+    "Review the dart digest in surface-repo-conformance. The regenerated legacy dart SDK also carries communication and sync changes that dev's tree was already missing.",
+    "Regenerate the reachable manifest and security inventories for the new files (not run here).",
+    "Merge current origin/dev."
+  ],
+  "owner_questions": [
+    {
+      "question": "May a set institution level be changed, and by whom?",
+      "default_taken": "No: set once; the same value replays, another value is 409. Nothing stored is rewritten."
+    },
+    {
+      "question": "Who may set the level and create a grade level?",
+      "default_taken": "School administrator grant (BP-ACADEMIC-LEVEL-001) at that school; grade level also keeps its existing label roles."
+    }
+  ],
+  "owner_must_add": [
+    "Register BP-SCHOOL-LEVEL-SET-001 and BP-SCHOOL-GRADE-CREATE-001 (criteria -AC-001) before main."
+  ],
+  "not_done": [
+    "Portal entry and screen capability gating.",
+    "GET /classes/grade-levels still refuses a grant-only holder.",
+    "Downstream calendar and cohort routes were not driven over HTTP.",
+    "Admission through the global guards with a real session was not exercised."
+  ],
+  "commits": [
+    "ca1fe17d08 merge class section create",
+    "c252991d94 spec",
+    "564bb22990 code and red-then-green spec",
+    "e11f579baf prettier",
+    "c66da896f2 catalogue rows, pins, regenerated contracts"
+  ]
+}

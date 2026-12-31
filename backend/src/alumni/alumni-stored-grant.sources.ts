@@ -4,6 +4,8 @@
  * carries the session, so no second factor is passed: a capability that needs
  * one is not held (features 45, 46 and 48, PROVISIONAL).
  */
+import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
+import { ALUMNI_SECOND_FACTOR_DOOR_IDS } from './alumni-second-factor.helper';
 import { Injectable } from '@nestjs/common';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import {
@@ -80,12 +82,19 @@ export class StoredAlumniEventGrantSource implements AlumniEventGrantSource {
     tenantId: string;
     principalId: string;
     capability: AlumniEventCapability;
+    secondFactorVerified?: boolean;
   }): Promise<string[]> {
-    return schoolsWithoutFactor(
-      this.prisma,
-      input.tenantId,
-      input.principalId,
-      input.capability,
+    return withoutFactor(
+      schoolsHolding(
+        input.tenantId,
+        input.principalId,
+        input.capability,
+        new Date(),
+        this.prisma,
+        input.secondFactorVerified === true &&
+          ALUMNI_SECOND_FACTOR_DOOR_IDS.has(input.capability),
+      ),
+      [],
     );
   }
 }
@@ -125,8 +134,17 @@ export class StoredAlumniOecGrantResolver implements AlumniOecGrantResolver {
         query.userId,
         new Date(),
         this.prisma,
+        query.secondFactorVerified === true,
       ),
     );
-    return new Set(ALUMNI_OEC_CAPABILITIES.filter((id) => held.has(id)));
+    // The proof opens the two second-factor doors and no other such id.
+    return new Set(
+      ALUMNI_OEC_CAPABILITIES.filter(
+        (id) =>
+          held.has(id) &&
+          (ALUMNI_SECOND_FACTOR_DOOR_IDS.has(id) ||
+            SCHOOL_CAPABILITIES[id]?.mfa !== 'REQUIRED'),
+      ),
+    );
   }
 }

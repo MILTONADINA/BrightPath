@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 304,
+  "catalogue_entry_count": 310,
   "counts": {
-    "OK": 96,
+    "OK": 93,
     "UNCATALOGUED": 3993,
-    "NOT-ENABLED": 670
+    "NOT-ENABLED": 678
   },
-  "failures": 4663,
+  "failures": 4671,
   "screens": [
     {
       "route": "/teacher/home",
@@ -962,7 +962,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 20
+      "call_sites": 21
     },
     {
       "route": "/finance/collection/fee-drafts",
@@ -1000,7 +1000,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 21
+      "call_sites": 25
     },
     {
       "route": "/finance/collection/settlements/:settlementId",
@@ -10221,9 +10221,9 @@
       "operation": "EnrolmentPolicyController_published",
       "binding": "GET /api/v1/enrolment-prerequisite-policies/published",
       "catalogue_id": "enrolment.prerequisite-policy.read",
-      "requirement_id": "BP-ENROLMENT-CREATE-001",
-      "enabled_in_profile": true,
-      "verdict": "OK",
+      "requirement_id": "enrolment.prerequisite-policy.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:43",
       "column": 14,
       "source_path": "/enrolment-prerequisite-policies/published",
@@ -10242,9 +10242,9 @@
       "operation": "EnrolmentMembershipListController_list",
       "binding": "GET /api/v1/enrolment-memberships",
       "catalogue_id": "enrolment.membership.list",
-      "requirement_id": "BP-ENROLMENT-CREATE-001",
-      "enabled_in_profile": true,
-      "verdict": "OK",
+      "requirement_id": "enrolment.membership.list",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:34",
       "column": 21,
       "source_path": "/enrolment-memberships",
@@ -45824,16 +45824,17 @@
       "requirement_id": "finance.fee_policy_choices.read",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:41",
-      "column": 19,
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
       "source_path": "/finance/fee-policy-choices?{*}",
-      "expression": "backendApi",
+      "expression": "backendApi.get<ChoicePage>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
         "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
-        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:29"
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:67",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:43"
       ],
       "allowlist_reason": null
     },
@@ -45846,16 +45847,17 @@
       "requirement_id": "finance.fee_policy_choices.read",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:41",
-      "column": 19,
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
       "source_path": "/finance/fee-policy-choices",
-      "expression": "backendApi",
+      "expression": "backendApi.get<ChoicePage>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
         "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
-        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:29"
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:67",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:43"
       ],
       "allowlist_reason": null
     },
@@ -46242,16 +46244,17 @@
       "requirement_id": "finance.fee_policy_choices.read",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:41",
-      "column": 19,
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
       "source_path": "/finance/fee-policy-choices?{*}",
-      "expression": "backendApi",
+      "expression": "backendApi.get<ChoicePage>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
         "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
-        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:29"
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:67",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:43"
       ],
       "allowlist_reason": null
     },
@@ -46264,16 +46267,17 @@
       "requirement_id": "finance.fee_policy_choices.read",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:41",
-      "column": 19,
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
       "source_path": "/finance/fee-policy-choices",
-      "expression": "backendApi",
+      "expression": "backendApi.get<ChoicePage>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
         "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
-        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:29"
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:67",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:43"
       ],
       "allowlist_reason": null
     },
@@ -46292,7 +46296,7 @@
       "expression": "backendApi.get<FeeItemPage>(FEE_ITEM_PATHS.items, { params })",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:24"
       ],
       "allowlist_reason": null
@@ -46312,8 +46316,8 @@
       "expression": "backendApi.post<FeeItem>(FEE_ITEM_PATHS.items, { ...input, intent_id: id }, idempotent(id))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:72",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:33"
       ],
       "allowlist_reason": null
@@ -46333,9 +46337,30 @@
       "expression": "backendApi.post<FeeItem>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:72",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:41"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeItemsPage",
+      "route": "/finance/collection/fee-items",
+      "operation": "(no generated operation)",
+      "binding": "POST /api/v1/finance/fee-replacements",
+      "catalogue_id": "finance.fee_replacement.record",
+      "requirement_id": "finance.fee_replacement.record",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25",
+      "column": 5,
+      "source_path": "/finance/fee-replacements",
+      "expression": "backendApi.post(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:18"
       ],
       "allowlist_reason": null
     },
@@ -46793,7 +46818,7 @@
         "apps/portal/src/routes/finance.routes.tsx:52",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
-        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:26",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:27",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:58"
       ],
       "allowlist_reason": null
@@ -46837,6 +46862,104 @@
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:81"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
+      "source_path": "/finance/fee-policy-choices?{*}",
+      "expression": "backendApi.get<ChoicePage>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:27",
+        "apps/portal/src/pages/finance/collection/ReplacementRefusal.tsx:11",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:67",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:43"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
+      "source_path": "/finance/fee-policy-choices",
+      "expression": "backendApi.get<ChoicePage>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:27",
+        "apps/portal/src/pages/finance/collection/ReplacementRefusal.tsx:11",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:67",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:43"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "(no generated operation)",
+      "binding": "POST /api/v1/finance/fee-replacements",
+      "catalogue_id": "finance.fee_replacement.record",
+      "requirement_id": "finance.fee_replacement.record",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25",
+      "column": 5,
+      "source_path": "/finance/fee-replacements",
+      "expression": "backendApi.post(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:27",
+        "apps/portal/src/pages/finance/collection/ReplacementRefusal.tsx:11",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:18"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "(no generated operation)",
+      "binding": "GET /api/v1/finance/fee-replacements/refusals?:dynamic",
+      "catalogue_id": "finance.fee_replacement.refusals",
+      "requirement_id": "finance.fee_replacement.refusals",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:42",
+      "column": 7,
+      "source_path": "/finance/fee-replacements/refusals?{*}",
+      "expression": "backendApi.get<{ rows: RefusedReplacement[]; next_cursor: string | null }>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:27",
+        "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:35"
       ],
       "allowlist_reason": null
     },
@@ -98642,7 +98765,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:158",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:159",
       "column": 26,
       "source_path": "/enrollments/batches",
       "expression": "backendApi.post<LearnerBatchSummary>(BASE, input, {",
@@ -98650,7 +98773,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:155"
+        "apps/portal/src/lib/api/learner-batches.ts:156"
       ],
       "allowlist_reason": null
     },
@@ -98663,7 +98786,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:183",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:184",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/commit",
       "expression": "backendApi.post<LearnerBatchSummary>(",
@@ -98671,7 +98794,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:178"
+        "apps/portal/src/lib/api/learner-batches.ts:179"
       ],
       "allowlist_reason": null
     },
@@ -98684,7 +98807,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
@@ -98692,7 +98815,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -98705,7 +98828,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
@@ -98713,7 +98836,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -98726,7 +98849,7 @@
       "requirement_id": "BP-BLUEPRINT-0472-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:192",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:193",
       "column": 26,
       "source_path": "/enrollments/batches/{*}",
       "expression": "backendApi.get<LearnerBatchSummary>(`${BASE}/${batchId}`)",
@@ -98734,7 +98857,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:191"
+        "apps/portal/src/lib/api/learner-batches.ts:192"
       ],
       "allowlist_reason": null
     },
@@ -98747,7 +98870,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:202",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:203",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/items",
       "expression": "backendApi.get<LearnerBatchItemPage>(`${BASE}/${batchId}/items`, {",
@@ -98755,7 +98878,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/RosterBatchOutcomeTable.tsx:46",
-        "apps/portal/src/lib/api/learner-batches.ts:197"
+        "apps/portal/src/lib/api/learner-batches.ts:198"
       ],
       "allowlist_reason": null
     },
@@ -98768,7 +98891,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:212",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:213",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/cancel",
       "expression": "backendApi.post<LearnerBatchSummary>(",
@@ -98776,7 +98899,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/useRosterBatchFlow.ts:73",
-        "apps/portal/src/lib/api/learner-batches.ts:208"
+        "apps/portal/src/lib/api/learner-batches.ts:209"
       ],
       "allowlist_reason": null
     },
@@ -98789,7 +98912,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/learner-batches.ts:226",
+      "location": "apps/portal/src/lib/api/learner-batches.ts:227",
       "column": 26,
       "source_path": "/enrollments/batches/{*}/items/{*}/supersede",
       "expression": "backendApi.post<LearnerBatchSupersession>(",
@@ -98797,7 +98920,7 @@
         "apps/portal/src/pages/students/roster-batch/RosterBatchRoute.tsx:20",
         "apps/portal/src/pages/students/roster-batch/RosterBatchPage.tsx:51",
         "apps/portal/src/pages/students/roster-batch/RosterBatchSupersedeDialog.tsx:55",
-        "apps/portal/src/lib/api/learner-batches.ts:221"
+        "apps/portal/src/lib/api/learner-batches.ts:222"
       ],
       "allowlist_reason": null
     },
@@ -99258,9 +99381,9 @@
       "operation": "EnrolmentPolicyController_published",
       "binding": "GET /api/v1/enrolment-prerequisite-policies/published",
       "catalogue_id": "enrolment.prerequisite-policy.read",
-      "requirement_id": "BP-ENROLMENT-CREATE-001",
-      "enabled_in_profile": true,
-      "verdict": "OK",
+      "requirement_id": "enrolment.prerequisite-policy.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/pages/students/roster-batch/place-learners/PlaceLearnersForm.tsx:68",
       "column": 14,
       "source_path": "/enrolment-prerequisite-policies/published",

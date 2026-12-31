@@ -167,6 +167,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed for CTO 2026-12-30: GradeLevelManagement posts
+      // /academic/grade-levels, admitted only by a named grant of this id
+      // (feature 30, "Who may create a grade level"). PROVISIONAL.
+      ['/admin/grade-levels', 'BP-ACADEMIC-LEVEL-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

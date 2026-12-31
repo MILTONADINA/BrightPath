@@ -59,8 +59,8 @@ export function useGradeLevels() {
         mutationFn: async (data: CreateGradeLevelInput) => {
             if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-            await requirePermission(profile.id, "create", "grade_levels");
-
+            // No role-matrix preflight: the server admits this by a named
+            // grant, which the matrix does not know (feature 30).
             const response = await backendApi.post<GradeLevel>('/academic/grade-levels', data);
 
             await logAuditEvent({

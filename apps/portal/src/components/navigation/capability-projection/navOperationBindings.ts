@@ -150,6 +150,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 30 AS-YG2: GradeLevelManagement calls GET and POST
+  // /academic/grade-levels, which admit a named grant of this id (the POST
+  // admits nothing else). Appended last: no grant home moves.
+  '/admin/grade-levels': 'BP-ACADEMIC-LEVEL-001',
 });
 
 /**

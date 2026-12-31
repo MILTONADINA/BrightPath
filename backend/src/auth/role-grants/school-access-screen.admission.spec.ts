@@ -10,6 +10,7 @@ import type { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
 import request from 'supertest';
+import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportProjectionController } from '../../reports/report-projection.controller';
@@ -111,8 +112,31 @@ const DATE_COLUMNS = [
   'revoked_at',
 ];
 
+const idempotencyRows = new Map<string, Row>();
+const idempotencyKeys = {
+  create: ({ data }: { data: Row }) => {
+    const key = String(data.key);
+    if (idempotencyRows.has(key))
+      return Promise.reject(
+        Object.assign(new Error('unique'), { code: 'P2002' }),
+      );
+    idempotencyRows.set(key, { ...data });
+    return Promise.resolve(data);
+  },
+  findFirst: ({ where }: { where: { key: string } }) =>
+    Promise.resolve(idempotencyRows.get(where.key) ?? null),
+  update: ({ where, data }: { where: { key: string }; data: Row }) => {
+    const row = idempotencyRows.get(where.key);
+    if (!row) return Promise.reject(new Error('no key row'));
+    return Promise.resolve(Object.assign(row, data));
+  },
+  updateMany: () => Promise.resolve({ count: 0 }),
+  deleteMany: () => Promise.resolve({ count: 0 }),
+};
+
 function database() {
   return {
+    idempotency_keys: idempotencyKeys,
     access_grants: grants.access_grants,
     access_grant_revocations: grants.access_grant_revocations,
     organizations: grants.organizations,
@@ -160,9 +184,11 @@ describe('B1231 School access screen calls admit a stored grant and no one else'
         { provide: PrismaService, useValue: prisma },
         {
           provide: SecurityWriteService,
-          useFactory: () =>
-            new SecurityWriteService(prisma as unknown as PrismaService),
+          inject: [PrismaService],
+          useFactory: (client: PrismaService) =>
+            new SecurityWriteService(client),
         },
+        IdempotencyInterceptor,
         { provide: ReportProjectionService, useValue: { view } },
       ],
     })
@@ -185,6 +211,7 @@ describe('B1231 School access screen calls admit a stored grant and no one else'
       .compile();
     app = moduleRef.createNestApplication({ logger: false });
     app.useGlobalPipes(new BrightPathValidationPipe());
+    app.useGlobalInterceptors(moduleRef.get(IdempotencyInterceptor));
     await app.init();
   });
 
@@ -196,6 +223,7 @@ describe('B1231 School access screen calls admit a stored grant and no one else'
     jest.clearAllMocks();
     revokeAllUserSessions.mockResolvedValue({ count: 2 });
     grants.access_grants.rows.length = 0;
+    idempotencyRows.clear();
     impersonated = false;
   });
 
@@ -255,6 +283,16 @@ describe('B1231 School access screen calls admit a stored grant and no one else'
       'assessment-mean-scores',
       expect.anything(),
     );
+  });
+
+  it('ends the sessions once when the sign-out is sent twice with one key', async () => {
+    holdsAdministrator();
+    const send = () => signOut().set('Idempotency-Key', 'sign-out-intent-0001');
+    const first = await send();
+    const again = await send();
+    expect([first.status, again.status]).toEqual([200, 200]);
+    expect(again.body).toEqual(first.body);
+    expect(revokeAllUserSessions).toHaveBeenCalledTimes(1);
   });
 
   const expectNothing = async () => {

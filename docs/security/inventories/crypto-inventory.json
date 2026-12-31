@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 707,
+    "files": 708,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 523,
+      "random": 524,
       "signature": 17,
       "webcrypto": 50
     },
@@ -11263,6 +11263,22 @@
           "count": 1,
           "lines": [
             74
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/lms/MeasurementReview.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            86
           ]
         }
       ],

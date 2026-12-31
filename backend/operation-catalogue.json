@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c8f039244ffaea0748c5d9f8bcab008b72ca0334afe1c3d40bd65c3a01a39a15",
-  "count": 3535,
+  "digest": "sha256:773aa73015dff7f86ce01e9b999b60b3b351f26a2bef43d8f07c98aea0ad9d15",
+  "count": 3537,
   "unclassified_count": 67,
   "operations": [
     {
@@ -13889,6 +13889,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/lms/lms.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/lms/measurement-evidence",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/lms/measurement-evidence",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "MeasurementAssignmentGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-measurement.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/lms/offline/packs",
@@ -38220,6 +38234,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/lms/lms-materials-create.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/lms/measurement-evidence",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/lms/measurement-evidence",
+      "owning_module": "lms",
+      "auth_class": "supabase-session",
+      "guards": [
+        "MeasurementAssignmentGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/lms/evidence/lms-measurement.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/lms/moderation/:transitionId/appeal",

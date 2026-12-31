@@ -188,6 +188,7 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveUniversityCourse } from './G3.3.university-course-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -248,6 +249,7 @@ const PROVERS = {
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
+  UNIVERSITY_COURSE: proveUniversityCourse,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -277,6 +279,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.list',
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create'],
+  // Feature 88 FR-025: only the stored named course grant admits.
+  UNIVERSITY_COURSE: [
+    'university.course.list',
+    'university.course.draft_list',
+    'university.course.department_list',
+    'university.course.draft',
+    'university.course.draft_edit',
+    'university.course.publish',
+    'university.course.retire',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',

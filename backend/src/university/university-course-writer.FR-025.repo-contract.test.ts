@@ -1,8 +1,4 @@
-import {
-  ValidationPipe,
-  type ExecutionContext,
-  type INestApplication,
-} from '@nestjs/common';
+import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +6,7 @@ import { join, resolve } from 'node:path';
 import request from 'supertest';
 import { ROLE_CAPABILITIES } from '../auth/role-grants/first-school-role.catalogue';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { EncryptionService } from '../common/encryption.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -91,13 +88,7 @@ beforeAll(async () => {
     })
     .compile();
   app = module.createNestApplication();
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
 

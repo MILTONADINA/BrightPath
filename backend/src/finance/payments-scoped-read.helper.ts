@@ -84,6 +84,7 @@ export async function findPaymentsByInvoiceIds(
         userId,
         tenantId,
         userRoles,
+        { liveSelfOnly: true },
       );
       if (studentIds !== null && studentIds.length === 0) return [];
       const where: Prisma.paymentsWhereInput = {

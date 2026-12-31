@@ -52,6 +52,7 @@ const STUDENT_ROWS: Row[] = [
     organization_id: LEAF_A,
     profile_id: USER,
     deleted_at: null,
+    current_status: 'active',
     organizations: { tenant_id: TENANT_A },
     profiles: { tenant_id: TENANT_A },
   },

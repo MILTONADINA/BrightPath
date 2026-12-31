@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LEARNER_ROLES } from '../auth/role-sets';
+import { LIVE_LEARNER_WHERE } from '../common/guards/live-learner';
 import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
 import { utcCalendarDate } from '../common/utc-calendar-day';
 import {
@@ -107,6 +108,7 @@ export async function resolveAccessibleStudentIds(
   userId: string,
   tenantId: string,
   userRoles: string[],
+  options: { liveSelfOnly?: boolean } = {},
 ): Promise<string[] | null> {
   // FR-009.a: no role is not staff; it sees its own and linked students only.
   const isEndUserOnly = userRoles.every((r) => LEARNER_ROLES.has(r));
@@ -114,7 +116,12 @@ export async function resolveAccessibleStudentIds(
 
   const [selfRows, guardianRows] = await Promise.all([
     prisma.students.findMany({
-      where: { profile_id: userId, tenant_id: tenantId }, // prisma-scan-allow-unbounded: own student rows are inherently bounded (~1)
+      // FR-098: the by-invoice read drops a departed learner's own record.
+      where: {
+        profile_id: userId,
+        tenant_id: tenantId,
+        ...(options.liveSelfOnly ? LIVE_LEARNER_WHERE : {}),
+      }, // prisma-scan-allow-unbounded: own student rows are inherently bounded (~1)
       select: { id: true },
     }),
     prisma.guardians.findMany({

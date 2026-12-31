@@ -135,6 +135,7 @@ describe('FinanceStudentRecordGuard role-row pairing (INV-TENANCY-002)', () => {
       id: STUDENT,
       organization_id: SCHOOL_B,
       profile_id: USER,
+      current_status: 'active',
     });
     const { executionContext, request } = await authorize([
       { role: APP_ROLES.ADMIN, tenant_id: TENANT, organization_id: SCHOOL_A },

@@ -263,6 +263,12 @@ Who may act: the school administrator of the school, through a live grant holdin
 - **AS-SD4**: A second, different level for A is refused as a conflict and the stored level is unchanged.
 - **AS-SD5**: A release-restricted runtime refuses both routes with nothing admitted.
 
+### A learner's own fee reads (FR-098, PROVISIONAL)
+
+PROVISIONAL (owner confirms before main): no requirement names learner self-access (Q-07 open).
+
+- **FR-098 (own record, live learner)**: A learner's own fee reads (`GET /finance/students/:studentId/summary` and `/invoices`, `GET /finance/payments/by-invoices`) MUST answer the own record only to a LIVE learner identity of the session's tenant: the learner row bound to the account, `current_status` active and not soft-deleted. A departed learner is refused (403) on the per-learner reads and is answered none of their own payments on the by-invoice read. The role label alone admits nothing. Staff and guardian reads are unchanged.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

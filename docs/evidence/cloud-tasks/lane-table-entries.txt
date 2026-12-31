@@ -1,4 +1,5 @@
 # LANE 2 EXTRA (CTO): also merge origin/feature/build-menu-j172-20261230 (b2a56934ba, J172 with its menu entry, contains the ready menu head); your writer run regenerates the admission matrix (two employment.capture_setting rows are red until then). Re-fetch this folder before your final step for further LANE 2 EXTRA lines.
+# LANE 2 EXTRA (CTO): also merge origin/feature/build-menu-enrol-setup-20261230 (0d791b46df, J009 and J010 menus).
 # Table review entries (reviewed 2026-12-31). Use the reason texts VERBATIM; write no new ones. Add them to the closed-class allowlist and scope-class
 # helper as described. ALLOWLIST_SIZE and ALLOWLIST_SHA256 only as the check computes them on your head; never copy a count between branches.
 # plan_entitlements has ONE writer: the two-person draft and publish functions of the plan-screens branch (on the Mac). The governed-catalogue branch

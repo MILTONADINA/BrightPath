@@ -1,0 +1,102 @@
+{
+  "verdict": "PARTIAL",
+  "head": "09439baf991019c4719c0c3882e40c9fbe8c9667",
+  "head_note": "code head; this report is committed on top of it. Judge this branch: it already sits on dev.",
+  "base": "origin/dev b4c62eb839. dev moved to 1fb8975992 during the run; not merged again.",
+  "base_choice": "Cut from newest dev, not from q-lane-5-wavef: that branch carries gitleaks finding 8794d07f29, so nothing built on its history could be pushed. Its content (91bdc199d4) is one commit, c9096b2987, with the test placeholder written as 'x'.repeat(40). The conduct chain (006709e819) is one commit, 381d8bfd75. gitleaks origin/dev..HEAD: no leaks.",
+  "items": {
+    "J141_J142": {
+      "done": "backend and tests done; see open points",
+      "what": "POST /disciplinary/conduct-policy-versions has catalogue row conduct.policy.publish (pending id BP-CONDUCT-POLICY-PUBLISH-001, on no release list), a required intent_id (it becomes the version row id, no migration), and feature 60 FR-027.",
+      "code": [
+        "backend/src/disciplinary/conduct/conduct-policy-intent.helper.ts",
+        "backend/src/disciplinary/dto/conduct-appeal.dto.ts (intent_id)",
+        "backend/src/release-catalogue/release-catalogue.entries.ts (conduct.policy.publish)",
+        "apps/portal/src/pages/conduct/authority/PolicyVersionPage.tsx"
+      ],
+      "test": "backend/src/disciplinary/conduct/conduct-policy-publish.http.spec.ts: real RolesGuard, ReleaseAdmissionGuard, IdempotencyInterceptor and ValidationPipe; session and database are doubles. Red 6 of 11 before the code, green 11 of 11 after.",
+      "self_check": {
+        "1_menu": "yes: /admin/conduct/policy, /admin/conduct/purpose-grants, /admin/conduct/safety-assignments (nav-bound-screens.ts)",
+        "2_lists": "no id is typed on the policy screen (school is the acting school). Jurisdiction, proof standard and outcome types are free text: the server has no list.",
+        "3_route_mounted": "yes",
+        "4_stored_grant": "publish: stored conduct.policy.publish (second factor), and the discipline-manage roles as before. Ceremonies: school-named approver grant.",
+        "5_catalogue_rows": "yes for publish; six ceremony routes and the three reads came with the conduct chain",
+        "6_real_chain": "admit; no grant; other school; other tenant; support session; step-up then same intent once",
+        "7_typecheck": "backend tsc exit 0, portal 0 errors on the head",
+        "8_secrets": "gitleaks clean"
+      },
+      "who_writes": "The school administrator issues conduct.policy.publish and names conduct approvers on the permissions and approvers panels. The policy version is written by this route.",
+      "open": "No step-up ceremony in the portal for this screen: it shows the message only."
+    },
+    "safety_assignment_controller": {
+      "answer": "ReleaseOperationDisabled refused every caller in every runtime, not only by release list. The conduct chain removes it; the three routes now admit the school-named approver's stored grant (conduct-authority-ceremony.helper.ts authorizeConductCeremony) and have catalogue rows. No conduct controller carries the mark now."
+    },
+    "J005_removed": {
+      "done": true,
+      "what": "55aab9e433. role-grants.module.ts, .env.production.example, DEPLOYMENT_GUIDE.md and feature 30 equal dev; loader and spec deleted."
+    },
+    "migrations": {
+      "done": true,
+      "what": "16 renamed in order to 20261230014900 and 015100..020500, references updated (schema.prisma, tertiary-attendance-store-persistence.mjs, migration-review-declarations.json, comment lines of dev migrations). check-migration-order PASS. Against dev, older migrations differ in comment lines only."
+    },
+    "lane_5_missing_list": {
+      "done": false,
+      "missing": [
+        "wave f attendance: no screen or menu; deny-all grant and flag sources (backend/src/tertiary-attendance)",
+        "LMS: no screen; admission ports refuse (backend/src/lms/access-grants/lms-access-grants.module.ts, backend/src/lms/governance/lms-governance.module.ts)",
+        "platform_record_* closed class and typed content columns",
+        "separation-of-duty classification; admission census adapters or gap rows",
+        "both menu pieces (4a security ops, 4b tertiary routes)"
+      ]
+    },
+    "second_approvers": {
+      "done": false,
+      "report_card_delivery": "not built: the routes still refuse everybody (report-card-delivery-policy.controller.ts and report-card-delivery-draft.controller.ts, @Roles(...recordBoundaryRoles(...)) is empty)",
+      "communication_fold": "the second mechanism is not on this base (it is on q-lane-2-finish); fold it at that join",
+      "menu_rows": "the security and institution rows are already in the table on dev; the NAV_ALSO_ADMITS lines were not added because their portal screens are not on this base; tvet rows not added"
+    }
+  },
+  "tests": {
+    "backend_folders": "analytics attendance auth common communication disciplinary files integrations lms messages queues release-catalogue release-control release-authority approver-grants tertiary tertiary-attendance ux-journeys wiring app.module: 42 of 2597 suites failed, 126 of 34131 tests (run at e881c0aa42)",
+    "backend_base": "41 of those files on b4c62eb839: 38 suites failed, 123 tests",
+    "backend_new_by_name": [
+      "INV-AUTHZ-167 admission census: still red; the writer stops at 'UNCLASSIFIED REFUSAL integration.provider_callback_account.draft BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED'",
+      "two reds fixed after the run and rerun green: BP-BLUEPRINT-0744-AC-001, lock wait sentinel clock",
+      "communication/comm-stored-grants.FR-073.spec.ts was killed for memory in the folder run; passes alone"
+    ],
+    "backend_note": "Tests red on both may list more entries here (wave f ids). After the folder run only the changed specs were rerun.",
+    "portal_whole": "10 of 3503 files failed, 31 of 30937 tests; the same names fail on the base (run at 1a6e627d35 or later, no portal change after)"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 9293 backend files, 1981 findMany calls, zero unbounded",
+    "god_files": "PASS: 8626 source files scanned with four per-tree floors",
+    "restore_notes": "PASS 292 notes, 0 problems",
+    "migration_order": "PASS",
+    "migration_rls": "RED: platform_record_drafts and platform_record_publications are new here; platform_region_map_versions and platform_trial_term_versions are on dev",
+    "persistence_contract": "RED: new here platform_record_drafts, platform_record_publications, platform_record_drafts.content, school_record_drafts.content",
+    "release_catalogue": "RED: 17 unmapped routes (base: 24 failures)",
+    "wire_contract": "RED: hr_staff_assignments stale baseline, platform_school_offers.amount_minor, floors may rise (--update not run)"
+  },
+  "changed_assertions": [
+    "conduct-policy-version.service.spec.ts, conduct-appeal.route.spec.ts, conduct-appeal.controller.response-shape.spec.ts, graph-conduct-due-process-acceptance.spec.ts: the publish input carries intent_id; doubles answer null for a read by id",
+    "conduct-authority-db.spec-helper.ts, lms-approver-revocation-race.spec.ts: the database double answers no duty rule version (dev's feature 82 read)",
+    "FR-025.policy-publish.test.tsx: body includes intent_id; new retry case",
+    "portal census: NOMINEE_ONLY holds the two conduct reads; the NAMED_SCHOOL_GRANTS workaround is dropped (dev's generator lists school ids)",
+    "G3.3.first-half-operations.spec.ts: conduct.policy.publish row (SCHOOL_GRANT_DOOR)"
+  ],
+  "generated": "openapi, operation catalogue, shared projection, capability id list, wire inventory, per-id receipt, census pins (compiled 3494, typed 463, tenant routes 285, 13 new decider names: review, this is permission census code). Unmapped baseline shrunk by two rows. Dart client not regenerated.",
+  "openapi_note": "nest build fails on dev too (guardian-routes.census.ts imports a spec helper). Exported with a scratch copy of check-openapi-freshness.mjs that also includes the jest typings; no script in the repository changed.",
+  "design_choices": [
+    "The intent is the version row's id: append-only table, so no new column or migration.",
+    "The portal sends no Idempotency-Key header for publish: the stored intent already replays, and a failed request is not left indeterminate."
+  ],
+  "owner_questions": [
+    "PROVISIONAL (FR-027): pending id BP-CONDUCT-POLICY-PUBLISH-001 to be confirmed before main."
+  ],
+  "migration_numbers_needed": 0,
+  "not_done": [
+    "lane 5 missing list and second approvers (above)",
+    "gate sections [36], [43], [44]",
+    "Docker, browser and real PostgreSQL runs"
+  ]
+}

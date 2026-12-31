@@ -255,17 +255,24 @@ export async function bootCatalogue() {
   const app: INestApplication = moduleRef.createNestApplication({
     logger: false,
   });
-  // The session only: who is signed in, as SupabaseGuard would set it.
+  // The session only: who is signed in, as SupabaseGuard would set it. A
+  // tenant-less request arrives on the portal's cookie channel.
   app.use(
     (
-      req: { headers: Record<string, string>; user?: unknown },
+      req: {
+        headers: Record<string, string>;
+        user?: unknown;
+        __bff?: boolean;
+      },
       _res: unknown,
       next: () => void,
     ) => {
       req.user = {
         sub: req.headers['x-sub'],
         tenant_id: req.headers['x-tenant'] ?? null,
+        impersonationSessionId: req.headers['x-support-session'],
       };
+      req.__bff = req.headers['x-tenant'] === undefined;
       next();
     },
   );

@@ -55,9 +55,7 @@ async function draftOf(
     FROM ${catalogueTables(key.family).sources}
     WHERE ${scopeFilter(scope)}family = ${key.family} AND source_ref = ${key.sourceRef}
       AND source_version = ${key.sourceVersion}`);
-  return rows.length
-    ? draftFromColumns(rows[0], key.family, scope)
-    : undefined;
+  return rows.length ? draftFromColumns(rows[0], key.family, scope) : undefined;
 }
 
 /** Another scope's source answers as absent. */

@@ -94,6 +94,16 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     activate: 'PLATFORM_TENANT_LIFECYCLE',
     activationChoices: 'PLATFORM_TENANT_LIFECYCLE',
   }),
+  // Feature 74 FR-011/FR-012 (PROVISIONAL): a platform operator's writes to
+  // the exchange catalogues are control-plane operations of a tenant-less
+  // principal -> platform-scope purpose.
+  ProviderDataExchangePlatformCatalogueController: Object.freeze({
+    stageConnection: 'PLATFORM_TENANT_LIFECYCLE',
+    stageSchemaVersion: 'PLATFORM_TENANT_LIFECYCLE',
+    decide: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+    activate: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   // Operator issues the first school administrator INVITATION into a named,
   // server-validated tenant/leaf (feature 30 V1 catalogue; INV-AUTHZ-044).
   PlatformAdministratorInvitationsController: Object.freeze({

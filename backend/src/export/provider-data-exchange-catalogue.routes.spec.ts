@@ -18,6 +18,27 @@ import {
   bootCatalogue,
 } from './provider-data-exchange-catalogue.spec-helper';
 
+jest.mock('../auth/bff-request-intake.guard', () => ({
+  hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
+}));
+// The ceremony store only: the guard and the route's purpose map are real. A
+// live elevation exists unless the request says the session never stepped up.
+const purposesAsked: (string | null)[] = [];
+jest.mock('../auth/web-credentials/purpose-elevation.helper', () => ({
+  requirePurposeElevation: async (
+    _runtime: unknown,
+    req: { headers: Record<string, string> },
+    purpose: string | null,
+  ) => {
+    purposesAsked.push(purpose);
+    if (req.headers['x-no-step-up'] || purpose === null)
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      throw new (require('@nestjs/common').ForbiddenException)(
+        'AUTH.ELEVATION.REQUIRED',
+      );
+  },
+}));
+
 type Booted = Awaited<ReturnType<typeof bootCatalogue>>;
 const window = {
   effective_from: '2000-01-01T00:00:00.000Z',
@@ -135,6 +156,38 @@ describe('feature 74 exchange catalogue lifecycles', () => {
     ['a school approver', PERSON, TENANT],
   ])('AC-011-2 refuses %s', async (_name, sub, tenant) => {
     const res = await post(sub, `${platform}/connections`, connection, tenant);
+    expect(res.status).toBe(403);
+    expect(t.sources).toHaveLength(0);
+  });
+
+  it.each([
+    ['connections', connection],
+    ['schema-versions', schema(LEARNER)],
+    ['sources/decisions', { ...of('exchange_connections', 'x'), ...review }],
+    ['sources/publications', of('exchange_connections', 'x')],
+    [
+      'schema-versions/activations',
+      { source_ref: 'schema-1', source_version: 1 },
+    ],
+  ])(
+    'AC-011-2 a grant holder without a fresh step-up writes nothing: %s',
+    async (path, body) => {
+      purposesAsked.length = 0;
+      const res = await post(OPERATOR, `${platform}/${path}`, body).set(
+        'x-no-step-up',
+        '1',
+      );
+      expect(res.status).toBe(403);
+      expect(purposesAsked).toEqual(['PLATFORM_TENANT_LIFECYCLE']);
+      expect(t.sources).toHaveLength(0);
+    },
+  );
+
+  it('AC-011-2 refuses a support session of a grant holder', async () => {
+    const res = await post(OPERATOR, `${platform}/connections`, connection).set(
+      'x-support-session',
+      'support-1',
+    );
     expect(res.status).toBe(403);
     expect(t.sources).toHaveLength(0);
   });

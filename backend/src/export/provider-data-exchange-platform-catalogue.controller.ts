@@ -17,6 +17,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
@@ -34,11 +35,16 @@ import {
   PLATFORM_EXCHANGE_FAMILIES,
   type PlatformExchangeFamily,
 } from './dto/provider-data-exchange-catalogue.dto';
+import {
+  connectionProjection,
+  schemaProjection,
+} from './provider-data-exchange-catalogue-projection.helper';
 import { ExchangePlatformCatalogueGuard } from './provider-data-exchange-catalogue.guard';
 import { ExchangeSourceRefPipe } from './provider-data-exchange-source-ref.pipe';
 import { ProviderDataExchangeCatalogueService } from './provider-data-exchange-catalogue.service';
 
-/** feature 74 FR-011/FR-012/FR-014: the platform-owned exchange catalogues. */
+/** feature 74 FR-011/FR-012/FR-014: the platform-owned exchange catalogues.
+ * Every write also needs a fresh step-up (ELEVATION_PURPOSE_ROUTES). */
 @ApiTags('Provider data exchange')
 @ApiBearerAuth('supabase-jwt')
 @Throttle({ medium: { limit: 10, ttl: 60_000 } })
@@ -51,45 +57,35 @@ export class ProviderDataExchangePlatformCatalogueController {
     private readonly catalogue: ProviderDataExchangeCatalogueService,
   ) {}
   @Post('connections')
+  @UseGuards(RecentReauthGuard)
   @ProjectedResponse(ExchangeSourceStateDto, { created: true })
   stageConnection(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ExchangeConnectionSourceDto,
   ): Promise<ExchangeSourceStateDto> {
-    return this.catalogue.stage(requestGrantPrincipalId(req), dto, {
-      family: 'exchange_connections',
-      connection: dto.connection,
-      kind: dto.kind,
-      legalOwner: dto.legal_owner,
-      certificationRef: dto.certification_ref,
-      schemaAuthorityRef: dto.schema_authority_ref,
-      correctionContractRef: dto.correction_contract_ref,
-      disclosureContractRef: dto.disclosure_contract_ref,
-      evidence: Object.fromEntries(
-        Object.entries(dto.evidence ?? {}).filter(([, ref]) => ref),
-      ),
-    });
+    return this.catalogue.stage(
+      requestGrantPrincipalId(req),
+      dto,
+      connectionProjection(dto),
+    );
   }
 
   @Post('schema-versions')
+  @UseGuards(RecentReauthGuard)
   @ProjectedResponse(ExchangeSourceStateDto, { created: true })
   stageSchemaVersion(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ExchangeSchemaSourceDto,
   ): Promise<ExchangeSourceStateDto> {
-    return this.catalogue.stage(requestGrantPrincipalId(req), dto, {
-      family: 'exchange_schema_versions',
-      connection: dto.connection,
-      connectionPublicationId: dto.connection_publication_id,
-      version: dto.version,
-      effectiveFrom: dto.schema_effective_from,
-      effectiveTo: dto.schema_effective_to ?? null,
-      legalOwner: dto.legal_owner,
-      certificationStatus: dto.certification_status,
-    });
+    return this.catalogue.stage(
+      requestGrantPrincipalId(req),
+      dto,
+      schemaProjection(dto),
+    );
   }
 
   @Post('sources/decisions')
+  @UseGuards(RecentReauthGuard)
   @ProjectedResponse(ExchangeDecisionViewDto, { created: true })
   decide(
     @Req() req: AuthenticatedRequest,
@@ -108,6 +104,7 @@ export class ProviderDataExchangePlatformCatalogueController {
   }
 
   @Post('sources/publications')
+  @UseGuards(RecentReauthGuard)
   @ProjectedResponse(ExchangePublicationReceiptDto, { created: true })
   publish(
     @Req() req: AuthenticatedRequest,
@@ -125,6 +122,7 @@ export class ProviderDataExchangePlatformCatalogueController {
   }
 
   @Post('schema-versions/activations')
+  @UseGuards(RecentReauthGuard)
   @ProjectedResponse(ExchangeSchemaActivationDto, { created: true })
   activate(
     @Req() req: AuthenticatedRequest,

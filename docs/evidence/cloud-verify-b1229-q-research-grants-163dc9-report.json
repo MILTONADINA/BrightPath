@@ -1,0 +1,73 @@
+{
+  "verdict": "ACCEPT",
+  "head": "163dc950c7",
+  "answers": {
+    "1": "No. No new route declares a role, so the role door refuses (backend/src/auth/roles.guard.ts:194) and only the stored school grant door is tried (backend/src/auth/roles.guard.ts:139). Both capability ids are unlisted, so on this head nobody is admitted (backend/src/auth/role-grants/school-capability-schools.helper.ts:31). Each handler refuses impersonation (backend/src/university/university-research-conflicts.controller.ts:63 and :80; university-research-qualifications.controller.ts:67, :85, :104). Staff lookups carry the tenant and the granted schools (backend/src/university/research-staff-records-scope.helper.ts:23-24; scope set at backend/src/auth/role-grants/school-grant-door.helper.ts:69).",
+    "2": "No money is read or written by this diff.",
+    "3": "No required check is skipped. FR-026 and FR-027 name no second approver. Nobody records their own qualification (backend/src/university/university-research-qualifications.service.ts:39; staff.user_id is unique and required). Ending an already ended row changes nothing (same file :107). Declarations have no end or revoke route.",
+    "4": "No secret found in the files read, and no existing check weakened: the changes to existing specs add rows. The http spec replaces the capability catalogue with a test stand-in for its admitting cases (backend/src/university/university-research-supervisor-records.http.spec.ts:31), which the builder declares; it proves no real-catalogue admission."
+  },
+  "findings": [
+    {
+      "severity": "LOW",
+      "title": "Join step: production-mode-admission-census.spec.ts is RED on this head (1 failed). The committed inventory lacks the five new ids. A throwaway update-mode run in a separate worktree passed 3/3 and only added rows (219 to 224 entries, 428 to 438 requests, omission loop leaks=none). Regenerate at the join.",
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts:1150"
+    },
+    {
+      "severity": "LOW",
+      "title": "The self-pair refusal compares the two ids as text, not with letter case ignored.",
+      "file": "backend/src/university/university-research-conflicts.service.ts:28"
+    },
+    {
+      "severity": "LOW",
+      "title": "The date validator accepts some ISO-8601 forms that the service cannot turn into a date; they are not refused as a 400.",
+      "file": "backend/src/university/university-research-qualifications.service.ts:29"
+    },
+    {
+      "severity": "LOW",
+      "title": "The staff lookup, and the person lookup of a declaration, do not exclude soft-deleted records.",
+      "file": "backend/src/university/research-staff-records-scope.helper.ts:20"
+    },
+    {
+      "severity": "LOW",
+      "title": "The unique key of a declaration carries no school, so a row kept at a former school blocks the same pair at a new one (409). Declared by the builder.",
+      "file": "backend/src/university/university-research-conflicts.service.ts:88"
+    },
+    {
+      "severity": "LOW",
+      "title": "Predates this diff: examiner appointment reads only the supervisor's declarations, so a declaration recorded on an examiner's own staff record is not consulted (FR-013). Noted by the builder; settle before the capability is listed.",
+      "file": "backend/src/university/university-research-examiner.service.ts:117"
+    },
+    {
+      "severity": "LOW",
+      "title": "The effectful catalogue rows declare idempotency INTENT_ID, but the routes take no intent id and match on a natural key. Declared by the builder.",
+      "file": "backend/src/release-catalogue/release-catalogue.entries.ts:893"
+    },
+    {
+      "severity": "LOW",
+      "title": "The pending-registration comment names the builder's report where the ruling asks for the verifier's report file.",
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:224"
+    }
+  ],
+  "six_points": {
+    "1": "holds (real module and RolesGuard; session stubbed; in-memory Prisma)",
+    "2": "does not hold: capability ids unlisted, every route refuses",
+    "3": "not applicable: no screen",
+    "4": "does not hold: grants are seeded in the test",
+    "5": "not applicable: no screen",
+    "6": "does not hold until the capabilities are listed"
+  },
+  "checks": {
+    "operation_ids": "all five have three segments",
+    "release_lists": "the five cite their own pending BP ids, found only in the pending list and the builder report",
+    "jest": "src/release-catalogue, the admission census, the http spec, the impersonation census and the separation-of-duty census: Test Suites: 1 failed, 45 passed, 46 total; Tests: 1 failed, 641 passed, 642 total (the failure is the census above)",
+    "repo_contract": "src/release-catalogue and release-root-selected-ids: Test Suites: 5 passed, 5 total; Tests: 68 passed, 68 total"
+  },
+  "not_done": [
+    "packages/dart-sdk/** not read; it also carries communication and sync regeneration that is not part of this item.",
+    "backend/openapi.json: only the added path keys were checked (the three new paths), not the schema bodies.",
+    "G3.3 and G5.5 censuses and pins not run or read: the builder reports the five routes have no authority decider and the pin writers refuse. This blocks a join and was not verified here.",
+    "Base runs for comparison, type check, lint, coverage and optional checks: not run.",
+    "The case-of-id and date-form findings come from reading the code plus a validator check, not from a request through the route."
+  ]
+}

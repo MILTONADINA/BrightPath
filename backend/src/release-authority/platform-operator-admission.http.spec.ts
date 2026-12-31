@@ -82,6 +82,7 @@ import {
   testSigner,
 } from './testing/release-authority.fixtures';
 
+import { PlatformOperatorIdentityGuard } from './platform-operator-identity.guard';
 const VARIABLE = 'BRIGHTPATH_OPERATOR_ROSTER_FILE';
 const ID = '10000000-0000-4000-8000-000000000001';
 const V1 = '/api/v1/';
@@ -371,8 +372,11 @@ describe('AS-B1231-AC1 a rostered operator reaches the handler', () => {
 describe('AS-B1231-AC2 refused without a roster or a listed operation', () => {
   it.each(ROUTES)('%s %s with no roster', async (method, path) => {
     delete process.env[VARIABLE];
-    // A route guard may answer first (403); either way no handler runs.
-    expect([403, REFUSED]).toContain(await call(method, path));
+    // The security configuration routes' own guard answers first (403).
+    const guarded = /^platform\/(security-profiles|redirect-allowlist)/.test(
+      path,
+    );
+    await expect(call(method, path)).resolves.toBe(guarded ? 403 : REFUSED);
     expect(handled).not.toHaveBeenCalled();
   });
 
@@ -424,6 +428,14 @@ describe('AS-B1231-AC3 the identity check itself', () => {
   it('admits the rostered operator with a live grant', async () => {
     await expect(identity(OPERATOR, true)).resolves.toBe(true);
     await expect(identity(OPERATOR, false)).resolves.toBe(true);
+  });
+
+  it('the security route guard alone refuses a support session', async () => {
+    const guard = new PlatformOperatorIdentityGuard(app.get(ModuleRef), prisma);
+    const context = new ExecutionContextHost([
+      { method: 'POST', user: { sub: OPERATOR, actorSub: STAFF } },
+    ]);
+    await expect(guard.canActivate(context)).rejects.toThrow('impersonating');
   });
 
   it('refuses a rostered person with no live grant', async () => {

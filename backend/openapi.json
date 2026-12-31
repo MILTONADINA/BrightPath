@@ -158451,6 +158451,186 @@
         ]
       }
     },
+    "/api/v1/university/governance/research-decisions": {
+      "get": {
+        "operationId": "UniversityResearchDecisionListsController_list",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Appointments and issues",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchDecisionListView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or Idempotency-Key header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The capability or office fact is not held (deny by default)"
+          },
+          "404": {
+            "description": "Not found in the caller’s school scope, or the operation is disabled"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          },
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the decisions of the families you approve",
+        "tags": [
+          "University research panel and capability decisions"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-decisions/choices": {
+      "get": {
+        "operationId": "UniversityResearchDecisionListsController_choices",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "project",
+                "person"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Choices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchDecisionChoiceListView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or Idempotency-Key header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The capability or office fact is not held (deny by default)"
+          },
+          "404": {
+            "description": "Not found in the caller’s school scope, or the operation is disabled"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          },
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the projects or people a decision may name",
+        "tags": [
+          "University research panel and capability decisions"
+        ]
+      }
+    },
     "/api/v1/university/research/{id}/proposal-versions": {
       "post": {
         "operationId": "UniversityResearchProposalVersionController_createVersion",
@@ -328628,6 +328808,133 @@
           "supersedes_id",
           "valid_from",
           "valid_to"
+        ]
+      },
+      "ResearchDecisionListItemView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string"
+          },
+          "subject_user_id": {
+            "type": "string"
+          },
+          "subject_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "project_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "project_title": {
+            "type": "string",
+            "nullable": true
+          },
+          "capability": {
+            "type": "string",
+            "nullable": true
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "An ending or revocation is recorded."
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "resource_id",
+          "subject_user_id",
+          "subject_name",
+          "project_id",
+          "project_title",
+          "capability",
+          "valid_from",
+          "valid_to",
+          "ended"
+        ]
+      },
+      "ResearchDecisionListView": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchDecisionListItemView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "ResearchDecisionChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "ResearchDecisionChoiceListView": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchDecisionChoiceView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
         ]
       },
       "CreateProposalVersionDto": {

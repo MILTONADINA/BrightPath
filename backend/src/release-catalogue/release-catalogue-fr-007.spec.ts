@@ -442,6 +442,10 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/university/governance/research-decisions/current',
   'university.research_decision.version':
     'GET /api/v1/university/governance/research-decisions/versions/:id',
+  'university.research_decision.list':
+    'GET /api/v1/university/governance/research-decisions',
+  'university.research_decision.list_choices':
+    'GET /api/v1/university/governance/research-decisions/choices',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

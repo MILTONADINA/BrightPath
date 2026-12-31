@@ -72,6 +72,9 @@ const REFUSING = [
   'POST capability-revocations',
   'GET current',
   'GET versions/:id',
+  // FR-032: the decision screen's lists.
+  'GET /',
+  'GET choices',
 ].sort();
 
 const RANK_3_OPEN = [

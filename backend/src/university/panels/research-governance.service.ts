@@ -73,7 +73,15 @@ export class ResearchGovernanceService {
             }
             return prior;
           }
-          if (c.validFrom < now) {
+          const ending = c.action === 'end' || c.action === 'revoke';
+          // An ending is stored with the server clock, so a past request date
+          // is harmless; an authority that has already run out cannot end.
+          if (ending && c.validTo <= now) {
+            throw new ConflictException({
+              code: 'RESEARCH_GOVERNANCE_BASE_CONFLICT',
+            });
+          }
+          if (!ending && c.validFrom < now) {
             throw new ConflictException({
               code: 'RESEARCH_GOVERNANCE_BACKDATE_REFUSED',
             });
@@ -102,8 +110,7 @@ export class ResearchGovernanceService {
               provenance: c.provenance,
               // FR-031: an ending is effective when recorded, so it carries
               // the server clock and never a later date from the request.
-              valid_from:
-                c.action === 'end' || c.action === 'revoke' ? now : c.validFrom,
+              valid_from: ending ? now : c.validFrom,
               valid_to: c.validTo,
               intent_id: c.intentId,
               request_content: content,

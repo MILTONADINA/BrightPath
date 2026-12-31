@@ -1238,6 +1238,20 @@ const RESEARCH_GOVERNANCE_ROWS: readonly ResearchGovernanceRow[] = [
     'RESEARCH-DECISION-VERSION-READ',
     'read one recorded research decision',
   ],
+  [
+    'university.research_decision.list',
+    'GET',
+    'research-decisions',
+    'RESEARCH-DECISION-LIST',
+    'list the appointments and capability issues of a named approver',
+  ],
+  [
+    'university.research_decision.list_choices',
+    'GET',
+    'research-decisions/choices',
+    'RESEARCH-DECISION-CHOICE-LIST',
+    'list the projects or staff a research decision may name',
+  ],
 ];
 const RESEARCH_GOVERNANCE_ENTRIES: readonly CatalogueEntry[] =
   RESEARCH_GOVERNANCE_ROWS.map(researchGovernanceEntry);

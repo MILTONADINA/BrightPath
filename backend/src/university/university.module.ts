@@ -98,6 +98,8 @@ import { ResearchGovernanceQueryService } from './panels/research-governance-que
 import { UniversityResearchPoliciesController } from './university-research-policies.controller';
 import { UniversityResearchPolicyReadsController } from './university-research-policy-reads.controller';
 import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
+import { UniversityResearchDecisionListsController } from './university-research-decision-lists.controller';
+import { ResearchGovernanceListsService } from './panels/research-governance-lists.service';
 import { UniversityResearchCalendarController } from './university-research-calendar.controller';
 import { UniversityResearchTimePolicyService } from './university-research-time-policy.service';
 import { UniversityResearchProposalVersionService } from './university-research-proposal-version.service';
@@ -163,6 +165,7 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityResearchPoliciesController,
   UniversityResearchPolicyReadsController,
   UniversityResearchDecisionsController,
+  UniversityResearchDecisionListsController,
   UniversityResearchProposalVersionController,
   UniversityResearchEthicsController,
   UniversityResearchSupervisorController,
@@ -223,6 +226,7 @@ const UNIVERSITY_CONTROLLERS = [
     ExaminationPolicyReadsService,
     ResearchGovernanceService,
     ResearchGovernanceQueryService,
+    ResearchGovernanceListsService,
     UniversityResearchTimePolicyService,
     UniversityResearchProposalVersionService,
     UniversityResearchEthicsService,

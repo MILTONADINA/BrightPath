@@ -374,7 +374,8 @@ const PENDING_REGISTRATION = [
   // PENDING REGISTRATION: research policy lifecycles and governance decisions
   // (feature 77 FR-029..FR-031). Ledger BM-242. Reason: no registered id covers
   // these writers and reads; the routes stay disabled.
-  // Review: b1229-b3-a1-research-exam-policies-report.json
+  // Review: b1229-b3-a1-research-exam-policies-report.json and, for the two
+  // decision lists, b1229-research-exam-finish-report.json
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'university.research_policy.draft',
@@ -462,6 +463,18 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-RESEARCH-DECISION-VERSION-READ-001',
     binding:
       'GET /api/v1/university/governance/research-decisions/versions/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.list',
+    requirement: 'BP-RESEARCH-DECISION-LIST-001',
+    binding: 'GET /api/v1/university/governance/research-decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.list_choices',
+    requirement: 'BP-RESEARCH-DECISION-CHOICE-LIST-001',
+    binding: 'GET /api/v1/university/governance/research-decisions/choices',
     ledger: 'BM-242',
   },
 ] as const;

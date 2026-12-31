@@ -71,6 +71,10 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const RESEARCH_POLICY_PROOF =
+  'src/university/examination-policies/policy-separation.http.spec.ts';
+const RESEARCH_DECISION_PROOF =
+  'src/university/university-research-decisions.http.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
 const CAPABILITY_PROOF =
@@ -239,27 +243,27 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
   {
     id: 'university.research_policy.publish',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+    proofs: [RESEARCH_POLICY_PROOF],
   },
   {
     id: 'university.research_policy.withdraw',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+    proofs: [RESEARCH_POLICY_PROOF],
   },
   {
     id: 'university.research_decision.record',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+    proofs: [RESEARCH_DECISION_PROOF],
   },
   {
     id: 'university.research_decision.end',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+    proofs: [RESEARCH_DECISION_PROOF],
   },
   {
     id: 'university.research_decision.issue',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+    proofs: [RESEARCH_DECISION_PROOF],
   },
   {
     id: 'university.research_decision.revoke',
-    proofs: ['src/university/examination-policies/policy-validation.spec.ts'],
+    proofs: [RESEARCH_DECISION_PROOF],
   },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
@@ -530,6 +534,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.research_policy.version',
   'university.research_decision.read',
   'university.research_decision.version',
+  'university.research_decision.list',
+  'university.research_decision.list_choices',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

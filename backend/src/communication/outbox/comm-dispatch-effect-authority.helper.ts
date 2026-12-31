@@ -14,6 +14,7 @@ import {
   isMessageRestricted,
   type RestrictionEnforceClient,
 } from '../moderation/comm-moderation-restriction-enforce.helper';
+import { isOutsideSchool } from '../../messages/conversation-group-school.helper';
 
 /** Reference queues carry no content; read only the scoped accepted snapshot. */
 export async function resolveOutboxBody(
@@ -150,14 +151,21 @@ export async function currentDispatchAuthority(
       select: {
         joined_at: true,
         created_at: true,
-        conversations: { select: { type: true } },
+        conversations: { select: { type: true, created_by: true } },
       },
     });
     if (!member) return false;
     // FR-029: no group message reaches someone who joined after it was sent.
+    if (member.conversations?.type !== 'group') return true;
+    // FR-029 rule 5: nor someone outside the group's school at effect time.
     return (
-      member.conversations?.type !== 'group' ||
-      isSentInWindow(memberAccess(member), sentAt)
+      isSentInWindow(memberAccess(member), sentAt) &&
+      !(await isOutsideSchool(
+        prisma,
+        row.tenant_id,
+        member.conversations.created_by,
+        guardian.user_id,
+      ))
     );
   } catch {
     return false;

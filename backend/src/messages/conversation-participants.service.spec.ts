@@ -3,6 +3,7 @@ import { ConversationParticipantsService } from './conversation-participants.ser
 import { PrismaService } from '../prisma/prisma.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
+import { CONVERSATION_GROUP_MANAGE_GRANTS } from './conversation-group-manage-grants';
 
 describe('ConversationParticipantsService', () => {
   let service: ConversationParticipantsService;
@@ -20,7 +21,8 @@ describe('ConversationParticipantsService', () => {
     $executeRaw: jest.Mock;
   };
   let conversations: { verifyParticipant: jest.Mock };
-  let sendPolicy: { assertCanStartConversation: jest.Mock };
+  let sendPolicy: { assertGroupAudience: jest.Mock };
+  let grants: { isGranted: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -41,7 +43,12 @@ describe('ConversationParticipantsService', () => {
       audit_logs: { createMany: jest.fn().mockResolvedValue({ count: 1 }) },
       // By default every requested id resolves to an in-tenant profile.
       profiles: {
-        findMany: jest.fn().mockResolvedValue([{ id: 'u-2' }, { id: 'u-3' }]),
+        findMany: jest.fn().mockResolvedValue(
+          ['u-1', 'u-2', 'u-3'].map((id) => ({
+            id,
+            organization_id: 'school-1',
+          })),
+        ),
         findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
       },
       // Interactive transaction: hand the callback the same client so the
@@ -54,8 +61,10 @@ describe('ConversationParticipantsService', () => {
       verifyParticipant: jest.fn().mockResolvedValue(undefined),
     };
     sendPolicy = {
-      assertCanStartConversation: jest.fn().mockResolvedValue(undefined),
+      assertGroupAudience: jest.fn().mockResolvedValue(undefined),
     };
+    // FR-029 rule 1: by default the caller holds the group-manage grant.
+    grants = { isGranted: jest.fn().mockResolvedValue(true) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -63,6 +72,7 @@ describe('ConversationParticipantsService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: MessagesConversationsService, useValue: conversations },
         { provide: ConversationSendPolicyService, useValue: sendPolicy },
+        { provide: CONVERSATION_GROUP_MANAGE_GRANTS, useValue: grants },
       ],
     }).compile();
     service = module.get(ConversationParticipantsService);
@@ -77,11 +87,12 @@ describe('ConversationParticipantsService', () => {
       'u-1',
       't-1',
     );
-    expect(conversations.verifyParticipant).toHaveBeenCalledWith(
-      'c-1',
-      'u-1',
-      't-1',
-    );
+    // FR-029 rule 1: a group asks the grant for the creator's school.
+    expect(grants.isGranted).toHaveBeenCalledWith({
+      tenantId: 't-1',
+      organizationId: 'school-1',
+      actorId: 'u-1',
+    });
     // The ids are validated against profiles in the caller's tenant. The
     // lookup is de-duplicated first, so the `in` set and the explicit `take`
     // bound are both the unique id count (here 2).
@@ -90,7 +101,7 @@ describe('ConversationParticipantsService', () => {
       select: { id: true },
       take: 2,
     });
-    expect(sendPolicy.assertCanStartConversation).toHaveBeenCalledWith(
+    expect(sendPolicy.assertGroupAudience).toHaveBeenCalledWith(
       ['u-2', 'u-3'],
       'u-1',
       't-1',
@@ -187,12 +198,12 @@ describe('ConversationParticipantsService', () => {
       't-1',
     );
     expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
-    expect(sendPolicy.assertCanStartConversation).not.toHaveBeenCalled();
+    expect(sendPolicy.assertGroupAudience).not.toHaveBeenCalled();
     expect(res).toEqual({ success: true, added: 0 });
   });
 
   it('rejects a relationship-unauthorized participant before membership writes', async () => {
-    sendPolicy.assertCanStartConversation.mockRejectedValueOnce(
+    sendPolicy.assertGroupAudience.mockRejectedValueOnce(
       new Error('recipient relationship denied'),
     );
 
@@ -206,11 +217,7 @@ describe('ConversationParticipantsService', () => {
 
   it('soft-removes a participant (sets left_at), tenant-scoped', async () => {
     const res = await service.removeParticipant('c-1', 'u-2', 'u-1', 't-1');
-    expect(conversations.verifyParticipant).toHaveBeenCalledWith(
-      'c-1',
-      'u-1',
-      't-1',
-    );
+    expect(grants.isGranted).toHaveBeenCalled();
     expect(prisma.conversation_participants.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
@@ -262,11 +269,10 @@ describe('ConversationParticipantsService', () => {
       created_by: 'teacher-1',
       type: 'group',
     });
+    grants.isGranted.mockResolvedValueOnce(false);
     await expect(
       service.addParticipants('c-1', ['u-3'], 'parent-1', 't-1'),
-    ).rejects.toThrow(
-      'Only the creator or a group manager can change this membership',
-    );
+    ).rejects.toThrow('Only a group manager can change this group');
     expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
     expect(prisma.profiles.findMany).not.toHaveBeenCalled();
   });
@@ -279,11 +285,10 @@ describe('ConversationParticipantsService', () => {
       created_by: 'teacher-1',
       type: 'group',
     });
+    grants.isGranted.mockResolvedValueOnce(false);
     await expect(
       service.removeParticipant('c-1', 'teacher-1', 'parent-1', 't-1'),
-    ).rejects.toThrow(
-      'Only the creator or a group manager can change this membership',
-    );
+    ).rejects.toThrow('Only a group manager can change this group');
     expect(prisma.conversation_participants.updateMany).not.toHaveBeenCalled();
   });
 
@@ -301,7 +306,7 @@ describe('ConversationParticipantsService', () => {
     expect(prisma.conversation_participants.updateMany).toHaveBeenCalled();
   });
 
-  it('accepts the conversation creator even without the admin role row', async () => {
+  it('accepts a grant holder whatever the participant role row says', async () => {
     // Legacy threads whose participant rows predate the role stamp.
     prisma.conversation_participants.findFirst.mockResolvedValueOnce({
       role: 'member',
@@ -318,18 +323,11 @@ describe('ConversationParticipantsService', () => {
     });
   });
 
-  it('refuses to mutate when the caller is not a participant', async () => {
-    // Even the group's creator, once no longer a participant.
-    prisma.conversations.findFirst.mockResolvedValueOnce({
-      created_by: 'intruder',
-      type: 'group',
-    });
-    conversations.verifyParticipant.mockRejectedValueOnce(
-      new Error('not a participant'),
-    );
+  it('refuses a creator who holds no group grant', async () => {
+    grants.isGranted.mockResolvedValueOnce(false);
     await expect(
-      service.addParticipants('c-1', ['u-2'], 'intruder', 't-1'),
-    ).rejects.toThrow('not a participant');
+      service.addParticipants('c-1', ['u-2'], 'u-1', 't-1'),
+    ).rejects.toThrow('Only a group manager can change this group');
     expect(prisma.conversation_participants.createMany).not.toHaveBeenCalled();
   });
 });

@@ -33,6 +33,7 @@ import {
   SendConversationMessageDto,
   EditConversationMessageDto,
 } from './dto/conversation-crud.dto';
+import { ConversationGroupSessionGuard } from './conversation-group-session.guard';
 import { requireTenantId } from '../common/require-tenant-id';
 import { ReplayedThrough } from '../common/interceptors/idempotency.interceptor';
 import { messageReplayView } from './message-replay-view.helper';
@@ -85,6 +86,7 @@ export class ConversationsCrudController {
   // ── Conversation-scoped routes ──
 
   @Post()
+  @UseGuards(ConversationGroupSessionGuard)
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a direct or group conversation' })
   @ApiResponse({ status: 201, description: 'Conversation created' })

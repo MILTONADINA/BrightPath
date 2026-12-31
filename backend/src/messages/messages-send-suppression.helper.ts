@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { NotificationService } from '../notifications/notification.service';
 import { loadConversationRecipientIds } from './messages-participant-read.helper';
+import { groupMembersOutsideSchool } from './conversation-group-school.helper';
 import { groupAccess } from './conversation-group-window.helper';
 
 /**
@@ -56,7 +57,7 @@ export async function notifyConversationRecipients(
     args;
   const isGroup =
     (await groupAccess(prisma, tenantId, conversationId, senderId)) !== null;
-  const recipientIds = (
+  const members = (
     await loadConversationRecipientIds(
       prisma,
       conversationId,
@@ -65,6 +66,11 @@ export async function notifyConversationRecipients(
       isGroup ? (sentAt ?? undefined) : undefined,
     )
   ).filter((userId) => !suppressedRecipientIds.has(userId));
+  // FR-029 rule 5: at effect time, only members still in the group's school.
+  const outside = isGroup
+    ? await groupMembersOutsideSchool(prisma, tenantId, conversationId, members)
+    : new Set<string>();
+  const recipientIds = members.filter((userId) => !outside.has(userId));
   const sender = await prisma.profiles.findUnique({
     where: { id: senderId, tenant_id: tenantId },
     select: { full_name: true },

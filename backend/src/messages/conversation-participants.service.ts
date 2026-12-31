@@ -12,6 +12,7 @@ import {
   type ConversationGroupManageGrantSource,
 } from './conversation-group-manage-grants';
 import {
+  assertMembersInSchool,
   assertMembershipManager,
   loadMembershipContext,
   type MembershipContext,
@@ -69,11 +70,13 @@ export class ConversationParticipantsService {
     if (scoped.length === 0) {
       return { success: true, added: 0 };
     }
-    await this.sendPolicy.assertCanStartConversation(
-      scoped,
-      callerId,
+    await assertMembersInSchool(
+      this.prisma,
       tenantId,
+      context.createdBy,
+      scoped,
     );
+    await this.sendPolicy.assertGroupAudience(scoped, callerId, tenantId);
     // Membership writes and their record commit together. `added` counts only
     // the new participant rows.
     const change = {
@@ -102,10 +105,12 @@ export class ConversationParticipantsService {
     // Anyone may leave a conversation themselves; evicting somebody else is a
     // manager's action.
     if (userId === callerId) {
+      // Leaving needs no shared school: a moved member may still go.
       await this.conversations.verifyParticipant(
         conversationId,
         callerId,
         tenantId,
+        { leaving: true },
       );
     } else {
       await this.assertManager(context, conversationId, callerId, tenantId);

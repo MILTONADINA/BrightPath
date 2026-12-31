@@ -14,6 +14,7 @@ import {
   visibleConversationHistoryWhere,
 } from './message-visibility.helper';
 import { assertConversationRelationshipsCurrent } from './messages-current-reader.helper';
+import { assertActiveParticipant } from './conversation-participant-access.helper';
 
 /** FR-006: the contentType marker of a message shown only as its moderated projection. */
 export const MODERATED_CONTENT_TYPE = 'moderated';
@@ -133,23 +134,13 @@ export class MessagesConversationsService {
     conversationId: string,
     userId: string,
     tenantId: string,
+    options: { leaving?: boolean } = {},
   ): Promise<void> {
-    const participant = await this.prisma.conversation_participants.findFirst({
-      where: {
-        conversation_id: conversationId,
-        user_id: userId,
-        tenant_id: tenantId,
-        left_at: null,
-      },
-    });
-
-    if (!participant) {
-      throw new DomainException(
-        ErrorCode.OPERATION_NOT_PERMITTED,
-        'You are not a participant of this conversation',
-        { conversationId },
-      );
-    }
+    await assertActiveParticipant(
+      this.prisma,
+      { conversationId, userId, tenantId },
+      options,
+    );
   }
 
   /**

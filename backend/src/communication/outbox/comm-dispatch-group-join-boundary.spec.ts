@@ -55,10 +55,16 @@ function authorityFor(type: string, joinedAt: Date): Promise<boolean> {
                 id: 'p-guardian',
                 joined_at: joinedAt,
                 created_at: joinedAt,
-                conversations: { type },
+                conversations: { type, created_by: 'sender' },
               },
         ),
       ),
+    },
+    profiles: {
+      findMany: jest.fn().mockResolvedValue([
+        { id: 'sender', organization_id: 's-1' },
+        { id: 'guardian', organization_id: 's-1' },
+      ]),
     },
     communication_language_activations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'lang-1' }),

@@ -1,0 +1,101 @@
+{
+  "verdict": "PARTIAL",
+  "head": "ae0cb99f44 (last code commit; the report commit follows it)",
+  "base": "origin/dev a562202298",
+  "built": [
+    "Stored grant communication.group.manage (school capability catalogue; names no requirement id, so no release profile lists it) replaces the deny-all group-manage source",
+    "Creating a group and adding or removing another member need that grant for the group's school; the creator alone, a learner or guardian, and a support session are refused; leaving needs no grant",
+    "Every member belongs to the group's school (the creator's profiles.organization_id) when added and at read, list, unread count, send-transaction, push and queued-dispatch time; an unknown school refuses",
+    "Spec rows: FR-029 rule 1 amended, rules 5 and 6 added (PROVISIONAL)"
+  ],
+  "already_on_dev_not_rebuilt": [
+    "A new member sees only messages from joining on; a removed member loses history at once (FR-029 rules 2 to 4)",
+    "Either side's block stops a direct message (resolveBlockSuppression)",
+    "No learner-to-learner direct message: a learner is refused as sender and as recipient (conversation-audience.helper.ts)"
+  ],
+  "on_another_head_not_rebuilt": [
+    "FR-038 list of future bookings to revalidate: origin/feature/cloud-resource-change-invalidated-bookings-r2-fix1-20261222 (5dbe4c66d4). Not on dev. No verification of fix1 was found; the r2 verification said FIX",
+    "FR-027 refusal of a sender with no live recognised role: origin/feature/cloud-direct-message-proof-fix4-20261222 (c384cccc74). Not on dev. Its verification branches disagree (ACCEPT on sender admission, FIX on fix4)"
+  ],
+  "missing": [
+    "No screen or menu entry. Checked: GET /staff/teachers is role-guarded (admin, principal, owner, head of department), so a grant holder is refused; GET /conversations/available-teachers returns relationship-authorized parent and educator recipients, not the school's staff. No published picker was found, a new route needs openapi regeneration, and this brief's rules forbid changing generated files",
+    "Sending in a group (and any conversation) refuses in real wiring. Read from code, not run here: conversation-send-policy.service.ts requireSendCapability passes organizationId null and communication/outbox/comm-stored-grants.ts returns false for a null school. Same on the base",
+    "A safeguarding person and their view of learner-to-staff direct messages: none is stored; learners cannot send or receive direct messages, so nothing exists to view",
+    "A member who holds only stored grants (no user_roles row) is refused as a recipient, so cannot be put in a group: waits for staff admission on dev",
+    "No release catalogue row or pending requirement: no new operation or route was added, and the conversation routes have no catalogue row, as on the base. No test was found or run that pins the release-restricted refusal of group create and participant changes",
+    "requirement id needed for communication.group.manage (backend/src/auth/role-grants/school-capability.catalogue.ts)",
+    "A conversation list page omits a hidden group after paging, so its total can be higher than the rows shown",
+    "Conversation event-feed hints are not filtered by school (they carry no content); message events are"
+  ],
+  "questions": [
+    "PROVISIONAL: should a group's school be stored on the group? Today it is the creator's current school, so a creator who moves or has no school closes the group to its members. A stored column needs a migration (migration_numbers_needed: 1)",
+    "PROVISIONAL: should send in a group ask the stored send grant for the group's school? Default taken: no change, sends refuse",
+    "PROVISIONAL: who is the named safeguarding person and how is one appointed? Default taken: learners send and receive no direct message",
+    "Should the capability be added to the OWNER-GRANT-001 table it is described as generated from? Not edited here"
+  ],
+  "spec_map": [
+    {
+      "criterion": "Staff with a named grant create and manage a group; learners, guardians, other school and support session never",
+      "clause": "FR-029 rule 1",
+      "test": "backend/src/messages/FR-029.group-management.route.spec.ts (real route; SupabaseGuard only supplies the session; manager holds access_grants rows only; members carry a user_roles row, a role-label case for members)",
+      "red": "13 failed, 2 passed, 15 total (before the code), e.g. 'refuses create, add and remove with no grant' Expected 403 Received 200",
+      "green": "16 passed, 16 total",
+      "code": "backend/src/messages/conversation-group-authority.helper.ts, conversation-group-manage-grants.ts, conversation-group-creation.service.ts"
+    },
+    {
+      "criterion": "One school at send and effect time",
+      "clause": "FR-029 rule 5",
+      "test": "backend/src/messages/FR-029.group-school.spec.ts",
+      "red": "none: written after the code",
+      "green": "passes in the folder run",
+      "code": "backend/src/messages/conversation-group-school.helper.ts"
+    }
+  ],
+  "changed_assertions": [
+    "conversation-participants.service.spec.ts: a group asks the grant, not verifyParticipant; 'accepts the conversation creator' is now 'accepts a grant holder'; added 'refuses a creator who holds no group grant', which replaces 'refuses to mutate when the caller is not a participant' (creator no longer a participant); refusal text is 'Only a group manager can change this group'",
+    "conversations-crud.service.spec.ts: a group is opened through assertCanCreate, not assertCanStartConversation",
+    "FR-029.BP-MESSAGE-GROUP-001.spec.ts: the manager holds a grant double; profiles carry a school",
+    "comm-dispatch-group-join-boundary.spec.ts: the doubles carry a creator and schools",
+    "messages-attachment-renewal.spec.ts: the participant read now includes the conversation type and creator",
+    "group-message-rules.repo-contract.test.ts: rule 1 managers are grant holders; the binding asserts StoredConversationGroupManageGrants instead of the deny-all source",
+    "direct-message-proof.repo-contract.test.ts: a group fixture has a creator; the manager holds a grant double"
+  ],
+  "test_runs": {
+    "jest_folders": "messages, communication, events, release-catalogue, release-authority census, school-capability-grants, auth, ux-journeys, record-boundaries, counseling: 73 failed, 11132 passed, 11205 total; base 73 failed, 11101 passed, 11174 total; no failing test name is new",
+    "repo_contract_messages": "28 failed, 134 passed, 162 total; base the same; no failing test name is new",
+    "red_on_dev": "origin/dev fails these before any change here, including messages FR-029 specs and release-catalogue-fr-007 and rows15-22",
+    "typecheck": "backend tsc --noEmit exit 0 on the last code commit",
+    "god_files": "PASS: 8406 source files scanned with four per-tree floors",
+    "unbounded_queries": "PASS: 8826 backend files, 1847 findMany calls, zero unbounded",
+    "persistence_contract_and_migration_rls": "both report platform_* tables; this branch adds no migration or table",
+    "jest_folders_after_last_change": "messages, common, school-capability-grants, auth/role-grants, ux-journeys, release-catalogue: 86 failed, 12783 passed, 12869 total; base 86 failed, 12764 passed, 12850 total; no failing test name is new",
+    "repo_contract": "src/auth/role-grants, src/release-catalogue, src/communication: 162 passed, 162 total (before the last change). After it, with src/messages: see repo_contract_after_last_change",
+    "repo_contract_after_last_change": "Test Suites: 1 failed, 14 passed, 15 total Tests:       28 failed, 296 passed, 324 total; the failing names are messages ones that also fail on the base"
+  },
+  "design_choices": [
+    "No migration: the school is derived from the creator's profile and every gap refuses",
+    "No new route, DTO or generated file"
+  ],
+  "owner_must_add": [],
+  "commits": [
+    "33a19bf6af",
+    "0659d7d878",
+    "2a7aed042e",
+    "ae0cb99f44"
+  ],
+  "not_done": [
+    "Screens",
+    "Safeguarding visibility",
+    "Admitting case for grant-only members: waits for staff admission on dev",
+    "Merge of origin/dev beyond the branch point (verdict first)"
+  ],
+  "six_points": {
+    "items": "group create, add member, remove member",
+    "1_real_route": "holds",
+    "2_stored_holder_admitted": "holds for the manager (access_grants rows only). Members need a user_roles row",
+    "3_capability_ids_asked_by_a_screen": "not applicable: no screen",
+    "4_record_written_by_product_route": "the grant issue DTO accepts any catalogued capability (school-capability-grants.dto.ts IsIn over SCHOOL_CAPABILITIES); the issue route was not run for this id",
+    "5_way_in": "does not hold",
+    "6_record_producible_on_chain": "does not hold for staff without a user_roles row or a profile school"
+  }
+}

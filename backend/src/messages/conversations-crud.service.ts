@@ -1,21 +1,24 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { MessagesSendService } from './messages-send.service';
-import { filterParticipantsToTenant } from './participant-tenant-filter';
 import { CreateMessageDto, ContentType } from './dto/create-message.dto';
 import { MessageResponseDto } from './dto/message-response.dto';
 import {
   CreateConversationDto,
   SendConversationMessageDto,
   EditConversationMessageDto,
-  ConversationType,
 } from './dto/conversation-crud.dto';
+import {
+  ConversationGroupCreationService,
+  NO_GROUP_CREATION,
+} from './conversation-group-creation.service';
+import { openConversation } from './conversation-open.helper';
 import { beforeMessageCursor } from './message-cursor.helper';
 import {
   advanceConversationReadWatermark,
-  createConversationWithArbitration,
+  type ConversationWriteResult,
 } from './conversation-write-concurrency.helper';
 import { ConversationSendPolicyService } from './conversation-send-policy.service';
 import { updateOwnMessageWithHistory } from './conversation-message-history.helper';
@@ -34,44 +37,23 @@ export class ConversationsCrudService {
     private readonly conversations: MessagesConversationsService,
     private readonly sendService: MessagesSendService,
     private readonly sendPolicy: ConversationSendPolicyService,
+    @Optional()
+    @Inject(ConversationGroupCreationService)
+    private readonly groups: Pick<
+      ConversationGroupCreationService,
+      'assertCanCreate'
+    > = NO_GROUP_CREATION,
   ) {}
 
-  async createConversation(
+  createConversation(
     dto: CreateConversationDto,
     userId: string,
     tenantId: string,
-  ): Promise<{ id: string; type: string; title: string | null }> {
-    // Resolve the exact requested audience inside the caller tenant.
-    const requestedOthers = [
-      ...new Set(dto.participant_ids.filter((id) => id !== userId)),
-    ];
-    const others = await filterParticipantsToTenant(
-      this.prisma,
-      requestedOthers,
-      tenantId,
+  ): Promise<ConversationWriteResult> {
+    return openConversation(
+      { prisma: this.prisma, sendPolicy: this.sendPolicy, groups: this.groups },
+      { dto, userId, tenantId },
     );
-    const type = dto.type ?? ConversationType.DIRECT;
-    if (
-      others.length !== requestedOthers.length ||
-      (type === ConversationType.DIRECT && others.length !== 1)
-    ) {
-      // Do not reveal which identifier disappeared or belongs elsewhere. The
-      // queued intent remains recoverable instead of being acknowledged as a
-      // materially narrowed self-only conversation.
-      throw new ConflictException(
-        'Conversation participants are no longer available',
-      );
-    }
-    await this.sendPolicy.assertCanStartConversation(others, userId, tenantId);
-    const memberIds = [...new Set([userId, ...others])];
-    const conv = await createConversationWithArbitration(
-      this.prisma,
-      dto,
-      userId,
-      tenantId,
-      memberIds,
-    );
-    return conv;
   }
 
   async listMessages(

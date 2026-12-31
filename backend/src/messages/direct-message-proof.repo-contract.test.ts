@@ -929,10 +929,14 @@ describe(`${TITLE} a send decides on its own tenant's rows only`, () => {
   });
 });
 
+// FR-029 rule 5: a group has a creator, whose school is the group's.
 const asGroup = (conversationId: string) =>
   run(
-    `UPDATE conversations SET type = 'group' WHERE id = $1::uuid`,
+    `UPDATE conversations
+        SET type = 'group', created_by = COALESCE(created_by, $2::uuid)
+      WHERE id = $1::uuid`,
     conversationId,
+    PEOPLE.teacher.id,
   );
 
 const memberIds = async (conversationId: string) =>
@@ -957,6 +961,11 @@ describe(`${TITLE} the two-party and tenant boundaries of the audience`, () => {
       db.prisma,
       path.conversations,
       path.policy,
+      // FR-029 rule 1: the teacher holds the stored group grant.
+      {
+        isGranted: ({ actorId }) =>
+          Promise.resolve(actorId === PEOPLE.teacher.id),
+      },
     );
     const add = () =>
       participants.addParticipants(

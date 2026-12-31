@@ -198,6 +198,9 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'communication.emergency.escalate': { spec: '09:38', mfa: 'REQUIRED' },
   'communication.emergency.exception': { spec: '09:38', mfa: 'REQUIRED' },
   'communication.emergency.initiate': { spec: '09:38', mfa: 'REQUIRED' },
+  // No register row names group management, so no requirement id is named
+  // (requirement id needed) and no release profile lists it.
+  'communication.group.manage': { spec: '31:FR-029', mfa: 'NONE' },
   'communication.message.send': { spec: '09:48', mfa: 'NONE' },
   'communication.moderation.appeal.resolve': { spec: '09:28', mfa: 'REQUIRED' },
   'communication.moderation.decide': { spec: '09:28', mfa: 'REQUIRED' },

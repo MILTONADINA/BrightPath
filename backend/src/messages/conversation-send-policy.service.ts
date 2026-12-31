@@ -86,6 +86,18 @@ export class ConversationSendPolicyService {
     await this.assertCanAddressRecipients(recipientIds, senderId, tenantId);
   }
 
+  /**
+   * FR-029 rule 1: the audience checks of a group change. The caller has already
+   * proved the group-manage grant; no send capability is asked or given.
+   */
+  async assertGroupAudience(
+    recipientIds: readonly string[],
+    senderId: string,
+    tenantId: string,
+  ): Promise<void> {
+    await this.assertCanAddressRecipients(recipientIds, senderId, tenantId);
+  }
+
   private async assertCanAddressRecipients(
     recipientIds: readonly string[],
     senderId: string,

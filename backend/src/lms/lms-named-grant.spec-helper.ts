@@ -9,6 +9,7 @@ import {
   INestApplication,
   Logger,
   ValidationPipe,
+  Provider,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { ConfigModule } from '@nestjs/config';
@@ -298,6 +299,7 @@ export async function bootLmsRoutes(
   prisma: object,
   person: Signed,
   labels: Row[] = [],
+  providers: Provider[] = [],
 ): Promise<INestApplication> {
   const signIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
@@ -312,6 +314,7 @@ export async function bootLmsRoutes(
       SupabaseModule,
       LmsModule,
     ],
+    providers,
   })
     .overrideProvider(PrismaService)
     .useValue(withPrincipalReads(prisma, labels))

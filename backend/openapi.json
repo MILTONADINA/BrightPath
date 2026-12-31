@@ -246066,6 +246066,7 @@
               "ROLE_GRANT",
               "FACTOR_CHANGE",
               "TENANT_LIFECYCLE",
+              "SCHOOL_DUTY",
               "PLATFORM_ROLE_GRANT",
               "PLATFORM_TENANT_LIFECYCLE",
               "PLATFORM_RELEASE_CONTROL"
@@ -246112,6 +246113,7 @@
               "ROLE_GRANT",
               "FACTOR_CHANGE",
               "TENANT_LIFECYCLE",
+              "SCHOOL_DUTY",
               "PLATFORM_ROLE_GRANT",
               "PLATFORM_TENANT_LIFECYCLE",
               "PLATFORM_RELEASE_CONTROL"

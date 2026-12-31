@@ -69,6 +69,8 @@ const BUDGET: Record<ElevationPurpose, BudgetPurpose> = {
   ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
   FACTOR_CHANGE: 'ELEVATE_FACTOR_CHANGE',
   TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',
+  // Shares the role-grant verification budget.
+  SCHOOL_DUTY: 'ELEVATE_ROLE_GRANT',
   // Shares the role-grant verification budget; the principal is tenant-less.
   PLATFORM_ROLE_GRANT: 'ELEVATE_ROLE_GRANT',
   PLATFORM_TENANT_LIFECYCLE: 'ELEVATE_TENANT_LIFECYCLE',

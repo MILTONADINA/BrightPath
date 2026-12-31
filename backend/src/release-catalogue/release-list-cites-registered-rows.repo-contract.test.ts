@@ -450,12 +450,6 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/finance/obligation-batches/:id',
     ledger: 'BM-242',
   },
-  {
-    operation: 'finance.invoice.export_rows',
-    requirement: 'BP-INVOICE-EXPORT-LIST-001',
-    binding: 'GET /api/v1/finance/invoices/export',
-    ledger: 'BM-242',
-  },
 ] as const;
 
 const product = (path: string): string =>

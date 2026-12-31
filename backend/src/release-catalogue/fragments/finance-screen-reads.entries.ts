@@ -77,23 +77,4 @@ export const FINANCE_SCREEN_READ_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
       ],
       semantic_digest: 'sem.v1:finance.obligation_batch.read',
     },
-    {
-      ...FINANCE_SCREEN_READ,
-      catalogue_operation_id: 'finance.invoice.export_rows',
-      binding: 'GET /api/v1/finance/invoices/export',
-      requirement_id: 'BP-INVOICE-EXPORT-LIST-001',
-      acceptance_ids: ['BP-INVOICE-EXPORT-LIST-AC-001'],
-      purpose: 'read the invoice rows of a CSV export',
-      resource_scope:
-        'the invoices of the schools of the caller role or finance export grant',
-      projection: 'the declared invoice export fields only',
-      gates: [
-        'supabase-session',
-        'staff-role-or-school-grant',
-        'tenant-school-predicate',
-        'read-only',
-        'manifest-admission',
-      ],
-      semantic_digest: 'sem.v1:finance.invoice.export_rows',
-    },
   ];

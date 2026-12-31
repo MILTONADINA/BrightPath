@@ -574,7 +574,6 @@ const PINNED: Record<string, string> = {
   // B1231 finance screen reads (BM-242, PENDING REGISTRATION): listed, not admitted.
   'finance.fee_draft.read': 'GET /api/v1/finance/fee-policy-drafts/:id',
   'finance.obligation_batch.read': 'GET /api/v1/finance/obligation-batches/:id',
-  'finance.invoice.export_rows': 'GET /api/v1/finance/invoices/export',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

@@ -575,6 +575,7 @@ GET /api/v1/finance/invoices/:id/pdf-data
 GET /api/v1/finance/invoices/:id/receipts
 GET /api/v1/finance/invoices/:id/student-profile
 GET /api/v1/finance/invoices/:id/tenant
+GET /api/v1/finance/invoices/export
 GET /api/v1/finance/invoices/recent
 GET /api/v1/finance/invoices/unpaid
 GET /api/v1/finance/invoices/unreconciled

@@ -2,7 +2,6 @@ import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { FinanceFeePolicyController } from '../../finance/finance-fee-policy.controller';
 import { FinanceObligationBatchController } from '../../finance-collection/obligations/finance-obligation-batch.controller';
-import { FinanceInvoiceOpsController } from '../../finance/finance-invoice-ops.controller';
 import { validateCatalogueEntry } from '../../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
 import {
@@ -29,7 +28,6 @@ describe('the finance screen read catalogue rows (B1231)', () => {
     expect(ROWS.map((row) => row.binding)).toEqual([
       bindingOf(FinanceFeePolicyController, 'getFeePolicy'),
       bindingOf(FinanceObligationBatchController, 'read'),
-      bindingOf(FinanceInvoiceOpsController, 'exportInvoices'),
     ]);
   });
 

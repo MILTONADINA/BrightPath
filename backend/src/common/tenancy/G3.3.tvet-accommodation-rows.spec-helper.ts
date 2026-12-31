@@ -177,11 +177,7 @@ export const proveTvetAccommodation: Prover = async (route) => {
       );
     }
     const guard = new TvetAccommodationGrantGuard(reflector, db as never);
-    const context = new ExecutionContextHost(
-      [req],
-      controller,
-      route.handler,
-    );
+    const context = new ExecutionContextHost([req], controller, route.handler);
     return outcome(() => guard.canActivate(context));
   };
   const cases: Record<string, Attempt> = {

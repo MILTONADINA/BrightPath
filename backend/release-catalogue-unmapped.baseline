@@ -1978,7 +1978,6 @@ POST /api/v1/communications/:id/send
 POST /api/v1/communications/email
 POST /api/v1/communications/recipients
 POST /api/v1/consents
-POST /api/v1/consents/batch-check
 POST /api/v1/consents/history
 POST /api/v1/consents/revoke
 POST /api/v1/consents/scoped

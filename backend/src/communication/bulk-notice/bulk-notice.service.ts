@@ -37,8 +37,7 @@ function pageOf<T extends { id: string }>(rows: T[], limit: number) {
   };
 }
 
-const keyset = (query: BulkNoticePageQueryDto) => ({
-  take: (query.limit ?? DEFAULT_PAGE) + 1,
+const after = (query: BulkNoticePageQueryDto) => ({
   ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
 });
 
@@ -60,7 +59,8 @@ export class BulkNoticeService {
       },
       select: { id: true, name: true },
       orderBy: { id: 'asc' },
-      ...keyset(query),
+      take: (query.limit ?? DEFAULT_PAGE) + 1,
+      ...after(query),
     });
     const page = pageOf(rows, query.limit ?? DEFAULT_PAGE);
     return {
@@ -82,7 +82,8 @@ export class BulkNoticeService {
         ...(own ? { requested_by: actor.actorId } : { status: 'pending' }),
       },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...keyset(query),
+      take: (query.limit ?? DEFAULT_PAGE) + 1,
+      ...after(query),
     });
     const page = pageOf(rows, query.limit ?? DEFAULT_PAGE);
     return {

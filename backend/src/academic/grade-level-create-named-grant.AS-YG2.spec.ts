@@ -84,8 +84,15 @@ function newSchool() {
     role: 'school_administrator',
     operations: [...ROLE_CAPABILITIES.school_administrator],
   });
-  (world.db as Record<string, unknown>).$queryRaw = () =>
-    Promise.resolve([{ epoch_ms: Date.now(), isolation: 'read committed' }]);
+  // This school has no published duty rules (feature 82 FR-017).
+  (world.db as Record<string, unknown>).$queryRaw = (
+    sql?: unknown,
+  ) =>
+    Promise.resolve(
+      Array.isArray(sql) && sql.join('').includes('access_duty_')
+        ? []
+        : [{ epoch_ms: Date.now(), isolation: 'read committed' }],
+    );
 }
 
 beforeAll(async () => {

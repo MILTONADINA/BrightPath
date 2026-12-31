@@ -1065,3 +1065,11 @@ A disabled profile row, release guard or kill switch contains current risk but i
 - Counsel: legal matrix for learner and accommodation data.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+**Menu entry for academic periods (J094; PROVISIONAL).**
+
+- **AC-MENU** "Academic periods" (`/tertiary/academic-periods`) is offered to a
+  person the projection answers `BP-ACADEMIC-CALENDAR-001`, the requirement the
+  routes admit; a person without it is offered no entry, and a release build
+  offers none. The rule-publication screen under `/tvet/units` is admitted by a
+  role list and has no menu entry.

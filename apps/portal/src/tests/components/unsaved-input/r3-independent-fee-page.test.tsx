@@ -9,7 +9,11 @@ import { renderWithLeaveProbe } from './guarded-screen-harness';
 const api = vi.hoisted(() => ({ listFeePolicies: vi.fn(), listPublishedVersions: vi.fn() }));
 vi.mock('@/pages/finance/collection/collection-api', () => api);
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
-
+vi.mock('@/contexts/AuthContext', async () => (await import('./fee-choice-doubles')).auth);
+vi.mock(
+  '@/pages/finance/collection/fee-choices-api',
+  async () => (await import('./fee-choice-doubles')).choices
+);
 const draft: FeePolicyVersion = {
   id: 'draft-1',
   tenant_id: 'tenant-1',

@@ -217,6 +217,16 @@ const PINNED: Record<string, string> = {
   'aid.appeal.decide': 'POST /api/v1/aid/appeals/:id/decide',
   'finance.fee_item.create': 'POST /api/v1/finance/fee-items',
   'finance.fee_item.supersede': 'POST /api/v1/finance/fee-items/:id/supersede',
+  'finance.fee_policy_choices.read': 'GET /api/v1/finance/fee-policy-choices',
+  'finance.fee_addition.record': 'POST /api/v1/finance/fee-additions',
+  'finance.fee_addition.approve':
+    'POST /api/v1/finance/fee-additions/:id/approve',
+  'finance.fee_addition.withdraw':
+    'POST /api/v1/finance/fee-additions/:id/withdraw',
+  'finance.fee_addition.list': 'GET /api/v1/finance/fee-additions',
+  'finance.fee_replacement.record': 'POST /api/v1/finance/fee-replacements',
+  'finance.fee_replacement.refusals':
+    'GET /api/v1/finance/fee-replacements/refusals',
   'finance.fee_policy_draft.create': 'POST /api/v1/finance/fee-policy-drafts',
   'finance.fee_policy_draft.revise':
     'PATCH /api/v1/finance/fee-policy-drafts/:id',

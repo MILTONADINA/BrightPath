@@ -20,6 +20,7 @@ part 'finance_create_fee_structure_dto.g.dart';
 /// * [isActive] - Whether the fee structure is active and can be assigned to students
 /// * [academicYearId] - Academic year UUID
 /// * [gradeLevelId] - Grade level UUID to scope the fee
+/// * [replacesFeeStructureId] - Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again
 @BuiltValue()
 abstract class FinanceCreateFeeStructureDto
     implements
@@ -60,6 +61,10 @@ abstract class FinanceCreateFeeStructureDto
   /// Grade level UUID to scope the fee
   @BuiltValueField(wireName: r'grade_level_id')
   String? get gradeLevelId;
+
+  /// Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again
+  @BuiltValueField(wireName: r'replaces_fee_structure_id')
+  String? get replacesFeeStructureId;
 
   FinanceCreateFeeStructureDto._();
 
@@ -143,6 +148,13 @@ class _$FinanceCreateFeeStructureDtoSerializer
       yield r'grade_level_id';
       yield serializers.serialize(
         object.gradeLevelId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.replacesFeeStructureId != null) {
+      yield r'replaces_fee_structure_id';
+      yield serializers.serialize(
+        object.replacesFeeStructureId,
         specifiedType: const FullType(String),
       );
     }
@@ -234,6 +246,13 @@ class _$FinanceCreateFeeStructureDtoSerializer
             specifiedType: const FullType(String),
           ) as String;
           result.gradeLevelId = valueDes;
+          break;
+        case r'replaces_fee_structure_id':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.replacesFeeStructureId = valueDes;
           break;
         default:
           unhandled.add(key);

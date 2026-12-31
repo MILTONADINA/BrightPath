@@ -86,8 +86,30 @@ function cohortGradeLevelScopeWhere(
 }
 
 /**
- * Every referenced fee must be live, active, in the policy's academic year, and
- * either tenant-wide or in the policy's own school. Returns the matched fees.
+ * Which referenced structures a policy may use: live, active, in the policy's
+ * academic year, and either tenant-wide or in the policy's own school.
+ */
+export function usableFeeStructuresWhere(
+  tenantId: string,
+  input: {
+    academic_year_id: string;
+    organization_id: string | null;
+    fee_structure_ids: string[];
+  },
+): Prisma.fee_structuresWhereInput {
+  return {
+    id: { in: input.fee_structure_ids },
+    tenant_id: tenantId,
+    academic_year_id: input.academic_year_id,
+    deleted_at: null,
+    is_active: true,
+    OR: [{ organization_id: input.organization_id }, { organization_id: null }],
+  };
+}
+
+/**
+ * Every referenced fee must be usable (usableFeeStructuresWhere). Returns the
+ * matched fees.
  */
 export async function loadUsableFeeStructures(
   prisma: FeePolicyReader,
@@ -101,17 +123,7 @@ export async function loadUsableFeeStructures(
   if (input.fee_structure_ids.length === 0) return [];
   const distinct = new Set(input.fee_structure_ids).size;
   const fees = await prisma.fee_structures.findMany({
-    where: {
-      id: { in: input.fee_structure_ids },
-      tenant_id: tenantId,
-      academic_year_id: input.academic_year_id,
-      deleted_at: null,
-      is_active: true,
-      OR: [
-        { organization_id: input.organization_id },
-        { organization_id: null },
-      ],
-    },
+    where: usableFeeStructuresWhere(tenantId, input),
     select: { id: true, name: true, category: true, amount: true },
     take: distinct,
   });

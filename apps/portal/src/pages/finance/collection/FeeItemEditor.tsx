@@ -26,6 +26,10 @@ import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 import { useVersionedCollectionEditor } from './use-versioned-collection-editor';
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
+import { FeeChoice } from './FeeChoice';
+import { listed, useFeeChoices, useFeeSession } from './use-fee-choices';
+import { ReplacesSelect } from './ReplacesSelect';
+import { useReplacementTargets } from './replacement-targets';
 
 const DUE_RULES = [
   { value: 'day_of_month', label: 'Day of the month (1-31)' },
@@ -61,17 +65,9 @@ const FIELDS: ReadonlyArray<{
   },
   { key: 'due_offset', label: 'Due offset', scope: false, max: 3 },
   { key: 'currency', label: 'Currency code (3 letters)', scope: true, max: 3 },
-  { key: 'organization_id', label: 'School (UUID)', scope: true, max: 36 },
-  { key: 'academic_year_id', label: 'Academic year (UUID)', scope: true, max: 36 },
-  {
-    key: 'term_id',
-    label: 'Term (UUID, optional)',
-    scope: true,
-    max: 36,
-    help: 'Leave empty for a year-wide fee.',
-  },
-  { key: 'cohort_grade_level_id', label: 'Grade level (UUID)', scope: true, max: 36 },
 ];
+
+const SCOPE = ['currency', 'organization_id', 'academic_year_id', 'term_id', 'cohort_grade_level_id'] as const;
 
 export function FeeItemEditor({
   item,
@@ -85,20 +81,31 @@ export function FeeItemEditor({
   onSavedWithNewerInput?: (saved: FeeItem) => void;
   onCancel: () => void;
 }) {
+  const session = useFeeSession();
   const editor = useVersionedCollectionEditor(
     item,
-    initialFeeItemForm,
+    (row) => ({ ...initialFeeItemForm(row), organization_id: row?.organization_id ?? session.single }),
     onSaved,
     onSavedWithNewerInput,
     (current, saved) => {
       const savedForm = initialFeeItemForm(saved);
-      return FIELDS.filter((field) => field.scope).every(
-        ({ key }) => current[key].trim() === savedForm[key].trim()
+      return SCOPE.every(
+        (key) => current[key].trim() === savedForm[key].trim()
       );
     }
   );
-  const { form, resource } = editor;
+  const { resource } = editor;
+  const form = { ...editor.form, organization_id: editor.form.organization_id || session.single };
+  const { schools, years, grades, terms } = useFeeChoices(
+    session, form.organization_id, form.academic_year_id, true, true
+  );
+  const validScope = listed(schools, form.organization_id) && listed(years, form.academic_year_id)
+    && listed(grades, form.cohort_grade_level_id) && terms.status === 'ready'
+    && (!form.term_id || listed(terms, form.term_id));
   const guardedLeave = useGuardedLeave();
+  const targets = useReplacementTargets(
+    item ? '' : form.organization_id, form.academic_year_id
+  );
   const [errors, setErrors] = useState<FeeItemErrors>({});
   const creating = resource === null;
   const action = useCollectionAction((intentId) =>
@@ -110,11 +117,15 @@ export function FeeItemEditor({
   const change = <K extends keyof FeeItemForm>(field: K, value: FeeItemForm[K]) => {
     // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed') action.abandon();
+    if (field === 'academic_year_id' || field === 'organization_id') editor.change('term_id', '');
+    if (field === 'organization_id') editor.change('cohort_grade_level_id', '');
+    if (['organization_id', 'academic_year_id', 'category'].includes(field)) editor.change('replaces', '');
+    setErrors({});
     editor.change(field, value);
   };
 
   /** Runs the save; the parent hears about it only from the server's 2xx. Retry uses the same path. */
-  const persist = () => editor.persist(action.execute);
+  const persist = () => validScope && editor.persist(action.execute);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -144,11 +155,20 @@ export function FeeItemEditor({
       {action.failure && (
         <CollectionFailureNotice
           failure={action.failure}
-          onRetry={action.failure.kind === 'indeterminate' ? () => void persist() : undefined}
+          onRetry={validScope && action.failure.kind === 'indeterminate' ? () => void persist() : undefined}
         />
       )}
       <CollectionCommitNotices running={action.phase === 'running'} />
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>
+        <FeeChoice id="fee-item-school" label="School" list={schools} value={form.organization_id}
+          fixed={!creating || session.schools.length <= 1} error={errors.organization_id}
+          onChange={(value) => change('organization_id', value)} />
+        <FeeChoice id="fee-item-year" label="Academic year" list={years} value={form.academic_year_id}
+          fixed={!creating} error={errors.academic_year_id} onChange={(value) => change('academic_year_id', value)} />
+        <FeeChoice id="fee-item-term" label="Term" list={terms} value={form.term_id}
+          fixed={!creating} error={errors.term_id} onChange={(value) => change('term_id', value)} />
+        <FeeChoice id="fee-item-grade" label="Grade level" list={grades} value={form.cohort_grade_level_id}
+          fixed={!creating} error={errors.cohort_grade_level_id} onChange={(value) => change('cohort_grade_level_id', value)} />
         <TextField
           select
           id="fee-item-due-rule"
@@ -177,7 +197,7 @@ export function FeeItemEditor({
               errors[field.key] ??
               (field.scope && !creating ? 'Fixed for this fee item.' : (field.help ?? ' '))
             }
-            required={field.key !== 'term_id' && (creating || !field.scope)}
+            required={creating || !field.scope}
             disabled={field.scope && !creating}
             inputProps={{
               maxLength: field.max,
@@ -185,12 +205,18 @@ export function FeeItemEditor({
             }}
           />
         ))}
+        {creating && (
+          <ReplacesSelect targets={targets} category={form.category}
+            value={form.replaces} onChange={(value) => change('replaces', value)} />
+        )}
       </Box>
       <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
         <Button
           type="submit"
           variant="contained"
-          disabled={!action.online || action.phase === 'running'}
+          disabled={!action.online || action.phase === 'running' || [schools, years, grades, terms].some(
+            (list) => list.status === 'failed' || list.status === 'loading'
+          )}
           sx={TARGET_SX}
         >
           {action.phase === 'running' ? 'Saving…' : item ? 'Save new version' : 'Save fee item'}

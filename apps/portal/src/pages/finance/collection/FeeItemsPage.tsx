@@ -29,6 +29,7 @@ import { TARGET_SX } from './CollectionStates.helpers';
 import { listFeeItems } from './fee-item-api';
 import type { FeeItem } from './fee-item-types';
 import { FeeItemEditor } from './FeeItemEditor';
+import { FeeReplacementDialog, type ReplacementStart } from './FeeReplacementDialog';
 
 const ITEMS_KEY = ['finance-collection', 'fee-items'] as const;
 
@@ -88,6 +89,7 @@ export default function FeeItemsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('view');
   const [notice, setNotice] = useState<string | null>(null);
+  const [replacing, setReplacing] = useState<ReplacementStart | null>(null);
   // The version just saved, shown even when its id sorts onto a page not loaded yet.
   const [lastSaved, setLastSaved] = useState<FeeItem | null>(null);
 
@@ -134,6 +136,16 @@ export default function FeeItemsPage() {
         it with a new version; earlier versions and issued invoices keep their meaning.
       </Typography>
       <CollectionOfflineBanner online={online} />
+      {replacing && (
+        <FeeReplacementDialog
+          title="This fee replaces…"
+          start={replacing}
+          onClose={(saved) => {
+            setReplacing(null);
+            if (saved) setNotice('Replacement recorded.');
+          }}
+        />
+      )}
       <Box role="status" aria-live="polite" sx={{ minHeight: 24, mb: 1 }}>
         {notice}
       </Box>
@@ -158,6 +170,9 @@ export default function FeeItemsPage() {
               sx={{ ...TARGET_SX, mb: 1 }}
             >
               New fee item
+            </Button>
+            <Button fullWidth disabled={!online} onClick={() => setReplacing({})} sx={{ ...TARGET_SX, mb: 1 }}>
+              Record that a fee replaces another
             </Button>
             {items.isPending && <CollectionLoading label="Loading fee items" />}
             {items.isSuccess && rows.length === 0 && (
@@ -242,6 +257,17 @@ export default function FeeItemsPage() {
                   sx={TARGET_SX}
                 >
                   Supersede with a new version
+                </Button>
+                <Button
+                  disabled={!online || selected.status !== 'current'}
+                  onClick={() => setReplacing({
+                    school: selected.organization_id,
+                    year: selected.academic_year_id,
+                    fee: { kind: 'item', id: selected.id },
+                  })}
+                  sx={{ ...TARGET_SX, ml: 1 }}
+                >
+                  This fee replaces…
                 </Button>
               </>
             )}

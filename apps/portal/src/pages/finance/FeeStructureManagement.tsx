@@ -5,6 +5,8 @@
 
 import { useState } from "react";
 import { FeeStructureSummaryCards } from "./FeeStructureSummaryCards";
+import { NewFeeReplaces, RecordReplacement } from "./FeeReplacement";
+import { replacesFields } from "./collection/replacement-targets";
 import { ErrorState } from "@/components/shared/ErrorState";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import AddIcon from "@mui/icons-material/Add";
@@ -50,7 +52,7 @@ type NewFeeForm = {
   // the request body — FinanceCreateFeeStructureDto.amount is @IsExactMoney and
   // rejects a JSON number, and parseFloat would round it before it left here.
   name: string; amount: string; is_active: boolean;
-  category: FeeStructure["category"]; frequency: FeeStructure["billing_frequency"];
+  category: FeeStructure["category"]; frequency: FeeStructure["billing_frequency"]; replaces: string;
 };
 
 const categoryColors: Record<string, SxProps<Theme>> = {
@@ -69,7 +71,7 @@ const frequencyLabels: Record<string, string> = {
   one_time: "One Time", per_term: "Per Term", per_semester: "Per Semester", annual: "Annual", monthly: "Monthly",
 };
 
-const EMPTY_FEE: NewFeeForm = { name: "", amount: "", category: "tuition", frequency: "per_term", is_active: true };
+const EMPTY_FEE: NewFeeForm = { name: "", amount: "", category: "tuition", frequency: "per_term", is_active: true, replaces: "" };
 
 export default function FeeStructureManagement() {
   const { formatCurrency: formatTenantMoney, currency } = useTenantConfig();
@@ -84,10 +86,11 @@ export default function FeeStructureManagement() {
 
   const amountValid = isExactMoneyInRange(newFee.amount, "0.01", "10000000");
 
+  const academicYearId =
+    academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
+
   const handleCreate = async () => {
     try {
-      const academicYearId =
-        academicYears?.find((y) => y.is_current)?.id ?? academicYears?.[0]?.id;
       if (!academicYearId) return;
       if (!amountValid) return;
       await createFeeStructure.mutateAsync({
@@ -98,6 +101,7 @@ export default function FeeStructureManagement() {
         billing_frequency: newFee.frequency,
         is_mandatory: true,
         is_active: newFee.is_active,
+        ...replacesFields(newFee.replaces),
       });
       setShowCreateDialog(false);
       setNewFee(EMPTY_FEE);
@@ -177,7 +181,10 @@ export default function FeeStructureManagement() {
               <TableBody>
                 {feeStructures.map((fee: FeeStructure) => (
                   <TableRow key={fee.id}>
-                    <TableCell sx={{ fontWeight: 500 }}>{fee.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>
+                      {fee.name}
+                      <RecordReplacement fee={fee} onRecorded={() => void refetchStructures()} />
+                    </TableCell>
                     <TableCell>
                       <Badge sx={categoryColors[fee.category]}>
                         {fee.category}
@@ -238,7 +245,7 @@ export default function FeeStructureManagement() {
                 <Label htmlFor="category">Category</Label>
                 <Select
                   value={newFee.category}
-                  onValueChange={(value) => setNewFee({ ...newFee, category: value as NewFeeForm["category"] })}
+                  onValueChange={(value) => setNewFee({ ...newFee, category: value as NewFeeForm["category"], replaces: "" })}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -275,6 +282,8 @@ export default function FeeStructureManagement() {
                 </Select>
               </Box>
             </Box>
+            <NewFeeReplaces year={academicYearId ?? ""} category={newFee.category}
+              value={newFee.replaces} onChange={(replaces) => setNewFee({ ...newFee, replaces })} />
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>

@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/fee_policy_version_read_response_dto_term_choices_inner.dart';
 import 'package:built_collection/built_collection.dart';
 import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
@@ -29,7 +30,10 @@ part 'fee_policy_version_read_response_dto.g.dart';
 /// * [dueOffset]
 /// * [discountPrecedence]
 /// * [feeStructureIds]
+/// * [feeItemIds]
 /// * [lines]
+/// * [previewIncomplete] - Draft reads only: a referenced fee cannot be resolved, so the preview lines are incomplete and publication is refused.
+/// * [missingFees] - Draft reads only: names of the fees that cannot be resolved.
 /// * [createdBy]
 /// * [updatedBy]
 /// * [publishedBy]
@@ -39,6 +43,8 @@ part 'fee_policy_version_read_response_dto.g.dart';
 /// * [academicYearName]
 /// * [cohortGradeLevelName]
 /// * [schoolName]
+/// * [requiresTerm] - Get only: a line bills per term or is bound to one, so a batch needs a term.
+/// * [termChoices] - Get only: the terms of the version year, empty unless a term is needed.
 @BuiltValue()
 abstract class FeePolicyVersionReadResponseDto
     implements
@@ -94,8 +100,19 @@ abstract class FeePolicyVersionReadResponseDto
   @BuiltValueField(wireName: r'fee_structure_ids')
   BuiltList<String> get feeStructureIds;
 
+  @BuiltValueField(wireName: r'fee_item_ids')
+  BuiltList<String> get feeItemIds;
+
   @BuiltValueField(wireName: r'lines')
   BuiltList<JsonObject> get lines;
+
+  /// Draft reads only: a referenced fee cannot be resolved, so the preview lines are incomplete and publication is refused.
+  @BuiltValueField(wireName: r'preview_incomplete')
+  bool? get previewIncomplete;
+
+  /// Draft reads only: names of the fees that cannot be resolved.
+  @BuiltValueField(wireName: r'missing_fees')
+  BuiltList<String>? get missingFees;
 
   @BuiltValueField(wireName: r'created_by')
   String get createdBy;
@@ -123,6 +140,14 @@ abstract class FeePolicyVersionReadResponseDto
 
   @BuiltValueField(wireName: r'school_name')
   String? get schoolName;
+
+  /// Get only: a line bills per term or is bound to one, so a batch needs a term.
+  @BuiltValueField(wireName: r'requires_term')
+  bool? get requiresTerm;
+
+  /// Get only: the terms of the version year, empty unless a term is needed.
+  @BuiltValueField(wireName: r'term_choices')
+  BuiltList<FeePolicyVersionReadResponseDtoTermChoicesInner>? get termChoices;
 
   FeePolicyVersionReadResponseDto._();
 
@@ -247,11 +272,30 @@ class _$FeePolicyVersionReadResponseDtoSerializer
       object.feeStructureIds,
       specifiedType: const FullType(BuiltList, [FullType(String)]),
     );
+    yield r'fee_item_ids';
+    yield serializers.serialize(
+      object.feeItemIds,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
     yield r'lines';
     yield serializers.serialize(
       object.lines,
       specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
     );
+    if (object.previewIncomplete != null) {
+      yield r'preview_incomplete';
+      yield serializers.serialize(
+        object.previewIncomplete,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.missingFees != null) {
+      yield r'missing_fees';
+      yield serializers.serialize(
+        object.missingFees,
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
+      );
+    }
     yield r'created_by';
     yield serializers.serialize(
       object.createdBy,
@@ -307,6 +351,21 @@ class _$FeePolicyVersionReadResponseDtoSerializer
             object.schoolName,
             specifiedType: const FullType.nullable(String),
           );
+    if (object.requiresTerm != null) {
+      yield r'requires_term';
+      yield serializers.serialize(
+        object.requiresTerm,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.termChoices != null) {
+      yield r'term_choices';
+      yield serializers.serialize(
+        object.termChoices,
+        specifiedType: const FullType(BuiltList,
+            [FullType(FeePolicyVersionReadResponseDtoTermChoicesInner)]),
+      );
+    }
   }
 
   @override
@@ -452,12 +511,33 @@ class _$FeePolicyVersionReadResponseDtoSerializer
           ) as BuiltList<String>;
           result.feeStructureIds.replace(valueDes);
           break;
+        case r'fee_item_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.feeItemIds.replace(valueDes);
+          break;
         case r'lines':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
           ) as BuiltList<JsonObject>;
           result.lines.replace(valueDes);
+          break;
+        case r'preview_incomplete':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.previewIncomplete = valueDes;
+          break;
+        case r'missing_fees':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.missingFees.replace(valueDes);
           break;
         case r'created_by':
           final valueDes = serializers.deserialize(
@@ -526,6 +606,21 @@ class _$FeePolicyVersionReadResponseDtoSerializer
           ) as String?;
           if (valueDes == null) continue;
           result.schoolName = valueDes;
+          break;
+        case r'requires_term':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.requiresTerm = valueDes;
+          break;
+        case r'term_choices':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList,
+                [FullType(FeePolicyVersionReadResponseDtoTermChoicesInner)]),
+          ) as BuiltList<FeePolicyVersionReadResponseDtoTermChoicesInner>;
+          result.termChoices.replace(valueDes);
           break;
         default:
           unhandled.add(key);

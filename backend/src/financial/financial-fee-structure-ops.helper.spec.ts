@@ -76,7 +76,12 @@ describe('legacy fee update catalogue serialization', () => {
         return 1;
       }),
       fee_structures: {
-        findFirst: jest.fn().mockImplementation(async () => {
+        findFirst: jest.fn().mockImplementation(async (args) => {
+          // FR-019.f: nobody names this fee as replaced.
+          if (args.where.lineage_id) {
+            events.push('replacement-read');
+            return null;
+          }
           events.push('fee-read');
           return { id: 'fee-1', organization_id: 'school-a' };
         }),
@@ -92,6 +97,10 @@ describe('legacy fee update catalogue serialization', () => {
         }),
       },
       academic_years: { findFirst: jest.fn() },
+      finance_fee_items: { findFirst: jest.fn().mockResolvedValue(null) },
+      // The structure is not in use: no invoice line, no published version.
+      invoice_items: { findFirst: jest.fn().mockResolvedValue(null) },
+      fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     const prisma = {
       $transaction: jest
@@ -121,6 +130,7 @@ describe('legacy fee update catalogue serialization', () => {
       'catalog-lock',
       'fee-read',
       'grade-validation',
+      'replacement-read',
       'fee-write',
     ]);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);

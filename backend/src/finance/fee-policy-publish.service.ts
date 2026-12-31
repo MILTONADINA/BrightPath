@@ -1,13 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { PublishFeePolicyDto } from './dto/fee-policy.dto';
 import {
   assertSeparationOfDuties,
+  lacksFrozenFrequency,
   feePolicyRevisionConflict,
   publishedVersionData,
-  snapshotFeeLines,
   writeFeePolicyAudit,
 } from './fee-policy-publish.helper';
 import {
@@ -17,8 +21,13 @@ import {
 import {
   feePolicyWriteScopeSql,
   feePolicyWriteScopeWhere,
-  loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
+import { assertOneTerm, lockFeeItems } from './fee-policy-items.helper';
+import { resolveDraftLines } from './fee-policy-lines.helper';
+import {
+  findFrozenVersion,
+  findRetriedVersion,
+} from './fee-policy-frozen.helper';
 
 /**
  * BP-FEE-POLICY-PUBLISH-001: publishes one immutable version of a draft
@@ -61,42 +70,18 @@ export class FeePolicyPublishService {
         (error.code === 'P2002' || error.code === 'P2034')
       ) {
         // A concurrent publisher froze this revision first: return that version.
-        const frozen = await this.findFrozenVersion(
+        const frozen = await findFrozenVersion(
           this.prisma,
           id,
           dto.expected_revision,
           scope,
           tenantId,
         );
-        if (frozen) return frozen;
+        if (frozen && !lacksFrozenFrequency(frozen.lines)) return frozen;
         throw feePolicyRevisionConflict();
       }
       throw error;
     }
-  }
-
-  /** The published version of this draft's policy at this revision, if one is committed and in scope. */
-  private async findFrozenVersion(
-    db: Prisma.TransactionClient | PrismaService,
-    id: string,
-    revision: number,
-    scope: ActorOrganizationScope | undefined,
-    tenantId: string,
-  ) {
-    const draft = await db.fee_policy_versions.findFirst({
-      where: { id, tenant_id: tenantId, ...feePolicyWriteScopeWhere(scope) },
-      select: { policy_id: true },
-    });
-    if (!draft) return null;
-    return db.fee_policy_versions.findFirst({
-      where: {
-        policy_id: draft.policy_id,
-        tenant_id: tenantId,
-        status: 'published',
-        revision,
-        ...feePolicyWriteScopeWhere(scope),
-      },
-    });
   }
 
   private async publishInTransaction(
@@ -119,26 +104,52 @@ export class FeePolicyPublishService {
     });
     if (!draft) throw new NotFoundException('Fee policy draft not found');
     assertSeparationOfDuties(userId, draft);
-    if (draft.revision !== expectedRevision) throw feePolicyRevisionConflict();
+    if (draft.revision !== expectedRevision) {
+      // FR-016.b: the same request again (its response was lost) is answered
+      // with the version it froze; anything else saw a stale draft.
+      const mine = await findRetriedVersion(
+        tx,
+        { id, revision: expectedRevision, userId },
+        scope,
+        tenantId,
+      );
+      if (mine) return mine;
+      throw feePolicyRevisionConflict();
+    }
 
     // The loser of a concurrent publish, once it holds the lock, sees the
     // winner's committed version and returns it: one frozen version, no second
     // version number and no second audit row.
-    const already = await this.findFrozenVersion(
+    const already = await findFrozenVersion(
       tx,
       id,
       draft.revision,
       scope,
       tenantId,
     );
-    if (already) return already;
+    if (already && !lacksFrozenFrequency(already.lines)) return already;
+    // One published row per revision: the replacement takes the next one.
+    const frozen = already
+      ? await tx.fee_policy_versions.update({
+          where: { id, tenant_id: tenantId },
+          data: { revision: { increment: 1 }, updated_at: new Date() },
+        })
+      : draft;
 
     assertFeePolicyPublishable(draft satisfies FeePolicyDraftShape);
-    const fees = await loadUsableFeeStructures(tx, tenantId, {
-      academic_year_id: draft.academic_year_id,
-      organization_id: draft.organization_id,
-      fee_structure_ids: draft.fee_structure_ids,
-    });
+    await lockFeeItems(tx, tenantId, draft.organization_id, draft.fee_item_ids);
+    // FR-015.b: the same builder the approver's preview read, on this
+    // transaction's rows; a fee it cannot resolve refuses the publication.
+    const resolved = (await resolveDraftLines(tx, tenantId, [draft])).get(
+      draft.id,
+    );
+    if (!resolved) throw new NotFoundException('Fee policy draft not found');
+    if (resolved.missing.length > 0) {
+      throw new BadRequestException(
+        `These fees are not available to this fee policy: ${resolved.missing.join(', ')}`,
+      );
+    }
+    await assertOneTerm(tx, tenantId, draft.academic_year_id, resolved.items);
     const latest = await tx.fee_policy_versions.aggregate({
       where: {
         tenant_id: tenantId,
@@ -151,10 +162,10 @@ export class FeePolicyPublishService {
 
     const version = await tx.fee_policy_versions.create({
       data: publishedVersionData(
-        draft,
+        frozen,
         userId,
         (latest._max.version_no ?? 0) + 1,
-        snapshotFeeLines(fees),
+        resolved.lines,
       ),
     });
     await writeFeePolicyAudit(tx, {

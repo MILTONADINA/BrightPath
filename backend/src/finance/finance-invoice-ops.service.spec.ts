@@ -63,39 +63,37 @@ describe('FinanceInvoiceOpsService', () => {
       // This one was published from the selected fees as the spec states them
       // (a fee retired since publication keeps its frozen line).
       fee_policy_versions: {
-        findMany: jest.fn(
-          async ({
-            where,
-          }: {
-            where: { fee_structure_ids: { hasEvery: string[] } };
-          }) => {
-            const live: Array<{ id: string; name: string; amount: unknown }> =
-              (await prisma.fee_structures.findMany.mock.results.at(-1)
-                ?.value) ?? [];
-            const ids = where.fee_structure_ids.hasEvery;
-            return [
-              {
-                id: 'fpv-1',
-                policy_id: 'policy-1',
-                organization_id: 'school-1',
-                currency: 'KES',
-                cohort_all_grades: true,
-                cohort_grade_level_id: null,
-                fee_structure_ids: ids,
-                lines: ids.map((id) => {
-                  const fee = live.find((row) => row.id === id);
-                  return {
-                    fee_structure_id: id,
-                    name: fee?.name ?? 'Retired fee',
-                    amount: new Prisma.Decimal(
-                      (fee?.amount as Prisma.Decimal.Value) ?? 1,
-                    ).toFixed(2),
-                  };
-                }),
-              },
-            ];
-          },
-        ),
+        findMany: jest.fn(async () => {
+          const live: Array<{ id: string; name: string; amount: unknown }> =
+            (await prisma.fee_structures.findMany.mock.results.at(-1)?.value) ??
+            [];
+          // The selected fees, as the preflight asked for them beside this read.
+          const ids: string[] =
+            prisma.fee_structures.findMany.mock.calls.at(-1)?.[0].where.id.in ??
+            [];
+          return [
+            {
+              id: 'fpv-1',
+              policy_id: 'policy-1',
+              organization_id: 'school-1',
+              currency: 'KES',
+              cohort_all_grades: true,
+              cohort_grade_level_id: null,
+              fee_structure_ids: ids,
+              fee_item_ids: [],
+              lines: ids.map((id) => {
+                const fee = live.find((row) => row.id === id);
+                return {
+                  fee_structure_id: id,
+                  name: fee?.name ?? 'Retired fee',
+                  amount: new Prisma.Decimal(
+                    (fee?.amount as Prisma.Decimal.Value) ?? 1,
+                  ).toFixed(2),
+                };
+              }),
+            },
+          ];
+        }),
       },
     };
     prisma.invoices.findFirst.mockImplementation(

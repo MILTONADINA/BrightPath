@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:b6cf56e726bacf1a41faa1bcedcce209b73cdebe4315bd4d0c0139f09d86e3b2",
-  "count": 3542,
+  "digest": "sha256:5ba0a8df4a83d1ec87a4ff51d68e31769f0b332f2a9cba937b442ef95c7ddbcd",
+  "count": 3523,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8905,6 +8905,17 @@
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/finance/fee-additions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-additions",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/finance/fee-items",
       "surface": "backend-http",
       "method": "GET",
@@ -8919,6 +8930,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance-collection/fee-policy/finance-fee-item.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-policy-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-policy-choices",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-policy-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-policy-drafts",
@@ -8983,6 +9005,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-reminders.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-replacements/refusals",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-replacements/refusals",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-replacements.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-structures",
@@ -20088,20 +20121,6 @@
       "source": "backend/src/university/tertiary-academic-period.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/tertiary/accommodation-options",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/tertiary/accommodation-options",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-housing.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/tertiary/admissions/cases",
       "surface": "backend-http",
       "method": "GET",
@@ -20395,34 +20414,6 @@
       "source": "backend/src/tertiary/tertiary-deferral.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/tertiary/exam-accommodations",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/tertiary/exam-accommodations",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/exam-accommodations.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/tertiary/exam-accommodations/:id",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/tertiary/exam-accommodations/:id",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/exam-accommodations.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/tertiary/exams/:id/eligibility",
       "surface": "backend-http",
       "method": "GET",
@@ -20519,62 +20510,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-graduation-read.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/tertiary/hostel-allocations",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/tertiary/hostel-allocations",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/tertiary/hostel-changes",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/tertiary/hostel-changes",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-changes.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/tertiary/hostels",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/tertiary/hostels",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-housing.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/tertiary/hostels/:hostelId/rooms",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/tertiary/hostels/:hostelId/rooms",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/learners/:learnerRef/programme-status",
@@ -24968,20 +24903,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/sync/sync-record.controller.ts"
-    },
-    {
-      "id": "backend:PATCH /api/v1/tertiary/hostels/:hostelId",
-      "surface": "backend-http",
-      "method": "PATCH",
-      "path": "/api/v1/tertiary/hostels/:hostelId",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts"
     },
     {
       "id": "backend:PATCH /api/v1/timetables/:id",
@@ -33472,6 +33393,39 @@
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/finance/fee-additions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-additions/:id/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions/:id/approve",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-additions/:id/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions/:id/withdraw",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/finance/fee-items",
       "surface": "backend-http",
       "method": "POST",
@@ -33580,6 +33534,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-reminder-trigger.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-replacements",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-replacements",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-replacements.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/fee-structures",
@@ -44760,259 +44725,6 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-equivalency.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/exam-accommodations/:id/approve",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/exam-accommodations/:id/approve",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/exam-accommodations.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/exam-accommodations/:id/draft",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/exam-accommodations/:id/draft",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/exam-accommodations.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostel-allocations",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostel-allocations",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostel-allocations/:id/approve",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostel-allocations/:id/approve",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-housing.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostel-allocations/:id/cancel",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostel-allocations/:id/cancel",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostel-allocations/:id/charge",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostel-allocations/:id/charge",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "FinanceCollectionApplicabilityGuard",
-        "FinanceCollectionCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-accommodation-charge.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostel-allocations/:id/check-in",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostel-allocations/:id/check-in",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostel-allocations/:id/check-out",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostel-allocations/:id/check-out",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-allocations.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostel-changes/:changeId/approve",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostel-changes/:changeId/approve",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-changes.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostel-changes/:changeId/reject",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostel-changes/:changeId/reject",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-changes.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostels",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostels",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostels/:hostelId/approve",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostels/:hostelId/approve",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-housing.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostels/:hostelId/changes",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostels/:hostelId/changes",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-changes.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostels/:hostelId/reopen",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostels/:hostelId/reopen",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostels/:hostelId/retire",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostels/:hostelId/retire",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostels.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostels/:hostelId/rooms",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostels/:hostelId/rooms",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/close",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostels/:hostelId/rooms/:roomId/close",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/tertiary/hostels/:hostelId/rooms/:roomId/reopen",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/tertiary/hostels/:hostelId/rooms/:roomId/reopen",
-      "owning_module": "tertiary-accommodation",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "TertiaryAccommodationGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/tertiary-accommodation/tertiary-hostel-rooms.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tertiary/lecturer-workload/assignments",

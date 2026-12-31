@@ -38,6 +38,7 @@ function draftRow(overrides: Partial<Record<string, unknown>> = {}) {
     due_offset: 30,
     discount_precedence: ['sibling', 'staff_child'],
     fee_structure_ids: ['f1'],
+    fee_item_ids: [],
     lines: [],
     created_by: 'preparer',
     updated_by: 'preparer',
@@ -66,6 +67,7 @@ function prismaMock(frozen: unknown = null) {
       updateMany: jest.fn(),
       aggregate: jest.fn().mockResolvedValue({ _max: { version_no: 1 } }),
     },
+    finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
     fee_structures: {
       findMany: jest.fn().mockResolvedValue([
         {
@@ -73,6 +75,7 @@ function prismaMock(frozen: unknown = null) {
           name: 'Tuition',
           category: 'tuition',
           amount: new Prisma.Decimal('1500.5'),
+          billing_frequency: 'annual',
         },
       ]),
     },

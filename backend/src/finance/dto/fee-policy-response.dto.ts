@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 
 /** One fee policy version as returned by every fee-policy operation (a full row). */
@@ -35,8 +35,24 @@ export class FeePolicyVersionResponseDto {
     items: { type: 'string', format: 'uuid' },
   })
   fee_structure_ids!: string[];
+  @ApiProperty({
+    type: [String],
+    maxItems: 100,
+    items: { type: 'string', format: 'uuid' },
+  })
+  fee_item_ids!: string[];
   @ApiProperty({ type: 'array', items: { type: 'object' } })
   lines!: Record<string, unknown>[];
+  @ApiPropertyOptional({
+    description:
+      'Draft reads only: a referenced fee cannot be resolved, so the preview lines are incomplete and publication is refused.',
+  })
+  preview_incomplete?: boolean;
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Draft reads only: names of the fees that cannot be resolved.',
+  })
+  missing_fees?: string[];
   @ApiProperty({ format: 'uuid' }) created_by!: string;
   @ApiProperty({ format: 'uuid' }) updated_by!: string;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
@@ -69,6 +85,36 @@ export class FeePolicyVersionReadResponseDto extends FeePolicyVersionResponseDto
   @IsString()
   @MaxLength(255)
   school_name!: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'Get only: a line bills per term or is bound to one, so a batch needs a term.',
+  })
+  requires_term?: boolean;
+
+  @ApiPropertyOptional({
+    type: 'array',
+    maxItems: 20,
+    items: {
+      type: 'object',
+      required: ['id', 'name'],
+      properties: {
+        id: { type: 'string', format: 'uuid' },
+        name: { type: 'string' },
+      },
+    },
+    description:
+      'Get only: the terms of the version year, empty unless a term is needed.',
+  })
+  term_choices?: { id: string; name: string }[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 100,
+    description:
+      'Get only, drafts: who would be billed what if this draft is published.',
+  })
+  billing_notes?: string[];
 }
 
 export class FeePolicyPageMetaResponseDto {

@@ -5,6 +5,7 @@ import FeeDraftsPage from '@/pages/finance/collection/FeeDraftsPage';
 import FeeItemsPage from '@/pages/finance/collection/FeeItemsPage';
 import type { FeePolicyVersion } from '@/pages/finance/collection/collection-types';
 import type { FeeItem } from '@/pages/finance/collection/fee-item-types';
+import { NEXT_STRUCTURE, NEXT_YEAR, SCHOOL, STRUCTURE, YEAR } from './fee-choice-doubles';
 import { LEAVE_PROBE_NAME, renderWithLeaveProbe } from './guarded-screen-harness';
 
 const api = vi.hoisted(() => ({
@@ -21,7 +22,11 @@ const items = vi.hoisted(() => ({
 vi.mock('@/pages/finance/collection/collection-api', () => api);
 vi.mock('@/pages/finance/collection/fee-item-api', () => items);
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
-const UUID = '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11';
+vi.mock('@/contexts/AuthContext', async () => (await import('./fee-choice-doubles')).auth);
+vi.mock(
+  '@/pages/finance/collection/fee-choices-api',
+  async () => (await import('./fee-choice-doubles')).choices
+);
 const draft: FeePolicyVersion = {
   id: 'draft-1',
   tenant_id: 'tenant-1',
@@ -29,8 +34,8 @@ const draft: FeePolicyVersion = {
   status: 'draft',
   revision: 1,
   version_no: null,
-  organization_id: UUID,
-  academic_year_id: UUID,
+  organization_id: SCHOOL,
+  academic_year_id: YEAR,
   name: 'Tuition',
   cohort_grade_level_id: null,
   cohort_all_grades: true,
@@ -38,7 +43,7 @@ const draft: FeePolicyVersion = {
   due_rule: 'day_of_month',
   due_offset: 10,
   discount_precedence: ['sibling'],
-  fee_structure_ids: [UUID],
+  fee_structure_ids: [STRUCTURE],
   lines: [],
   created_by: 'actor',
   updated_by: 'actor',
@@ -53,10 +58,10 @@ const item: FeeItem = {
   version: 1,
   status: 'current',
   supersedes_id: null,
-  organization_id: UUID,
-  academic_year_id: UUID,
+  organization_id: SCHOOL,
+  academic_year_id: YEAR,
   term_id: null,
-  cohort_grade_level_id: UUID,
+  cohort_grade_level_id: SCHOOL,
   name: 'Tuition',
   category: 'tuition',
   amount: '1000.00',
@@ -81,6 +86,24 @@ function page(kind: 'draft' | 'item') {
 }
 function change(label: RegExp, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
+}
+/** Picks a year once its list has answered. */
+async function chooseYear(id: string, name: string) {
+  await screen.findByRole('option', { name });
+  change(/Academic year/, id);
+}
+async function chooseStructure(name: RegExp) {
+  const field = screen.getByRole('combobox', { name: /^Fee structures/ });
+  await waitFor(() => expect(field).toBeEnabled());
+  fireEvent.mouseDown(field);
+  fireEvent.click(await screen.findByRole('option', { name }));
+}
+/** Save works once the editor's lists have answered. */
+async function saveDraft() {
+  const button = screen.getByRole('button', { name: 'Save draft' });
+  await waitFor(() => expect(button).toBeEnabled());
+  await screen.findByRole('button', { name: /levy/ });
+  fireEvent.click(button);
 }
 async function retained() {
   await waitFor(() =>
@@ -110,30 +133,34 @@ beforeEach(() => {
 describe('R4 real fee pages retain newer generations on save completion', () => {
   it('retains an immutable year edited during create as a new draft, not an ignored update field', async () => {
     const pending = deferred<FeePolicyVersion>();
-    const newYear = '6b2d7c11-4a3e-4c8f-9d10-58e2a9f4b6c3';
     api.createFeeDraft
       .mockReturnValueOnce(pending.promise)
-      .mockResolvedValueOnce({ ...draft, id: 'new-year', academic_year_id: newYear });
+      .mockResolvedValueOnce({ ...draft, id: 'new-year', academic_year_id: NEXT_YEAR });
     page('draft');
     await screen.findByRole('button', { name: /Tuition Draft revision/ });
     fireEvent.click(screen.getByRole('button', { name: 'New fee draft' }));
     change(/^Fee name/, 'Newer unsaved input');
-    change(/Academic year/, UUID);
+    await chooseYear(YEAR, '2026');
     change(/Currency code/, 'KES');
     change(/Discount order/, 'sibling');
-    change(/Fee structure IDs/, UUID);
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await chooseStructure(/Tuition levy/);
+    await saveDraft();
     expect(api.createFeeDraft).toHaveBeenCalledTimes(1);
-    change(/Academic year/, newYear);
+    change(/Academic year/, NEXT_YEAR);
     await act(async () => pending.resolve(draft));
     await retained();
     expect(screen.getByLabelText(/Academic year/)).toBeEnabled();
-    expect(screen.getByLabelText(/Academic year/)).toHaveValue(newYear);
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(screen.getByLabelText(/Academic year/)).toHaveValue(NEXT_YEAR);
+    // Another year has other fees: the earlier choice is cleared.
+    await chooseStructure(/Next levy/);
+    await saveDraft();
     await waitFor(() => expect(api.createFeeDraft).toHaveBeenCalledTimes(2));
     expect(api.createFeeDraft).toHaveBeenLastCalledWith(
       expect.any(String),
-      expect.objectContaining({ academic_year_id: newYear })
+      expect.objectContaining({
+        academic_year_id: NEXT_YEAR,
+        fee_structure_ids: [NEXT_STRUCTURE],
+      })
     );
     expect(api.updateFeeDraft).not.toHaveBeenCalled();
   });
@@ -145,7 +172,7 @@ describe('R4 real fee pages retain newer generations on save completion', () => 
     fireEvent.click(await screen.findByRole('button', { name: /Tuition Draft revision/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit draft' }));
     change(/^Fee name/, 'Sent generation');
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await saveDraft();
     change(/^Fee name/, 'Newer unsaved input');
     api.listFeePolicies.mockRejectedValue(new Error('List refresh unavailable'));
     await act(async () => pending.resolve({ ...draft, revision: 2 }));
@@ -172,13 +199,13 @@ describe('R4 real fee pages retain newer generations on save completion', () => 
         fireEvent.click(screen.getByRole('button', { name: 'Edit draft' }));
       } else {
         fireEvent.click(screen.getByRole('button', { name: 'New fee draft' }));
-        change(/Academic year/, UUID);
+        await chooseYear(YEAR, '2026');
         change(/Currency code/, 'KES');
         change(/Discount order/, 'sibling');
-        change(/Fee structure IDs/, UUID);
+        await chooseStructure(/Tuition levy/);
       }
       change(/^Fee name/, 'Sent generation');
-      fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+      await saveDraft();
       expect(save).toHaveBeenCalledTimes(1);
       expect(screen.getByLabelText(/^Fee name/)).toBeEnabled();
       change(/^Fee name/, 'Newer unsaved input');
@@ -224,7 +251,13 @@ describe('R4 real fee pages retain newer generations on save completion', () => 
     fireEvent.click(await screen.findByRole('button', { name: /Tuition Version 1/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Supersede with a new version' }));
     change(/^Fee name/, 'Sent generation');
-    fireEvent.click(screen.getByRole('button', { name: 'Save new version' }));
+    // Save works once the editor's lists have answered.
+    await screen.findByDisplayValue('Hill School');
+    await screen.findByRole('option', { name: '2026' });
+    await screen.findByRole('option', { name: 'Grade 7' });
+    const save = screen.getByRole('button', { name: 'Save new version' });
+    await waitFor(() => expect(save).toBeEnabled());
+    fireEvent.click(save);
     expect(items.supersedeFeeItem).toHaveBeenCalledTimes(1);
     change(/^Fee name/, 'Newer unsaved input');
     items.listFeeItems.mockResolvedValue({

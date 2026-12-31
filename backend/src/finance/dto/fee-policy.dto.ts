@@ -123,6 +123,21 @@ class FeePolicyDraftFieldsDto {
   @ArrayUnique()
   @IsUUID('all', { each: true })
   fee_structure_ids?: string[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 100,
+    items: { type: 'string', format: 'uuid' },
+    description:
+      'Current fee item IDs of the school, year, currency and cohort of the draft (FR-015.a). At most 100.',
+  })
+  // NOT NULL in the database: explicit null is a 400, not a 500.
+  @ValidateIf((_, value) => value !== undefined)
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  fee_item_ids?: string[];
 }
 
 export class CreateFeePolicyDto extends FeePolicyDraftFieldsDto {

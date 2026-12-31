@@ -8,11 +8,7 @@ import {
   FeePolicyListQueryDto,
   UpdateFeePolicyDto,
 } from './dto/fee-policy.dto';
-import { listFeePolicyPage } from './fee-policy-list.helper';
-import {
-  FEE_POLICY_NAMES_INCLUDE,
-  withFeePolicyNames,
-} from './fee-policy-names.helper';
+import { listFeePolicyPage, readFeePolicy } from './fee-policy-list.helper';
 import {
   assertFeePolicyDraftShape,
   definedFields,
@@ -26,6 +22,7 @@ import {
   feePolicyWriteScopeWhere,
   loadUsableFeeStructures,
 } from './fee-policy-scope.helper';
+import { loadUsableFeeItems } from './fee-policy-items.helper';
 import {
   feePolicyRevisionConflict,
   writeFeePolicyAudit,
@@ -69,11 +66,15 @@ export class FeePolicyService {
 
     const shape = draftShapeFromCreate(dto);
     assertFeePolicyDraftShape(shape);
-    await loadUsableFeeStructures(this.prisma, tenantId, {
+    const feeScope = {
       academic_year_id: dto.academic_year_id,
       organization_id: organizationId,
+    };
+    await loadUsableFeeStructures(this.prisma, tenantId, {
+      ...feeScope,
       fee_structure_ids: shape.fee_structure_ids,
     });
+    await loadUsableFeeItems(this.prisma, tenantId, feeScope, shape);
 
     const id = randomUUID();
     return this.prisma.$transaction(async (tx) => {
@@ -116,12 +117,7 @@ export class FeePolicyService {
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
   ) {
-    const row = await this.prisma.fee_policy_versions.findFirst({
-      where: { id, tenant_id: tenantId, ...feePolicyReadScopeWhere(scope) },
-      include: FEE_POLICY_NAMES_INCLUDE,
-    });
-    if (!row) throw new NotFoundException('Fee policy not found');
-    return withFeePolicyNames(row, scope, tenantId);
+    return readFeePolicy(this.prisma, id, scope, tenantId);
   }
 
   /** Edits the working draft only; prior published interpretation is preserved. */
@@ -164,6 +160,8 @@ export class FeePolicyService {
         fee_structure_ids: merged.fee_structure_ids,
       });
     }
+    // Any edit can break the item rule, so the merged draft is checked whole.
+    await loadUsableFeeItems(this.prisma, tenantId, draft, merged);
 
     await this.prisma.$transaction(async (tx) => {
       // Optimistic check: the revision predicate makes a concurrent edit lose.

@@ -14,12 +14,16 @@ import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
+import { useQuery } from '@tanstack/react-query';
+import { listReplacementRefusals } from './fee-replacement-api';
+import { ReplacementRefusal } from './ReplacementRefusal';
 import { resumeObligationBatch } from './collection-api';
 import type { ObligationBatch, ObligationItemPage } from './collection-types';
 import { CollectionEmpty, CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
 import { batchStatusText, obligationItemText } from './obligation-refusals';
 import { useCollectionAction } from './use-collection-action';
+import { AdditionalFees } from './AdditionalFees';
 
 export function ObligationBatchResults({
   batch,
@@ -35,6 +39,14 @@ export function ObligationBatchResults({
   const resume = useCollectionAction((intentId) =>
     resumeObligationBatch(intentId, batch.id),
   );
+  const unrecorded = items.data.some((row) => row.refusal_reason === 'unrecorded_fee_replacement');
+  // Needs the fee drafting permission; without it the row keeps its own text.
+  const refused = useQuery({
+    queryKey: ['finance-collection', 'obligation-batch', batch.id, 'replacements'],
+    queryFn: () => listReplacementRefusals(batch.id),
+    enabled: unrecorded,
+    retry: false,
+  });
   const severity = batch.counts.pending === 0 ? 'success' : 'warning';
 
   return (
@@ -68,6 +80,7 @@ export function ObligationBatchResults({
           {resume.phase === 'running' ? 'Resuming…' : `Resume ${batch.counts.pending} unfinished items`}
         </Button>
       )}
+      {unrecorded && <AdditionalFees />}
       {items.data.length === 0 ? (
         <CollectionEmpty title="No learner results yet" />
       ) : (
@@ -88,7 +101,16 @@ export function ObligationBatchResults({
                     ? `${item.currency} ${item.amount}`
                     : 'No amount'}
                 </TableCell>
-                <TableCell>{obligationItemText(item)}</TableCell>
+                <TableCell>
+                  {obligationItemText(item)}
+                  {item.refusal_reason === 'unrecorded_fee_replacement' && (
+                    <ReplacementRefusal
+                      school={batch.organization_id}
+                      year={batch.academic_year_id}
+                      refusal={refused.data?.find((row) => row.item_id === item.id)}
+                    />
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -139,8 +139,8 @@ describe('FR-016 readers with memberships', () => {
     await expect(
       captureCohort(prismaDouble(fakes()), 't1', version, 'term-1'),
     ).resolves.toEqual([
-      { student_id: 'l1', enrollment_id: 'm1' },
-      { student_id: 'l2', enrollment_id: null },
+      { student_id: 'l1', enrollment_id: 'm1', grade_level_id: 'g4' },
+      { student_id: 'l2', enrollment_id: null, grade_level_id: null },
     ]);
     const spoken = fakes();
     spoken.student_enrollments.findMany
@@ -158,7 +158,9 @@ describe('FR-016 readers with memberships', () => {
       );
     await expect(
       captureCohort(prismaDouble(spoken), 't1', version, null),
-    ).resolves.toEqual([{ student_id: 'l1', enrollment_id: 'm1' }]);
+    ).resolves.toEqual([
+      { student_id: 'l1', enrollment_id: 'm1', grade_level_id: 'g4' },
+    ]);
   });
 
   it('AC6 the fee roster honours year, grade and term', async () => {
@@ -230,7 +232,9 @@ describe('FR-016 readers with memberships', () => {
       );
     await expect(
       captureCohort(prismaDouble(client), 't1', version, null),
-    ).resolves.toEqual([{ student_id: 'l9', enrollment_id: 'e9' }]);
+    ).resolves.toEqual([
+      { student_id: 'l9', enrollment_id: 'e9', grade_level_id: null },
+    ]);
     const [, [second]] = client.student_enrollments.findMany.mock.calls;
     expect(JSON.stringify(second.where)).toContain(
       '"students":{"tenant_id":"t1","organization_id":"o1","deleted_at":null}',

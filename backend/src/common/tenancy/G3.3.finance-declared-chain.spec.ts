@@ -121,6 +121,48 @@ const PINNED: ReadonlyArray<readonly [string, string, string, string]> = [
     '404 RELEASE.OPERATION.DISABLED',
   ],
   [
+    'FinanceFeePolicyChoicesController',
+    'GET /api/v1/finance/fee-policy-choices',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeAdditionsController',
+    'POST /api/v1/finance/fee-additions',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeAdditionsController',
+    'POST /api/v1/finance/fee-additions/:id/approve',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeAdditionsController',
+    'POST /api/v1/finance/fee-additions/:id/withdraw',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeAdditionsController',
+    'GET /api/v1/finance/fee-additions',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeReplacementsController',
+    'GET /api/v1/finance/fee-replacements/refusals',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeReplacementsController',
+    'POST /api/v1/finance/fee-replacements',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
     'FinanceFeePolicyController',
     'GET /api/v1/finance/fee-policy-drafts',
     'B',

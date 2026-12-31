@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { withFeeCatalogRecording } from './fee-catalog-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
@@ -12,6 +12,12 @@ import {
   feeStructureWriteScopeWhere,
   resolveFeeStructureUpdateOrganization,
 } from './fee-structure-organization-scope.helper';
+import {
+  assertPlaceAndKindMayChange,
+  changedPlaceAndKind,
+  namesReplaced,
+  recordReplacement,
+} from './fee-structure-lineage.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 
 function normalized(value: string): string {
@@ -51,7 +57,7 @@ type FeeStructureRow = {
 };
 
 /** True when the patch changes how the fee is interpreted (not just activity). */
-function changesInterpretation(
+export function changesInterpretation(
   dto: FinanceUpdateFeeStructureDto,
   current: FeeStructureRow,
   organizationId: string | null,
@@ -80,7 +86,7 @@ function changesInterpretation(
  * superseded by a new fee and a new version instead. (Toggling is_active or
  * is_mandatory does not change an issued obligation.)
  */
-async function assertFeeStructureNotInUse(
+export async function assertFeeStructureNotInUse(
   tx: Prisma.TransactionClient,
   tenantId: string,
   id: string,
@@ -120,10 +126,10 @@ export function updateFinanceFeeStructureSerialized(
   scope?: ActorOrganizationScope,
   actorId?: string,
 ) {
-  return withNaturalKeyLock(
+  return withFeeCatalogRecording(
     prisma,
-    'fee-structure-catalog',
-    [tenantId],
+    tenantId,
+    namesReplaced(dto),
     async (tx) => {
       const current = await tx.fee_structures.findFirst({
         where: {
@@ -150,6 +156,18 @@ export function updateFinanceFeeStructureSerialized(
         dto.grade_level_id === undefined
           ? current.grade_level_id
           : dto.grade_level_id;
+      await assertPlaceAndKindMayChange(
+        tx,
+        tenantId,
+        id,
+        current.lineage_id,
+        changedPlaceAndKind(current, {
+          organization_id: organizationId,
+          academic_year_id: academicYearId,
+          category: dto.category,
+          grade_level_id: gradeLevelId,
+        }),
+      );
       if (
         dto.academic_year_id !== undefined ||
         dto.grade_level_id !== undefined ||
@@ -190,13 +208,30 @@ export function updateFinanceFeeStructureSerialized(
           );
       }
 
+      const lineage = namesReplaced(dto)
+        ? await recordReplacement(
+            tx,
+            { tenantId, actorId },
+            {
+              ...current,
+              organization_id: organizationId,
+              academic_year_id: academicYearId,
+              category: dto.category ?? current.category,
+              grade_level_id: gradeLevelId,
+            },
+            dto,
+          )
+        : undefined;
       const updated = await tx.fee_structures.update({
         where: { id, tenant_id: tenantId },
-        data: updateData(
-          dto,
-          organizationId,
-          organizationId !== current.organization_id,
-        ),
+        data: {
+          ...updateData(
+            dto,
+            organizationId,
+            organizationId !== current.organization_id,
+          ),
+          ...(lineage ? { lineage_id: lineage } : {}),
+        },
       });
       // FR-004: the edit and its audit fact share this transaction; the fact
       // carries opaque ids only (no name, amount or category).

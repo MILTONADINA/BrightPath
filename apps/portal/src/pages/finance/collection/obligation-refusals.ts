@@ -13,12 +13,14 @@ const REFUSALS: Record<string, string> = {
   no_payer_linkage: 'Not issued: no payer is linked to this learner.',
   stale_enrollment: 'Not issued: the enrolment changed after the learner list was taken.',
   student_out_of_scope: 'Not issued: the learner is outside this school scope.',
+  unrecorded_fee_replacement: 'Not issued: a fee may replace one already billed.',
   existing_obligation: 'Not issued: this learner already has this obligation.',
+  no_applicable_fee: 'Not issued: no fee in this version applies to this learner.',
   withdrawn_membership_old_row_enrolled:
     'Not issued: this learner was withdrawn, but an older enrolment record still says enrolled.',
 };
 
-export function obligationItemText(item: ObligationBatchItem): string {
+function outcomeText(item: ObligationBatchItem): string {
   switch (item.outcome) {
     case 'issued':
       return 'Issued';
@@ -29,6 +31,17 @@ export function obligationItemText(item: ObligationBatchItem): string {
     default:
       return 'Status unavailable';
   }
+}
+
+export function obligationItemText(item: ObligationBatchItem): string {
+  const billed = item.already_billed_lines ?? [];
+  if (item.refusal_reason === 'unrecorded_fee_replacement') {
+    // Here the names are the fees refused, not fees already billed.
+    return `Not issued: ${billed.join(', ')} may replace a fee this learner was already billed. Record which fee it replaces.`;
+  }
+  const text = outcomeText(item);
+  if (billed.length === 0) return text;
+  return `${text.replace(/\.$/, '')}. Already billed, not charged again: ${billed.join(', ')}.`;
 }
 
 export function batchStatusText(status: string): string {

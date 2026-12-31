@@ -33,6 +33,8 @@ export const FINANCE_OBLIGATION_REFUSAL_REASONS = [
   'stale_enrollment',
   'student_out_of_scope',
   'existing_obligation',
+  'no_applicable_fee',
+  'unrecorded_fee_replacement',
   'withdrawn_membership_old_row_enrolled',
 ] as const;
 export type FinanceObligationRefusalReason =
@@ -147,6 +149,12 @@ export class FinanceObligationItemResponseDto {
     type: String,
   })
   refusal_reason!: FinanceObligationRefusalReason | null;
+  @ApiProperty({
+    type: [String],
+    description:
+      'Names of year-wide fees not billed here because this learner was already billed for them',
+  })
+  already_billed_lines!: string[];
   @ApiProperty({ format: 'uuid', nullable: true, type: String })
   invoice_id!: string | null;
   @ApiProperty({ example: '1500.00', nullable: true, type: String })

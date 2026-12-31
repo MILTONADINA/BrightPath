@@ -92,6 +92,7 @@ function toItemResponse(row: {
   student_id: string;
   outcome: string;
   refusal_reason: string | null;
+  already_billed_lines: string[];
   invoice_id: string | null;
   amount: Prisma.Decimal | null;
   currency: string | null;
@@ -104,6 +105,7 @@ function toItemResponse(row: {
     outcome: row.outcome as FinanceObligationItemResponseDto['outcome'],
     refusal_reason:
       row.refusal_reason as FinanceObligationItemResponseDto['refusal_reason'],
+    already_billed_lines: row.already_billed_lines,
     invoice_id: row.invoice_id,
     amount:
       row.amount === null ? null : new Prisma.Decimal(row.amount).toFixed(2),

@@ -80,10 +80,10 @@ import {
 } from '../testing/app-module-routes.spec-helper';
 
 /** Derived on this tree, then pinned: a change must be reviewed here. */
-const FINANCE_GUARD_OPERATIONS = 50;
-const COLLECTION_OPERATIONS = 21;
+const FINANCE_GUARD_OPERATIONS = 57;
+const COLLECTION_OPERATIONS = 28;
 /** Collection operations whose declared capability a school role holds. */
-const COLLECTION_HELD = 12;
+const COLLECTION_HELD = 19;
 const ADJUSTMENTS_OPERATIONS = 29;
 /** Adjustments operations with a list A capability a school role holds. */
 const ADJUSTMENTS_HELD = 7;
@@ -398,7 +398,7 @@ const of = (guard: GuardKind, held: boolean) =>
   rows.filter((r) => r.guard === guard && (r.holder !== undefined) === held);
 
 describe('PREFLIGHT G3.3 finance-guard scope matrix: the enumerated set', () => {
-  it('G3.3 the finance-guard operations are enumerated from the catalogue and guard metadata, exactly 48', () => {
+  it('G3.3 the finance-guard operations are enumerated from the catalogue and guard metadata, exactly 56', () => {
     expect(rows).toHaveLength(FINANCE_GUARD_OPERATIONS);
     expect(rows.filter((r) => r.guard === 'COLLECTION')).toHaveLength(
       COLLECTION_OPERATIONS,

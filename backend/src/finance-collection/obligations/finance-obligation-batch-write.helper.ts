@@ -12,9 +12,12 @@ import {
 } from '../finance-collection-intent.helper';
 import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-audit.helper';
 import {
+  assertLatestVersion,
+  assertLinesMatchTerm,
   captureCohort,
   cohortDigest,
   computeDueDate,
+  itemIdsForGrade,
   itemIntentId,
   loadPublishedVersion,
 } from './finance-obligation-capture.helper';
@@ -82,6 +85,7 @@ export async function captureBatch(
         scope,
         dto.fee_policy_version_id,
       );
+      await assertLatestVersion(tx, tenantId, version);
       const termId = dto.term_id ?? null;
       if (termId) {
         const term = await tx.terms.findFirst({
@@ -99,6 +103,7 @@ export async function captureBatch(
           );
         }
       }
+      assertLinesMatchTerm(version.lines, termId);
       const dueDate = computeDueDate(
         issueDate,
         version.dueRule,
@@ -132,9 +137,6 @@ export async function captureBatch(
           created_by: actor.actorId,
         },
       });
-      const sourceFeeItemIds = version.lines
-        .map((line) => line.fee_item_id)
-        .filter((id): id is string => id !== null);
       if (members.length > 0) {
         await tx.finance_obligation_batch_items.createMany({
           data: members.map((member, index) => {
@@ -148,7 +150,10 @@ export async function captureBatch(
               student_id: member.student_id,
               enrollment_id: member.enrollment_id,
               payer_ref: payer.payerRef,
-              source_fee_item_ids: sourceFeeItemIds,
+              source_fee_item_ids: itemIdsForGrade(
+                version.lines,
+                member.grade_level_id,
+              ),
               outcome: payer.refusal ? 'refused' : 'pending',
               refusal_reason: payer.refusal,
               decided_at: payer.refusal ? now : null,
@@ -193,6 +198,8 @@ export async function processPendingChunk(
     actor.scope,
     batch.fee_policy_version_id,
   );
+  // A resumed batch meets the same line rules as a captured one.
+  assertLinesMatchTerm(version.lines, batch.term_id);
   const ctx: IssueContext = {
     tenantId: actor.tenantId,
     actorId: actor.actorId,

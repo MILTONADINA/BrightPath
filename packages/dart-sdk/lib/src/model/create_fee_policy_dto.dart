@@ -19,6 +19,7 @@ part 'create_fee_policy_dto.g.dart';
 /// * [dueOffset] - Due offset: 1-31 for day_of_month, 1-366 for days_after_issue.
 /// * [discountPrecedence] - Ordered discount precedence, highest first. Unique entries, at most 10.
 /// * [feeStructureIds] - Fee structure IDs included in the policy. At most 100.
+/// * [feeItemIds] - Current fee item IDs of the school, year, currency and cohort of the draft (FR-015.a). At most 100.
 /// * [name] - Policy name
 /// * [academicYearId] - Academic year the policy applies to
 /// * [organizationId] - Organization UUID. Omit for a tenant-wide policy; required for a school-scoped ADMIN with several schools.
@@ -53,6 +54,10 @@ abstract class CreateFeePolicyDto
   /// Fee structure IDs included in the policy. At most 100.
   @BuiltValueField(wireName: r'fee_structure_ids')
   BuiltList<String>? get feeStructureIds;
+
+  /// Current fee item IDs of the school, year, currency and cohort of the draft (FR-015.a). At most 100.
+  @BuiltValueField(wireName: r'fee_item_ids')
+  BuiltList<String>? get feeItemIds;
 
   /// Policy name
   @BuiltValueField(wireName: r'name')
@@ -138,6 +143,13 @@ class _$CreateFeePolicyDtoSerializer
       yield r'fee_structure_ids';
       yield serializers.serialize(
         object.feeStructureIds,
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
+      );
+    }
+    if (object.feeItemIds != null) {
+      yield r'fee_item_ids';
+      yield serializers.serialize(
+        object.feeItemIds,
         specifiedType: const FullType(BuiltList, [FullType(String)]),
       );
     }
@@ -236,6 +248,13 @@ class _$CreateFeePolicyDtoSerializer
             specifiedType: const FullType(BuiltList, [FullType(String)]),
           ) as BuiltList<String>;
           result.feeStructureIds.replace(valueDes);
+          break;
+        case r'fee_item_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.feeItemIds.replace(valueDes);
           break;
         case r'name':
           final valueDes = serializers.deserialize(

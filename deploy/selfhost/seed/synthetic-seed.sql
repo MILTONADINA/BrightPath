@@ -327,9 +327,9 @@ INSERT INTO public.fee_structures (id, tenant_id, organization_id, academic_year
                                    billing_frequency, grade_level_id, is_mandatory, is_active, fee_type)
 VALUES
   (pg_temp.bp_uuid(16, 1), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), pg_temp.bp_uuid(3, 1),
-   'Synthetic Tuition', 'tuition', 30000.00, 'termly', pg_temp.bp_uuid(4, 1), true, true, 'tuition'),
+   'Synthetic Tuition', 'tuition', 30000.00, 'annual', pg_temp.bp_uuid(4, 1), true, true, 'tuition'),
   (pg_temp.bp_uuid(16, 2), pg_temp.bp_uuid(1, 1), pg_temp.bp_uuid(2, 1), pg_temp.bp_uuid(3, 1),
-   'Synthetic Activity Levy', 'admin', 1500.00, 'termly', pg_temp.bp_uuid(4, 1), true, true, 'levy')
+   'Synthetic Activity Levy', 'admin', 1500.00, 'annual', pg_temp.bp_uuid(4, 1), true, true, 'levy')
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, amount = EXCLUDED.amount, is_active = true, updated_at = now();
 
 INSERT INTO public.fee_policy_versions (
@@ -346,9 +346,9 @@ VALUES (
   ARRAY[pg_temp.bp_uuid(16, 1), pg_temp.bp_uuid(16, 2)]::uuid[],
   jsonb_build_array(
     jsonb_build_object('fee_structure_id', pg_temp.bp_uuid(16, 1), 'name', 'Synthetic Tuition',
-                       'category', 'tuition', 'amount', '30000.00'),
+                       'category', 'tuition', 'amount', '30000.00', 'billing_frequency', 'annual'),
     jsonb_build_object('fee_structure_id', pg_temp.bp_uuid(16, 2), 'name', 'Synthetic Activity Levy',
-                       'category', 'admin', 'amount', '1500.00')),
+                       'category', 'admin', 'amount', '1500.00', 'billing_frequency', 'annual')),
   pg_temp.bp_uuid(13, 4), pg_temp.bp_uuid(13, 4), pg_temp.bp_uuid(13, 5), timestamptz '2026-11-01 00:00:00+00'
 )
 ON CONFLICT (id) DO NOTHING;

@@ -107,6 +107,22 @@ export class FinanceFeeItemCreateDto extends FinanceFeeItemTermsDto {
   @IsString()
   @Matches(FINANCE_CURRENCY_PATTERN)
   currency!: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The fee structure this item replaces (FR-019.a)',
+  })
+  @IsOptional()
+  @IsUUID()
+  replaces_fee_structure_id?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The fee item this item replaces (FR-019.a)',
+  })
+  @IsOptional()
+  @IsUUID()
+  replaces_fee_item_id?: string;
 }
 
 /** Supersede the current version: compare-and-set on `expected_version`. */

@@ -24,6 +24,11 @@ import type {
   FinanceFeeItemCreateDto,
   FinanceFeeItemSupersedeDto,
 } from './finance-fee-item.dto';
+import {
+  assertPlaceAndKindMayChange,
+  namesReplaced,
+  replacementLineage,
+} from '../../finance/fee-structure-lineage.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -45,6 +50,13 @@ export function createDigest(dto: FinanceFeeItemCreateDto): string {
     currency: dto.currency,
     due_rule: dto.due_rule,
     due_offset: String(dto.due_offset),
+    // Present only when named, so a stored digest without them stays valid.
+    ...(dto.replaces_fee_structure_id
+      ? { replaces_fee_structure_id: dto.replaces_fee_structure_id }
+      : {}),
+    ...(dto.replaces_fee_item_id
+      ? { replaces_fee_item_id: dto.replaces_fee_item_id }
+      : {}),
   });
 }
 
@@ -131,6 +143,19 @@ export async function createFeeItemInTx(
   };
   await assertFeeItemScope(tx, itemScope);
   await assertNoOverlap(tx, itemScope, dto);
+  const lineage = namesReplaced(dto)
+    ? await replacementLineage(
+        tx,
+        actor.tenantId,
+        {
+          ...itemScope,
+          category: dto.category,
+          grade: dto.cohort_grade_level_id,
+          currency: dto.currency,
+        },
+        dto,
+      )
+    : null;
   const id = randomUUID();
   const row = await tx.finance_fee_items.create({
     data: {
@@ -138,6 +163,7 @@ export async function createFeeItemInTx(
       tenant_id: actor.tenantId,
       organization_id: dto.organization_id,
       item_key: id,
+      lineage_id: lineage,
       version: 1,
       status: 'current',
       academic_year_id: dto.academic_year_id,
@@ -213,6 +239,17 @@ export async function supersedeFeeItemInTx(
     );
   }
   assertSameCurrency(prior.currency, dto.currency);
+  // School and grade cannot move in a supersede, the year and currency are
+  // the prior ones; the category is the one field of its kind that could.
+  await assertPlaceAndKindMayChange(
+    tx,
+    tenantId,
+    prior.item_key,
+    prior.lineage_id,
+    dto.category.trim().toLowerCase() === prior.category.toLowerCase()
+      ? []
+      : ['category'],
+  );
   await assertFeeItemNotInUse(tx, {
     tenantId,
     organizationId: prior.organization_id,
@@ -251,6 +288,7 @@ export async function supersedeFeeItemInTx(
       tenant_id: tenantId,
       organization_id: prior.organization_id,
       item_key: prior.item_key,
+      lineage_id: prior.lineage_id,
       version: prior.version + 1,
       status: 'current',
       supersedes_id: prior.id,

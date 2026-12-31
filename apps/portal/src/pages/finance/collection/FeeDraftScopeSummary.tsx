@@ -43,6 +43,9 @@ function rows(draft: FeePolicyVersion): { label: string; value: string }[] {
         ? draft.fee_structure_ids.join(', ')
         : 'Not set',
     },
+    ...(draft.fee_item_ids?.length
+      ? [{ label: 'Fee items', value: draft.fee_item_ids.join(', ') }]
+      : []),
   ];
 }
 

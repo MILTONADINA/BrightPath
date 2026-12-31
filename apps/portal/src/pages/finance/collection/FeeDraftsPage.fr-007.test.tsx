@@ -22,6 +22,12 @@ const api = vi.hoisted(() => ({
   updateFeeDraft: vi.fn(),
 }));
 vi.mock('./collection-api', () => api);
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ grantSchools: [] }) }));
+vi.mock('./fee-choices-api', () => ({
+  readFeeChoices: async () => ({
+    schools: [], academic_years: [], terms: [], grade_levels: [], fee_structures: [],
+  }),
+}));
 
 import FeeDraftsPage from './FeeDraftsPage';
 
@@ -187,6 +193,7 @@ describe('FR-007 FeeDraftsPage states', () => {
     api.listFeePolicies.mockResolvedValue(page([]));
     wrap(<FeeDraftsPage />);
     await userEvent.click(await screen.findByRole('button', { name: 'New fee draft' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled());
     await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(screen.getByText('Fee name is required.')).toBeInTheDocument();
     expect(screen.getByText('Academic year is required.')).toBeInTheDocument();

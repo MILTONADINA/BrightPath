@@ -29,7 +29,10 @@ part 'fee_policy_version_response_dto.g.dart';
 /// * [dueOffset]
 /// * [discountPrecedence]
 /// * [feeStructureIds]
+/// * [feeItemIds]
 /// * [lines]
+/// * [previewIncomplete] - Draft reads only: a referenced fee cannot be resolved, so the preview lines are incomplete and publication is refused.
+/// * [missingFees] - Draft reads only: names of the fees that cannot be resolved.
 /// * [createdBy]
 /// * [updatedBy]
 /// * [publishedBy]
@@ -90,8 +93,19 @@ abstract class FeePolicyVersionResponseDto
   @BuiltValueField(wireName: r'fee_structure_ids')
   BuiltList<String> get feeStructureIds;
 
+  @BuiltValueField(wireName: r'fee_item_ids')
+  BuiltList<String> get feeItemIds;
+
   @BuiltValueField(wireName: r'lines')
   BuiltList<JsonObject> get lines;
+
+  /// Draft reads only: a referenced fee cannot be resolved, so the preview lines are incomplete and publication is refused.
+  @BuiltValueField(wireName: r'preview_incomplete')
+  bool? get previewIncomplete;
+
+  /// Draft reads only: names of the fees that cannot be resolved.
+  @BuiltValueField(wireName: r'missing_fees')
+  BuiltList<String>? get missingFees;
 
   @BuiltValueField(wireName: r'created_by')
   String get createdBy;
@@ -234,11 +248,30 @@ class _$FeePolicyVersionResponseDtoSerializer
       object.feeStructureIds,
       specifiedType: const FullType(BuiltList, [FullType(String)]),
     );
+    yield r'fee_item_ids';
+    yield serializers.serialize(
+      object.feeItemIds,
+      specifiedType: const FullType(BuiltList, [FullType(String)]),
+    );
     yield r'lines';
     yield serializers.serialize(
       object.lines,
       specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
     );
+    if (object.previewIncomplete != null) {
+      yield r'preview_incomplete';
+      yield serializers.serialize(
+        object.previewIncomplete,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.missingFees != null) {
+      yield r'missing_fees';
+      yield serializers.serialize(
+        object.missingFees,
+        specifiedType: const FullType(BuiltList, [FullType(String)]),
+      );
+    }
     yield r'created_by';
     yield serializers.serialize(
       object.createdBy,
@@ -418,12 +451,33 @@ class _$FeePolicyVersionResponseDtoSerializer
           ) as BuiltList<String>;
           result.feeStructureIds.replace(valueDes);
           break;
+        case r'fee_item_ids':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.feeItemIds.replace(valueDes);
+          break;
         case r'lines':
           final valueDes = serializers.deserialize(
             value,
             specifiedType: const FullType(BuiltList, [FullType(JsonObject)]),
           ) as BuiltList<JsonObject>;
           result.lines.replace(valueDes);
+          break;
+        case r'preview_incomplete':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.previewIncomplete = valueDes;
+          break;
+        case r'missing_fees':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(BuiltList, [FullType(String)]),
+          ) as BuiltList<String>;
+          result.missingFees.replace(valueDes);
           break;
         case r'created_by':
           final valueDes = serializers.deserialize(

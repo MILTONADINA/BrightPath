@@ -41,10 +41,26 @@ const baseSchema = `
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
   CREATE TABLE public.grade_levels (
     id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
+  CREATE TABLE public.fee_structures (
+    id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id));
+  CREATE TABLE public.finance_fee_items (
+    id uuid PRIMARY KEY, tenant_id uuid NOT NULL REFERENCES public.tenants(id),
+    item_key uuid NOT NULL);
   CREATE TABLE public.invoices (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id uuid NOT NULL REFERENCES public.tenants(id),
     invoice_number text NOT NULL);
+  CREATE TABLE public.invoice_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id uuid NOT NULL REFERENCES public.tenants(id),
+    description text NOT NULL);
+  -- The batch item's refusal CHECK exactly as 20261110124523 declares it.
+  CREATE TABLE public.finance_obligation_batch_items (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    refusal_reason varchar(40) NULL CHECK (
+      refusal_reason IS NULL OR refusal_reason IN (
+        'missing_currency', 'duplicate_payer_linkage', 'no_payer_linkage',
+        'stale_enrollment', 'student_out_of_scope', 'existing_obligation')));
   INSERT INTO public.tenants (id) VALUES ('${TENANT}'), ('${OTHER_TENANT}');
   INSERT INTO public.organizations (id, tenant_id) VALUES ('${ORG}', '${TENANT}'), ('${OTHER_ORG}', '${OTHER_TENANT}');
   INSERT INTO public.academic_years (id, tenant_id) VALUES ('${YEAR}', '${TENANT}'), ('${OTHER_YEAR}', '${OTHER_TENANT}');
@@ -105,7 +121,7 @@ async function expectReject(promise, pattern) {
 
 async function feePolicyMigrations() {
   const names = (await readdir(migrationsDir))
-    .filter((name) => /^(20261107120\d{3}|20261108122000)_fee_policy.*\.sql$/.test(name))
+    .filter((name) => /^\d{14}_fee_policy.*\.sql$/.test(name))
     .sort();
   return Promise.all(names.map((name) => readFile(join(migrationsDir, name), 'utf8')));
 }
@@ -383,5 +399,74 @@ test('the invoice fee-policy index is plain, replaced by 20261108122000 (Prisma 
   assert.ok(index, 'idx_invoices_fee_policy_version must exist');
   assert.doesNotMatch(index.indexdef, /\sWHERE\s/);
   assert.match(index.indexdef, /\(fee_policy_version_id\)$/);
+  await db.close();
+});
+
+const ITEM = '80000000-0000-4000-8000-000000000001';
+const itemsOnly = (overrides = {}) =>
+  publishedValues({
+    fee_structure_ids: [],
+    fee_item_ids: [ITEM],
+    lines: [{ fee_item_id: ITEM, name: 'Tuition', amount: '5000.00' }],
+    ...overrides,
+  });
+
+test('a published version may be made of fee items only, structures only, or both (BP-FEE-POLICY-PUBLISH-001, FR-015.a)', async () => {
+  const db = await freshDb();
+  await insertVersion(db, itemsOnly());
+  await insertVersion(db, publishedValues({ revision: 2, version_no: 2 }));
+  await insertVersion(db, publishedValues({ revision: 3, version_no: 3, fee_item_ids: [ITEM] }));
+  await expectReject(
+    insertVersion(db, itemsOnly({ revision: 4, version_no: 4, fee_item_ids: [] })),
+    /fee_policy_published_complete/,
+  );
+  const { rows } = await db.query(
+    `SELECT revision, cardinality(fee_item_ids) AS items FROM public.fee_policy_versions ORDER BY revision`,
+  );
+  assert.deepEqual(rows, [
+    { revision: 1, items: 1 },
+    { revision: 2, items: 0 },
+    { revision: 3, items: 1 },
+  ]);
+  await db.close();
+});
+
+test('the item column is additive: an existing version and an existing invoice line keep their values (FR-015.a)', async () => {
+  const db = new PGlite();
+  await db.exec(baseSchema);
+  const migrations = await feePolicyMigrations();
+  const added = migrations.pop();
+  for (const sql of migrations) await db.exec(sql);
+  await insertVersion(db, publishedValues());
+  await db.query(
+    `INSERT INTO public.invoice_items (tenant_id, description) VALUES ($1, 'Tuition')`,
+    [TENANT],
+  );
+  await db.exec(added);
+  const { rows: [version] } = await db.query(
+    `SELECT fee_item_ids, cardinality(fee_structure_ids) AS structures FROM public.fee_policy_versions`,
+  );
+  assert.deepEqual(version, { fee_item_ids: [], structures: 1 });
+  const { rows: [line] } = await db.query(
+    `SELECT description, source_fee_item_id FROM public.invoice_items`,
+  );
+  assert.deepEqual(line, { description: 'Tuition', source_fee_item_id: null });
+  await db.close();
+});
+
+test('a charge may be refused for having no applicable fee, and for no unlisted reason (BP-INVOICE-ISSUE-001, FR-019.a)', async () => {
+  const db = await freshDb();
+  const refuse = (reason) =>
+    db.query(
+      `INSERT INTO public.finance_obligation_batch_items (refusal_reason) VALUES ($1)`,
+      [reason],
+    );
+  await refuse('no_applicable_fee');
+  await refuse('stale_enrollment');
+  await expectReject(refuse('anything_else'), /refusal_reason_check/);
+  const { rows } = await db.query(
+    `SELECT DISTINCT already_billed_lines FROM public.finance_obligation_batch_items`,
+  );
+  assert.deepEqual(rows, [{ already_billed_lines: [] }]);
   await db.close();
 });

@@ -14,7 +14,14 @@ const api = vi.hoisted(() => ({
   updateFeeDraft: vi.fn(),
 }));
 vi.mock('@/pages/finance/collection/collection-api', () => api);
-
+vi.mock(
+  '@/contexts/AuthContext',
+  async () => (await import('@/tests/components/unsaved-input/fee-choice-doubles')).auth
+);
+vi.mock(
+  '@/pages/finance/collection/fee-choices-api',
+  async () => (await import('@/tests/components/unsaved-input/fee-choice-doubles')).choices
+);
 import { FeeDraftEditor } from '@/pages/finance/collection/FeeDraftEditor';
 
 const draft: FeePolicyVersion = {
@@ -24,7 +31,7 @@ const draft: FeePolicyVersion = {
   status: 'draft',
   revision: 3,
   version_no: null,
-  organization_id: 'Leaf School',
+  organization_id: '3f1c9a2e-8b4d-4f6a-9c1e-2d5b7a8c0e11',
   academic_year_id: '44444444-4444-4444-8444-444444444444',
   name: 'Tuition',
   cohort_grade_level_id: null,
@@ -47,6 +54,13 @@ function renderEditor(onSaved = vi.fn()) {
   return renderWithLeaveProbe(
     <FeeDraftEditor draft={draft} onSaved={onSaved} onCancel={vi.fn()} />
   );
+}
+
+/** Save works once the editor's lists have answered. */
+async function save() {
+  await screen.findByRole('option', { name: '2026' });
+  await screen.findByRole('button', { name: /Tuition levy/ });
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
 }
 
 function rename(value: string) {
@@ -90,7 +104,7 @@ describe('G5.8 unsaved input: fee policy drafts', () => {
     });
     renderEditor();
     rename('Tuition term 2');
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await save();
 
     await waitFor(() => expect(api.updateFeeDraft).toHaveBeenCalledTimes(1));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
@@ -105,7 +119,7 @@ describe('G5.8 unsaved input: fee policy drafts', () => {
     const onSaved = vi.fn();
     renderEditor(onSaved);
     rename('Tuition term 2');
-    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await save();
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME }));

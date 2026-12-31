@@ -5820,6 +5820,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/due-policies',
     tags: ['Finance'],
   },
+  FinanceFeeAdditionsController_approve: {
+    method: 'POST',
+    path: '/api/v1/finance/fee-additions/{id}/approve',
+    tags: ['Finance'],
+  },
+  FinanceFeeAdditionsController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-additions',
+    tags: ['Finance'],
+  },
+  FinanceFeeAdditionsController_record: {
+    method: 'POST',
+    path: '/api/v1/finance/fee-additions',
+    tags: ['Finance'],
+  },
+  FinanceFeeAdditionsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/finance/fee-additions/{id}/withdraw',
+    tags: ['Finance'],
+  },
   FinanceFeeItemController_create: {
     method: 'POST',
     path: '/api/v1/finance/fee-items',
@@ -5833,6 +5853,11 @@ export const API_OPERATIONS = {
   FinanceFeeItemController_supersede: {
     method: 'POST',
     path: '/api/v1/finance/fee-items/{id}/supersede',
+    tags: ['Finance'],
+  },
+  FinanceFeePolicyChoicesController_choices: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-policy-choices',
     tags: ['Finance'],
   },
   FinanceFeePolicyController_createFeePolicy: {
@@ -5898,6 +5923,16 @@ export const API_OPERATIONS = {
   FinanceFeeRemindersController_updateRule: {
     method: 'PATCH',
     path: '/api/v1/finance/fee-reminders/rules/{id}',
+    tags: ['Finance'],
+  },
+  FinanceFeeReplacementsController_record: {
+    method: 'POST',
+    path: '/api/v1/finance/fee-replacements',
+    tags: ['Finance'],
+  },
+  FinanceFeeReplacementsController_refusals: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-replacements/refusals',
     tags: ['Finance'],
   },
   FinanceFeeStructuresController_createFeeStructure: {

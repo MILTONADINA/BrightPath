@@ -45,7 +45,11 @@ export interface FeePolicyVersion {
   due_offset: number | null;
   discount_precedence: string[];
   fee_structure_ids: string[];
+  fee_item_ids?: string[];
   lines: Record<string, unknown>[];
+  /** Draft reads only: fees that cannot be resolved or billed. */
+  preview_incomplete?: boolean;
+  missing_fees?: string[];
   created_by: string;
   updated_by: string;
   published_by: string | null;
@@ -62,6 +66,11 @@ export interface FeePolicyVersionRead extends FeePolicyVersion {
   academic_year_name: string | null;
   cohort_grade_level_name: string | null;
   school_name: string | null;
+  /** Get only: a batch of this version needs one of these terms. */
+  requires_term?: boolean;
+  /** Get only, drafts: who would be billed what (FR-019.i). */
+  billing_notes?: string[];
+  term_choices?: { id: string; name: string }[];
 }
 
 /** FeePolicyPageResponseDto: keyset page with the declared `meta`. */
@@ -92,6 +101,7 @@ export interface FeePolicyDraftFields {
   due_offset?: number | null;
   discount_precedence?: string[];
   fee_structure_ids?: string[];
+  fee_item_ids?: string[];
 }
 
 /** CreateFeePolicyDto. Scope is fixed at creation. */
@@ -124,6 +134,7 @@ export type ObligationRefusalReason =
   | 'stale_enrollment'
   | 'student_out_of_scope'
   | 'existing_obligation'
+  | 'no_applicable_fee'
   | 'withdrawn_membership_old_row_enrolled'
   | string;
 
@@ -139,6 +150,7 @@ export interface ObligationBatchItem {
   student_id: string;
   outcome: ObligationItemOutcome;
   refusal_reason: ObligationRefusalReason | null;
+  already_billed_lines?: string[];
   invoice_id: string | null;
   amount: string | null;
   currency: string | null;

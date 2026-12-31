@@ -60,6 +60,8 @@ const PLAN_PROOF =
   'src/finance-adjustments/finance-plan-agreements.service.spec.ts';
 const F18_6_PROOF = 'src/finance-adjustments/f18-row-proofs-us18.6.spec.ts';
 const FEE_PUBLISH = 'src/finance/fee-policy-publish.service.spec.ts';
+const FEE_ADDITION_PROOF =
+  'src/finance-collection/obligations/fee-items-publish.FR-015a.route.repo-contract.test.ts';
 const GRADE_APPROVAL_PROOF =
   'src/academic-publication/fr-008.grade-approval.spec.ts';
 const GRADE_PUBLICATION_PROOFS = [
@@ -206,6 +208,8 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'finance.fee_policy_draft.create', proofs: [FEE_PUBLISH] },
   { id: 'finance.fee_policy_draft.revise', proofs: [FEE_PUBLISH] },
   { id: 'finance.fee_policy.publish', proofs: [FEE_PUBLISH] },
+  { id: 'finance.fee_addition.record', proofs: [FEE_ADDITION_PROOF] },
+  { id: 'finance.fee_addition.approve', proofs: [FEE_ADDITION_PROOF] },
   { id: 'finance.credit.request', proofs: [CREDIT_PROOF] },
   { id: 'finance.credit.decide', proofs: [CREDIT_PROOF] },
   { id: 'finance.waiver.request', proofs: [WAIVER_PROOF] },
@@ -508,6 +512,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'classes.class.create',
   'academic.institution_level.set',
   'conduct.safety_assignment.list',
+  // Feature 19 fee screens: reads, the drafter's own record and a withdrawal
+  // that only stops a charge not yet issued.
+  'finance.fee_addition.list',
+  'finance.fee_addition.withdraw',
+  'finance.fee_policy_choices.read',
+  'finance.fee_replacement.record',
+  'finance.fee_replacement.refusals',
   // Feature 38 FR-015: a holder of the stored named grant
   // transport.handover_authority.manage, with a second factor, issues, revokes
   // or lists alone; no role admits and the controller names no second actor.

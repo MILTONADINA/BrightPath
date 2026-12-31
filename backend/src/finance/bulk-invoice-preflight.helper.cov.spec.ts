@@ -13,10 +13,19 @@ function row(over: Record<string, unknown> = {}) {
     fee_structure_ids: ['fee-1'],
     cohort_all_grades: true,
     cohort_grade_level_id: 'grade-1',
+    fee_item_ids: [],
     lines: [{ fee_structure_id: 'fee-1', name: 'Tuition', amount: '10.00' }],
     ...over,
   };
 }
+
+/** One lookup reads the candidate policies and then each one's latest version. */
+const lookups = (...answers: unknown[][]) =>
+  answers.reduce<jest.Mock>(
+    (mock, rows) =>
+      mock.mockResolvedValueOnce(rows).mockResolvedValueOnce(rows),
+    jest.fn(),
+  );
 
 describe('resolveFrozenFeeVersion refusals', () => {
   it('refuses when no published version covers the fees', async () => {
@@ -34,13 +43,13 @@ describe('resolveFrozenFeeVersion refusals', () => {
   it('refuses two policies and a version with no school currency', async () => {
     const prisma = {
       fee_policy_versions: {
-        findMany: jest
-          .fn()
-          .mockResolvedValueOnce([
+        findMany: lookups(
+          [
             row({ policy_id: 'pol-1' }),
             row({ id: 'ver-2', policy_id: 'pol-2' }),
-          ])
-          .mockResolvedValueOnce([row({ currency: 'ke' })]),
+          ],
+          [row({ currency: 'ke' })],
+        ),
       },
     };
     const args = { academicYearId: 'ay-1', feeIds: ['fee-1'] };
@@ -55,17 +64,17 @@ describe('resolveFrozenFeeVersion refusals', () => {
   it('ignores a non-array line list and a line that is not exact money', async () => {
     const prisma = {
       fee_policy_versions: {
-        findMany: jest
-          .fn()
-          .mockResolvedValueOnce([row({ lines: null })])
-          .mockResolvedValueOnce([
+        findMany: lookups(
+          [row({ lines: null })],
+          [
             row({
               lines: [
                 null,
                 { fee_structure_id: 'fee-1', name: 'Tuition', amount: '10' },
               ],
             }),
-          ]),
+          ],
+        ),
       },
     };
     const args = { academicYearId: 'ay-1', feeIds: ['fee-1'] };

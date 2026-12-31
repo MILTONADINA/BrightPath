@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 411,
+  "catalogue_entry_count": 392,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 3955,
-    "NOT-ENABLED": 715
+    "UNCATALOGUED": 3956,
+    "NOT-ENABLED": 729
   },
-  "failures": 4670,
+  "failures": 4685,
   "screens": [
     {
       "route": "/teacher/home",
@@ -962,7 +962,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 18
+      "call_sites": 21
     },
     {
       "route": "/finance/collection/fee-drafts",
@@ -981,7 +981,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 19
+      "call_sites": 22
     },
     {
       "route": "/finance/collection/issue",
@@ -1000,7 +1000,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 21
+      "call_sites": 30
     },
     {
       "route": "/finance/collection/settlements/:settlementId",
@@ -4396,7 +4396,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -4420,7 +4420,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -4444,7 +4444,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -4755,7 +4755,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
@@ -4841,7 +4841,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -4865,7 +4865,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -4889,7 +4889,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -4913,7 +4913,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -4937,7 +4937,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6158,7 +6158,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6182,7 +6182,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6207,7 +6207,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -46564,7 +46564,7 @@
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:36",
+        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
         "apps/portal/src/pages/finance/collection/collection-api.ts:98"
       ],
       "allowlist_reason": null
@@ -46585,8 +46585,29 @@
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:20",
+        "apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:21",
         "apps/portal/src/pages/finance/collection/collection-api.ts:115"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeDraftsPage",
+      "route": "/finance/collection/fee-drafts",
+      "operation": "FinanceFeePolicyController_getFeePolicy",
+      "binding": "GET /api/v1/finance/fee-policy-drafts/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:134",
+      "column": 5,
+      "source_path": "/finance/fee-policy-drafts/{*}",
+      "expression": "backendApi.get<FeePolicyVersionRead>(COLLECTION_PATHS.feePolicy(versionId))",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
+        "apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:21",
+        "apps/portal/src/pages/finance/collection/collection-api.ts:132"
       ],
       "allowlist_reason": null
     },
@@ -46626,8 +46647,54 @@
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:36",
+        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
         "apps/portal/src/pages/finance/collection/collection-api.ts:84"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeDraftsPage",
+      "route": "/finance/collection/fee-drafts",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
+      "source_path": "/finance/fee-policy-choices?{*}",
+      "expression": "backendApi.get<ChoicePage>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
+        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:68",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:44"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeDraftsPage",
+      "route": "/finance/collection/fee-drafts",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
+      "source_path": "/finance/fee-policy-choices",
+      "expression": "backendApi.get<ChoicePage>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
+        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:68",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:44"
       ],
       "allowlist_reason": null
     },
@@ -47008,6 +47075,52 @@
     {
       "screen": "FeeItemsPage",
       "route": "/finance/collection/fee-items",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
+      "source_path": "/finance/fee-policy-choices?{*}",
+      "expression": "backendApi.get<ChoicePage>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:68",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:44"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeItemsPage",
+      "route": "/finance/collection/fee-items",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
+      "source_path": "/finance/fee-policy-choices",
+      "expression": "backendApi.get<ChoicePage>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:68",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:44"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeItemsPage",
+      "route": "/finance/collection/fee-items",
       "operation": "FinanceFeeItemController_list",
       "binding": "GET /api/v1/finance/fee-items",
       "catalogue_id": null,
@@ -47020,7 +47133,7 @@
       "expression": "backendApi.get<FeeItemPage>(FEE_ITEM_PATHS.items, { params })",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:24"
       ],
       "allowlist_reason": null
@@ -47040,8 +47153,8 @@
       "expression": "backendApi.post<FeeItem>(FEE_ITEM_PATHS.items, { ...input, intent_id: id }, idempotent(id))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:76",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:72",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:33"
       ],
       "allowlist_reason": null
@@ -47061,9 +47174,30 @@
       "expression": "backendApi.post<FeeItem>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:76",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:72",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:41"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeItemsPage",
+      "route": "/finance/collection/fee-items",
+      "operation": "FinanceFeeReplacementsController_record",
+      "binding": "POST /api/v1/finance/fee-replacements",
+      "catalogue_id": "finance.fee_replacement.record",
+      "requirement_id": "finance.fee_replacement.record",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25",
+      "column": 5,
+      "source_path": "/finance/fee-replacements",
+      "expression": "backendApi.post(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:84",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:18"
       ],
       "allowlist_reason": null
     },
@@ -47456,8 +47590,8 @@
       "expression": "backendApi.get<FeePolicyVersionRead>(COLLECTION_PATHS.feePolicy(versionId))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:36",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:38",
         "apps/portal/src/pages/finance/collection/collection-api.ts:132"
       ],
       "allowlist_reason": null
@@ -47477,7 +47611,7 @@
       "expression": "backendApi.get<FeePolicyPage>(COLLECTION_PATHS.feePolicies, { params })",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
         "apps/portal/src/pages/finance/collection/PublishedVersionPicker.tsx:42",
         "apps/portal/src/pages/finance/collection/collection-api.ts:68"
       ],
@@ -47498,8 +47632,8 @@
       "expression": "backendApi.post<ObligationBatch>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:36",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:38",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:38"
       ],
       "allowlist_reason": null
@@ -47519,9 +47653,9 @@
       "expression": "backendApi.post<ObligationBatch>(",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
-        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:24",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:58"
       ],
       "allowlist_reason": null
@@ -47541,8 +47675,8 @@
       "expression": "backendApi.get<ObligationBatch>(COLLECTION_BATCH_PATHS.obligationBatch(batchId))",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:73"
       ],
       "allowlist_reason": null
@@ -47562,9 +47696,228 @@
       "expression": "backendApi.get<ObligationItemPage>(COLLECTION_BATCH_PATHS.obligationBatchItems(batchId), {",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:52",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:216",
-        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:169",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:81"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeeAdditionsController_approve",
+      "binding": "POST /api/v1/finance/fee-additions/:id/approve",
+      "catalogue_id": "finance.fee_addition.approve",
+      "requirement_id": "finance.fee_addition.approve",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-addition-api.ts:17",
+      "column": 5,
+      "source_path": "/finance/fee-additions/{*}/approve",
+      "expression": "backendApi.post(`/finance/fee-additions${path}`, body, {",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/AdditionalFees.tsx:38",
+        "apps/portal/src/pages/finance/collection/AdditionalFees.tsx:11",
+        "apps/portal/src/pages/finance/collection/fee-addition-api.ts:41",
+        "apps/portal/src/pages/finance/collection/fee-addition-api.ts:15"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeeAdditionsController_record",
+      "binding": "POST /api/v1/finance/fee-additions",
+      "catalogue_id": "finance.fee_addition.record",
+      "requirement_id": "finance.fee_addition.record",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-addition-api.ts:17",
+      "column": 5,
+      "source_path": "/finance/fee-additions",
+      "expression": "backendApi.post(`/finance/fee-additions${path}`, body, {",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/AdditionalFees.tsx:38",
+        "apps/portal/src/pages/finance/collection/AdditionalFees.tsx:11",
+        "apps/portal/src/pages/finance/collection/fee-addition-api.ts:41",
+        "apps/portal/src/pages/finance/collection/fee-addition-api.ts:15"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeeAdditionsController_withdraw",
+      "binding": "POST /api/v1/finance/fee-additions/:id/withdraw",
+      "catalogue_id": "finance.fee_addition.withdraw",
+      "requirement_id": "finance.fee_addition.withdraw",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-addition-api.ts:17",
+      "column": 5,
+      "source_path": "/finance/fee-additions/{*}/withdraw",
+      "expression": "backendApi.post(`/finance/fee-additions${path}`, body, {",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/AdditionalFees.tsx:38",
+        "apps/portal/src/pages/finance/collection/AdditionalFees.tsx:11",
+        "apps/portal/src/pages/finance/collection/fee-addition-api.ts:41",
+        "apps/portal/src/pages/finance/collection/fee-addition-api.ts:15"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeeAdditionsController_list",
+      "binding": "GET /api/v1/finance/fee-additions",
+      "catalogue_id": "finance.fee_addition.list",
+      "requirement_id": "finance.fee_addition.list",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-addition-api.ts:53",
+      "column": 7,
+      "source_path": "/finance/fee-additions?cursor={*}",
+      "expression": "backendApi.get<{ rows: FeeAddition[]; next_cursor: string | null }>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/AdditionalFees.tsx:38",
+        "apps/portal/src/pages/finance/collection/fee-addition-api.ts:46"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeeAdditionsController_list",
+      "binding": "GET /api/v1/finance/fee-additions",
+      "catalogue_id": "finance.fee_addition.list",
+      "requirement_id": "finance.fee_addition.list",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-addition-api.ts:53",
+      "column": 7,
+      "source_path": "/finance/fee-additions",
+      "expression": "backendApi.get<{ rows: FeeAddition[]; next_cursor: string | null }>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/AdditionalFees.tsx:38",
+        "apps/portal/src/pages/finance/collection/fee-addition-api.ts:46"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
+      "source_path": "/finance/fee-policy-choices?{*}",
+      "expression": "backendApi.get<ChoicePage>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/ReplacementRefusal.tsx:12",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:68",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:44"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:50",
+      "column": 28,
+      "source_path": "/finance/fee-policy-choices",
+      "expression": "backendApi.get<ChoicePage>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/ReplacementRefusal.tsx:12",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:68",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:44"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeeReplacementsController_record",
+      "binding": "POST /api/v1/finance/fee-replacements",
+      "catalogue_id": "finance.fee_replacement.record",
+      "requirement_id": "finance.fee_replacement.record",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25",
+      "column": 5,
+      "source_path": "/finance/fee-replacements",
+      "expression": "backendApi.post(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/ReplacementRefusal.tsx:12",
+        "apps/portal/src/pages/finance/collection/FeeReplacementDialog.tsx:30",
+        "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:18"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ObligationIssuePage",
+      "route": "/finance/collection/issue",
+      "operation": "FinanceFeeReplacementsController_refusals",
+      "binding": "GET /api/v1/finance/fee-replacements/refusals",
+      "catalogue_id": "finance.fee_replacement.refusals",
+      "requirement_id": "finance.fee_replacement.refusals",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:42",
+      "column": 7,
+      "source_path": "/finance/fee-replacements/refusals?{*}",
+      "expression": "backendApi.get<{ rows: RefusedReplacement[]; next_cursor: string | null }>(",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:52",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
+        "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:28",
+        "apps/portal/src/pages/finance/collection/fee-replacement-api.ts:35"
       ],
       "allowlist_reason": null
     },
@@ -79542,14 +79895,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:239",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:237",
       "column": 17,
       "source_path": "/access/exits/{*}",
       "expression": "backendApi.get<ExitChecklist>(`/access/exits/${exitId}`, { params })",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:26",
         "apps/portal/src/pages/principal/ExitChecklist.tsx:142",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:237"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:235"
       ],
       "allowlist_reason": null
     },
@@ -79562,7 +79915,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:250",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:248",
       "column": 17,
       "source_path": "/access/exits",
       "expression": "backendApi.post<{ fence: { id: string } }>(\"/access/exits\", input, idempotent(input.intent_id))",
@@ -79570,7 +79923,7 @@
         "apps/portal/src/routes/principal.routes.tsx:26",
         "apps/portal/src/pages/principal/ExitChecklist.tsx:142",
         "apps/portal/src/pages/principal/ExitChecklist.tsx:85",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:249"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:247"
       ],
       "allowlist_reason": null
     },
@@ -79977,14 +80330,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:198",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:196",
       "column": 17,
       "source_path": "/access/grants",
       "expression": "backendApi.get<AccessGrantPage>(\"/access/grants\", { params })",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:196"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:194"
       ],
       "allowlist_reason": null
     },
@@ -79997,7 +80350,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:203",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:201",
       "column": 17,
       "source_path": "/access/grants/delegable",
       "expression": "backendApi.get<DelegableSet>(\"/access/grants/delegable\", { params })",
@@ -80005,7 +80358,7 @@
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
         "apps/portal/src/pages/principal/GrantIssueDialog.tsx:59",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:201"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:199"
       ],
       "allowlist_reason": null
     },
@@ -80018,7 +80371,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:218",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:216",
       "column": 17,
       "source_path": "/access/grants",
       "expression": "backendApi.post(\"/access/grants\", { ...input, scope_kind: \"SCHOOL\" }, idempotent(input.intent_id))",
@@ -80026,7 +80379,7 @@
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
         "apps/portal/src/pages/principal/GrantIssueDialog.tsx:59",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:217"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:215"
       ],
       "allowlist_reason": null
     },
@@ -80039,7 +80392,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:230",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:228",
       "column": 17,
       "source_path": "/access/grants/{*}/narrowings",
       "expression": "backendApi.post(`/access/grants/${grantId}/narrowings`, input, idempotent(input.intent_id))",
@@ -80047,7 +80400,7 @@
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
         "apps/portal/src/pages/principal/GrantNarrowRevokeDialog.tsx:54",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:229"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:227"
       ],
       "allowlist_reason": null
     },
@@ -80060,7 +80413,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:234",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:232",
       "column": 17,
       "source_path": "/access/grants/{*}/revocations",
       "expression": "backendApi.post(`/access/grants/${grantId}/revocations`, input, idempotent(input.intent_id))",
@@ -80068,7 +80421,7 @@
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
         "apps/portal/src/pages/principal/GrantNarrowRevokeDialog.tsx:54",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:233"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:231"
       ],
       "allowlist_reason": null
     },

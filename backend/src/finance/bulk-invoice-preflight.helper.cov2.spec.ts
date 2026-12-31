@@ -27,6 +27,7 @@ const versionRow = (over: Record<string, unknown> = {}) => ({
   currency: 'KES',
   version_no: 1,
   fee_structure_ids: ['fee-1'],
+  fee_item_ids: [],
   cohort_all_grades: true,
   cohort_grade_level_id: null,
   lines: [{ fee_structure_id: 'fee-1', name: 'Tuition', amount: '10.00' }],

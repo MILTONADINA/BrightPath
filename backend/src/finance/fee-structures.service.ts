@@ -47,6 +47,7 @@ export class FeeStructuresService {
       tenantId,
       dto,
       scope,
+      userId,
     );
   }
 

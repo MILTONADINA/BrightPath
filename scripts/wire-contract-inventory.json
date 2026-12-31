@@ -1531,14 +1531,14 @@
       "table": "finance_obligation_batches",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/finance-collection/obligations/finance-obligation-batch-write.helper.ts:115"
+      "serializer": "backend/src/finance-collection/obligations/finance-obligation-batch-write.helper.ts:120"
     },
     {
       "model": "finance_obligation_batches",
       "table": "finance_obligation_batches",
       "field": "issue_date",
       "kind": "Date",
-      "serializer": "backend/src/finance-collection/obligations/finance-obligation-batch-write.helper.ts:115"
+      "serializer": "backend/src/finance-collection/obligations/finance-obligation-batch-write.helper.ts:120"
     },
     {
       "model": "finance_payment_disputes",
@@ -1895,14 +1895,14 @@
       "table": "invoice_items",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/fee-structure-update.helper.ts:89"
+      "serializer": "backend/src/finance-collection/obligations/finance-obligation-billed.helper.ts:61"
     },
     {
       "model": "invoice_items",
       "table": "invoice_items",
       "field": "unit_price",
       "kind": "Decimal",
-      "serializer": "backend/src/finance/fee-structure-update.helper.ts:89"
+      "serializer": "backend/src/finance-collection/obligations/finance-obligation-billed.helper.ts:61"
     },
     {
       "model": "invoices",

@@ -75,4 +75,22 @@ export class FinanceUpdateFeeStructureDto {
   @IsOptional()
   @IsBoolean()
   is_active?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Records, once, the fee structure this one replaces (FR-019.a), so it is not billed again',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  replaces_fee_structure_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Records, once, the fee item this one replaces (FR-019.a); name it or a structure, not both',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  replaces_fee_item_id?: string;
 }

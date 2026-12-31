@@ -1,4 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
@@ -167,6 +169,67 @@ function refuseVersion(message: string): never {
   throw new BadRequestException(message);
 }
 
+/** More policies than this for one fee selection refuses it as ambiguous anyway. */
+const CANDIDATE_POLICIES = 50;
+
+/**
+ * The latest published version of every policy that ever held these fees.
+ * Which version is latest is decided BEFORE its content is looked at, so a
+ * newer version can never be skipped for an older one that still matches. A
+ * latest version holding fee items refuses the whole request: this route bills
+ * structures only and would under-bill it (features/feature-19 FR-019.a).
+ */
+async function latestVersionsCovering(
+  prisma: Pick<PrismaService, 'fee_policy_versions'>,
+  tenantId: string,
+  scope: ReturnType<typeof scopeFromRoleRows>,
+  args: { academicYearId: string; feeIds: string[] },
+) {
+  const published = {
+    tenant_id: tenantId,
+    academic_year_id: args.academicYearId,
+    status: 'published',
+    organization_id: scope.tenantWide
+      ? { not: null }
+      : { in: scope.organizationIds },
+  };
+  const held = await prisma.fee_policy_versions.findMany({
+    where: { ...published, fee_structure_ids: { hasEvery: args.feeIds } },
+    distinct: ['policy_id'],
+    orderBy: { policy_id: 'asc' },
+    take: CANDIDATE_POLICIES,
+  });
+  if (held.length === 0) return [];
+  const policies = [...new Set(held.map((row) => row.policy_id))];
+  const newest = await prisma.fee_policy_versions.findMany({
+    where: { ...published, policy_id: { in: policies } },
+    distinct: ['policy_id'],
+    orderBy: [{ policy_id: 'asc' }, { version_no: 'desc' }],
+    take: policies.length,
+  });
+  const latest = new Map<string, (typeof newest)[number]>();
+  for (const row of newest) {
+    const known = latest.get(row.policy_id);
+    if (!known || (row.version_no ?? 0) > (known.version_no ?? 0)) {
+      latest.set(row.policy_id, row);
+    }
+  }
+  const itemized = [...latest.values()].find(
+    (row) => row.fee_item_ids.length > 0,
+  );
+  if (itemized) {
+    throw new DomainException(
+      ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT,
+      `The latest version of fee policy "${itemized.name}" holds fee items: issue it as an obligation batch`,
+      { policy_id: itemized.policy_id },
+    );
+  }
+  const wanted = [...args.feeIds].sort().join(',');
+  return [...latest.values()].filter(
+    (row) => [...row.fee_structure_ids].sort().join(',') === wanted,
+  );
+}
+
 /**
  * Invoices issue only from a PUBLISHED fee-policy version (O-19-1,
  * BP-BLUEPRINT-0251-R01-AC-001): exactly one policy's latest published
@@ -180,28 +243,7 @@ export async function resolveFrozenFeeVersion(
   scope: ReturnType<typeof scopeFromRoleRows>,
   args: { academicYearId: string; feeIds: string[] },
 ): Promise<FrozenBulkFeeVersion> {
-  const rows = await prisma.fee_policy_versions.findMany({
-    where: {
-      tenant_id: tenantId,
-      academic_year_id: args.academicYearId,
-      status: 'published',
-      organization_id: scope.tenantWide
-        ? { not: null }
-        : { in: scope.organizationIds },
-      fee_structure_ids: { hasEvery: args.feeIds },
-    },
-    orderBy: [{ policy_id: 'asc' }, { version_no: 'desc' }],
-    take: 50,
-  });
-  const wanted = [...args.feeIds].sort().join(',');
-  const latestByPolicy = new Map<string, (typeof rows)[number]>();
-  for (const row of rows) {
-    if (!latestByPolicy.has(row.policy_id))
-      latestByPolicy.set(row.policy_id, row);
-  }
-  const matches = [...latestByPolicy.values()].filter(
-    (row) => [...row.fee_structure_ids].sort().join(',') === wanted,
-  );
+  const matches = await latestVersionsCovering(prisma, tenantId, scope, args);
   if (matches.length !== 1) {
     refuseVersion(
       matches.length === 0

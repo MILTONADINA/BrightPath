@@ -5,6 +5,10 @@ import { readCompleteSet } from '../../common/complete-read.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
+import {
+  billingPeriod,
+  type BillingPeriod,
+} from '../../finance/fee-billing-period.helper';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import {
   FINANCE_CURRENCY_PATTERN,
@@ -26,12 +30,21 @@ const COHORT_CEILING = 5_000;
 export interface FrozenFeeLine {
   fee_structure_id: string | null;
   fee_item_id: string | null;
+  /** The item's cohort grade and term; null on a structure line (FR-019.a). */
+  grade_level_id: string | null;
+  term_id: string | null;
   name: string;
   amount: string;
+  /** The structure's frequency as frozen at publication (ledger BM-164). */
+  frequency?: string;
+  /** How often that frequency bills; absent on an item line. */
+  period?: BillingPeriod;
 }
 
 export interface PublishedVersion {
   id: string;
+  policyId: string;
+  versionNo: number;
   organizationId: string;
   academicYearId: string;
   cohortGradeLevelId: string | null;
@@ -60,17 +73,155 @@ function parseLines(raw: Prisma.JsonValue): FrozenFeeLine[] {
     if (!FINANCE_EXACT_MONEY_PATTERN.test(amount) || !name) {
       throw unpublished('A frozen fee line has no exact amount or name');
     }
+    const frequency =
+      typeof line.billing_frequency === 'string'
+        ? line.billing_frequency
+        : null;
     return {
+      ...(frequency ? { frequency, period: billingPeriod(frequency) } : {}),
       fee_structure_id:
         typeof line.fee_structure_id === 'string'
           ? line.fee_structure_id
           : null,
       fee_item_id:
         typeof line.fee_item_id === 'string' ? line.fee_item_id : null,
+      grade_level_id: null,
+      term_id: null,
       name,
       amount,
     };
   });
+}
+
+/**
+ * FR-019.a (ledger BM-164): a structure line bills by the frequency frozen into
+ * its version. A version published without one is never guessed at.
+ */
+function withFrozenFrequencies(row: {
+  name: string;
+  version_no: number | null;
+  lines: Prisma.JsonValue;
+}): FrozenFeeLine[] {
+  const lines = parseLines(row.lines);
+  if (lines.some((line) => line.fee_structure_id && !line.frequency)) {
+    throw unpublished(
+      `Version ${row.version_no} of the fee policy "${row.name}" was published without its fee frequencies: publish it again and issue the new version`,
+    );
+  }
+  return lines;
+}
+
+/**
+ * FR-019.a: each item line takes its grade and term from the exact item row it
+ * froze (that row never changes them; a change is a new row). A line whose
+ * item cannot be read in the school cannot be charged.
+ */
+async function withItemScopes(
+  tx: Tx,
+  tenantId: string,
+  organizationId: string,
+  lines: FrozenFeeLine[],
+): Promise<FrozenFeeLine[]> {
+  const ids = lines.flatMap((line) => line.fee_item_id ?? []);
+  if (ids.length === 0) return lines;
+  const items = await tx.finance_fee_items.findMany({
+    where: {
+      id: { in: ids },
+      tenant_id: tenantId,
+      organization_id: organizationId,
+    },
+    select: { id: true, cohort_grade_level_id: true, term_id: true },
+    take: ids.length,
+  });
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return lines.map((line) => {
+    if (!line.fee_item_id) return line;
+    const item = byId.get(line.fee_item_id);
+    if (!item) throw unpublished('A frozen fee line has no readable fee item');
+    return {
+      ...line,
+      grade_level_id: item.cohort_grade_level_id,
+      term_id: item.term_id,
+    };
+  });
+}
+
+/**
+ * A new batch is issued only from the latest published version of its policy:
+ * a superseded version would charge a fee the school has replaced. A batch
+ * already captured keeps the version it froze (BP-BLUEPRINT-0252-R01-AC-001).
+ */
+export async function assertLatestVersion(
+  tx: Tx,
+  tenantId: string,
+  version: PublishedVersion,
+): Promise<void> {
+  const newer = await tx.fee_policy_versions.count({
+    where: {
+      tenant_id: tenantId,
+      organization_id: version.organizationId,
+      policy_id: version.policyId,
+      status: 'published',
+      version_no: { gt: version.versionNo },
+    },
+  });
+  if (newer > 0) {
+    throw new DomainException(
+      ErrorCode.FINANCE_FEE_POLICY_VERSION_CONFLICT,
+      'This fee-policy version has been replaced: issue the latest published version of its policy',
+      { policy_id: version.policyId },
+    );
+  }
+}
+
+/**
+ * A term-bound item line is charged only by a batch for its own term, a
+ * per-term structure only by a batch for a term, and a structure with no
+ * billing period by no batch.
+ */
+export function assertLinesMatchTerm(
+  lines: readonly FrozenFeeLine[],
+  termId: string | null,
+): void {
+  const unbillable = lines.filter((line) => line.period === 'UNSUPPORTED');
+  if (unbillable.length > 0) {
+    const named = unbillable.map((line) => `${line.name} (${line.frequency})`);
+    throw new DomainException(
+      ErrorCode.FINANCE_SCOPE_INVALID,
+      `This fee-policy version has a fee that cannot be billed yet: ${named.join(', ')}`,
+    );
+  }
+  const mismatched = (line: FrozenFeeLine) =>
+    (line.term_id && line.term_id !== termId) ||
+    (line.period === 'TERM' && !termId);
+  if (lines.some(mismatched)) {
+    throw new DomainException(
+      ErrorCode.FINANCE_SCOPE_INVALID,
+      'This fee-policy version has a term fee: issue it for that term',
+    );
+  }
+}
+
+/** The ids of the item lines a learner of this grade is charged. */
+export function itemIdsForGrade(
+  lines: readonly FrozenFeeLine[],
+  gradeLevelId: string | null,
+): string[] {
+  return lines.flatMap((line) =>
+    line.fee_item_id && line.grade_level_id === gradeLevelId
+      ? [line.fee_item_id]
+      : [],
+  );
+}
+
+/** The structure lines (whole cohort) and the learner's captured item lines. */
+export function applicableLines(
+  lines: readonly FrozenFeeLine[],
+  itemIds: readonly string[],
+): FrozenFeeLine[] {
+  return lines.filter(
+    (line) => !line.fee_item_id || itemIds.includes(line.fee_item_id),
+  );
 }
 
 /**
@@ -103,6 +254,8 @@ export async function loadPublishedVersion(
   }
   return {
     id: row.id,
+    policyId: row.policy_id,
+    versionNo: row.version_no,
     organizationId: row.organization_id,
     academicYearId: row.academic_year_id,
     cohortGradeLevelId: row.cohort_grade_level_id,
@@ -113,7 +266,12 @@ export async function loadPublishedVersion(
         : null,
     dueRule: row.due_rule,
     dueOffset: row.due_offset,
-    lines: parseLines(row.lines),
+    lines: await withItemScopes(
+      tx,
+      tenantId,
+      row.organization_id,
+      withFrozenFrequencies(row),
+    ),
   };
 }
 
@@ -149,6 +307,8 @@ export function computeDueDate(
 export interface CohortMember {
   student_id: string;
   enrollment_id: string | null;
+  /** The captured enrolment's grade; null when the learner has no single one. */
+  grade_level_id: string | null;
 }
 
 /** The legacy rows a run of this version and term reads as enrolled. */
@@ -204,29 +364,35 @@ export async function captureCohort(
           ...excludingSuperseded(legacy, members.superseded),
           tenant_id: tenantId,
         },
-        select: { id: true, student_id: true },
+        select: { id: true, student_id: true, grade_level_id: true },
         orderBy: { id: 'asc' },
         take,
         ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
       }),
     { pageSize: 500, ceiling: COHORT_CEILING },
   );
-  const byStudent = new Map<string, string[]>();
+  const byStudent = new Map<string, (typeof rows)[number][]>();
   for (const row of rows) {
     const list = byStudent.get(row.student_id) ?? [];
-    list.push(row.id);
+    list.push(row);
     byStudent.set(row.student_id, list);
   }
   // A superseded learner-year has no legacy row above, so no learner is in
-  // both maps and each is captured once.
+  // both maps and each is captured once. A membership takes its grade from
+  // the section it places the learner in (FR-019.a item lines).
+  const membershipGrades = new Map(
+    members.placed.map((m) => [m.membershipId, m.gradeLevelId]),
+  );
   const captured: CohortMember[] = [
-    ...[...byStudent.entries()].map(([student_id, ids]) => ({
+    ...[...byStudent.entries()].map(([student_id, held]) => ({
       student_id,
-      enrollment_id: ids.length === 1 ? ids[0] : null,
+      enrollment_id: held.length === 1 ? held[0].id : null,
+      grade_level_id: held.length === 1 ? held[0].grade_level_id : null,
     })),
     ...[...billableMemberships(members.placed)].map(([student_id, id]) => ({
       student_id,
       enrollment_id: id,
+      grade_level_id: (id && membershipGrades.get(id)) || null,
     })),
   ];
   // Withdrawn members whose legacy row still says enrolled: listed, so issue
@@ -236,6 +402,7 @@ export async function captureCohort(
     ...[...withdrawn].map(([student_id, enrollment_id]) => ({
       student_id,
       enrollment_id,
+      grade_level_id: null,
     })),
   );
   // Members no section can be named for and no legacy row speaks for: captured
@@ -252,7 +419,11 @@ export async function captureCohort(
   );
   return [
     ...captured,
-    ...unplaced.map((student_id) => ({ student_id, enrollment_id: null })),
+    ...unplaced.map((student_id) => ({
+      student_id,
+      enrollment_id: null,
+      grade_level_id: null,
+    })),
   ].sort((a, b) => a.student_id.localeCompare(b.student_id));
 }
 

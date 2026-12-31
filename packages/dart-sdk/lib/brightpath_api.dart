@@ -2293,6 +2293,7 @@ export 'package:brightpath_api/src/model/feature96_learner_batch_supersession_dt
 export 'package:brightpath_api/src/model/fee_policy_page_meta_response_dto.dart';
 export 'package:brightpath_api/src/model/fee_policy_page_response_dto.dart';
 export 'package:brightpath_api/src/model/fee_policy_version_read_response_dto.dart';
+export 'package:brightpath_api/src/model/fee_policy_version_read_response_dto_term_choices_inner.dart';
 export 'package:brightpath_api/src/model/fee_policy_version_response_dto.dart';
 export 'package:brightpath_api/src/model/fee_reminder_log_cursor_item_dto.dart';
 export 'package:brightpath_api/src/model/fee_reminder_log_cursor_page_dto.dart';

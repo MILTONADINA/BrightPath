@@ -21,6 +21,7 @@ const complete = (
   due_offset: 10,
   discount_precedence: ['sibling', 'early_payment'],
   fee_structure_ids: [FEE_ID],
+  fee_item_ids: [],
   ...overrides,
 });
 

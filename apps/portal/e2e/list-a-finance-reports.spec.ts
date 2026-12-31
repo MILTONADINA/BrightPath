@@ -102,9 +102,10 @@ declareListAJourney('fee items and finance report view', ['finance', 'financeApp
       await page.getByRole('option', { name: 'Day of the month (1-31)' }).click();
       await page.getByLabel('Due offset').fill('10');
       await page.getByLabel('Currency code (3 letters)').fill(CURRENCY);
-      await page.getByLabel('School (UUID)').fill(SEEDED.schoolId);
-      await page.getByLabel('Academic year (UUID)').fill(SEEDED.academicYearId);
-      await page.getByLabel('Grade level (UUID)').fill(SEEDED.gradeLevelId);
+      // The preparer's one school is chosen already.
+      await expect(page.getByLabel('School', { exact: true })).toHaveValue(SEEDED.schoolId);
+      await page.getByLabel('Academic year').selectOption(SEEDED.academicYearId);
+      await page.getByLabel('Grade level').selectOption(SEEDED.gradeLevelId);
       await page.getByRole('button', { name: 'Save fee item' }).click();
 
       await expect(page.getByText('Fee item saved as version 1.')).toBeVisible({ timeout: 15_000 });

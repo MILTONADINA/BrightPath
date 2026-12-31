@@ -731,6 +731,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
       due_offset: 30,
       discount_precedence: ['sibling', 'staff_child'],
       fee_structure_ids: ['f1'],
+      fee_item_ids: [],
       lines: [],
       created_by: 'preparer',
       updated_by: 'preparer',
@@ -750,6 +751,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         aggregate: jest.fn().mockResolvedValue({ _max: { version_no: 1 } }),
       },
+      finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
       fee_structures: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -757,6 +759,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
             name: 'Tuition',
             category: 'tuition',
             amount: new Prisma.Decimal('1500.00'),
+            billing_frequency: 'annual',
           },
         ]),
       },
@@ -873,12 +876,22 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
             due_offset: 7,
             lines: [{ fee_item_id: 'fi1', name: 'Tuition', amount: '10.00' }],
           }),
+          count: jest.fn().mockResolvedValue(0),
         },
         terms: { findFirst: jest.fn() },
+        finance_fee_items: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { id: 'fi1', cohort_grade_level_id: 'g1', term_id: null },
+            ]),
+        },
         student_enrollments: {
           findMany: jest
             .fn()
-            .mockResolvedValue([{ id: 'e1', student_id: 's-a' }]),
+            .mockResolvedValue([
+              { id: 'e1', student_id: 's-a', grade_level_id: 'g1' },
+            ]),
         },
         audit_logs: { create: jest.fn().mockResolvedValue({}) },
         ...auditFactsTableFake(),
@@ -931,6 +944,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
         student_enrollments: {
           findFirst: jest.fn().mockResolvedValue({ id: 'enr-1' }),
         },
+        invoice_items: { findMany: jest.fn().mockResolvedValue([]) },
         invoices: {
           findFirst: jest.fn().mockResolvedValue(null),
           create: jest.fn().mockResolvedValue({ id: itemIntent }),
@@ -959,6 +973,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
                 lines: [
                   {
                     fee_structure_id: 'fee-a',
+                    billing_frequency: 'annual',
                     fee_item_id: null,
                     name: 'Tuition',
                     amount: '1500.00',
@@ -1114,6 +1129,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
             name: 'tuition',
             category: 'tuition',
             amount: new Prisma.Decimal('100.00'),
+            billing_frequency: 'annual',
             billing_frequency: 'termly',
             is_active: false,
           }),

@@ -77,6 +77,7 @@ const draftRow = (overrides: Record<string, unknown> = {}) => ({
   due_offset: 10,
   discount_precedence: ['sibling'],
   fee_structure_ids: [FEE_ID],
+  fee_item_ids: [],
   lines: [],
   created_by: DRAFTER,
   updated_by: DRAFTER,
@@ -131,6 +132,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
         updateMany: jest.fn(),
         delete: jest.fn(),
       },
+      finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
       fee_structures: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -138,6 +140,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
             name: 'Tuition',
             category: 'tuition',
             amount: new Prisma.Decimal('5000'),
+            billing_frequency: 'annual',
           },
         ]),
       },
@@ -189,6 +192,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
         lines: [
           {
             fee_structure_id: FEE_ID,
+            billing_frequency: 'annual',
             name: 'Tuition',
             category: 'tuition',
             amount: '5000.00',
@@ -235,6 +239,24 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
         }),
       }),
     );
+  });
+
+  it('FR-016.b a repeat by the same approver after the draft moved on returns the frozen version; another approver is refused', async () => {
+    draft = draftRow({ revision: 5 });
+    committed = {
+      id: 'frozen-v1',
+      status: 'published',
+      revision: 3,
+      version_no: 1,
+      published_by: APPROVER,
+    };
+    await expect(publish()).resolves.toBe(committed);
+    committed = { ...committed, published_by: 'someone-else' };
+    await expect(publish()).rejects.toMatchObject({
+      message: 'Fee policy draft changed; reload and retry',
+    });
+    expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
   });
 
   it('numbers the next version after the latest published version of the same policy', async () => {

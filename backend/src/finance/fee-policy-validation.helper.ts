@@ -11,6 +11,7 @@ export interface FeePolicyDraftShape {
   due_offset: number | null;
   discount_precedence: string[];
   fee_structure_ids: string[];
+  fee_item_ids: string[];
 }
 
 const DUE_OFFSET_MAX: Record<string, number> = {
@@ -59,7 +60,8 @@ export function feePolicyAmbiguities(draft: FeePolicyDraftShape): string[] {
   ) {
     problems.push('discount_precedence');
   }
-  if (draft.fee_structure_ids.length === 0) {
+  // A version needs at least one fee: a structure or an item (FR-015.a).
+  if (draft.fee_structure_ids.length + draft.fee_item_ids.length === 0) {
     problems.push('fee_structures');
   }
   return problems;
@@ -113,6 +115,7 @@ export function draftShapeFromCreate(dto: {
   due_offset?: number | null;
   discount_precedence?: string[];
   fee_structure_ids?: string[];
+  fee_item_ids?: string[];
 }): FeePolicyDraftShape {
   return {
     cohort_grade_level_id: dto.cohort_grade_level_id ?? null,
@@ -122,6 +125,7 @@ export function draftShapeFromCreate(dto: {
     due_offset: dto.due_offset ?? null,
     discount_precedence: dto.discount_precedence ?? [],
     fee_structure_ids: dto.fee_structure_ids ?? [],
+    fee_item_ids: dto.fee_item_ids ?? [],
   };
 }
 
@@ -138,6 +142,7 @@ export function mergeDraftShape(
     due_offset: draft.due_offset,
     discount_precedence: draft.discount_precedence,
     fee_structure_ids: draft.fee_structure_ids,
+    fee_item_ids: draft.fee_item_ids,
     ...patch,
   };
 }

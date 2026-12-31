@@ -402,6 +402,14 @@ describe('FinancialService', () => {
   });
 
   describe('updateFeeStructure', () => {
+    // The structure is not in use: no invoice line, no published version.
+    beforeEach(() => {
+      Object.assign(mockPrismaService, {
+        invoice_items: { findFirst: jest.fn().mockResolvedValue(null) },
+        fee_policy_versions: { findFirst: jest.fn().mockResolvedValue(null) },
+      });
+    });
+
     it('should update fee structure scoped by tenant', async () => {
       mockPrismaService.fee_structures.updateMany = jest
         .fn()

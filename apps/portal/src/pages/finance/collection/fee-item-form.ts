@@ -5,6 +5,7 @@
  * There is no default school, period, cohort, currency or due rule.
  */
 import { isUuid } from './collection-ids';
+import { replacesFields } from './replacement-targets';
 import { DUE_OFFSET_MAX, type FeePolicyDueRule } from './collection-fee-types';
 import type { FeeItem, FeeItemCreateFields, FeeItemSupersedeFields } from './fee-item-types';
 
@@ -19,6 +20,8 @@ export interface FeeItemForm {
   academic_year_id: string;
   term_id: string;
   cohort_grade_level_id: string;
+  /** "kind:id" of the fee this one replaces, or empty; create only. */
+  replaces: string;
 }
 
 export type FeeItemErrors = Partial<Record<keyof FeeItemForm, string>>;
@@ -39,6 +42,7 @@ export function initialFeeItemForm(item: FeeItem | null): FeeItemForm {
     academic_year_id: item?.academic_year_id ?? '',
     term_id: item?.term_id ?? '',
     cohort_grade_level_id: item?.cohort_grade_level_id ?? '',
+    replaces: '',
   };
 }
 
@@ -68,10 +72,10 @@ export function validateFeeItemForm(form: FeeItemForm, options: { creating: bool
   if (offset) errors.due_offset = offset;
   if (!options.creating) return errors;
   if (!CURRENCY.test(form.currency.trim())) errors.currency = 'Enter a three-letter currency code, for example KES.';
-  if (!isUuid(form.organization_id)) errors.organization_id = 'Enter the school as a UUID.';
-  if (!isUuid(form.academic_year_id)) errors.academic_year_id = 'Enter the academic year as a UUID.';
-  if (form.term_id.trim() !== '' && !isUuid(form.term_id)) errors.term_id = 'Enter the term as a UUID, or leave it empty.';
-  if (!isUuid(form.cohort_grade_level_id)) errors.cohort_grade_level_id = 'Enter the grade level as a UUID.';
+  if (!isUuid(form.organization_id)) errors.organization_id = 'Choose a school.';
+  if (!isUuid(form.academic_year_id)) errors.academic_year_id = 'Choose an academic year.';
+  if (form.term_id.trim() !== '' && !isUuid(form.term_id)) errors.term_id = 'Choose a term or the whole year.';
+  if (!isUuid(form.cohort_grade_level_id)) errors.cohort_grade_level_id = 'Choose a grade level.';
   return errors;
 }
 
@@ -100,6 +104,7 @@ export function toCreateFields(form: FeeItemForm): FeeItemCreateFields {
     academic_year_id: form.academic_year_id.trim(),
     ...(term ? { term_id: term } : {}),
     cohort_grade_level_id: form.cohort_grade_level_id.trim(),
+    ...replacesFields(form.replaces),
   };
 }
 

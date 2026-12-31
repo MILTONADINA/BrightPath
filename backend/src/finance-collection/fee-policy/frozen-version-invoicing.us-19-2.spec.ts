@@ -25,6 +25,7 @@ function version(overrides: Record<string, unknown> = {}) {
     cohort_all_grades: false,
     cohort_grade_level_id: 'g-1',
     fee_structure_ids: [FEE_A, FEE_B],
+    fee_item_ids: [],
     lines: [
       {
         fee_structure_id: FEE_A,

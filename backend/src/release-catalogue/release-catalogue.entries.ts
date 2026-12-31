@@ -140,6 +140,13 @@ const FINANCE_ACCEPTANCE_BY_REQUIREMENT: Readonly<
     'BP-BLUEPRINT-0251-R01-AC-001',
   ],
   'BP-FEE-POLICY-DRAFT-001': ['BP-FEE-POLICY-DRAFT-AC-001'],
+  'finance.fee_policy_choices.read': ['finance.fee_policy_choices.read'],
+  'finance.fee_addition.record': ['finance.fee_addition.record'],
+  'finance.fee_addition.approve': ['finance.fee_addition.approve'],
+  'finance.fee_addition.withdraw': ['finance.fee_addition.withdraw'],
+  'finance.fee_addition.list': ['finance.fee_addition.list'],
+  'finance.fee_replacement.record': ['finance.fee_replacement.record'],
+  'finance.fee_replacement.refusals': ['finance.fee_replacement.refusals'],
   'BP-FEE-POLICY-PUBLISH-001': ['BP-FEE-POLICY-PUBLISH-AC-001'],
   'BP-INVOICE-ISSUE-001': [
     'BP-INVOICE-ISSUE-AC-001',
@@ -3532,6 +3539,110 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery:
       'intent replay returns the same draft; a concurrent create fails the compare-and-set',
     signal: 'finance_fee_policy_draft_created_total',
+  }),
+  // PENDING REGISTRATION: the one read behind the fee screens (FR-015).
+  financeOperation({
+    id: 'finance.fee_policy_choices.read',
+    binding: 'GET /api/v1/finance/fee-policy-choices',
+    requirement: 'finance.fee_policy_choices.read',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: "list the choices of the fee screens for the caller's school",
+    resourceScope:
+      'one school where the caller holds a stored draft or publish grant',
+    dutySeparation: 'a read; it changes nothing',
+    projection:
+      'school names and currency, years, terms, grade levels and fee structure names',
+    recovery: 'a failed read is retried; nothing was changed',
+    signal: 'finance_fee_policy_choices_read_total',
+  }),
+  // PENDING REGISTRATION: additional fees (FR-019.j).
+  financeOperation({
+    id: 'finance.fee_addition.record',
+    binding: 'POST /api/v1/finance/fee-additions',
+    requirement: 'finance.fee_addition.record',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'record that one fee is charged in addition to a billed fee',
+    resourceScope:
+      'two fees of one school and year where the caller holds the stored draft grant',
+    dutySeparation:
+      'the drafter records; it changes nothing until another person approves',
+    projection: 'the record id and status',
+    recovery: 'the same record again writes nothing',
+    signal: 'finance_fee_addition_recorded_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_addition.approve',
+    binding: 'POST /api/v1/finance/fee-additions/:id/approve',
+    requirement: 'finance.fee_addition.approve',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'approve an additional fee another person recorded',
+    resourceScope:
+      'one record of a school where the caller holds the stored publish grant',
+    dutySeparation: 'the approver is not the drafter',
+    projection: 'the record id and status',
+    recovery: 'the same approval again writes nothing',
+    signal: 'finance_fee_addition_approved_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_addition.withdraw',
+    binding: 'POST /api/v1/finance/fee-additions/:id/withdraw',
+    requirement: 'finance.fee_addition.withdraw',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'withdraw an additional fee not yet billed',
+    resourceScope:
+      'one record of a school where the caller holds the stored draft grant',
+    dutySeparation: 'it only stops a charge not yet issued',
+    projection: 'the record id and status',
+    recovery: 'the same withdrawal again writes nothing',
+    signal: 'finance_fee_addition_withdrawn_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_addition.list',
+    binding: 'GET /api/v1/finance/fee-additions',
+    requirement: 'finance.fee_addition.list',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'list the additional fees of the schools held',
+    resourceScope:
+      'records of schools where the caller holds the stored draft or publish grant',
+    dutySeparation: 'a read; it changes nothing',
+    projection: 'fee names, reason and status, no amount',
+    recovery: 'a failed read is retried; nothing was changed',
+    signal: 'finance_fee_addition_list_read_total',
+  }),
+  // PENDING REGISTRATION: what a fee replaces (FR-019.b, FR-019.d).
+  financeOperation({
+    id: 'finance.fee_replacement.record',
+    binding: 'POST /api/v1/finance/fee-replacements',
+    requirement: 'finance.fee_replacement.record',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'record which fee one fee structure or fee item replaces',
+    resourceScope:
+      'one fee of a school where the caller holds the stored draft grant, and a fee of the same year',
+    dutySeparation:
+      'the act of the drafter grant, as the structure relation is today; it bills nothing',
+    projection: 'the fee and the lineage it now carries',
+    recovery: 'the same record again writes nothing; another target is refused',
+    signal: 'finance_fee_replacement_recorded_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_replacement.refusals',
+    binding: 'GET /api/v1/finance/fee-replacements/refusals',
+    requirement: 'finance.fee_replacement.refusals',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'show the old and new fees of learners a batch refused',
+    resourceScope:
+      'one batch of a school where the caller holds the stored draft grant',
+    dutySeparation: 'a read; it changes nothing',
+    projection: 'fee names and ids per refused batch item, no amount',
+    recovery: 'a failed read is retried; nothing was changed',
+    signal: 'finance_fee_replacement_refusals_read_total',
   }),
   financeOperation({
     id: 'finance.fee_policy_draft.revise',

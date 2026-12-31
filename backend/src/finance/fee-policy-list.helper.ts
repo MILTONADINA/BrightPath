@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
@@ -8,6 +9,9 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { FeePolicyListQueryDto } from './dto/fee-policy.dto';
 import { feePolicyReadScopeWhere } from './fee-policy-scope.helper';
+import { withDraftPreview } from './fee-policy-lines.helper';
+import { withTermChoices } from './fee-policy-term-choices.helper';
+import { billingNotes } from './fee-policy-notes.helper';
 import {
   FEE_POLICY_NAMES_INCLUDE,
   withFeePolicyNames,
@@ -42,8 +46,28 @@ export async function listFeePolicyPage(
     prisma.fee_policy_versions.count({ where }),
   ]);
   const page = toCursorPage(rows, limit, total);
+  const shown = await withDraftPreview(prisma, tenantId, page.data);
   return {
     ...page,
-    data: page.data.map((row) => withFeePolicyNames(row, scope, tenantId)),
+    data: shown.map((row) => withFeePolicyNames(row, scope, tenantId)),
   };
+}
+
+/** One version in the caller's read scope, a draft with its preview lines. */
+export async function readFeePolicy(
+  prisma: PrismaService,
+  id: string,
+  scope: ActorOrganizationScope | undefined,
+  tenantId: string,
+) {
+  const row = await prisma.fee_policy_versions.findFirst({
+    where: { id, tenant_id: tenantId, ...feePolicyReadScopeWhere(scope) },
+    include: FEE_POLICY_NAMES_INCLUDE,
+  });
+  if (!row) throw new NotFoundException('Fee policy not found');
+  const [shown] = await withDraftPreview(prisma, tenantId, [row]);
+  const offered = await withTermChoices(prisma, tenantId, shown);
+  const named = await withFeePolicyNames(offered, scope, tenantId);
+  const notes = await billingNotes(prisma, tenantId, row);
+  return notes.length ? { ...named, billing_notes: notes } : named;
 }

@@ -33,6 +33,49 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the one read behind the fee screens (FR-015), under
+  // the draft read authority. PROVISIONAL 12-30, owner confirms before main.
+  {
+    operation: 'finance.fee_policy_choices.read',
+    requirement: 'finance.fee_policy_choices.read',
+    binding: 'GET /api/v1/finance/fee-policy-choices',
+    ledger: 'BM-041',
+  },
+  // PENDING REGISTRATION: recording what a fee replaces and showing the fees a
+  // batch refused (FR-019.b, FR-019.d); no registered id covers either.
+  // PROVISIONAL 12-31, owner confirms before main.
+  {
+    operation: 'finance.fee_addition.record',
+    requirement: 'finance.fee_addition.record',
+    binding: 'POST /api/v1/finance/fee-additions',
+  },
+  {
+    operation: 'finance.fee_addition.approve',
+    requirement: 'finance.fee_addition.approve',
+    binding: 'POST /api/v1/finance/fee-additions/:id/approve',
+  },
+  {
+    operation: 'finance.fee_addition.withdraw',
+    requirement: 'finance.fee_addition.withdraw',
+    binding: 'POST /api/v1/finance/fee-additions/:id/withdraw',
+  },
+  {
+    operation: 'finance.fee_addition.list',
+    requirement: 'finance.fee_addition.list',
+    binding: 'GET /api/v1/finance/fee-additions',
+  },
+  {
+    operation: 'finance.fee_replacement.record',
+    requirement: 'finance.fee_replacement.record',
+    binding: 'POST /api/v1/finance/fee-replacements',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'finance.fee_replacement.refusals',
+    requirement: 'finance.fee_replacement.refusals',
+    binding: 'GET /api/v1/finance/fee-replacements/refusals',
+    ledger: 'BM-041',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

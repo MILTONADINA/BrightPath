@@ -12,12 +12,16 @@ export function withNaturalKeyLock<T>(
   namespace: string,
   identity: readonly unknown[],
   work: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: { isolationLevel: Prisma.TransactionIsolationLevel },
 ): Promise<T> {
   const key = `${namespace}:${JSON.stringify(identity)}`;
-  return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+  const locked = async (tx: Prisma.TransactionClient) => {
     await tx.$executeRaw(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
     );
     return work(tx);
-  });
+  };
+  return options
+    ? prisma.$transaction(locked, options)
+    : prisma.$transaction(locked);
 }

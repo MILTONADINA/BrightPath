@@ -27,6 +27,9 @@ import { TARGET_SX } from './CollectionStates.helpers';
 import { useCollectionAction } from './use-collection-action';
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { useVersionedCollectionEditor } from './use-versioned-collection-editor';
+import { FeeChoice } from './FeeChoice';
+import { listed, useFeeChoices, useFeeSession } from './use-fee-choices';
+import { FeeStructurePicker, useFeeItems, useFeeStructures } from './FeeStructurePicker';
 
 const DUE_RULES: { value: FeePolicyDueRule; label: string }[] = [
   { value: 'day_of_month', label: 'Day of the month (1-31)' },
@@ -44,19 +47,42 @@ export function FeeDraftEditor({
   onSavedWithNewerInput?: (saved: FeePolicyVersion) => void;
   onCancel: () => void;
 }) {
+  const session = useFeeSession();
   const editor = useVersionedCollectionEditor(
     draft,
     initialFeeDraftForm,
     onSaved,
     onSavedWithNewerInput,
-    (current, saved) => current.academic_year_id.trim() === saved.academic_year_id
+    (current, saved) => current.academic_year_id === saved.academic_year_id &&
+      (draft !== null || (current.organization_id || session.single) === saved.organization_id)
   );
   const { form, resource } = editor;
   const [errors, setErrors] = useState<Partial<Record<keyof FeeDraftForm, string>>>({});
   const creating = resource === null;
+  // A lone school is inferred by the existing create operation. Only a choice
+  // between schools needs its optional organization_id. An edit never sends it.
+  const tenantWide = resource?.organization_id === null;
+  const school = tenantWide ? '' : form.organization_id || session.single;
+  const oneGrade = form.cohort === 'grade_level';
+  const { schools, years, grades } = useFeeChoices(
+    session, school, form.academic_year_id, oneGrade, false
+  );
+  const structures = useFeeStructures(
+    session.key, listed(years, form.academic_year_id) ? form.academic_year_id : null,
+    tenantWide ? null : school, oneGrade ? form.cohort_grade_level_id : ''
+  );
+  const items = useFeeItems(
+    session.key, listed(years, form.academic_year_id) ? form.academic_year_id : null,
+    tenantWide ? null : school, oneGrade ? form.cohort_grade_level_id : ''
+  );
+  const validScope = (tenantWide || listed(schools, school)) && listed(years, form.academic_year_id)
+    && (!oneGrade || listed(grades, form.cohort_grade_level_id))
+    && form.fee_structure_ids.length + form.fee_item_ids.length > 0
+    && form.fee_structure_ids.every((id) => listed(structures, id))
+    && form.fee_item_ids.every((id) => listed(items, id));
   const action = useCollectionAction((intentId) =>
     resource
-      ? updateFeeDraft(intentId, resource.id, resource.revision, toUpdateInput(form))
+      ? updateFeeDraft(intentId, resource.id, resource.revision, toUpdateInput(form, !!resource.fee_item_ids?.length))
       : createFeeDraft(intentId, toCreateInput(form))
   );
 
@@ -66,15 +92,22 @@ export function FeeDraftEditor({
   const change = <K extends keyof FeeDraftForm>(field: K, value: FeeDraftForm[K]) => {
     // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed') action.abandon();
+    if (field === 'organization_id' || field === 'academic_year_id') {
+      editor.change('fee_structure_ids', []);
+      editor.change('fee_item_ids', []);
+    }
+    if (field === 'organization_id' || field === 'cohort') editor.change('cohort_grade_level_id', '');
+    setErrors({});
     editor.change(field, value);
   };
 
   /** Runs the save; the parent hears about it only from the server's 2xx. Retry uses the same path. */
-  const persist = () => editor.persist(action.execute);
+  const persist = () => validScope && editor.persist(action.execute);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const found = validateFeeDraftForm(form, { creating });
+    if (!tenantWide && !school) found.organization_id = 'Choose a school.';
     setErrors(found);
     if (Object.keys(found).length > 0) return;
     await persist();
@@ -101,7 +134,7 @@ export function FeeDraftEditor({
       {action.failure && (
         <CollectionFailureNotice
           failure={action.failure}
-          onRetry={action.failure.kind === 'indeterminate' ? () => void persist() : undefined}
+          onRetry={validScope && action.failure.kind === 'indeterminate' ? () => void persist() : undefined}
         />
       )}
       <CollectionCommitNotices running={action.phase === 'running'} />
@@ -116,20 +149,14 @@ export function FeeDraftEditor({
           required
           inputProps={{ maxLength: 255 }}
         />
-        <TextField
-          id="fee-draft-academic-year"
-          label="Academic year (UUID)"
-          value={form.academic_year_id}
-          onChange={(e) => change('academic_year_id', e.target.value)}
-          error={Boolean(errors.academic_year_id)}
-          helperText={
-            errors.academic_year_id ??
-            (creating ? ' ' : 'Fixed when the draft was created; not editable.')
-          }
-          required={creating}
-          disabled={!creating}
-          inputProps={{ maxLength: 36 }}
-        />
+        {tenantWide ? <Typography>School: All schools</Typography> : (
+          <FeeChoice id="fee-draft-school" label="School" list={schools} value={school}
+            fixed={!creating || session.schools.length <= 1} error={errors.organization_id}
+            onChange={(value) => change('organization_id', value)} />
+        )}
+        <FeeChoice id="fee-draft-academic-year" label="Academic year" list={years}
+          value={form.academic_year_id} fixed={!creating} error={errors.academic_year_id}
+          onChange={(value) => change('academic_year_id', value)} />
         <TextField
           select
           id="fee-draft-cohort-kind"
@@ -145,17 +172,11 @@ export function FeeDraftEditor({
             One grade level
           </MenuItem>
         </TextField>
-        <TextField
-          id="fee-draft-cohort-grade-level"
-          label="Grade level (UUID)"
-          value={form.cohort_grade_level_id}
-          onChange={(e) => change('cohort_grade_level_id', e.target.value)}
-          error={Boolean(errors.cohort_grade_level_id)}
-          helperText={errors.cohort_grade_level_id ?? ' '}
-          required={form.cohort === 'grade_level'}
-          disabled={form.cohort !== 'grade_level'}
-          inputProps={{ maxLength: 36 }}
-        />
+        {oneGrade && (
+          <FeeChoice id="fee-draft-cohort-grade-level" label="Grade level" list={grades}
+            value={form.cohort_grade_level_id} error={errors.cohort_grade_level_id}
+            onChange={(value) => change('cohort_grade_level_id', value)} />
+        )}
         <TextField
           id="fee-draft-currency"
           label="Currency code (3 letters)"
@@ -202,22 +223,20 @@ export function FeeDraftEditor({
           required
           inputProps={{ maxLength: 600 }}
         />
-        <TextField
-          id="fee-draft-fee-structures"
-          label="Fee structure IDs"
-          value={form.fee_structure_ids}
-          onChange={(e) => change('fee_structure_ids', e.target.value)}
-          error={Boolean(errors.fee_structure_ids)}
-          helperText={errors.fee_structure_ids ?? 'One or more UUIDs, separated by commas.'}
-          required
-          inputProps={{ maxLength: 3700 }}
-        />
+        <FeeStructurePicker list={structures} value={form.fee_structure_ids}
+          onChange={(ids) => change('fee_structure_ids', ids)} error={errors.fee_structure_ids} />
+        {(items.rows.length > 0 || form.fee_item_ids.length > 0) && (
+          <FeeStructurePicker label="Fee items" list={items} value={form.fee_item_ids}
+            onChange={(ids) => change('fee_item_ids', ids)} />
+        )}
       </Box>
       <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
         <Button
           type="submit"
           variant="contained"
-          disabled={!action.online || action.phase === 'running'}
+          disabled={!action.online || action.phase === 'running' || [years, grades, structures, ...(tenantWide ? [] : [schools])].some(
+            (list) => list.status === 'failed' || list.status === 'loading'
+          )}
           sx={TARGET_SX}
         >
           {action.phase === 'running' ? 'Saving…' : 'Save draft'}

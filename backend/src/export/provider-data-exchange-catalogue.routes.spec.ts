@@ -32,10 +32,9 @@ jest.mock('../auth/web-credentials/purpose-elevation.helper', () => ({
   ) => {
     purposesAsked.push(purpose);
     if (req.headers['x-no-step-up'] || purpose === null)
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      throw new (require('@nestjs/common').ForbiddenException)(
-        'AUTH.ELEVATION.REQUIRED',
-      );
+      throw new (jest.requireActual<typeof import('@nestjs/common')>(
+        '@nestjs/common',
+      ).ForbiddenException)('AUTH.ELEVATION.REQUIRED');
   },
 }));
 

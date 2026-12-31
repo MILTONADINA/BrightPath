@@ -1,4 +1,5 @@
 /** Feature 36 J111, G1.6: the operator who drafted can never publish. */
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { ForbiddenException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { FeatureCatalogueService } from './feature-catalogue.service';
@@ -15,11 +16,10 @@ it('refuses the drafter as publisher and writes nothing', async () => {
   } as unknown as PrismaService;
 
   await expect(
-    new FeatureCatalogueService(prisma).publish(
-      DRAFTER.toUpperCase(),
-      'draft',
-      'intent',
-    ),
+    new FeatureCatalogueService(
+      prisma,
+      new AuthoritySourceResolver(prisma),
+    ).publish(DRAFTER.toUpperCase(), 'draft', 'intent'),
   ).rejects.toThrow(
     new ForbiddenException('SAAS.FEATURE.SECOND_OPERATOR_REQUIRED'),
   );

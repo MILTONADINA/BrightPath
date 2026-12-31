@@ -16,6 +16,7 @@ import type { ReleaseAdmissionSet } from '../release-authority/staging-boot-poli
 import { TenantRestrictionController } from '../tenancy-lifecycle/tenant-restriction.controller';
 import {
   openedRouteOperations,
+  FEATURE_CATALOGUE_READ,
   platformPublished,
 } from './platform-operator-operations.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
@@ -101,7 +102,11 @@ export async function stagingOperatorPublication(
   const routes = await openedRouteOperations((executionId) =>
     Promise.resolve(routeGateAdmits(executionId, release)),
   );
-  return [...held, ...routes];
+  return [
+    ...held,
+    ...routes,
+    { operationId: FEATURE_CATALOGUE_READ, surfaces: ['portal'] },
+  ];
 }
 
 /** RolesGuard's decision for one route of a tenant-less principal. */

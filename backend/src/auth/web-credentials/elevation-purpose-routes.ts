@@ -86,6 +86,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
   // tenant-less principal -> platform-scope purpose. The lifecycle authority
   // re-checks the same elevation of the acting session per request
   // (SessionElevationTenancyLifecycleStepUp).
+  FeatureCatalogueController: Object.freeze({
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   TenantRestrictionController: Object.freeze({
     restrict: 'PLATFORM_TENANT_LIFECYCLE',
     lift: 'PLATFORM_TENANT_LIFECYCLE',

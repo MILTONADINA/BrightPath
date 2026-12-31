@@ -82,6 +82,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
             <Box key={feature.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
               <Checkbox
                 id={feature.key}
+                disabled={feature.base_price == null}
                 checked={config.features[feature.key] || false}
                 onCheckedChange={() => toggleFeature(feature.key)}
               />
@@ -91,6 +92,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                   sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
                 >
                   {feature.name}
+                  {feature.base_price == null && <Badge>No price yet</Badge>}
                   {feature.base_price !== null && feature.base_price !== undefined && compareExactMoney(feature.base_price, "0.00") === 1 && (
                     <Badge variant="outline" sx={{ ml: 1 }}>
                       +{formatExactMoneyForDisplay(feature.base_price) ?? "Amount unavailable"}

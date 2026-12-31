@@ -14,7 +14,7 @@ export class BillingCatalogService {
   /** Feature options with per-feature base price. */
   listFeatures() {
     return this.prisma.plan_feature_catalog.findMany({
-      where: { is_active: true },
+      where: { is_active: true, base_price: { not: null } },
       orderBy: { name: 'asc' },
       take: 200,
     });

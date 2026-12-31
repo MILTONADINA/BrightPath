@@ -47,6 +47,7 @@ export async function platformScopeOperations(
   const held = await heldWithLiveGrant<string>(client, input, [
     ...ROLE_CAPABILITIES.platform_operator,
     ...PLATFORM_ROUTE_OPERATION_IDS,
+    FEATURE_CATALOGUE_READ,
   ]);
   // FR-094: an operator screen needs its roster entry besides the grant.
   const answered = new Set<string>();
@@ -91,8 +92,6 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
   // Feature 36 J091: the menu entry of /platform-admin/plan-features.
   'platform.plan_entitlements.list',
-  // Feature 36 J111: the menu entry of /platform-admin/feature-catalogue.
-  'platform.feature_catalogue.list',
   // operator claims and signals: J023–J027 menu vocabulary only; answered
   // per person by the roster and stored grant (operator-screen-admission.ts).
   'profile.claims.tenant_read',
@@ -103,6 +102,9 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'ops.signal_inventory.draft',
   'ops.signal_inventory.approve',
 ]);
+
+// J111 is grant-only for reads, staging only. Never ask a release to open it.
+export const FEATURE_CATALOGUE_READ = 'platform.feature_catalogue.list';
 
 /**
  * The route operations the release opens, asked one exact execution binding at

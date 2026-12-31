@@ -35,6 +35,7 @@ export function SchoolContract() {
                 <Stack spacing={0.5}>
                   <Typography fontWeight={600}>{plan.school} · {plan.plan_code}</Typography>
                   <Typography>State: {plan.status}</Typography>
+                  {!!plan.features?.length && <Typography>Included features: {plan.features.join(', ')}</Typography>}
                   <Typography>Start: {new Date(plan.started_at).toLocaleString()}</Typography>
                   <Typography>End: {new Date(plan.expires_at).toLocaleString()}</Typography>
                 </Stack>

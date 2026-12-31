@@ -8,6 +8,11 @@
  */
 import { randomUUID } from 'node:crypto';
 import { Logger, type INestApplication } from '@nestjs/common';
+import { PurposeElevationInterceptor } from '../auth/web-credentials/purpose-elevation.interceptor';
+import { elevationPurposeFor } from '../auth/web-credentials/elevation-purpose-routes';
+import { SessionElevationTenancyLifecycleStepUp } from '../tenancy-lifecycle/session-elevation-step-up.adapter';
+import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.runtime';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
@@ -76,6 +81,7 @@ jest.mock('../auth/mfa-session-proof.helper', () => ({
 }));
 
 type Caller = {
+  role?: string;
   sub: string;
   tenant_id: string | null;
   sessionId: string;
@@ -94,6 +100,8 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
   let maker: string;
   let checker: string;
   let nobody: string;
+  let rosterAvailable = true;
+  let proof = 'fresh';
 
   const http = () => request(app.getHttpServer());
   const as = (
@@ -156,14 +164,21 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
   }
 
   /** One tenant, one school, its owner and a paid, approved school offer. */
-  async function contracted(pendingBy?: string, activator = checker) {
+  async function contracted(
+    pendingBy?: string,
+    activator = checker,
+    entitlements = {},
+  ) {
     const tenant = await seedTenant(prisma);
     await prisma.tenants.update({
       where: { id: tenant },
       data: { currency: 'KES', status: 'active' },
     });
     const school = await seedSchool(prisma, tenant);
-    const owner = await member(school, 'owner', null);
+    const owner = Object.keys(entitlements).length
+      ? await seedUser(prisma, tenant)
+      : await member(school, 'owner', null);
+    await profile(owner, tenant);
     await prisma.tenant_owner_records.create({
       data: {
         tenant_id: tenant,
@@ -177,7 +192,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       entitlement_ends_at: after(120 * DAY),
       tax_code: 'TEST',
       tax_rate: '0.0000',
-      entitlements: {},
+      entitlements,
       terms_ref: 'TEST-TERMS',
     };
     const [drafted] = await rows<{ document: { ok: boolean } }>(Prisma.sql`
@@ -318,9 +333,17 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       },
     });
     await prisma.plan_feature_catalog.create({
-      data: { key: 'screens.reports', name: 'Reports', is_active: true },
+      data: {
+        key: 'screens.reports',
+        name: 'Reports',
+        is_active: true,
+        base_price: 1,
+      },
     });
 
+    await prisma.$executeRaw(
+      Prisma.sql`UPDATE public.plan_feature_catalog SET currency = 'KES' WHERE key = 'screens.reports'`,
+    );
     // J111: the signed roster names the two duties; `nobody` is not on it.
     const roster = rosterFixture({
       issuedAt: new Date(Date.now() - DAY / 2),
@@ -345,6 +368,36 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         SaasCancellationController,
       ],
       providers: [
+        {
+          provide: WEB_CEREMONIES_RUNTIME,
+          useValue: {
+            context: {
+              policy: { sessionHandle: () => 'test' },
+              store: {
+                load: () =>
+                  Promise.resolve({
+                    binding: {
+                      userId: caller.sub,
+                      tenantId: caller.tenant_id,
+                      sessionId: caller.sessionId,
+                      generation: 1,
+                    },
+                  }),
+              },
+              crypto: { digestHandle: () => 'test' },
+            },
+            purposeElevation: {
+              isElevated: (_ctx: object, purpose: string) =>
+                Promise.resolve(
+                  purpose === 'PLATFORM_TENANT_LIFECYCLE' &&
+                    proof === 'fresh' &&
+                    caller.sessionId === 'stepped-up',
+                ),
+            },
+          },
+        },
+        PurposeElevationInterceptor,
+        IdempotencyInterceptor,
         PlanEntitlementService,
         FeatureCatalogueService,
         TenancyLifecycleAuthority,
@@ -359,14 +412,13 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         },
         {
           provide: TENANCY_LIFECYCLE_STEP_UP,
-          useValue: {
-            hasFreshElevation: () =>
-              Promise.resolve(caller.sessionId === 'stepped-up'),
-          },
+          useClass: SessionElevationTenancyLifecycleStepUp,
         },
         {
           provide: OPERATOR_ROSTER_SOURCE,
-          useValue: { current: () => Promise.resolve(roster) },
+          useValue: {
+            current: () => Promise.resolve(rosterAvailable ? roster : null),
+          },
         },
         {
           provide: OPERATOR_ROSTER_MARK,
@@ -418,10 +470,14 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         _res: unknown,
         next: () => void,
       ) => {
-        req.user = { ...caller };
+        req.user = Object.assign({ userId: caller.sub }, caller);
         req.__bff = true;
         next();
       },
+    );
+    app.useGlobalInterceptors(
+      module.get(PurposeElevationInterceptor),
+      module.get(IdempotencyInterceptor),
     );
     app.useGlobalPipes(new BrightPathValidationPipe());
     await app.init();
@@ -585,6 +641,8 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
     const feature = (action = 'OFFER') => ({
       action,
       key: 'catalogue.library',
+      base_price: '0.00',
+      currency: 'KES',
       name: 'Library',
       kind: 'MODULE',
       reason: 'Schools asked for it',
@@ -607,6 +665,116 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       );
     };
 
+    it('rejects a role label and school grants in either tenant for every catalogue route', async () => {
+      const url = '/platform/feature-catalogue';
+      const deny = async () => {
+        await http().get(url).expect(403);
+        await post(feature()).expect(403);
+        await publish(randomUUID()).expect(403);
+      };
+      as(nobody, null, { role: 'platform_admin' });
+      await deny();
+      const tenant = await seedTenant(prisma);
+      const school = await seedSchool(prisma, tenant);
+      const principal = await seedUser(prisma, tenant);
+      await profile(principal, tenant);
+      await prisma.access_grants.create({
+        data: {
+          principal_id: principal,
+          role: 'school_administrator',
+          status: 'ACTIVE',
+          tenant_id: tenant,
+          organization_id: school.schoolId,
+          scope_kind: 'SCHOOL',
+          operations: ['saas.catalog.manage'],
+          effective_from: new Date(Date.now() - DAY),
+          granted_by: randomUUID(),
+          intent_id: randomUUID(),
+          request_digest: 'a'.repeat(64),
+          grant_key: 'b'.repeat(64),
+        },
+      });
+      as(principal, tenant);
+      await deny();
+      as(principal, await seedTenant(prisma));
+      await deny();
+    });
+
+    it('AC1 reads before a mark, rechecks both intents before replay and retries once', async () => {
+      for (const method of ['draft', 'publish']) {
+        expect(
+          elevationPurposeFor(FeatureCatalogueController.name, method),
+        ).toBe('PLATFORM_TENANT_LIFECYCLE');
+      }
+      const url = '/platform/feature-catalogue';
+      as(maker);
+      await http().get(url).expect(200);
+      let path = url;
+      let body: { intent_id: string } = Object.assign(feature(), {
+        key: 'retry',
+      });
+      const send = () =>
+        http().post(path).set('Idempotency-Key', body.intent_id).send(body);
+      for (const actor of [maker, checker]) {
+        for (const denied of [nobody, await operator()]) {
+          as(denied);
+          await send().expect(403);
+        }
+        as(actor, null, { actorSub: nobody });
+        await send().expect(403);
+        as(actor);
+        for (proof of ['missing', 'expired']) await send().expect(403);
+        proof = 'fresh';
+        const result = await send().expect(201);
+        expect((await send().expect(201)).body).toEqual(result.body);
+        proof = 'expired';
+        await send().expect(403);
+        proof = 'fresh';
+        rosterAvailable = false;
+        await send().expect(403);
+        rosterAvailable = true;
+        await endGrant(actor);
+        await send().expect(403);
+        await prisma.access_grants.updateMany({
+          where: { principal_id: actor },
+          data: { effective_to: null },
+        });
+        path = `${url}/${result.body.id as string}/publications`;
+        body = { intent_id: randomUUID() };
+      }
+      expect(
+        await rows(
+          Prisma.sql`SELECT state FROM public.plan_feature_versions WHERE feature_key='retry' ORDER BY state`,
+        ),
+      ).toEqual([{ state: 'DRAFT' }, { state: 'PUBLISHED' }]);
+    }, 60000);
+
+    it('AC2 keeps an unpriced draft out of publication, choices and plan drafts', async () => {
+      as(maker);
+      const { body } = await post({
+        ...feature(),
+        key: 'unpriced',
+        base_price: undefined,
+        currency: undefined,
+      }).expect(201);
+      as(checker);
+      const failed = await publish(body.id as string).expect(409);
+      expect(JSON.stringify(failed.body)).toContain('Library');
+      expect(await offered()).not.toContain('unpriced');
+      const denied = await http()
+        .post('/platform/plan-entitlements')
+        .send({
+          feature_key: 'unpriced',
+          plan_tier: 'screens',
+          is_enabled: true,
+          intent_id: randomUUID(),
+          effective_at: after(DAY),
+          reason: 'Missing price',
+        })
+        .expect(409);
+      expect(JSON.stringify(denied.body)).toContain('unpriced');
+    });
+
     it('offers a published feature to a plan, which can then be published', async () => {
       as(maker);
       const { body: drafted } = await post(feature()).expect(201);
@@ -617,6 +785,8 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         201,
       );
       expect(published).toMatchObject({
+        base_price: '0.00',
+        currency: 'KES',
         drafted_by: maker,
         published_by: checker,
         version: 1,
@@ -635,10 +805,18 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         })
         .expect(201);
       as(checker);
-      await http()
+      const approved = await http()
         .post(`/platform/plan-entitlements/${plan.id as string}/publish`)
         .send({ intent_id: randomUUID() })
         .expect(201);
+      const school = await contracted(undefined, checker, {
+        [approved.body.feature_key as string]: true,
+      });
+      as(school.owner, school.tenant);
+      const owner = await http().get('/owner/billing/contract').expect(200);
+      expect(owner.body).toMatchObject({
+        contract: { features: ['catalogue.library'] },
+      });
     });
 
     it('refuses no duty and no step-up, and writes nothing', async () => {
@@ -658,6 +836,34 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
 
     it('retires with a reason by two operators', async () => {
       as(maker);
+      const pending = await http()
+        .post('/platform/plan-entitlements')
+        .send({
+          feature_key: 'catalogue.library',
+          plan_tier: 'screens',
+          is_enabled: true,
+          intent_id: randomUUID(),
+          effective_at: after(2 * DAY),
+          reason: 'Pending change',
+        })
+        .expect(201);
+      const tryPublish = () =>
+        http()
+          .post(
+            `/platform/plan-entitlements/${pending.body.id as string}/publish`,
+          )
+          .send({ intent_id: randomUUID() });
+      as(checker);
+      await prisma.$executeRaw(
+        Prisma.sql`UPDATE public.plan_feature_catalog SET base_price = NULL WHERE key = 'catalogue.library'`,
+      );
+      expect(JSON.stringify((await tryPublish().expect(409)).body)).toContain(
+        'Library',
+      );
+      await prisma.$executeRaw(
+        Prisma.sql`UPDATE public.plan_feature_catalog SET base_price = 0 WHERE key = 'catalogue.library'`,
+      );
+      as(maker);
       const { body } = await post({
         action: 'RETIRE',
         key: 'catalogue.library',
@@ -668,6 +874,9 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       expect(await offered()).toContain('catalogue.library');
       as(checker);
       await publish(body.id as string).expect(201);
+      expect(JSON.stringify((await tryPublish().expect(409)).body)).toContain(
+        'Library',
+      );
       expect(await offered()).not.toContain('catalogue.library');
     });
 

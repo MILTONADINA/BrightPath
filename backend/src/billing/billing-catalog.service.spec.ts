@@ -43,6 +43,7 @@ describe('BillingCatalogService', () => {
     expect(prisma.plan_feature_catalog.findMany.mock.calls[0][0].where).toEqual(
       {
         is_active: true,
+        base_price: { not: null },
       },
     );
   });

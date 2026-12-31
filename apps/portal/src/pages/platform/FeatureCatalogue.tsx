@@ -19,6 +19,7 @@ function Workspace({ actor }: { actor: string }) {
     retry: false, gcTime: 0, refetchOnWindowFocus: false,
   });
   const [busy, setBusy] = useState(false);
+  const inFlight = useRef(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<CatalogueVersion>();
   const intents = useRef(new Map<string, string>());
@@ -27,7 +28,8 @@ function Workspace({ actor }: { actor: string }) {
   const mine = page?.operator_id.toLowerCase() === actor.toLowerCase();
 
   async function submit(change: CatalogueDraft | string) {
-    if (busy || !mine) return false;
+    if (inFlight.current || !mine || list.isFetching || list.isError) return false;
+    inFlight.current = true;
     const key = typeof change === 'string' ? change : JSON.stringify(change);
     const intent = intents.current.get(key) ?? crypto.randomUUID();
     intents.current.set(key, intent);
@@ -38,12 +40,13 @@ function Workspace({ actor }: { actor: string }) {
       const saved = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => saveCatalogue(change, intent));
       intents.current.delete(key);
       setReceipt(saved);
-      void list.refetch();
+      await list.refetch();
       return true;
     } catch (failure) {
       setError(catalogueError(failure, true));
       return false;
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }
@@ -62,7 +65,7 @@ function Workspace({ actor }: { actor: string }) {
         <Typography component="h2" variant="h6">Versions</Typography>
         <Button disabled={busy || list.isFetching} onClick={() => void list.refetch()}>Refresh</Button>
       </Stack>
-      {list.isError ? <Alert severity="error">{catalogueError(list.error)}</Alert> : !page ? (
+      {list.isError ? <Alert severity="error">{catalogueError(list.error)}</Alert> : !page || list.isFetching ? (
         <Typography role="status">Loading features…</Typography>
       ) : !mine ? (
         <Alert severity="error">Your session changed. Sign in again.</Alert>

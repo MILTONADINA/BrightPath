@@ -215,6 +215,18 @@ describe('the Plan features menu entry (feature 36 J091)', () => {
     ).resolves.toEqual([]);
   });
 
+  it('J111 reads with the live grant alone before any roster mark', async () => {
+    const id = 'platform.feature_catalogue.list';
+    const query = () =>
+      platformScopeOperations(asRoot(db), {
+        principalId: OPERATOR,
+        published: new Set([id]),
+      });
+    await expect(query()).resolves.toEqual(new Set());
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(query()).resolves.toEqual(new Set([id]));
+  });
+
   it('J091 is answered to a live platform operator and to nobody else', async () => {
     await expect(answered()).resolves.toEqual(new Set());
     seedOperator(db, { principal_id: OPERATOR });

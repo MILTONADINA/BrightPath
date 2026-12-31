@@ -154,6 +154,11 @@ export function CustomPlanBuilder() {
     return { monthly: monthlyPrice, annual: annualPrice };
   };
 
+  const unavailable = Object.keys(config.features).find(key => config.features[key] &&
+    features?.find(feature => feature.key === key)?.base_price == null);
+  if (unavailable) return <ErrorState title="No price yet"
+    message={`${features?.find(feature => feature.key === unavailable)?.name ?? unavailable} cannot be included in a plan.`}
+    retry={() => setConfig({ ...config, features: { ...config.features, [unavailable]: false } })} />;
   const pricing = calculatePrice();
 
   const handleSaveTemplate = async () => {

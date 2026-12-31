@@ -6,6 +6,7 @@ import { backendApi } from './backendApi';
 const path = (operation: { path: string }) => operation.path.replace(/^\/api\/v1/, '');
 const version = z.object({
   id: z.string().min(1), key: z.string(), version: z.number(),
+  latest: z.boolean(), base_price: z.string().nullable(), currency: z.string().nullable(),
   action: z.enum(['OFFER', 'RETIRE']), name: z.string(), description: z.string().nullable(),
   kind: z.string(), reason: z.string(), drafted_by: z.string().min(1), drafted_at: z.string(),
   published_by: z.string().nullable(), published_at: z.string().nullable(),
@@ -16,6 +17,7 @@ const page = z.object({
 
 export type CatalogueVersion = z.infer<typeof version>;
 export type CatalogueDraft = {
+  base_price?: string; currency?: string;
   action: 'OFFER' | 'RETIRE'; key: string; name?: string; description?: string; kind?: string; reason: string;
 };
 
@@ -47,10 +49,13 @@ export function catalogueError(error: unknown, writing = false): string {
   const response = isAxiosError(error) ? error.response : undefined;
   const failure = response?.data?.error ?? response?.data;
   const codes = [failure?.code, failure?.message];
+  if (codes.some(code => typeof code === 'string' && code.startsWith('SAAS.FEATURE.PRICE_REQUIRED:'))) {
+    return 'Add a base price and currency in a new draft before publishing.';
+  }
   if (codes.includes('SAAS.FEATURE.SECOND_OPERATOR_REQUIRED')) return 'A different operator must publish this draft.';
   if (codes.includes('SAAS.FEATURE.CONFLICT')) return 'The change conflicts with the catalogue. A newer version may be published, or the feature is not offered. Refresh and check.';
   switch (response?.status) {
-    case 400: return 'Check the key, name, kind and reason.';
+    case 400: return 'Check the name, kind and reason. Supply both price and currency, or neither.';
     case 401: return 'Sign in again to continue.';
     case 403: return 'You do not have this duty, or verification was not completed.';
     case 429: return 'Too many requests. Wait a moment before trying again.';

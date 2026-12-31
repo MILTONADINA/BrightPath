@@ -191,6 +191,13 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
 });
 
+// J111: keep the staging-only grant out of the release vocabulary. Both the
+// menu and the route still check portalRouteInBuild and a fresh projection.
+export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
+  ...NAV_OPERATION_BINDINGS,
+  '/platform-admin/feature-catalogue': 'platform.feature_catalogue.list',
+});
+
 /**
  * Pages a second duty also opens. The preparer's binding stays the page's entry;
  * the approving or publishing duty reads the same page (FinanceReversals

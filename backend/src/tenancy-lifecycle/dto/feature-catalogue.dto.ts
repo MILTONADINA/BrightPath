@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsIn,
+  IsISO4217CurrencyCode,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -58,6 +59,22 @@ export class FeatureDraftDto extends FeaturePublishDto {
   @MaxLength(50)
   kind?: string;
 
+  @ApiPropertyOptional({ example: '0.00' })
+  @ValidateIf(
+    (o: FeatureDraftDto) => o.base_price != null || o.currency != null,
+  )
+  @IsString()
+  @Matches(/^(0|[1-9]\d{0,12})(\.\d{1,2})?$/)
+  base_price?: string;
+
+  @ApiPropertyOptional({ example: 'KES' })
+  @ValidateIf(
+    (o: FeatureDraftDto) => o.base_price != null || o.currency != null,
+  )
+  @IsISO4217CurrencyCode()
+  @Matches(/^[A-Z]{3}$/)
+  currency?: string;
+
   @ApiProperty({ maxLength: 500 })
   @IsString()
   @Matches(/\S/)
@@ -88,6 +105,9 @@ export class FeatureVersionDto {
   @ApiProperty() name!: string;
   @ApiProperty({ type: String, nullable: true }) description!: string | null;
   @ApiProperty() kind!: string;
+  @ApiProperty({ type: String, nullable: true }) base_price!: string | null;
+  @ApiProperty({ type: String, nullable: true }) currency!: string | null;
+  @ApiProperty() latest!: boolean;
   @ApiProperty() reason!: string;
   @ApiProperty({ format: 'uuid' }) drafted_by!: string;
   @ApiProperty({ format: 'date-time' }) drafted_at!: Date;

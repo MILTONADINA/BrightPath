@@ -1,5 +1,9 @@
 import {
   Body,
+  Injectable,
+  type ExecutionContext,
+  type CanActivate,
+  Inject,
   Controller,
   Get,
   Param,
@@ -31,7 +35,35 @@ import {
   FeatureVersionPageDto,
 } from './dto/feature-catalogue.dto';
 import { FeatureCatalogueService } from './feature-catalogue.service';
-import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
+import { elevationRequired } from '../auth/web-ceremonies/ceremony-errors.helper';
+import {
+  TENANCY_LIFECYCLE_STEP_UP,
+  type TenancyLifecycleStepUpPort,
+  TenancyLifecycleAuthority,
+} from './tenancy-lifecycle-authority.port';
+
+/** Verify before recording even the roster mark, and before key reservation. */
+@Injectable()
+export class FeatureWriteGuard implements CanActivate {
+  constructor(
+    private readonly authority: TenancyLifecycleAuthority,
+    @Inject(TENANCY_LIFECYCLE_STEP_UP)
+    private readonly elevation: TenancyLifecycleStepUpPort,
+  ) {}
+
+  async canActivate(context: ExecutionContext) {
+    const request = context.switchToHttp().getRequest<Request>();
+    const actor = requestGrantPrincipalId(request);
+    const duty =
+      context.getHandler().name === 'publish'
+        ? 'saas.feature_catalog.publish'
+        : 'saas.feature_catalog.draft';
+    if (!(await this.elevation.hasFreshElevation(actor, duty, request)))
+      throw elevationRequired();
+    await this.authority.assert(actor, duty, request);
+    return true;
+  }
+}
 
 /** Feature 36 J111: the features a plan may name. */
 @ApiTags('Tenancy Lifecycle')
@@ -53,20 +85,11 @@ export class FeatureCatalogueController {
   @ProjectedResponse(FeatureVersionPageDto)
   async list(@Query() query: FeatureQueryDto, @Req() req: Request) {
     const actor = requestGrantPrincipalId(req);
-    // Either duty reads: the publisher must see the draft.
-    await this.authority
-      .assertGranted(actor, 'saas.feature_catalog.draft', req)
-      .catch(() =>
-        this.authority.assertGranted(
-          actor,
-          'saas.feature_catalog.publish',
-          req,
-        ),
-      );
     return this.features.list(actor, query);
   }
 
   @Post()
+  @UseGuards(FeatureWriteGuard)
   @ApiOperation({ summary: 'Draft a feature, or the retirement of one' })
   @ApiConflictResponse({ description: 'SAAS.FEATURE.CONFLICT' })
   @ProjectedResponse(FeatureVersionDto, { created: true })
@@ -77,6 +100,7 @@ export class FeatureCatalogueController {
   }
 
   @Post(':id/publications')
+  @UseGuards(FeatureWriteGuard)
   @ApiOperation({ summary: 'Publish a draft another operator wrote' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiConflictResponse({ description: 'SAAS.FEATURE.CONFLICT' })

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:62aba7e554107f42f9255fe633c642fd56387ac800c2f05c5ec040f56cd8b4b1",
-  "count": 3534,
+  "digest": "sha256:f06a3f53cace61ba23984b9b3dfcb68b9778963bf4023f836b9fa50ce26cea0a",
+  "count": 3537,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16071,6 +16071,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-hod-audit.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/feature-catalogue",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/feature-catalogue",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/feature-catalogue.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/hod-audit/orphaned",
@@ -40201,6 +40215,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/feature-catalogue",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/feature-catalogue",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "FeatureWriteGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/feature-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/feature-catalogue/:id/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/feature-catalogue/:id/publications",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "FeatureWriteGuard",
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/feature-catalogue.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/hod-audit/assign",

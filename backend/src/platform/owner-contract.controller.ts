@@ -27,6 +27,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 class SchoolContractDto {
   @ApiProperty() school!: string;
+  @ApiProperty({ type: [String] }) features!: string[];
   @ApiProperty() plan_code!: string;
   @ApiProperty() status!: string;
   @ApiProperty({ format: 'date-time' }) started_at!: string;
@@ -80,6 +81,8 @@ export class OwnerContractController {
     // never a legacy plan definition or the mutable subscription catalogue.
     const [contract] = await this.prisma.$queryRaw<SchoolContractDto[]>`
       SELECT s.name AS school, o.plan_code, i.status,
+        ARRAY(SELECT key FROM jsonb_each(o.entitlements) WHERE value = 'true'::jsonb
+          AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$' ORDER BY key LIMIT 100) AS features,
         to_jsonb(i.started_at) AS started_at, to_jsonb(i.expires_at) AS expires_at,
         (i.started_at <= now() AND now() < i.expires_at) AS in_force
       FROM public.plan_instances i

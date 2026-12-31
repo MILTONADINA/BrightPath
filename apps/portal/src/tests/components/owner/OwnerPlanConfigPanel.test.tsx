@@ -117,6 +117,15 @@ describe('OwnerPlanConfigPanel', () => {
     expect(setConfig).toHaveBeenCalledWith({ ...defaultConfig, addons: ['sms_gateway'] });
   });
 
+  it('distinguishes a missing price from an explicit zero', () => {
+    wrap(<OwnerPlanConfigPanel config={defaultConfig} setConfig={vi.fn()}
+      features={[sampleFeatures[0], { ...sampleFeatures[1], base_price: '0.00' }]}
+      parameters={sampleParameters} addons={sampleAddons} />);
+    expect(screen.getByText('No price yet')).toBeTruthy();
+    expect(screen.getByTestId('checkbox-attendance')).toBeDisabled();
+    expect(screen.getByTestId('checkbox-grades')).toBeEnabled();
+  });
+
   it('shows Features section title', () => {
     wrap(
       <OwnerPlanConfigPanel

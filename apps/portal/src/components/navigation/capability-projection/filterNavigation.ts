@@ -12,7 +12,7 @@
  */
 import { viewDescriptor, type UxOutcome } from '@/components/states/view-state';
 import type { CapabilityProjection, OperationBoundNavItem } from './capabilityProjection.types';
-import { NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
+import { SURFACE_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { untrustedReadView } from './capabilityProjectionClient';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
@@ -36,7 +36,7 @@ export interface FilterNavigationOptions {
 /** The operation id an entry opens: explicit id first, then the registry. */
 export function operationIdOf(
   item: OperationBoundNavItem,
-  bindings: Readonly<Record<string, string>> = NAV_OPERATION_BINDINGS,
+  bindings: Readonly<Record<string, string>> = SURFACE_BINDINGS,
 ): string | null {
   const explicit = item.operationId;
   if (typeof explicit === 'string' && explicit.length > 0) return explicit;
@@ -74,7 +74,7 @@ export function filterNavigation<T extends OperationBoundNavItem>(
   projection: CapabilityProjection,
   options: FilterNavigationOptions = {},
 ): FilteredNavigation<T> {
-  const bindings = options.bindings ?? NAV_OPERATION_BINDINGS;
+  const bindings = options.bindings ?? SURFACE_BINDINGS;
   const nowMs = options.nowMs ?? Date.now();
   if (projection.status === 'loading') {
     return { items: [], notice: { ...viewDescriptor('loading'), outcome: 'unknown' } };
@@ -98,7 +98,7 @@ export function unadmittedNavigationExposures(
   projection: CapabilityProjection,
   options: FilterNavigationOptions = {},
 ): string[] {
-  const bindings = options.bindings ?? NAV_OPERATION_BINDINGS;
+  const bindings = options.bindings ?? SURFACE_BINDINGS;
   const admitted =
     projection.status === 'ready' && !isProjectionStale(projection, options.nowMs ?? Date.now())
       ? projection.admitted

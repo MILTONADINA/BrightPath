@@ -93,12 +93,12 @@ export const proveFeatureCatalogue: Prover = async (route) => {
     expected: {
       positive: 'ADMIT',
       impersonated: '403',
-      // The list changes nothing: the grant and either duty decide it.
+      // The list changes nothing: the grant alone decides it.
       withoutStepUp:
         name === 'list'
           ? 'ADMIT'
           : `403 ${ErrorCode.LIFECYCLE_STEP_UP_REQUIRED}`,
-      withoutDuty: NOT_GRANTED,
+      withoutDuty: name === 'list' ? 'ADMIT' : NOT_GRANTED,
       grantRevoked: '403',
     },
   };

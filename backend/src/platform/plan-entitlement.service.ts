@@ -63,7 +63,7 @@ export class PlanEntitlementService {
         ? Prisma.sql`SELECT id, name, tier AS value FROM public.plan_definitions
           WHERE status = 'active' AND length(tier) <= 100 AND btrim(tier) <> ''`
         : Prisma.sql`SELECT id, name, key AS value FROM public.plan_feature_catalog
-          WHERE is_active AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$'`;
+          WHERE is_active AND base_price IS NOT NULL AND currency IS NOT NULL AND key ~ '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$'`;
     const rows = await this.prisma.$queryRaw<
       (PlanChoiceDto & { id: string })[]
     >(Prisma.sql`
@@ -83,10 +83,13 @@ export class PlanEntitlementService {
 
   async draft(actor: string, input: PlanEntitlementDraftDto) {
     await this.authority.assert(actor, 'saas.catalog.manage');
-    return this.write(Prisma.sql`SELECT public.plan_entitlement_draft(
+    return this.write(
+      input.feature_key,
+      Prisma.sql`SELECT public.plan_entitlement_draft(
       ${actor}::uuid, ${input.intent_id}, ${input.plan_tier}, ${input.feature_key},
       ${input.is_enabled}, ${input.limit_value ?? null}::integer,
-      ${input.effective_at}::timestamptz, ${input.reason}) AS id`);
+      ${input.effective_at}::timestamptz, ${input.reason}) AS id`,
+    );
   }
 
   async publish(actor: string, id: string, intent: string) {
@@ -95,12 +98,25 @@ export class PlanEntitlementService {
     if (draft.drafted_by === actor.toLowerCase()) {
       throw new ForbiddenException('SAAS.ENTITLEMENT.SECOND_OPERATOR_REQUIRED');
     }
-    return this.write(Prisma.sql`SELECT public.plan_entitlement_publish(
-      ${actor}::uuid, ${intent}, ${id}::uuid) AS id`);
+    return this.write(
+      draft.feature_key,
+      Prisma.sql`SELECT public.plan_entitlement_publish(
+      ${actor}::uuid, ${intent}, ${id}::uuid) AS id`,
+    );
   }
 
-  private write(statement: Prisma.Sql) {
+  private write(key: string, statement: Prisma.Sql) {
     return this.prisma.$transaction(async (tx) => {
+      const [feature] = await tx.$queryRaw<
+        { name: string; available: boolean }[]
+      >(Prisma.sql`
+        SELECT name, is_active AND base_price IS NOT NULL AND currency IS NOT NULL AS available
+        FROM public.plan_feature_catalog WHERE key = ${key}`);
+      if (!feature?.available) {
+        throw new ConflictException(
+          `SAAS.FEATURE.PRICE_REQUIRED: ${feature?.name ?? key}`,
+        );
+      }
       const [result] = await tx.$queryRaw<{ id: string | null }[]>(statement);
       if (!result?.id) throw new ConflictException('SAAS.ENTITLEMENT.CONFLICT');
       return this.load(tx, result.id);

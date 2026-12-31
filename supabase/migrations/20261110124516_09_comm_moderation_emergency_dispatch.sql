@@ -7,7 +7,8 @@
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
 --   (20261110124551_09_comm_moderation_enforcement_evidence_expiry,
---   20261120140000_09_moderation_outcome_named_versions).
+--   20261120140000_09_moderation_outcome_named_versions,
+--   20261230013100_comm_quiet_hours_policy_lifecycle).
 --   Before the reversal: comm_moderation_steps is append-only (trigger
 --   comm_moderation_steps_no_update from 20261110124349), and rows written since apply with kind
 --   RESTRICTION or RESTORATION make the restore of comm_moderation_steps_kind_check (TRIAGE,

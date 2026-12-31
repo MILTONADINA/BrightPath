@@ -10,6 +10,11 @@ import { RelationshipReleaseGate } from './learner-relationships-release.guard';
 import { PrismaModule } from '../prisma/prisma.module';
 import { IdentityAccountController } from './identity-account.controller';
 import { IdentityAccountService } from './identity-account.service';
+import {
+  ACCOUNT_STATUS_CUSTODY_PROVIDER,
+  ACCOUNT_STATUS_EDGES_PROVIDER,
+  ACCOUNT_STATUS_REASONS_PROVIDER,
+} from './identity-account-status-edges.token';
 import { IdentityContactChangeController } from './identity-contact-change.controller';
 import { IdentityContactChangeOperatorController } from './identity-contact-change-operator.controller';
 import { IdentityContactChangeService } from './identity-contact-change.service';
@@ -72,6 +77,10 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
     GuardianReviewService,
     RelationshipReleaseGate,
     IdentityAccountService,
+    // FR-016: the reviewed, empty edge table (DECISION::BP-ACCOUNT-STATUS-001).
+    ACCOUNT_STATUS_EDGES_PROVIDER,
+    ACCOUNT_STATUS_REASONS_PROVIDER,
+    ACCOUNT_STATUS_CUSTODY_PROVIDER,
     IdentityInvitationsService,
     IdentityRecoveryAssistService,
     RecoveryAssistGate,

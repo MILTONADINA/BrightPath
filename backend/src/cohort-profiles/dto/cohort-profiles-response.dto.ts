@@ -162,6 +162,8 @@ export class ReleaseVerificationFailureView {
 
 /** `ReleaseControlReadService.manifests`. */
 export class ReleaseManifestPageView {
+  @ApiProperty({ type: String, enum: ['LIVE_KEYSET'] })
+  pagination!: string;
   @ApiProperty({ type: [ReleaseManifestListItemView] })
   items!: ReleaseManifestListItemView[];
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
@@ -181,6 +183,8 @@ export class CohortMemberView {
 
 /** `listCohortMembers` (release-control-read.helper.ts). */
 export class CohortMemberPageView {
+  @ApiProperty({ type: String, enum: ['LIVE_KEYSET'] })
+  pagination!: string;
   @ApiProperty({ type: [CohortMemberView] }) items!: CohortMemberView[];
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;

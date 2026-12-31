@@ -201,25 +201,14 @@ describe('withdrawStudentFromSubject', () => {
 describe('validateOptionGroupSelections', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('returns valid result from backend', async () => {
-    mockPost.mockResolvedValue({ data: { valid: true } });
-    const result = await validateOptionGroupSelections('stu-1', 'grp-1');
-    expect(result.valid).toBe(true);
-  });
-
-  it('returns invalid result with errors', async () => {
-    mockPost.mockResolvedValue({
-      data: { valid: false, errors: [{ field: 'group', message: 'Too few selections' }] },
-    });
-    const result = await validateOptionGroupSelections('stu-1', 'grp-1');
-    expect(result.valid).toBe(false);
-    expect(result.errors?.[0].message).toContain('few');
-  });
-
-  it('returns invalid when data is null', async () => {
-    mockPost.mockResolvedValue({ data: null });
-    const result = await validateOptionGroupSelections('stu-1', 'grp-1');
-    expect(result.valid).toBe(false);
+  it.each([
+    { valid: true },
+    { valid: false, errors: [{ field: 'group', message: 'Too few selections' }] },
+    null,
+  ])('refuses without accepting an invented validation response: %j', async (data) => {
+    mockPost.mockResolvedValue({ data });
+    await expect(validateOptionGroupSelections('stu-1', 'grp-1')).rejects.toThrow('Learner option-group validation is not available');
+    expect(mockPost).not.toHaveBeenCalled();
   });
 });
 

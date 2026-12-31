@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { ErrorCode } from '../common/errors/error-codes';
+import { assertGrantKeepsDutiesApart } from './duty-conflicts/duty-grant-check.helper';
 import {
   canonicalActor,
   canonicalPersonId,
@@ -133,6 +134,13 @@ export async function issueGrantIn(
     shape.operations,
   );
   await assertNoHeldDutyConflict(s, {
+    tenantId: actor.tenantId,
+    principalId: dto.principal_id,
+    organizationId: shape.organization_id,
+    operations: shape.operations,
+    at: now,
+  });
+  await assertGrantKeepsDutiesApart(s, {
     tenantId: actor.tenantId,
     principalId: dto.principal_id,
     organizationId: shape.organization_id,

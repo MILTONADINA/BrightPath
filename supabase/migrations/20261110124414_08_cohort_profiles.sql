@@ -15,7 +15,8 @@
 --   profile_cells, then the function cohort_profiles_append_only_guard().
 --   Revert first the later migrations that mention these objects
 --   (20261110124503_08_signal_event_expiry, 20261118160000_op_rls_close_classification,
---   20261127020000_gate73_history_no_truncate_guards).
+--   20261127020000_gate73_history_no_truncate_guards, 20261230012800_08_profile_cell_lifecycle,
+--   20261230012900_08_cohort_membership_lifecycle).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

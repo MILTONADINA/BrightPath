@@ -1991,9 +1991,54 @@ model comm_dispatch_audiences {
   purpose             String @db.Text
   locale              String @db.Text
   created_at          DateTime @default(now()) @db.Timestamptz(6)
+  /// Publication facts (migration 20261230013000); NULL only on a row written before it.
+  draft_id               String? @db.Uuid
+  series_id              String? @db.Uuid
+  version                Int?
+  published_by           String? @db.Uuid
+  publish_reason         String? @db.Text
+  publish_intent_id      String? @db.Uuid
+  supersedes_audience_id String? @db.Uuid
 
   @@unique([id, tenant_id, organization_id], map: "comm_dispatch_audiences_scope_key")
+  @@unique([draft_id], map: "comm_dispatch_audiences_draft_key")
+  @@unique([supersedes_audience_id], map: "comm_dispatch_audiences_successor_key")
+  @@unique([tenant_id, publish_intent_id], map: "comm_dispatch_audiences_publish_intent_key")
   @@index([tenant_id, organization_id, sender_principal_id], map: "comm_dispatch_audiences_school_idx")
+  @@schema("public")
+}
+
+/// Drafted, not yet dispatchable audience versions (migration 20261230013000).
+model comm_audience_drafts {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id              String   @db.Uuid
+  organization_id        String   @db.Uuid
+  series_id              String   @db.Uuid
+  version                Int
+  drafted_by             String   @db.Uuid
+  conversation_id        String   @db.Uuid
+  purpose                String   @db.Text
+  locale                 String   @db.Text
+  supersedes_audience_id String?  @db.Uuid
+  reason                 String   @db.Text
+  intent_id              String   @db.Uuid
+  request_digest         String   @db.Text
+  created_at             DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "comm_audience_drafts_scope_key")
+  @@unique([tenant_id, intent_id], map: "comm_audience_drafts_intent_key")
+  @@unique([tenant_id, organization_id, series_id, version], map: "comm_audience_drafts_version_key")
+  @@schema("public")
+}
+
+model comm_audience_draft_members {
+  tenant_id                 String @db.Uuid
+  organization_id           String @db.Uuid
+  draft_id                  String @db.Uuid
+  recipient_relationship_id String @db.Uuid
+
+  @@id([draft_id, recipient_relationship_id])
+  @@index([tenant_id, organization_id, draft_id], map: "comm_audience_draft_members_school_idx")
   @@schema("public")
 }
 
@@ -2060,6 +2105,31 @@ model comm_provider_status_events {
   @@schema("public")
 }
 
+/// Drafted, unsigned quiet-hours versions (migration 20261230013100). Never read by the worker.
+model comm_quiet_hours_policy_drafts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  channel         String    @db.Text
+  version         Int
+  window_kind     String    @db.Text
+  start_minute    Int?
+  end_minute      Int?
+  timezone        String    @db.VarChar(100)
+  effective_from  DateTime  @db.Timestamptz(6)
+  effective_to    DateTime? @db.Timestamptz(6)
+  drafted_by      String    @db.Uuid
+  reason          String    @db.Text
+  intent_id       String    @db.Uuid
+  request_digest  String    @db.Text
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, organization_id], map: "comm_quiet_hours_drafts_scope_key")
+  @@unique([tenant_id, intent_id], map: "comm_quiet_hours_drafts_intent_key")
+  @@unique([tenant_id, organization_id, channel, version], map: "comm_quiet_hours_drafts_version_key")
+  @@schema("public")
+}
+
 /// The school's signed quiet-hours policy per channel (FR-026 AC-006, LB-07 Option A).
 /// window_kind 'none' is an explicit signed value; no row means no signed policy.
 model comm_quiet_hours_policies {
@@ -2078,6 +2148,13 @@ model comm_quiet_hours_policies {
   effective_to    DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
+  /// Signature facts (migration 20261230013100); NULL only on a row written before it.
+  draft_id        String?   @db.Uuid
+  sign_reason     String?   @db.Text
+  sign_intent_id  String?   @db.Uuid
+
+  @@unique([draft_id], map: "comm_quiet_hours_policies_draft_key")
+  @@unique([tenant_id, sign_intent_id], map: "comm_quiet_hours_policies_sign_intent_key")
   @@unique([tenant_id, organization_id, channel, version], map: "comm_quiet_hours_policies_version_key")
   @@index([tenant_id, organization_id, channel, version(sort: Desc)], map: "comm_quiet_hours_policies_lookup_idx")
   @@schema("public")
@@ -12810,6 +12887,101 @@ model profile_cells {
   @@schema("public")
 }
 
+// Feature 08 FR-010: append-only drafts and publications of profile cell sets
+// (CONTROL_PLANE). The composite foreign key and the two-person CHECK live in
+// the migration.
+model profile_cell_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  profile_key    String   @db.VarChar(64)
+  base_version   Int
+  cell_count     Int
+  reason         String   @db.VarChar(500)
+  intent_id      String   @unique(map: "profile_cell_drafts_intent_key") @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  drafted_by     String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+  draft_cells    profile_cell_draft_cells[]
+
+  @@unique([id, cell_count], map: "profile_cell_drafts_cell_count_key")
+  @@unique([id, profile_key, drafted_by], map: "profile_cell_drafts_author_key")
+  @@index([profile_key, created_at(sort: Desc)], map: "idx_profile_cell_drafts_key_created")
+  @@schema("public")
+}
+
+/// One proposed cell of a draft (feature 08 FR-010).
+model profile_cell_draft_cells {
+  draft_id     String              @db.Uuid
+  cell_count   Int
+  position     Int
+  dimension    String              @db.VarChar(32)
+  subject      String              @db.VarChar(64)
+  label        String              @db.VarChar(128)
+  status       String              @db.VarChar(16)
+  evidence_ref String?             @db.VarChar(256)
+  owner        String?             @db.VarChar(128)
+  draft        profile_cell_drafts @relation(fields: [draft_id, cell_count], references: [id, cell_count], onDelete: Restrict, onUpdate: NoAction, map: "profile_cell_draft_cells_draft_fk")
+
+  @@id([draft_id, position], map: "profile_cell_draft_cells_pkey")
+  @@unique([draft_id, dimension, subject], map: "profile_cell_draft_cells_cell_key")
+  @@schema("public")
+}
+
+model profile_cell_publications {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  draft_id           String   @unique(map: "profile_cell_publications_draft_key") @db.Uuid
+  profile_key        String   @db.VarChar(64)
+  profile_version    Int
+  supersedes_version Int?
+  effective_from     DateTime @db.Timestamptz(6)
+  drafted_by         String   @db.Uuid
+  approved_by        String   @db.Uuid
+  intent_id          String   @unique(map: "profile_cell_publications_intent_key") @db.VarChar(128)
+  request_digest     String   @db.Char(64)
+  created_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([profile_key, profile_version], map: "profile_cell_publications_version_key")
+  @@schema("public")
+}
+
+// Feature 08 FR-011: append-only drafts and publications of cohort membership
+// (CONTROL_PLANE, keyed by tenant). Foreign keys and the two-person CHECK live
+// in the migration.
+model cohort_membership_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String   @db.Uuid
+  cohort_key     String   @db.VarChar(64)
+  status         String   @db.VarChar(16)
+  base_version   Int
+  reason         String   @db.VarChar(500)
+  intent_id      String   @unique(map: "cohort_membership_drafts_intent_key") @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  drafted_by     String   @db.Uuid
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([id, tenant_id, cohort_key, status, drafted_by], map: "cohort_membership_drafts_content_key")
+  @@index([tenant_id, created_at(sort: Desc)], map: "idx_cohort_membership_drafts_tenant_created")
+  @@schema("public")
+}
+
+model cohort_membership_versions {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  draft_id       String   @unique(map: "cohort_membership_versions_draft_key") @db.Uuid
+  tenant_id      String   @db.Uuid
+  cohort_key     String   @db.VarChar(64)
+  status         String   @db.VarChar(16)
+  version        Int
+  effective_from DateTime @db.Timestamptz(6)
+  receipt_ref    String   @db.VarChar(256)
+  drafted_by     String   @db.Uuid
+  approved_by    String   @db.Uuid
+  intent_id      String   @unique(map: "cohort_membership_versions_intent_key") @db.VarChar(128)
+  request_digest String   @db.Char(64)
+  created_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, cohort_key, version], map: "cohort_membership_versions_version_key")
+  @@schema("public")
+}
+
 model performance_budgets {
   id                    String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   profile_key           String   @db.VarChar(64)
@@ -22586,6 +22758,135 @@ model access_duty_conflicts {
   @@schema("public")
 }
 
+/// Feature 82 FR-016 platform-wide duty-rule drafts (CONTROL_PLANE, no tenant).
+model access_duty_platform_rule_drafts {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  base_version   Int
+  pair_count     Int
+  reason         String   @db.VarChar(500)
+  drafted_by     String   @db.Uuid
+  drafted_at     DateTime @default(now()) @db.Timestamptz(6)
+  intent_id      String   @unique(map: "access_duty_platform_rule_drafts_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+  draft_pairs access_duty_platform_rule_draft_pairs[]
+
+  @@unique([id, pair_count], map: "access_duty_platform_rule_drafts_pair_count_key")
+  @@unique([id, drafted_by], map: "access_duty_platform_rule_drafts_author_key")
+  @@schema("public")
+}
+
+/// One proposed duty pair of a draft (feature 82 FR-017).
+model access_duty_platform_rule_draft_pairs {
+  draft_id        String @db.Uuid
+  pair_count      Int
+  position        Int
+  operation_a     String @db.VarChar(100)
+  operation_b     String @db.VarChar(100)
+  draft           access_duty_platform_rule_drafts @relation(fields: [draft_id, pair_count], references: [id, pair_count], onDelete: NoAction, onUpdate: NoAction, map: "access_duty_platform_rule_draft_pairs_draft_fkey")
+
+  @@id([draft_id, position], map: "access_duty_platform_rule_draft_pairs_pkey")
+  @@unique([draft_id, operation_a, operation_b], map: "access_duty_platform_rule_draft_pairs_pair_key")
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 platform-wide duty-rule approvals (CONTROL_PLANE).
+model access_duty_platform_rule_approvals {
+  draft_id       String   @id(map: "access_duty_platform_rule_approvals_pkey") @db.Uuid
+  drafted_by     String   @db.Uuid
+  approved_by    String   @db.Uuid
+  approved_at    DateTime @default(now()) @db.Timestamptz(6)
+  intent_id      String   @unique(map: "access_duty_platform_rule_approvals_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+
+  @@unique([draft_id, approved_by], map: "access_duty_platform_rule_approvals_approver_key")
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 platform-wide duty-rule publications (CONTROL_PLANE).
+model access_duty_platform_rule_publications {
+  draft_id       String   @id(map: "access_duty_platform_rule_publications_pkey") @db.Uuid
+  approved_by    String   @db.Uuid
+  version_no     Int      @unique(map: "access_duty_platform_rule_publications_version_key")
+  published_by   String   @db.Uuid
+  published_at   DateTime @default(now()) @db.Timestamptz(6)
+  effective_from DateTime @db.Timestamptz(6)
+  intent_id      String   @unique(map: "access_duty_platform_rule_publications_intent_key") @db.Uuid
+  request_digest String   @db.VarChar(64)
+
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 school duty-rule drafts.
+model access_duty_school_rule_drafts {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  base_version    Int
+  pair_count      Int
+  reason          String   @db.VarChar(500)
+  drafted_by      String   @db.Uuid
+  drafted_at      DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+  draft_pairs access_duty_school_rule_draft_pairs[]
+
+  @@unique([id, tenant_id, organization_id, pair_count], map: "access_duty_school_rule_drafts_pair_count_key")
+  @@unique([tenant_id, organization_id, intent_id], map: "access_duty_school_rule_drafts_intent_key")
+  @@unique([id, tenant_id, organization_id, drafted_by], map: "access_duty_school_rule_drafts_author_key")
+  @@index([tenant_id, organization_id, id], map: "idx_access_duty_school_rule_drafts_scope")
+  @@schema("public")
+}
+
+/// One proposed duty pair of a draft (feature 82 FR-017).
+model access_duty_school_rule_draft_pairs {
+  draft_id        String @db.Uuid
+  tenant_id       String @db.Uuid
+  organization_id String @db.Uuid
+  pair_count      Int
+  position        Int
+  operation_a     String @db.VarChar(100)
+  operation_b     String @db.VarChar(100)
+  draft           access_duty_school_rule_drafts @relation(fields: [draft_id, tenant_id, organization_id, pair_count], references: [id, tenant_id, organization_id, pair_count], onDelete: NoAction, onUpdate: NoAction, map: "access_duty_school_rule_draft_pairs_draft_fkey")
+
+  @@id([draft_id, position], map: "access_duty_school_rule_draft_pairs_pkey")
+  @@unique([draft_id, operation_a, operation_b], map: "access_duty_school_rule_draft_pairs_pair_key")
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 school duty-rule approvals.
+model access_duty_school_rule_approvals {
+  draft_id        String   @id(map: "access_duty_school_rule_approvals_pkey") @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  drafted_by      String   @db.Uuid
+  approved_by     String   @db.Uuid
+  approved_at     DateTime @default(now()) @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "access_duty_school_rule_approvals_intent_key")
+  @@unique([draft_id, tenant_id, organization_id, drafted_by], map: "access_duty_school_rule_approvals_author_key")
+  @@schema("public")
+}
+
+/// Feature 82 FR-016 school duty-rule publications.
+model access_duty_school_rule_publications {
+  draft_id        String   @id(map: "access_duty_school_rule_publications_pkey") @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  drafted_by      String   @db.Uuid
+  version_no      Int
+  published_by    String   @db.Uuid
+  published_at    DateTime @default(now()) @db.Timestamptz(6)
+  effective_from  DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_digest  String   @db.VarChar(64)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "access_duty_school_rule_publications_intent_key")
+  @@unique([tenant_id, organization_id, version_no], map: "access_duty_school_rule_publications_version_key")
+  @@schema("public")
+}
+
 /// FEATURE-30 custom role compositions (post-V1; disabled operation).
 model access_custom_roles {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -27930,6 +28231,14 @@ model release_evidence {
   population_count Int
   detail           Json?
   captured_at      DateTime @default(now()) @db.Timestamptz(6)
+  release_manifest_digest String? @db.Char(64)
+  recorded_by      String?  @db.Uuid
+  recorded_by_kind String?
+  intent_id        String?  @unique(map: "release_evidence_intent_key") @db.Uuid
+  request_digest   String?  @db.Char(64)
+  supersedes_id    String?  @unique(map: "release_evidence_supersedes_key") @db.Uuid
+  supersedes       release_evidence?  @relation("release_evidence_lineage", fields: [supersedes_id], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  superseded_by    release_evidence?  @relation("release_evidence_lineage")
 
   @@index([surface, captured_at(sort: Desc)], map: "release_evidence_surface_captured_idx")
   @@index([artifact_digest], map: "release_evidence_artifact_idx")

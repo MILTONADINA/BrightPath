@@ -12207,25 +12207,10 @@ export const API_OPERATIONS = {
     path: '/api/v1/exchange/submissions',
     tags: ['Provider data exchange'],
   },
-  ProviderDecisionsController_draft: {
-    method: 'POST',
-    path: '/api/v1/finance/provider-decisions',
-    tags: ['Provider decisions'],
-  },
-  ProviderDecisionsController_list: {
-    method: 'GET',
-    path: '/api/v1/finance/provider-decisions',
-    tags: ['Provider decisions'],
-  },
   ProviderDecisionsController_listDecisions: {
     method: 'GET',
     path: '/api/v1/integrations/decisions',
     tags: ['Integrations'],
-  },
-  ProviderDecisionsController_publish: {
-    method: 'POST',
-    path: '/api/v1/finance/provider-decisions/publications',
-    tags: ['Provider decisions'],
   },
   ProviderIntentController_initiate: {
     method: 'POST',
@@ -14265,11 +14250,6 @@ export const API_OPERATIONS = {
   SubscriptionPolicyController_publish: {
     method: 'POST',
     path: '/api/v1/platform/subscription-policies/drafts/{draftId}/publication',
-    tags: ['Subscription Policies'],
-  },
-  SubscriptionPolicyController_schoolOptions: {
-    method: 'GET',
-    path: '/api/v1/platform/subscription-policies/school-options',
     tags: ['Subscription Policies'],
   },
   SubscriptionPolicyController_versions: {
@@ -17446,41 +17426,6 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/web-session/mfa/verify',
     tags: ['Auth'],
-  },
-  WebhookEventTypeCatalogueController_confirmWithdrawal: {
-    method: 'POST',
-    path: '/api/v1/platform/webhook-event-types/withdrawals',
-    tags: ['Platform webhook event types'],
-  },
-  WebhookEventTypeCatalogueController_decide: {
-    method: 'POST',
-    path: '/api/v1/platform/webhook-event-types/sources/decisions',
-    tags: ['Platform webhook event types'],
-  },
-  WebhookEventTypeCatalogueController_list: {
-    method: 'GET',
-    path: '/api/v1/platform/webhook-event-types',
-    tags: ['Platform webhook event types'],
-  },
-  WebhookEventTypeCatalogueController_publish: {
-    method: 'POST',
-    path: '/api/v1/platform/webhook-event-types/sources/publications',
-    tags: ['Platform webhook event types'],
-  },
-  WebhookEventTypeCatalogueController_requestWithdrawal: {
-    method: 'POST',
-    path: '/api/v1/platform/webhook-event-types/withdrawal-requests',
-    tags: ['Platform webhook event types'],
-  },
-  WebhookEventTypeCatalogueController_sources: {
-    method: 'GET',
-    path: '/api/v1/platform/webhook-event-types/sources',
-    tags: ['Platform webhook event types'],
-  },
-  WebhookEventTypeCatalogueController_stage: {
-    method: 'POST',
-    path: '/api/v1/platform/webhook-event-types/sources',
-    tags: ['Platform webhook event types'],
   },
   WelfareRecordsController_create: {
     method: 'POST',

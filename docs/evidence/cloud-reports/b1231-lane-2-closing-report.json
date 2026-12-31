@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "feature/cloud-b1231-lane-2-closing-on-dev; code head 3cb3aae334 on origin/dev df4e8c8304, with this report committed on top. The verdict is on that branch.",
+  "head": "feature/cloud-b1231-lane-2-closing-on-dev; code head 814da63d66 (merges origin/dev e8dfb020fb), with this report committed on top. The verdict is on that branch.",
   "items": [
     {
       "item": "J009",
@@ -12,24 +12,31 @@
         "2_lists": "learner and guardian are picked from lists; no typed id",
         "3_mounted": "yes, routes/shared.routes.tsx",
         "4_stored_grant": "yes, @AdmitsSchoolGrant('communication.dispatch') in recipient-link.controller.ts and recipient-link-candidates.controller.ts",
-        "5_catalogue": "five recipient-link rows and the member-candidate row, pending ids, PINNED and PENDING_REGISTRATION; unmapped baseline shrank by 3",
+        "5_catalogue": "five recipient-link rows and the member-candidate row, pending ids, PINNED and PENDING_REGISTRATION (release-list-cites-registered-rows.repo-contract.test.ts); they carry no list, so a release-restricted runtime refuses them; unmapped bindings shrank by 3",
         "6_guard_chain": "backend/src/communication/recipient-link-stored-grant.FR-015.http.spec.ts: admits; refuses without grant, support session, step-up, other school",
         "7_typecheck": "backend tsc exit 0; portal typecheck 0 errors, PASS",
         "8_no_keys": "yes; gitleaks on origin/dev..HEAD"
-      }
+      },
+      "where": [
+        "backend/src/communication/recipient-link.controller.ts (PATCH and POST grant door)",
+        "backend/src/communication/recipient-link-candidates.controller.ts",
+        "apps/portal/src/pages/communication/school-lifecycle/RecipientLinksPage.tsx:105-145 (learner and guardian pickers)",
+        "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:170"
+      ],
+      "not_enabled_refusal_test": "release-catalogue-fr-007.spec.ts pins the ids and release-list-cites-registered-rows.repo-contract.test.ts keeps them off every list. No test was added that calls the five recipient-link routes in a release-restricted runtime."
     },
     {
       "item": "J010",
-      "state": "DONE",
+      "state": "DONE for the signer entries; one catalogue gap on the drafter's Conversation picker",
       "user_can": "A school-named signer of audiences or quiet hours gets the two signer ids from GET /me/capabilities and sees the menu entries.",
-      "missing": "Naming the approver is done on the approver menu, which another session owns. That screen was not checked here.",
+      "missing": "Self-check point 5 is not met for the Conversation picker: GET /messages/conversations has no catalogue row. Not added here (a messaging route shared with other screens).",
       "self_check": {
         "1_menu": "yes, audiences and quiet hours",
         "2_lists": "audience members and conversation are picked from lists",
         "3_mounted": "yes",
         "4_stored_grant": "named approver family communication.audience / communication.quiet_hours (NAMED_SIGNER_SCREENS in pending-route-admissions.ts); drafting by stored communication.dispatch",
         "5_catalogue": "dev's rows plus the member-candidate row; no audiences or quiet-hours path is in the unmapped baseline",
-        "6_guard_chain": "ux-journeys/communication-nav-publication.route.spec.ts and dev's audience and quiet-hours route specs. No new test was added that drives publish or sign through the real guard chain for this item.",
+        "6_guard_chain": "backend/src/communication/comm-grant-only-drafter.FR-073.route.spec.ts: the real RolesGuard admits the grant holder to member-candidates and drafting; refuses without the grant, a sibling school, no second factor, and (added here) a support session. ux-journeys/communication-nav-publication.route.spec.ts covers the signer ids. No new test drives publish or sign for this item; dev's route specs do.",
         "7_typecheck": "as J009",
         "8_no_keys": "yes"
       }
@@ -51,12 +58,12 @@
   ],
   "who_writes_the_lists": {
     "learners": "students: the learner onboarding screen /students/onboard and the roster batch /students/roster-batch",
-    "guardians": "student_guardians: POST /guardians/link (guardians-links.controller.ts) and guardian import; their portal screens were not checked here",
+    "guardians": "student_guardians and guardians: the Add student dialog at /admin/enrollment (apps/portal/src/components/students/AddStudentDialog.tsx:116 -> lib/api/students/create-input.ts:99-103 -> POST /students -> backend/src/students/students-create-helpers.service.ts:72). A second guardian for an existing learner has no portal screen: useLinkGuardianToStudent (apps/portal/src/hooks/useGuardians.ts:221) has no caller.",
     "recipient relationships (audience members)": "the Recipient links screen",
     "audience and quiet-hours drafts": "the School Audiences and School Quiet Hours screens",
     "dispatch grant": "the school administrator's grant screen /admin/role-grants",
-    "named approvers": "the approver menu (other session; not checked here)",
-    "conversations": "Messages (existing; not checked here)"
+    "named approvers": "apps/portal/src/pages/admin/role-grants/ approver nomination (approvers-api.ts). Changes to that menu belong to another session; not exercised here.",
+    "conversations": "Messages; the picker reads GET /messages/conversations (messages-conversations.controller.ts:52, @SkipRoles). That route has no catalogue row (release-catalogue-unmapped.baseline:910), so the audience draft form cannot load conversations in a release-restricted runtime."
   },
   "spec_map": [
     {
@@ -85,16 +92,17 @@
     }
   ],
   "tests": {
-    "lift_backend_folders": "src/communication src/release-catalogue src/ux-journeys src/auth/role-grants src/common src/release-authority: Suites 25 failed, 1167 passed, 1192; Tests 56 failed, 18559 passed, 18615",
-    "base_dev_backend_folders": "Suites 25 failed, 1163 passed, 1188; Tests 56 failed, 18515 passed, 18571. No failing test name is new (names compared, deduplicated).",
-    "lift_portal": "Test Files 1 failed, 52 passed; Tests 1 failed, 380 passed. The one red (capability-id census, passed-through list) also fails on dev. A wider run that added src/routes, src/tests/pages and src/lib did not finish and was stopped; those folders were not completed.",
+    "lift_backend_folders": "on 814da63d66, same folders: Suites 27 failed, 1169 passed, 1196; Tests 58 failed, 18639 passed, 18697",
+    "base_dev_backend_folders": "on dev e8dfb020fb: Suites 27 failed, 1165 passed, 1192; Tests 58 failed, 18594 passed, 18652. No failing test name is new (names compared, deduplicated).",
+    "lift_portal": "pages/communication, navigation, release, capability-ids, hooks, routes, tests/pages, lib: Test Files 2 failed, 1168 passed; Tests 2 failed, 6759 passed. Both reds also fail on dev (capability-id census passed-through list; FR-010 reviewed bindings lacking dev's /university/dvc/dashboard and /admin/classes).",
     "old_lane_branch": "release-catalogue, communication, ux-journeys: 17 failed, 3489 passed. Red not seen on dev: FR-007 pins for publication.policy.* rows that came with the base branch (J004), left alone.",
-    "typecheck": "backend tsc exit 0 on both branches; portal typecheck PASS on the lift"
+    "typecheck": "backend tsc exit 0 on both branches; portal typecheck PASS on the lift",
+    "lint": "backend eslint on the 33 changed files exit 0 (before the dev merge). portal lint:ci exit 1 with 3 warnings, all in pages/finance/collection/fee-version-identity.tsx, identical on dev (before the dev merge)."
   },
   "checks": {
-    "unbounded-queries": "PASS: 9121 backend files, 1933 findMany calls, zero unbounded",
-    "god-files": "PASS: 8564 source files scanned with four per-tree floors",
-    "[36] orphan tests": "PASS: 683 Flutter test files, 0 orphans",
+    "unbounded-queries": "PASS: 9145 backend files, 1944 findMany calls, zero unbounded",
+    "god-files": "PASS: 8598 source files scanned with four per-tree floors",
+    "[36] orphan tests": "PASS, 0 orphans",
     "[43] applied schema": "PASS",
     "[44] behavioural proofs and cross-surface": "PASS, PASS",
     "restore notes": "PASS: 292 notes, 0 problems",
@@ -103,15 +111,15 @@
     "dart sdk check": "not run: dart is not installed"
   },
   "commits": [
-    "lift: 4e0b0b5701, 3cb3aae334, then the report",
-    "lane branch: merge 61d7ea8d56, then b30ffd25cc..4e97cea023, then the report"
+    "lift: 4e0b0b5701, 3cb3aae334, report, 93c6b66963, merge 814da63d66, report",
+    "lane branch: merge 61d7ea8d56, b30ffd25cc..4e97cea023, report, e9a7189130, report. Its generated files were not regenerated after 4e97cea023; use the -on-dev head."
   ],
   "migration_numbers_needed": 0,
   "changed_assertions": [
     "comm-audience.service.spec.ts: the role-scope drafter refusal is replaced: the school grant admits and a role label elsewhere changes nothing",
     "audience and quiet-hours controller specs: actor and provider wiring",
     "wave-d.entries.spec.ts: 26 to 27 routes",
-    "G5.5 pins: compiled 3430 to 3433, typed 377 to 383",
+    "G5.5 pins: compiled 3435 to 3438, typed 393 to 399",
     "separation-of-duty census list: six new ids",
     "communication-nav-publication specs: mocks",
     "SchoolLifecycle.test.tsx: cursor and total paging; RecipientLinksPage.test.tsx: picker mocks; J010 test: three screens and two signer cases",
@@ -143,11 +151,26 @@
     "Dart SDK regeneration and its check",
     "over-interceptor retry test after step-up (the guard refuses before the interceptor)",
     "G3.3 enumeration rows for the new catalogue ids (G3.3 is already red on dev)",
-    "complete run of portal src/routes, src/tests/pages, src/lib"
+    "catalogue row for GET /messages/conversations",
+    "a second-guardian screen",
+    "a restricted-runtime refusal test for the five recipient-link rows"
   ],
   "notes": [
     "check-openapi-freshness fails on dev itself: src/auth/role-grants/guardian-routes.census.ts imports a jest spec helper. openapi.json was exported with a scratch copy of the script that also excludes that file.",
     "One refusal by the guard, verbatim: 'PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. The command tried git checkout -- on a spec to drop my own debug lines. Nothing ran and no other spelling was tried; the lines were removed by an ordinary edit.",
-    "The clone is shallow, so git merge-base cannot test the four flagged commits (exit 128, objects absent)."
+    "None of the four flagged commits is in origin/dev..HEAD on either branch (git rev-list). The clone is shallow.",
+    "Dev added its own school_named_approver ids to the capability-id generator while this ran; the merge keeps both that and this item's school_named_signer."
+  ],
+  "regenerated": [
+    "backend/openapi.json",
+    "backend/operation-catalogue.json",
+    "packages/shared operations.ts",
+    "capability-ids.generated.json",
+    "portal-release-calls.json (holds no rows for these three screens)",
+    "production-mode-admission-census .json/.md and the vendored copy",
+    "wire-contract-inventory.json",
+    "PROFILE-R2-PER-ID-TRACEABILITY.md",
+    "G5.5 pins 3438 compiled / 399 typed",
+    "release-catalogue-unmapped.baseline (shrunk)"
   ]
 }

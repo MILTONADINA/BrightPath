@@ -63,6 +63,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   // Feature 38 FR-015.b: the named handover-authority grant.
   { label: "Handover Authorities", href: "/transport/handover-authorities", icon: EscalatorWarningIcon },
+  { label: "Capture Settings", href: "/hr/work-leave/capture-settings", icon: RuleIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },

@@ -17352,6 +17352,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/staff/assessments/{id}/responses',
     tags: ['Staff Work and Leave'],
   },
+  WorkLeaveCaptureSettingsController_change: {
+    method: 'PUT',
+    path: '/api/v1/staff/capture-settings/{organizationId}/{channel}',
+    tags: ['Staff Work and Leave'],
+  },
+  WorkLeaveCaptureSettingsController_read: {
+    method: 'GET',
+    path: '/api/v1/staff/capture-settings/{organizationId}',
+    tags: ['Staff Work and Leave'],
+  },
   WorkLeaveLeaveAdminController_accrue: {
     method: 'POST',
     path: '/api/v1/staff/leave/accruals',

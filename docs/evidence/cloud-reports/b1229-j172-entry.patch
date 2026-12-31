@@ -1,0 +1,26 @@
+diff --git a/apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts b/apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts
+index 4e4f401957..9477bbe646 100644
+--- a/apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts
++++ b/apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts
+@@ -150,6 +150,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
+   // the projection answers for the recorded owner (FR-009d). Appended last.
+   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
++  // J172: CaptureSettingsManagePage calls only /staff/capture-settings, admitted
++  // by this named school grant (work-leave-capture-settings.controller.ts).
++  '/hr/work-leave/capture-settings': 'employment.capture.configure',
+ });
+ 
+ /**
+diff --git a/apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts b/apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts
+index de9655701c..231721dbd2 100644
+--- a/apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts
++++ b/apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts
+@@ -60,6 +60,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
+   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
+   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
+   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
++  { label: "Capture Settings", href: "/hr/work-leave/capture-settings", icon: RuleIcon },
+   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
+   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
+   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },

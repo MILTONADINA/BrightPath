@@ -1,0 +1,85 @@
+{
+  "verdict": "DONE",
+  "verdict_reason": "Joined without the governed catalogue. Most of 56b4b67ce2 depends on it and is left out. Nothing that stays adds a route or an admission.",
+  "base": "origin/dev 2fd083dc0f",
+  "branch": "feature/q-integration-8aa-20261229",
+  "head": "fbefbcf8891f804f53e5429f3a9af61d5a603dac",
+  "head_note": "the merge commit that records 56b4b67ce2; this report update is one commit on top",
+  "mechanism": "The chosen files were committed first, then 56b4b67ce2 was recorded as a merge parent with -s ours (tree unchanged), as landed joins record their source. Git now treats every commit of 56b4b67ce2 as merged: merging it again brings nothing, so held parts must be taken by path.",
+  "in": [
+    "J083 read-only provider auth audit adapter: backend/src/platform/provider-auth-audit-reader.helper.ts and its spec, plus its use in platform-audit-jobs.service.ts",
+    "features/feature-37-tenant-isolation.md: the PROVISIONAL J083 paragraph",
+    "docs/evidence/cloud-routes-wave-l-report.json (cited by that paragraph; a record of the earlier branch, not of this head)"
+  ],
+  "out": [
+    {
+      "part": "tables governed_catalogue_*: migrations 20261222192000 and 20261222192001, three prisma models",
+      "reason": "the brief takes them out"
+    },
+    {
+      "part": "platform/catalogue-* publication service, helpers, types, module and specs; platform.module.ts registration",
+      "reason": "they read or write those tables, or serve only the code that does"
+    },
+    {
+      "part": "J138 routes /api/v1/platform/provider-contracts/sources (stage, read, decide, publish)",
+      "reason": "held: need the publication service; not mounted, files not brought"
+    },
+    {
+      "part": "J192 routes /api/v1/integrations/video/schools/:organizationId/evidence-sources (stage, read, decide, publish)",
+      "reason": "held: need the publication service; not mounted, files not brought"
+    },
+    {
+      "part": "approver family lms.video_provider_evidence",
+      "reason": "only the held J192 routes ask for it; a school cannot name a person for a family nothing uses"
+    },
+    {
+      "part": "eight catalogue rows, fragments, FR-007 pins, PENDING_REGISTRATION, separation-of-duty, G3.3, G5.5 and admission-census changes and inventories",
+      "reason": "they describe the held routes"
+    },
+    {
+      "part": "wiring/wave-l.* module, specs and docs/evidence/b86-wave-l-criteria-map.json; app.module.ts changes",
+      "reason": "compose or prove the publication mechanism"
+    },
+    {
+      "part": "generated openapi.json, operation catalogue, shared projection, Dart SDK",
+      "reason": "no contract change: dev's bytes, no generator write"
+    },
+    {
+      "part": "feature 36, 55, 72, 74, 76 paragraphs; other wave-l and b1229 evidence files",
+      "reason": "describe the mechanism or routes that are not here"
+    }
+  ],
+  "hand_lines": "platform-audit-jobs.service.ts +2 -6; feature-37 +8 (dev had not changed either file). All five product and doc files are byte-identical to 56b4b67ce2. No conflict work.",
+  "checks": {
+    "specs": "src/platform folder: 89 suites, 846 tests passed. Of the edited-file specs outside it, common/fr-020-no-direct-secret-env fails 2 tests here and the same 2 on untouched dev (two dev repo-contract files read env names)",
+    "backend_tsc": "exit 0",
+    "openapi_freshness": "cannot run: red on untouched dev too (TS2304 'Cannot find name jest' in common/testing/app-module-routes.spec-helper.ts under nest build). openapi.json is unchanged from dev",
+    "operation_catalogue_check": "exit 0",
+    "shared_projection_check": "PASS",
+    "migration_order": "PASS (793 migrations, 0 added)",
+    "persistence_contract": "exit 1, output same as untouched dev (platform pricing tables)",
+    "migration_rls": "exit 1, output same as untouched dev (platform pricing tables)",
+    "gate_36": "selftest \"PASS: classifier selftest — 45 shapes classified correctly\"; last line \"PASS: 673 Flutter test files — 0 orphans\"",
+    "gate_43": "selftest \"PASS: 29 selftest cases\"; last line \"PASS\"",
+    "gate_44": "selftests \"PASS: behavioural-proof selftest — 32 shapes classified correctly\", \"PASS: 34 cross-surface source-proof selftest cases\"; last lines \"PASS\", \"PASS\"",
+    "unbounded_queries": "PASS: 8803 backend files, 1843 findMany calls, zero unbounded",
+    "god_files": "PASS: 8387 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [],
+  "design_choices": [
+    "No red run: the J083 change is a move with the same behaviour, joined from an accepted head.",
+    "No stub source was written to keep the held routes."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "J138 and J192 routes wait for the separately built catalogue split; take them from 56b4b67ce2 by path and rebind to the new tables",
+    "openapi freshness and the fr-020, persistence and RLS reds on dev are outside this piece",
+    "scripts/masterpiece/campaign records cite platform-audit-jobs.service.ts:126 and :139; those lines moved up. Historical records, not edited"
+  ],
+  "commits": [
+    "87f245b379",
+    "72e2ebaa76",
+    "76eb0ba028",
+    "fbefbcf889"
+  ]
+}

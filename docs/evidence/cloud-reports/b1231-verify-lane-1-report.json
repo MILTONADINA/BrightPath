@@ -1,0 +1,63 @@
+{
+  "verdict": "FIX",
+  "head": "244ee5910b577d128adf6c266084eb665cfff817 (feature/q-lane-1-academic-20261231)",
+  "compared_with": "origin/feature/q-join-ready-20261230 08d38363fa. None of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor (checked after unshallowing).",
+  "scope_of_review": "Hand-merged and modified auth, identity, university, academic-publication and release files, and the new controllers' authority paths, were read. The 600-file diff was not read in full; generated SDK/OpenAPI files, new migration bodies beyond RLS statements, record screens and the platform catalogue publication helpers were not reviewed.",
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "title": "The release-list fence test does not compile on the lane head",
+      "where": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:343 and :615 (a stray '  },' each; first present at merge 4c46dcec90, not at 1ed19dcab0)",
+      "evidence": "jest -c jest.repo-contract.config.js on the head: TS1137/TS1128, suite failed to run. Same file on the base: 54 passed, 54 total.",
+      "effect": "INV-AUTHZ-566 (no operation reaches a release list through a list-A citation) is not checked at all on this head. With both braces removed in a temporary copy (deleted afterwards): 81 passed, 1 failed, because enrolment.prerequisite.list and enrolment.prerequisite-policy.published-kinds are listed twice (lines 349/494 and 355/500). No wrong admission was seen in that run.",
+      "fix": "Remove the two stray braces and the duplicated pair of pending rows, then run the suite."
+    },
+    {
+      "id": "H2",
+      "severity": "HIGH",
+      "title": "Qualification records ignore the school that owns a programme",
+      "where": "backend/src/university/qualifications/qualification-lookups.service.ts:44-45 and qualification-scope.helper.ts:53-54",
+      "evidence": "Both filter academic_programs by tenant_id and is_active only. A programme belongs to a school through academic_departments -> faculties.organization_id (institution-rules/academic-programme.helper.ts:94-116, programmeInSchool). Read from code; no two-school run was made.",
+      "effect": "A named approver of school A is given the names and codes of school B's programmes, and can draft and publish a policy and record facts that cite one. The rows written stay in school A's scope; nothing of school B is changed.",
+      "fix": "Add academic_departments: departmentInSchool(scope) to both reads and a sibling-school refusal test."
+    }
+  ],
+  "criteria": [
+    "Tenant and school boundary: NOT HELD (H2). Own-research-project list is scoped by tenant, own student and school (university-research-own-projects.service.ts); duty-rule school routes take the tenant from the session.",
+    "Permission and sign-in not weaker than the base: no removed guard found in the modified controllers. One documented widening: the published grade read is also admitted to the correct and withdraw duties and now returns learner names (role-grant-module-adapters.ts:70; features/feature-01 FR-023, FR-024, PROVISIONAL). New platform, release-evidence, profile-cell, cohort and account-status writes are bound to refusing ports.",
+    "Money: no new charge or payment write found; the price-list publication source stays unbound and catalogue publication has no route (platform.module.ts).",
+    "Admitting cases over the real route with stored grants: NOT HELD as evidence. The five admit cases of university-qualification.http.spec.ts answer 500; 12 admissions scenarios of G3.3.first-half-operations.spec.ts answer 500 on POST /access/role-grants. Both stacks end in 'duty rule version is unreadable' (duty-rules-in-force.helper.ts:69). The likely cause is test doubles that answer $queryRaw with other rows; the doubles were not repaired and rerun, so real-route admission stays unproven. The duty-rules PGlite repo-contract suite passes.",
+    "Items claimed DONE: none. The lane report says PARTIAL and no item done, which this run agrees with.",
+    "J084 (user can do it: in part): learner, staff and academic-programme entries exist; /records/participation-indicators cannot be reached (navOperationBindings.ts:158 names an id the server does not emit; portal census and entry specs red). No screen tests for the four record screens.",
+    "J101 (in part): a student's own project list and thesis submit were added; DVC thesis reads are not admitted by stored grant.",
+    "J150-J159 (not proven): entry and binding exist and the server emits BP-TERTIARY-QUAL-DRAFTLIST-001 to a named approver outside a release-restricted runtime (qualification-record-publication.helper.ts); the portal stand-in lacks the id so its specs are red; admit cases red; H2.",
+    "J115/J165/J168 (not proven): menu entries exist; platform duty rules refuse everyone; audience and quiet-hours drafting keep DenyAllCommCapabilityGrants, so a user cannot do them.",
+    "J052/J053/J054/P1-7 (not judged done): the lane's portal grade specs pass; grant-only reads of the two configuration routes not proven.",
+    "J044/J065/J066, J062, G3.3: not merged, nothing to judge."
+  ],
+  "tests": {
+    "backend_changed_specs": "103 suites ran: 12 failed, 91 passed; 36 failed, 1704 passed of 1740. The 4 failing suites that exist on the base fail there with 6 tests (320 passed).",
+    "backend_repo_contract_changed": "11 suites: 2 failed, 9 passed; 4 failed, 93 passed of 97, plus the H1 suite that did not run.",
+    "portal_changed_specs": "head: 3 files failed, 14 passed; 7 failed, 164 passed of 171. base (the 12 files that exist there): 1 failed, 125 passed of 126.",
+    "type_checks": "backend tsc exit 0; portal typecheck 0 errors (baseline 0); shared tsc exit 0",
+    "unbounded_queries": "PASS: 9085 backend files, 1913 findMany calls, zero unbounded",
+    "god_files": "PASS: 8523 source files scanned with four per-tree floors"
+  },
+  "follow_ups": [
+    "Red specs added by the lane: identity-account-status-authority and -transition (AC9, AC14) and four PGlite cases refuse where they expect success or the last-administrator conflict (CEILING_EXCEEDED, 'Only a platform admin or owner may grant'). They fail closed and the routed change is refused anyway.",
+    "duty-held.scope.spec.ts 'a school rule does not bind two tenant-wide duties' is refused: stricter than feature 82 FR-019. duty-held.reinstate.spec.ts: two version-conflict cases red.",
+    "release-evidence-release-gate.spec.ts AC5: the route is refused even when a manifest lists it.",
+    "comm-audience and comm-quiet-hours module specs still expect the approver port to refuse; it is now bound to NamedApproverService.",
+    "role-grant-rebinding.spec.ts: the lane adds the two comm modules to the DenyAll binding list; its other differences also show on the base.",
+    "G3.3 first-half rows, STEP_UP and MFA_PROOF lists and separation-of-duty classification are missing for the new operations.",
+    "Grant issue and named-approver checks now refuse until 20261229225800_access_duty_rule_versions.sql is applied: apply it before this code is deployed.",
+    "GET /attendance/markable-classes no longer accepts 'page'; a client that still sends it is rejected by validation if unknown fields are forbidden (not run).",
+    "scripts/migration-rls-control-plane-allowlist.json gains 7 entries and the pinned size was not raised, so check-migration-rls is red (as the lane report says); the platform entries need owner review."
+  ],
+  "not_done": [
+    "No two-school or grant-only admit/refuse run of my own.",
+    "Gate sections, check-migration-rls, release-catalogue, wire-contract and persistence-contract checks not rerun.",
+    "Only spec files changed by the lane were run, not whole folders; no e2e, integration or Flutter tests."
+  ]
+}

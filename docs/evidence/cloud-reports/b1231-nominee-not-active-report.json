@@ -33,7 +33,7 @@
     "gitleaks v8.28.0 origin/dev..HEAD": "no leaks found"
   },
   "red_not_from_this_branch": [
-    "approver-family-census.spec.ts (FR-029): 5 failures in audit/operation-evidence-collectors.helper.ts:39, security-ops/security-approver-bindings.helper.ts:26 and :46, security-ops/security-governed-lifecycle.helper.ts:86, university/research-catalogue/research-catalogue.helper.ts:40. None of these files is in this diff. Not run on untouched dev.",
+    "approver-family-census.spec.ts (FR-029): 1 failing test listing 5 entries: audit/operation-evidence-collectors.helper.ts:39, security-ops/security-approver-bindings.helper.ts:26 and :46, security-ops/security-governed-lifecycle.helper.ts:86, university/research-catalogue/research-catalogue.helper.ts:40. None of these files is in this diff. Not run on untouched dev.",
     "node scripts/check-openapi-freshness.mjs fails at its nest build: common/testing/app-module-routes.spec-helper.ts:64 and :69 Cannot find name 'jest'. Not in this diff. Not run on untouched dev."
   ],
   "self_check": {

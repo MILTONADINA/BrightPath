@@ -120,7 +120,12 @@ export const proveBodySchoolGrant: Prover = async (route) => {
           has_verified_factor: true,
         },
       ]);
-    return { w, named: w.named(capability, { tenant_id }) };
+    const named = w.grant({
+      role: 'school_administrator',
+      operations: [capability],
+      tenant_id,
+    });
+    return { w, named };
   };
   const decide = (
     { w }: ReturnType<typeof world>,

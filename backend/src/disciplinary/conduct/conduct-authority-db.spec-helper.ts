@@ -231,10 +231,14 @@ export class ConductAuthorityDb {
           get: (_obj, p) => {
             // The database clock the named-approver check reads after its lock.
             if (p === '$queryRaw')
-              return () =>
-                Promise.resolve([
-                  { epoch_ms: Date.now(), isolation: this.isolation },
-                ]);
+              return (first?: unknown) =>
+                // No duty rule is published in this world.
+                Array.isArray(first) &&
+                first.join('').includes('public.access_duty_')
+                  ? Promise.resolve([])
+                  : Promise.resolve([
+                      { epoch_ms: Date.now(), isolation: this.isolation },
+                    ]);
             if (p === '$executeRaw')
               return (query: Prisma.Sql) => {
                 this.sqlCalls.push(query);

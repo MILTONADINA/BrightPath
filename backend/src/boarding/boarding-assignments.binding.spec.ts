@@ -91,11 +91,13 @@ function database() {
     ...w.db,
     ...assignments.tx,
     audit_logs: assignments.tx.audit_logs,
-    $queryRaw: jest.fn((query: { text: string; values: unknown[] }) =>
-      query.text.includes('clock_timestamp')
+    $queryRaw: jest.fn((query: { text: string; values: unknown[] }) => {
+      // The duty-rule read is a tagged call; no duty rule is published here.
+      if (Array.isArray(query)) return Promise.resolve([]);
+      return query.text.includes('clock_timestamp')
         ? w.db.$queryRaw(query)
-        : Promise.resolve([{ id: 'locked-row' }]),
-    ),
+        : Promise.resolve([{ id: 'locked-row' }]);
+    }),
     $executeRaw: jest.fn(() => {
       onLock.run();
       return Promise.resolve(1);

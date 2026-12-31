@@ -182,6 +182,9 @@ export async function schoolWorld() {
     // A tagged template is the school row lock; a Sql object is the clock read.
     $queryRaw: jest.fn((first: unknown, ...values: unknown[]) => {
       if (!Array.isArray(first)) return clock();
+      // No duty rule is published in this world.
+      if (first.join('').includes('public.access_duty_'))
+        return Promise.resolve([]);
       locks.push({ statement: first.join('?'), values });
       const [tenantId, schoolId] = values;
       return Promise.resolve(

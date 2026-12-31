@@ -126,6 +126,8 @@ export async function harness() {
     $queryRaw: jest.fn((query: unknown) => {
       if (!Array.isArray(query))
         return [{ epoch_ms: Date.now(), isolation: 'read committed' }];
+      // No duty rule is published in this world.
+      if (query.join('').includes('public.access_duty_')) return [];
       return controls.school ? [{ id: SCHOOL }] : [];
     }),
     organizations: {

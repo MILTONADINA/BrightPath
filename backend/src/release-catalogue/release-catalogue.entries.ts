@@ -20,6 +20,41 @@
  */
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 
+function operatorChoiceRead(
+  id: string,
+  path: string,
+  purpose: string,
+  projection: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: `GET /api/v1/profile/operator-choices/${path}`,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'operator-roster', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read after session or roster refresh',
+    purpose,
+    resource_scope: 'platform control-plane list; no learner or money record',
+    duty_separation:
+      'live roster entry and stored grant of the screen capability',
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 /** The only artifact member this backend build can bind (ADR-007-A2). */
 export const BACKEND_ARTIFACT_MEMBER = 'backend';
 
@@ -9408,6 +9443,25 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveBEntries(),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...waveDEntries(),
+  // Feature 08 FR-013: list reads of the operator screens; on no release list.
+  operatorChoiceRead(
+    'profile.operator_choices.cohorts',
+    'cohorts',
+    'choose a cohort on the membership screen',
+    'cohort key',
+  ),
+  operatorChoiceRead(
+    'profile.operator_choices.schools',
+    'schools',
+    'choose a school by name on the tenant claims screen',
+    'school id, name and cohort',
+  ),
+  operatorChoiceRead(
+    'profile.operator_choices.profiles',
+    'profiles',
+    'choose a release profile on the claim check and budget screens',
+    'profile name and version',
+  ),
   ...hireExistingMemberEntries(),
   // Order O97 (cloud b1229-b2): operator-roster operations (feature 30 FR-091).
   // Each cites its own pending requirement (ledger BM-242). Listing is not enabling.
@@ -10289,6 +10343,18 @@ function waveDEntries(): CatalogueEntry[] {
       'read cohort membership versions',
       'named-platform-drafter-or-approver',
     ),
+    // Own pending id (ledger BM-296): the signed change picker of FR-013 AC5.
+    {
+      ...row(
+        cohortMembership,
+        'release.cohort_membership.signed_change_list',
+        `GET /api/v1/${memberships}/drafts/:draftId/signed-changes`,
+        'choose the signed change that publishes a membership draft',
+        'named-platform-drafter-or-approver',
+      ),
+      requirement_id: 'release.cohort_membership.signed_change_list',
+      acceptance_ids: ['release.cohort_membership.signed_change_list'],
+    },
     row(
       communication,
       'communication.audience.draft',

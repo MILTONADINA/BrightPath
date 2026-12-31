@@ -3755,6 +3755,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/control/cohort-memberships/drafts/{draftId}/publication',
     tags: ['Release Control'],
   },
+  CohortMembershipsController_signedChanges: {
+    method: 'GET',
+    path: '/api/v1/control/cohort-memberships/drafts/{draftId}/signed-changes',
+    tags: ['Release Control'],
+  },
   CohortMembershipsController_versions: {
     method: 'GET',
     path: '/api/v1/control/cohort-memberships/versions',
@@ -10609,6 +10614,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/audit/operation-evidence/publications',
     tags: ['Operations evidence'],
+  },
+  OperatorChoicesController_cohorts: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/cohorts',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorChoicesController_profiles: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/profiles',
+    tags: ['Cohort Profiles'],
+  },
+  OperatorChoicesController_schools: {
+    method: 'GET',
+    path: '/api/v1/profile/operator-choices/schools',
+    tags: ['Cohort Profiles'],
   },
   OperatorDraftsController_draftManifest: {
     method: 'POST',

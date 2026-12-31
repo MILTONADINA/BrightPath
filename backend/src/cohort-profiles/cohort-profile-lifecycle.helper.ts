@@ -1,4 +1,5 @@
 /** Shared refusals and keyset paging of the feature-08 lifecycles. */
+import type { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
@@ -24,8 +25,9 @@ export async function requireDrafter(
   authority: CohortProfileLifecycleAuthorityPort,
   family: CohortProfileLifecycleFamily,
   actorId: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
-  if (!(await authority.isNamedDrafter('platform', family, actorId))) {
+  if (!(await authority.isNamedDrafter('platform', family, actorId, tx))) {
     throw notNamed();
   }
 }
@@ -34,8 +36,9 @@ export async function requireApprover(
   authority: CohortProfileLifecycleAuthorityPort,
   family: CohortProfileLifecycleFamily,
   actorId: string,
+  tx?: Prisma.TransactionClient,
 ): Promise<void> {
-  if (!(await authority.isNamedApprover('platform', family, actorId))) {
+  if (!(await authority.isNamedApprover('platform', family, actorId, tx))) {
     throw notNamed();
   }
 }

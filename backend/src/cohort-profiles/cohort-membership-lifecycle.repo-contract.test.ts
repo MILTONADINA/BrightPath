@@ -47,7 +47,9 @@ describe('FR-011 cohort membership lifecycle on the migrated database', () => {
 
   beforeAll(async () => {
     db = await startCohortLifecycleDb();
-    members = new CohortMembershipLifecycleService(db.prisma, authority);
+    members = new CohortMembershipLifecycleService(db.prisma, authority, {
+      hasFreshElevation: () => Promise.resolve(true),
+    });
     for (const [id, slug] of [
       [A, 'school-a'],
       [B, 'school-b'],

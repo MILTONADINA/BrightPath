@@ -931,6 +931,33 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/classes/form/grade-levels',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // the operator screens' own lists (feature 08 FR-013); no id is registered.
+  {
+    operation: 'profile.operator_choices.schools',
+    requirement: 'profile.operator_choices.schools',
+    binding: 'GET /api/v1/profile/operator-choices/schools',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'profile.operator_choices.profiles',
+    requirement: 'profile.operator_choices.profiles',
+    binding: 'GET /api/v1/profile/operator-choices/profiles',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'profile.operator_choices.cohorts',
+    requirement: 'profile.operator_choices.cohorts',
+    binding: 'GET /api/v1/profile/operator-choices/cohorts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'release.cohort_membership.signed_change_list',
+    requirement: 'release.cohort_membership.signed_change_list',
+    binding:
+      'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
+    ledger: 'BM-296',
+  },
 ] as const;
 
 const product = (path: string): string =>

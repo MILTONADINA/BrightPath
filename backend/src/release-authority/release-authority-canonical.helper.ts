@@ -7,7 +7,7 @@ import { createHash, createPublicKey, verify, type KeyObject } from 'crypto';
 import type { DeploymentTarget } from './release-authority.types';
 
 export const SHA256_DIGEST = /^sha256:[0-9a-f]{64}$/;
-const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/;
+export const IDENTIFIER = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/;
 
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;

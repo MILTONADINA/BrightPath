@@ -246,7 +246,6 @@ GET /api/v1/analytics/onboarding/funnel
 GET /api/v1/analytics/onboarding/incomplete
 GET /api/v1/analytics/onboarding/stats
 GET /api/v1/analytics/participation/indicators
-GET /api/v1/analytics/performance/metrics
 GET /api/v1/analytics/policy-templates
 GET /api/v1/analytics/reports/attendance
 GET /api/v1/analytics/reports/attendance/anonymized

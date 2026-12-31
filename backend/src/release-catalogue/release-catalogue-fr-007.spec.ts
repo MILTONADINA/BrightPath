@@ -236,6 +236,9 @@ const PINNED: Record<string, string> = {
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_mine':
+    'GET /api/v1/academic/assessment-assignments',
   'admissions.evidence_criteria.record.list':
     'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
   'admissions.evidence_criteria.record.create':

@@ -13,6 +13,8 @@ import Button from "@mui/material/Button";
 import Tab from "@mui/material/Tab";
 import Tabs from "@mui/material/Tabs";
 import Divider from "@mui/material/Divider";
+import TextField from "@mui/material/TextField";
+import TablePagination from "@mui/material/TablePagination";
 import { GradingScaleEditor } from "./scale/GradingScaleEditor";
 import { GpaRuleEditor } from "./gpa/GpaRuleEditor";
 import { GpaProjectionViewer } from "./gpa/GpaProjectionViewer";
@@ -83,9 +85,13 @@ export default function GradesManager() {
   );
 }
 
+const PAGE_SIZE = 30;
+
 function AssessmentsOverview() {
   const { data: grades, isLoading, error: gradesError } = useGrades();
   const [lifecycleAssessmentId, setLifecycleAssessmentId] = useState<string | null>(null);
+  const [find, setFind] = useState('');
+  const [page, setPage] = useState(0);
   const leave = useGuardedLeave();
   // Deny by default: the Appeals tab exists only on an explicit server signal.
   const appealStageEnabled = isAppealStageEnabled(CURRENT_APPEAL_STAGE_SIGNAL);
@@ -111,6 +117,10 @@ function AssessmentsOverview() {
   const published = typedGrades.filter(g => g.status === "published");
   const drafts = typedGrades.filter(g => g.status === "draft");
   const released = typedGrades.filter(g => g.status === "released");
+  // Every assessment is reachable (J053, J054): the hook holds all of them.
+  const wanted = find.trim().toLocaleLowerCase();
+  const matching = typedGrades.filter(a => a.name.toLocaleLowerCase().includes(wanted));
+  const shownPage = Math.min(page, Math.max(0, Math.ceil(matching.length / PAGE_SIZE) - 1));
   const lifecycleAssessment = typedGrades.find(g => g.id === lifecycleAssessmentId) ?? null;
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { draft: "warning", published: "success", submitted: "secondary", verified: "secondary", released: "success" };
@@ -153,10 +163,12 @@ function AssessmentsOverview() {
         <CardHeader><CardTitle>Grades</CardTitle><CardDescription>{typedGrades.length} records</CardDescription></CardHeader>
         <CardContent>
           {typedGrades.length > 0 ? (
+            <>
+            <TextField size="small" label="Find an assessment by name" value={find} onChange={(e) => { setFind(e.target.value); setPage(0); }} sx={{ mb: 2 }} />
             <Table>
               <TableHeader><TableRow><TableHead>Assessment</TableHead><TableHead>Type</TableHead><TableHead sx={{ textAlign: 'center' }}>Max Marks</TableHead><TableHead sx={{ textAlign: 'center' }}>Weight</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Publication</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedGrades.slice(0, 30).map((a) => (
+                {matching.slice(shownPage * PAGE_SIZE, (shownPage + 1) * PAGE_SIZE).map((a) => (
                   <TableRow key={a.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{a.name}</TableCell>
                     <TableCell><Badge variant={typeColors[a.type] || "outline"}>{a.type}</Badge></TableCell>
@@ -172,6 +184,8 @@ function AssessmentsOverview() {
                 ))}
               </TableBody>
             </Table>
+            <TablePagination component="div" count={matching.length} page={shownPage} rowsPerPage={PAGE_SIZE} rowsPerPageOptions={[PAGE_SIZE]} onPageChange={(_, next) => setPage(next)} />
+            </>
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><GradeIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No grades</p></Box>)}
         </CardContent>
       </Card>

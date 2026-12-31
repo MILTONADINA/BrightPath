@@ -71,7 +71,7 @@ describe('AttendanceMarkableClassesService', () => {
         organization_id: { in: ['school-a'] },
         academic_years: { tenant_id: 'tenant-a', is_current: true },
       },
-      select: { id: true },
+      select: { id: true, name: true },
       orderBy: { id: 'asc' },
       take: 100,
     });
@@ -137,7 +137,7 @@ describe('AttendanceMarkableClassesService', () => {
         academic_years: { tenant_id: 'tenant-a', is_current: true },
         id: { gt: 'foreign-99' },
       },
-      select: { id: true },
+      select: { id: true, name: true },
       orderBy: { id: 'asc' },
       take: 100,
     });

@@ -107,12 +107,10 @@ DELETE /api/v1/university/faculties/:id
 DELETE /api/v1/users/:id
 GET /api/v1
 GET /api/v1/academic-publication/policy/template
-GET /api/v1/academic/assessment-assignments
 GET /api/v1/academic/assessment-assignments/holders
 GET /api/v1/academic/assessment-assignments/school
 GET /api/v1/academic/assessment-policies
 GET /api/v1/academic/assessment-policies/:id
-GET /api/v1/academic/assessments
 GET /api/v1/academic/assessments/:id/versions
 GET /api/v1/academic/assignments
 GET /api/v1/academic/assignments/:assignmentKey/versions

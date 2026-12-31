@@ -456,6 +456,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Grant-only teacher by-id assessment read: read-only; no second actor.
   'assessments.assessment.read',
   // Supporting read of a screen: read-only; no second actor.
+  // Supporting reads of screens: read-only; no second actor.
+  'academic.assessment_definition.list',
+  'academic.assessment_assignment.list_mine',
   'assessments.assessment.list',
   // Supporting read of a screen: read-only; no second actor.
   'publication.grade.review_queue.read',

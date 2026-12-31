@@ -18,7 +18,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
   getCurrentPolicy: vi.fn(),
-  listMarkableCohortIds: vi.fn(),
+  listMarkableCohorts: vi.fn(),
   openConfiguredSession: vi.fn(),
   getConfiguredSession: vi.fn(),
   getFullConfiguredRoster: vi.fn(),
@@ -113,7 +113,7 @@ describe('G5.2 attendance commit: saved only with a server receipt', () => {
     vi.clearAllMocks();
     window.sessionStorage.clear();
     api.getCurrentPolicy.mockResolvedValue(policy);
-    api.listMarkableCohortIds.mockResolvedValue([COHORT]);
+    api.listMarkableCohorts.mockResolvedValue([{ id: COHORT, name: 'Grade 4 Blue' }]);
     api.openConfiguredSession.mockResolvedValue(session);
     api.getConfiguredSession.mockResolvedValue(session);
     api.getFullConfiguredRoster.mockResolvedValue([

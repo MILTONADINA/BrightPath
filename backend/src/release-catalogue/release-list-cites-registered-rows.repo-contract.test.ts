@@ -456,6 +456,20 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/attendance/markable-classes',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296).
+  {
+    operation: 'academic.assessment_definition.list',
+    requirement: 'BP-ASSESSMENT-DEFINITION-LIST-001',
+    binding: 'GET /api/v1/academic/assessments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296).
+  {
+    operation: 'academic.assessment_assignment.list_mine',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
+    binding: 'GET /api/v1/academic/assessment-assignments',
+    ledger: 'BM-296',
+  },
   // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.

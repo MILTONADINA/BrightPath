@@ -9,8 +9,10 @@ import { resolveAttendanceClassOrganizationFromSnapshot } from './attendance-cla
 import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
 import { loadTeacherAssignedCohortIds } from './attendance-grant-cohort.helper';
 
+type MarkableClass = { id: string; name: string };
+
 interface MarkableClassesPage {
-  data: Array<{ id: string }>;
+  data: MarkableClass[];
   pagination: 'LIVE_KEYSET';
   meta: {
     limit: number;
@@ -54,7 +56,7 @@ export class AttendanceMarkableClassesService {
     const schoolIds = [...new Set(captureGrants.map((g) => g.organizationId))];
     const targetCount = normalizedLimit + 1;
     const batchSize = 100;
-    const authorized: Array<{ id: string }> = [];
+    const authorized: MarkableClass[] = [];
     // The caller's role rows are one fact per request: fetch once, then apply
     // the same class predicate to every candidate (was one query per class).
     const roleRows: ActorRoleRow[] = await resolveActorRoleRows(
@@ -73,7 +75,7 @@ export class AttendanceMarkableClassesService {
           academic_years: { tenant_id: tenantId, is_current: true },
           ...(lastId ? { id: { gt: lastId } } : {}),
         },
-        select: { id: true },
+        select: { id: true, name: true },
         orderBy: { id: 'asc' },
         take: batchSize,
       });
@@ -132,7 +134,7 @@ export class AttendanceMarkableClassesService {
         academic_years: { tenant_id: tenantId, is_current: true },
         id: { in: assigned, ...(cursor ? { gt: cursor } : {}) },
       },
-      select: { id: true },
+      select: { id: true, name: true },
       orderBy: { id: 'asc' },
       take: normalizedLimit + 1,
     });
@@ -142,7 +144,7 @@ export class AttendanceMarkableClassesService {
 
 /** One page from the rows that start at it, with one look-ahead row. */
 function toPage(
-  rows: ReadonlyArray<{ id: string }>,
+  rows: readonly MarkableClass[],
   limit: number,
 ): MarkableClassesPage {
   const data = rows.slice(0, limit);

@@ -503,6 +503,19 @@ interface TertiaryAccommodationSpec {
   secondActor?: boolean;
 }
 
+/**
+ * The housing rows cite the school capability that opens them (06:FR-017), so
+ * a profile that lists it also shows the menu entry. Exam and charge rows cite
+ * their own operation id.
+ */
+function housingRequirement(id: string): string {
+  if (!/^tertiary\.hostel/.test(id) || id.endsWith('.charge')) return id;
+  if (/\.(list|options)$/.test(id)) return 'tertiary.accommodation.read';
+  return /\.(approve|reject|check_in|check_out|cancel)$/.test(id)
+    ? 'tertiary.accommodation.approve'
+    : 'tertiary.accommodation.draft';
+}
+
 function tertiaryAccommodationEntry(
   spec: TertiaryAccommodationSpec,
   charge = false,
@@ -514,7 +527,7 @@ function tertiaryAccommodationEntry(
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: spec.binding,
     client_versions: [],
-    requirement_id: spec.id,
+    requirement_id: housingRequirement(spec.id),
     acceptance_ids: [spec.id],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',

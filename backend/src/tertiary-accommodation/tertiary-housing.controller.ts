@@ -11,7 +11,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { HOUSING_APPROVE } from '../common/capabilities/tertiary-accommodation.capabilities';
@@ -23,8 +28,12 @@ import {
   HostelAllocationViewDto,
   HostelViewDto,
   HousingOptionsDto,
+  HostelPageDto,
 } from './dto/tertiary-accommodation-response.dto';
-import { HousingOptionsQueryDto } from './dto/tertiary-accommodation.dto';
+import {
+  AccommodationPageQueryDto,
+  HousingOptionsQueryDto,
+} from './dto/tertiary-accommodation.dto';
 import { ReviewedVersionDto } from './dto/tertiary-hostel-change.dto';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
@@ -49,9 +58,10 @@ export class TertiaryHousingController {
   @Get('hostels')
   @RequiresAccommodationCapability('housing-view')
   @ApiOperation({ summary: 'List the hostels of the granted schools' })
-  @ProjectResponseOnto(HostelViewDto)
-  hostels(@Req() req: ExamRequest) {
-    return this.reads.hostels(accommodationActor(req));
+  @ProjectResponseOnto(HostelPageDto)
+  @ApiResponse({ status: 200, type: HostelPageDto })
+  hostels(@Req() req: ExamRequest, @Query() query: AccommodationPageQueryDto) {
+    return this.reads.hostels(accommodationActor(req), query);
   }
 
   @Get('accommodation-options')

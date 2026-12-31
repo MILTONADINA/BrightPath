@@ -147,6 +147,8 @@ Decided: tertiary accommodation bills through the ONE fee ledger as its own fee 
   - An approval sends the version its author read; another version is refused (409, "This changed since you opened it").
   - AC (`tertiary-hostel-changes.FR-019.repo-contract.test.ts`): the database itself refuses a change or removal of an author row, a direct delete of a proposal, and a hostel approval by anybody who authored the draft.
   - AC (`tertiary-accommodation-charge.FR-016.spec.ts`): an unapproved, cancelled or ended stay is refused a charge (409) and nothing is issued.
+  - PROVISIONAL (owner confirms before main): each housing operation's release requirement id is the capability that opens it, so a profile that lists the capability also shows the menu entry.
+  - AC (`tertiary-hostels.FR-014.spec.ts`): the hostel and waiting-change lists are keyset pages with `pagination: LIVE_KEYSET`.
   - AC (`TertiaryHousing.test.tsx`): learner, hostel and room chosen from lists; no identifier typed.
 - **FR-018** (BP-RELEASE-AC-001, BP-BOARDING-PLACE-001 minimisation): Each route is listed in the release catalogue, under its own operation id, pending registration, and never a first-release one, without being admitted. A catalogued binding is routed in every build (feature 13 FR-003), so the routes are not withheld as a department family; a release-restricted runtime refuses each until a signed manifest admits its operation id. Every response is projected onto its declared response DTO, and each list read states the paging mode `LIVE_KEYSET`. Every mutation writes its audit fact in the same transaction, with opaque identifiers and the bed number only. `special_requirements` is neither accepted nor returned.
 

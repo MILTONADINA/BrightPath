@@ -1,3 +1,4 @@
+import { AccommodationPageMetaDto } from './tertiary-accommodation-response.dto';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -110,4 +111,11 @@ export class ReviewedVersionDto {
   @IsInt()
   @Min(0)
   version!: number;
+}
+
+export class HostelChangePageDto {
+  @ApiProperty({ type: [HostelChangeViewDto] }) data!: HostelChangeViewDto[];
+  @ApiProperty({ type: AccommodationPageMetaDto })
+  meta!: AccommodationPageMetaDto;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }

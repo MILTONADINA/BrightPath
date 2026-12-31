@@ -68,6 +68,45 @@ export function useRead<T>(url: string | null) {
   return { data, error, reload: useCallback(() => setTurn((n) => n + 1), []) };
 }
 
+type Page<T> = { data: T[]; meta?: { nextCursor: string | null } };
+
+/** A keyset list: `more` reads one further page, `reload` reads them all again. */
+export function usePages<T>(url: string) {
+  const [data, setData] = useState<T[]>();
+  const [error, setError] = useState('');
+  const [next, setNext] = useState<string | null>(null);
+  const [turn, setTurn] = useState({ pages: 1, n: 0 });
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const rows: T[] = [];
+      let after: string | null = null;
+      for (let page = 0; page < turn.pages; page += 1) {
+        const query: string = after ? `?after=${encodeURIComponent(after)}` : '';
+        const response: { data: Page<T> } = await backendApi.get<Page<T>>(`${url}${query}`);
+        rows.push(...response.data.data);
+        after = response.data.meta?.nextCursor ?? null;
+        if (!after) break;
+      }
+      if (!live) return;
+      setData(rows);
+      setNext(after);
+      setError('');
+    })().catch((failure: unknown) => {
+      if (live) setError(getErrorMessage(failure));
+    });
+    return () => {
+      live = false;
+    };
+  }, [url, turn]);
+  return {
+    data,
+    error,
+    reload: useCallback(() => setTurn((t) => ({ ...t, n: t.n + 1 })), []),
+    more: next ? () => setTurn((t) => ({ ...t, pages: t.pages + 1 })) : undefined,
+  };
+}
+
 /** One write at a time; the server's refusal is shown as it says it. */
 export function useAct(done: () => void) {
   const [busy, setBusy] = useState(false);

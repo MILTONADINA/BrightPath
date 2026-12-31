@@ -29,6 +29,8 @@ export interface ProjectionViewer {
    * asked for (feature 41 FR-009d).
    */
   ownSession?: boolean;
+  /** This request's own session has proved a second factor. */
+  elevated?: boolean;
   /** Role rows of a tenant-less request's authorization snapshot. */
   roleRows?: readonly { role: string; organization_id: string | null }[];
 }
@@ -87,7 +89,12 @@ export class UxJourneysCapabilitiesService {
       surface: query.surface,
     });
     const after = query.after;
-    const remaining = after ? admitted.filter((id) => id > after) : admitted;
+    // Private learner data: not even the menu entry without a second factor.
+    const remaining = admitted.filter(
+      (id) =>
+        (!after || id > after) &&
+        (viewer.elevated || id !== 'tertiary.exam_accommodation.list'),
+    );
     const limit = query.limit ?? 25;
     const page = remaining.slice(0, limit);
     const hasMore = remaining.length > limit;

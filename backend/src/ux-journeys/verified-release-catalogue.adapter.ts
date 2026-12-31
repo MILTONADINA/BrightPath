@@ -1,4 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { examSchools } from '../tertiary-accommodation/stored-exam-grants';
+import {
+  EXAM_APPROVE,
+  EXAM_READ,
+} from '../common/capabilities/tertiary-accommodation.capabilities';
 import { releaseAuthorityUnavailable } from '../common/guards/release-admission.guard';
 import type {
   DeliverySurface,
@@ -218,7 +223,24 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actingSchoolId ? admittedAt.get(actingSchoolId) : undefined,
     );
-    return new Set<string>([...school, ...named, ...platform]);
+    const held = new Set<string>([...school, ...named, ...platform]);
+    // Exam arrangement grants are principal capabilities, not school duties.
+    const examList = 'tertiary.exam_accommodation.list';
+    if (surface === 'portal' && publishedForSurface.has(examList)) {
+      for (const permission of [EXAM_READ, EXAM_APPROVE] as const) {
+        const schools = await examSchools(
+          this.prisma,
+          tenantId,
+          actorUserId,
+          permission,
+        );
+        if (schools.some((id) => admittedAt.get(id)?.has(examList))) {
+          held.add(examList);
+          break;
+        }
+      }
+    }
+    return held;
   }
 
   /**

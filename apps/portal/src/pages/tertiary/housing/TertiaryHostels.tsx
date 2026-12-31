@@ -15,6 +15,7 @@ import {
   HOSTELS,
   OPTIONS,
   useAct,
+  usePages,
   useRead,
   type Change,
   type Hostel,
@@ -28,9 +29,9 @@ export default function TertiaryHostels() {
 }
 
 function Hostels() {
-  const hostels = useRead<Hostel[]>(HOSTELS);
+  const hostels = usePages<Hostel>(HOSTELS);
   const options = useRead<Options>(OPTIONS);
-  const changes = useRead<Change[]>(CHANGES);
+  const changes = usePages<Change>(CHANGES);
   const reload = () => {
     hostels.reload();
     changes.reload();
@@ -86,6 +87,7 @@ function Hostels() {
           </Paper>
         );
       })}
+      {hostels.more && <Button onClick={hostels.more}>More hostels</Button>}
       {changes.data?.map((change) => (
         <Paper key={change.id} variant="outlined" sx={{ p: 2 }}>
           <Typography>{`Waiting: ${change.hostel_name}, ${change.summary}.`}</Typography>
@@ -111,6 +113,7 @@ function Hostels() {
           )}
         </Paper>
       ))}
+      {changes.more && <Button onClick={changes.more}>More waiting changes</Button>}
       {can?.can_draft && <NewHostel schools={can.schools} saved={hostels.reload} />}
     </Stack>
   );

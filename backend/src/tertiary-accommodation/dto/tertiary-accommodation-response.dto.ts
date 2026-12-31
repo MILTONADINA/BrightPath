@@ -80,6 +80,13 @@ export class HostelAllocationPageDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
+export class HostelPageDto {
+  @ApiProperty({ type: [HostelViewDto] }) data!: HostelViewDto[];
+  @ApiProperty({ type: AccommodationPageMetaDto })
+  meta!: AccommodationPageMetaDto;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}
+
 export class AccommodationChargeViewDto {
   @ApiProperty() allocation_id!: string;
   @ApiProperty() invoice_id!: string;

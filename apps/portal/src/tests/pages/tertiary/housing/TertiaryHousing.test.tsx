@@ -26,7 +26,7 @@ beforeEach(() => {
       return Promise.resolve({ data: options });
     if (url === '/tertiary/hostel-changes') {
       return Promise.resolve({
-        data: [{ id: 'c1', hostel_name: 'Baobab', summary: 'close room 7', version: 4 }],
+        data: { data: [{ id: 'c1', hostel_name: 'Baobab', summary: 'close room 7', version: 4 }] },
       });
     }
     if (url.includes('/rooms')) {
@@ -34,9 +34,19 @@ beforeEach(() => {
         data: { data: [{ id: 'r1', room_number: '7', capacity: 1, is_available: true }] },
       });
     }
+    if (url === '/tertiary/hostels?after=n1') {
+      return Promise.resolve({
+        data: {
+          data: [{ id: 'h2', organization_id: 's1', hostel_name: 'Cedar', is_active: true }],
+        },
+      });
+    }
     if (url === '/tertiary/hostels') {
       return Promise.resolve({
-        data: [{ id: 'h1', organization_id: 's1', hostel_name: 'Baobab', is_active: true }],
+        data: {
+          data: [{ id: 'h1', organization_id: 's1', hostel_name: 'Baobab', is_active: true }],
+          meta: { nextCursor: 'n1' },
+        },
       });
     }
     return Promise.resolve({
@@ -66,7 +76,9 @@ describe('FR-019 hostel stays screen', () => {
 
     await user.click(screen.getByRole('combobox', { name: /Learner/ }));
     await user.click(await screen.findByRole('option', { name: 'Amina Otieno (R1)' }));
+    await user.click(screen.getByRole('button', { name: 'More hostels' }));
     await user.click(screen.getByRole('combobox', { name: /Hostel/ }));
+    expect(await screen.findByRole('option', { name: 'Cedar' })).toBeInTheDocument();
     await user.click(await screen.findByRole('option', { name: 'Baobab' }));
     await user.click(screen.getByRole('combobox', { name: /Room/ }));
     await user.click(await screen.findByRole('option', { name: 'Room 7' }));

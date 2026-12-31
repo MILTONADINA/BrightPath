@@ -6,10 +6,16 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
@@ -18,10 +24,12 @@ import {
 } from '../common/capabilities/tertiary-accommodation.capabilities';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
+  HostelChangePageDto,
   HostelChangeViewDto,
   ProposeHostelChangeDto,
   ReviewedVersionDto,
 } from './dto/tertiary-hostel-change.dto';
+import { AccommodationPageQueryDto } from './dto/tertiary-accommodation.dto';
 import { accommodationActor } from './tertiary-accommodation.actor';
 import {
   RequiresAccommodationCapability,
@@ -40,10 +48,11 @@ export class TertiaryHostelChangesController {
 
   @Get('hostel-changes')
   @RequiresAccommodationCapability('housing-view')
-  @ApiOperation({ summary: 'Changes waiting for a decision (max 100)' })
-  @ProjectResponseOnto(HostelChangeViewDto)
-  waiting(@Req() req: ExamRequest) {
-    return this.changes.waiting(accommodationActor(req));
+  @ApiOperation({ summary: 'Changes waiting for a decision (cursor, max 100)' })
+  @ProjectResponseOnto(HostelChangePageDto)
+  @ApiResponse({ status: 200, type: HostelChangePageDto })
+  waiting(@Req() req: ExamRequest, @Query() query: AccommodationPageQueryDto) {
+    return this.changes.waiting(accommodationActor(req), query);
   }
 
   @Post('hostels/:hostelId/changes')

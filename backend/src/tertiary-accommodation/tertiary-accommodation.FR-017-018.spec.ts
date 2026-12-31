@@ -393,7 +393,18 @@ describe('FR-018 release (J088, J104)', () => {
 
     expect(listed.map((e) => e.binding).sort()).toEqual(expected.sort());
     for (const entry of listed) {
-      expect(entry.requirement_id).toBe(entry.catalogue_operation_id);
+      // Housing rows cite the capability that opens them; the rest their own id.
+      const op = entry.catalogue_operation_id;
+      const housing =
+        op.startsWith('tertiary.hostel') && !op.endsWith('.charge');
+      const duty = /\.(list|options)$/.test(op)
+        ? 'read'
+        : /\.(approve|reject|check_in|check_out|cancel)$/.test(op)
+          ? 'approve'
+          : 'draft';
+      expect(entry.requirement_id).toBe(
+        housing ? `tertiary.accommodation.${duty}` : op,
+      );
       expect(entry.gates).toContain('manifest-admission');
       expect(entry.boot_rule).toBeUndefined();
     }

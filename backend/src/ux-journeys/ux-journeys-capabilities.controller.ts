@@ -71,10 +71,31 @@ export class UxJourneysCapabilitiesController {
     if (tenantId && !isImpersonatedRequest(req))
       return this.capabilities.project(tenantId, userId, query, school, {
         ownSession: true,
+        ...((await this.elevated(req, tenantId, userId)) && { elevated: true }),
       });
     return school
       ? this.capabilities.project(tenantId, userId, query, school)
       : this.capabilities.project(tenantId, userId, query);
+  }
+
+  private async elevated(
+    req: AuthenticatedRequest,
+    tenantId: string,
+    userId: string,
+  ): Promise<boolean> {
+    if (!this.prisma) return false;
+    try {
+      const snapshot = await requestAuthorizationSnapshot(this.prisma, req);
+      return (
+        snapshot?.assurance === 'aal2' &&
+        !snapshot.revoked &&
+        snapshot.subjectId === userId &&
+        snapshot.tenantId === tenantId
+      );
+    } catch {
+      this.logger.warn('projection_assurance_unavailable_total');
+      return false;
+    }
   }
 
   /**

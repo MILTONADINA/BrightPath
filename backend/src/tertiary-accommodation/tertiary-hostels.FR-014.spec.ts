@@ -24,6 +24,7 @@ import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
 import { TertiaryHostelRoomsService } from './tertiary-hostel-rooms.service';
 import { TertiaryHostelsService } from './tertiary-hostels.service';
+import { TertiaryHousingReadsService } from './tertiary-housing-reads.service';
 import { TertiaryResidencyService } from './tertiary-residency.service';
 
 const actor = { tenantId: TENANT, actorId: ACTOR, schools: [SCHOOL] };
@@ -257,5 +258,39 @@ describe('FR-014 hostel lifecycle (J088)', () => {
     expect(
       [...first.data, ...second.data].map((r) => r.room_number).sort(),
     ).toEqual(['101', '102']);
+  });
+});
+
+describe('FR-018 the hostel lists are keyset pages with a stated mode', () => {
+  it('pages the hostels and the waiting changes', async () => {
+    const world = await withRoom();
+    await world.hostels.create(actor, {
+      ...hostel,
+      hostel_code: 'H2',
+      hostel_name: 'Cedar Hall',
+    });
+    await world.approvals.hostel(second, world.hostelId, 1);
+    const prisma = asPrisma(world.store.client);
+    const reads = new TertiaryHousingReadsService(prisma);
+    const changes = new TertiaryHostelChangesService(prisma);
+    await changes.propose(actor, world.hostelId, { kind: 'retire' });
+    await changes.propose(actor, world.hostelId, {
+      kind: 'amend',
+      hostel_name: 'Acacia Hall',
+    });
+    const reading = [
+      (after?: string) => reads.hostels(actor, { limit: 1, after }),
+      (after?: string) => changes.waiting(actor, { limit: 1, after }),
+    ];
+    for (const read of reading) {
+      const first = await read();
+      expect(first).toMatchObject({
+        pagination: 'LIVE_KEYSET',
+        meta: { total: 2, limit: 1, hasMore: true },
+      });
+      const next = await read(String(first.meta.nextCursor));
+      expect(next.meta.hasMore).toBe(false);
+      expect(next.data[0].id).not.toBe(first.data[0].id);
+    }
   });
 });

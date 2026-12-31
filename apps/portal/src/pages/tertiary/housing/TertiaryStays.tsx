@@ -16,6 +16,7 @@ import {
   STAYS,
   today,
   useAct,
+  usePages,
   useRead,
   type Hostel,
   type Options,
@@ -104,7 +105,7 @@ function NewStay({ saved }: { saved: () => void }) {
   const options = useRead<Options>(
     search.trim() ? `${OPTIONS}?search=${encodeURIComponent(search.trim())}` : OPTIONS
   );
-  const hostels = useRead<Hostel[]>(HOSTELS);
+  const hostels = usePages<Hostel>(HOSTELS);
   const [learner, setLearner] = useState('');
   const [hostel, setHostel] = useState('');
   const [room, setRoom] = useState('');
@@ -162,6 +163,7 @@ function NewStay({ saved }: { saved: () => void }) {
           </MenuItem>
         ))}
       </TextField>
+      {hostels.more && <Button onClick={hostels.more}>More hostels</Button>}
       <TextField select label="Room" value={room} onChange={(e) => setRoom(e.target.value)}>
         {(hostel ? (rooms.data?.data ?? []) : []).map((r) => (
           <MenuItem key={r.id} value={r.id}>{`Room ${r.room_number}`}</MenuItem>

@@ -1,10 +1,17 @@
 import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import type { AccommodationPageQueryDto } from './dto/tertiary-accommodation.dto';
+import {
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
+  HostelChangePageDto,
   HostelChangeViewDto,
   ProposeHostelChangeDto,
 } from './dto/tertiary-hostel-change.dto';
@@ -98,22 +105,38 @@ export class TertiaryHostelChangesService {
     });
   }
 
-  async waiting(actor: AccommodationActor): Promise<HostelChangeViewDto[]> {
-    const rows = await this.prisma.hostel_changes.findMany({
-      where: { ...hostelScope(actor), decision: null },
-      orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
-      take: 100,
-    });
+  async waiting(
+    actor: AccommodationActor,
+    query: AccommodationPageQueryDto = {},
+  ): Promise<HostelChangePageDto> {
+    const limit = query.limit ?? 50;
+    const where = { ...hostelScope(actor), decision: null };
+    const [rows, total] = await Promise.all([
+      this.prisma.hostel_changes.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
+      }),
+      this.prisma.hostel_changes.count({ where }),
+    ]);
+    const page = toCursorPage(rows, limit, total);
     const hostels = await this.prisma.university_hostels.findMany({
       where: {
         ...hostelScope(actor),
-        id: { in: rows.map((row) => row.hostel_id) },
+        id: { in: page.data.map((row) => row.hostel_id) },
       },
       select: { id: true, hostel_name: true },
       take: 100,
     });
     const names = new Map(hostels.map((h) => [h.id, h.hostel_name]));
-    return rows.map((row) => changeView(row, names.get(row.hostel_id) ?? ''));
+    return {
+      data: page.data.map((row) =>
+        changeView(row, names.get(row.hostel_id) ?? ''),
+      ),
+      meta: page.meta,
+      pagination: 'LIVE_KEYSET',
+    };
   }
 
   decide(

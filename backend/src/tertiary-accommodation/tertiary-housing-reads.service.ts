@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import type { AccommodationPageQueryDto } from './dto/tertiary-accommodation.dto';
 import type { AccommodationActor } from './tertiary-accommodation.actor';
 import { hostelScope } from './tertiary-accommodation.helper';
 import { hostelView } from './tertiary-accommodation.view';
@@ -12,13 +18,27 @@ import { hostelView } from './tertiary-accommodation.view';
 export class TertiaryHousingReadsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async hostels(actor: AccommodationActor) {
-    const rows = await this.prisma.university_hostels.findMany({
-      where: hostelScope(actor),
-      orderBy: [{ hostel_name: 'asc' }, { id: 'asc' }],
-      take: 100,
-    });
-    return rows.map(hostelView);
+  async hostels(
+    actor: AccommodationActor,
+    query: AccommodationPageQueryDto = {},
+  ) {
+    const limit = query.limit ?? 50;
+    const where = hostelScope(actor);
+    const [rows, total] = await Promise.all([
+      this.prisma.university_hostels.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(decodeCreatedAtCursor(query.after)),
+      }),
+      this.prisma.university_hostels.count({ where }),
+    ]);
+    const page = toCursorPage(rows, limit, total);
+    return {
+      data: page.data.map(hostelView),
+      meta: page.meta,
+      pagination: 'LIVE_KEYSET' as const,
+    };
   }
 
   async options(

@@ -23,3 +23,6 @@ No migration unless unavoidable: report `migration_numbers_needed`. No edit to g
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
 WHO WRITES THE LIST: for every list and picker, name in the report who writes the table it reads and by which screen or signed act. No writer means not finished.
+
+## CTO (05:35)
+backend/src/platform/plan-entitlement.service.ts asserts the same saas.catalog.manage / saas.catalog.approve: the SAME helper must admit there too (J091, J105), with one real-chain test for plan features.

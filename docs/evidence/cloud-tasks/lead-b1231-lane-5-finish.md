@@ -26,3 +26,6 @@ THE table is RECORD_SCREEN_APPROVER_LISTS in backend/src/ux-journeys/record-scre
 3. Row ready, add NAV_ALSO_ADMITS and a real-chain test: security.entry_procedures -> /security/entry-procedures (security.entry_procedure.draft.read); security.retention_policy -> /security/retention-policies (security.retention_policy.draft.read); security.round_assignments (security.round.assignment.read; needs a menu binding for round appointments, check /round-appointment-options for the approver); institution.programme -> /university/programme-versions (university.programme.draft_list; keep both sides of institution-rules-capability.guard.ts); tvet.competency_rules -> tvet.competency_rule_request.list; tvet.evidence_invalidation -> tvet.outcome_invalidation_request.list (check the approver is admitted).
 
 Lane 5 reported that 16 of its migrations sort before dev's last one. Do NOT renumber them yourself; numbers are issued by the CTO at the join or in this brief.
+
+## CTO: MIGRATION NUMBERS (05:35, replaces the line above)
+You renumber lane 5's 16 migrations that sort before dev, same order, contents unchanged, with every reference, to: 20261230014900, 015100, 015200, 015300, 015400, 015500, 015600, 015700, 015800, 015900, 020000, 020100, 020200, 020300, 020400, 020500 (all with the 20261230 prefix; 015000 is not yours).

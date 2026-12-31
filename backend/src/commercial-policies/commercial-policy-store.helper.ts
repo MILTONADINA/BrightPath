@@ -134,7 +134,8 @@ export function pageDrafts(
   return db.query(Prisma.sql`
     SELECT d.*, p.published_at
     FROM public.commercial_policy_drafts d
-    LEFT JOIN public.commercial_policy_publications p ON p.draft_id = d.id
+    LEFT JOIN public.commercial_policy_publications p
+      ON p.draft_id = d.id AND p.tenant_id = d.tenant_id
     WHERE d.tenant_id = ${tenantId}::uuid ${after}
     ORDER BY d.created_at DESC, d.id DESC
     LIMIT ${take}`);

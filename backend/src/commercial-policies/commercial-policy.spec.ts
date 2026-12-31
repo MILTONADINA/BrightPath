@@ -75,10 +75,7 @@ describe('INV-AUTHZ-564 commercial policy lifecycle', () => {
     await db.run('ALTER TABLE public.tenants ADD COLUMN name text', undefined);
     await db.run(
       readFileSync(
-        join(
-          __dirname,
-          '../../../supabase/migrations/20261230000200_commercial_policy_cancellation_typed_terms.sql',
-        ),
+        join(__dirname, 'commercial-policy-typed-terms.spec-helper.sql'),
         'utf8',
       ),
     );

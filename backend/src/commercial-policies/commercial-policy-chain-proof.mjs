@@ -23,17 +23,21 @@ assert.equal(
     'utf8',
   ),
 );
+const typed = '20261230000200_commercial_policy_cancellation_typed_terms.sql';
+assert.equal(
+  readFileSync(join(root, 'supabase/migrations', typed), 'utf8'),
+  readFileSync(
+    new URL('./commercial-policy-typed-terms.spec-helper.sql', import.meta.url),
+    'utf8',
+  ),
+);
 const { db, files, failures } = await replayChain(
   join(root, 'supabase/migrations'),
 );
 try {
   assert.deepEqual(failures, []);
   assert.ok(files.includes(migration));
-  assert.ok(
-    files.includes(
-      '20261230000200_commercial_policy_cancellation_typed_terms.sql',
-    ),
-  );
+  assert.ok(files.includes(typed));
   console.log(`PASS whole-chain replay: ${files.length} migrations, 0 failures`);
 
   const sql = (text, values = []) => db.query(text, values);

@@ -167,10 +167,7 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
     await pg.exec('ALTER TABLE public.tenants ADD COLUMN name text');
     await pg.exec(
       readFileSync(
-        join(
-          __dirname,
-          '../../../supabase/migrations/20261230000200_commercial_policy_cancellation_typed_terms.sql',
-        ),
+        join(__dirname, 'commercial-policy-typed-terms.spec-helper.sql'),
         'utf8',
       ),
     );
@@ -389,7 +386,9 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
         'x-impersonation-token':
           'impersonation_123e4567-e89b-42d3-a456-426614174000',
       });
-      expect([401, 403]).toContain(refused.status);
+      // The real session strategy refuses any impersonation token, before any
+      // route guard runs.
+      expect(refused.status).toBe(401);
       expect(refused.body.data ?? null).toBeNull();
     }
     expect(await count('commercial_policy_drafts')).toBe(before);
@@ -397,14 +396,23 @@ describe('J136 cancellation policy routes over the real guard chain', () => {
 
   it('answers not found for a tenant or a draft that does not exist', async () => {
     const unknown = `${BASE}/tenants/${randomUUID()}/drafts`;
-    for (const [principal, method, path, body] of [
-      [OPERATOR, 'get', unknown, undefined],
-      [OPERATOR, 'post', unknown, { ...terms, intent_id: 'ghost' }],
-      [APPROVER, 'post', publication(randomUUID()), { intent_id: 'ghost' }],
+    for (const [principal, method, path, body, missing] of [
+      [OPERATOR, 'get', unknown, undefined, 'Tenant'],
+      [OPERATOR, 'post', unknown, { ...terms, intent_id: 'ghost' }, 'Tenant'],
+      [
+        APPROVER,
+        'post',
+        publication(randomUUID()),
+        { intent_id: 'ghost' },
+        'Draft',
+      ],
     ] as const) {
       const answer = await call(principal, method, path, body);
       expect(answer.status).toBe(404);
-      expect(answer.body.error.code).toBe(ErrorCode.RESOURCE_NOT_FOUND);
+      expect(answer.body.error).toMatchObject({
+        code: ErrorCode.RESOURCE_NOT_FOUND,
+        message: `${missing} not found`,
+      });
     }
   });
 

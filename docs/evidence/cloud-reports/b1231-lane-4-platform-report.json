@@ -1,0 +1,186 @@
+{
+  "verdict": "PARTIAL",
+  "head": "a79df4cb4a97839d41687c6c922b25f164d00ad3",
+  "head_note": "head is the last code commit; this report is the commit after it",
+  "base": "feature/q-join-ready-20261230 fd336cb14a at the start; its head 08d38363fa merged at the end",
+  "items": [
+    {
+      "items": "P5-36 P5-37 P5-38 P5-39",
+      "branch": "school-ops-comm-rest a9718c855d",
+      "state": "merged, NOT DONE",
+      "done_here": [
+        "picker words for the 18 new capability ids",
+        "Payment Operations menu entry for a finance.operation.read holder (navOperationBindings.ts, nav-bound-screens.ts)"
+      ],
+      "missing": [
+        "GET /api/v1/finance/operations and /:id have no release catalogue row (backend/src/finance/provider-operations-read.controller.ts:56,70)",
+        "no real-route admit/refuse test for the Payment Operations screen",
+        "no initiation screen; no export screen or menu entry",
+        "no product route writes provider_operation_decisions; live providers need a contract and owner decision",
+        "generation and issue of a granted export end REQUESTER_REVOKED (no second factor in the worker)"
+      ]
+    },
+    {
+      "items": "P5-47",
+      "branch": "group-messaging-rules b946fab58f",
+      "state": "merged, NOT DONE",
+      "done_here": [
+        "picker words for communication.group.manage"
+      ],
+      "missing": [
+        "no group screen or menu entry; no staff picker a grant holder may read (GET /staff/teachers is role guarded)",
+        "sending in a group refuses: conversation-send-policy.service.ts requireSendCapability passes a null school",
+        "no release catalogue row for the group routes",
+        "members holding only stored grants wait for staff admission on dev"
+      ]
+    },
+    {
+      "items": "J166",
+      "branch": "offline-boundary 6ffd8cb0de",
+      "state": "merged, NOT DONE",
+      "done_here": [
+        "openapi, operation catalogue, shared projection regenerated; the portal's paths are now published",
+        "PINNED, G3.3 rows with a real-guard prover, separation-of-duty class (PROVISIONAL), census gap classification",
+        "paging mode LIVE_KEYSET on the version list"
+      ],
+      "missing": [
+        "a stored-grant operator with no platform_admin label gets no menu entry",
+        "FR-015 cannot be shown over HTTP (no profile admits a native operation)",
+        "publish and withdraw take no intent id while their rows say INTENT_ID",
+        "portal client apps/portal/src/pages/platform/offline-boundaries still declares the wire types by hand"
+      ]
+    },
+    {
+      "items": "P1-3 P1-54 P1-57 J025 J032",
+      "branch": "first-school-activation-finish 44319d86b8",
+      "state": "merged, NOT DONE",
+      "done_here": [
+        "candidate_list classified as a census gap; activation_subject_read too (it refused the same way)",
+        "G5.5 pins and admission census regenerated; candidate list stays on no release list"
+      ],
+      "missing": [
+        "platform-routes-outside-RolesGuard review names a verifier receipt that does not exist",
+        "GET /platform/tenants is role-label gated, so the offer dialog still needs a typed tenant id",
+        "commercial-offer routes have no catalogue rows",
+        "Dart client not regenerated (brief)",
+        "not checked that the portal route guard opens the lifecycle screen for a grant-only holder"
+      ]
+    },
+    {
+      "items": "P8-73",
+      "branch": "two-school-journey 0135eeae4e",
+      "state": "LEFT OUT, not merged",
+      "why": [
+        "10 migrations 20261223221200..222100, all numbered before 20261229224000; lane 4 has 8 numbers",
+        "13+ sign-up tables have no reviewed entry in lane-table-entries.txt (15 persistence and 12 RLS findings on that branch)",
+        "the table repair and sign-up running are other briefs (signup-tables-finish, b1231-signup-running)",
+        "setting the institution level at sign-up needs the sign-up code, which only that line carries"
+      ],
+      "migration_numbers_needed": 10
+    },
+    {
+      "items": "P8-72",
+      "branch": "separation-census 594175eec4",
+      "state": "merged, NOT DONE",
+      "missing": [
+        "clause id needed: backend/src/platform-payments/platform-payment-separation.spec.ts",
+        "platform-payments has no production file, so the real-tree case passes by absence"
+      ]
+    },
+    {
+      "items": "P6-53",
+      "branch": "start-now-items 8723fcad0d",
+      "state": "merged, NOT DONE",
+      "missing": [
+        "deployed capture owed; none claimed",
+        "canary floor in scripts/ci-local-gates.sh 10 to 14 and custody floor in workflow-guard-tests.yml 7 to 10 (join steps)"
+      ]
+    },
+    {
+      "items": "P1-16 P7-49 G1.2 G1.5 G1.6 G2.1 G2.2 G3.3",
+      "branch": "preflight-rows 3bc64c4e56",
+      "state": "merged, NOT DONE; no row marked PASS",
+      "missing": [
+        "as in b1229-preflight-rows-report.json",
+        "attendance.register.mark.correct and .reopen (from the base head) have no G3.3 row and no separation-of-duty class"
+      ]
+    }
+  ],
+  "also_merged": [
+    "build-menu-named-ids head f52c2315db (lane-menu-ready.txt)"
+  ],
+  "branches_left_out": [
+    "two-school-journey 0135eeae4e"
+  ],
+  "base_reds_fixed": [
+    "duplicate RolesGuard import in G3.3.catalogue-scope-census.spec-helper.ts (the base head carries the same fix)",
+    "two group-removal specs (conversation-participants.service.spec.ts, FR-029.BP-MESSAGE-GROUP-001.spec.ts)",
+    "FR-007 PINNED lines for enrolment and research rows"
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/FR-029.BP-MESSAGE-GROUP-001.spec.ts",
+      "old": "$transaction called once after the clear",
+      "new": "$transaction not called"
+    },
+    {
+      "file": "backend/src/messages/conversation-participants.service.spec.ts",
+      "old": "inTx ['lock','updateMany']",
+      "new": "['lock','updateMany','record'], with an audit_logs double"
+    },
+    {
+      "file": "apps/portal/src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "old": "reviewed bindings",
+      "new": "plus ['/finance/payment-operations','finance.operation.read']"
+    },
+    {
+      "file": "backend/src/release-authority/production-mode-admission-census.spec.ts",
+      "old": "GAP_OPERATIONS",
+      "new": "plus candidate_list, activation_subject_read and the four platform.offline_boundary ids"
+    }
+  ],
+  "tests": {
+    "item1": "export route, practice adapters, dispatch governance, finance/provider: 156 passed, 19 suites",
+    "item2": "FR-029 and messaging specs of the branch: all pass after the two spec repairs (19/19 on the two repaired files)",
+    "item3": "offline admin route and published-version specs pass; portal offline-boundaries 6 passed",
+    "item4": "both admission specs pass; release catalogue, census, offline, G5.5 rerun at the end: 1 failed, 853 passed (rows15-22, red on base)",
+    "item6": "platform-payments 15 passed",
+    "item7": "canary script 14 pass 0 fail; fr-011 capture record 8 passed",
+    "item8": "separation census + G3.3 first half: 2 failed, 316 passed (the two attendance.register ids); ledger test 68 pass 6 fail (base fd336cb14a: 66 pass 8 fail)",
+    "portal_navigation": "capability-projection folders green after the menu entry (198 tests; the reviewed-list line rerun 30/30 with payment-operations)",
+    "backend_folders": "release-catalogue, admission census, common, messages, export, communication, platform-payments, tenancy-lifecycle, offline, sync, role-grants, capability-grants: head 132 failed of 18407, base fd336cb14a 211 of 18239. Three names not on that base: FR-004 attendance controllers (attendance-register-correction.controller.ts arrives with base 08d38363fa), INV-AUTHZ-167 and INV-VERIFY-202 (both fixed after this run and rerun green)",
+    "not_compared": "no run on the untouched final base 08d38363fa"
+  },
+  "checks": {
+    "backend_tsc": "clean",
+    "portal_typecheck": "0 errors, PASS",
+    "unbounded_queries": "PASS: 8993 backend files, 1890 findMany calls, zero unbounded",
+    "god_files": "PASS: 8472 source files scanned with four per-tree floors",
+    "domain_persistence_contract": "exit 1: platform_region_map_versions, platform_trial_term_versions (red on base too)",
+    "migration_rls": "exit 1: the same two tables (red on base too)",
+    "restore_note_dependencies": "FAIL 292 notes, 29 problems (29 on base fd336cb14a too)",
+    "release_catalogue": "exit 1: failures=17 unmapped_new=17 (17 on base fd336cb14a too)",
+    "wire_contract": "FAIL: inventoryFloor 489 below measured 493, mappedFloor 39 below 45, platform_school_offers.amount_minor, two stale hr_staff_assignments baseline lines; baseline not edited",
+    "portal_release_calls": "inventory regenerated; exit 1 on findings=4666, not compared with base"
+  },
+  "join_steps": [
+    "node scripts/check-wire-contract-roundtrip.mjs --update (baseline)",
+    "preflight-g3-4 counts in scripts/run-preflight-g3-4-postgres.mjs and helper not re-measured",
+    "Dart client regeneration",
+    "requirement id for communication.group.manage"
+  ],
+  "migration_numbers_needed": 10,
+  "refusals": [
+    "guard-dangerous-bash: 'Refusing: git checkout/restore overwrites uncommitted work' on a command that would have moved my scratch base worktree to 08d38363fa; not retried another way, so no base run on that head"
+  ],
+  "questions": [
+    "PROVISIONAL: offline version operations are single-actor in the separation-of-duty census.",
+    "PROVISIONAL: the branches' own questions stand as written in their reports under docs/evidence/cloud-reports/.",
+    "Who restates or re-numbers the sign-up migrations so P8-73 can join?"
+  ],
+  "not_done": [
+    "grant-only admission of members waits for staff admission on dev",
+    "gates [36] [43] [44] not run on the lane head",
+    "/verify not run (needs Docker)"
+  ]
+}

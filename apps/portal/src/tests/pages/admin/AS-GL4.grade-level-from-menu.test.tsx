@@ -1,11 +1,10 @@
 /**
  * Feature 30 AS-GL4: a new school founder goes from the "Grade Levels" menu
- * entry to a created grade level. The founder's ids are read from the backend
- * sign-up writer; only the transport and the signed-in profile are replaced.
- * The server half is AS-FS1 (founder-setup-grants.AS-FS.spec.ts).
+ * entry to a created grade level. Only the transport and the signed-in profile
+ * are replaced. The server half is AS-FS1 (founder-setup-grants.AS-FS.spec.ts);
+ * that sign-up stores this id is pinned by AS-GL1
+ * (release-catalogue-grade-levels.AS-GL.spec.ts).
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -26,15 +25,8 @@ import GradeLevelManagement from '@/pages/admin/GradeLevelManagement';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const NOW = 10_000;
-
-function founderIds(): string[] {
-  const source = readFileSync(
-    resolve(__dirname, '../../../../../../backend/src/school-signup/school-signup-setup-grants.helper.ts'),
-    'utf8',
-  );
-  const list = /FOUNDER_SETUP_CAPABILITIES = \[([^\]]*)\]/.exec(source)?.[1] ?? '';
-  return [...list.matchAll(/'([^']+)'/g)].map((match) => match[1]);
-}
+/** The sign-up founder's grant that opens the Grade Levels screen. */
+const FOUNDER_LEVEL_ID = 'BP-ACADEMIC-LEVEL-001';
 
 const flat = (items: readonly NavItem[]): NavItem[] =>
   items.flatMap((item) => [item, ...flat(item.children ?? [])]);
@@ -51,7 +43,7 @@ describe('AS-GL4 founder grade level from the menu', () => {
       return Promise.resolve({ data: rows[0] });
     });
 
-    const founder: CapabilityProjection = { status: 'ready', admitted: emittable(founderIds()), fetchedAtMs: NOW };
+    const founder: CapabilityProjection = { status: 'ready', admitted: emittable([FOUNDER_LEVEL_ID]), fetchedAtMs: NOW };
     const menu = flat(filterNavigation(buildNavigationItems(() => true), founder, { nowMs: NOW }).items);
 
     render(

@@ -2,6 +2,7 @@
  * Feature 30 AS-GL1: the Grade Levels screen's routes are listed, pending and
  * deny-only. Listing enables nothing.
  */
+import { FOUNDER_SETUP_CAPABILITIES } from '../school-signup/school-signup-setup-grants.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 import { decideCatalogueGate } from './release-catalogue-gate.helper';
 
@@ -55,5 +56,11 @@ describe.each(ROWS)('AS-GL1 %s', (binding, operation, requirement) => {
         admitted: new Set([operation]),
       }),
     ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+  });
+});
+
+describe('AS-GL4 the sign-up founder', () => {
+  it('is stored the grant that opens the Grade Levels menu entry', () => {
+    expect(FOUNDER_SETUP_CAPABILITIES).toContain('BP-ACADEMIC-LEVEL-001');
   });
 });

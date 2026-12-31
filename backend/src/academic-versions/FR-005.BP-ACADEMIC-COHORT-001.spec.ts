@@ -12,6 +12,11 @@ import {
   prismaDouble,
 } from './academic-versions-fixture.spec-helper';
 
+// FR-005.b has its own real-database proof; here only the call is in scope.
+jest.mock('./academic-cohort-class-derive.helper', () => ({
+  deriveCohortClass: jest.fn(),
+}));
+
 const PERIOD = '99999999-9999-4999-8999-999999999999';
 const KEY = '88888888-8888-4888-8888-888888888888';
 const body = {

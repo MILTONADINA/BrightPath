@@ -6,6 +6,10 @@ import { Prisma } from '@prisma/client';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
+  correctedMarkShifts,
+  effectiveGroups,
+} from './attendance-effective-mark.helper';
+import {
   countAttendanceEntries,
   projectAttendanceRate,
 } from './attendance-projection-counts.helper';
@@ -43,12 +47,18 @@ export async function labelledEntryProjection(
     prisma,
     read.tenantId,
     read.organizationId,
-    (tx) =>
-      tx.attendance_entries.groupBy({
+    async (tx) => {
+      const stored = await tx.attendance_entries.groupBy({
         by: ['status'],
         where: read.where,
         _count: { status: true },
-      }),
+      });
+      const shifts = await correctedMarkShifts(tx, read.tenantId, read.where);
+      return effectiveGroups(
+        stored.map((g) => ({ status: g.status, marks: g._count.status })),
+        shifts,
+      ).map((g) => ({ status: g.status, _count: { status: g.marks } }));
+    },
   );
   return labelAttendanceProjection(
     projectAttendanceRate(countAttendanceEntries(entries)),

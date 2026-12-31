@@ -3,6 +3,7 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -25,7 +26,8 @@ import {
   requestRoleScope,
 } from '../common/request-identity';
 import { InvoicesService } from './invoices.service';
-import { StudentOutstandingInvoiceResponseDto } from './dto/student-outstanding-invoice-response.dto';
+import { StudentOutstandingInvoicePageResponseDto } from './dto/student-outstanding-invoice-page-response.dto';
+import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
 
 /**
  * FR-022 allocation picker (BP-PAYMENT-ALLOCATE-001): a learner's outstanding
@@ -51,15 +53,17 @@ export class FinanceStudentUnpaidInvoicesController {
     // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
     operationId: 'FinanceStudentFinanceController_getStudentUnpaidInvoices',
   })
-  @ApiOkResponse({ type: StudentOutstandingInvoiceResponseDto, isArray: true })
+  @ApiOkResponse({ type: StudentOutstandingInvoicePageResponseDto })
   getStudentUnpaidInvoices(
     @Req() req: SchoolCapabilityRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Query() query: CursorListQueryDto = {},
   ) {
     return this.invoiceService.findUnpaidByStudent(
       requestGrantPrincipalId(req),
       studentId,
       requestRoleScope(req),
+      { limit: query.limit, after: query.after },
     );
   }
 }

@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  listUnpaidStudentInvoices,
+  type UnpaidInvoicesPageRequest,
+} from './unpaid-invoices-page.helper';
 import { PrismaService } from '../prisma/prisma.service';
-import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import type { InvoiceStatsScope } from './invoice-stats.helper';
 import { getActorScopedInvoiceStats } from './invoice-stats-scope.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
@@ -12,16 +15,12 @@ import {
   findUnpaidInvoiceCandidates,
   type ReconciliationPageRequest,
 } from './reconciliation-candidates-page.helper';
-import { readCompleteSet } from '../common/complete-read.helper';
 import { findRecentInvoices } from './invoice-recent-read.helper';
 import { assertInvoicePaymentRelationIdentity } from './invoice-relation-identity.helper';
 import { findInvoiceListPage } from './invoice-list-page.helper';
 import { Prisma } from '@prisma/client';
 import { projectInvoiceLedgerMoney } from './invoice-ledger-projection.helper';
-import {
-  assertFinanceCohortRelationIntegrity,
-  readFinanceCohortSnapshot,
-} from './finance-relation-integrity-preflight.helper';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 
 @Injectable()
 export class InvoicesQueryService {
@@ -125,67 +124,18 @@ export class InvoicesQueryService {
     );
   }
 
-  async findUnpaidByStudent(
+  findUnpaidByStudent(
     userId: string,
     studentId: string,
     actorScope?: ActorOrganizationScope,
+    page?: UnpaidInvoicesPageRequest,
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-    const tenantId = user.tenant_id;
-
-    return this.prisma.$transaction(
-      async (tx) => {
-        await assertFinanceCohortRelationIntegrity(tx, {
-          tenantId,
-          context: 'Outstanding student invoices',
-          actorScope,
-          invoiceFilter: Prisma.sql`
-            AND integrity_base_invoice.student_id = ${studentId}::uuid
-            AND integrity_base_invoice.status IN (${Prisma.join(
-              OUTSTANDING_INVOICE_STATUSES,
-            )})
-          `,
-        });
-        return projectInvoiceLedgerMoney(
-          tx,
-          tenantId,
-          await readCompleteSet(
-            "this student's outstanding invoices for payment matching",
-            (take, cursorId) =>
-              tx.invoices.findMany({
-                where: {
-                  tenant_id: tenantId,
-                  student_id: studentId,
-                  deleted_at: null,
-                  status: { in: OUTSTANDING_INVOICE_STATUSES },
-                  ...invoiceOrganizationWhere(actorScope, tenantId),
-                },
-                take,
-                ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-                include: {
-                  students: {
-                    select: {
-                      first_name: true,
-                      last_name: true,
-                      admission_number: true,
-                    },
-                  },
-                },
-                orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
-              }),
-            { pageSize: 100, ceiling: 5_000 },
-          ),
-          actorScope,
-        );
-      },
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
-        timeout: 30_000,
-      },
+    return listUnpaidStudentInvoices(
+      this.prisma,
+      userId,
+      studentId,
+      actorScope,
+      page,
     );
   }
 

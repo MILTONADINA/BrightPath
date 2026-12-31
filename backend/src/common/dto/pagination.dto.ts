@@ -10,7 +10,7 @@ import {
 } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { queryInt } from './query-int.transform';
-import { PAGE_WINDOW_MAX_PAGE } from './page-window.dto';
+import { PAGE_WINDOW_MAX_PAGE } from './page-window-limits';
 import { MutuallyExclusiveWith } from '../validation/cross-field.decorators';
 
 /** Feature 53 FR-003: same bound as CursorListQueryDto's opaque cursor. */

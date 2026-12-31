@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { LIVE_KEYSET } from '../common/dto/keyset-list-mode.dto';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -108,5 +109,6 @@ export async function listGrantedStatementStudents(
       },
     })),
     meta: page.meta,
+    pagination: LIVE_KEYSET,
   };
 }

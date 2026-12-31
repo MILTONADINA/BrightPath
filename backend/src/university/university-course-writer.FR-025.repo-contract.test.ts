@@ -531,14 +531,6 @@ describe('FR-025 a department with course versions', () => {
       deleteDepartmentLocked(prisma, tenant, empty),
     ).resolves.toMatchObject({ success: true });
 
-    // Last: the key itself refuses; the test server drops the connection after it.
-    await expect(
-      prisma.academic_departments.deleteMany({
-        where: { id: school.department, tenant_id: tenant },
-      }),
-    ).rejects.toThrow();
-    // Drop the closed connection so the next case opens a fresh one.
-    await prisma.$disconnect();
   });
 });
 
@@ -622,5 +614,20 @@ describe('FR-025 moved departments and discarded drafts', () => {
     await as(school, author)
       .post(`/drafts/${next.body.id}/discard`, {})
       .expect(409);
+  });
+});
+
+// Last in the file: the test server drops the connection after this refusal.
+describe('FR-025 the department key of the version history', () => {
+  it('FR-025-AC8 refuses a direct delete of a department with course versions', async () => {
+    const { tenant, school, author } = await world();
+    await as(school, author)
+      .post('/drafts', newDraft(school, 'KEY101'))
+      .expect(201);
+    await expect(
+      prisma.academic_departments.deleteMany({
+        where: { id: school.department, tenant_id: tenant },
+      }),
+    ).rejects.toThrow();
   });
 });

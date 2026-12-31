@@ -2,6 +2,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { AuditService } from '../audit/audit.service';
 import type { Prisma } from '@prisma/client';
+import { APPLICATION_STATUS } from './recruitment-application-model.helper';
+import { reloadApplication } from './recruitment-application-write.helper';
+import { RECRUITMENT_REFUSAL } from './recruitment-policy.helper';
+import { recruitmentRefusal } from './recruitment-refusal.helper';
 import {
   scopedRequisitionWhere,
   type RequisitionActor,
@@ -67,6 +71,26 @@ export async function requirePublishedRequisition(
     );
   }
   return row;
+}
+
+/**
+ * Feature 32: processing stops once the applicant withdraws. Read inside the
+ * caller's transaction, under the actor's tenant and school.
+ */
+export async function assertApplicationNotWithdrawn(
+  tx: Prisma.TransactionClient,
+  actor: RequisitionActor,
+  applicationId: string | null,
+): Promise<void> {
+  // An offer recorded without an application has no withdrawal to read.
+  if (applicationId === null) return;
+  const application = await reloadApplication(tx, actor, applicationId);
+  if (application.status === APPLICATION_STATUS.WITHDRAWN) {
+    throw recruitmentRefusal({
+      ok: false,
+      reason: RECRUITMENT_REFUSAL.APPLICATION_WITHDRAWN,
+    });
+  }
 }
 
 /**

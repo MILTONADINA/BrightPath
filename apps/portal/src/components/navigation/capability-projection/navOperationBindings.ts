@@ -150,6 +150,15 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 32 (PROVISIONAL): the staff recruitment screens, each bound to the
+  // stored school capability its act needs. GET /me/capabilities answers these
+  // ids only on a non-restricted stack. Appended last: no grant home moves.
+  '/portal/staff/recruitment/requisitions': 'recruitment.requisition.publish',
+  '/portal/staff/recruitment/applications': 'recruitment.application.review',
+  '/portal/staff/recruitment/interviews': 'recruitment.interview.score',
+  '/portal/staff/recruitment/decisions': 'recruitment.decision.record',
+  '/portal/staff/recruitment/offers': 'recruitment.offer.issue',
+  '/portal/staff/recruitment/conversion': 'recruitment.conversion.complete',
 });
 
 /**

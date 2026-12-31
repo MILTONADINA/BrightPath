@@ -1,0 +1,139 @@
+{
+ "verdict": "PARTIAL",
+ "head": "807cbd43af185a598c95833829b918cc997fd8ea",
+ "base": "origin/dev 2fd083dc0f at start; origin/dev a562202298 merged as the last step (cb16db71cf), no conflict",
+ "conflicts_left": [],
+ "built": [
+  "Plain merge of feature/cloud-b1229-b2-hr-recruitment (4dca75a633), no conflict",
+  "Verifier F1 (MEDIUM): offer acceptance and conversion are refused once the application is withdrawn; withdraw, reject and abandon stay open",
+  "28 disabled catalogue rows for staff recruitment routes, requirement BP-RECRUITMENT-STAFF-OPERATE-001 / BP-RECRUITMENT-STAFF-OPERATE-AC-001 (PENDING REGISTRATION)",
+  "Menu entries and bindings for the six staff recruitment screens (PROVISIONAL), in their own commit so a joiner can drop it"
+ ],
+ "already_on_branch": [
+  "P5-40 recruitment half: stored school grants admit the staff recruitment routes (b1229-b2-hr-recruitment-report.json)",
+  "The six screens under /portal/staff/recruitment/"
+ ],
+ "spec_map": [
+  {
+   "criterion": "BP-EMPLOYMENT-OFFER-AC-001 / feature 32 withdrawal (verifier F1)",
+   "clause": "none named; PROVISIONAL",
+   "test": "backend/src/recruitment/recruitment-offers-conversion.service.spec.ts 'feature 32: processing stops once the applicant withdraws' (3 cases)",
+   "red": "2 failed (expected a refusal), 29 passed",
+   "green": "31 passed",
+   "code": "recruitment-offer-state.helper.ts assertApplicationNotWithdrawn; recruitment-offers.service.ts decide; recruitment-conversion.service.ts complete",
+   "after_legacy_case": "offers-conversion spec 32 passed; the added case pins the offer with no application_id (written after the code, no red run)"
+  },
+  {
+   "criterion": "BP-RECRUITMENT-STAFF-OPERATE-AC-001",
+   "clause": "BM-242 ruling",
+   "test": "release-catalogue/fragments/recruitment-staff.entries.spec.ts",
+   "red": "empty rows: 1 failed, 34 passed (the refusals already held, unmapped being refused)",
+   "green": "passes inside the release-catalogue folder run",
+   "code": "release-catalogue/fragments/recruitment-staff.entries.ts, release-catalogue.entries.ts"
+  },
+  {
+   "criterion": "menu way in",
+   "clause": "none named; PROVISIONAL",
+   "test": "apps/portal/src/tests/pages/staff/recruitment/recruitment-menu.test.ts",
+   "red": "6 failed, 7 passed",
+   "green": "13 passed",
+   "code": "navOperationBindings.ts, nav-bound-screens.ts"
+  }
+ ],
+ "changed_assertions": [],
+ "changed_test_setup": [
+  "recruitment-deliveries.service.spec.ts: the offer fixture gained application_id and the database stand-in returns a submitted application; no assertion changed"
+ ],
+ "commits": [
+  "807cbd43af test(recruitment): pin the offer without an application and mark the choice provisional",
+  "ace8f11b3e docs(evidence): report for the recruitment finish build",
+  "10d520e8f0 test(release-catalogue): name the verifier report on the pending recruitment rows",
+  "cb16db71cf Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-b3-recruitment-finish",
+  "f0bbdcc8e2 fix(recruitment): type the withdrawal check for offers without an application",
+  "eea0e8d202 docs(feature-32): record the provisional menu entries, disabled rows and withdrawal refusal",
+  "3ab6057e63 feat(portal): menu entries for the six staff recruitment screens, bound to their stored school capabilities",
+  "ce98e0323b feat(recruitment): disabled catalogue rows for the staff recruitment routes under a pending requirement id",
+  "557f173bdf fix(recruitment): refuse offer acceptance and conversion after the applicant withdraws (feature 32, verifier F1)",
+  "a4bfe26b71 Merge feature/cloud-b1229-b2-hr-recruitment (stored school grants for recruitment)"
+ ],
+ "checks": {
+  "backend_tsc": "tsc --noEmit --incremental false on the merged tree: no diagnostic",
+  "portal_typecheck": "exit 0, 0 occurrences",
+  "unbounded_queries": "PASS: 8823 backend files, 1845 findMany calls, zero unbounded",
+  "god_files": "PASS: 8405 source files scanned with four per-tree floors",
+  "backend_folders_release-catalogue_recruitment_ux-journeys_auth": {
+   "merged_head": "8 failed, 577 passed, 585 suites; 19 failed, 7334 passed, 7353 tests",
+   "base_2fd083dc0f": "8 failed, 575 passed, 583 suites; 19 failed, 7289 passed, 7308 tests",
+   "failing_names": "identical",
+   "note": "run before the last one-case test commit"
+  },
+  "repo_contract_release_catalogue": "6 suites passed, 110 tests passed (only this repo-contract set was run)",
+  "portal_folders_navigation_layout_capability-ids_release_receipts_routes_hooks_pages-staff_pages-admin": {
+   "merged_head": "4 failed, 591 passed files; 13 failed, 5063 passed tests",
+   "base_2fd083dc0f": "1 failed, 544 passed files; 2 failed, 4667 passed tests",
+   "attribution": "10 failures come from the six menu bindings (listed under not_done). The other 3 name no file of this branch: capability-id census 'every ask is read' (pages/academic/enrolment-memberships/useListAdmission.ts) and two g52-receipt-census cases. No run of a562202298 by itself was made, so they are attributed by the files they name."
+  },
+  "check_release_catalogue": "exit 1: entries=275 failures=45 = 17 UNMAPPED also seen on base 2fd083dc0f + 28 STALE_UNMAPPED_BASELINE for the new rows",
+  "check_domain_persistence_contract": "exit 1; the findings shown are on platform_pricing tables already on dev; none names recruitment",
+  "check_migration_rls": "FAIL on platform pricing tables already on dev; none names recruitment; this branch adds no migration",
+  "check_restore_note_dependencies": "FAIL: 292 notes, 20 problems (same as base 2fd083dc0f)",
+  "check_wire_contract_roundtrip": "exit 1. This branch's only inventory change is one serializer line, recruitment-conversion.service.ts:59 -> :61. The floor and amount_minor lines come from dev content.",
+  "repo_contract_all": {
+   "head": "8 failed, 164 passed, 172 suites; 39 failed, 1354 passed, 1393 tests",
+   "base_2fd083dc0f": "7 failed, 160 passed, 167 suites; 38 failed, 1301 passed, 1339 tests",
+   "failing_names": "one name differs: staff-grant-admission.app FR-003 quiz list, refuses once the staff grant has ended (429 where 403 is expected)",
+   "that_case": "head failed 4 of 4 runs and base passed 3 of 3; head passes 8 of 8 with THROTTLE_SHORT=1000, so it is the default 5 per second limit on the sixth request. The spec is unchanged since base and this branch touches no LMS or throttle code. Why the timing differs between the trees was not established."
+  },
+  "release_root_selected_ids": "release-root-selected-ids.repo-contract.test.ts fails on head and on base 2fd083dc0f; the differences shown are the same two ids (enrolment.membership.list, enrolment.prerequisite-policy.read) and no recruitment id appears"
+ },
+ "guard_refusal": "While refreshing my temporary base worktree to a562202298 the hook refused: 'PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. Not retried in any other form; so there is no run of the newer dev alone.",
+ "missing": {
+  "P5-40": [
+   "Release catalogue rows for the six paged list reads (policies, requisitions, application inbox, checks, appeals, offers): adding them fails the INV-VERIFY-202 list-paging census without a pagination declaration and an OpenAPI re-export",
+   "No row for the public applicant route (intake stays disabled)",
+   "No menu id is a BP-* id. The named recruitment.* ids are published on a non-restricted stack only, so a release build shows none of the entries",
+   "No menu entry for policies (recruitment.policy.manage), although publishing a requisition needs a published policy",
+   "Employment, work and leave permission sources are not in this piece; payroll stays off"
+  ]
+ },
+ "not_done": [
+  "JOIN: tighten backend/release-catalogue-unmapped.baseline by the 28 rows",
+  "JOIN: make scripts/generate-portal-capability-ids.mjs include the recruitment.* school capabilities and regenerate capability-ids.generated.json (fixes capability-id census and everyBoundScreenEntry cases)",
+  "JOIN: add the six pairs to the reviewed list in FR-010.prototypeModulesAbsent.test.ts and the six hrefs to NOT_IN_RELEASE_BUILD",
+  "JOIN: regenerate scripts/wire-contract-inventory.json",
+  "JOIN: list-read rows, with pagination declarations and re-export; audit.service.ts is reported as OFFSET_SOURCE when they are added and needs review",
+  "Grant-only admitting case through the real guard chain waits for staff admission on dev; no route test with a stored holder was written",
+  "Verifier F2 (intent replay predicates) and F3 (rebinding inventory and comments) are LOW and left",
+  "The staff-grant-admission quiz case above needs a look at the join"
+ ],
+ "bar": {
+  "P5-40": {
+   "1": "route test with a stored holder owed",
+   "2": "real guards and stored grant source on the lane; not proved by a test here",
+   "3": "not met as BP-*: recruitment.* ids, non-restricted stack only",
+   "4": "grants are written by POST access/schools/:organizationId/capabilities; read, not run",
+   "5": "six menu entries gated on an id, tested",
+   "6": "by reading: interview, decision and offer pickers also need recruitment.application.review; conversion needs recruitment.offer.issue to list accepted offers; the interview check list needs recruitment.check.manage. Nothing was widened"
+  }
+ },
+ "design_choices": [
+  "Withdrawal is checked on accept and on conversion completion only",
+  "A concurrent withdrawal is not serialized against the check, as with the existing check on offer issue",
+  "An offer row with no application_id (nullable column) has no withdrawal to read and keeps its earlier behaviour"
+ ],
+ "owner_must_add": [
+  "Register or rename BP-RECRUITMENT-STAFF-OPERATE-001 before main",
+  "Admit recruitment to a release before the screens show there"
+ ],
+ "owner_questions": [
+  "PROVISIONAL: confirm the menu entries bound to the named recruitment.* capabilities",
+  "PROVISIONAL: confirm the pending requirement id and the disabled rows"
+ ],
+ "questions": [
+  "QUESTION: confirm the menu entries bound to the named recruitment.* capabilities (PROVISIONAL default taken: added)",
+  "QUESTION: confirm the pending requirement id BP-RECRUITMENT-STAFF-OPERATE-001 and the disabled rows (PROVISIONAL default taken: added)",
+  "QUESTION: may an offer row with no application_id still be accepted and converted? (PROVISIONAL default taken: yes, as before)"
+ ],
+ "migration_numbers_needed": 0,
+ "head_note": "head is the code head; the report commit sits on top of it"
+}

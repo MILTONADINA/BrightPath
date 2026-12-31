@@ -23,7 +23,7 @@ export class ListEnrolmentMembershipsQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(ENROLMENT_MEMBERSHIP_PAGE_MAX)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({

@@ -229,6 +229,8 @@ PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-FEEDBACK-
 
 PROVISIONAL (owner confirms before main). A `finance.fund.allocate` holder drafts a fund (purpose reference, currency) and may edit only their own draft. A different person holding `finance.fund.correct` approves it; only an approved (`ACTIVE`) fund takes allocations. A `finance.fund.correct` holder closes it. An approved fund's purpose and currency never change. Either holder lists and reads.
 
+**Money (FR-005, FR-006).** The finance ledger's currency exponent table (feature 18 FR-009) decides the minor digits of a fund allocation, of the settlement, refunds and reversals it is measured against, and of what the screen shows, never `Intl` or a fixed two. A fund is drafted or edited only in a currency the table lists. A settlement whose currency the table does not list, or whose amount does not fit that minor unit, is refused as not authentic.
+
 ### Who holds an alumni staff capability
 
 PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission and flags.

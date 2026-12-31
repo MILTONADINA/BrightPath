@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -10,6 +11,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { LEDGER_CURRENCIES } from '../../finance-adjustments/finance-adjustments-money.helper';
 
 export class RestrictedFundSchoolDto {
   @ApiProperty({ format: 'uuid' })
@@ -33,7 +35,7 @@ export class RestrictedFundUpdateDto extends RestrictedFundVersionDto {
   purpose_ref!: string;
 
   @ApiProperty({ description: 'ISO 4217 code' })
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(LEDGER_CURRENCIES)
   currency!: string;
 }
 
@@ -49,7 +51,7 @@ export class RestrictedFundDraftDto extends RestrictedFundSchoolDto {
   purpose_ref!: string;
 
   @ApiProperty({ description: 'ISO 4217 code; fixed once approved' })
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(LEDGER_CURRENCIES)
   currency!: string;
 }
 

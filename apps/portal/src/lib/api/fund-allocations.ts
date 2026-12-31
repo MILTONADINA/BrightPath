@@ -9,17 +9,13 @@
 
 import { backendApi } from './backendApi';
 import type { AlumniMutationIdentity } from './alumni-onboarding';
+import { LEDGER_MINOR_EXPONENT } from './financial/finance-adjustments/money';
 
-/** ISO 4217 minor-unit digits, from the platform's CLDR currency data. */
+/** Minor digits from the finance ledger's table; an unlisted currency has none. */
 export function currencyMinorDigits(currency: string): number | null {
-  if (!/^[A-Z]{3}$/.test(currency)) return null;
-  try {
-    const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
-      .maximumFractionDigits;
-    return typeof digits === 'number' && digits >= 0 && digits <= 4 ? digits : null;
-  } catch {
-    return null;
-  }
+  return Object.prototype.hasOwnProperty.call(LEDGER_MINOR_EXPONENT, currency)
+    ? LEDGER_MINOR_EXPONENT[currency]
+    : null;
 }
 
 const MAX_MINOR_DIGITS = 16; // DTO: ^-?[1-9][0-9]{0,15}$

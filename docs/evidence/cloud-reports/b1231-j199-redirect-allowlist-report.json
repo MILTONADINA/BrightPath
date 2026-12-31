@@ -1,0 +1,185 @@
+{
+  "brief": "b1231 J199 redirect allowlist operator binding",
+  "verdict": "PARTIAL",
+  "head": "the commit that adds this file; code head 0f1c23dd2d",
+  "base": "origin/dev 216d4d59fe",
+  "base_note": "origin/dev moved to d66c5ee934 during the session and was not merged again. The clone is shallow; GitHub compare of 012b1416b8, 2b1a9d22df, a432f79de9 and fd6f990fd5 against the base says 'diverged' for each, so the base contains none of them.",
+  "spec_map": [
+    {
+      "criterion": "BP-REDIRECT-ALLOWLIST-PUBLISH-AC-001 draft, second operator publishes, reads back",
+      "clause": "feature-33 FR-032 operator binding",
+      "test": "backend/src/common/security-content/redirect-allowlist-lifecycle.http.spec.ts:153",
+      "red": "15/15 failed with 404 before the code",
+      "green": "15/15 passed",
+      "code": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts:45-110"
+    },
+    {
+      "criterion": "AC-002 no grant, school-bound, impersonated refused",
+      "clause": "feature-33 FR-032 operator binding",
+      "test": "backend/src/common/security-content/redirect-allowlist-lifecycle.http.spec.ts",
+      "red": "404 (route not mounted)",
+      "green": "15/15 passed",
+      "code": "backend/src/common/security-content/redirect-allowlist-operators.ts:16"
+    },
+    {
+      "criterion": "AC-003 no step-up and Bearer writes refused",
+      "clause": "feature-33 FR-032 operator binding",
+      "test": "backend/src/common/security-content/redirect-allowlist-lifecycle.http.spec.ts:190,201",
+      "red": "404",
+      "green": "15/15 passed",
+      "code": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts:50,60; backend/src/auth/web-credentials/elevation-purpose-routes.ts"
+    },
+    {
+      "criterion": "AC-004 catalogue row per route, pending id, restricted runtime refuses",
+      "clause": "feature-33 FR-032 operator binding",
+      "test": "backend/src/release-catalogue/fragments/redirect-allowlist.entries.spec.ts",
+      "red": "1 failed, 5 passed with an empty fragment",
+      "green": "passed",
+      "code": "backend/src/release-catalogue/fragments/redirect-allowlist.entries.ts"
+    },
+    {
+      "criterion": "AC-005 portal screen: menu, pickers, failed read",
+      "clause": "feature-33 FR-032 operator binding",
+      "test": "apps/portal/src/pages/platform/redirect-allowlist/RedirectAllowlistPage.test.tsx",
+      "red": "8/8 failed with a null page",
+      "green": "8/8 passed",
+      "code": "apps/portal/src/pages/platform/redirect-allowlist/"
+    }
+  ],
+  "items": {
+    "port bound to the live operator grant": "DONE backend/src/common/security-content/redirect-allowlist-lifecycle.module.ts:17",
+    "routes mounted (5)": "DONE backend/src/common/security-content/redirect-allowlist-lifecycle.module.ts:15",
+    "screen, menu entry, pickers": "DONE apps/portal/src/pages/platform/redirect-allowlist/RedirectAllowlistPage.tsx",
+    "catalogue rows (5)": "DONE backend/src/release-catalogue/fragments/redirect-allowlist.entries.ts",
+    "release runtime admits the routes when a profile names them": "MISSING: no execution identity, see not_done[0]"
+  },
+  "self_check": {
+    "1 menu entry": "yes: nav-bound-screens.ts 'Redirect Allowlist' and navOperationBindings.ts line (bound to BP-OPS-SIGNAL-001, PROVISIONAL). enabled-screens.ts not edited, so production builds do not show the screen.",
+    "2 picked from lists": "yes: surface and open draft are selects; the redirect origins themselves are typed, as they are the content being authored",
+    "3 route mounted": "yes, 5 routes",
+    "4 stored grant": "yes: live PLATFORM grant in access_grants through holdsLivePlatformOperator; no new grant",
+    "5 catalogue row per route": "yes, 5 rows, own pending id BP-REDIRECT-ALLOWLIST-PUBLISH-001, on no release list, 5 PINNED lines; unmapped baseline unchanged",
+    "6 real guard chain": "yes: admits, refuses without grant, school-bound account, impersonation. Only the session boundary is stubbed. There is no school target on these routes, so 'another school' is the school-bound refusal.",
+    "7 type checks": "backend tsc rc 0; portal typecheck 0 errors, on the final code head",
+    "8 no key-looking values": "yes; gitleaks result in gates"
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/security-ops/wave-b-module-wiring.spec.ts",
+      "old": "keeps the refusing operator for security profile and redirect allowlist; route count 26",
+      "new": "security profile still refusing; redirect allowlist is OperatorGrantPlatformOperators; route count 31; module added to the wave list"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "old": "no redirect rows",
+      "new": "5 PENDING_REGISTRATION rows, ledger BM-242"
+    },
+    {
+      "file": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+      "old": "no redirect rows",
+      "new": "5 PINNED lines"
+    },
+    {
+      "file": "backend/src/common/separation-of-duty.census.spec.ts",
+      "old": "5 ids unclassified",
+      "new": "draft.create and publish two-actor; three reads single-actor"
+    },
+    {
+      "file": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts (+ new G3.3.redirect-allowlist-rows.spec-helper.ts)",
+      "old": "no redirect rows",
+      "new": "5 rows under REDIRECT_OPERATOR (real PlatformOperatorGrantGuard); 2 writes added to STEP_UP"
+    },
+    {
+      "file": "apps/portal FR-010.prototypeModulesAbsent.test.ts",
+      "old": "binding snapshot without the line",
+      "new": "line added"
+    },
+    {
+      "file": "apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+      "old": "NOT_IN_RELEASE_BUILD without the path",
+      "new": "'/platform-admin/redirect-allowlist' added"
+    },
+    {
+      "file": "apps/portal/src/tests/receipts/receipt-census.json",
+      "old": "no unit",
+      "new": "redirect-allowlist-api.ts with its G5.2 suite"
+    }
+  ],
+  "not_done": [
+    {
+      "what": "Execution identity for the 5 operations. production-mode-admission-census.spec.ts fails: UNCLASSIFIED REFUSAL platform.redirect_allowlist.draft.create BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED. In a production-mode runtime the routes answer 503 even if a profile names them.",
+      "join": "Owner decides on an exact-binding adapter (release-authority-execution-registry.helper.ts near 328-330 and 364-383), then ADDED_OPERATIONS in production-mode-admission-census.spec.ts:336 and a re-measure of docs/security/inventories/production-mode-admission-census.{json,md} with the vendored copy. No precedent: every admitted platform PUBLICATION row has its own exact adapter."
+    },
+    {
+      "what": "G5.5 pins red on this head (3 tests): compiledBindings 3396 -> 3401, typedCatalogueBindings 313 -> 318",
+      "join": "node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings"
+    },
+    {
+      "what": "Dart SDK not regenerated (brief)",
+      "join": "regenerate contract APIs and mobile projection"
+    },
+    {
+      "what": "openapi freshness script fails on base and head (TS2304 jest in common/testing/app-module-routes.spec-helper.ts); openapi.json was exported with the script's placeholder environment",
+      "join": "not this lane"
+    }
+  ],
+  "owner_must_add": [
+    "Requirement register row BP-REDIRECT-ALLOWLIST-PUBLISH-001 with BP-REDIRECT-ALLOWLIST-PUBLISH-AC-001, verifier report named in the PENDING_REGISTRATION reason",
+    "enabled-screens / release listing when the screen should ship"
+  ],
+  "owner_questions": [
+    {
+      "q": "Which step-up purpose for draft and publish?",
+      "default": "PROVISIONAL: PLATFORM_ROLE_GRANT, the existing purpose. A step-up taken to grant access also satisfies these writes, and the dialog says 'Grant or remove platform access'."
+    },
+    {
+      "q": "Which capability binds the menu entry?",
+      "default": "PROVISIONAL: BP-OPS-SIGNAL-001 (operator-only); the pending id is never projected by /me/capabilities."
+    },
+    {
+      "q": "Should the routes get an execution adapter?",
+      "default": "No: admits nobody."
+    }
+  ],
+  "design_choices": [
+    "One operator port class over holdsLivePlatformOperator",
+    "Writes carry Idempotency-Key minted per distinct content",
+    "Open drafts are those whose base_version equals the latest published version",
+    "No migration; no table added"
+  ],
+  "missing_bindings": [
+    "navOperationBindings has no capability of its own for this screen"
+  ],
+  "tables_reported_by_checks": "Persistence contract [72] and row-security checks fail identically on base; no redirect allowlist table is named. No allowlist or class entry added.",
+  "tests": {
+    "portal affected folders": "head 2 files / 3 tests failed, 606 passed (609); base 2 / 3 failed, 592 passed (595); same three failures",
+    "backend folders common/security-content release-catalogue security-ops auth/web-credentials release-authority ux-journeys": "head 13 failed, 4760 passed (4773); base 12 failed, 4730 passed (4742); the one new failure is the production-mode admission census (not_done[0]). Repo-contract: head 3 failed, 361 passed (364); base 4 failed, 355 passed",
+    "backend src/common whole": "head run: 20 failed, 10739 passed (10759); base: 16 failed, 10745 passed (10761). The extra four were G3.3 STEP_UP (fixed after the run) and three G5.5 pin tests (not_done). Two suites were killed for memory on head and were rerun green (controller-contract-invariants, credential-channel.refusal.http). G3.3 enumeration rerun: 1 failed, 327 passed; the failure names only academic.grade_level.create and conduct.safety_assignment.list, which are unclassified on base. Repo-contract: head and base both 5 failed, 85 passed",
+    "separation-of-duty census": "6 passed, 6 total"
+  },
+  "gates": {
+    "[36]": "PASS: 675 Flutter test files — 0 orphans",
+    "[43]": "PASS (0/0/0 unapplied)",
+    "[44]": "behavioural-proofs PASS; cross-surface-source-proofs PASS",
+    "unbounded-queries": "PASS: 9023 backend files, 1905 findMany calls, zero unbounded (not rerun after the two later test-only commits)",
+    "god-files": "PASS: 8489 source files scanned with four per-tree floors",
+    "restore-note dependencies": "PASS: 292 notes, 0 problems",
+    "[72] persistence contract": "rc 1, output identical to base",
+    "check-migration-rls": "rc 1, identical to base",
+    "release catalogue check": "rc 1, same failures as base (30 failures, 29 unmapped new); only the entry count moved 320->325",
+    "wire contract check": "remaining FAIL lines are the base ones",
+    "backend tsc": "rc 0, no output",
+    "portal typecheck": "0 errors (baseline 0), PASS",
+    "portal lint:ci": "3 warnings, all in pages/finance/collection/fee-version-identity.tsx, which this branch does not touch; the branch's own portal files lint with 0 warnings",
+    "gitleaks": "run on origin/dev..HEAD including this report before the push; the branch is pushed only on exit 0"
+  },
+  "commits": [
+    "c07495843d test(redirect-allowlist): FR-032 operator binding criteria and failing route spec",
+    "f36843265c feat(redirect-allowlist): bind the platform operator port to the live operator grant, mount and catalogue the routes (J199)",
+    "89f575a596 chore(generated): openapi, operation catalogue and shared projection for the redirect allowlist routes",
+    "b1578c8322 feat(portal): redirect allowlist operator screen with menu entry and receipt suite (J199)",
+    "ad5cbf61d1 chore(generated): wire contract inventory counts the five redirect allowlist handlers",
+    "f9de6cf224 test(redirect-allowlist): classify the five operations in the separation-of-duty census",
+    "0f1c23dd2d test(redirect-allowlist): authority rows and step-up entries in the G3.3 enumeration"
+  ]
+}

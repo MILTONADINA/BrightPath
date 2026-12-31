@@ -188,12 +188,12 @@ describe('AC2 audience draft', () => {
     );
   });
 
-  it('refuses a drafter whose role scope does not cover the school', async () => {
+  it('admits on the school grant; a role label elsewhere changes nothing', async () => {
     const w = await world();
     w.rows.user_roles[0].organization_id = IDS.otherSchool;
-    await expect(w.drafts.draft(DRAFTER, draftDto())).rejects.toThrow(
-      'not scoped to that school',
-    );
+    await expect(w.drafts.draft(DRAFTER, draftDto())).resolves.toMatchObject({
+      organization_id: draftDto().organization_id,
+    });
   });
 
   it('refuses a school of another tenant', async () => {

@@ -9868,6 +9868,17 @@ function waveDEntries(): CatalogueEntry[] {
       'named-approver-or-author',
     ),
     row(
+      {
+        ...communication,
+        requirement_id: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
+        acceptance_ids: ['BP-COMMS-AUDIENCE-CANDIDATE-LIST-AC-001'],
+      },
+      'communication.audience.candidates.list',
+      `GET /api/v1/${audiences}/member-candidates`,
+      'list who a draft of one purpose may name',
+      'communication-dispatch-capability',
+    ),
+    row(
       communication,
       'communication.audience.list',
       `GET /api/v1/${audiences}`,
@@ -10914,13 +10925,6 @@ function commRecipientEntries(): CatalogueEntry[] {
     };
   };
   return [
-    row(
-      'communication.audience.candidates.list',
-      'GET /api/v1/communication/audiences/member-candidates',
-      'COMMS-AUDIENCE-CANDIDATE-LIST',
-      'list who a draft of one purpose may name',
-      'school-capability',
-    ),
     row(
       'communication.recipient_link.establish',
       'POST /api/v1/communication/recipient-links',

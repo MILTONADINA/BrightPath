@@ -1,0 +1,13 @@
+{
+ "verdict": "FIX",
+ "head": "e140e854f4688c5913d06b2134fdced3f3939d1a",
+ "findings": [
+  {
+   "severity": "HIGH",
+   "title": "A positive correction adds money to a CLOSED restricted fund",
+   "where": "backend/src/finance/restricted-fund-allocation.helper.ts correctFundAllocation (never reads restricted_funds); backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts correctionVerdict (no fund status); close route added by this diff in backend/src/finance/restricted-funds.service.ts close",
+   "scenario": "Allocate 100 of a 1000 settlement to fund F, close F, then POST /finance/fund-allocations/{id}/corrections with delta_minor=+90000. Headroom allows it and a new row books 900 more to the closed fund. Feature 48 says a closed fund denies new allocations (features/feature-48-alumni-onboarding-events-contribution.md:147). Found by reading the code; no probe was run.",
+   "repair": "In the correction transaction, lock the original fund FOR SHARE and refuse delta_minor > 0 unless its status is ACTIVE; negative deltas stay allowed. Add the case on the real route. Safest default: moves no money."
+  }
+ ]
+}

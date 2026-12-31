@@ -1,3 +1,4 @@
+import { AcademicPublicationReadsController } from '../academic-publication/academic-publication-reads.controller';
 import { AttendanceMarkableClassesController } from '../attendance/attendance-markable-classes.controller';
 import { AssessmentsReadController } from '../assessments/assessments-read.controller';
 import { validateCatalogueEntry } from '../common/release-operation-catalogue.helper';
@@ -58,5 +59,15 @@ it('BP-ATTENDANCE-CAPTURE-001 FR-002 FR-002-AC-MARKABLE-CATALOGUE: the markable-
     requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
     controller: AttendanceMarkableClassesController,
     handler: AttendanceMarkableClassesController.prototype.findMarkableClasses,
+  });
+});
+
+it('BP-GRADE-APPROVE-001 FR-021 FR-021-AC-005: the review queue read is catalogued and refused until its own id is admitted', () => {
+  expectCatalogued({
+    id: 'publication.grade.review_queue.read',
+    binding: 'GET /api/v1/academic-publication/grades/review-queue',
+    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
+    controller: AcademicPublicationReadsController,
+    handler: AcademicPublicationReadsController.prototype.listReviewQueue,
   });
 });

@@ -123,7 +123,10 @@ import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
-import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
+import {
+  proveBodySchoolGrant,
+  proveSchoolGrantDoor,
+} from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
@@ -198,6 +201,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  BODY_SCHOOL_GRANT: proveBodySchoolGrant,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
@@ -264,6 +268,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
   ],
+  BODY_SCHOOL_GRANT: ['classes.class.create'],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -358,6 +363,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
+    'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',

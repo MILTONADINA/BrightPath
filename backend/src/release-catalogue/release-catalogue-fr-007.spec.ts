@@ -288,6 +288,7 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic/assignments/staff-choices',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.grade_level.create': 'POST /api/v1/classes/grade-levels',
+  'classes.class.create': 'POST /api/v1/classes',
   'academic.institution_level.set':
     'PUT /api/v1/organization/institution-level',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
@@ -350,6 +351,8 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/attendance/configured-sessions/:id/commit',
   'attendance.class.markable_list': 'GET /api/v1/attendance/markable-classes',
   'assessments.assessment.list': 'GET /api/v1/assessments',
+  'publication.grade.review_queue.read':
+    'GET /api/v1/academic-publication/grades/review-queue',
   'attendance.session.list': 'GET /api/v1/attendance/configured-sessions',
   'attendance.session.read': 'GET /api/v1/attendance/configured-sessions/:id',
   'attendance.session.roster':

@@ -1,7 +1,7 @@
 # b1231 close the capability projection piece (communication screens by named grant)
 
 > CLOUD FORM. Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS.
-> CONTINUE the branch `feature/cloud-b1229-b3-capability-projection-read` (head 5fb7d68084) with new commits only. No push to dev or main, no pull request,
+> CONTINUE the branch `feature/cloud-b1229-b3-capability-projection-read` (head e60de5f4d4 or later; the report to read is still the b1229 one) with new commits only. No push to dev or main, no pull request,
 > no amend, rebase, force-push, stash, restore or reset. The repository is PUBLIC. Report `docs/evidence/cloud-reports/b1231-capability-projection-close-report.json`
 > (verdict DONE or PARTIAL, head, done or missing with file:line, tests with last lines, questions).
 

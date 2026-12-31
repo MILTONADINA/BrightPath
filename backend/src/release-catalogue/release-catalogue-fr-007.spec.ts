@@ -16,6 +16,23 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // J035/J041/J042: pending registration, no release admission.
+  // merge-receipts/verifier-owner-claims-ee215018e4.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tenant.cancellation.read':
+    'GET /api/v1/platform/tenants/:tenantId/cancellations',
+  'tenant.slug.read': 'GET /api/v1/platform/tenants/:tenantId/slug-claims',
+  'tenant.domain.read': 'GET /api/v1/platform/tenants/:tenantId/domain-claims',
+  'tenant.slug.confirm':
+    'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+  'tenant.slug.release':
+    'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+  'tenant.domain.verify':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+  'tenant.domain.rotate':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+  'tenant.domain.remove':
+    'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',

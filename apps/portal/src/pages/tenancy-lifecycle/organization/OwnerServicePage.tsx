@@ -7,7 +7,7 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
 import { backendApi } from '@/lib/backend-api';
-import { getTenantSubscription } from '@/lib/entitlements/planService';
+import { refusalCode } from '../lifecycle-screen-shared';
 import { DENIED_COPY, OFFLINE_COPY } from '../lifecycle-screen-shared';
 import LifecycleTimelineList from '../platform/LifecycleTimelineList';
 import { timelineQueryKey } from '../platform/LifecycleTimelineList.helpers';
@@ -56,15 +56,19 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
   const details = useQuery({
     queryKey: ['owner-cancellation', tenantId],
     retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
     queryFn: async () => {
-      const [{ data: tenant }, subscription] = await Promise.all([
-        backendApi.get<{ id: string; name: string } | null>('/organization/current'),
-        getTenantSubscription(tenantId),
-      ]);
-      if (tenant?.id !== tenantId || !tenant.name?.trim()) return null;
-      if (!subscription) return { name: tenant.name, subscriptionId: null };
-      if (subscription.tenant_id !== tenantId || !UUID_PATTERN.test(subscription.id)) return null;
-      return { name: tenant.name, subscriptionId: subscription.id };
+      const { data } = await backendApi.get<{
+        tenant_id: string; tenant_name: string; subscription_id: string | null;
+        policy_version: number | null; earliest_effective_at: string | null; retained_paths: string[];
+      }>(`/platform/tenants/${tenantId}/cancellations`);
+      if (data.tenant_id !== tenantId) return null;
+      if (data.subscription_id === null) return { subscriptionId: null };
+      if (!UUID_PATTERN.test(data.subscription_id) || !data.tenant_name.trim() || !data.policy_version ||
+          !data.earliest_effective_at || !Number.isFinite(Date.parse(data.earliest_effective_at))) return null;
+      return { name: data.tenant_name, subscriptionId: data.subscription_id, version: data.policy_version,
+        earliest: data.earliest_effective_at, retained: data.retained_paths };
     },
   });
 
@@ -77,9 +81,13 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
     </Alert>
   );
   if (details.isPending) return <Skeleton aria-label="Loading subscription" />;
-  if (details.isError) return <Alert severity="error">{platformRefusalMessage(details.error)}</Alert>;
+  if (details.isError) return <Alert severity="error">
+    {refusalCode(details.error) === 'TENANT.CANCELLATION.POLICY_UNAVAILABLE'
+      ? 'Cancellation is unavailable until your institution publishes one current approved policy.'
+      : platformRefusalMessage(details.error)}
+  </Alert>;
   if (!details.data) return <Alert severity="info">{DENIED_COPY}</Alert>;
-  const { name, subscriptionId } = details.data;
+  const { name, subscriptionId, version, earliest, retained } = details.data;
   if (!subscriptionId) return <Alert severity="info">There is no subscription to cancel.</Alert>;
   return (
     <Stack spacing={2} alignItems="flex-start">
@@ -92,6 +100,7 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
           tenantId={tenantId}
           tenantName={name}
           subscriptionId={subscriptionId}
+          review={{ version, earliest, retained }}
           onClose={() => setOpen(false)}
           onDone={(recorded) => {
             setOpen(false);

@@ -15,6 +15,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
+import { useStoredClaims } from './useStoredClaims';
 import { DENIED_COPY, OFFLINE_COPY, isDenied, isOnline, literalMatches, saveFailureMessage } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage, postLifecycleMutation, useActionIntents } from './organization-screen-shared';
 
@@ -41,7 +42,6 @@ const STATE_LABEL: Record<SlugClaim['state'], string> = {
 
 export default function SlugClaimPanel({ tenantId }: { tenantId: string }) {
   const [slug, setSlug] = useState('');
-  const [claim, setClaim] = useState<SlugClaim | null>(null);
   const [releaseText, setReleaseText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +49,7 @@ export default function SlugClaimPanel({ tenantId }: { tenantId: string }) {
   const { intentFor, settle } = useActionIntents();
   const base = `/platform/tenants/${tenantId}/slug-claims`;
 
+  const { claim, setClaim, status, choices } = useStoredClaims<SlugClaim>(tenantId, base);
   const run = async (action: string, path: string, body: Record<string, unknown> = {}) => {
     if (!isOnline()) {
       setError(OFFLINE_COPY);
@@ -76,10 +77,15 @@ export default function SlugClaimPanel({ tenantId }: { tenantId: string }) {
   };
 
   if (denied) return <Alert severity="info">{DENIED_COPY}</Alert>;
+  if (status) return status;
 
   const open = claim && (claim.state === 'reserved' || claim.state === 'confirmed');
   return (
     <Stack spacing={2}>
+      {choices((item) => item.slug, busy !== null, () => {
+        setError(null);
+        setReleaseText('');
+      })}
       {error && (
         <Alert severity="error" role="alert">
           {error}

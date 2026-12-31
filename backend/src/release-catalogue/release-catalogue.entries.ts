@@ -9043,8 +9043,7 @@ function waveDEntries(): CatalogueEntry[] {
   ];
 }
 
-// Feature 36 J035/J036/J041–J043. Only the initial claim and dry-run routes
-// are described here. No transition or deletion execution is admitted.
+// Feature 36 J035/J036/J041–J043. No release admission or deletion execution.
 function tenantLifecycleEntries(): CatalogueEntry[] {
   const entry = (
     id: string,
@@ -9053,7 +9052,7 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
     purpose: string,
     projection: string,
   ): CatalogueEntry => {
-    const read = id === 'tenant.lifecycle.read';
+    const read = id.endsWith('.read');
     return {
       catalogue_operation_id: id,
       operation_class: 'BUSINESS_HTTP',
@@ -9071,8 +9070,9 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
       gates: [
         'supabase-session',
         'recorded-tenant-owner',
-        // Only the cancel and delete routes assert step-up; the rest check the grant.
-        ...(id === 'platform.tenant.cancel' || id === 'platform.tenant.delete'
+        ...(id === 'platform.tenant.cancel' ||
+        id === 'platform.tenant.delete' ||
+        id === 'tenant.cancellation.read'
           ? ['tenant-lifecycle-step-up']
           : []),
         read ? 'read-only' : 'intent-idempotency',
@@ -9096,6 +9096,65 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
     };
   };
   return [
+    // J035/J041/J042: pending registration, no release admission.
+    // merge-receipts/verifier-owner-claims-ee215018e4.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    entry(
+      'tenant.cancellation.read',
+      'cancellations',
+      'PENDING-TENANT-CANCELLATION-READ',
+      'review current approved terms and cancellable subscription',
+      'tenant name, subscription, policy version, earliest end and retained paths',
+    ),
+    entry(
+      'tenant.slug.read',
+      'slug-claims',
+      'PENDING-TENANT-SLUG-READ',
+      'resume live address claims',
+      'paged own addresses and expiry',
+    ),
+    entry(
+      'tenant.domain.read',
+      'domain-claims',
+      'PENDING-TENANT-DOMAIN-READ',
+      'resume live domain claims',
+      'paged own domains and outstanding public challenges',
+    ),
+    entry(
+      'tenant.slug.confirm',
+      'slug-claims/:claimId/confirm',
+      'PENDING-TENANT-SLUG-CONFIRM',
+      'confirm one owned slug claim',
+      'own slug claim after transition',
+    ),
+    entry(
+      'tenant.slug.release',
+      'slug-claims/:claimId/release',
+      'PENDING-TENANT-SLUG-RELEASE',
+      'release one owned slug claim',
+      'own slug claim after transition',
+    ),
+    entry(
+      'tenant.domain.verify',
+      'domain-claims/:claimId/verify',
+      'PENDING-TENANT-DOMAIN-VERIFY',
+      'verify one owned domain claim',
+      'own domain claim after transition',
+    ),
+    entry(
+      'tenant.domain.rotate',
+      'domain-claims/:claimId/rotate',
+      'PENDING-TENANT-DOMAIN-ROTATE',
+      'rotate one owned domain claim',
+      'own domain claim after transition',
+    ),
+    entry(
+      'tenant.domain.remove',
+      'domain-claims/:claimId/remove',
+      'PENDING-TENANT-DOMAIN-REMOVE',
+      'remove one owned domain claim',
+      'own domain claim after transition',
+    ),
     entry(
       'platform.tenant.cancel',
       'cancellations',

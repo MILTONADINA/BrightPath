@@ -9411,6 +9411,75 @@
       }
     },
     "/api/v1/platform/tenants/{tenantId}/cancellations": {
+      "get": {
+        "operationId": "TenantCancellationController_review",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OwnerCancellationReviewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "404": {
+            "description": "Tenant or subscription not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review the current terms before cancelling service",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
       "post": {
         "operationId": "TenantCancellationController_cancel",
         "parameters": [
@@ -149014,6 +149083,84 @@
       }
     },
     "/api/v1/platform/tenants/{tenantId}/slug-claims": {
+      "get": {
+        "operationId": "SlugClaimController_list",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OwnerSlugClaimsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED"
+          },
+          "404": {
+            "description": "TENANT.NOT_FOUND or TENANT.CLAIM.NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resume active slug claims of the recorded owner",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
       "post": {
         "operationId": "SlugClaimController_reserve",
         "parameters": [
@@ -149284,6 +149431,87 @@
       }
     },
     "/api/v1/platform/tenants/{tenantId}/domain-claims": {
+      "get": {
+        "operationId": "DomainClaimController_list",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OwnerDomainClaimsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED"
+          },
+          "404": {
+            "description": "TENANT.NOT_FOUND, TENANT.CLAIM.NOT_FOUND or RELEASE.OPERATION.DISABLED"
+          },
+          "409": {
+            "description": "DOMAIN_PROOF_INVALID or LIFECYCLE.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resume active domain claims",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
       "post": {
         "operationId": "DomainClaimController_request",
         "parameters": [
@@ -149361,7 +149589,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Open a domain claim and issue its provider challenge (TENANT_DOMAIN_REQUEST)",
+        "summary": "Open a domain claim (TENANT_DOMAIN_REQUEST)",
         "tags": [
           "Tenancy Lifecycle"
         ]
@@ -232050,6 +232278,46 @@
           "effective_at",
           "reason",
           "intent_id"
+        ]
+      },
+      "OwnerCancellationReviewDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_name": {
+            "type": "string"
+          },
+          "subscription_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "policy_version": {
+            "type": "number",
+            "nullable": true
+          },
+          "earliest_effective_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "retained_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "tenant_id",
+          "tenant_name",
+          "subscription_id",
+          "policy_version",
+          "earliest_effective_at",
+          "retained_paths"
         ]
       },
       "TenancyLifecycleCancelServiceDto": {
@@ -331124,24 +331392,6 @@
           "error"
         ]
       },
-      "TenancyLifecycleReserveSlugDto": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "pattern": "^[a-z0-9](?:[a-z0-9-]{1,61})[a-z0-9]$",
-            "description": "Lower-case DNS label (3-63 chars). Not normalised: send it exact."
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Stable client intent id (1-128 chars)"
-          }
-        },
-        "required": [
-          "slug",
-          "intent_id"
-        ]
-      },
       "TenancyLifecycleSlugClaimResponseDto": {
         "type": "object",
         "properties": {
@@ -331196,6 +331446,52 @@
           "version"
         ]
       },
+      "OwnerSlugClaimsDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenancyLifecycleSlugClaimResponseDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "TenancyLifecycleReserveSlugDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9](?:[a-z0-9-]{1,61})[a-z0-9]$",
+            "description": "Lower-case DNS label (3-63 chars). Not normalised: send it exact."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Stable client intent id (1-128 chars)"
+          }
+        },
+        "required": [
+          "slug",
+          "intent_id"
+        ]
+      },
       "TenancyLifecycleSlugTransitionDto": {
         "type": "object",
         "properties": {
@@ -331205,24 +331501,6 @@
           }
         },
         "required": [
-          "intent_id"
-        ]
-      },
-      "TenancyLifecycleRequestDomainClaimDto": {
-        "type": "object",
-        "properties": {
-          "domain": {
-            "type": "string",
-            "maxLength": 253,
-            "example": "school.example.org"
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Stable client intent id (1-128 chars)"
-          }
-        },
-        "required": [
-          "domain",
           "intent_id"
         ]
       },
@@ -331282,6 +331560,52 @@
           "verified_at",
           "removed_at",
           "version"
+        ]
+      },
+      "OwnerDomainClaimsDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenancyLifecycleDomainClaimResponseDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "TenancyLifecycleRequestDomainClaimDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "maxLength": 253,
+            "example": "school.example.org"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Stable client intent id (1-128 chars)"
+          }
+        },
+        "required": [
+          "domain",
+          "intent_id"
         ]
       },
       "TenancyLifecycleVerifyDomainDto": {

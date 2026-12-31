@@ -41,6 +41,23 @@ export class DomainClaimService {
     @Inject(TENANT_DOMAIN_PROOF) private readonly proof: DomainProofPort,
   ) {}
 
+  async list(tenantId: string, cursor?: string) {
+    const rows = await this.prisma.tenant_domain_claims.findMany({
+      where: {
+        tenant_id: tenantId,
+        ...(cursor ? { id: { gt: cursor } } : {}),
+        state: { in: ['pending', 'verified'] },
+      },
+      orderBy: { id: 'asc' },
+      take: 21, // 20 claims and one lookahead, never silently truncate.
+    });
+    return {
+      pagination: 'LIVE_KEYSET' as const,
+      items: rows.slice(0, 20).map(projectDomainClaim),
+      next_cursor: rows.length > 20 ? rows[19].id : null,
+    };
+  }
+
   private assertConfigured(): void {
     if (!this.proof.isConfigured()) throw domainOperationDisabled();
   }

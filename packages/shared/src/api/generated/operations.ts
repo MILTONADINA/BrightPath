@@ -4855,6 +4855,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/documents/upload-file',
     tags: ['Documents'],
   },
+  DomainClaimController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/domain-claims',
+    tags: ['Tenancy Lifecycle'],
+  },
   DomainClaimController_remove: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/domain-claims/{claimId}/remove',
@@ -13792,6 +13797,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/tenants/{tenantId}/slug-claims/{claimId}/confirm',
     tags: ['Tenancy Lifecycle'],
   },
+  SlugClaimController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/slug-claims',
+    tags: ['Tenancy Lifecycle'],
+  },
   SlugClaimController_release: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/slug-claims/{claimId}/release',
@@ -14543,6 +14553,11 @@ export const API_OPERATIONS = {
   },
   TenantCancellationController_cancel: {
     method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/cancellations',
+    tags: ['Tenancy Lifecycle'],
+  },
+  TenantCancellationController_review: {
+    method: 'GET',
     path: '/api/v1/platform/tenants/{tenantId}/cancellations',
     tags: ['Tenancy Lifecycle'],
   },

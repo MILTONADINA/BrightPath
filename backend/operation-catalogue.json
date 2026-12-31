@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:98490668f9dba1e87f2661f565e0953a69811ba32b992030db656625a6e298ef",
-  "count": 3495,
+  "digest": "sha256:6b6a7a98f5c95493cc597b3e720b0496686a96d934b6f948c819d83c7ecc052d",
+  "count": 3498,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16498,6 +16498,19 @@
       "source": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/cancellations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/cancellations",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId",
       "surface": "backend-http",
       "method": "GET",
@@ -16511,6 +16524,20 @@
       "source": "backend/src/platform/tenant-lifecycle/deletion-plan.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/domain-claims",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/domain-claims",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/tenant-lifecycle/domain-claim.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/lifecycle",
       "surface": "backend-http",
       "method": "GET",
@@ -16522,6 +16549,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/lifecycle-timeline.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/slug-claims",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/slug-claims",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/tenant-lifecycle/slug-claim.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/subscription",

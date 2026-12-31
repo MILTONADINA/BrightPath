@@ -15,6 +15,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
+import { useStoredClaims } from './useStoredClaims';
 import { DENIED_COPY, OFFLINE_COPY, isDenied, isOnline, literalMatches, saveFailureMessage } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage, postLifecycleMutation, useActionIntents } from './organization-screen-shared';
 
@@ -41,7 +42,6 @@ const STATE_LABEL: Record<DomainClaim['state'], string> = {
 
 export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
   const [domain, setDomain] = useState('');
-  const [claim, setClaim] = useState<DomainClaim | null>(null);
   const [reason, setReason] = useState('');
   const [removeText, setRemoveText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -50,6 +50,7 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
   const { intentFor, settle } = useActionIntents();
   const base = `/platform/tenants/${tenantId}/domain-claims`;
 
+  const { claim, setClaim, status, choices } = useStoredClaims<DomainClaim>(tenantId, base);
   const run = async (action: string, path: string, body: Record<string, unknown> = {}) => {
     if (!isOnline()) {
       setError(OFFLINE_COPY);
@@ -78,11 +79,16 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
   };
 
   if (denied) return <Alert severity="info">{DENIED_COPY}</Alert>;
+  if (status) return status;
 
   const active = claim && claim.state !== 'removed';
   const reasonOk = reason.trim().length >= 3 && reason.trim().length <= 500;
   return (
     <Stack spacing={2}>
+      {choices((item) => item.domain, busy !== null, () => {
+        setError(null);
+        setRemoveText(''); setReason('');
+      })}
       {error && (
         <Alert severity="error" role="alert">
           {error}

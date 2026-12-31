@@ -2,6 +2,7 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
@@ -15,6 +16,7 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
+  ApiOkResponse,
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -22,6 +24,7 @@ import {
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
+  OwnerCancellationReviewDto,
   TenancyLifecycleCancelServiceDto,
   TenancyLifecycleCancellationResponseDto,
 } from './dto/tenant-cancellation.dto';
@@ -52,6 +55,22 @@ export class TenantCancellationController {
     private readonly authority: TenancyLifecycleAuthority,
     private readonly cancellations: TenantCancellationService,
   ) {}
+
+  @Get()
+  @ApiOperation({
+    summary: 'Review the current terms before cancelling service',
+  })
+  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ApiOkResponse({ type: OwnerCancellationReviewDto })
+  async review(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Req() req: Request,
+  ): Promise<OwnerCancellationReviewDto> {
+    const actor = requestGrantPrincipalId(req);
+    const own = ownPathTenant(req, tenantId, 'tenant.cancel');
+    await this.authority.assert(actor, 'tenant.cancel', req, own);
+    return this.cancellations.review(own);
+  }
 
   @Post()
   @ApiOperation({

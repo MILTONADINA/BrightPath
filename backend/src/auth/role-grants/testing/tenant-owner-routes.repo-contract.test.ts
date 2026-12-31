@@ -156,7 +156,14 @@ beforeAll(async () => {
       TenantCancellationService,
       LifecycleTimelineService,
       { provide: TENANT_BILLING_STOP, useClass: UnconfiguredTenantBillingStop },
-      { provide: TENANT_DOMAIN_PROOF, useClass: FakeDomainProof },
+      {
+        provide: TENANT_DOMAIN_PROOF,
+        useFactory: () => {
+          const provider = new FakeDomainProof();
+          provider.clock = () => new Date();
+          return provider;
+        },
+      },
       { provide: PrismaService, useValue: prisma },
       { provide: WEB_CEREMONIES_RUNTIME, useValue: runtime },
     ],
@@ -595,6 +602,120 @@ const answer = (response: { status: number; body: { code?: string } }) => [
   response.status,
   response.body.code,
 ];
+
+describe('FR-017b owner service and address recovery', () => {
+  const get = (path: string) => request(app.getHttpServer()).get(path);
+  const root = (who: Founder) => `/platform/tenants/${who.tenantId}`;
+  const intent = () => ({ intent_id: randomUUID() });
+
+  it('AC1 J035 J036 reviews stored terms, cancels and reads history', async () => {
+    const who = await invited();
+    const path = `${root(who)}/cancellations`;
+    const sub = await prisma.tenant_subscription.upsert({
+      where: { tenant_id: who.tenantId },
+      create: { tenant_id: who.tenantId, status: 'active' },
+      update: { status: 'active' },
+    });
+    expect((await get(path)).body.code).toBe(
+      'TENANT.CANCELLATION.POLICY_UNAVAILABLE',
+    );
+    await prisma.tenant_cancellation_policies.create({
+      data: {
+        tenant_id: who.tenantId,
+        version: 7,
+        notice_period_days: 30,
+        appeal_period_days: 14,
+        reactivation_window_days: 90,
+        retained_paths: [],
+        source_ref: 'fixture-policy',
+        state: 'approved',
+        approved_by: who.founder,
+        approved_at: new Date(),
+        valid_from: new Date(Date.now() - 60_000),
+      },
+    });
+    const review = await get(path).expect(200);
+    expect(review.body).toMatchObject({
+      tenant_id: who.tenantId,
+      subscription_id: sub.id,
+      policy_version: 7,
+      tenant_name: expect.any(String),
+      earliest_effective_at: expect.any(String),
+    });
+    const result = await ok(path, {
+      ...intent(),
+      subscription_id: review.body.subscription_id,
+      policy_version: review.body.policy_version,
+      reason: 'Closing school',
+      requested_effective_at: review.body.earliest_effective_at,
+    });
+    expect(result.state).toBe('scheduled');
+    const history = await get(`${root(who)}/lifecycle`).expect(200);
+    expect(history.body.items.length).toBeGreaterThan(0);
+  });
+
+  it('AC1 J041 J042 resumes own claims and uses the stored challenge', async () => {
+    const other = await invited();
+    await claimSlug(other.tenantId).expect(201);
+    const who = await invited();
+    const slugs = `${root(who)}/slug-claims`;
+    const domains = `${root(who)}/domain-claims`;
+    const slug = await claimSlug(who.tenantId).expect(201);
+    expect((await get(slugs).expect(200)).body.items).toEqual([slug.body]);
+    await ok(`${slugs}/${slug.body.id}/confirm`, intent());
+    await ok(`${slugs}/${slug.body.id}/release`, intent());
+    expect((await get(slugs)).body.items).toEqual([]);
+    const claim = await ok(domains, { ...intent(), domain: 'one.example.org' });
+    const page = await get(domains).expect(200);
+    expect(page.body.items).toEqual([claim]);
+    const path = `${domains}/${claim.id}`;
+    const rotated = await ok(`${path}/rotate`, intent());
+    expect(rotated.challenge_ref).not.toBe(claim.challenge_ref);
+    const current = (await get(domains)).body.items[0];
+    const verified = await ok(`${path}/verify`, {
+      ...intent(),
+      challenge_ref: current.challenge_ref,
+    });
+    expect(verified.state).toBe('verified');
+    await ok(`${path}/remove`, { ...intent(), reason: 'Changing domain' });
+    expect((await get(domains)).body.items).toEqual([]);
+    await get(`${domains}?cursor=invalid`).expect(400);
+  });
+
+  it('AC2 refuses non-owner, foreign school tenant and support sessions', async () => {
+    const refused = async (who: Founder, foreign = false) => {
+      for (const path of [
+        'cancellations',
+        'lifecycle',
+        'domain-claims',
+        'slug-claims',
+      ]) {
+        const response = await get(`${root(who)}/${path}`);
+        expect(response.status).toBe(
+          foreign && path.endsWith('-claims') ? 404 : 403,
+        );
+      }
+      await post(`${root(who)}/cancellations`, {
+        ...intent(),
+        subscription_id: randomUUID(),
+        policy_version: 1,
+        requested_effective_at: new Date().toISOString(),
+        reason: 'Closing school',
+      }).expect(403);
+      await claimSlug(who.tenantId).expect(foreign ? 404 : 403);
+      await post(`${root(who)}/domain-claims`, {
+        ...intent(),
+        domain: 'other.example.org',
+      }).expect(foreign ? 404 : 403);
+    };
+    await refused(await invited('none'));
+    const other = await invited();
+    const who = await invited();
+    await refused(other, true);
+    acting = { ...acting, actorSub: randomUUID() };
+    await refused(who);
+  });
+});
 
 describe('FR-075a AS-R8-AC1 the invitation-path owner, with no role label', () => {
   it('holds a school_administrator grant, the record and no role label', async () => {

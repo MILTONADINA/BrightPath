@@ -29,13 +29,14 @@ const claim = (over: Record<string, unknown> = {}) => ({
 });
 
 async function requestClaim() {
-  await userEvent.type(screen.getByLabelText(/Domain/), 'school.example.org');
+  await userEvent.type(await screen.findByLabelText(/Domain/), 'school.example.org');
   await userEvent.click(screen.getByRole('button', { name: 'Request' }));
 }
 
 describe('FR-021 domain claim panel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    api.backendApi.get.mockResolvedValue({ data: { items: [], next_cursor: null } });
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
   });
 

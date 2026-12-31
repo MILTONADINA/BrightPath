@@ -22,6 +22,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     user: { id: 'person-1' },
     profile: { id: 'person-1', tenant_id: 'tenant-1' },
     // An invitation-path owner holds grants only: no role label at all.
+    getCurrentTenantId: () => 'tenant-1',
     roles: [],
     isLoading: false,
     hasRole: () => false,
@@ -53,6 +54,14 @@ import { StepUpContext } from '@/components/web-session/stepUpContext';
 import SchoolTopologySettingsPage from '@/pages/tenancy-lifecycle/SchoolTopologySettingsPage';
 import { __resetProjectionStoreForTests } from './capabilityProjectionStore';
 
+import { AddressPage, DomainPage } from '@/pages/tenancy-lifecycle/organization/TenantClaimsPage';
+import { CancelServicePage, ServiceHistoryPage } from '@/pages/tenancy-lifecycle/organization/OwnerServicePage';
+
+const sub = '11111111-1111-4111-8111-111111111111';
+const review = {
+  tenant_id: 'tenant-1', tenant_name: 'Alpha', subscription_id: sub, policy_version: 7,
+  earliest_effective_at: '2031-01-01T00:00:00.000Z', retained_paths: [],
+};
 const TOPOLOGY = '/owner/schools/topology';
 const OWNER_IDS = ['school.archive', 'school.rename', 'tenant.slug.claim'];
 const STANDALONE = { id: 'school-1', name: 'Alpha School', type: 'school', parent_organization_id: null };
@@ -76,6 +85,15 @@ function backend(ids: string[], nodes: object[]) {
       if (!state.elevated) throw notGranted;
       return { data: { items: nodes, next_cursor: null } };
     }
+    if (!state.elevated) throw notGranted;
+    if (url.endsWith('/cancellations')) return { data: review };
+    if (url.endsWith('/lifecycle')) return { data: { items: [], next_cursor: null } };
+    const claim = url.endsWith('/slug-claims')
+      ? { slug: 'alpha-school', state: 'reserved' }
+      : { domain: 'alpha.example.org', challenge_ref: 'public-dns', state: 'pending' };
+    if (url.endsWith('-claims')) return { data: {
+      items: [{ ...claim, id: 'stored', tenant_id: 'tenant-1' }], next_cursor: null,
+    } };
     throw new Error(`unexpected ${url}`);
   });
   state.post.mockImplementation(async (url: string) => {
@@ -97,6 +115,11 @@ function open(path: string) {
           <AppSidebar />
           <Routes>
             <Route element={<ProtectedRoute />}>
+              {Object.entries({ domain: AddressPage, 'custom-domain': DomainPage,
+                cancellation: CancelServicePage, lifecycle: ServiceHistoryPage }).map(([suffix, Page]) => {
+                const href = `/owner/settings/${suffix}`;
+                return <Route key={href} path={href} element={<RBACRoute path={href}><Page /></RBACRoute>} />;
+              })}
               <Route
                 path={TOPOLOGY}
                 element={<RBACRoute path={TOPOLOGY}><SchoolTopologySettingsPage /></RBACRoute>}
@@ -131,6 +154,36 @@ beforeEach(() => {
 });
 
 describe('FR-009e the recorded owner reaches the school screens', () => {
+  it.each([
+    ['tenant.slug.claim', 'Web address', 'alpha-school', 'Confirm address', 'slug-claims/stored/confirm'],
+    ['tenant.domain.claim', 'Custom domain', 'public-dns', 'Verify', 'domain-claims/stored/verify'],
+    ['tenant.lifecycle.read', 'Service history', 'No lifecycle events have been recorded for this tenant.', '', ''],
+    ['tenant.cancel', 'Cancel service', 'Review cancellation', 'Review cancellation', 'cancellations'],
+  ])('FR-017b AC1 opens %s with stored details only after step-up', async (id, label, copy, action, path) => {
+    backend([id], []);
+    open('/start');
+    fireEvent.click((await screen.findAllByRole('link', { name: new RegExp(label, 'i') }))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm identity' }));
+    expect((await screen.findAllByText(copy))[0]).toBeInTheDocument();
+    if (!action) return;
+    fireEvent.click(screen.getByRole('button', { name: action }));
+    if (id === 'tenant.cancel') {
+      const modal = within(await screen.findByRole('dialog'));
+      expect(modal.queryByLabelText(/subscription id|policy version/i)).toBeNull();
+      expect(modal.getByText(/Under policy 7/)).toHaveTextContent(new Date(review.earliest_effective_at).toLocaleString());
+      fireEvent.change(modal.getByLabelText(/Reason/), { target: { value: 'Closing school' } });
+      fireEvent.change(modal.getByRole('textbox', { name: /Alpha|confirm/i }), { target: { value: 'Alpha' } });
+      fireEvent.click(modal.getByRole('button', { name: 'Cancel service' }));
+    }
+    await waitFor(() => expect(state.post).toHaveBeenCalledWith(
+      `/platform/tenants/tenant-1/${path}`,
+      expect.objectContaining(id === 'tenant.cancel'
+        ? { subscription_id: sub, policy_version: 7, reason: 'Closing school' }
+        : action === 'Verify' ? { challenge_ref: 'public-dns' } : { intent_id: expect.any(String) }),
+      expect.anything(),
+    ));
+  });
+
   it('AS-UX9e-1 renames a standalone school from the sidebar entry', async () => {
     backend(OWNER_IDS, [STANDALONE]);
     open('/start');

@@ -2,6 +2,8 @@ import { requestGrantPrincipalId } from '../../common/request-identity';
 import {
   Body,
   Controller,
+  Get,
+  Query,
   Param,
   ParseUUIDPipe,
   Post,
@@ -15,6 +17,7 @@ import {
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOperation,
+  ApiOkResponse,
   ApiParam,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -36,14 +39,13 @@ import {
   TenancyLifecycleVerifyDomainDto,
 } from './dto/domain-claim.dto';
 import { AdmitsRecordedTenantOwner } from '../../auth/role-grants/recorded-owner-route.helper';
+import {
+  OwnerClaimsQueryDto,
+  OwnerDomainClaimsDto,
+} from './dto/owner-claims.dto';
 
-/**
- * BP-TENANT-DOMAIN-VERIFY-001 (feature 36 FR-021). Caller's own tenant only
- * (server-derived). O-36-3: no tenant-chosen custom domains in release 1, so
- * request/verify/rotate answer RELEASE.OPERATION.DISABLED while no provider
- * is bound; the capability is deny-by-default as well.
- */
 @ApiTags('Tenancy Lifecycle')
+@ApiParam({ name: 'tenantId', format: 'uuid' })
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'LIFECYCLE.OPERATION.NOT_GRANTED' })
@@ -71,12 +73,20 @@ export class DomainClaimController {
     return actor;
   }
 
+  @Get()
+  @ApiOperation({ summary: 'Resume active domain claims' })
+  @ApiOkResponse({ type: OwnerDomainClaimsDto })
+  async list(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @Query() query: OwnerClaimsQueryDto,
+    @Req() req: RoleScopedRequest & Request,
+  ): Promise<OwnerDomainClaimsDto> {
+    await this.caller(req, tenantId);
+    return this.domains.list(tenantId, query.cursor);
+  }
+
   @Post()
-  @ApiOperation({
-    summary:
-      'Open a domain claim and issue its provider challenge (TENANT_DOMAIN_REQUEST)',
-  })
-  @ApiParam({ name: 'tenantId', format: 'uuid' })
+  @ApiOperation({ summary: 'Open a domain claim (TENANT_DOMAIN_REQUEST)' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
   async request(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
@@ -92,7 +102,6 @@ export class DomainClaimController {
     summary:
       'Verify against the exact provider challenge (TENANT_DOMAIN_VERIFY)',
   })
-  @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
   async verify(
@@ -109,7 +118,6 @@ export class DomainClaimController {
   @ApiOperation({
     summary: 'Rotate the outstanding challenge (TENANT_DOMAIN_ROTATE)',
   })
-  @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
   async rotate(
@@ -126,7 +134,6 @@ export class DomainClaimController {
   @ApiOperation({
     summary: 'Remove a claim; also the domain-loss path (TENANT_DOMAIN_REMOVE)',
   })
-  @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'claimId', format: 'uuid' })
   @ApiCreatedResponse({ type: TenancyLifecycleDomainClaimResponseDto })
   async remove(

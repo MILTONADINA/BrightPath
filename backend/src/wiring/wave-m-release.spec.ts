@@ -92,7 +92,7 @@ async function releaseDecision(
 }
 
 const REFUSED = {
-  refusal: { status: 404, code: 'RELEASE.OPERATION.DISABLED' },
+  refusal: { status: 503, code: 'RELEASE_AUTHORITY_UNAVAILABLE' },
   catalogueAllows: false,
 };
 
@@ -129,7 +129,8 @@ it.each(BINDINGS)('sees an admitted entry planted for %s', async (binding) => {
     .spyOn(admission, 'admittedOperationIds')
     .mockResolvedValueOnce(new Set(['conduct.planted.route']));
   const decision = await releaseDecision(route(binding), [
-    ...RELEASE_CATALOGUE_ENTRIES,
+    // The committed row of the same binding is set aside for the planted one.
+    ...RELEASE_CATALOGUE_ENTRIES.filter((entry) => entry.binding !== binding),
     planted,
   ]);
   expect(decision.catalogueAllows).toBe(true);

@@ -17,7 +17,6 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { ReleaseOperationDisabled } from '../../common/decorators/release-operation-disabled.decorator';
 import { ProjectResponseOnto } from '../../common/validation/response-projection';
 import { PrismaService } from '../../prisma/prisma.service';
 import { conductAuthorityActor } from './conduct-authority-actor.helper';
@@ -47,7 +46,6 @@ import { CONDUCT_MUTATION_THROTTLE } from './conduct-throttle';
 @Controller('disciplinary/conduct/safety-assignments')
 @UseGuards(SupabaseGuard)
 @Throttle(CONDUCT_MUTATION_THROTTLE)
-@ReleaseOperationDisabled('conduct.authority.catalogue_pending')
 @ProjectResponseOnto(ConductAuthorityReceiptDto)
 export class ConductSafetyAssignmentController {
   constructor(

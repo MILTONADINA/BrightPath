@@ -228,7 +228,7 @@ it('DTOs reject unknown fields, spoofed actors, wrong types, unbounded versions 
   }
 });
 
-it('all six routes are release-disabled before any authentication, domain query or mutation', async () => {
+it('all six routes answer behind the release admission guard outside a restricted runtime (FR-026)', async () => {
   const w = world(),
     app = await appFor(w, true);
   try {
@@ -240,11 +240,11 @@ it('all six routes are release-disabled before any authentication, domain query 
       `safety-assignments/${uid(20)}/revocations`,
       `safety-assignments/${uid(20)}/reinstatements`,
     ]) {
-      const result = await request(app.getHttpServer())
+      // An empty body reaches validation: no release refusal stands before it.
+      await request(app.getHttpServer())
         .post(`/disciplinary/conduct/${path}`)
         .send({})
-        .expect(404);
-      expect(result.body.code).toBe('RELEASE.OPERATION.DISABLED');
+        .expect(400);
     }
     expect(w.db.queries).toEqual([]);
     expect(w.db.rows('audit_logs')).toEqual([]);

@@ -1,0 +1,191 @@
+{
+ "verdict": "PARTIAL",
+ "head": "4695fc24ef",
+ "head_note": "Last code commit; only the report commit follows it.",
+ "base": {
+  "branch": "feature/cloud-b1229-b3-unavailable-status-reads at 88f1a39d0e",
+  "dev_merged": "216d4d59fe",
+  "merge_commit": "580d1f6cda (broken on its own: the merge resolution dropped HANDOVER_AUTHORITY_ENTRIES; repaired in the next commit 81d5aadd10)"
+ },
+ "why_partial": [
+  "J056: uptime, p95/p99 and page loads are not measured; requests refused by guards and tenant-less requests are not recorded",
+  "J056: the database size card on the same screen is admitted by role label PLATFORM_ADMIN, not by a stored grant",
+  "Six-point bar 4 and 6: no test writes a school grant through POST /access/role-grants and then reads; grants are seeded in the in-memory world",
+  "Red checks that fail on the comparison tree too remain (see tests)"
+ ],
+ "items": {
+  "J076": {
+   "done": "Menu entry resolves on the regenerated capability ids; support-session refusal test added. Screen and reads came from b1229.",
+   "at": [
+    "backend/src/finance/payment-status/payment-status.controller.ts:36",
+    "backend/src/finance/payment-status/payment-status.controller.ts:51",
+    "apps/portal/src/routes/finance.routes.tsx:70"
+   ],
+   "six_points": {
+    "held": [
+     1,
+     2,
+     3,
+     5
+    ],
+    "not_proven": [
+     4,
+     6
+    ]
+   },
+   "self_check": "1-8 yes. 3 of the bar: the named grant id is in the repo generator's list; GET /me/capabilities was not called live.",
+   "writers": "payments: the payment initiation helpers (finance/pending-payment-create, stripe, momo, bank-transfer). Grant: POST /access/role-grants."
+  },
+  "J082": {
+   "done": "Own screen and menu entry for an employment.exit.read holder; staff picked from a new list read (id, staff number, name only). Staff record readers unchanged.",
+   "at": [
+    "backend/src/staff/employment-exit-subjects.controller.ts:35",
+    "backend/src/staff/employment-current-transition.controller.ts:38",
+    "apps/portal/src/routes/admin.routes.tsx:254"
+   ],
+   "six_points": {
+    "held": [
+     1,
+     2,
+     3,
+     5
+    ],
+    "not_proven": [
+     4,
+     6
+    ]
+   },
+   "self_check": "1-8 yes.",
+   "writers": "staff: POST /imports/staff/staff-record (role labels). employment_transitions: POST /staff/:id/employment-transitions (ADMIN). Grant: POST /access/role-grants."
+  },
+  "J056": {
+   "done": "Table platform_request_telemetry, interceptor producer, GET /platform/performance for a platform operator grant, screen reads it, menu entry.",
+   "missing": "see why_partial",
+   "at": [
+    "backend/src/platform-performance/platform-performance.controller.ts:29",
+    "backend/src/platform-performance/request-telemetry.interceptor.ts",
+    "supabase/migrations/20261230010400_platform_request_telemetry.sql",
+    "apps/portal/src/routes/platform.routes.tsx:136"
+   ],
+   "six_points": {
+    "held": [
+     1,
+     2,
+     3,
+     5
+    ],
+    "not_proven": [
+     4,
+     6
+    ]
+   },
+   "self_check": "1,2,3,5,7,8 yes. 4: the telemetry read yes, the database size read no (role label). 6: admits, refuses without grant and for a support session; another school does not apply to a platform read.",
+   "writers": "platform_request_telemetry: RequestTelemetryInterceptor on every tenant request that reaches a handler."
+  }
+ },
+ "security_findings": [
+  "Pre-existing, not changed: GET /api/v1/analytics/performance/metrics (database size, role-label gated) admits an impersonated support session. The new G3.3 operator-label prover does not assert a refusal for it."
+ ],
+ "spec_map": [
+  {
+   "criterion": "J076 entry",
+   "clause": "features/feature-19-finance-collection.md PROVISIONAL J076",
+   "test": "apps/portal FR-010.everyBoundScreenEntry",
+   "red": "2 failed: expected [] to deeply equal ['finance.payment_status.read']",
+   "green": "71 passed",
+   "code": "capability-ids.generated.json"
+  },
+  {
+   "criterion": "AC-J082-1..3",
+   "clause": "features/feature-16-employment-protected-decisions.md PROVISIONAL J082",
+   "test": "employment-exit-subjects.http.spec.ts; employment-current-transition.http.spec.ts; CurrentTransitionPage.test.tsx",
+   "red": "picker 3 failed/6 passed; screen 5 failed. Some refusal cases passed before code (vacuous).",
+   "green": "19 backend; 5 portal",
+   "code": "employment-exit-subjects.*; pages/employment/CurrentTransitionPage.tsx"
+  },
+  {
+   "criterion": "AC-J056-1..4",
+   "clause": "features/feature-55-api-provider-observability.md PROVISIONAL J056",
+   "test": "platform-performance.http.spec.ts; request-telemetry.interceptor.spec.ts; request-telemetry.pglite.repo-contract.test.ts; usePlatformPerformance.test.ts",
+   "red": "9 failed/3 passed; pglite 4 failed; hook 2 failed/1 passed. The 3 early passes were vacuous.",
+   "green": "12 + 4 passed; hook 3 passed",
+   "code": "backend/src/platform-performance/"
+  }
+ ],
+ "changed_assertions": [
+  "common/tenancy/G3.3.grant-door-rows.spec-helper.ts (shared, not mine): without a second factor it expects ADMIT when the capability's mfa is NONE, step-up only when REQUIRED",
+  "G3.3 rows: removed a duplicate attendance.class.markable_list from the school-grant kind list",
+  "fr-007 PINNED: re-added base rows lost by taking dev's bytes in the merge; FR-010 everyBoundScreenEntry: kept dev's named count plus the base's route-declaration openers",
+  "portal usePlatformPerformance.test.ts rewritten (reads the route; a failure is a failure); unavailable, screens-a11y (J056, and J075 api.request to api.get from the dev merge), database-size, operations-census, verify-contract updated for the published read and for modules dev deleted",
+  "backend/release-catalogue-unmapped.baseline: one line removed (shrink)"
+ ],
+ "design_choices": [
+  "New read GET /employment-exit/staff rather than widening any staff read",
+  "Platform Performance menu bound to the operator-only id BP-OPS-SIGNAL-001; the two school screens use named grant ids, not BP-*",
+  "Telemetry is one awaited atomic upsert per recorded request; a write failure is swallowed",
+  "Picker and telemetry catalogue rows are on pending requirements, on no release list"
+ ],
+ "tests": {
+  "backend_jest": "src/staff, src/release-catalogue, src/common, src/platform-performance: Tests: 39 failed, 13415 passed, 13454 total (18 of 1027 suites). Against the tree at 81d5aadd10 (after merge and J076): no new failure. That tree is not the base branch or dev. The J076 support-session tests were added later: payment-status 30 passed.",
+  "backend_repo_contract": "same folders: head 5 failed, 226 passed, 231 total; comparison 5 failed, 219 passed, 224 total; same failing names (wire contract, INV-TIME-001, FR-011 openapi digest)",
+  "portal_vitest": "touched folders: 4843 passed, 2 failed, 4845 total; comparison 4831 passed, 7 failed. The 2: screen-states PB-10 release control flags, failing there too",
+  "shared": "Tests 25 passed",
+  "types": "backend npx tsc --noEmit -p tsconfig.json: clean. portal typecheck: 0 errors.",
+  "unbounded-queries": "PASS: 9043 backend files, 1909 findMany calls, zero unbounded",
+  "god-files": "PASS: 8536 source files scanned with four per-tree floors",
+  "ratchets_36_43_44": "0 orphans PASS; applied-schema dependencies 0/0/0 PASS; behavioural proofs and cross-surface PASS",
+  "restore_notes": "PASS: 292 notes, 0 problems",
+  "migration_rls": "FAIL on platform_* pricing tables only (from dev); nothing for telemetry",
+  "persistence_contract": "FAIL on platform_* and subscription_policy_drafts findings; nothing for telemetry",
+  "wire_contract": "FAIL: floors 489<493 and 39<45, platform_school_offers.amount_minor, two stale hr_staff_assignments rows, stale inventory. Not compared with a base run (the comparison tree could not run it).",
+  "release_catalogue": "entries=334 failures=30 unmapped_new=29; comparison entries=331 failures=33; no unmapped route that the comparison lacks",
+  "not_run": [
+   "Flutter",
+   "preflight G3.4 node tests",
+   "e2e"
+  ]
+ },
+ "migration": {
+  "number": "20261230010400",
+  "name_check": "not on origin/dev or any q-lane-* / q-integration-8ac4 branch",
+  "dev_migrations_diff": "the new file and comment lines in preflight-g3-4.helper.mjs only"
+ },
+ "owner_questions": [
+  "Should tenant-less requests be recorded? Default: no.",
+  "How long is telemetry kept, and is one write per request acceptable? Default: kept, no purge.",
+  "Who may hold employment.exit.read and finance.payment_status.read, and with a second factor? Default: named grant, none.",
+  "Is 'current' the latest effective date not after today (UTC)? PROVISIONAL.",
+  "Should the database size read move to the operator grant and refuse support sessions?"
+ ],
+ "owner_must_add": [
+  "Pending requirement rows: BP-EMPLOYMENT-EXITSUBJECTLIST-001, BP-PLATFORM-PERFORMANCEREAD-001, BP-PLATFORM-DATABASESIZEREAD-001"
+ ],
+ "not_done": [
+  "Dart client not regenerated",
+  "wire-contract and portal-release-calls inventories not rewritten"
+ ],
+ "join_steps": [
+  "Census pins and G5.5 reds; G3.4 census counts for the new table",
+  "feature-09 has two FR-027 entries; feature-31 two FR-039 (from b1229)",
+  "G3.3 has no row for academic.grade_level.create and conduct.safety_assignment.list",
+  "rows23-28 still expects the base's markable_list ownership"
+ ],
+ "process_notes": [
+  "One push (f27bc5892b) went out before gitleaks ran; run right after, exit 0",
+  "gitleaks was not installed: installed v8 with go install into the scratchpad; the shallow clone was unshallowed",
+  "Guard refusal, verbatim: '[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human' for a detach in a scratch worktree; not retried, a fresh worktree was added instead"
+ ],
+ "commits": [
+  "580d1f6cda",
+  "81d5aadd10",
+  "39939d3db9",
+  "f27bc5892b",
+  "bf32c33a83",
+  "f92f35b569",
+  "f954f34393",
+  "96d8a06cc4",
+  "a11c91cbf7",
+  "3732e011f6",
+  "4695fc24ef"
+ ]
+}

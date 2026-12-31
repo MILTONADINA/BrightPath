@@ -35,6 +35,8 @@ import { SyncHelperService } from './sync-helper.service';
 import { SyncOperationBatchService } from './sync-operation-batch.service';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SyncOperationStatusService } from './sync-operation-status.service';
+import { SyncRecordController } from './sync-record.controller';
+import { SyncController } from './sync.controller';
 import { SyncOperationController } from './sync-operation.controller';
 import { SyncOperationService } from './sync-operation.service';
 import { SyncUpsertService } from './sync-upsert.service';
@@ -221,7 +223,11 @@ describe('a typed intent is admitted like its online operation', () => {
   /** `replayDispatch`: the global feature 56 interceptor the product mounts. */
   async function boot(replayDispatch: boolean): Promise<INestApplication> {
     const moduleRef = await Test.createTestingModule({
-      controllers: [SyncOperationController],
+      controllers: [
+        SyncOperationController,
+        SyncController,
+        SyncRecordController,
+      ],
       providers: [
         SyncOperationService,
         SyncOperationBatchService,
@@ -291,7 +297,10 @@ describe('a typed intent is admitted like its online operation', () => {
     const record = register(randomUUID(), nextDate());
     const before = await counts();
 
-    const [first, second] = await Promise.all([batch([record]), batch([record])]);
+    const [first, second] = await Promise.all([
+      batch([record]),
+      batch([record]),
+    ]);
     expect([first.body[0].status, second.body[0].status]).toEqual([
       'COMMITTED',
       'COMMITTED',
@@ -418,6 +427,28 @@ describe('a typed intent is admitted like its online operation', () => {
     } finally {
       if (env === undefined) delete process.env.VERCEL;
       else process.env.VERCEL = env;
+    }
+    expect(await counts()).toEqual(before);
+  });
+
+  it('the other sync write routes keep the profile gate for a granted teacher', async () => {
+    session = { sub: teacher };
+    const before = await counts();
+    const id = randomUUID();
+    for (const call of [
+      () => http().post('/api/v1/sync/attendance_records').send({ id }),
+      () => http().post('/api/v1/sync/record/attendance_records').send({ id }),
+      () =>
+        http()
+          .patch(`/api/v1/sync/record/attendance_records/${id}`)
+          .send({ id }),
+      () => http().delete(`/api/v1/sync/record/attendance_records/${id}`),
+    ]) {
+      const answer = await call();
+      expect(answer.status).toBe(404);
+      expect(JSON.stringify(answer.body)).toContain(
+        'RELEASE.OPERATION.DISABLED',
+      );
     }
     expect(await counts()).toEqual(before);
   });

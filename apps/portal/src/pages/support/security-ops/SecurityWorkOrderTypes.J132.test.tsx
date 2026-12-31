@@ -12,6 +12,10 @@ vi.mock('@/lib/backend-api', () => ({
 }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
+import {
+  NAV_OPERATION_BINDINGS,
+  opensRoute,
+} from '@/components/navigation/capability-projection/navOperationBindings';
 import SecurityWorkOrderTypes from './SecurityWorkOrderTypes';
 
 const TYPE = {
@@ -59,5 +63,15 @@ describe('J132 work-order types screen', () => {
     expect(
       await screen.findByText("This is not available in your school's release."),
     ).toBeInTheDocument();
+  });
+});
+
+describe('J132 menu entry', () => {
+  const route = '/security/work-order-types';
+  const opens = (id: string) => opensRoute(route, NAV_OPERATION_BINDINGS[route], new Set([id]));
+
+  it('opens for a holder of the manage grant and for nobody else', () => {
+    expect(opens('facility.workorder.manage')).toBe(true);
+    expect(opens('facility.workorder.complete')).toBe(false);
   });
 });

@@ -11,7 +11,8 @@
 --   (20261110124053_tertiary_registration_transitions,
 --   20261110124542_01_tertiary_registration_outcomes_waitlist_response,
 --   20261110124555_02_tertiary_registration_accommodations,
---   20261126235000_scoped_access_path_indexes, 20261223016000_tertiary_course_enrolments).
+--   20261126235000_scoped_access_path_indexes, 20261223016000_tertiary_course_enrolments,
+--   20261230000600_tertiary_attendance_store, 20261230001000_tertiary_attendance_source_pins).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove index

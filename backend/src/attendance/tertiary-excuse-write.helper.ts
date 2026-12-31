@@ -16,6 +16,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 import { assertLearnerInLeaf } from './tertiary-projection.helper';
 import {
   loadApprovedRule,
@@ -71,6 +72,11 @@ export function requestExcuse(
       );
     }
     const id = await prisma.$transaction(async (tx) => {
+      await recheckTertiaryCapability(
+        tx,
+        actor,
+        'tertiary.attendance.excuse.request',
+      );
       const excuse = await tx.attendance_excuses.create({
         data: {
           ...scope,
@@ -161,6 +167,11 @@ export function decideExcuse(
     assertExcuseDecisionWithinRule(dto, rule, excuse.minimum_evidence);
     try {
       await prisma.$transaction(async (tx) => {
+        await recheckTertiaryCapability(
+          tx,
+          actor,
+          'tertiary.attendance.excuse.decide',
+        );
         const head = await tx.attendance_excuse_decisions.findFirst({
           where: { ...scope, excuse_id: id },
           orderBy: { version_no: 'desc' },

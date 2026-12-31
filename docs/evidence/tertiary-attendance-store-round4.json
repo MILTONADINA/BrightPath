@@ -1,0 +1,315 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Schema foundation only. The requested real Prisma store is NOT implemented. No missing owner decision or specification conflict is asserted. The adapter, capture/evidence extensions, development/test binding, atomic audit/replay/CAS implementation and every-port-method persistence tests remain incomplete.",
+  "base": "5f23d9b480",
+  "parts": [
+    {
+      "name": "Aggregate decision and sealed helper guard",
+      "already_built_by": [
+        "5e29659520",
+        "5f23d9b480"
+      ],
+      "confirmed_at": [
+        "features/feature-85-tertiary-attendance-capture.md:123",
+        "docs/architecture/ADR/ADR-DRAFT-TERTIARY-ATTENDANCE-AGGREGATE.md:21"
+      ],
+      "changed": "Skipped existing decision and helper guard; neither is reopened."
+    },
+    {
+      "name": "Prisma models and reserved migration",
+      "confirmed_at": [
+        "backend/prisma/schema.prisma:29543 (launch end of schema)",
+        "backend/src/tertiary-attendance/tertiary-attendance.module.ts:22"
+      ],
+      "changed": "Added twelve scoped table models and one reserved migration. Composite source and school keys, RLS with explicit deny-direct policies, append-only row and truncate guards, reasoned corrections, physical predecessor validation, unique intent/receipt keys. This is a foundation, not a complete adapter schema contract: registration/source-version binding and NFC per-sequence/QR one-use constraints still require implementation review."
+    },
+    {
+      "name": "Prisma adapter, capture/evidence methods and runtime binding",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:299",
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:379",
+        "backend/src/tertiary-attendance/tertiary-attendance-evidence-flow.helper.ts:270"
+      ],
+      "changed": "NOT BUILT. Disabled providers remain unchanged. No runtime operation admitted."
+    },
+    {
+      "name": "Every-port-method persistence tests",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.spec.ts:53"
+      ],
+      "changed": "NOT BUILT. Added a host-side schema probe through the entire migration chain, not a real Prisma adapter test. It writes each new table as service_role and exercises sealed rows, correction reasons/predecessors, foreign-scope refusals, RLS and truncate custody."
+    }
+  ],
+  "files": [
+    "backend/prisma/schema.prisma",
+    "supabase/migrations/20261229220700_tertiary_attendance_store.sql",
+    "docs/evidence/tertiary-attendance-store-persistence.mjs",
+    "docs/evidence/tertiary-attendance-store-round4.json"
+  ],
+  "tests": [
+    {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "last_line": "Done in 1m 12.6s",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/tertiary-attendance-store-persistence.mjs",
+      "runs": [
+        {
+          "phase": "failing_first",
+          "result_line": "AssertionError [ERR_ASSERTION]: course_session_batches: table exists with RLS",
+          "last_line": "Node.js v26.14.0",
+          "exit_code": 1
+        },
+        {
+          "phase": "fixture_error",
+          "result_line": "error: column \"code\" of relation \"courses\" does not exist",
+          "last_line": "Node.js v26.14.0",
+          "exit_code": 1
+        },
+        {
+          "phase": "initial_schema",
+          "last_line": "PASS tertiary attendance schema persistence",
+          "exit_code": 0
+        },
+        {
+          "phase": "wrong_cwd",
+          "result_line": "Error: Cannot find module '/Users/milton/Projects/BrightPath-runtime/work/w-bld-tertiary-attendance-store-1221/backend/docs/evidence/tertiary-attendance-store-persistence.mjs'",
+          "last_line": "Node.js v26.14.0",
+          "exit_code": 1
+        },
+        {
+          "phase": "rls_fixture_error",
+          "result_line": "error: permission denied for schema public",
+          "last_line": "Node.js v26.14.0",
+          "exit_code": 1
+        },
+        {
+          "phase": "restored_schema_extended",
+          "last_line": "PASS tertiary attendance schema persistence",
+          "exit_code": 0
+        },
+        {
+          "phase": "final_after_review_repairs",
+          "last_line": "PASS tertiary attendance schema persistence",
+          "exit_code": 0,
+          "result_lines": [
+            "PASS whole-chain replay: migrations=735; failures=0",
+            "PASS Prisma scalar parity: tables=12; columns=136; mismatches=0",
+            "PASS service-role persistence: scoped inserts succeed; every immutable table refuses UPDATE and DELETE",
+            "PASS append-only triggers: owner TRUNCATE refused on every immutable table",
+            "PASS RLS isolation: granting SELECT still reveals zero rows on every new table"
+          ]
+        }
+      ]
+    },
+    {
+      "command": "TERTIARY_STORE_MUTATION=seal nice -n 10 node docs/evidence/tertiary-attendance-store-persistence.mjs",
+      "phase": "mutation",
+      "result_line": "AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "last_line": "Node.js v26.14.0",
+      "exit_code": 1,
+      "mutation": "In the ephemeral database only, disable course_attendance_seal. The unchanged UPDATE-refusal assertion fails. Later normal schema-probe runs restore the real migration."
+    },
+    {
+      "command": "TERTIARY_STORE_MUTATION=scope nice -n 10 node docs/evidence/tertiary-attendance-store-persistence.mjs",
+      "phase": "mutation",
+      "result_line": "AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "last_line": "Node.js v26.14.0",
+      "exit_code": 1,
+      "mutation": "In the ephemeral database only, drop attendance_capture_signals_session_scope_fk. The unchanged cross-school refusal assertion fails. Later normal runs restore the real migration."
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec prisma validate",
+      "runs": [
+        {
+          "phase": "initial",
+          "result_line": "Validation Error Count: 4",
+          "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: prisma validate",
+          "exit_code": 1
+        },
+        {
+          "phase": "fixed_constraint_names",
+          "last_line": "The schema at prisma/schema.prisma is valid 🚀",
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec prisma generate && cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json && printf 'PASS backend tsc --noEmit --incremental false\\n'",
+      "last_line": "PASS backend tsc --noEmit --incremental false",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 node scripts/check-migration-review.mjs",
+      "runs": [
+        {
+          "phase": "initial",
+          "result_line": "FAIL: migration review (FR-007 / FR-015)",
+          "last_line": "  20261229220700_tertiary_attendance_store.sql: course_attendance_receipts: HISTORY_NOT_APPEND_ONLY - financial history needs raising BEFORE UPDATE OR DELETE and BEFORE TRUNCATE triggers or a superseding-version column",
+          "exit_code": 1
+        },
+        {
+          "phase": "fixed_policies_and_truncate_guards",
+          "last_line": "PASS: migration review - 966 reviewed tables, 0 baselined findings, 42 named FR-015 history debt tables, 17 pinned STATE classifications, 1 pinned reviewed dynamic blocks",
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs && nice -n 10 node --test scripts/script-tests-registered.test.mjs && node --check docs/evidence/tertiary-attendance-store-persistence.mjs && git diff --check",
+      "result_lines": [
+        "PASS: 7057 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+        "ℹ pass 15"
+      ],
+      "last_line": "ℹ duration_ms 82.030833",
+      "exit_code": 0
+    }
+  ],
+  "catalogue_entries_needed": [
+    {
+      "route": "POST /api/v1/tertiary/attendance/session-batches",
+      "operation_id": "TertiaryAttendanceSessionsController_draft",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/session-batches/:id/publish",
+      "operation_id": "TertiaryAttendanceSessionsController_publish",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "GET /api/v1/tertiary/attendance/sessions",
+      "operation_id": "TertiaryAttendanceSessionsController_list",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/corrections",
+      "operation_id": "TertiaryAttendanceSessionsController_correct",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "GET /api/v1/tertiary/attendance/sessions/:id/roster",
+      "operation_id": "TertiaryAttendanceSessionsController_roster",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/signals",
+      "operation_id": "TertiaryAttendanceCaptureController_submitSignal",
+      "reason": "Future tertiary admission only; capture methods remain independently gated."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/records",
+      "operation_id": "TertiaryAttendanceCaptureController_commitRecord",
+      "reason": "Future tertiary admission only; sealed ordinary decisions now refuse, but real persistence is still incomplete. Do not admit."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/records/:id/corrections",
+      "operation_id": "TertiaryAttendanceCaptureController_correctRecord",
+      "reason": "Future tertiary admission only; mandatory reason and preserved history."
+    },
+    {
+      "route": "PUT /api/v1/tertiary/attendance/records/:id/remark",
+      "operation_id": "TertiaryAttendanceCaptureController_writeRemark",
+      "reason": "Future tertiary admission only; purpose, audience and retention approval required."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges",
+      "operation_id": "TertiaryAttendanceEvidenceController_issueQrChallenge",
+      "reason": "Independent QR approval required; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-responses",
+      "operation_id": "TertiaryAttendanceEvidenceController_submitQrResponse",
+      "reason": "Independent QR approval required; evidence only."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/nfc/batches",
+      "operation_id": "TertiaryAttendanceEvidenceController_submitNfcBatch",
+      "reason": "Independent NFC approval required; evidence only."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations",
+      "operation_id": "TertiaryAttendanceEvidenceController_revokeNfcCard",
+      "reason": "Independent NFC approval and owner-defined revocation capability required."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/biometrics/enrolments",
+      "operation_id": "TertiaryAttendanceEvidenceController_enrolBiometric",
+      "reason": "Biometric prerequisites remain unapproved; do not admit."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/biometrics/matches",
+      "operation_id": "TertiaryAttendanceEvidenceController_matchBiometric",
+      "reason": "Biometric prerequisites remain unapproved; do not admit."
+    }
+  ],
+  "regen_needed": [],
+  "baseline_changes_needed": [],
+  "follow_ups": [
+    "Implement the real Prisma adapter behind the unchanged port, including both capture and evidence extensions. The disabled provider is still bound; schema success is not store success.",
+    "Finish source registration/staff/room/policy/timetable bindings and authoritative source-version semantics; NFC reader-sequence and QR one-use durable constraints are not yet present.",
+    "Implement atomic canonical audit, semantic replay identity, compare-and-set, school/tenant predicates, immutable publication lineage and release-runtime refusal. Do not admit any operation.",
+    "Bind the complete adapter for development/test only, then add every-method real Prisma persistence tests including cross-tenant/cross-school refusals, stale/replay/race/audit-rollback cases and module coverage comparison.",
+    "The reserved migration is a new unmerged proposal. Complete/review it before deployment; no hosted or local stack migration was applied."
+  ],
+  "unrun": [
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker prohibited by this job; no canonical receipt claim."
+    },
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "reason": "Real PostgreSQL/Docker prohibited by the job-specific instructions; schema change needs this independent receipt in the owning lane."
+    },
+    {
+      "command": "cd backend && nice -n 10 npm run lint:ci",
+      "reason": "No backend TypeScript file changed in this partial schema-only increment. Prisma schema validation ran; no backend ESLint pass claimed."
+    }
+  ],
+  "coverage": {
+    "base": null,
+    "candidate": null,
+    "reason": "No runtime TypeScript module changed. No touched-module coverage claim; adapter and its coverage are incomplete."
+  },
+  "proposed_invariants": {
+    "INV-DATA-080": "Official scoped record roots and superseding corrections preserve both tenant and leaf-school foreign keys; sealed history rejects UPDATE, DELETE and TRUNCATE, and a successor names an existing predecessor with a mandatory non-empty reason.",
+    "INV-SEC-340": "New server-mediated tenant tables deny direct anonymous/authenticated access independently through table privileges and RLS. Provider default privileges must not create a TRUNCATE path around row-level append-only guards."
+  },
+  "LESSONS": [
+    {
+      "anomaly": "Fixture used guessed course column names.",
+      "instance_fix": "Read courses at schema.prisma:2787 and used course_code/course_name/credit_hours/level.",
+      "tool_cause": "docs/evidence/tertiary-attendance-store-persistence.mjs:43 used a guessed source shape.",
+      "class_check": "Every probe replays the real migration chain and inserts real source rows before checking new schema.",
+      "proof": "The incorrect fixture failed with column code does not exist; the corrected fixture proceeds to PASS tertiary attendance schema persistence."
+    },
+    {
+      "anomaly": "Prisma generated duplicate truncated unique names.",
+      "instance_fix": "Named correction and receipt unique constraints explicitly in both Prisma and SQL.",
+      "tool_cause": "Long composite defaults in schema.prisma:29652 and :29766 collided.",
+      "class_check": "Prisma validate plus scalar-parity probe.",
+      "proof": "Validation Error Count: 4 before; The schema at prisma/schema.prisma is valid 🚀 after."
+    },
+    {
+      "anomaly": "A parallel terminal command inherited a changed cwd.",
+      "instance_fix": "Pinned the repository absolute workdir on subsequent commands.",
+      "tool_cause": "The generate/typecheck command included cd backend; terminal cwd is persistent/shared.",
+      "class_check": "Whole-chain probe uses import.meta.url internally and tools now receive an explicit workdir.",
+      "proof": "MODULE_NOT_FOUND under backend/docs before; the same root command reaches PASS tertiary attendance schema persistence after."
+    },
+    {
+      "anomaly": "RLS test granted table SELECT but public-schema usage was independently denied by the chain.",
+      "instance_fix": "Grant schema USAGE in the ephemeral proof before switching to authenticated, without changing production grants.",
+      "tool_cause": "docs/evidence/tertiary-attendance-store-persistence.mjs RLS fixture assumed schema USAGE.",
+      "class_check": "The RLS-only read must execute and return zero rows; a permission error is not accepted as RLS evidence.",
+      "proof": "permission denied for schema public before; PASS RLS isolation: granting SELECT still reveals zero rows on every new table after."
+    },
+    {
+      "anomaly": "Review required explicit RLS policy and TRUNCATE trigger evidence.",
+      "instance_fix": "Added false direct-client policies and raising statement-level TRUNCATE guards, without changing baselines.",
+      "tool_cause": "Initial new migration relied on default-deny RLS and provider privilege revocation alone.",
+      "class_check": "Migration review and real owner TRUNCATE refusals on every immutable table.",
+      "proof": "FAIL: migration review (FR-007 / FR-015) before; PASS migration review summary and PASS append-only triggers: owner TRUNCATE refused on every immutable table after."
+    }
+  ]
+}

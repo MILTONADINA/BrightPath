@@ -1,0 +1,292 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Only the ordinary-commit sealed-decision defect is repaired. This is NOT the requested Prisma store deliverable. No specification conflict or missing owner decision is asserted as a blocker. The remaining persistence work is incomplete.",
+  "base": "5e29659520",
+  "parts": [
+    {
+      "name": "Aggregate reconciliation and DRAFT ADR",
+      "already_built_by": "5e29659520",
+      "confirmed_at": [
+        "features/feature-85-tertiary-attendance-capture.md:123",
+        "features/feature-85-tertiary-attendance-capture.md:242",
+        "docs/architecture/ADR/ADR-DRAFT-TERTIARY-ATTENDANCE-AGGREGATE.md:21"
+      ],
+      "changed": "Skipped existing decision documentation; not reopened."
+    },
+    {
+      "name": "Sealed ordinary attendance decisions",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-signal-decision.helper.ts:122",
+        "backend/src/tertiary-attendance/tertiary-attendance-capture-record.helper.ts:62"
+      ],
+      "changed": "An ordinary submission against any explicitly stored learner decision returns the existing typed version-conflict code and sealed_record_requires_correction, preserving the aggregate. Regression tests cover all five existing decision states, same-state resubmission, initial decision for another learner, and service refusal before calling the writer. Existing reasoned-correction assertions remain unchanged."
+    },
+    {
+      "name": "Prisma-backed store, migration and runtime binding",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:299",
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:377",
+        "backend/src/tertiary-attendance/tertiary-attendance.module.ts:22"
+      ],
+      "changed": "NOT BUILT. The disabled provider and evidence provider remain bound. No new migration or Prisma model. A passing helper test is not persistence proof."
+    },
+    {
+      "name": "Release refusal",
+      "already_built_by": "369b010797",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-admission.service.ts:45",
+        "backend/src/tertiary-attendance/tertiary-attendance-admission.service.ts:92"
+      ],
+      "changed": "Skipped existing release-denial implementation. No flag source, capability grant, route or catalogue file changed."
+    },
+    {
+      "name": "Each port method with cross-tenant and cross-school persistence refusals",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.spec.ts:53"
+      ],
+      "changed": "NOT BUILT. Existing store tests exercise only the disabled provider."
+    }
+  ],
+  "tests": [
+    {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "last_line": "Done in 59.8s",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/tertiary-attendance/tertiary-attendance-sealed-record.spec.ts --maxWorkers=2",
+      "phase": "failing_first",
+      "result_line": "Tests:       5 failed, 1 passed, 6 total",
+      "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/tertiary-attendance/tertiary-attendance-sealed-record.spec.ts --maxWorkers=2",
+      "exit_code": 1
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/tertiary-attendance/tertiary-attendance-sealed-record.spec.ts src/tertiary-attendance/tertiary-attendance-capture-wiring.spec.ts --maxWorkers=2",
+      "runs": [
+        {
+          "phase": "implemented",
+          "result_line": "Tests:       43 passed, 43 total",
+          "last_line": "Ran all test suites matching src/tertiary-attendance/tertiary-attendance-sealed-record.spec.ts|src/tertiary-attendance/tertiary-attendance-capture-wiring.spec.ts.",
+          "exit_code": 0
+        },
+        {
+          "phase": "mutation",
+          "mutation": "Removed the sealed-decision guard in evaluateRecord, without changing any test assertion.",
+          "result_line": "Tests:       6 failed, 37 passed, 43 total",
+          "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/tertiary-attendance/tertiary-attendance-sealed-record.spec.ts src/tertiary-attendance/tertiary-attendance-capture-wiring.spec.ts --maxWorkers=2",
+          "exit_code": 1
+        },
+        {
+          "phase": "restore",
+          "result_line": "Tests:       352 passed, 352 total",
+          "last_line": "Ran all test suites matching src/tertiary-attendance.",
+          "command_ref": "candidate_module_coverage",
+          "exit_code": 0
+        }
+      ]
+    },
+    {
+      "name": "base_module_coverage",
+      "command": "cd /Users/milton/.hermes/cache/scratch/ta-base.DwAdNY/backend && nice -n 10 ./node_modules/.bin/jest src/tertiary-attendance --maxWorkers=2 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --coverage --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tertiary-attendance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}' --coverageDirectory=/Users/milton/.hermes/cache/scratch/ta-base.DwAdNY/coverage",
+      "provenance": "git archive 5e29659520 backend/src backend/test backend/package.json backend/tsconfig.json backend/tsconfig.build.json; dependency symlink to this checkout. The archive was initially under inherited TMPDIR, then moved to Hermes scratch.",
+      "summary": [
+        "Statements   : 98.81% ( 1336/1352 )",
+        "Branches     : 89.24% ( 606/679 )",
+        "Functions    : 99.53% ( 216/217 )",
+        "Lines        : 98.97% ( 1251/1264 )"
+      ],
+      "result_line": "Tests:       345 passed, 345 total",
+      "last_line": "Ran all test suites matching src/tertiary-attendance.",
+      "exit_code": 0
+    },
+    {
+      "name": "candidate_module_coverage",
+      "command": "nice -n 10 pnpm --filter backend exec jest src/tertiary-attendance --maxWorkers=2 --testRegex='.*\\.(spec\\.ts|repo-contract\\.test\\.ts)$' --coverage --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tertiary-attendance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}' --coverageDirectory=/Users/milton/.hermes/cache/scratch/ta-final-cov.ZmKf99",
+      "summary": [
+        "Statements   : 98.81% ( 1338/1354 )",
+        "Branches     : 89.28% ( 608/681 )",
+        "Functions    : 99.53% ( 216/217 )",
+        "Lines        : 98.97% ( 1253/1266 )"
+      ],
+      "result_line": "Tests:       352 passed, 352 total",
+      "last_line": "Ran all test suites matching src/tertiary-attendance.",
+      "exit_code": 0
+    },
+    {
+      "command": "node docs/evidence/tertiary-attendance-store-coverage.mjs /Users/milton/.hermes/cache/scratch/ta-base.DwAdNY/coverage/coverage-final.json /Users/milton/.hermes/cache/scratch/ta-final-cov.ZmKf99/coverage-final.json && node --check docs/evidence/tertiary-attendance-store-coverage.mjs",
+      "last_line": "PASS changed statements covered=2; uncovered changed statements=0",
+      "exit_code": 0
+    },
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json && printf 'PASS backend tsc --noEmit --incremental false\\n'",
+      "last_line": "PASS backend tsc --noEmit --incremental false",
+      "exit_code": 0
+    },
+    {
+      "command": "cd backend && nice -n 10 pnpm exec eslint src/tertiary-attendance/tertiary-attendance-signal-decision.helper.ts src/tertiary-attendance/tertiary-attendance-sealed-record.spec.ts src/tertiary-attendance/tertiary-attendance-capture-wiring.spec.ts --max-warnings=0 && printf 'PASS eslint changed tertiary attendance TypeScript files\\n'",
+      "last_line": "PASS eslint changed tertiary attendance TypeScript files",
+      "exit_code": 0
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs && nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "result_lines": [
+        "PASS: 7057 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+        "ℹ pass 15"
+      ],
+      "last_line": "ℹ duration_ms 290.396",
+      "exit_code": 0
+    },
+    {
+      "command": "cd backend && nice -n 10 npm run lint:ci",
+      "cwd": "candidate",
+      "result_line": "✖ 3 problems (3 errors, 0 warnings)",
+      "last_line": "  3 errors and 0 warnings potentially fixable with the `--fix` option.",
+      "exit_code": 1,
+      "disposition": "Three unrelated formatting errors; repeated in the base archive with its repository Prettier configuration. The first base lint probe lacked that configuration and is invalid comparison evidence."
+    },
+    {
+      "command": "nice -n 10 npm run lint:ci",
+      "cwd": "/Users/milton/.hermes/cache/scratch/ta-base.DwAdNY/backend",
+      "runs": [
+        {
+          "phase": "invalid_base_probe",
+          "result_line": "✖ 583089 problems (583088 errors, 1 warning)",
+          "last_line": "  583088 errors and 0 warnings potentially fixable with the `--fix` option.",
+          "exit_code": 1,
+          "reason": "Missing archived repository Prettier configuration. Not evidence of inherited failure counts."
+        },
+        {
+          "phase": "configured_base_probe",
+          "result_line": "✖ 4 problems (3 errors, 1 warning)",
+          "last_line": "  3 errors and 0 warnings potentially fixable with the `--fix` option.",
+          "exit_code": 1,
+          "limitation": "The scratch copy has an additional unsafe-assignment warning at common/testing/feature-projection-scan.spec-helper.ts:149 not present in the candidate. Do not classify that warning as inherited."
+        }
+      ]
+    }
+  ],
+  "inherited_red": {
+    "files": [
+      "backend/src/record-boundaries/finance/statement-cohort.BP-STATEMENT-VIEW-001.spec.ts:65",
+      "backend/src/record-boundaries/finance/statement-cohort.BP-STATEMENT-VIEW-001.spec.ts:66",
+      "backend/src/staff/feature-16-exit-replay-row.spec.ts:203"
+    ],
+    "same_failure_lines": [
+      "  65:75  error  Replace `·page` with `⏎····page,⏎·`                                prettier/prettier",
+      "  66:66  error  Replace `statements·as·never` with `⏎····statements·as·never,⏎··`  prettier/prettier"
+    ],
+    "disposition": "Not fixed: outside this lane. No whole-backend lint pass claim."
+  },
+  "catalogue_entries_needed": [
+    {
+      "route": "POST /api/v1/tertiary/attendance/session-batches",
+      "operation_id": "TertiaryAttendanceSessionsController_draft",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/session-batches/:id/publish",
+      "operation_id": "TertiaryAttendanceSessionsController_publish",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "GET /api/v1/tertiary/attendance/sessions",
+      "operation_id": "TertiaryAttendanceSessionsController_list",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/corrections",
+      "operation_id": "TertiaryAttendanceSessionsController_correct",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "GET /api/v1/tertiary/attendance/sessions/:id/roster",
+      "operation_id": "TertiaryAttendanceSessionsController_roster",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/signals",
+      "operation_id": "TertiaryAttendanceCaptureController_submitSignal",
+      "reason": "Future tertiary admission only; capture methods remain independently gated."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/records",
+      "operation_id": "TertiaryAttendanceCaptureController_commitRecord",
+      "reason": "Future tertiary admission only; sealed ordinary decisions now refuse, but real persistence is still incomplete. Do not admit."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/records/:id/corrections",
+      "operation_id": "TertiaryAttendanceCaptureController_correctRecord",
+      "reason": "Future tertiary admission only; mandatory reason and preserved history."
+    },
+    {
+      "route": "PUT /api/v1/tertiary/attendance/records/:id/remark",
+      "operation_id": "TertiaryAttendanceCaptureController_writeRemark",
+      "reason": "Future tertiary admission only; purpose, audience and retention approval required."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges",
+      "operation_id": "TertiaryAttendanceEvidenceController_issueQrChallenge",
+      "reason": "Independent QR approval required; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-responses",
+      "operation_id": "TertiaryAttendanceEvidenceController_submitQrResponse",
+      "reason": "Independent QR approval required; evidence only."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/nfc/batches",
+      "operation_id": "TertiaryAttendanceEvidenceController_submitNfcBatch",
+      "reason": "Independent NFC approval required; evidence only."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations",
+      "operation_id": "TertiaryAttendanceEvidenceController_revokeNfcCard",
+      "reason": "Independent NFC approval and owner-defined revocation capability required."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/biometrics/enrolments",
+      "operation_id": "TertiaryAttendanceEvidenceController_enrolBiometric",
+      "reason": "Biometric prerequisites remain unapproved; do not admit."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/biometrics/matches",
+      "operation_id": "TertiaryAttendanceEvidenceController_matchBiometric",
+      "reason": "Biometric prerequisites remain unapproved; do not admit."
+    }
+  ],
+  "regen_needed": [],
+  "baseline_changes_needed": [],
+  "follow_ups": [
+    "Implement the requested Prisma store, both capture/evidence extensions, reserved new migration, matching Prisma models, and development/test binding.",
+    "Preserve complete-register sealing, mandatory-reason append-only corrections, scope-correct physical foreign keys, authoritative source versions, atomic canonical audit, replay identity and concurrency safety. The helper guard alone does not prove these.",
+    "Add every-port-method persistence tests with cross-tenant and cross-school negative cases, failing-first and break/restore proofs; exercise actual new writes through the whole migration chain in PGlite.",
+    "Have the existing owners review any catalogue/inventory/generated-artifact needs after the persistence implementation. Admit no tertiary operation."
+  ],
+  "unrun": [
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker forbidden by this task; no canonical verification claim."
+    },
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "reason": "Docker/real-Postgres check prohibited in this job. No schema or database write added in this partial change."
+    }
+  ],
+  "uncovered_changed_lines": [],
+  "LESSONS": [
+    {
+      "anomaly": "Ordinary capture overwrote a prior explicit decision without a correction reason.",
+      "instance_fix": "Refuse the ordinary submission before the record writer; keep original aggregate identity and values.",
+      "tool_cause": "backend/src/tertiary-attendance/tertiary-attendance-signal-decision.helper.ts:122 previously unconditionally replaced the learner map entry.",
+      "class_check": "Parameterized helper regressions and the existing service path with a writer spy.",
+      "proof": "Five failing-first helper cases; removing the new guard causes six failures including the service case; restoration passes the module suite."
+    },
+    {
+      "anomaly": "The baseline lint archive omitted repository formatting configuration.",
+      "instance_fix": "Archived the exact base .prettierrc.json, .prettierignore and backend/.prettierrc, then reran once.",
+      "tool_cause": "The ad-hoc git archive command selected TypeScript/Jest inputs but not lint inputs.",
+      "class_check": "Any future archive used for lint comparisons must include repository lint/format configuration before running; no reusable archive tool was changed in this lane.",
+      "proof": "The invalid baseline probe and configured retry are retained separately, never presented as equivalent evidence."
+    }
+  ]
+}

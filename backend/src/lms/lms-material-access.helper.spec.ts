@@ -426,6 +426,8 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
       student_guardians: {
         findMany: jest.fn().mockResolvedValue([{ student_id: 'stu-1' }]),
       },
+      // No decision chain: every seeded grant keeps its own rule (FR-009.d).
+      lms_guardian_grant_decisions: { findMany: jest.fn(async () => []) },
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([
           {

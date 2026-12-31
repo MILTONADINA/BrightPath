@@ -10,6 +10,7 @@ import {
   resolveStoredObjectMeta,
 } from './path-safety.helper';
 import { softDeleteFileRecord } from './files-storage-gc.helper';
+import { removeUnlessHeld } from './usage/files-legacy-hold.helper';
 import type { ResolvedConfirmUploadDto } from './file-confirmation.helper';
 import {
   preflightFileConfirmation,
@@ -82,12 +83,15 @@ export class FilesStorageService {
     // SEC (stored XSS + DoS): re-validate the ACTUAL stored metadata (not the
     // client-declared MIME/size) and delete the offending bytes before
     // registering them. See assertStoredObjectAllowed for the rationale.
+    const removal = () => {
+      return client.storage.from(STORAGE_BUCKET).remove([dto.path]);
+    };
     await assertStoredObjectAllowed(
       dto.path,
       dto.category,
       resolvedMime,
       resolvedSize,
-      () => client.storage.from(STORAGE_BUCKET).remove([dto.path]),
+      () => removeUnlessHeld(this.prisma, tenantId, dto.path, removal),
     );
     // Feature 73 FR-008: the exact backend-hashed bytes enter QUARANTINED only.
     const staged = await inspectForQuarantine(

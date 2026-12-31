@@ -14,6 +14,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 import {
   effectiveLatePolicy,
   LATE_SELECT,
@@ -85,6 +86,11 @@ export class TertiaryLatePolicyService {
       if (replay) return toView(sessionPolicyId, replay);
       try {
         const row = await this.prisma.$transaction(async (tx) => {
+          await recheckTertiaryCapability(
+            tx,
+            actor,
+            'tertiary.attendance.late_policy.configure',
+          );
           const head = await tx.attendance_late_policies.findFirst({
             where: {
               tenant_id: actor.tenantId,

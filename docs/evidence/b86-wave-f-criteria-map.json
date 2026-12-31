@@ -1,0 +1,1225 @@
+{
+ "wave": "b86-wave-f",
+ "head": "afe4296c38 with the fragment and connecting lines; J149 and files specs re-run green after 46035f218c",
+ "run": "jest --maxWorkers=2 over the wave folders and censuses, with the committed openapi.json and operation-catalogue.json",
+ "items": [
+  {
+   "item": "J139",
+   "acceptance_criterion": "feature-55 GR-05 and GR-02: provider callback account versions, drafted and published by two named platform operators",
+   "tests": [
+    {
+     "file": "backend/src/integrations/governed-callback-accounts.spec.ts",
+     "last_passing_line": "12 passed, 12 total",
+     "titles": [
+      "J139 governed provider callback accounts GR-AC2 draft, publish and supersede; earlier versions are kept",
+      "J139 governed provider callback accounts GR-AC2 the drafter cannot publish",
+      "J139 governed provider callback accounts GR-AC2 a person nobody named is refused; the default port refuses all",
+      "J139 governed provider callback accounts GR-AC3 a draft is never routed and none in force behaves as today",
+      "J139 governed provider callback accounts GR-AC3 an unpublished newer draft does not replace the version in force",
+      "J139 governed provider callback accounts GR-05 a row with an unknown environment or no resolvable key is no candidate",
+      "J139 governed provider callback accounts GR-05 a published retirement removes the route, legacy row included",
+      "J139 governed provider callback accounts GR-AC4 another tenant cannot take a route or name a school it does not own",
+      "J139 governed provider callback accounts GR-05 a legacy row of another tenant also holds its route; unknown operation and tenant are refused",
+      "J139 governed provider callback accounts GR-AC5 a replayed key is applied once; other content under it is refused",
+      "J139 governed provider callback accounts GR-03 an older draft cannot be published over a newer version",
+      "J139 governed provider callback accounts GR-AC5 the list is keyset paged"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/integrations/governed-callback-accounts.controller.spec.ts",
+     "last_passing_line": "4 passed, 4 total",
+     "titles": [
+      "J139 routes (GR-AC5) drafts, publishes and lists with server-derived actor and key",
+      "J139 routes (GR-AC5) refuses malformed input, a secret field, a missing key and an oversize page",
+      "J139 routes (GR-AC5) refuses a request without a BFF operator session",
+      "J139 routes (GR-AC5) serves no route in a release runtime"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J163",
+   "acceptance_criterion": "feature-55 GR-07: evidence holds, drafted and published by school-named persons",
+   "tests": [
+    {
+     "file": "backend/src/files/usage/governed-evidence-holds.spec.ts",
+     "last_passing_line": "7 passed, 7 total",
+     "titles": [
+      "J163 governed evidence holds GR-07 a draft blocks nothing; a published hold makes the purge refuse",
+      "J163 governed evidence holds GR-07 a published message hold makes retraction refuse",
+      "J163 governed evidence holds GR-07 a published release ends a hold; a later version replaces it",
+      "J163 governed evidence holds GR-07 a legal hold is never released",
+      "J163 governed evidence holds GR-AC2 the drafter cannot publish and unnamed people are refused",
+      "J163 governed evidence holds GR-AC4 another school reads nothing and writes nothing",
+      "J163 governed evidence holds GR-07 an expiry in the past is refused"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/files/usage/governed-evidence-holds.controller.spec.ts",
+     "last_passing_line": "4 passed, 4 total",
+     "titles": [
+      "J163 routes (GR-AC4, GR-AC5) passes the server-derived scope to draft, publish and list",
+      "J163 routes (GR-AC4, GR-AC5) answers 404 for another tenant school and for a school out of reach",
+      "J163 routes (GR-AC4, GR-AC5) refuses malformed input and an oversize page",
+      "J163 routes (GR-AC4, GR-AC5) serves no route in a release runtime"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/files/usage/governed-evidence-hold-isolation.spec.ts",
+     "last_passing_line": "7 passed, 7 total",
+     "titles": [
+      "GR-AC4 hold target refuses a file of another tenant",
+      "GR-AC4 hold target refuses a file of another school",
+      "GR-AC4 hold target refuses a message of another tenant",
+      "GR-AC4 hold target refuses a sender in another tenant",
+      "GR-AC4 hold target refuses a sender in another school",
+      "GR-AC4 hold publication queries ignores a cleanup claim of another tenant and never expires its hold",
+      "GR-AC4 hold publication queries ignores a cleanup claim of another school and never expires its hold"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/files/usage/governed-evidence-hold-safety.spec.ts",
+     "last_passing_line": "8 passed, 8 total",
+     "titles": [
+      "GR-07 stale expiry refuses a draft whose expiry passed and leaves the hold in force unchanged",
+      "GR-07 hold against cleanup refuses publication while cleanup holds a claim, checked under the row lock",
+      "GR-07 hold against cleanup refuses a hold when the row is gone at the lock",
+      "GR-07 hold against cleanup refuses a hold on a file already purged",
+      "GR-07 hold against cleanup cleanup does not delete a file with a published hold",
+      "GR-07 hold against cleanup GR-13 refuses a hold when the latest cleanup attempt is indeterminate",
+      "GR-07 hold against cleanup GR-13 accepts a hold once a later attempt ended otherwise",
+      "GR-07 hold against cleanup cleanup does not delete once its claim is close to lapsing"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/files/usage/governed-evidence-hold-targets.spec.ts",
+     "last_passing_line": "5 passed, 5 total",
+     "titles": [
+      "GR-11 and GR-12 hold targets publishing a file_record hold locks its row",
+      "GR-11 and GR-12 hold targets publishing a conversation_message hold locks its row",
+      "GR-11 and GR-12 hold targets refuses a file_record hold when the row is gone at the lock",
+      "GR-11 and GR-12 hold targets refuses a conversation_message hold when the row is gone at the lock",
+      "GR-11 and GR-12 hold targets refuses a file record of another school"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J170",
+   "acceptance_criterion": "feature-55 GR-08: operation catalogue entries, two named platform operators",
+   "tests": [
+    {
+     "file": "backend/src/release-control/governed-operation-catalogue.spec.ts",
+     "last_passing_line": "6 passed, 6 total",
+     "titles": [
+      "J170 governed operation catalogue entries GR-08 publishes the compiled record; a draft writes no entry",
+      "J170 governed operation catalogue entries GR-08 refuses an id the artifact does not hold, and every id by default",
+      "J170 governed operation catalogue entries GR-08 refuses a compiled record that carries no digest",
+      "J170 governed operation catalogue entries GR-08 refuses a publication when the compiled record changed since the draft",
+      "J170 governed operation catalogue entries GR-AC2 refuses the drafter, an unnamed operator and the default port",
+      "J170 governed operation catalogue entries GR-AC5 the route takes the id alone and is refused in a release"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J198",
+   "acceptance_criterion": "feature-55 GR-06: the webhook retention period, two named platform operators",
+   "tests": [
+    {
+     "file": "backend/src/queues/governed-webhook-retention.spec.ts",
+     "last_passing_line": "4 passed, 4 total",
+     "titles": [
+      "J198 governed webhook retention GR-06 with no published policy the purge refuses and removes nothing, as before",
+      "J198 governed webhook retention GR-AC2 publishing writes the version the purge reads; a supersede adds the next",
+      "J198 governed webhook retention GR-AC2 refuses the drafter, an unnamed operator and the default port",
+      "J198 governed webhook retention GR-AC5 routes validate, apply a key once and are refused in a release"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J202",
+   "acceptance_criterion": "feature-55 GR-06: the job retention period, two named platform operators",
+   "tests": [
+    {
+     "file": "backend/src/queues/governed-job-retention.spec.ts",
+     "last_passing_line": "4 passed, 4 total",
+     "titles": [
+      "J202 governed job retention GR-06 with no published policy the queue is refused and nothing deleted, as before",
+      "J202 governed job retention GR-AC2/AC3 publishing writes the version the purge uses; drafts and future ones are not used",
+      "J202 governed job retention GR-AC2 refuses the drafter, an unnamed operator and the default port",
+      "J202 governed job retention GR-AC5 routes validate and are refused in a release"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J116",
+   "acceptance_criterion": "feature-55 GR-09: national exam results, published by a school-named person",
+   "tests": [
+    {
+     "file": "backend/src/analytics/governed-kcse-results.spec.ts",
+     "last_passing_line": "7 passed, 7 total",
+     "titles": [
+      "J116 governed national exam results GR-09 only the governed analytics service reads published results",
+      "J116 governed national exam results GR-AC3 a draft is not read and none in force reads as before",
+      "J116 governed national exam results GR-09 publish, supersede and withdraw decide what is read",
+      "J116 governed national exam results GR-AC4 the student scope and tenant rules apply to published results",
+      "J116 governed national exam results GR-AC4 only a current learner and subject of this school and tenant are accepted",
+      "J116 governed national exam results GR-AC2 refuses the drafter, unnamed people and the default port",
+      "J116 governed national exam results GR-AC5 routes validate, page at 100 and are refused in a release"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/analytics/governed-kcse-results-isolation.spec.ts",
+     "last_passing_line": "1 passed, 1 total",
+     "titles": [
+      "GR-AC4 exam result learner refuses a learner row of another tenant under the same school id"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J143",
+   "acceptance_criterion": "feature-66 FR-007: capability profile governance versions",
+   "tests": [
+    {
+     "file": "backend/src/lms/governance/capability-profile.spec.ts",
+     "last_passing_line": "55 passed, 55 total",
+     "titles": [
+      "lms_capability_profile publishes the exact server-resolved immutable source, not caller toggles",
+      "lms_capability_profile reads the current version without changing an earlier evaluation",
+      "lms_capability_profile returns an identical replay without a duplicate append",
+      "lms_capability_profile rejects changed replay actor_id",
+      "lms_capability_profile rejects changed replay family",
+      "lms_capability_profile rejects changed replay source_ref",
+      "lms_capability_profile rejects changed replay reason",
+      "lms_capability_profile rejects changed replay base version",
+      "lms_capability_profile rejects missing principal tenantId before reading data",
+      "lms_capability_profile rejects missing principal schoolId before reading data",
+      "lms_capability_profile rejects missing principal personId before reading data",
+      "lms_capability_profile rejects sibling school even inside same tenant",
+      "lms_capability_profile refuses absent or uncatalogued admission null",
+      "lms_capability_profile refuses absent or uncatalogued admission {\n  version: 'profile-1',\n  artifactRef: 'artifact-1',\n  operationIds: Set(0) {}\n}",
+      "lms_capability_profile rejects empty command intentId",
+      "lms_capability_profile rejects empty command sourceRef",
+      "lms_capability_profile rejects empty command reason",
+      "lms_capability_profile rejects invalid base -1",
+      "lms_capability_profile rejects invalid base NaN",
+      "lms_capability_profile rejects invalid base 0.5",
+      "lms_capability_profile does not invent a policy when no source is published",
+      "lms_capability_profile rejects source binding tenantId",
+      "lms_capability_profile rejects source binding schoolId",
+      "lms_capability_profile rejects source binding family",
+      "lms_capability_profile rejects source binding profileVersion",
+      "lms_capability_profile rejects source binding artifactRef",
+      "lms_capability_profile requires source provenance",
+      "lms_capability_profile requires source subjectId",
+      "lms_capability_profile rejects invalid or outside effective window Invalid Date",
+      "lms_capability_profile rejects invalid or outside effective window 2026-12-22T10:00:00.000Z",
+      "lms_capability_profile rejects invalid or outside effective window 2026-12-23T11:00:00.000Z",
+      "lms_capability_profile refuses revoked evidence before writing (mutation sentinel)",
+      "lms_capability_profile appends explicit withdrawal without rewriting previous versions",
+      "lms_capability_profile accepts an explicitly empty published set, not defaults",
+      "lms_capability_profile rejects malformed or excessive entries",
+      "lms_capability_profile rejects malformed or excessive entries",
+      "lms_capability_profile rejects malformed or excessive entries",
+      "lms_capability_profile rejects malformed or excessive entries",
+      "lms_capability_profile rejects duplicate semantic identities",
+      "lms_capability_profile returns visible not-available when there is no current policy",
+      "lms_capability_profile does not resurrect prior versions after withdrawn",
+      "lms_capability_profile does not resurrect prior versions after profile",
+      "lms_capability_profile does not resurrect prior versions after artifact",
+      "lms_capability_profile does not resurrect prior versions after expired",
+      "lms_capability_profile does not resurrect prior versions after revoked",
+      "lms_capability_profile propagates indeterminate persistence failure rather than success",
+      "module wiring has no permissive default adapter",
+      "rejects unadmitted capability/outcome/guardian expansion",
+      "rejects unadmitted capability/outcome/guardian expansion",
+      "rejects unadmitted capability/outcome/guardian expansion",
+      "rejects unadmitted capability/outcome/guardian expansion",
+      "rejects unadmitted capability/outcome/guardian expansion",
+      "rejects unadmitted capability/outcome/guardian expansion",
+      "rejects unadmitted capability/outcome/guardian expansion",
+      "derives guardian projection only from its independently admitted operation"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J144",
+   "acceptance_criterion": "feature-66 FR-007: external resource registry versions",
+   "tests": [
+    {
+     "file": "backend/src/lms/governance/external-resource-registry.spec.ts",
+     "last_passing_line": "70 passed, 70 total",
+     "titles": [
+      "lms_external_resource_registry publishes the exact server-resolved immutable source, not caller toggles",
+      "lms_external_resource_registry reads the current version without changing an earlier evaluation",
+      "lms_external_resource_registry returns an identical replay without a duplicate append",
+      "lms_external_resource_registry rejects changed replay actor_id",
+      "lms_external_resource_registry rejects changed replay family",
+      "lms_external_resource_registry rejects changed replay source_ref",
+      "lms_external_resource_registry rejects changed replay reason",
+      "lms_external_resource_registry rejects changed replay base version",
+      "lms_external_resource_registry rejects missing principal tenantId before reading data",
+      "lms_external_resource_registry rejects missing principal schoolId before reading data",
+      "lms_external_resource_registry rejects missing principal personId before reading data",
+      "lms_external_resource_registry rejects sibling school even inside same tenant",
+      "lms_external_resource_registry refuses absent or uncatalogued admission null",
+      "lms_external_resource_registry refuses absent or uncatalogued admission {\n  version: 'profile-1',\n  artifactRef: 'artifact-1',\n  operationIds: Set(0) {}\n}",
+      "lms_external_resource_registry rejects empty command intentId",
+      "lms_external_resource_registry rejects empty command sourceRef",
+      "lms_external_resource_registry rejects empty command reason",
+      "lms_external_resource_registry rejects invalid base -1",
+      "lms_external_resource_registry rejects invalid base NaN",
+      "lms_external_resource_registry rejects invalid base 0.5",
+      "lms_external_resource_registry does not invent a policy when no source is published",
+      "lms_external_resource_registry rejects source binding tenantId",
+      "lms_external_resource_registry rejects source binding schoolId",
+      "lms_external_resource_registry rejects source binding family",
+      "lms_external_resource_registry rejects source binding profileVersion",
+      "lms_external_resource_registry rejects source binding artifactRef",
+      "lms_external_resource_registry requires source provenance",
+      "lms_external_resource_registry requires source subjectId",
+      "lms_external_resource_registry rejects invalid or outside effective window Invalid Date",
+      "lms_external_resource_registry rejects invalid or outside effective window 2026-12-22T10:00:00.000Z",
+      "lms_external_resource_registry rejects invalid or outside effective window 2026-12-23T11:00:00.000Z",
+      "lms_external_resource_registry refuses revoked evidence before writing (mutation sentinel)",
+      "lms_external_resource_registry appends explicit withdrawal without rewriting previous versions",
+      "lms_external_resource_registry accepts an explicitly empty published set, not defaults",
+      "lms_external_resource_registry rejects malformed or excessive entries",
+      "lms_external_resource_registry rejects malformed or excessive entries",
+      "lms_external_resource_registry rejects malformed or excessive entries",
+      "lms_external_resource_registry rejects malformed or excessive entries",
+      "lms_external_resource_registry rejects duplicate semantic identities",
+      "lms_external_resource_registry returns visible not-available when there is no current policy",
+      "lms_external_resource_registry does not resurrect prior versions after withdrawn",
+      "lms_external_resource_registry does not resurrect prior versions after profile",
+      "lms_external_resource_registry does not resurrect prior versions after artifact",
+      "lms_external_resource_registry does not resurrect prior versions after expired",
+      "lms_external_resource_registry does not resurrect prior versions after revoked",
+      "lms_external_resource_registry propagates indeterminate persistence failure rather than success",
+      "lms_external_resource_registry requires a school-named approver, never an administrator role",
+      "lms_external_resource_registry rejects self approval",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "rejects incomplete, malformed or unsafe review fields",
+      "retains non-clear review states and explicit alternatives without treating them as approved",
+      "retains non-clear review states and explicit alternatives without treating them as approved"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J190",
+   "acceptance_criterion": "feature-66 FR-007: transfer limit versions",
+   "tests": [
+    {
+     "file": "backend/src/lms/governance/transfer-limits.spec.ts",
+     "last_passing_line": "59 passed, 59 total",
+     "titles": [
+      "lms_transfer_limits publishes the exact server-resolved immutable source, not caller toggles",
+      "lms_transfer_limits reads the current version without changing an earlier evaluation",
+      "lms_transfer_limits returns an identical replay without a duplicate append",
+      "lms_transfer_limits rejects changed replay actor_id",
+      "lms_transfer_limits rejects changed replay family",
+      "lms_transfer_limits rejects changed replay source_ref",
+      "lms_transfer_limits rejects changed replay reason",
+      "lms_transfer_limits rejects changed replay base version",
+      "lms_transfer_limits rejects missing principal tenantId before reading data",
+      "lms_transfer_limits rejects missing principal schoolId before reading data",
+      "lms_transfer_limits rejects missing principal personId before reading data",
+      "lms_transfer_limits rejects sibling school even inside same tenant",
+      "lms_transfer_limits refuses absent or uncatalogued admission null",
+      "lms_transfer_limits refuses absent or uncatalogued admission {\n  version: 'profile-1',\n  artifactRef: 'artifact-1',\n  operationIds: Set(0) {}\n}",
+      "lms_transfer_limits rejects empty command intentId",
+      "lms_transfer_limits rejects empty command sourceRef",
+      "lms_transfer_limits rejects empty command reason",
+      "lms_transfer_limits rejects invalid base -1",
+      "lms_transfer_limits rejects invalid base NaN",
+      "lms_transfer_limits rejects invalid base 0.5",
+      "lms_transfer_limits does not invent a policy when no source is published",
+      "lms_transfer_limits rejects source binding tenantId",
+      "lms_transfer_limits rejects source binding schoolId",
+      "lms_transfer_limits rejects source binding family",
+      "lms_transfer_limits rejects source binding profileVersion",
+      "lms_transfer_limits rejects source binding artifactRef",
+      "lms_transfer_limits requires source provenance",
+      "lms_transfer_limits requires source subjectId",
+      "lms_transfer_limits rejects invalid or outside effective window Invalid Date",
+      "lms_transfer_limits rejects invalid or outside effective window 2026-12-22T10:00:00.000Z",
+      "lms_transfer_limits rejects invalid or outside effective window 2026-12-23T11:00:00.000Z",
+      "lms_transfer_limits refuses revoked evidence before writing (mutation sentinel)",
+      "lms_transfer_limits appends explicit withdrawal without rewriting previous versions",
+      "lms_transfer_limits accepts an explicitly empty published set, not defaults",
+      "lms_transfer_limits rejects malformed or excessive entries",
+      "lms_transfer_limits rejects malformed or excessive entries",
+      "lms_transfer_limits rejects malformed or excessive entries",
+      "lms_transfer_limits rejects malformed or excessive entries",
+      "lms_transfer_limits rejects duplicate semantic identities",
+      "lms_transfer_limits returns visible not-available when there is no current policy",
+      "lms_transfer_limits does not resurrect prior versions after withdrawn",
+      "lms_transfer_limits does not resurrect prior versions after profile",
+      "lms_transfer_limits does not resurrect prior versions after artifact",
+      "lms_transfer_limits does not resurrect prior versions after expired",
+      "lms_transfer_limits does not resurrect prior versions after revoked",
+      "lms_transfer_limits propagates indeterminate persistence failure rather than success",
+      "lms_transfer_limits requires a school-named approver, never an administrator role",
+      "lms_transfer_limits rejects self approval",
+      "rejects unevidenced or invalid transfer limits",
+      "rejects unevidenced or invalid transfer limits",
+      "rejects unevidenced or invalid transfer limits",
+      "rejects unevidenced or invalid transfer limits",
+      "rejects unevidenced or invalid transfer limits",
+      "rejects unevidenced or invalid transfer limits",
+      "rejects unevidenced or invalid transfer limits",
+      "rejects unevidenced or invalid transfer limits",
+      "refuses missing or mismatched exact storage policy null",
+      "refuses missing or mismatched exact storage policy 1024",
+      "retains exact resumable-contract evidence and checks scoped storage parity"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J145",
+   "acceptance_criterion": "feature-66 FR-009.b: guardian material access decisions",
+   "tests": [
+    {
+     "file": "backend/src/lms/access-grants/access-lifecycle.spec.ts",
+     "last_passing_line": "64 passed, 64 total",
+     "titles": [
+      "published access policy publishes a separate immutable school version with atomic metadata-only audit",
+      "published access policy publishes accommodation policy without inventing values",
+      "published access policy replays the exact original policy and refuses changed intent",
+      "published access policy refuses stale policy base",
+      "published access policy refuses invalid guardian policy {\"purposes\":[],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[\"private\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\" \",\" \"],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[\"rule-1\"]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[],\"projections\":[],\"accommodationRules\":[]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[],\"projections\":[\"summary\"],\"accommodationRules\":[\"school-rule-1\"]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[\"learning_content\"],\"projections\":[],\"accommodationRules\":[\"school-rule-1\"]}",
+      "J145 guardian publication lifecycle creates the scoped grant and exact publication receipt without leaking evidence",
+      "J145 guardian publication lifecycle requires a school-named guardian approver (mutation sentinel J145)",
+      "J145 guardian publication lifecycle replays, refuses changed retries, and never creates a duplicate grant",
+      "J145 guardian publication lifecycle appends correction and revocation without changing stored rows",
+      "J145 guardian publication lifecycle refuses to import an unmanaged legacy grant",
+      "J145 guardian publication lifecycle refuses stale base, absent revocation and repeated revocation",
+      "J145 guardian publication lifecycle refuses purpose/projection outside signed policy: other-purpose",
+      "J145 guardian publication lifecycle refuses purpose/projection outside signed policy: learning_content",
+      "J145 guardian publication lifecycle authorizes only the exact target while current relationships remain valid",
+      "J145 guardian publication lifecycle refuses externally revoked grants and a self-subject account",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J146 protected accommodation lifecycle appends protected evidence and returns only the opaque reference",
+      "J146 protected accommodation lifecycle requires a distinct named accommodation approver (mutation sentinel J146)",
+      "J146 protected accommodation lifecycle replays exact decisions and rejects conflicting retries",
+      "J146 protected accommodation lifecycle corrects by appending a new protected version then appends a revocation",
+      "J146 protected accommodation lifecycle refuses unmanaged partitions, missing subject, self approval and unapproved rules",
+      "J146 protected accommodation lifecycle refuses stale bases and revocations without an active decision",
+      "J146 protected accommodation lifecycle retains unknown evidence distinctly and never admits it as clear",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "shared fail-closed boundaries requires a same-tenant operational school before writing a decision",
+      "shared fail-closed boundaries revalidates policy admission inside the write transaction",
+      "shared fail-closed boundaries revalidates guardian admission inside the write transaction",
+      "shared fail-closed boundaries revalidates accommodation admission inside the write transaction",
+      "shared fail-closed boundaries revalidates the policy approver inside the write transaction",
+      "shared fail-closed boundaries revalidates the guardian approver inside the write transaction",
+      "shared fail-closed boundaries revalidates the accommodation approver inside the write transaction",
+      "shared fail-closed boundaries revalidates guardian read admission inside its transaction",
+      "shared fail-closed boundaries default ports refuse rather than infer authority",
+      "shared fail-closed boundaries refuses self-approval and self-subject across ceremonies",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries refuses removed profile",
+      "shared fail-closed boundaries refuses removed material",
+      "shared fail-closed boundaries refuses removed relationship",
+      "shared fail-closed boundaries refuses removed enrollment",
+      "shared fail-closed boundaries supports current tertiary enrolment and refuses an unanchored material",
+      "shared fail-closed boundaries propagates store and audit failures without returning success",
+      "shared fail-closed boundaries refuses malformed decision {\"baseVersion\":-1}",
+      "shared fail-closed boundaries refuses malformed decision {\"baseVersion\":0.5}",
+      "shared fail-closed boundaries refuses malformed decision {\"reason\":\" \"}",
+      "shared fail-closed boundaries refuses malformed decision {\"intentId\":\"\"}",
+      "shared fail-closed boundaries refuses malformed decision {\"effectiveFrom\":null}",
+      "shared fail-closed boundaries refuses malformed decision {\"effectiveUntil\":\"2026-12-01T00:00:00.000Z\"}",
+      "shared fail-closed boundaries canonicalizes nested input independent of key order and refuses invalid receipts",
+      "J191 channel refusal keeps sms_assignment_notice visibly not available (mutation sentinel J191)",
+      "J191 channel refusal keeps ussd_grades visibly not available (mutation sentinel J191)"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J146",
+   "acceptance_criterion": "feature-66 FR-009.b: accommodation decisions",
+   "tests": [
+    {
+     "file": "backend/src/lms/access-grants/access-lifecycle.spec.ts",
+     "last_passing_line": "64 passed, 64 total",
+     "titles": [
+      "published access policy publishes a separate immutable school version with atomic metadata-only audit",
+      "published access policy publishes accommodation policy without inventing values",
+      "published access policy replays the exact original policy and refuses changed intent",
+      "published access policy refuses stale policy base",
+      "published access policy refuses invalid guardian policy {\"purposes\":[],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[\"private\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\" \",\" \"],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[\"rule-1\"]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[],\"projections\":[],\"accommodationRules\":[]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[],\"projections\":[\"summary\"],\"accommodationRules\":[\"school-rule-1\"]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[\"learning_content\"],\"projections\":[],\"accommodationRules\":[\"school-rule-1\"]}",
+      "J145 guardian publication lifecycle creates the scoped grant and exact publication receipt without leaking evidence",
+      "J145 guardian publication lifecycle requires a school-named guardian approver (mutation sentinel J145)",
+      "J145 guardian publication lifecycle replays, refuses changed retries, and never creates a duplicate grant",
+      "J145 guardian publication lifecycle appends correction and revocation without changing stored rows",
+      "J145 guardian publication lifecycle refuses to import an unmanaged legacy grant",
+      "J145 guardian publication lifecycle refuses stale base, absent revocation and repeated revocation",
+      "J145 guardian publication lifecycle refuses purpose/projection outside signed policy: other-purpose",
+      "J145 guardian publication lifecycle refuses purpose/projection outside signed policy: learning_content",
+      "J145 guardian publication lifecycle authorizes only the exact target while current relationships remain valid",
+      "J145 guardian publication lifecycle refuses externally revoked grants and a self-subject account",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J146 protected accommodation lifecycle appends protected evidence and returns only the opaque reference",
+      "J146 protected accommodation lifecycle requires a distinct named accommodation approver (mutation sentinel J146)",
+      "J146 protected accommodation lifecycle replays exact decisions and rejects conflicting retries",
+      "J146 protected accommodation lifecycle corrects by appending a new protected version then appends a revocation",
+      "J146 protected accommodation lifecycle refuses unmanaged partitions, missing subject, self approval and unapproved rules",
+      "J146 protected accommodation lifecycle refuses stale bases and revocations without an active decision",
+      "J146 protected accommodation lifecycle retains unknown evidence distinctly and never admits it as clear",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "shared fail-closed boundaries requires a same-tenant operational school before writing a decision",
+      "shared fail-closed boundaries revalidates policy admission inside the write transaction",
+      "shared fail-closed boundaries revalidates guardian admission inside the write transaction",
+      "shared fail-closed boundaries revalidates accommodation admission inside the write transaction",
+      "shared fail-closed boundaries revalidates the policy approver inside the write transaction",
+      "shared fail-closed boundaries revalidates the guardian approver inside the write transaction",
+      "shared fail-closed boundaries revalidates the accommodation approver inside the write transaction",
+      "shared fail-closed boundaries revalidates guardian read admission inside its transaction",
+      "shared fail-closed boundaries default ports refuse rather than infer authority",
+      "shared fail-closed boundaries refuses self-approval and self-subject across ceremonies",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries refuses removed profile",
+      "shared fail-closed boundaries refuses removed material",
+      "shared fail-closed boundaries refuses removed relationship",
+      "shared fail-closed boundaries refuses removed enrollment",
+      "shared fail-closed boundaries supports current tertiary enrolment and refuses an unanchored material",
+      "shared fail-closed boundaries propagates store and audit failures without returning success",
+      "shared fail-closed boundaries refuses malformed decision {\"baseVersion\":-1}",
+      "shared fail-closed boundaries refuses malformed decision {\"baseVersion\":0.5}",
+      "shared fail-closed boundaries refuses malformed decision {\"reason\":\" \"}",
+      "shared fail-closed boundaries refuses malformed decision {\"intentId\":\"\"}",
+      "shared fail-closed boundaries refuses malformed decision {\"effectiveFrom\":null}",
+      "shared fail-closed boundaries refuses malformed decision {\"effectiveUntil\":\"2026-12-01T00:00:00.000Z\"}",
+      "shared fail-closed boundaries canonicalizes nested input independent of key order and refuses invalid receipts",
+      "J191 channel refusal keeps sms_assignment_notice visibly not available (mutation sentinel J191)",
+      "J191 channel refusal keeps ussd_grades visibly not available (mutation sentinel J191)"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J191",
+   "acceptance_criterion": "feature-66 FR-009.b: access policy lifecycle",
+   "tests": [
+    {
+     "file": "backend/src/lms/access-grants/access-lifecycle.spec.ts",
+     "last_passing_line": "64 passed, 64 total",
+     "titles": [
+      "published access policy publishes a separate immutable school version with atomic metadata-only audit",
+      "published access policy publishes accommodation policy without inventing values",
+      "published access policy replays the exact original policy and refuses changed intent",
+      "published access policy refuses stale policy base",
+      "published access policy refuses invalid guardian policy {\"purposes\":[],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[\"private\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\" \",\" \"],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[]}",
+      "published access policy refuses invalid guardian policy {\"purposes\":[\"learning_content\"],\"projections\":[\"summary\",\"content\"],\"accommodationRules\":[\"rule-1\"]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[],\"projections\":[],\"accommodationRules\":[]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[],\"projections\":[\"summary\"],\"accommodationRules\":[\"school-rule-1\"]}",
+      "published access policy refuses invalid accommodation policy {\"purposes\":[\"learning_content\"],\"projections\":[],\"accommodationRules\":[\"school-rule-1\"]}",
+      "J145 guardian publication lifecycle creates the scoped grant and exact publication receipt without leaking evidence",
+      "J145 guardian publication lifecycle requires a school-named guardian approver (mutation sentinel J145)",
+      "J145 guardian publication lifecycle replays, refuses changed retries, and never creates a duplicate grant",
+      "J145 guardian publication lifecycle appends correction and revocation without changing stored rows",
+      "J145 guardian publication lifecycle refuses to import an unmanaged legacy grant",
+      "J145 guardian publication lifecycle refuses stale base, absent revocation and repeated revocation",
+      "J145 guardian publication lifecycle refuses purpose/projection outside signed policy: other-purpose",
+      "J145 guardian publication lifecycle refuses purpose/projection outside signed policy: learning_content",
+      "J145 guardian publication lifecycle authorizes only the exact target while current relationships remain valid",
+      "J145 guardian publication lifecycle refuses externally revoked grants and a self-subject account",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J145 guardian publication lifecycle refuses unavailable or expired guardian decision",
+      "J146 protected accommodation lifecycle appends protected evidence and returns only the opaque reference",
+      "J146 protected accommodation lifecycle requires a distinct named accommodation approver (mutation sentinel J146)",
+      "J146 protected accommodation lifecycle replays exact decisions and rejects conflicting retries",
+      "J146 protected accommodation lifecycle corrects by appending a new protected version then appends a revocation",
+      "J146 protected accommodation lifecycle refuses unmanaged partitions, missing subject, self approval and unapproved rules",
+      "J146 protected accommodation lifecycle refuses stale bases and revocations without an active decision",
+      "J146 protected accommodation lifecycle retains unknown evidence distinctly and never admits it as clear",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "J146 protected accommodation lifecycle refuses unavailable current accommodation",
+      "shared fail-closed boundaries requires a same-tenant operational school before writing a decision",
+      "shared fail-closed boundaries revalidates policy admission inside the write transaction",
+      "shared fail-closed boundaries revalidates guardian admission inside the write transaction",
+      "shared fail-closed boundaries revalidates accommodation admission inside the write transaction",
+      "shared fail-closed boundaries revalidates the policy approver inside the write transaction",
+      "shared fail-closed boundaries revalidates the guardian approver inside the write transaction",
+      "shared fail-closed boundaries revalidates the accommodation approver inside the write transaction",
+      "shared fail-closed boundaries revalidates guardian read admission inside its transaction",
+      "shared fail-closed boundaries default ports refuse rather than infer authority",
+      "shared fail-closed boundaries refuses self-approval and self-subject across ceremonies",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries requires a current published policy",
+      "shared fail-closed boundaries refuses removed profile",
+      "shared fail-closed boundaries refuses removed material",
+      "shared fail-closed boundaries refuses removed relationship",
+      "shared fail-closed boundaries refuses removed enrollment",
+      "shared fail-closed boundaries supports current tertiary enrolment and refuses an unanchored material",
+      "shared fail-closed boundaries propagates store and audit failures without returning success",
+      "shared fail-closed boundaries refuses malformed decision {\"baseVersion\":-1}",
+      "shared fail-closed boundaries refuses malformed decision {\"baseVersion\":0.5}",
+      "shared fail-closed boundaries refuses malformed decision {\"reason\":\" \"}",
+      "shared fail-closed boundaries refuses malformed decision {\"intentId\":\"\"}",
+      "shared fail-closed boundaries refuses malformed decision {\"effectiveFrom\":null}",
+      "shared fail-closed boundaries refuses malformed decision {\"effectiveUntil\":\"2026-12-01T00:00:00.000Z\"}",
+      "shared fail-closed boundaries canonicalizes nested input independent of key order and refuses invalid receipts",
+      "J191 channel refusal keeps sms_assignment_notice visibly not available (mutation sentinel J191)",
+      "J191 channel refusal keeps ussd_grades visibly not available (mutation sentinel J191)"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J183",
+   "acceptance_criterion": "feature-67 FR-013: the discussion policy",
+   "tests": [
+    {
+     "file": "backend/src/lms/evidence/lms-discussion-policy-lifecycle.spec.ts",
+     "last_passing_line": "23 passed, 23 total",
+     "titles": [
+      "J183 signed discussion-policy lifecycle and common evidence boundary publishes institution values, retains the predecessor, replays the lost response and audits once",
+      "J183 signed discussion-policy lifecycle and common evidence boundary requires separate named authority; default bindings, roles, absent school and sibling scope grant nothing",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"appealWindowDays\":-1}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"appealWindowDays\":1.2}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"appealWindowDays\":2147483648}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"reason\":\"\"}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"reason\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"evidenceRef\":\"\"}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"evidenceRef\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"baseVersion\":-1}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"baseVersion\":0.5}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses invalid values without inventing defaults: {\"intentId\":\"invalid\"}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary serializes competing base versions and rolls business writes back with the atomic audit",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses an unusable persisted receipt null",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses an unusable persisted receipt []",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses an unusable persisted receipt {}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses an unusable persisted receipt {\"request_digest\":\"wrong\"}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses a non-operational school {\"type\":\"group\"}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses a non-operational school {\"is_active\":false}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary refuses a non-operational school {\"archived_at\":\"2026-12-23T03:59:40.437Z\"}",
+      "J183 signed discussion-policy lifecycle and common evidence boundary keeps identical intent values independent across school namespaces without primary-key collisions",
+      "J183 signed discussion-policy lifecycle and common evidence boundary binds canonical proposal authorship and values, never an invented preparer",
+      "J183 signed discussion-policy lifecycle and common evidence boundary leaves counsel-owned holds and retention explicitly unavailable"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J186",
+   "acceptance_criterion": "feature-67 FR-014.a: completion evidence",
+   "tests": [
+    {
+     "file": "backend/src/lms/evidence/lms-completion-evidence-lifecycle.spec.ts",
+     "last_passing_line": "18 passed, 18 total",
+     "titles": [
+      "J186 authoritative completion evidence pins the approved criterion/source version, replays and appends a revocation without rewriting history",
+      "J186 authoritative completion evidence FR-014.a stamps the record with the database clock read after the school-locked approver check",
+      "J186 authoritative completion evidence refuses missing institution criterion rather than treating browser progress as authoritative",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"tenantId\":\"other\"}",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"organizationId\":\"sibling\"}",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"courseId\":\"other\"}",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"moduleId\":\"other\"}",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"learnerId\":\"other\"}",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"preparedBy\":\"other\"}",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"criterionVersion\":\"other\"}",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"sourceVersion\":\"other\"}",
+      "J186 authoritative completion evidence refuses mismatched or unknown upstream evidence {\"state\":\"unknown\"}",
+      "J186 authoritative completion evidence refuses invalid source provenance {\"source\":\"\"}",
+      "J186 authoritative completion evidence refuses invalid source provenance {\"source\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+      "J186 authoritative completion evidence refuses invalid source provenance {\"evaluatedAt\":null}",
+      "J186 authoritative completion evidence refuses invalid source provenance {\"evaluatedAt\":\"2100-01-01T00:00:00.000Z\"}",
+      "J186 authoritative completion evidence requires scoped live course_offerings, no self-decision",
+      "J186 authoritative completion evidence requires scoped live course_units, no self-decision"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J188",
+   "acceptance_criterion": "measurement evidence lifecycle (no HTTP route)",
+   "tests": [
+    {
+     "file": "backend/src/lms/evidence/lms-measurement-evidence-lifecycle.spec.ts",
+     "last_passing_line": "21 passed, 21 total",
+     "titles": [
+      "J188 retained exact-artifact measurement lifecycle derives pass from retained profile/cohort budgets and accessibility, then appends a failed correction",
+      "J188 retained exact-artifact measurement lifecycle default source refuses without claiming verification",
+      "J188 retained exact-artifact measurement lifecycle binds retained profileId to the exact command",
+      "J188 retained exact-artifact measurement lifecycle binds retained preparedBy to the exact command",
+      "J188 retained exact-artifact measurement lifecycle binds retained journey to the exact command",
+      "J188 retained exact-artifact measurement lifecycle binds retained artifactHash to the exact command",
+      "J188 retained exact-artifact measurement lifecycle binds retained thresholdsVersion to the exact command",
+      "J188 retained exact-artifact measurement lifecycle retains missing_thresholds as failed, never clear",
+      "J188 retained exact-artifact measurement lifecycle retains missing_cohort as failed, never clear",
+      "J188 retained exact-artifact measurement lifecycle retains accessibility as failed, never clear",
+      "J188 retained exact-artifact measurement lifecycle retains missing_metrics as failed, never clear",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"bytes\":-1}",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"latencyMs\":-1}",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"memoryMb\":null}",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"batteryPct\":101}",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"deviceRamMb\":0}",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"downlinkKbps\":0}",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"rttMs\":-1}",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"deviceModel\":\"\"}",
+      "J188 retained exact-artifact measurement lifecycle refuses invalid measured data {\"networkProfile\":\"\"}",
+      "J188 retained exact-artifact measurement lifecycle refuses malformed exact artifact binding before custody lookup"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J189",
+   "acceptance_criterion": "feature-66 FR-008: media representations",
+   "tests": [
+    {
+     "file": "backend/src/lms/evidence/lms-media-representation-lifecycle.spec.ts",
+     "last_passing_line": "23 passed, 23 total",
+     "titles": [
+      "J189 measured media lifecycle; video not available derives measured flags from exact evidence, retains text, replays and supersedes without changing prior versions",
+      "J189 measured media lifecycle; video not available default source, absent scoped material and video each refuse explicitly",
+      "J189 measured media lifecycle; video not available rejects a mismatched pipeline tenantId",
+      "J189 measured media lifecycle; video not available rejects a mismatched pipeline organizationId",
+      "J189 measured media lifecycle; video not available rejects a mismatched pipeline materialId",
+      "J189 measured media lifecycle; video not available rejects a mismatched pipeline profileId",
+      "J189 measured media lifecycle; video not available rejects a mismatched pipeline artifactHash",
+      "J189 measured media lifecycle; video not available rejects a mismatched pipeline measurementId",
+      "J189 measured media lifecycle; video not available rejects a mismatched pipeline preparedBy",
+      "J189 measured media lifecycle; video not available rejects invalid measured representation {\"codec\":\"\"}",
+      "J189 measured media lifecycle; video not available rejects invalid measured representation {\"container\":\"\"}",
+      "J189 measured media lifecycle; video not available rejects invalid measured representation {\"byteSize\":\"0n\"}",
+      "J189 measured media lifecycle; video not available rejects invalid measured representation {\"alternativeRef\":\"\"}",
+      "J189 measured media lifecycle; video not available refuses missing measurements",
+      "J189 measured media lifecycle; video not available refuses failed measurements",
+      "J189 measured media lifecycle; video not available refuses wrong_bytes measurements",
+      "J189 measured media lifecycle; video not available refuses incompatible measurements",
+      "J189 measured media lifecycle; video not available refuses decode_cost measurements",
+      "J189 measured media lifecycle; video not available refuses stale measurements",
+      "J189 measured media lifecycle; video not available requires download authority as well as licensing and privacy at null",
+      "J189 measured media lifecycle; video not available requires download authority as well as licensing and privacy at 2000-01-01T00:00:00.000Z",
+      "J189 measured media lifecycle; video not available requires download authority as well as licensing and privacy at 2100-01-01T00:00:00.000Z",
+      "J189 measured media lifecycle; video not available accepts a separately approved, unexpired exact storage capability"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J184",
+   "acceptance_criterion": "feature-67 FR-013.a: safeguarding holds",
+   "tests": [
+    {
+     "file": "backend/src/lms/governed-records/lms-governed-records.spec.ts",
+     "last_passing_line": "17 passed, 17 total",
+     "titles": [
+      "governed discussion holds lifecycle sentinel hold: a draft holds nothing; publication places it and a release ends it",
+      "governed discussion holds refuses a second placement, a release of nothing, and a window on a hold",
+      "who may draft and publish refuses the drafter as publisher and the author of the contribution",
+      "who may draft and publish refuses without a named approver, and a drafter without current staff authority",
+      "who may draft and publish lock sentinel: takes the school lock before any read of a draft or a publication",
+      "who may draft and publish replays an intent once, and refuses a changed or stale request",
+      "refusals before anything is written refuses an incomplete record, a foreign action and an unknown school",
+      "refusals before anything is written refuses a release when the placed hold no longer stands",
+      "governed retention plans lifecycle sentinel retention: publication creates the approved plan and its items",
+      "governed retention plans refuses a plan without a policy reference, items, or with a foreign contribution",
+      "governed retention plans refuses the publisher for a plan over their own contribution",
+      "governed offline quiz proofs lifecycle sentinel proof: counts a kind only while the record in force says recorded",
+      "governed offline quiz proofs refuses a past window and ignores an expired record",
+      "isolation isolation sentinel: 00000000-0000-4000-8000-000000000001 00000000-0000-4000-8000-0000000000a2 sees and changes nothing of another school",
+      "isolation isolation sentinel: 00000000-0000-4000-8000-000000000002 00000000-0000-4000-8000-0000000000a1 sees and changes nothing of another school",
+      "isolation predicate sentinel: every query of every lifecycle names the tenant and the school",
+      "reads returns the version in force, the history and an exact version to the named approver only"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/lms/governed-records/lms-governed-routes.spec.ts",
+     "last_passing_line": "12 passed, 12 total",
+     "titles": [
+      "governed record routes route sentinel drafts: each family passes only its own fields, inside the resolved school",
+      "governed record routes route sentinel publish and reads: every call carries the resolved actor",
+      "governed record requests [Function LmsHoldDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"place\",\"contributionId\":\"00000000-0000-4000-8000-000000000001\",\"holdRef\":\"case\"}",
+      "governed record requests [Function LmsRetentionPlanDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"approve\",\"planKey\":\"00000000-0000-4000-8000-000000000001\",\"policyRef\":\"policy-v1\",\"items\":[{\"kind\":\"contribution\",\"contributionId\":\"00000000-0000-4000-8000-000000000001\"}]}",
+      "governed record requests [Function LmsRetentionPlanDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"approve\",\"planKey\":\"00000000-0000-4000-8000-000000000001\",\"policyRef\":\"policy-v1\",\"items\":[{\"kind\":\"contribution\",\"contributionId\":\"00000000-0000-4000-8000-000000000001\"}]}",
+      "governed record requests [Function LmsRetentionPlanDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"approve\",\"planKey\":\"00000000-0000-4000-8000-000000000001\",\"policyRef\":\"policy-v1\",\"items\":[{\"kind\":\"contribution\",\"contributionId\":\"00000000-0000-4000-8000-000000000001\"}]}",
+      "governed record requests [Function LmsQuizProofDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"record\",\"profileId\":\"profile\",\"proofKind\":\"anti_replay\",\"receiptRef\":\"receipt\"}",
+      "governed record requests [Function LmsGovernedPublishDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"p\"}",
+      "governed publication window reads an end date as a date",
+      "governed authority binding authority sentinel: the issuer refuses every governed family until it lists it",
+      "governed authority binding passes no time argument with the transaction",
+      "governed authority binding staff sentinel: a drafter is a live person of the tenant with authoring authority here"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J185",
+   "acceptance_criterion": "feature-67 FR-013.b: retention plans",
+   "tests": [
+    {
+     "file": "backend/src/lms/lms-discussion-retention-governed.spec.ts",
+     "last_passing_line": "4 passed, 4 total",
+     "titles": [
+      "retention executor and the version in force runs a plan whose publication is in force",
+      "retention executor and the version in force supersede sentinel: refuses a withdrawn, superseded or expired plan and removes nothing",
+      "retention executor and the version in force isolation sentinel: another school or tenant cannot supersede or claim the plan",
+      "retention executor and the version in force hold sentinel: takes the school lock before reading holds, and a hold placed during the wait wins"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/lms/governed-records/lms-governed-records.spec.ts",
+     "last_passing_line": "17 passed, 17 total",
+     "titles": [
+      "governed discussion holds lifecycle sentinel hold: a draft holds nothing; publication places it and a release ends it",
+      "governed discussion holds refuses a second placement, a release of nothing, and a window on a hold",
+      "who may draft and publish refuses the drafter as publisher and the author of the contribution",
+      "who may draft and publish refuses without a named approver, and a drafter without current staff authority",
+      "who may draft and publish lock sentinel: takes the school lock before any read of a draft or a publication",
+      "who may draft and publish replays an intent once, and refuses a changed or stale request",
+      "refusals before anything is written refuses an incomplete record, a foreign action and an unknown school",
+      "refusals before anything is written refuses a release when the placed hold no longer stands",
+      "governed retention plans lifecycle sentinel retention: publication creates the approved plan and its items",
+      "governed retention plans refuses a plan without a policy reference, items, or with a foreign contribution",
+      "governed retention plans refuses the publisher for a plan over their own contribution",
+      "governed offline quiz proofs lifecycle sentinel proof: counts a kind only while the record in force says recorded",
+      "governed offline quiz proofs refuses a past window and ignores an expired record",
+      "isolation isolation sentinel: 00000000-0000-4000-8000-000000000001 00000000-0000-4000-8000-0000000000a2 sees and changes nothing of another school",
+      "isolation isolation sentinel: 00000000-0000-4000-8000-000000000002 00000000-0000-4000-8000-0000000000a1 sees and changes nothing of another school",
+      "isolation predicate sentinel: every query of every lifecycle names the tenant and the school",
+      "reads returns the version in force, the history and an exact version to the named approver only"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J187",
+   "acceptance_criterion": "feature-69 FR-002.a: offline quiz proof receipts",
+   "tests": [
+    {
+     "file": "backend/src/lms/governed-records/lms-governed-records.spec.ts",
+     "last_passing_line": "17 passed, 17 total",
+     "titles": [
+      "governed discussion holds lifecycle sentinel hold: a draft holds nothing; publication places it and a release ends it",
+      "governed discussion holds refuses a second placement, a release of nothing, and a window on a hold",
+      "who may draft and publish refuses the drafter as publisher and the author of the contribution",
+      "who may draft and publish refuses without a named approver, and a drafter without current staff authority",
+      "who may draft and publish lock sentinel: takes the school lock before any read of a draft or a publication",
+      "who may draft and publish replays an intent once, and refuses a changed or stale request",
+      "refusals before anything is written refuses an incomplete record, a foreign action and an unknown school",
+      "refusals before anything is written refuses a release when the placed hold no longer stands",
+      "governed retention plans lifecycle sentinel retention: publication creates the approved plan and its items",
+      "governed retention plans refuses a plan without a policy reference, items, or with a foreign contribution",
+      "governed retention plans refuses the publisher for a plan over their own contribution",
+      "governed offline quiz proofs lifecycle sentinel proof: counts a kind only while the record in force says recorded",
+      "governed offline quiz proofs refuses a past window and ignores an expired record",
+      "isolation isolation sentinel: 00000000-0000-4000-8000-000000000001 00000000-0000-4000-8000-0000000000a2 sees and changes nothing of another school",
+      "isolation isolation sentinel: 00000000-0000-4000-8000-000000000002 00000000-0000-4000-8000-0000000000a1 sees and changes nothing of another school",
+      "isolation predicate sentinel: every query of every lifecycle names the tenant and the school",
+      "reads returns the version in force, the history and an exact version to the named approver only"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/lms/governed-records/lms-governed-routes.spec.ts",
+     "last_passing_line": "12 passed, 12 total",
+     "titles": [
+      "governed record routes route sentinel drafts: each family passes only its own fields, inside the resolved school",
+      "governed record routes route sentinel publish and reads: every call carries the resolved actor",
+      "governed record requests [Function LmsHoldDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"place\",\"contributionId\":\"00000000-0000-4000-8000-000000000001\",\"holdRef\":\"case\"}",
+      "governed record requests [Function LmsRetentionPlanDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"approve\",\"planKey\":\"00000000-0000-4000-8000-000000000001\",\"policyRef\":\"policy-v1\",\"items\":[{\"kind\":\"contribution\",\"contributionId\":\"00000000-0000-4000-8000-000000000001\"}]}",
+      "governed record requests [Function LmsRetentionPlanDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"approve\",\"planKey\":\"00000000-0000-4000-8000-000000000001\",\"policyRef\":\"policy-v1\",\"items\":[{\"kind\":\"contribution\",\"contributionId\":\"00000000-0000-4000-8000-000000000001\"}]}",
+      "governed record requests [Function LmsRetentionPlanDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"approve\",\"planKey\":\"00000000-0000-4000-8000-000000000001\",\"policyRef\":\"policy-v1\",\"items\":[{\"kind\":\"contribution\",\"contributionId\":\"00000000-0000-4000-8000-000000000001\"}]}",
+      "governed record requests [Function LmsQuizProofDraftDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"intent\",\"baseVersion\":0,\"reason\":\"School review\",\"evidenceRef\":\"evidence\",\"action\":\"record\",\"profileId\":\"profile\",\"proofKind\":\"anti_replay\",\"receiptRef\":\"receipt\"}",
+      "governed record requests [Function LmsGovernedPublishDto] accepts its own shape and refuses {\"schoolId\":\"00000000-0000-4000-8000-000000000001\",\"intentId\":\"p\"}",
+      "governed publication window reads an end date as a date",
+      "governed authority binding authority sentinel: the issuer refuses every governed family until it lists it",
+      "governed authority binding passes no time argument with the transaction",
+      "governed authority binding staff sentinel: a drafter is a live person of the tenant with authoring authority here"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J147",
+   "acceptance_criterion": "feature-85 SL-GRANT: attendance capability grants",
+   "tests": [
+    {
+     "file": "backend/src/attendance/tertiary-grant-lifecycle.service.spec.ts",
+     "last_passing_line": "12 passed, 12 total",
+     "titles": [
+      "SL-GRANT tertiary attendance capability grants J147 a named approver grants another person a windowed capability, audited",
+      "SL-GRANT tertiary attendance capability grants J147 nobody grants themselves",
+      "SL-GRANT tertiary attendance capability grants J147 an unnamed person is refused, whatever their role",
+      "SL-GRANT tertiary attendance capability grants J147 a window that already ended by the database clock is refused",
+      "SL-GRANT tertiary attendance capability grants J147 a person with no role in this school cannot be granted",
+      "SL-GRANT tertiary attendance capability grants J147 a replayed intent writes once; a changed one is refused",
+      "SL-GRANT tertiary attendance capability grants J147 revocation records who and why, once, inside the actor school",
+      "SL-GRANT tertiary attendance capability grants J147 a grant of another school or tenant is not found",
+      "SL-GRANT tertiary attendance capability grants J147 the list is scoped, paged at 100 at most and for named people only",
+      "SL-GRANT tertiary attendance capability grants the recheck inside a dependent transaction J147 no current grant denies",
+      "SL-GRANT tertiary attendance capability grants the recheck inside a dependent transaction J147 a grant expired or revoked by the database clock denies",
+      "SL-GRANT tertiary attendance capability grants the recheck inside a dependent transaction J147 a current grant is locked, then judged"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/attendance/tertiary-grant-dependent-writes.spec.ts",
+     "last_passing_line": "2 passed, 2 total",
+     "titles": [
+      "SL-GRANT dependent writes recheck the grant in their transaction J147 a grant revoked after the first check writes nothing",
+      "SL-GRANT dependent writes recheck the grant in their transaction J147 every capability-gated feature-86 transaction starts with the recheck"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/attendance/tertiary-capability-grants.controller.spec.ts",
+     "last_passing_line": "4 passed, 4 total",
+     "titles": [
+      "SL-GRANT routes J147 delegates each route with the server-resolved actor",
+      "SL-GRANT routes J147 a release runtime refuses before authentication or validation",
+      "SL-GRANT routes J147 the module binds the school-named check, which refuses everyone without a grant",
+      "SL-GRANT routes J147 DTOs refuse an unknown capability, a zoneless end, a blank reason and a page above 100"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/attendance/tertiary-approver-binding.spec.ts",
+     "last_passing_line": "4 passed, 4 total",
+     "titles": [
+      "attendance decision records over the school-named approver the port admits only a person this school named for the family",
+      "attendance decision records over the school-named approver a named person grants another; an unnamed person and the subject are refused",
+      "attendance decision records over the school-named approver rechecks under the school lock: a nomination revoked during the wait grants nothing",
+      "lost-card revocation over the school-named approver (capture module) admits the named approver; refuses an unnamed person and the holder"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J148",
+   "acceptance_criterion": "feature-85 SL-RULE: attendance policy rules",
+   "tests": [
+    {
+     "file": "backend/src/attendance/tertiary-rule-lifecycle.service.spec.ts",
+     "last_passing_line": "13 passed, 13 total",
+     "titles": [
+      "SL-RULE tertiary attendance policy rules J148 a named drafter records the next numbered draft",
+      "SL-RULE tertiary attendance policy rules J148 a rule that cannot be read for its kind is refused",
+      "SL-RULE tertiary attendance policy rules J148 an engagement model below the floor of five is refused",
+      "SL-RULE tertiary attendance policy rules J148 an engagement model without interpretation text is refused",
+      "SL-RULE tertiary attendance policy rules J148 an unnamed person neither drafts nor publishes",
+      "SL-RULE tertiary attendance policy rules J148 the drafter does not publish their own rule",
+      "SL-RULE tertiary attendance policy rules J148 publication closes the version in force where the successor starts",
+      "SL-RULE tertiary attendance policy rules J148 a successor in the past is refused",
+      "SL-RULE tertiary attendance policy rules J148 a successor before the version it follows is refused",
+      "SL-RULE tertiary attendance policy rules J148 a successor out of version order is refused",
+      "SL-RULE tertiary attendance policy rules J148 a rule of another school or tenant is not found",
+      "SL-RULE tertiary attendance policy rules J148 replays write once; a changed draft under the same intent is refused",
+      "SL-RULE tertiary attendance policy rules J148 the list is scoped, filtered by kind, paged and for named people only"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/attendance/tertiary-policy-rules.controller.spec.ts",
+     "last_passing_line": "2 passed, 2 total",
+     "titles": [
+      "SL-RULE routes J148 delegates each route with the server-resolved actor, behind the release refusal",
+      "SL-RULE routes J148 DTOs refuse an unknown kind, a non-object rule, a blank reason and a page above 100"
+     ],
+     "not_passing": []
+    },
+    {
+     "file": "backend/src/attendance/dto/tertiary-rule-values.validator.spec.ts",
+     "last_passing_line": "10 passed, 10 total",
+     "titles": [
+      "the drafted rule values accepts named values {\"requires_attendance\":true,\"attended_statuses\":[\"present\"]}",
+      "the drafted rule values accepts named values {\"audiences\":[\"LEARNER\"],\"authenticated_channels\":[],\"locales\":[\"en\"]}",
+      "the drafted rule values accepts named values {\"minimum_evidence_items\":1,\"max_validity_days\":30}",
+      "the drafted rule values accepts named values {\"purpose\":\"support\",\"minimum_cohort\":5,\"interpretation\":\"Attendance\"}",
+      "the drafted rule values refuses a name no parser reads",
+      "the drafted rule values refuses a nested object",
+      "the drafted rule values refuses a list of objects",
+      "the drafted rule values refuses a null value",
+      "the drafted rule values refuses a list",
+      "the drafted rule values refuses a string"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "J149",
+   "acceptance_criterion": "feature-85 SL-ENGAGE: the engagement indicator",
+   "tests": [
+    {
+     "file": "backend/src/attendance/tertiary-engagement-compute.service.spec.ts",
+     "last_passing_line": "15 passed, 15 total",
+     "titles": [
+      "SL-ENGAGE engagement indicators from recorded attendance J149 one learner in a state publishes no count and nothing to subtract from",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 with two states, one of them small, no state count is published",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 small states alone are withheld together with a sizeable one",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 sessions recording fewer people than the floor are left out of the source",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 stores counts of recorded states with the model interpretation",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 an unrecorded rostered learner marks the source incomplete",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 nothing recorded is not available: no figure is stored",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 below the model minimum is not available: no figure is stored",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 below the floor of five is not available: no figure is stored",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 a withdrawn purpose is not available: no figure is stored",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 invalid bias evidence is not available: no figure is stored",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 unchanged facts write nothing; changed facts update the one row",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 needs a model in force, the capability and a course of this school",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 the read answers not available when no indicator is published",
+      "SL-ENGAGE engagement indicators from recorded attendance J149 the route delegates with the server actor behind the release refusal"
+     ],
+     "not_passing": []
+    }
+   ]
+  }
+ ],
+ "wiring": [
+  {
+   "item": "wiring AC2",
+   "acceptance_criterion": "every controller and provider of the wave resolves from the aggregate module",
+   "tests": [
+    {
+     "file": "backend/src/wiring/wave-f.wiring.module.spec.ts",
+     "last_passing_line": "16 passed, 16 total",
+     "titles": [
+      "wave f aggregate module resolves every controller and provider of [Function ProviderCallbackAccountsModule]",
+      "wave f aggregate module resolves every controller and provider of [Function EvidenceHoldsModule]",
+      "wave f aggregate module resolves every controller and provider of [Function OperationCatalogueEntriesModule]",
+      "wave f aggregate module resolves every controller and provider of [Function WebhookRetentionPoliciesModule]",
+      "wave f aggregate module resolves every controller and provider of [Function JobRetentionPoliciesModule]",
+      "wave f aggregate module resolves every controller and provider of [Function KcseResultsModule]",
+      "wave f aggregate module resolves every controller and provider of [Function IntegrationsModule]",
+      "wave f aggregate module resolves every controller and provider of [Function KcseAnalyticsModule]",
+      "wave f aggregate module resolves every controller and provider of [Function LmsApproverBindingsModule]",
+      "wave f aggregate module resolves every controller and provider of [Function LmsGovernanceModule]",
+      "wave f aggregate module resolves every controller and provider of [Function LmsAccessGrantsModule]",
+      "wave f aggregate module resolves every controller and provider of [Function LmsEvidenceModule]",
+      "wave f aggregate module resolves every controller and provider of [Function LmsGovernedRecordsModule]",
+      "wave f aggregate module resolves every controller and provider of [Function TertiaryAttendanceModule]",
+      "wave f aggregate module resolves every controller and provider of [Function TertiaryAttendanceDecisionsModule]",
+      "wave f aggregate module reads published callback routes and exam results, not the unbound defaults"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "wiring AC3",
+   "acceptance_criterion": "each unlisted approver family through the real grant adapter",
+   "tests": [
+    {
+     "file": "backend/src/wiring/wave-f-approver-adapters.spec.ts",
+     "last_passing_line": "11 passed, 11 total",
+     "titles": [
+      "tertiary approver family attendance_session admits the named person and nobody else",
+      "tertiary approver family attendance_unit admits the named person and nobody else",
+      "tertiary approver family attendance_qr admits the named person and nobody else",
+      "tertiary approver family attendance_remark admits the named person and nobody else",
+      "tertiary approver family attendance_capture admits the named person and nobody else",
+      "tertiary approver family attendance_card_revocation admits the named person and nobody else",
+      "tertiary approver family tertiary_attendance_capability_grant admits the named person and nobody else",
+      "tertiary approver family tertiary_attendance_rule admits the named person and nobody else",
+      "governed LMS approver family lms.discussion_holds admits the named person and refuses everyone else",
+      "governed LMS approver family lms.discussion_retention admits the named person and refuses everyone else",
+      "governed LMS approver family lms.offline_quiz_proofs admits the named person and refuses everyone else"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "wiring catalogue",
+   "acceptance_criterion": "every route of the wave is typed, and refused without a manifest",
+   "tests": [
+    {
+     "file": "backend/src/release-catalogue/fragments/wave-f.entries.spec.ts",
+     "last_passing_line": "79 passed, 79 total",
+     "titles": [
+      "wave f release catalogue fragment types exactly the routes the wave adds",
+      "wave f release catalogue fragment the catalogue copy equals the fragment",
+      "wave f release catalogue fragment gives each route its own id that no other entry uses",
+      "wave f release catalogue fragment GET /api/v1/provider-callback-accounts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/provider-callback-accounts/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/provider-callback-accounts/drafts/:draftId/publication is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/operation-catalogue-entries is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/operation-catalogue-entries/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/operation-catalogue-entries/drafts/:draftId/publication is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/webhook-retention-policies is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/webhook-retention-policies/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/webhook-retention-policies/drafts/:draftId/publication is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/job-retention-policies is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/job-retention-policies/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/job-retention-policies/drafts/:draftId/publication is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/evidence-holds is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/evidence-holds/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/evidence-holds/drafts/:draftId/publication is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/kcse-results is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/kcse-results/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/kcse-results/drafts/:draftId/publication is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/access/policies is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/policies/:family/current is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/policies/:family/versions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/policies/:family/versions/:version is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/access/guardian-decisions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/guardian-decisions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/guardian-decisions/:id is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/guardian-access is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/access/accommodation-decisions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/students/:studentId/accommodation-decisions/current is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions/:version is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/completion/current is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/completion/versions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/completion/versions/:version is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/evidence/completion is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/discussion-policies/current is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/discussion-policies/versions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/discussion-policies/versions/:version is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/evidence/discussion-policies is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/media-representations/current is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/media-representations/versions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/evidence/media-representations/versions/:version is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/evidence/media-representations is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/governance/:family/current is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/governance/:family/versions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/governance/:family/versions/:version is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/governance/:family/versions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/governed/:family/chains/:chainId/current is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/governed/:family/chains/:chainId/versions is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/governed/:family/chains/:chainId/versions/:version is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/lms/governed/:family/drafts/:draftId is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/governed/:family/drafts/:draftId/publication is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/governed/discussion-holds/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/governed/discussion-retention/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/lms/governed/offline-quiz-proofs/drafts is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/tertiary/attendance/capability-grants is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/capability-grants is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/capability-grants/:grantId/revocation is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/tertiary/attendance/policy-rules is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/policy-rules is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/policy-rules/:ruleId/publication is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/analytics/engagement/computations is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/session-batches is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/session-batches/:id/publish is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/tertiary/attendance/sessions is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/sessions/:id/corrections is complete and refused without a manifest",
+      "wave f release catalogue fragment GET /api/v1/tertiary/attendance/sessions/:id/roster is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/sessions/:id/signals is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/sessions/:id/records is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/records/:id/corrections is complete and refused without a manifest",
+      "wave f release catalogue fragment PUT /api/v1/tertiary/attendance/records/:id/remark is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/sessions/:id/qr-responses is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/nfc/batches is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/biometrics/enrolments is complete and refused without a manifest",
+      "wave f release catalogue fragment POST /api/v1/tertiary/attendance/biometrics/matches is complete and refused without a manifest"
+     ],
+     "not_passing": []
+    }
+   ]
+  },
+  {
+   "item": "wiring AC5",
+   "acceptance_criterion": "an edit and a retraction of one message take the row lock in one order",
+   "tests": [
+    {
+     "file": "backend/src/messages/message-versions/fr-013-014-edit-retract-order.spec.ts",
+     "last_passing_line": "3 passed, 3 total",
+     "titles": [
+      "an edit and a retraction of one message, interleaved retraction first: the edit waits for the row and is refused as stale",
+      "an edit and a retraction of one message, interleaved edit first: the retraction waits for the row and follows the edit",
+      "an edit and a retraction of one message, interleaved the edit stays serializable; the retraction reads what was committed"
+     ],
+     "not_passing": []
+    }
+   ]
+  }
+ ]
+}

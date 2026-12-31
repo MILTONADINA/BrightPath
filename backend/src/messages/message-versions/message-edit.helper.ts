@@ -52,6 +52,13 @@ export async function appendMessageEdit(
   try {
     return await prisma.$transaction(
       async (tx) => {
+        // The row lock a retraction and a hold publication take first, so an
+        // edit and a retraction of one message cannot deadlock (GR-12).
+        await tx.$queryRaw`
+          SELECT id FROM public.conversation_messages
+           WHERE id = ${input.messageId}::uuid
+             AND tenant_id = ${input.tenantId}::uuid
+           FOR UPDATE`;
         const message = await loadVersionedMessage(
           tx,
           input.messageId,

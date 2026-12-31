@@ -4,6 +4,7 @@ import {
 } from './lms-content.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { enrolledAudience } from './lms-material-audience.helper';
+import { latestDecisionsOnGrants } from './lms-guardian-decisions.helper';
 
 /** Bounds on the guardian read set (one guardian identity bounds each). */
 const LINK_LIMIT = 500;
@@ -16,6 +17,7 @@ const GRANT_LIMIT = 1000;
  * grant for that learner/material/purpose, and the learner still being in the
  * material's audience. Every failed check yields nothing, so a removed
  * relationship, wrong school, wrong purpose or revoked grant all deny the same way.
+ * FR-009.d: where a decision chain exists, its latest decision governs the row.
  */
 export async function guardianGrantedProjections(
   prisma: PrismaService,
@@ -45,7 +47,7 @@ export async function guardianGrantedProjections(
   });
   const studentIds = [...new Set(links.map((link) => link.student_id))];
   if (studentIds.length === 0) return allowed;
-  const grants = await prisma.lms_material_guardian_grants.findMany({
+  const stored = await prisma.lms_material_guardian_grants.findMany({
     where: {
       tenant_id: tenantId,
       guardian_user_id: guardianUserId,
@@ -56,6 +58,12 @@ export async function guardianGrantedProjections(
     },
     take: GRANT_LIMIT,
   });
+  const grants = await latestDecisionsOnGrants(
+    prisma,
+    tenantId,
+    stored,
+    GRANT_LIMIT,
+  );
   if (grants.length === 0) return allowed;
   const materials = await prisma.course_materials.findMany({
     where: {

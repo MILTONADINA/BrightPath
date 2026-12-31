@@ -12,6 +12,7 @@ import {
   TENANT,
   actorOf,
   codeOf,
+  holdsCapability,
   uuid,
 } from './lms-discussion.spec-helper';
 
@@ -31,7 +32,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-014 / US-67.6 sequential unlocking (BP
     db = new MemoryDb();
     graphs = new LmsUnlockingGraphService(db.prisma());
     states = new LmsUnlockingStateService(db.prisma());
-    overrides = new LmsUnlockingOverrideService(db.prisma());
+    overrides = new LmsUnlockingOverrideService(db.prisma(), holdsCapability);
     db.tables.courses.push({ id: course, tenant_id: TENANT });
     for (const [id, order] of [
       [A, 1],
@@ -138,7 +139,9 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING FR-014 / US-67.6 sequential unlocking (BP
         module_id: B,
         learner_id: learner,
         evidence_version: 2,
-        revoked_at: new Date(),
+        // Recorded before any override below (the fake clock runs an hour behind).
+        revoked_at: new Date(Date.now() - 2 * 60 * 60 * 1000),
+        created_at: new Date(Date.now() - 2 * 60 * 60 * 1000),
       },
     );
     db.tables.course_units.reverse();

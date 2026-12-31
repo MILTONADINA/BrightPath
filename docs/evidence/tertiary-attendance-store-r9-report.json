@@ -1,0 +1,91 @@
+{
+  "verdict": "DONE",
+  "first_line": "OUT-OF-LANE: backend/src/common/purpose-keys.helper.ts (the receipt digest key belongs in the closed purpose catalogue as ATTENDANCE_RECEIPT); regen needed for openapi, client projections, operation catalogue and the crypto inventory",
+  "base": "82d4a36ff2",
+  "parts": [
+    {"name": "AC1 module spec", "changed": "backend/src/tertiary/tertiary-modules.spec.ts resolves the module's factory providers under NODE_ENV=production."},
+    {"name": "AC2 recovery note", "changed": "Comment line 2 of 20261229221100 only."},
+    {"name": "AC3 publication recheck", "changed": "assertPublicationSources runs in the publication transaction after the offering lock; assignments, period, calendar, pointer and timetable version are share-locked."},
+    {"name": "AC4 card revocation", "changed": "Store-level authority: lecturer of a named session whose roster holds the card holder, or a school-named approver; optional session_id on the request."},
+    {"name": "AC5 policy required", "changed": "No in-force attendance_unit policy, no publication (TERTIARY.POLICY.MISSING), before the first write."},
+    {"name": "AC6 remark intent and reason", "changed": "Receipt-based replay; intent_id and correction_reason columns; correction_reason required on a correction."},
+    {"name": "AC7 receipts keep no free text (coordinator finding, confirmed real)", "changed": "remark.write and record.correct receipts keep an HMAC-SHA-256 of the canonical content; no key, no write."}
+  ],
+  "commits": [
+    "7a04eaae9b spec clauses (FR-002, FR-007, FR-008, FR-012) and the recovery note",
+    "4182eb0d21 AC1, AC3 to AC6",
+    "plus the commit that carries this report (AC7 and its spec sentence)"
+  ],
+  "new_migration": "supabase/migrations/20261229221300_tertiary_attendance_remark_intent.sql (additive: attendance_remarks.intent_id and correction_reason, two NOT VALID checks, one unique key)",
+  "clauses_written": "feature 85: added sentences to FR-002, FR-007 (two), FR-008 and FR-012; no new requirement id and no new invariant id",
+  "spec_map": [
+    {"criterion": "AC1", "clause": "brief AC1; feature 85 Rollout (release-profile gating)", "test": "backend/src/tertiary/tertiary-modules.spec.ts :: a release runtime resolves the attendance module to the fail-closed stores", "red": "Expected constructor: DisabledTertiaryAttendanceStore / Received constructor: PrismaTertiaryAttendanceStore (planted fault in the runtime helper)", "green": "Tests: 2 passed, 2 total", "code": "backend/src/tertiary-attendance/tertiary-attendance-runtime.helper.ts (unchanged)"},
+    {"criterion": "AC2", "clause": "brief AC2; feature 85 Data Model Requirements (reversible migrations)", "test": "scripts/check-migration-review.mjs", "red": "20261229221100_tertiary_attendance_source_pins.sql: course_attendance_source_pins: RESTORE_PATH_MISSING", "green": "PASS: migration review - 970 reviewed tables, 0 baselined findings", "code": "supabase/migrations/20261229221100_tertiary_attendance_source_pins.sql"},
+    {"criterion": "AC3", "clause": "FR-008, features/feature-85-tertiary-attendance-capture.md", "test": "tertiary-attendance-prisma-authority.spec.ts :: refuses when %s while it waits (3 cases); probe r9 :: AC3", "red": "Received promise resolved instead of rejected (before the code, and again with the recheck moved outside the transaction)", "green": "Tests: 27 passed, 27 total; PASS AC3 a superseded source is refused inside the publication transaction", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-publication-sources.helper.ts"},
+    {"criterion": "AC4", "clause": "FR-012", "test": "authority spec :: AC4 card revocation is authorised explicitly (assigned lecturer, approver, another lecturer, holder, other school, other tenant, default refusal, session carried, DTO); probe r9 :: revokeNfcCard", "red": "Authority check removed: refuses another lecturer: Received promise resolved instead of rejected (AC4 Tests: 6 failed, 5 passed); also red in the run before the code", "green": "Tests: 27 passed, 27 total; PASS revokeNfcCard", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-nfc.helper.ts"},
+    {"criterion": "AC5", "clause": "FR-002", "test": "authority spec :: AC5 publication needs an in-force attendance policy; probe r9 :: AC5", "red": "Received promise resolved instead of rejected; version pin, planted fault: Expected ObjectContaining {version_no: 4}, received a where without version_no", "green": "Tests: 27 passed, 27 total; PASS AC5 publication without an attendance policy is refused and writes nothing", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-publication.helper.ts"},
+    {"criterion": "AC6", "clause": "FR-007", "test": "authority spec :: AC6 a remark is applied once and keeps intent and reason; probe r9 :: writeRemark", "red": "answers a replay with the original version and appends nothing: Rejected to value: [DomainException: Version conflict: reload and re-apply]", "green": "Tests: 27 passed, 27 total; PASS writeRemark", "code": "backend/src/tertiary-attendance/tertiary-attendance-prisma-decisions.helper.ts"},
+    {"criterion": "AC7", "clause": "FR-007 (receipt sentence)", "test": "authority spec :: AC7 a replay receipt keeps no copy of the remark; prisma-decisions.helper.spec.ts :: keeps a keyed digest, not the correction reason, in the receipt; probe r9 :: AC7", "red": "Expected substring: not \"Corrected note\" (the receipt's payload_digest held the canonical JSON)", "green": "Tests: 30 passed, 30 total (authority spec); Tests: 20 passed, 20 total (decisions spec); PASS AC7 no receipt keeps remark text or a correction reason", "code": "backend/src/tertiary-attendance/tertiary-attendance-receipt-digest.helper.ts, tertiary-attendance-prisma-access.helper.ts"}
+  ],
+  "tests": [
+    {"command": "jest src/tertiary-attendance src/tertiary/tertiary-modules.spec.ts --coverage (final, on the last code)", "last_line": "Tests: 538 passed, 538 total", "coverage": "Statements 99.86% (2245/2248); Branches 93.6%; Functions 99.75%; Lines 99.9% (round 8: 99.86% statements)", "note": "Before AC7 the three uncovered statements were in capture-flow and nfc helpers only; the count is unchanged."},
+    {"command": "tsc --noEmit --incremental false -p tsconfig.json (final)", "last_line": "exit 0, no output"},
+    {"command": "node docs/evidence/tertiary-attendance-store-r9-persistence.mjs (final)", "last_line": "PASS r9 persistence: all checks (739 migrations)"},
+    {"command": "eslint --max-warnings=0 on the module, then on the AC7 files", "last_line": "exit 0 (default heap runs out; NODE_OPTIONS=--max-old-space-size=12288)"},
+    {"command": "node scripts/check-migration-review.mjs", "last_line": "PASS: migration review - 970 reviewed tables"},
+    {"command": "node scripts/check-tenancy-invariants.mjs --selftest, then without", "last_line": "selftest OK; 436 findings, same as rounds 7 and 8"},
+    {"command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7069 backend jest specs read only inside backend/"},
+    {"command": "jest separation-of-duty census, response-projection-route-wide, release-operation-disabled census", "last_line": "first two passed; the third: background task completed with exit code 0"},
+    {"command": "jest -c jest.repo-contract.config.js (before AC7)", "last_line": "Tests: 1 failed, 513 passed, 514 total (inherited, below)"}
+  ],
+  "choices_for_the_owner_to_overrule": [
+    "AC4: the lecturer path also requires the card holder to be on the named session's roster, and the holder never approves their own card.",
+    "AC5: 'attendance policy' is the attendance_unit family, the one that sets the session's policy_version.",
+    "AC7 also covers record.correct: its receipt held the correction reason in the same way."
+  ],
+  "ports": [
+    {"name": "AttendanceNamedApprovers.isNamedApprover", "change": "gains the family attendance_card_revocation; the shared approver-grants builder must issue it", "default": "refuses"}
+  ],
+  "limits": [
+    "Publication pins the latest published attendance_unit row: publishing a future-dated successor makes publication refuse until it takes effect.",
+    "Real concurrent sessions were not run (single-connection PGlite). The share locks ran under service_role; their blocking behaviour is not observed.",
+    "The recheck does not treat a soft-deleted staff member with an open assignment as revoked (same rule as at draft).",
+    "Rotating ENCRYPTION_KEY makes an older keyed receipt answer a replay as a conflict (nothing is applied twice). Existing plaintext receipts are not rewritten; a replayed correction against one is answered as a conflict.",
+    "The digest key is derived in the module from ENCRYPTION_KEY with its own HKDF label, outside the closed purpose catalogue.",
+    "The r8 probe and mutation script predate these rules and no longer pass on revocation and remarks; the r9 probe replaces them."
+  ],
+  "catalogue_entries_needed": "unchanged from docs/evidence/tertiary-attendance-store-r8-report.json; no route was added",
+  "regen_needed": [
+    "backend/openapi.json and the TypeScript and Dart projections (session_id on card revocation, correction_reason on remark)",
+    "backend/operation-catalogue.json (generate-operation-catalogue --check: STALE)",
+    "docs/security/inventories/crypto-inventory.json (was already stale at 82d4a36ff2: line 279 against 284 recorded; this round adds the receipt digest helper)"
+  ],
+  "baseline_changes_needed": [],
+  "inherited_red": [
+    "check-release-catalogue: UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired; the three preflight_g3_4 tests fail on the same route, so the whole-chain row-security proofs did NOT complete for this branch",
+    "repo-contract surface-repo-conformance: dart reviewed digest differs from the checked-in openapi.json",
+    "security-inventories --check: crypto inventory stale",
+    "Proof: openapi.json, operation-catalogue.json, packages, release-catalogue, assets and scripts show no diff against 63fd42fbbc; the crypto line mismatch exists at 82d4a36ff2. None was re-run on a base checkout."
+  ],
+  "owners_must_do": [
+    "Regeneration owner: the four items under regen_needed.",
+    "Approver-grants builder: issue attendance_card_revocation.",
+    "Purpose-key owner: add ATTENDANCE_RECEIPT to the catalogue and have the helper use purposeDigest.",
+    "Any hosted runtime that later enables remarks or corrections needs ENCRYPTION_KEY, which the app already requires."
+  ],
+  "unrun": [
+    {"command": "bash scripts/run-r124-finance-postgres-regression.sh", "reason": "Docker prohibited; a migration and schema.prisma changed."},
+    {"command": "node scripts/canonical-backend-verification.mjs run", "reason": "Docker and whole suite prohibited; /verify was therefore not run before committing."},
+    {"command": "cd backend && npx jest src/release-catalogue", "reason": "folder-wide run; no route or catalogue entry changed."}
+  ],
+  "command_disclosures": [
+    "Two probe edits were made with python3 -I -c scripts instead of the file tools; one carried backticks in a double-quoted zsh argument, so zsh ran command substitution on two SQL fragments (four 'no matches found' errors, nothing executed) and damaged four probe lines, repaired with the Edit tool.",
+    "One further python3 edit added the AC7 tests to the authority spec."
+  ],
+  "LESSONS": [
+    "Not appended to agent-lessons.jsonl: the launch message makes the checkout the only place to change files. The lines follow.",
+    "anomaly: shared scratchpad file c1.txt was overwritten by another job | instance: own subfolder | cause: all builders share one scratchpad root | check: brief names a per-job folder",
+    "anomaly: zsh ran backticks inside python3 -c | instance: repaired with Edit | cause: editing files through a shell string | check: the COMMANDS rule already says file tools; a hook refusing backticks in -c arguments would catch the class",
+    "anomaly: eslint ran out of heap at the default | instance: NODE_OPTIONS=--max-old-space-size=12288 | cause: brief names a heap only for tsc | check: state it for eslint too"
+  ]
+}

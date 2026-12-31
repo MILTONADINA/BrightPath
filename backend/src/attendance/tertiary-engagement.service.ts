@@ -51,6 +51,7 @@ export class TertiaryEngagementService {
       );
       if (!model) {
         return {
+          availability: 'NOT_AVAILABLE' as const,
           model: null,
           data: [],
           meta: { limit, hasMore: false, nextCursor: null },
@@ -77,7 +78,17 @@ export class TertiaryEngagementService {
         take: limit + 1,
       });
       const page = tertiaryPage(rows, limit);
+      const published = page.data.some(
+        (row) =>
+          engagementPublishable(model, {
+            size: row.cohort_size,
+            sourceComplete: row.source_complete,
+          }).publish,
+      );
       return {
+        availability: published
+          ? ('AVAILABLE' as const)
+          : ('NOT_AVAILABLE' as const),
         model: { model_version: model.modelVersion, purpose: model.purpose },
         data: page.data.map((row) => {
           const verdict = engagementPublishable(model, {

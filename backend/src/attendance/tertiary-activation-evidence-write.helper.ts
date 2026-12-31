@@ -14,6 +14,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 
 /** FR-010 / US-86.9 append-only capture-method evidence write (TertiaryActivationEvidenceService). */
 export function writeMethodEvidence(
@@ -51,6 +52,11 @@ export function writeMethodEvidence(
     if (replay)
       return { id: replay.id, created_at: replay.created_at.toISOString() };
     const row = await prisma.$transaction(async (tx) => {
+      await recheckTertiaryCapability(
+        tx,
+        actor,
+        'tertiary.attendance.capture_method.evidence.record',
+      );
       const created = await tx.capture_method_activation_evidence.create({
         data: {
           ...scope,
@@ -115,6 +121,11 @@ export function writeBoundaryCase(
       return { id: replay.id, created_at: replay.created_at.toISOString() };
     const { intent_id, ...fields } = dto;
     const row = await prisma.$transaction(async (tx) => {
+      await recheckTertiaryCapability(
+        tx,
+        actor,
+        'tertiary.attendance.boundary_case.record',
+      );
       const created = await tx.boundary_case_records.create({
         data: {
           ...scope,

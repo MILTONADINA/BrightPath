@@ -1,0 +1,82 @@
+{
+  "base": "6224309197",
+  "branch": "feature/nb-platform-ops-20261222",
+  "first_line": "OUT-OF-LANE: migration RLS allowlist, domain-persistence registration, migration-review STATE registry, restore-note lists, backend/operation-catalogue.json, app.module registration (see pins_to_move and module_registration_needed)",
+  "verdict": "PARTIAL: six items coded and tested inside the lanes; five repository checks are red for files this job may not edit, and nothing is wired into the application",
+  "items": {
+    "J139": { "status": "FULLY CODED", "scope": "platform control plane", "wiring": "published routes are read only once GOVERNED_CALLBACK_ROUTES is bound in IntegrationsModule" },
+    "J163": { "status": "FULLY CODED", "scope": "school data", "wiring": "writes evidence_holds, which the existing readers already use" },
+    "J170": { "status": "FULLY CODED", "scope": "platform control plane", "wiring": "refuses every operation until COMPILED_OPERATION_SOURCE is bound", "note": "the table serves only the feature 39 plane, which is subordinate to ADR-007 (release-control-adr007-subordination.spec.ts:3-21); the ADR-007 authority has its own manifest tables (20261118140000:67-380) and no per-operation catalogue table. The owner may prefer to retire this table" },
+    "J198": { "status": "FULLY CODED", "scope": "platform control plane", "wiring": "writes webhook_retention_policies, which the purge already reads" },
+    "J202": { "status": "FULLY CODED", "scope": "platform control plane", "wiring": "writes job_retention_policies, which the purge already reads" },
+    "J116": { "status": "FULLY CODED", "scope": "school data", "wiring": "published results are read only once GOVERNED_KCSE_ROWS is bound in KcseAnalyticsModule" }
+  },
+  "trace": {
+    "method": "search of backend/src, backend/prisma, supabase (migrations and edge functions), scripts, deploy, apps and packages for model name, table name and raw SQL; no production INSERT, create, upsert or trigger writer was found for any of the six. apps and packages name only kcse_results, in three portal comments (KCSETrendCard.tsx:8, kcse-trend.ts:4, KCSEAnalytics.test.tsx:21); generated type files were excluded",
+    "J139": ["backend/src/integrations/provider-callback-routing.helper.ts:24 reader", "backend/prisma/schema.prisma model provider_callback_accounts", "supabase/migrations/20261110124415_55_api_provider_observability.sql:45-60,149-151,185 DDL", "backend/src/integrations/provider-callback.spec-helper.ts:191 test fake", "scripts/migration-review-registry.json:66 and tenancy-blindspot-triage.md:288 gate data"],
+    "J163": ["backend/src/files/usage/files-cleanup.helper.ts:191 reader", "backend/src/messages/message-versions/message-retract.helper.ts:42 reader", "supabase/migrations/20261110124525_15_durable_process.sql:510-570 DDL and guard", "supabase/migrations/20261126235000_scoped_access_path_indexes.sql:96 index", "backend/src/communication/evidence-hold.service.ts:110 writes comm_evidence_holds, a different table"],
+    "J170": ["backend/src/release-control/release-control.helper.ts:136 reader", "supabase/migrations/20261110124432_39_release_control_plane.sql:41-59,123-179 DDL", "features/feature-39-typed-offline.md:199 spec", "backend/src/release-authority keeps its own tables and does not write this one"],
+    "J198": ["backend/src/queues/webhook-retention.helper.ts:15 reader", "backend/src/queues/webhook-retention.service.ts:67 and webhook-outbox.service.ts:23 consumers", "supabase/migrations/20261110124433_76_provider_webhook_delivery.sql:101-109 DDL", "supabase/migrations/20261118160000_op_rls_close_classification.sql:153-154", "backend/src/integrations/testing/webhook-prisma.fixture.ts:15 test fixture"],
+    "J202": ["backend/src/queues/job-retention-purge.service.ts:48 reader", "supabase/migrations/20261110124412_95_job_leases_and_schedules.sql:225-275 DDL", "supabase/migrations/20261118160000_op_rls_close_classification.sql:105-106"],
+    "J116": ["backend/src/analytics/kcse-analytics-scope.helper.ts:23 reader", "supabase/migrations/20260610190200_wave_d_university.sql:280-309 DDL", "backend/prisma/schema.prisma model kcse_results", "backend/prisma/applied-ddl.sql:13099 snapshot"]
+  },
+  "owning_specs": "features/feature-55-api-provider-observability.md (new section, GR-01..GR-10); reader behaviour stays with features 76, 95, 15/02 and 39",
+  "spec_map": [
+    { "criterion": "AC1", "clause": "GR-AC1, feature-55", "test": "trace above", "red": "not a code criterion", "green": "trace recorded", "code": "docs/evidence/nb-platform-ops-report.json" },
+    { "criterion": "AC2", "clause": "GR-01/GR-02", "test": "integrations/governed-callback-accounts.spec.ts :: GR-AC2 the drafter cannot publish, a person nobody named is refused (and the same cases in each item spec)", "red": "mutant without the self check: Expected \"GOVERNED_SELF_APPROVAL_REFUSED\" Received \"NO_REFUSAL\"; mutants without requireOperator, requireDrafter, requireApprover: 1 failed each", "green": "Tests: 2654 passed, 2654 total (final module run)", "code": "backend/src/release-control/governed/governed-records.service.ts" },
+    { "criterion": "AC3", "clause": "GR-04", "test": "integrations/governed-callback-accounts.spec.ts :: GR-AC3 a draft is never routed", "red": "mutant reading drafts: Tests: 7 failed, 4 passed, 11 total", "green": "Tests: 23 passed, 23 total", "code": "backend/src/release-control/governed/governed.stores.ts" },
+    { "criterion": "AC4", "clause": "GR-AC4", "test": "governed.stores.spec.ts, governed-evidence-hold-isolation.spec.ts, governed-kcse-results*.spec.ts, governed-evidence-holds.controller.spec.ts", "red": "28 predicate mutants, one at a time, each 1 failed", "green": "survivors=0 of 28", "code": "stores, hold apply helper, exam result service and rows helper, schoolActor" },
+    { "criterion": "AC5", "clause": "GR-03/GR-10", "test": "each *.controller.spec.ts or item spec :: routes", "red": "expected 400 \"Bad Request\", got 201 \"Created\" (missing Idempotency-Key)", "green": "Tests: 4 passed, 4 total", "code": "backend/src/release-control/governed/governed-http.ts" },
+    { "criterion": "AC6", "clause": "GR-AC6", "test": "release-control/governed/governed-records.repo-contract.test.ts", "red": "mutant without the append-only trigger: 1 failed, 6 passed; without the two-people CHECK: 1 failed, 6 passed; first run of the proof timed out on an outer-client read inside the publication transaction", "green": "Tests: 7 passed, 7 total", "code": "supabase/migrations/20261229221600 and 20261229221700" },
+    { "criterion": "AC7 stale expiry at publication", "clause": "GR-07", "test": "files/usage/governed-evidence-hold-safety.spec.ts :: refuses a draft whose expiry passed", "red": "Expected \"EVIDENCE_HOLD_EXPIRY_PAST\" Received \"NO_REFUSAL\"", "green": "Tests: 35 passed, 35 total (hold suites and fr-008)", "code": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts" },
+    { "criterion": "AC8 hold against cleanup", "clause": "GR-07", "test": "governed-evidence-hold-safety.spec.ts :: refuses publication while cleanup holds a claim; refuses a hold on a file already purged; does not delete once its claim is close to lapsing; does not delete a file with a published hold", "red": "Expected \"EVIDENCE_HOLD_CLEANUP_RUNNING\" Received \"NO_REFUSAL\"; claim lapse: expected 0 calls of remove, received 1. The published-hold delete case was already green before (existing cleanup behaviour)", "green": "Tests: 35 passed, 35 total", "code": "governed-evidence-hold-apply.helper.ts, files-cleanup.helper.ts, files-cleanup.service.ts" },
+    { "criterion": "AC9 (added) one publication at a time per record", "clause": "GR-01", "test": "governed-records.service.spec.ts :: reads the version in force only after taking the record lock", "red": "Received promise resolved instead of rejected", "green": "Tests: 2654 passed, 2654 total", "code": "governed.stores.ts lockRecord" },
+    { "criterion": "AC10 (added) catalogue digest comes from the artifact", "clause": "GR-08", "test": "governed-operation-catalogue.spec.ts :: refuses a compiled record that carries no digest", "red": "Expected \"CATALOGUE_OPERATION_NOT_COMPILED\" Received \"NO_REFUSAL\"", "green": "Tests: 2654 passed, 2654 total", "code": "governed-operation-catalogue.service.ts" }
+  ],
+  "other_mutants": "exam result publication filter, webhook no-policy refusal, job no-policy refusal: each killed (survivors=0 of 8 with the guard mutants)",
+  "checks": {
+    "green": ["backend tsc --noEmit --incremental false: no output, exit 0", "eslint on changed files", "module tests: 316 suites, 2654 tests", "coverage of the five modules: 98.43% statements 10297/10461; no uncovered changed statement or function", "jest.repo-contract full run before the last two fixes: 90 suites, 522 tests; governed proof after them: 7 of 7", "preflight_g3_4 and whole_chain_prisma_parity: 322 of 322", "check-tenancy-invariants: 114 current / 114 recorded identities", "check-release-catalogue: unmapped_new=0", "security-inventories --check: current", "check-backend-jest-mount-scope: PASS", "release-catalogue, disabled-census, projection and separation-of-duty suites: pass after the projection fix"],
+    "red": ["check-migration-rls: unclassified-no-tenant-id for the two platform tables", "check-domain-persistence-contract: 4 new (two JSON content columns unregistered, two tenantless platform tables)", "check-migration-review: stale STATE registry entry webhook_retention_policies (now append-only)", "restore_note_dependencies.test.mjs: 2 of 7 fail; 20261110124412 and 20261110124433 must list 20261229221700 (check-restore-note-dependencies.mjs --write by their owner)", "generate-operation-catalogue --check: STALE, caused by this branch (the same check passes on an export of 6224309197, count=3326)"]
+  },
+  "coverage_by_module_head_vs_pre_existing_files_only": "integrations 98.67/98.62, files/usage 95.25/94.09, release-control 98.51/97.65, queues 98.67/98.61, analytics 98.62/98.58. The second figure is a proxy computed on HEAD over files that existed at the base, not a base run",
+  "stale_citations_updated": "tenancy-blindspot-triage.md helper :24 -> :29, KCSE service :24 -> :38; TRIAGE_SHA256 ee2fa096... -> bad2891a... (the checker asks for a reviewed pin update)",
+  "projected_route_floor": "18 routes newly projected; PROJECTED_ROUTE_FLOOR left at 45",
+  "migrations": ["supabase/migrations/20261229221600_nb_platform_ops_governed_records.sql", "supabase/migrations/20261229221700_nb_platform_ops_retention_policies_append_only.sql"],
+  "ports": [
+    { "port": "PLATFORM_OPERATOR_AUTHORITY.isNamedOperator", "default": "refuses", "binds": "platform operator grant owner" },
+    { "port": "SCHOOL_RECORD_AUTHORITY.canDraft / isNamedApprover", "default": "refuses", "binds": "bld-approver-grants-1222; canDraft needs each module's drafting capability, none exists today for holds or exam results" },
+    { "port": "COMPILED_OPERATION_SOURCE.describe", "default": "returns null, so refused", "binds": "release authority" },
+    { "port": "GOVERNED_CALLBACK_ROUTES", "default": "no published route", "binds": "IntegrationsModule: useFactory governedCallbackRoutes, inject PrismaService" },
+    { "port": "GOVERNED_KCSE_ROWS", "default": "legacy rows only", "binds": "KcseAnalyticsModule: useFactory governedKcseRows, inject PrismaService" }
+  ],
+  "picks_for_the_owner": [
+    "J139: who supplies callback accounts? Two named platform operators; key references only; a published retirement also removes a legacy row.",
+    "J163: who owns evidence holds? School staff draft, a school-named approver publishes; no tenant-wide hold from a school route; a release sets the expiry; a legal hold is never released; targets are a file or a message (conversations have no school).",
+    "J170: the request names only the operation id; the compiled artifact supplies the record; an entry is immutable, so there is no supersede.",
+    "J198/J202: who supplies retention periods? Two named platform operators record them with a decision reference or reason; no period is seeded, defaulted or capped.",
+    "J116: who produces exam results? School staff enter, a school-named approver publishes; a published version replaces the legacy row for that learner, subject and year."
+  ],
+  "catalogue_entries_needed": "the 18 new routes (GET, POST drafts, POST drafts/:draftId/publication) under provider-callback-accounts, evidence-holds, operation-catalogue-entries, webhook-retention-policies, job-retention-policies, kcse-results",
+  "module_registration_needed": ["ProviderCallbackAccountsModule", "EvidenceHoldsModule", "OperationCatalogueEntriesModule", "WebhookRetentionPoliciesModule", "JobRetentionPoliciesModule", "KcseResultsModule"],
+  "error_codes_needed": ["GOVERNED_OPERATOR_NOT_NAMED", "GOVERNED_DRAFTER_NOT_AUTHORIZED", "GOVERNED_APPROVER_NOT_NAMED", "GOVERNED_SELF_APPROVAL_REFUSED", "GOVERNED_RECORD_NOT_FOUND", "GOVERNED_VERSION_CONFLICT", "GOVERNED_VERSION_STALE", "GOVERNED_ALREADY_PUBLISHED", "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST", "EVIDENCE_HOLD_TARGET_UNKNOWN", "EVIDENCE_HOLD_EXPIRY_PAST", "EVIDENCE_HOLD_NOTHING_TO_RELEASE", "EVIDENCE_HOLD_LEGAL_NOT_RELEASABLE", "EVIDENCE_HOLD_TARGET_PURGED", "EVIDENCE_HOLD_CLEANUP_RUNNING", "CALLBACK_OPERATION_UNKNOWN", "CALLBACK_ACCOUNT_SCOPE_UNKNOWN", "CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT", "CATALOGUE_OPERATION_NOT_COMPILED", "CATALOGUE_ENTRY_IMMUTABLE", "CATALOGUE_ARTIFACT_CHANGED", "EXAM_RESULT_LEARNER_UNKNOWN", "EXAM_RESULT_SUBJECT_UNKNOWN"],
+  "pins_to_move": [
+    "scripts/migration-rls-control-plane-allowlist.json: add platform_record_drafts and platform_record_publications (CONTROL_PLANE)",
+    "domain-persistence registry: versioned extension registration for platform_record_drafts.content and school_record_drafts.content; closed class for the two platform tables",
+    "migration review STATE registry: delete the webhook_retention_policies entry and re-pin",
+    "restore notes of 20261110124412 and 20261110124433: add 20261229221700 (generated by --write)",
+    "backend/operation-catalogue.json: regenerate"
+  ],
+  "proposed_invariant_clause": "A two-step change (draft then publish, request then approve) re-checks inside the publishing transaction every fact that can have changed since the draft: expiry against the database clock, the target's existence and state under its writer's row lock, and any live claim of a destructive worker.",
+  "not_done": [
+    "No module is imported into app.module and no authority port is bound, so nothing is reachable in the running application.",
+    "No portal or app screen: the brief asked for routes.",
+    "Deletion paths that do not consult holds, outside the lanes: purgeExpiredFileObjects (files-storage-gc.helper.ts:323, run by files-cron.controller.ts) through purgeStoredObject (:82, remove at :120), and files-storage.service.ts:90. They act on legacy file records, which have no hold target type today; a hold on them needs a target type and a check before the remove.",
+    "In-lane deletion paths that do not consult holds, because none of their rows is a hold target: webhook delivery and outbox purge, job purge, reservation expiry, analytics collection-policy deletion, provisioning cleanup.",
+    "Proof runs use one PGlite connection, so no truly concurrent publication or cleanup was exercised.",
+    "backend/src/messages/message-versions/message-retract.helper.ts:96 reads holds without locking the message, so a hold published during a retraction can miss it. Change needed: lock the conversation_messages row in both paths.",
+    "A cleanup attempt closed INDETERMINATE (lost provider response or failed finalize) may already have removed the bytes; a hold published afterwards is still accepted.",
+    "A conversation-wide hold cannot be drafted: a conversation has no single school.",
+    "scripts/run-r124-finance-postgres-regression.sh needs Docker: not run.",
+    "/verify (canonical battery, Docker) not run: the brief forbids Docker."
+  ]
+}

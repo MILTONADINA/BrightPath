@@ -955,6 +955,11 @@ describe('BP-BLUEPRINT-0447-001 retained Edge Functions and checked results', ()
           findFirst: jest.fn().mockResolvedValue(null),
           delete: del,
         },
+        // Feature 55 GR-11: the hold check locks no rows here.
+        $queryRaw: jest.fn().mockResolvedValue([]),
+        $transaction(run: (tx: unknown) => unknown) {
+          return run(this);
+        },
       } as any,
       client: { storage: { from: () => ({ remove }) } },
       logger: logger as any,

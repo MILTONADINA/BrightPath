@@ -315,6 +315,24 @@ describe('FR-006 decisions are separate from capture signals', () => {
     );
   });
 
+  it('ordinary commit refuses a sealed decision before calling the record writer', async () => {
+    const store = makeStore();
+    const original = aggregate({ decisions: { [LEARNER]: 'present' } });
+    store.recordAggregate.mockResolvedValue(original);
+    const { service } = build(store);
+    expect(
+      await codeOf(
+        service.commitRecord(actor, SESSION, recordDto({ state: 'absent' })),
+      ),
+    ).toBe(
+      `${ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT}:sealed_record_requires_correction`,
+    );
+    expect(store.commitCaptureRecord).not.toHaveBeenCalled();
+    expect(original.decisions).toEqual({ [LEARNER]: 'present' });
+    expect(original.baseVersion).toBe(7);
+    expect(original.committedIntentIds).toEqual(['intent-used-1']);
+  });
+
   it('an unassigned actor or a foreign session answers the identical hidden response', async () => {
     const store = makeStore();
     store.captureSessionFacts

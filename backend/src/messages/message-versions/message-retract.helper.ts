@@ -103,6 +103,13 @@ export async function retractMessage(
   const attempt = () =>
     prisma.$transaction(
       async (tx) => {
+        // Feature 55 GR-12: the row lock a hold publication also takes, before
+        // anything is read, so no hold lands between a read and the write.
+        await tx.$queryRaw`
+          SELECT id FROM public.conversation_messages
+           WHERE id = ${input.messageId}::uuid
+             AND tenant_id = ${input.tenantId}::uuid
+           FOR UPDATE`;
         const now = new Date();
         const message = await loadVersionedMessage(
           tx,
@@ -175,7 +182,11 @@ export async function retractMessage(
         });
         return { version, evidenceHeld, replayed: false };
       },
-      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      // Read committed, deliberately: each read after the lock sees what was
+      // committed while waiting for it. A serializable snapshot is taken before
+      // the wait and would hide that hold. The row lock serialises retractions
+      // and the version key still refuses a second one.
+      { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
   try {
     return await attempt();

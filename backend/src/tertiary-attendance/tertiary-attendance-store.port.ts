@@ -4,7 +4,10 @@ import type {
   CommittedBatch,
   PublicationVersion,
 } from './tertiary-attendance-batch.helper';
-import type { RemarkApproval } from './tertiary-attendance-capture-time.helper';
+import type {
+  CaptureTimeRecord,
+  RemarkApproval,
+} from './tertiary-attendance-capture-time.helper';
 import type {
   SessionTransitionPolicy,
   SessionVersion,
@@ -33,10 +36,11 @@ import type {
 /**
  * Persistence port for tertiary course attendance (features/feature-85).
  *
- * Release 1 adds no table: the BP-BLUEPRINT-0520-001 reconciliation decision
- * (reuse attendance_records/attendance_entries or a separate course aggregate)
- * must be accepted before any migration. Until then the only provider is
- * DisabledTertiaryAttendanceStore, which refuses every call.
+ * The owner decided a separate course aggregate (feature 85 and the draft
+ * aggregate ADR). PrismaTertiaryAttendanceStore implements this port and is
+ * bound in development and test runtimes; a release runtime is bound to
+ * DisabledTertiaryAttendanceStore, which refuses every call. Binding grants no
+ * release admission or capability.
  *
  * Contract for any future adapter (Prisma bypasses RLS):
  *  - every method takes the ADR-006 scope (tenantId AND leaf organizationId)
@@ -132,6 +136,9 @@ export interface TertiaryAttendanceRosterSource {
 
 export interface TertiaryAttendanceSignalWrite {
   readonly intentId: string;
+  readonly idempotencyKey: string;
+  /** Server-derived principal that submitted the evidence. */
+  readonly submittedBy: string;
   readonly method: 'manual' | 'qr' | 'nfc' | 'biometric';
   readonly learnerId: string;
   readonly outcome: 'accepted_as_evidence' | 'rejected' | 'quarantined';
@@ -140,15 +147,45 @@ export interface TertiaryAttendanceSignalWrite {
   readonly sourceId: string | null;
 }
 
+/** Server-derived provenance of a deliberate decision (FR-006, FR-007). */
+export interface TertiaryAttendanceDecisionProvenance {
+  readonly actorId: string;
+  readonly captureTime: CaptureTimeRecord;
+}
+
+/** Identity of one reader batch submission (FR-012). */
+export interface TertiaryAttendanceBatchProvenance {
+  readonly intentId: string;
+  readonly idempotencyKey: string;
+  readonly submittedBy: string;
+}
+
 export interface TertiaryAttendanceRemarkWrite {
   readonly purpose: string;
   readonly audience: string;
   readonly authorId: string;
   readonly text: string;
   readonly priorVersion: number | null;
+  /** Durable client intent: a replay of it is applied once (FR-007). */
+  readonly intentId: string;
+  /** Required for a correction; null for the first remark. */
+  readonly correctionReason: string | null;
 }
 
 export abstract class TertiaryAttendanceStore {
+  // --- the assigned-lecturer binding (feature-85, PROVISIONAL) ---
+  abstract isAssignedLecturer(
+    scope: TertiaryAttendanceScope,
+    sessionId: string,
+    actorId: string,
+  ): Promise<boolean>;
+  abstract holdsStaffAssignments(
+    scope: TertiaryAttendanceScope,
+    offeringId: string,
+    staffAssignmentIds: readonly string[],
+    actorId: string,
+  ): Promise<boolean>;
+
   // --- sessions and batches (FR-004, FR-005, FR-008) ---
   abstract findBatchByKey(
     scope: TertiaryAttendanceScope,
@@ -231,6 +268,7 @@ export abstract class TertiaryAttendanceStore {
     sessionId: string,
     next: AggregateState,
     intentId: string,
+    provenance: TertiaryAttendanceDecisionProvenance,
   ): Promise<AggregateState>;
 
   // --- signals (FR-006, FR-010) ---
@@ -263,11 +301,13 @@ export abstract class TertiaryAttendanceStore {
   abstract nfcContext(
     scope: TertiaryAttendanceScope,
     sessionId: string,
+    cardUids?: readonly string[],
   ): Promise<NfcContext | null>;
   abstract appendNfcBatch(
     scope: TertiaryAttendanceScope,
     readerId: string,
     batch: NfcBatch,
+    provenance: TertiaryAttendanceBatchProvenance,
   ): Promise<{ batchId: string }>;
 
   // --- remarks (FR-007) ---
@@ -292,11 +332,16 @@ function disabled(): Promise<never> {
 }
 
 /**
- * Default provider: no table exists (Release 1 adds none) and no reconciliation
- * decision is accepted, so every call refuses with the lane's disabled code
- * without reading or revealing anything.
+ * Fail-closed provider for every release runtime: each call refuses without
+ * reading or revealing anything.
  */
 export class DisabledTertiaryAttendanceStore extends TertiaryAttendanceStore {
+  isAssignedLecturer(): Promise<never> {
+    return disabled();
+  }
+  holdsStaffAssignments(): Promise<never> {
+    return disabled();
+  }
   findBatchByKey(): Promise<never> {
     return disabled();
   }
@@ -373,8 +418,3 @@ export class DisabledTertiaryAttendanceStore extends TertiaryAttendanceStore {
     return disabled();
   }
 }
-
-export const TERTIARY_ATTENDANCE_STORE_PROVIDER = {
-  provide: TertiaryAttendanceStore,
-  useClass: DisabledTertiaryAttendanceStore,
-};

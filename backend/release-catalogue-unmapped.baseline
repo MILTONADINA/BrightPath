@@ -1296,8 +1296,6 @@ GET /api/v1/tertiary/attendance/excuses/:id/evidence
 GET /api/v1/tertiary/attendance/notices/:id/deliveries
 GET /api/v1/tertiary/attendance/policies/:sessionPolicyId/late
 GET /api/v1/tertiary/attendance/projections
-GET /api/v1/tertiary/attendance/sessions
-GET /api/v1/tertiary/attendance/sessions/:id/roster
 GET /api/v1/tertiary/certificates/:hash/verification
 GET /api/v1/tertiary/deferrals
 GET /api/v1/tertiary/deferrals/:id/consequences
@@ -2743,8 +2741,6 @@ POST /api/v1/tertiary/applications
 POST /api/v1/tertiary/applications/:id/decisions
 POST /api/v1/tertiary/attendance/appeals
 POST /api/v1/tertiary/attendance/appeals/:id/decision
-POST /api/v1/tertiary/attendance/biometrics/enrolments
-POST /api/v1/tertiary/attendance/biometrics/matches
 POST /api/v1/tertiary/attendance/boundary-cases
 POST /api/v1/tertiary/attendance/capture-methods/:method/evidence
 POST /api/v1/tertiary/attendance/eligibility-decisions
@@ -2752,18 +2748,8 @@ POST /api/v1/tertiary/attendance/exceptions
 POST /api/v1/tertiary/attendance/exceptions/:id/decision
 POST /api/v1/tertiary/attendance/excuses
 POST /api/v1/tertiary/attendance/excuses/:id/decision
-POST /api/v1/tertiary/attendance/nfc/batches
-POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations
 POST /api/v1/tertiary/attendance/notices
 POST /api/v1/tertiary/attendance/notices/:id/withdrawal
-POST /api/v1/tertiary/attendance/records/:id/corrections
-POST /api/v1/tertiary/attendance/session-batches
-POST /api/v1/tertiary/attendance/session-batches/:id/publish
-POST /api/v1/tertiary/attendance/sessions/:id/corrections
-POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges
-POST /api/v1/tertiary/attendance/sessions/:id/qr-responses
-POST /api/v1/tertiary/attendance/sessions/:id/records
-POST /api/v1/tertiary/attendance/sessions/:id/signals
 POST /api/v1/tertiary/award-classifications
 POST /api/v1/tertiary/awards
 POST /api/v1/tertiary/catalogue-publications
@@ -3017,7 +3003,6 @@ PUT /api/v1/settings/locale/labels
 PUT /api/v1/settings/tenant-config/:key
 PUT /api/v1/students/child-consent-policy
 PUT /api/v1/tertiary/attendance/policies/:sessionPolicyId/late
-PUT /api/v1/tertiary/attendance/records/:id/remark
 PUT /api/v1/tertiary/registration-drafts
 PUT /api/v1/timetables/:id/entries
 PUT /api/v1/timetables/drafts/:id/entries

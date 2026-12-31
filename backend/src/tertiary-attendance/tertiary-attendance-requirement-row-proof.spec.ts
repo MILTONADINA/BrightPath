@@ -93,6 +93,9 @@ const learnerActor: EvidenceActor = {
 
 /** Full port surface, so "never reached" is provable for every method. */
 class RowProofStore extends TertiaryAttendanceStore {
+  // The caller is the assigned lecturer unless a case says otherwise.
+  isAssignedLecturer = jest.fn().mockResolvedValue(true);
+  holdsStaffAssignments = jest.fn().mockResolvedValue(true);
   findBatchByKey = jest.fn();
   currentTimetableVersion = jest.fn();
   offeringFacts = jest.fn();

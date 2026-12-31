@@ -38,7 +38,42 @@ export class TertiaryEngagementItemDto {
   @ApiProperty() contestation_state!: string;
 }
 
+export class TertiaryComputeEngagementDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  intent_id!: string;
+
+  @ApiProperty({
+    format: 'uuid',
+    description: 'ENGAGEMENT_MODEL rule version in force',
+  })
+  @IsUUID()
+  model_rule_id!: string;
+
+  @ApiProperty({ format: 'uuid', description: 'Course offering of the school' })
+  @IsUUID()
+  offering_id!: string;
+}
+
+export class TertiaryEngagementComputationDto {
+  @ApiProperty({ enum: ['AVAILABLE', 'NOT_AVAILABLE'] })
+  availability!: 'AVAILABLE' | 'NOT_AVAILABLE';
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  indicator_id!: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    enum: ['NOT_RECORDED', 'GROUP_TOO_SMALL', 'MODEL_SUPPRESSED'],
+  })
+  reason!: string | null;
+}
+
 export class TertiaryEngagementPageDto {
+  @ApiProperty({
+    enum: ['AVAILABLE', 'NOT_AVAILABLE'],
+    description: 'NOT_AVAILABLE when this page publishes no figure',
+  })
+  availability!: 'AVAILABLE' | 'NOT_AVAILABLE';
   @ApiProperty({
     description:
       'Model version and purpose the outputs rest on; null when unapproved',

@@ -682,6 +682,145 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  // Wave f (ledger BM-242): platform records, LMS lifecycles, tertiary attendance.
+  'analytics.national_exam_result.draft': 'POST /api/v1/kcse-results/drafts',
+  'analytics.national_exam_result.list': 'GET /api/v1/kcse-results',
+  'analytics.national_exam_result.publish':
+    'POST /api/v1/kcse-results/drafts/:draftId/publication',
+  'files.evidence_hold.draft': 'POST /api/v1/evidence-holds/drafts',
+  'files.evidence_hold.list': 'GET /api/v1/evidence-holds',
+  'files.evidence_hold.publish':
+    'POST /api/v1/evidence-holds/drafts/:draftId/publication',
+  'integration.provider_callback_account.draft':
+    'POST /api/v1/provider-callback-accounts/drafts',
+  'integration.provider_callback_account.list':
+    'GET /api/v1/provider-callback-accounts',
+  'integration.provider_callback_account.publish':
+    'POST /api/v1/provider-callback-accounts/drafts/:draftId/publication',
+  'lms.access.accommodation.decide':
+    'POST /api/v1/lms/access/accommodation-decisions',
+  'lms.access.accommodation.history.read':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions',
+  'lms.access.accommodation.read':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/current',
+  'lms.access.accommodation.version.read':
+    'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions/:version',
+  'lms.access.guardian.decide': 'POST /api/v1/lms/access/guardian-decisions',
+  'lms.access.guardian.decision.read':
+    'GET /api/v1/lms/access/guardian-decisions/:id',
+  'lms.access.guardian.history.read':
+    'GET /api/v1/lms/access/guardian-decisions',
+  'lms.access.guardian.read': 'GET /api/v1/lms/access/guardian-access',
+  'lms.access.policy.history.read':
+    'GET /api/v1/lms/access/policies/:family/versions',
+  'lms.access.policy.publish': 'POST /api/v1/lms/access/policies',
+  'lms.access.policy.read': 'GET /api/v1/lms/access/policies/:family/current',
+  'lms.access.policy.version.read':
+    'GET /api/v1/lms/access/policies/:family/versions/:version',
+  'lms.completion.evidence.history.read':
+    'GET /api/v1/lms/evidence/completion/versions',
+  'lms.completion.evidence.read': 'GET /api/v1/lms/evidence/completion/current',
+  'lms.completion.evidence.record': 'POST /api/v1/lms/evidence/completion',
+  'lms.completion.evidence.version.read':
+    'GET /api/v1/lms/evidence/completion/versions/:version',
+  'lms.discussion.hold.draft':
+    'POST /api/v1/lms/governed/discussion-holds/drafts',
+  'lms.discussion.policy.history.read':
+    'GET /api/v1/lms/evidence/discussion-policies/versions',
+  'lms.discussion.policy.publish':
+    'POST /api/v1/lms/evidence/discussion-policies',
+  'lms.discussion.policy.read':
+    'GET /api/v1/lms/evidence/discussion-policies/current',
+  'lms.discussion.policy.version.read':
+    'GET /api/v1/lms/evidence/discussion-policies/versions/:version',
+  'lms.discussion.retention_plan.draft':
+    'POST /api/v1/lms/governed/discussion-retention/drafts',
+  'lms.governance.record.history.read':
+    'GET /api/v1/lms/governance/:family/versions',
+  'lms.governance.record.publish':
+    'POST /api/v1/lms/governance/:family/versions',
+  'lms.governance.record.read': 'GET /api/v1/lms/governance/:family/current',
+  'lms.governance.record.version.read':
+    'GET /api/v1/lms/governance/:family/versions/:version',
+  'lms.governed.record.draft.read':
+    'GET /api/v1/lms/governed/:family/drafts/:draftId',
+  'lms.governed.record.history.read':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/versions',
+  'lms.governed.record.publish':
+    'POST /api/v1/lms/governed/:family/drafts/:draftId/publication',
+  'lms.governed.record.read':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/current',
+  'lms.governed.record.version.read':
+    'GET /api/v1/lms/governed/:family/chains/:chainId/versions/:version',
+  'lms.media.representation.history.read':
+    'GET /api/v1/lms/evidence/media-representations/versions',
+  'lms.media.representation.read':
+    'GET /api/v1/lms/evidence/media-representations/current',
+  'lms.media.representation.record':
+    'POST /api/v1/lms/evidence/media-representations',
+  'lms.media.representation.version.read':
+    'GET /api/v1/lms/evidence/media-representations/versions/:version',
+  'lms.offline.quiz.proof.draft':
+    'POST /api/v1/lms/governed/offline-quiz-proofs/drafts',
+  'platform.job_retention_policy.draft':
+    'POST /api/v1/job-retention-policies/drafts',
+  'platform.job_retention_policy.list': 'GET /api/v1/job-retention-policies',
+  'platform.job_retention_policy.publish':
+    'POST /api/v1/job-retention-policies/drafts/:draftId/publication',
+  'platform.webhook_retention_policy.draft':
+    'POST /api/v1/webhook-retention-policies/drafts',
+  'platform.webhook_retention_policy.list':
+    'GET /api/v1/webhook-retention-policies',
+  'platform.webhook_retention_policy.publish':
+    'POST /api/v1/webhook-retention-policies/drafts/:draftId/publication',
+  'release.operation_catalogue_entry.draft':
+    'POST /api/v1/operation-catalogue-entries/drafts',
+  'release.operation_catalogue_entry.list':
+    'GET /api/v1/operation-catalogue-entries',
+  'release.operation_catalogue_entry.publish':
+    'POST /api/v1/operation-catalogue-entries/drafts/:draftId/publication',
+  'tertiary.attendance.biometric.enrol':
+    'POST /api/v1/tertiary/attendance/biometrics/enrolments',
+  'tertiary.attendance.biometric.match':
+    'POST /api/v1/tertiary/attendance/biometrics/matches',
+  'tertiary.attendance.nfc.batch':
+    'POST /api/v1/tertiary/attendance/nfc/batches',
+  'tertiary.attendance.nfc.card.revoke':
+    'POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations',
+  'tertiary.attendance.qr.issue':
+    'POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges',
+  'tertiary.attendance.qr.respond':
+    'POST /api/v1/tertiary/attendance/sessions/:id/qr-responses',
+  'tertiary.attendance.record.commit':
+    'POST /api/v1/tertiary/attendance/sessions/:id/records',
+  'tertiary.attendance.record.correct':
+    'POST /api/v1/tertiary/attendance/records/:id/corrections',
+  'tertiary.attendance.remark.write':
+    'PUT /api/v1/tertiary/attendance/records/:id/remark',
+  'tertiary.attendance.roster.read':
+    'GET /api/v1/tertiary/attendance/sessions/:id/roster',
+  'tertiary.attendance.session.correct':
+    'POST /api/v1/tertiary/attendance/sessions/:id/corrections',
+  'tertiary.attendance.session.draft':
+    'POST /api/v1/tertiary/attendance/session-batches',
+  'tertiary.attendance.session.list':
+    'GET /api/v1/tertiary/attendance/sessions',
+  'tertiary.attendance.session.publish':
+    'POST /api/v1/tertiary/attendance/session-batches/:id/publish',
+  'tertiary.attendance.signal.submit':
+    'POST /api/v1/tertiary/attendance/sessions/:id/signals',
+  'tertiary.capability.grant':
+    'POST /api/v1/tertiary/attendance/capability-grants',
+  'tertiary.capability.list':
+    'GET /api/v1/tertiary/attendance/capability-grants',
+  'tertiary.capability.revoke':
+    'POST /api/v1/tertiary/attendance/capability-grants/:grantId/revocation',
+  'tertiary.engagement.compute':
+    'POST /api/v1/tertiary/analytics/engagement/computations',
+  'tertiary.policy_rule.draft': 'POST /api/v1/tertiary/attendance/policy-rules',
+  'tertiary.policy_rule.list': 'GET /api/v1/tertiary/attendance/policy-rules',
+  'tertiary.policy_rule.publish':
+    'POST /api/v1/tertiary/attendance/policy-rules/:ruleId/publication',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

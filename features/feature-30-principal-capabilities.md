@@ -1144,6 +1144,15 @@ These scenarios have no register acceptance id yet; the register owner assigns t
 
 ---
 
+### Installed operator roster loader (b1231 J005)
+
+FR-056 built the durable mark. This binds the roster port of FR-046, which until now answered nothing.
+
+- **FR-092 (roster file)**: The roster MUST be read from the file whose absolute path is in `BRIGHTPATH_OPERATOR_ROSTER_FILE`, on every check, with nothing cached. The loader MUST answer a roster only when it verifies now (FR-091, FR-065) against the boot policy of the verified, installed boot source of this runtime, under the same re-verification and practice-target rule as the release control context. An unset or relative path, a missing or unreadable file, an expired or wrongly signed roster, a runtime with no installed boot source and a failing source MUST each answer no roster, so every operator is refused. The loader writes nothing. PROVISIONAL, for the owner to confirm: (1) the variable name, with unset refusing everyone; (2) only an installed boot source gives trust anchors, so a runtime without one (ordinary development and staging) admits no operator.
+- **AS-J005-AC1**: With a roster signed by a key made in the test and an installed boot source, the shipped module admits a rostered, tenant-less operator who holds no role row, on the real route, after a write path recorded the mark.
+- **AS-J005-AC2**: Unset path, relative path, missing file, unreadable file, expired roster, foreign signature, uninstalled boot and failing boot source each answer no roster, and the route refuses.
+- **AS-J005-AC3**: A rostered caller with a tenant, an unrostered caller and an impersonated (support) session are refused by the same route.
+
 ## Test Coverage Map
 
 One row per `ac_map` entry of every graph task; the same rows, in the same order, are in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`. D1 rows are specification traces; D2-D5 rows are executable. Anchors whose file is not in the task's declared write paths are listed under `new_paths` in the anchors file and in the open items of this feature. New files that do not exist in the repository today and are created by their owning task inside its declared write paths: `backend/src/common/graph-principal-capabilities-policy-helper.ts` and its `.spec.ts` (D2), `backend/src/common/graph-principal-capabilities-acceptance.spec.ts` (D5); the three portal tests under `apps/portal/src/tests/pages/principal/` (D4) are new and listed under `new_paths`.

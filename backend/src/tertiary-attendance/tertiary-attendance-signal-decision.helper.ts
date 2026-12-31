@@ -119,6 +119,14 @@ export function evaluateRecord(
       'state_unknown',
     );
   }
+  // An explicit stored decision is sealed, including an explicitly committed
+  // unmarked state. Only the reasoned, append-only correction path may replace it.
+  if (Object.prototype.hasOwnProperty.call(agg.decisions, sub.learnerId)) {
+    return reject(
+      ErrorCode.TERTIARY_ATTENDANCE_VERSION_CONFLICT,
+      'sealed_record_requires_correction',
+    );
+  }
   return {
     accepted: true,
     next: {

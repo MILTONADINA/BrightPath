@@ -226,6 +226,8 @@ export interface CaptureRecordRow {
   readonly calendarVersion: string;
   readonly captureTime: CaptureTimeRecord;
   readonly remark: CaptureRemarkRow | null;
+  /** Intents already applied to this record's remarks. */
+  readonly remarkIntentIds?: readonly string[];
   /** Relationship facts for the acting principal (never role rank). */
   readonly actorMayCorrect: boolean;
   readonly actorMayWriteRemark: boolean;

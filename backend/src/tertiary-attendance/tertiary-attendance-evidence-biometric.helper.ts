@@ -1,20 +1,24 @@
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import type { TertiaryAttendanceAdmissionService } from './tertiary-attendance-admission.service';
 import { evaluateBiometricMatch } from './tertiary-attendance-biometric.helper';
 import {
   assertBiometricActivation,
   EVIDENCE_OPS,
+  evidenceScope,
   requireEvidenceIdempotencyKey,
   type EvidenceActor,
 } from './tertiary-attendance-evidence-flow.helper';
+import {
+  assertSessionLecturer,
+  notAssignedLecturer,
+} from './tertiary-attendance-lecturer.helper';
+import type { TertiaryAttendanceStore } from './tertiary-attendance-store.port';
 import type {
   TertiaryAttendanceBiometricEnrolmentDto,
   TertiaryAttendanceBiometricMatchDto,
   TertiaryAttendanceBiometricMatchViewDto,
 } from './dto/evidence-biometric.dto';
 
-/** FR-009: always denied while any prerequisite is unapproved (TertiaryAttendanceEvidenceService). */
+/** Refused for every caller: see features/feature-85, "Assigned-lecturer binding". */
 export function enrolBiometricEvidence(
   admission: TertiaryAttendanceAdmissionService,
   actor: EvidenceActor,
@@ -30,39 +34,27 @@ export function enrolBiometricEvidence(
     requireEvidenceIdempotencyKey(key);
     void dto; // never logged or forwarded: the DTO has no template field and nothing is stored
     assertBiometricActivation();
-    // Reached only after every prerequisite is approved; no template-custody adapter exists.
-    throw new DomainException(
-      ErrorCode.TERTIARY_ATTENDANCE_DISABLED,
-      'Biometric enrolment has no approved custody adapter',
-    );
+    // An enrolment names no session or offering, so no lecturer is assigned to it.
+    throw notAssignedLecturer();
   });
 }
 
 /** FR-009: a match is separate evidence; it never commits attendance (TertiaryAttendanceEvidenceService). */
-export function matchBiometricEvidence(
+export async function matchBiometricEvidence(
   admission: TertiaryAttendanceAdmissionService,
+  store: Pick<TertiaryAttendanceStore, 'isAssignedLecturer'>,
   actor: EvidenceActor,
   dto: TertiaryAttendanceBiometricMatchDto,
   key?: string,
 ): Promise<TertiaryAttendanceBiometricMatchViewDto> {
-  // A refusal thrown inside the executor surfaces as a rejection.
-  return new Promise((resolve) =>
-    resolve(matchBiometricView(admission, actor, dto, key)),
-  );
-}
-
-function matchBiometricView(
-  admission: TertiaryAttendanceAdmissionService,
-  actor: EvidenceActor,
-  dto: TertiaryAttendanceBiometricMatchDto,
-  key?: string,
-): TertiaryAttendanceBiometricMatchViewDto {
   admission.assertAdmitted(EVIDENCE_OPS.biometric, {
     method: 'biometric',
     roles: actor.roles,
   });
   requireEvidenceIdempotencyKey(key);
   assertBiometricActivation();
+  const scope = evidenceScope(actor, dto.organization_id);
+  await assertSessionLecturer(store, scope, dto.session_id, actor.actorId);
   // Fail closed: no enrolment, session or scope source is approved, so none is current.
   const outcome = evaluateBiometricMatch({
     matched: dto.matched,

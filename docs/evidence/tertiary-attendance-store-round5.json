@@ -1,0 +1,442 @@
+{
+  "verdict": "PARTIAL",
+  "base": "d93a084c2e",
+  "scope": "Lifecycle-history persistence component only. This is NOT the requested complete store adapter. No missing product decision is asserted. No provider binding, release admission or capability grant added.",
+  "parts": [
+    {
+      "name": "Aggregate decision and sealed-record guard",
+      "already_built_by": [
+        "5e29659520",
+        "5f23d9b480"
+      ],
+      "changed": "Skipped prior proven work."
+    },
+    {
+      "name": "Scoped schema foundation",
+      "already_built_by": "d93a084c2e",
+      "confirmed_at": [
+        "backend/prisma/schema.prisma:29549",
+        "supabase/migrations/20261229220700_tertiary_attendance_store.sql:10"
+      ],
+      "changed": "Skipped prior schema foundation. No Prisma schema or migration changed. Existing migration byte identity retained."
+    },
+    {
+      "name": "Lifecycle-history persistence",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:204",
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:212",
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:380"
+      ],
+      "changed": "Added concrete Prisma component implementing sessionHistory and appendSessionVersion with unchanged port signatures, explicit tenant/school/session predicates, mandatory-reason append-only successor, CAS, exact semantic replay and canonical auditTertiary writer in one READ COMMITTED transaction. UTC transaction-local timezone preserves canonical instants independently of provider/host timezone. Not a complete store and not bound."
+    },
+    {
+      "name": "Runtime documentation",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:36",
+        "backend/src/tertiary-attendance/tertiary-attendance.module.ts:22"
+      ],
+      "changed": "Corrected stale claims that no schema or aggregate decision exists; documentation now explicitly describes incomplete persistence and unchanged disabled providers."
+    },
+    {
+      "name": "Complete adapter, capture/evidence extensions, runtime binding and every-method persistence tests",
+      "confirmed_at": [
+        "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:380",
+        "backend/src/tertiary-attendance/tertiary-attendance-evidence-flow.helper.ts:270"
+      ],
+      "changed": "NOT BUILT. The component implements only 2/25 base-port methods. No full-adapter completion claim."
+    }
+  ],
+  "files": [
+    "backend/src/tertiary-attendance/tertiary-attendance-prisma-history.helper.ts",
+    "backend/src/tertiary-attendance/tertiary-attendance-prisma-history.spec.ts",
+    "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts",
+    "backend/src/tertiary-attendance/tertiary-attendance.module.ts",
+    "docs/evidence/tertiary-attendance-store-history-persistence.mjs",
+    "docs/evidence/tertiary-attendance-store-history-coverage.mjs",
+    "docs/evidence/tertiary-attendance-store-history-scope-report.mjs",
+    "docs/evidence/tertiary-attendance-store-history-inventory-base.mjs",
+    "docs/evidence/tertiary-attendance-store-round5.json"
+  ],
+  "tests": [
+    {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "exit_code": 0,
+      "last_line": "Done in 1m 48.1s"
+    },
+    {
+      "command": "nice -n 10 pnpm --filter backend exec jest src/tertiary-attendance/tertiary-attendance-prisma-history.spec.ts --maxWorkers=2",
+      "phase": "failing_first",
+      "exit_code": 1,
+      "evidence_log_line": "    Cannot find module './tertiary-attendance-prisma-history.helper' from 'tertiary-attendance/tertiary-attendance-prisma-history.spec.ts'",
+      "last_line": " ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL  Command failed with exit code 1: jest src/tertiary-attendance/tertiary-attendance-prisma-history.spec.ts --maxWorkers=2"
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/tertiary-attendance-store-history-persistence.mjs",
+      "runs": [
+        {
+          "phase": "initial_failure",
+          "exit_code": 1,
+          "evidence_log_line": "+   changedAtIso: '2027-02-01T16:00:00.000Z',",
+          "reason": "The pg adapter binds UTC Date fields without a timezone offset; a non-UTC database session reinterpreted them."
+        },
+        {
+          "phase": "initial_fix",
+          "exit_code": 0,
+          "last_line": "PASS tertiary attendance history persistence"
+        },
+        {
+          "phase": "restored_final",
+          "exit_code": 0,
+          "last_line": "PASS tertiary attendance history persistence",
+          "result_lines": [
+            "PASS history whole-chain replay: migrations=735; failures=0",
+            "PASS history scope: both methods refuse foreign tenant and school; no foreign writes",
+            "PASS history persistence: real Prisma preserves prior version, advances scoped CAS and writes one ids-only canonical audit; replay is unchanged",
+            "PASS history refusals: changed replay, blank reason and stale predecessor commit nothing",
+            "PASS history audit rollback: failed audit rolls back both appended version and CAS head",
+            "PASS history Prisma transport: generated reads and CAS carry tenant and school predicates"
+          ]
+        }
+      ]
+    },
+    {
+      "command": "cd backend && nice -n 10 pnpm exec eslint src/tertiary-attendance/tertiary-attendance-prisma-history.helper.ts src/tertiary-attendance/tertiary-attendance-prisma-history.spec.ts --max-warnings=0",
+      "runs": [
+        {
+          "exit_code": 1,
+          "evidence_log_line": "  212:2  error  Insert `⏎`  prettier/prettier"
+        },
+        {
+          "exit_code": 0,
+          "last_line": "PASS changed backend TypeScript ESLint"
+        }
+      ]
+    },
+    {
+      "command": "cd backend && nice -n 10 pnpm exec eslint src/tertiary-attendance/tertiary-attendance-store.port.ts src/tertiary-attendance/tertiary-attendance.module.ts --max-warnings=0",
+      "exit_code": 0,
+      "last_line": "PASS changed store/module documentation ESLint"
+    },
+    {
+      "command": "cd backend && NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json",
+      "exit_code": 0,
+      "last_line": "PASS backend tsc --noEmit --incremental false"
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest && nice -n 10 node scripts/check-tenancy-invariants.mjs && nice -n 10 node scripts/security-inventories.mjs --check",
+      "exit_code": 1,
+      "result_lines": [
+        "selftest OK: 38 probe and ratchet cases hold",
+        "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9287 tenant-scoped calls scanned",
+        "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write"
+      ]
+    },
+    {
+      "command": "TMPDIR=/Users/milton/.hermes/cache/scratch nice -n 10 node docs/evidence/tertiary-attendance-store-history-inventory-base.mjs",
+      "exit_code": 0,
+      "result_lines": [
+        "PASS inventory ownership: backend/src/assets/journeys/asj-alerts-page.helper.ts is unchanged from d93a084c2e",
+        "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+        "INHERITED: identical crypto-inventory stale failure reproduced on launch base d93a084c2e; no inventory file changed"
+      ]
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs && nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "exit_code": 0,
+      "result_lines": [
+        "PASS: 7058 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+        "ℹ pass 15",
+        "ℹ fail 0"
+      ],
+      "last_line": "ℹ duration_ms 229.61775"
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/tertiary-attendance-store-history-scope-report.mjs",
+      "exit_code": 0,
+      "evidence_log_line": "PARTIAL: history component implements 2/25 base-port methods; bound provider remains DisabledTertiaryAttendanceStore"
+    },
+    {
+      "command": "node --check docs/evidence/tertiary-attendance-store-history-persistence.mjs && node --check docs/evidence/tertiary-attendance-store-history-coverage.mjs && node --check docs/evidence/tertiary-attendance-store-history-scope-report.mjs && node --check docs/evidence/tertiary-attendance-store-history-inventory-base.mjs && git diff --check",
+      "exit_code": 0,
+      "last_line": "PASS history evidence scripts parse and diff has no whitespace errors"
+    }
+  ],
+  "mutations": [
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_HISTORY_MUTATION=scope nice -n 10 node docs/evidence/tertiary-attendance-store-history-persistence.mjs",
+      "change": "Remove leaf predicate from sessionHistory.",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:",
+      "restoration": "Only one source copy is changed in process memory; no on-disk guard is removed. Final normal probe executes restored helper and passes."
+    },
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_HISTORY_MUTATION=cas nice -n 10 node docs/evidence/tertiary-attendance-store-history-persistence.mjs",
+      "change": "Remove lifecycle_version from CAS predicate.",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Version conflict/. Input:",
+      "restoration": "Only one source copy is changed in process memory; no on-disk guard is removed. Final normal probe executes restored helper and passes."
+    },
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_HISTORY_MUTATION=replay nice -n 10 node docs/evidence/tertiary-attendance-store-history-persistence.mjs",
+      "change": "Remove correction-reason comparison from semantic replay.",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "restoration": "Only one source copy is changed in process memory; no on-disk guard is removed. Final normal probe executes restored helper and passes."
+    },
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_HISTORY_MUTATION=audit nice -n 10 node docs/evidence/tertiary-attendance-store-history-persistence.mjs",
+      "change": "Remove canonical audit writer call.",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      "restoration": "Only one source copy is changed in process memory; no on-disk guard is removed. Final normal probe executes restored helper and passes."
+    },
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_HISTORY_MUTATION=timezone nice -n 10 node docs/evidence/tertiary-attendance-store-history-persistence.mjs",
+      "change": "Remove transaction-local timezone normalization.",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:",
+      "restoration": "Only one source copy is changed in process memory; no on-disk guard is removed. Final normal probe executes restored helper and passes."
+    },
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_HISTORY_MUTATION=reason nice -n 10 node docs/evidence/tertiary-attendance-store-history-persistence.mjs",
+      "change": "Remove mandatory nonblank reason guard.",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: The input did not match the regular expression /Version conflict/. Input:",
+      "restoration": "Only one source copy is changed in process memory; no on-disk guard is removed. Final normal probe executes restored helper and passes."
+    }
+  ],
+  "coverage": {
+    "base_command": "nice -n 10 pnpm --filter backend exec jest src/tertiary-attendance --maxWorkers=2 --coverage --coverageDirectory=\"$TMPDIR/tertiary-store-r5-base-coverage\" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tertiary-attendance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+    "base": [
+      "Statements   : 98.81% ( 1338/1354 )",
+      "Branches     : 89.28% ( 608/681 )",
+      "Functions    : 99.53% ( 216/217 )",
+      "Lines        : 98.97% ( 1253/1266 )",
+      "Tests:       352 passed, 352 total"
+    ],
+    "candidate_command": "nice -n 10 pnpm --filter backend exec jest src/tertiary-attendance --maxWorkers=2 --coverage --coverageDirectory=\"$TMPDIR/tertiary-store-r5-candidate-coverage\" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tertiary-attendance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+    "candidate": [
+      "Statements   : 98.84% ( 1373/1389 )",
+      "Branches     : 89.71% ( 637/710 )",
+      "Functions    : 99.55% ( 225/226 )",
+      "Lines        : 98.99% ( 1285/1298 )",
+      "Tests:       375 passed, 375 total"
+    ],
+    "last_line_both_runs": "Ran all test suites matching src/tertiary-attendance.",
+    "comparison_command": "node docs/evidence/tertiary-attendance-store-history-coverage.mjs /Users/milton/.hermes/cache/scratch/tertiary-store-r5-base-coverage/coverage-final.json /Users/milton/.hermes/cache/scratch/tertiary-store-r5-candidate-coverage/coverage-final.json",
+    "comparison_lines": [
+      "BASE statement coverage=1338/1354",
+      "FINAL statement coverage=1373/1389",
+      "PASS new helper coverage: statements=35; functions=9; uncovered changed statements=0; uncovered changed functions=0"
+    ],
+    "uncovered_changed_lines": [],
+    "boundary": "Identical src/tertiary-attendance selector before/after. This module has no *.repo-contract.test.ts files. New helper is entirely statement/function covered. No whole-backend canonical coverage claim.",
+    "artifact_note": "Terminal TMPDIR was the OS temp directory rather than the advertised scratch directory. Both coverage directories were moved into /Users/milton/.hermes/cache/scratch/; later scratch commands use the explicit scratch path."
+  },
+  "proof_boundary": {
+    "persistence": "Real PrismaClient + PrismaPg generate/decode SQL. Only pg transport is replaced by PGlite after full committed-chain replay; BEGIN/COMMIT/ROLLBACK execute in PostgreSQL. No sockets, remote providers or stack migration apply.",
+    "concurrency": "PGlite has one connection; the transport serializes transaction leases. Real multi-connection contention is NOT proven. A controlled unit interleaving covers the lost-CAS winner re-read, while persistence proves sequential stale/replay refusal.",
+    "authorization": "The internal component persists a successor already validated by the calling service. It grants nothing, chooses no transition policy, and does not implement sessionTransitionPolicy. It must not be exposed as a complete adapter."
+  },
+  "engineering_answers_applied": {
+    "A1": "No policy defaults or invented vocabulary/TTL/retention/threshold. Existing published-policy pattern inspected at backend/src/tertiary/tertiary-policy-store.helper.ts:20-49. New policy family/publisher not implemented.",
+    "A2": "No grant, appointment or publisher authority added. Internal persistence is not an authorization boundary. School-named policy-approver mechanism remains unbuilt.",
+    "A3": "Lifecycle successors preserve actor, reason, time and predecessor; no UPDATE/DELETE of immutable history. Full policy-decision effective-window/provenance mechanism not claimed.",
+    "A4": "No automatic re-evaluation or rewriting of a stored version.",
+    "A5": "No existing row moved, mapped, imported or rewritten. All probe data is synthetic in-process data.",
+    "A6": "Admission flags and providers unchanged; no catalogue entry or grant added."
+  },
+  "catalogue_entries_needed": [
+    {
+      "route": "POST /api/v1/tertiary/attendance/session-batches",
+      "operation_id": "TertiaryAttendanceSessionsController_draft",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/session-batches/:id/publish",
+      "operation_id": "TertiaryAttendanceSessionsController_publish",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "GET /api/v1/tertiary/attendance/sessions",
+      "operation_id": "TertiaryAttendanceSessionsController_list",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/corrections",
+      "operation_id": "TertiaryAttendanceSessionsController_correct",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "GET /api/v1/tertiary/attendance/sessions/:id/roster",
+      "operation_id": "TertiaryAttendanceSessionsController_roster",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/signals",
+      "operation_id": "TertiaryAttendanceCaptureController_submitSignal",
+      "reason": "Future tertiary admission only; capture methods remain independently gated."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/records",
+      "operation_id": "TertiaryAttendanceCaptureController_commitRecord",
+      "reason": "Future tertiary admission only; sealed ordinary decisions now refuse, but real persistence is still incomplete. Do not admit."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/records/:id/corrections",
+      "operation_id": "TertiaryAttendanceCaptureController_correctRecord",
+      "reason": "Future tertiary admission only; mandatory reason and preserved history."
+    },
+    {
+      "route": "PUT /api/v1/tertiary/attendance/records/:id/remark",
+      "operation_id": "TertiaryAttendanceCaptureController_writeRemark",
+      "reason": "Future tertiary admission only; purpose, audience and retention approval required."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges",
+      "operation_id": "TertiaryAttendanceEvidenceController_issueQrChallenge",
+      "reason": "Independent QR approval required; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-responses",
+      "operation_id": "TertiaryAttendanceEvidenceController_submitQrResponse",
+      "reason": "Independent QR approval required; evidence only."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/nfc/batches",
+      "operation_id": "TertiaryAttendanceEvidenceController_submitNfcBatch",
+      "reason": "Independent NFC approval required; evidence only."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations",
+      "operation_id": "TertiaryAttendanceEvidenceController_revokeNfcCard",
+      "reason": "Independent NFC approval and owner-defined revocation capability required."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/biometrics/enrolments",
+      "operation_id": "TertiaryAttendanceEvidenceController_enrolBiometric",
+      "reason": "Biometric prerequisites remain unapproved; do not admit."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/biometrics/matches",
+      "operation_id": "TertiaryAttendanceEvidenceController_matchBiometric",
+      "reason": "Biometric prerequisites remain unapproved; do not admit."
+    }
+  ],
+  "regen_needed": [],
+  "baseline_changes_needed": [],
+  "follow_ups": [
+    {
+      "path": "docs/security/inventories/crypto-inventory.json",
+      "reason": "OUT-OF-LANE inherited stale generated inventory. Exact failure reproduced on launch base. The absent entry is unchanged backend/src/assets/journeys/asj-alerts-page.helper.ts. Owner lane must run node scripts/security-inventories.mjs --write and review; this job does not edit generated inventories."
+    },
+    "Complete the real adapter: remaining base-port methods are enumerated under rows_not_built. Implement all capture and evidence extension methods, not a subclass with disabled methods or fake success.",
+    "Complete source registration/session-kind, room/staff/timetable/calendar and exact published-policy bindings, physical source keys and QR/NFC durable constraints. The reserved migration is already committed by d93a084c2e; this job prohibits editing existing migrations and supplies no second timestamp. A subsequent schema increment requires a newly authorized migration, not rewriting the predecessor file.",
+    "Implement actor-bound durable idempotency/intent receipts across the whole caller path, sealed attendance and reasoned corrections, QR one-use responses, NFC sequence/revocation and approved remarks, with atomic audit for all remaining writes.",
+    "Bind development/test only after the whole adapter exists; keep release runtime refused. Add every-port-method persistence tests, cross-tenant/school refusals, source-authorization and race/audit-rollback cases. This component does not satisfy that full acceptance criterion.",
+    "Implement the school-named approver and immutable published-policy mechanisms with absent-policy refusal, without defaults. No missing product decision is asserted.",
+    "Owning lane runs independent real-PostgreSQL/canonical/Docker receipts. Local component success establishes neither code convergence nor release readiness."
+  ],
+  "rows_not_built": {
+    "base_port": [
+      "findBatchByKey",
+      "currentTimetableVersion",
+      "offeringFacts",
+      "staffAssignment",
+      "createDraftBatch",
+      "findBatch",
+      "findPublicationByKey",
+      "publicationVersions",
+      "commitPublication",
+      "listPublishedSessions",
+      "sessionTransitionPolicy",
+      "sessionRoster",
+      "recordAggregate",
+      "commitRecordAggregate",
+      "appendSignal",
+      "qrChallenge",
+      "issueQrChallenge",
+      "qrLearnerContext",
+      "nfcReader",
+      "nfcContext",
+      "appendNfcBatch",
+      "remarkApproval",
+      "writeRemark"
+    ],
+    "capture_extension": [
+      "captureSessionFacts",
+      "commitCaptureRecord",
+      "captureRecord",
+      "appendCaptureCorrection"
+    ],
+    "evidence_extension": [
+      "qrIssueContext",
+      "appendQrResponse",
+      "appendNfcReconciliation",
+      "nfcCard",
+      "revokeNfcCard"
+    ],
+    "binding": "Development/test binding remains disabled because the adapter is incomplete. No release admission.",
+    "existing_row_transformations": "A5: no move, mapping, import or rewrite of existing records."
+  },
+  "unrun": [
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker and whole-backend suite prohibited; no canonical receipt claimed."
+    },
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "reason": "No schema/migration changed in this increment. Real PostgreSQL/Docker prohibited; predecessor schema foundation still needs its owning-lane receipt."
+    },
+    {
+      "command": "cd backend && nice -n 10 npm run lint:ci",
+      "reason": "No whole-backend lint claim. ESLint executed on every changed TypeScript file."
+    }
+  ],
+  "proposed_invariants": {
+    "INV-DATA-081": "A server-owned canonical instant must round-trip unchanged through persistence independently of the database session timezone; transaction-local normalization must not alter the surrounding connection timezone."
+  },
+  "LESSONS": [
+    {
+      "anomaly": "Real Prisma round-trip shifted a canonical UTC timestamp.",
+      "instance_fix": "SET LOCAL TIME ZONE UTC in the history transaction.",
+      "tool_cause": "Installed PrismaPg dist/index.js:389-392 emits UTC Date fields without an offset.",
+      "class_check": "Whole-chain real-Prisma probe deliberately selects Africa/Nairobi, asserts exact UTC round-trip and unchanged surrounding session timezone.",
+      "proof": "Initial 16:00Z versus expected 10:00Z failure; removing the fix yields 07:00Z in the deliberate fixture; restored probe passes."
+    },
+    {
+      "anomaly": "Captured formatter output omitted its trailing newline.",
+      "instance_fix": "Tracked writes explicitly retain one terminating newline.",
+      "tool_cause": "Terminal formatter output terminator was not retained by the tracked formatter-to-write bridge.",
+      "class_check": "Per-file ESLint with max-warnings=0.",
+      "proof": "prettier/prettier Insert ⏎ before; PASS changed backend TypeScript ESLint after."
+    },
+    {
+      "anomaly": "Long-line coverage JSON was clipped by the file reader and failed JSON parsing.",
+      "instance_fix": "Read-only history-coverage verifier parses the original complete artifact.",
+      "tool_cause": "File-tool long-line truncation; JSONDecodeError Invalid control character.",
+      "class_check": "Verifier requires a nonempty helper coverage entry and positive hits for every new statement/function.",
+      "proof": "PASS new helper coverage: statements=35; functions=9; uncovered changed statements=0; uncovered changed functions=0"
+    },
+    {
+      "anomaly": "Security inventory check inherited a stale unrelated entry.",
+      "instance_fix": "Leave owner-controlled generated file untouched; prove the same error on base.",
+      "tool_cause": "Committed inventory lacks unchanged assets/journeys/asj-alerts-page.helper.ts.",
+      "class_check": "Source-only archive of exact launch base executes the canonical checker and must reproduce identical failure.",
+      "proof": "INHERITED: identical crypto-inventory stale failure reproduced on launch base d93a084c2e; no inventory file changed"
+    },
+    {
+      "anomaly": "Evidence-generation template formatting interpreted the literal coverageThreshold JSON braces as positional placeholders.",
+      "instance_fix": "Use literal PHASE replacement, not generic format(), preserving the exact command.",
+      "tool_cause": "First in-memory evidence assembly raised IndexError: Replacement index 0 out of range for positional args tuple before any write.",
+      "class_check": "Literal replacement preserves coverageThreshold={} and the finished artifact must parse as JSON.",
+      "proof": "Only the successful corrected assembly writes this artifact."
+    }
+  ]
+}

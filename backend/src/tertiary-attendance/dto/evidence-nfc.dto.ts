@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -7,6 +7,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsOptional,
   IsUUID,
   Matches,
   Max,
@@ -172,6 +173,15 @@ export class TertiaryAttendanceNfcCardRevocationDto {
   @ApiProperty({ enum: TERTIARY_ATTENDANCE_CARD_REVOKE_REASONS })
   @IsIn(TERTIARY_ATTENDANCE_CARD_REVOKE_REASONS)
   reason!: (typeof TERTIARY_ATTENDANCE_CARD_REVOKE_REASONS)[number];
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Session the caller teaches and whose roster holds the card holder; omitted by a school-named approver',
+  })
+  @IsOptional()
+  @IsUUID()
+  session_id?: string;
 }
 
 export class TertiaryAttendanceNfcCardRevocationViewDto {

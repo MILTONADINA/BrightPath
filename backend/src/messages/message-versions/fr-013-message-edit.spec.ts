@@ -86,6 +86,8 @@ function makeMessagePrisma(participants: string[] = [SENDER, OTHER]) {
     },
     audit_logs: { create: jest.fn().mockResolvedValue({}) },
     $transaction: jest.fn(),
+    // The row lock an edit takes first (feature 55 GR-12).
+    $queryRaw: jest.fn().mockResolvedValue([]),
   };
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),

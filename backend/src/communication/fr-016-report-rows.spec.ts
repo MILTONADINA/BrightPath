@@ -211,6 +211,8 @@ function build(grantTo: (req: CommCapabilityRequest) => boolean) {
     },
     audit_logs: table([], 'audit'),
   };
+  // The row lock an edit or a retraction takes first.
+  prisma.$queryRaw = jest.fn(async () => []);
   prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );

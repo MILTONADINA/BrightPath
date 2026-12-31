@@ -507,6 +507,11 @@ describe('provider custody acceptance', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         delete: del,
       },
+      // Feature 55 GR-11: the hold check locks no rows here.
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction(run: (tx: unknown) => unknown) {
+        return run(this);
+      },
     };
     const res = await purgeExpiredFileObjects({
       prisma,

@@ -1,0 +1,436 @@
+{
+  "wave": "b86-wave-f",
+  "note": "The wave wires its own modules: the application imports wiring/wave-f.wiring.module.ts and the release catalogue holds its 76 entries, none named by any profile, admission set or manifest. What is left is measured or generated once per batch, or sits in a file another job owns.",
+  "connecting_commit": "wiring(wave-f): connecting lines (backend/src/app.module.ts: one import, one array element; backend/src/release-catalogue/release-catalogue.entries.ts: a literal copy of the fragment and one spread)",
+  "literal_copy_reason": "scripts/check-release-catalogue.mjs loadCatalogueEntries (lines 96-116) evaluates the entries file in a sandbox that refuses any runtime import, so an import of the fragment cannot be used: the run with one import and one spread failed with 'catalogue entries file must not import runtime code (./fragments/wave-f.entries)'. The fragment is kept; wave-f.entries.spec.ts holds copy and fragment equal. A script owner who teaches the loader to follow relative fragments can replace the copy by one import and one spread.",
+  "branches": [
+    {
+      "branch": "platform operations round 2 (40c3de2a12)",
+      "app_module_imports": "none beyond WaveFWiringModule (ProviderCallbackAccountsModule, EvidenceHoldsModule, OperationCatalogueEntriesModule, WebhookRetentionPoliciesModule, JobRetentionPoliciesModule, KcseResultsModule)",
+      "catalogue_entries": "18, ids integration.provider_callback_account.*, release.operation_catalogue_entry.*, platform.webhook_retention_policy.*, platform.job_retention_policy.*, files.evidence_hold.*, analytics.national_exam_result.*",
+      "allowlist_tables": "scripts/migration-rls-control-plane-allowlist.json: platform_record_drafts and platform_record_publications (CONTROL_PLANE)",
+      "persistence_contract_registrations": "platform_record_drafts and platform_record_publications as tenantless platform tables",
+      "json_column_registrations": "platform_record_drafts.content, school_record_drafts.content",
+      "migration_review": "delete the webhook_retention_policies STATE entry (now append-only) and re-pin",
+      "restore_notes": "20261110124412 and 20261110124433 must list 20261229221700 (check-restore-note-dependencies.mjs --write)"
+    },
+    {
+      "branch": "LMS wiring round 4 (32f381f907)",
+      "app_module_imports": "none (the four LMS lifecycle modules are imported by LmsModule)",
+      "catalogue_entries": "36, ids lms.access.*, lms.completion.evidence.*, lms.discussion.*, lms.media.representation.*, lms.governance.record.*, lms.governed.record.*, lms.offline.quiz.proof.draft",
+      "catalogue_id_note": "One route serves several families, so the catalogue id is per route. The LMS services ask their admission ports by family ids (for example lms.governance.lms_external_resource_registry.publish, lms.offline.quiz.proof.publish) that no route id equals; whoever binds admission must map them.",
+      "gate_28": "The branch added a jest run of twelve LMS specs to scripts/ci-local-gates.sh. The batch version of the script is kept. Its list named backend/src/approver-grants/approver-grants-transaction.spec.ts, now backend/src/lms/lms-approver-transaction.spec.ts.",
+      "allowlist_tables": "none",
+      "persistence_contract_registrations": "none reported by check-domain-persistence-contract beyond the JSON columns",
+      "json_column_registrations": "lms_access_policy_versions.values, lms_governance_versions.values, lms_governed_records.payload"
+    },
+    {
+      "branch": "tertiary attendance, rebuilt (5e0c9801d5)",
+      "app_module_imports": "none (both attendance modules are already imported)",
+      "catalogue_entries": "22, ids tertiary.capability.*, tertiary.policy_rule.*, tertiary.engagement.compute, tertiary.attendance.* (the last 15 are the capture routes that were unmapped before)",
+      "allowlist_tables": "none",
+      "purpose_key": "add ATTENDANCE_RECEIPT to the closed purpose-key catalogue and have tertiary-attendance-receipt-digest.helper.ts use purposeDigest",
+      "persistence_contract_registrations": "none reported by check-domain-persistence-contract beyond the JSON columns",
+      "json_column_registrations": "attendance_capture_signals.signal_data, attendance_nfc_batches.batch_data, attendance_policy_publications.evidence, attendance_qr_challenges.challenge_data, course_attendance.capture_time, course_attendance_corrections.capture_time, course_attendance_receipts.result, course_session_batches.publication_data, course_session_batches.sessions, course_sessions.session_data"
+    }
+  ],
+  "blocks_merging_alone": [
+    "12 platform operator entries (authentication_class CONTROL_PLANE): when a signed profile enables them they are refused EXECUTION_IDENTITY_UNRESOLVED on both channels, because no execution adapter is registered for their ids. That is fail-closed, but production-mode-admission-census classify() has no case for it (UNCLASSIFIED REFUSAL), so its matrix cannot be regenerated until the release-authority owner registers adapters by id or adds the ids to the census gap list. USER would classify, at the price of letting an enabled operator route run as a user's call behind only the unbound operator port.",
+    "Entry metadata to verify before any admission (the fields are one template, not checked per route): 'role-guard' is listed on all 76, but 33 of the 36 LMS handlers carry @SkipRoles(); idempotency INTENT_ID is stamped on all 41 writes; 12 entries are BUSINESS_HTTP with scope CONTROL_PLANE, a combination no earlier entry has (the earlier CONTROL_PLANE-authentication entries are 12 RELEASE_CONTROL with scope CONTROL_PLANE and 6 BUSINESS_HTTP with scope PUBLICATION).",
+    "64 of the new TENANT_SCHOOL_RESOURCE routes have no authority decider the G3.3 scope census knows (common/tenancy/G3.3.catalogue-scope-census.spec.ts): the named-approver or capability check sits in the services, not in a route guard it recognises. census_undecided_deciders below names the check that decides each one; the census owner adds its decider case, or a guard. The count pin there moves 119 to 183.",
+    "8 LMS version histories are page/offset bare arrays (release-catalogue-list-paging census): lms/access/guardian-decisions, lms/access/policies/:family/versions, lms/access/students/:studentId/accommodation-decisions/versions, lms/evidence/completion/versions, lms/evidence/discussion-policies/versions, lms/evidence/media-representations/versions, lms/governance/:family/versions, lms/governed/:family/chains/:chainId/versions. They need keyset paging and an envelope: a response contract change for the LMS owner.",
+    "9 DTO fields take a school or tenant id as input (common/validation/dto-invariants FR-004): DraftKcseResultDto.organizationId, DraftEvidenceHoldDto.organizationId, DraftCallbackAccountDto.organizationId and .tenantId, LmsGuardianReadQueryDto.schoolId, LmsGovernancePublishDto.schoolId, LmsSchoolQueryDto.schoolId, SchoolPageQueryDto.organizationId, SchoolPublishDto.organizationId. Each needs a reviewed authority-field-denylist entry naming the server check, or a redesign.",
+    "platform_record_drafts and platform_record_publications are unclassified: check-migration-rls fails and all three G3.4 whole-chain role proofs stop there",
+    "check-domain-persistence-contract (15 new JSON columns, 2 tenantless tables) and check-migration-review (stale webhook_retention_policies STATE entry) fail until the registrations below are made",
+    "91 error codes are not in the shared registry, so a refusal with one of them is not yet the registered envelope",
+    "messages-sanitized-send.spec.ts and communication/fr-016-report-rows.spec.ts are red: their Prisma doubles have no $queryRaw for the message row lock"
+  ],
+  "for_the_wiring_owner": [
+    "backend/src/common/errors/error-codes.ts and error-contract.registry.ts: the exact lines in docs/evidence/b86-wave-f-error-code-lines.txt (91 rows)",
+    "backend/src/approver-grants/approver-families.ts, the names this wave asks for that the list at 97bfc55314 does not carry: evidence_hold, national_exam_result, lms.transfer_limits, lms.measurement_evidence, lms.media_representations, lms.discussion_holds, lms.discussion_retention, lms.offline_quiz_proofs, attendance_session, attendance_unit, attendance_qr, attendance_remark, attendance_capture, attendance_card_revocation, tertiary_attendance_capability_grant, tertiary_attendance_rule",
+    "when those names are listed, delete backend/src/wiring/wave-f-families.spec-helper.ts and the jest.mock block in each of its five users: backend/src/lms/lms-lifecycle-wiring.spec.ts, backend/src/lms/lms-lifecycle-routes.spec.ts, backend/src/release-control/governed/school-record-authority.module.spec.ts, backend/src/attendance/tertiary-approver-binding.spec.ts, backend/src/wiring/wave-f-approver-adapters.spec.ts",
+    "backend/src/messages/messages-sanitized-send.spec.ts: in the double of the versioned-edit test add `$queryRaw: jest.fn(async () => []),` beside `$transaction` (red from this wave's edit row lock; not run)",
+    "backend/src/communication/fr-016-report-rows.spec.ts: in the prisma double add `$queryRaw: jest.fn(async () => []),` (red from both row locks: the platform-ops retraction lock and this wave's edit lock)",
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts: add the 76 id to binding pairs",
+    "backend/src/common/separation-of-duty.census.spec.ts: classify the 76 ids"
+  ],
+  "joiner_regenerates_or_measures": [
+    "backend/operation-catalogue.json: node scripts/generate-operation-catalogue.mjs",
+    "backend/release-catalogue-unmapped.baseline: node scripts/check-release-catalogue.mjs --tighten removes the 15 tertiary capture rows (they are typed now)",
+    "release-operation-disabled.census.G5.5.spec.ts: COMPILED_BINDINGS 3241 to 3302, TYPED_CATALOGUE_BINDINGS 169 to 245",
+    "G3.4 census.operations.length pin in supabase/migrations/tests/preflight-g3-4.helper.mjs (measurable only after the two platform tables are classified)",
+    "G3.3 first half takes the first floor(N/2) entries: N grows 176 to 252, so 38 older operations cross into it and fail there until it has rows for them",
+    "G3.3 scope census: CATALOGUED_TENANT_ROUTES 119 to 183",
+    "release-authority/production-mode-admission-census: the committed matrix needs the 76 entries (152 rows: 64 school operations reached over a BFF session and refused over Bearer under the all-operations test profile; 12 operator operations refused on both). Writable only after the operator-entry item above.",
+    "backend/openapi.json (new routes; 'pagination' on the tertiary sessions, roster, capability grant and policy rule pages and the six platform record pages; chainId and integer bounds), then the shared TypeScript projection and the Dart SDK. G3.6 passes only with this file and operation-catalogue.json regenerated.",
+    "node scripts/security-inventories.mjs --write (kept at the batch version on the platform-ops merge)",
+    "apps/portal/src/integrations/supabase/types.ts"
+  ],
+  "unbound_ports": [
+    "PLATFORM_OPERATOR_AUTHORITY (callback accounts, operation catalogue, webhook and job retention): platform operator grant owner; every operator is refused",
+    "COMPILED_OPERATION_SOURCE (operation catalogue): release authority owner; every operation is refused",
+    "SchoolRecordAuthority.canDraft (evidence holds, national exam results): no drafting capability exists; nobody can draft",
+    "LMS admission, source and storage ports (LMS_GOVERNANCE_ADMISSION, LMS_ACCESS_ADMISSION, evidence isOperationAdmitted): release authority owner; every operation is refused",
+    "Nothing yet issues a nomination over HTTP: no route names or withdraws an approver, so in a running system every family answers no until that route exists."
+  ],
+  "census_undecided_deciders": {
+    "note": "The 64 routes the G3.3 scope census reports as undecided, each with the check that decides it inside the service or its own guard. Run node docs/evidence/b86-wave-f-decider-check.mjs. The census still needs a decider case or a guard per controller, and its count pin moves 119 to 183; both belong to its owner.",
+    "groups": [
+      {
+        "routes": [
+          "GET /api/v1/evidence-holds",
+          "POST /api/v1/evidence-holds/drafts",
+          "POST /api/v1/evidence-holds/drafts/:draftId/publication",
+          "GET /api/v1/kcse-results",
+          "POST /api/v1/kcse-results/drafts",
+          "POST /api/v1/kcse-results/drafts/:draftId/publication"
+        ],
+        "decider": "schoolActor (the school is in the signed-in scope and tenant), then SchoolNamedRecordAuthority in the service: requireDrafter to draft, requireApprover to publish, requireReader (drafter or named approver) to list",
+        "evidence": [
+          [
+            "backend/src/release-control/governed/governed-http.ts",
+            "export async function schoolActor("
+          ],
+          [
+            "backend/src/release-control/governed/school-named-record-authority.ts",
+            "useClass: SchoolNamedRecordAuthority"
+          ],
+          [
+            "backend/src/files/usage/governed-evidence-holds.service.ts",
+            "requireReader(this.authority"
+          ],
+          [
+            "backend/src/analytics/governed-kcse-results.service.ts",
+            "requireReader(this.authority"
+          ],
+          [
+            "backend/src/files/usage/governed-evidence-holds.service.ts",
+            "requireApprover(this.authority"
+          ],
+          [
+            "backend/src/analytics/governed-kcse-results.service.ts",
+            "requireDrafter(this.authority"
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "POST /api/v1/lms/access/policies",
+          "POST /api/v1/lms/access/guardian-decisions",
+          "POST /api/v1/lms/access/accommodation-decisions"
+        ],
+        "decider": "LmsAccessDrafts.twoPerson: LMS_ACCESS_ADMISSION (refusing), a drafter with current staff authority, then a different named approver; the decision service repeats assertApprover in the write transaction",
+        "evidence": [
+          [
+            "backend/src/lms/access-grants/lms-access-drafts.service.ts",
+            "isNamedApprover("
+          ],
+          [
+            "backend/src/lms/access-grants/lms-access-drafts.service.ts",
+            "this.requireStaff(tx, actor, draft.drafter_id)"
+          ],
+          [
+            "backend/src/lms/access-grants/access-policy.service.ts",
+            "await assertApprover("
+          ],
+          [
+            "backend/src/lms/access-grants/guardian-grant.service.ts",
+            "await assertApprover("
+          ],
+          [
+            "backend/src/lms/access-grants/accommodation-grant.service.ts",
+            "await assertApprover("
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "GET /api/v1/lms/access/policies/:family/current",
+          "GET /api/v1/lms/access/policies/:family/versions",
+          "GET /api/v1/lms/access/policies/:family/versions/:version",
+          "GET /api/v1/lms/access/guardian-decisions",
+          "GET /api/v1/lms/access/guardian-decisions/:id",
+          "GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions",
+          "GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions/:version"
+        ],
+        "decider": "LmsAccessReads.allow: LMS_ACCESS_ADMISSION (refusing), then LmsLifecycleApprovers.isNamedApprover, which throws for a person not named",
+        "evidence": [
+          [
+            "backend/src/lms/access-grants/lms-access-reads.service.ts",
+            "await this.approvers.isNamedApprover("
+          ],
+          [
+            "backend/src/lms/lms-lifecycle-approvers.ts",
+            "await requireLmsApprover("
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "GET /api/v1/lms/access/students/:studentId/accommodation-decisions/current"
+        ],
+        "decider": "AccommodationGrantService.current: LMS_ACCESS_ADMISSION, then assertApprover (a named approver who is not the learner)",
+        "evidence": [
+          [
+            "backend/src/lms/access-grants/accommodation-grant.service.ts",
+            "'lms.access.accommodation.read'"
+          ],
+          [
+            "backend/src/lms/access-grants/access-governance.ts",
+            "export async function assertApprover("
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "GET /api/v1/lms/access/guardian-access"
+        ],
+        "decider": "authorizeGuardian: only the guardian the target names, LMS_ACCESS_ADMISSION, then the active published grant and guardian relationship",
+        "evidence": [
+          [
+            "backend/src/lms/access-grants/guardian-read.ts",
+            "if (actor.userId !== target.guardianUserId)"
+          ],
+          [
+            "backend/src/lms/access-grants/guardian-read.ts",
+            "admission.isAdmitted(actor, 'lms.access.guardian.read'"
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "POST /api/v1/lms/evidence/completion",
+          "POST /api/v1/lms/evidence/discussion-policies",
+          "POST /api/v1/lms/evidence/media-representations"
+        ],
+        "decider": "LmsEvidenceWriter.write: isOperationAdmitted, then isNamedApprover inside the write transaction",
+        "evidence": [
+          [
+            "backend/src/lms/evidence/lms-evidence-write.helper.ts",
+            "this.authority.isOperationAdmitted("
+          ],
+          [
+            "backend/src/lms/evidence/lms-evidence-write.helper.ts",
+            "this.authority.isNamedApprover("
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "GET /api/v1/lms/evidence/completion/current",
+          "GET /api/v1/lms/evidence/completion/versions",
+          "GET /api/v1/lms/evidence/completion/versions/:version",
+          "GET /api/v1/lms/evidence/discussion-policies/current",
+          "GET /api/v1/lms/evidence/discussion-policies/versions",
+          "GET /api/v1/lms/evidence/discussion-policies/versions/:version",
+          "GET /api/v1/lms/evidence/media-representations/current",
+          "GET /api/v1/lms/evidence/media-representations/versions",
+          "GET /api/v1/lms/evidence/media-representations/versions/:version"
+        ],
+        "decider": "LmsEvidenceReads.read: isOperationAdmitted, then isNamedApprover inside the read transaction",
+        "evidence": [
+          [
+            "backend/src/lms/evidence/lms-evidence-reads.service.ts",
+            "authority.isOperationAdmitted("
+          ],
+          [
+            "backend/src/lms/evidence/lms-evidence-reads.service.ts",
+            "authority.isNamedApprover("
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "POST /api/v1/lms/governance/:family/versions"
+        ],
+        "decider": "LmsGovernanceService.publish: school scope and release admission (admitted), then NamedLmsApproverPort.isNamedApprover",
+        "evidence": [
+          [
+            "backend/src/lms/governance/lms-governance.service.ts",
+            "await this.admitted(actor, command.family, 'publish')"
+          ],
+          [
+            "backend/src/lms/governance/lms-governance.service.ts",
+            "this.approvers.isNamedApprover("
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "GET /api/v1/lms/governance/:family/current",
+          "GET /api/v1/lms/governance/:family/versions",
+          "GET /api/v1/lms/governance/:family/versions/:version"
+        ],
+        "decider": "LmsGovernanceService.admitted: school scope and release admission; the controller admits LMS_MATERIAL_AUTHOR_ROLES",
+        "evidence": [
+          [
+            "backend/src/lms/governance/lms-governance-reads.service.ts",
+            "await this.governance.admitted(actor, family, 'read')"
+          ],
+          [
+            "backend/src/lms/governance/lms-governance.controller.ts",
+            "@Roles(...LMS_MATERIAL_AUTHOR_ROLES)"
+          ]
+        ],
+        "not_checked": "no named-person or capability check on these reads; the owner decides whether author roles are enough"
+      },
+      {
+        "routes": [
+          "GET /api/v1/lms/governed/:family/chains/:chainId/current",
+          "GET /api/v1/lms/governed/:family/chains/:chainId/versions",
+          "GET /api/v1/lms/governed/:family/chains/:chainId/versions/:version",
+          "GET /api/v1/lms/governed/:family/drafts/:draftId",
+          "POST /api/v1/lms/governed/:family/drafts/:draftId/publication"
+        ],
+        "decider": "requireNamedApprover on the governed-record authority; publication also runs assertDrafter on the stored drafter",
+        "evidence": [
+          [
+            "backend/src/lms/governed-records/lms-governed-records-reads.service.ts",
+            "return this.authority.requireNamedApprover("
+          ],
+          [
+            "backend/src/lms/governed-records/lms-governed-records.service.ts",
+            "await this.authority.requireNamedApprover("
+          ],
+          [
+            "backend/src/lms/governed-records/lms-governed-records.service.ts",
+            "assertDrafter(this.authority, tx, actor, draft.drafter_id)"
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "POST /api/v1/lms/governed/discussion-holds/drafts",
+          "POST /api/v1/lms/governed/discussion-retention/drafts",
+          "POST /api/v1/lms/governed/offline-quiz-proofs/drafts"
+        ],
+        "decider": "assertDrafter inside the draft transaction",
+        "evidence": [
+          [
+            "backend/src/lms/governed-records/lms-governed-records.service.ts",
+            "assertDrafter(this.authority, tx, actor, actor.personId)"
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "GET /api/v1/tertiary/attendance/capability-grants",
+          "POST /api/v1/tertiary/attendance/capability-grants",
+          "POST /api/v1/tertiary/attendance/capability-grants/:grantId/revocation",
+          "GET /api/v1/tertiary/attendance/policy-rules",
+          "POST /api/v1/tertiary/attendance/policy-rules",
+          "POST /api/v1/tertiary/attendance/policy-rules/:ruleId/publication"
+        ],
+        "decider": "requireNamedApprover for the family, in the service",
+        "evidence": [
+          [
+            "backend/src/attendance/tertiary-grant-lifecycle.service.ts",
+            "await requireNamedApprover(this.approvers, actor, FAMILY)"
+          ],
+          [
+            "backend/src/attendance/tertiary-rule-lifecycle.service.ts",
+            "await requireNamedApprover(this.approvers, actor, FAMILY)"
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "POST /api/v1/tertiary/analytics/engagement/computations"
+        ],
+        "decider": "requireTertiaryCapability (a stored capability grant) in the service",
+        "evidence": [
+          [
+            "backend/src/attendance/tertiary-engagement-compute.service.ts",
+            "await requireTertiaryCapability("
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "POST /api/v1/tertiary/attendance/session-batches",
+          "POST /api/v1/tertiary/attendance/session-batches/:id/publish",
+          "GET /api/v1/tertiary/attendance/sessions",
+          "POST /api/v1/tertiary/attendance/sessions/:id/corrections",
+          "GET /api/v1/tertiary/attendance/sessions/:id/roster"
+        ],
+        "decider": "TertiaryAttendanceAdmissionGuard and assertAdmitted (flags off and no role holds a capability, so every request is refused); the session list also returns only sessions the caller teaches or is rostered on, and the roster only to the assigned lecturer",
+        "evidence": [
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-sessions.controller.ts",
+            "TertiaryAttendanceAdmissionGuard"
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-sessions.service.ts",
+            "assertAdmitted('tertiary.attendance.session.publish'"
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-prisma-roster.helper.ts",
+            "isAssignedLecturer(this.db, scope, sessionId, actorId)"
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-prisma-publication.helper.ts",
+            "AND st.user_id = ${actorId}::uuid"
+          ]
+        ],
+        "not_checked": "drafting, publishing and correcting a session check the capability only, not that the caller is assigned"
+      },
+      {
+        "routes": [
+          "POST /api/v1/tertiary/attendance/sessions/:id/signals",
+          "POST /api/v1/tertiary/attendance/sessions/:id/records",
+          "POST /api/v1/tertiary/attendance/records/:id/corrections",
+          "PUT /api/v1/tertiary/attendance/records/:id/remark"
+        ],
+        "decider": "TertiaryAttendanceAdmissionGuard and assertAdmitted (refusing), then the assigned lecturer of the session",
+        "evidence": [
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-capture-record.helper.ts",
+            "!facts.actorMayCapture"
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-capture-record.helper.ts",
+            "!record.actorMayCorrect"
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-capture-record.helper.ts",
+            "!record.actorMayWriteRemark"
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-capture.service.ts",
+            "!facts.actorMayCapture"
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-prisma-decisions.helper.ts",
+            "isAssignedLecturer("
+          ]
+        ]
+      },
+      {
+        "routes": [
+          "POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges",
+          "POST /api/v1/tertiary/attendance/sessions/:id/qr-responses",
+          "POST /api/v1/tertiary/attendance/nfc/batches",
+          "POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations",
+          "POST /api/v1/tertiary/attendance/biometrics/enrolments",
+          "POST /api/v1/tertiary/attendance/biometrics/matches"
+        ],
+        "decider": "TertiaryAttendanceAdmissionGuard and assertAdmitted (refusing), then evidenceScope (the school is in the signed-in scope); QR issue records whether the issuer is assigned and card revocation requires the assigned lecturer of the holder or a named approver",
+        "evidence": [
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-evidence-flow.helper.ts",
+            "scopeCoversOrganization(actor.roleScope, organizationId)"
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-prisma-signals.helper.ts",
+            "issuerAssigned: await isAssignedLecturer("
+          ],
+          [
+            "backend/src/tertiary-attendance/tertiary-attendance-prisma-nfc.helper.ts",
+            "async function assertMayRevoke("
+          ]
+        ],
+        "not_checked": "NFC batch submission and the two biometric routes check no lecturer assignment"
+      }
+    ]
+  }
+}

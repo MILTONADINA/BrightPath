@@ -114,6 +114,8 @@ function versionedEditPrisma() {
     // FR-006: nothing is restricted here.
     comm_moderation_restrictions: { findMany: jest.fn().mockResolvedValue([]) },
     versions,
+    // The row lock an edit takes first.
+    $queryRaw: jest.fn(async () => []),
     conversation_messages: {
       findFirst: jest.fn(async () => ({ ...message })),
       update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({

@@ -14,6 +14,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 import { assertLearnerInLeaf } from './tertiary-projection.helper';
 import {
   loadApprovedRule,
@@ -97,6 +98,11 @@ export class TertiaryExceptionsService {
         if (!previous) throw tertiaryNotFound();
       }
       const row = await this.prisma.$transaction(async (tx) => {
+        await recheckTertiaryCapability(
+          tx,
+          actor,
+          'tertiary.attendance.exception.request',
+        );
         const created = await tx.academic_exceptions.create({
           data: {
             ...scope,

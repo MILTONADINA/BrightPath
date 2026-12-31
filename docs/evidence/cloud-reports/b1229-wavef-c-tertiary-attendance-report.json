@@ -1,0 +1,86 @@
+{
+  "verdict": "DONE",
+  "head": "d6243f6520efc1002bd79db6ab15eaa7d3fda675",
+  "base": "origin/feature/q-integration-8p3-20261230 cb9ad42233, origin/dev 9f402f1494 merged (merge commit 10fb2dd885)",
+  "tables": {
+    "course_session_batches.sessions": "course_sessions rows (batch_position, room_id, staff_id, timetable_version plus the existing columns)",
+    "course_session_batches.publication_data": "dropped; lineage derived from published batches by publication_version (new unique key on tenant, school, offering, period, publication_version)",
+    "course_sessions.session_data": "course_sessions.room_id, staff_id, timetable_version and the existing starts_at, ends_at, timezone, calendar_version",
+    "course_attendance.capture_time": "captured_at, capture_local_date, capture_local_time, capture_timezone, capture_calendar_version, capture_source, received_at",
+    "course_attendance_corrections.capture_time": "same six columns and received_at",
+    "attendance_capture_signals.signal_data": "submitted_by, risk_flags, source_id, challenge_id, response_nonce, correction_preserved, claimed_captured_at, refusal_reason, captured_at and capture_* columns",
+    "attendance_qr_challenges.challenge_data": "issuer_authorised",
+    "attendance_nfc_batches.batch_data": "submitted_by, tamper_evident, verdict_code, and new child table attendance_nfc_batch_taps (tenant and school non-null, RLS, deny policy, append-only and truncate triggers)",
+    "attendance_policy_publications.evidence": "evidence_provenance",
+    "course_attendance_receipts.result": "result_id, result_version, result_received_at"
+  },
+  "rules_moved": [
+    {
+      "old": "20261229221000 line 47-48 (before): JSON object check that evidence.provenance is a non-empty string",
+      "new": "20261229221000 line 47: evidence_provenance NOT NULL CHECK length(btrim(..)) > 0"
+    },
+    {
+      "old": "challenge_data.issuerAuthorised must be boolean (evidence helper, run time)",
+      "new": "supabase/migrations/20261229220700_tertiary_attendance_store.sql issuer_authorised boolean NOT NULL"
+    },
+    {
+      "old": "capture_time shape checked at read time (decisions helper)",
+      "new": "supabase/migrations/20261229220700_tertiary_attendance_store.sql NOT NULL and format checks on the capture columns"
+    },
+    {
+      "old": "receipt result field checked at read time (receiptText, receiptNumber)",
+      "new": "supabase/migrations/20261229220700_tertiary_attendance_store.sql line 333 course_attendance_receipts_result_shape, and receiptId, receiptVersion, receiptReceivedAtIso"
+    },
+    {
+      "old": "signal_data shape by writer",
+      "new": "supabase/migrations/20261229220700_tertiary_attendance_store.sql line 180 attendance_capture_signals_shape"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "persistence contract shows no finding for tertiary attendance tables",
+      "clause": "FR-008, FR-014",
+      "test": "node scripts/check-domain-persistence-contract.mjs",
+      "red": "NEW FR-008 UNREGISTERED_JSON_EXTENSION on the 9 columns listed in the brief (586 findings)",
+      "green": "no attendance line among NEW findings (576 findings; the rest belong to other tables)",
+      "code": "supabase/migrations/20261229220700_tertiary_attendance_store.sql"
+    }
+  ],
+  "checks": {
+    "jest": "folders tertiary-attendance, attendance, release-catalogue, common/domain-persistence-contract and the admission census: 2830 passed, 6 failed, 292 suites",
+    "tsc": "backend tsc --noEmit clean",
+    "rls": "check-migration-rls: no attendance line (the check fails on platform_* tables, same line count without this change)",
+    "sql": "migrations 220700 and 221000 apply on local PostgreSQL 16 against stub parent tables; not a full-chain replay",
+    "unbounded_queries": "PASS: 8993 backend files, 1877 findMany calls, zero unbounded",
+    "god_files": "PASS: 8455 source files scanned with four per-tree floors",
+    "operation_catalogue": "--check clean; no new operation id",
+    "security_inventories": "current"
+  },
+  "changed_assertions": [
+    "components spec: JSON shape readers (values.json, sessionVersion, draftSessions) replaced by batchSessions and storedForm assertions",
+    "components spec: stored publication lineage with recipient deliveries replaced by lineage derived from published batches, plus the over-ceiling refusal",
+    "components spec: empty challenge_data refused replaced by issuer_authorised false reading back false",
+    "decisions spec: partial capture_time JSON refused replaced by a column round-trip (the columns are NOT NULL)",
+    "roster spec: receiptText refusal replaced by receiptId, receiptVersion, receiptReceivedAtIso refusals; NFC fixtures are tap rows",
+    "authority, publication, nfc, signals, policy and lecturer-in-transaction specs: fixtures moved from JSON values to columns"
+  ],
+  "design_choices": [
+    "publication_data dropped: nothing writes recipient delivery states, so every stored lineage equals the published batches in version order",
+    "session times now read back as canonical UTC instants, not the offset string the client sent",
+    "claimed_captured_at stays text: it is a non-authoritative device claim nothing decides from"
+  ],
+  "commits": [
+    "10fb2dd885 merge origin/dev",
+    "d6243f6520 typed columns"
+  ],
+  "missing": [
+    "6 red tests also red on the merge commit without this change: attendance-mark-atomicity (3), release-catalogue-fr-007 (1), release-catalogue-rows15-22 contiguity (1), production-mode-admission-census (1, wave-f rows absent from the committed matrix)",
+    "check-migration-order fails on the wave-f versions sorting before dev 20261229224000: renumber at the final join",
+    "check-restore-note-dependencies: 44 problems, same count without this change",
+    "check-wire-contract-roundtrip and check-migration-only-ddl fail on items outside this diff (platform_school_offers.amount_minor, stale inventory, locale-policy spec helper); wire contract not run on the base"
+  ],
+  "questions": [
+    "The brief counts 2 FR-014 findings for this share; no attendance table had one before or after. Are they another session's platform_* tables?",
+    "Guard refusal, not retried in any spelling: \"[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work\" on a git checkout --detach inside a throwaway worktree. Base comparisons used fresh worktrees at HEAD only, so the pre-merge base and origin/dev test counts were not measured."
+  ]
+}

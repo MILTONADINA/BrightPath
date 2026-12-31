@@ -12,6 +12,7 @@ import {
   withTertiarySchema,
   type TertiaryActor,
 } from './tertiary-attendance-decisions.helper';
+import { recheckTertiaryCapability } from './tertiary-grant-recheck.helper';
 
 export const APPEAL_SELECT = {
   id: true,
@@ -76,6 +77,11 @@ export function decideAppeal(
     }
     try {
       await prisma.$transaction(async (tx) => {
+        await recheckTertiaryCapability(
+          tx,
+          actor,
+          'tertiary.attendance.appeal.review',
+        );
         const head = await tx.attendance_decision_appeal_outcomes.findFirst({
           where: { ...scope, appeal_id: id },
           orderBy: { version_no: 'desc' },

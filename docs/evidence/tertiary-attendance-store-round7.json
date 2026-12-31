@@ -1,0 +1,451 @@
+{
+  "verdict": "PARTIAL",
+  "base": "61f76c7407",
+  "scope": "Three more unbound base-port component methods plus attendance policy publication mechanism; NOT a complete store or runtime binding.",
+  "parts": [
+    {
+      "name": "Aggregate decision, sealed records and schema foundation",
+      "already_built_by": [
+        "5e29659520",
+        "5f23d9b480",
+        "d93a084c2e"
+      ],
+      "changed": "Existing migrations and decision documents unchanged."
+    },
+    {
+      "name": "Prior twelve persisted port methods",
+      "already_built_by": [
+        "9fac15a698",
+        "61f76c7407"
+      ],
+      "changed": "No changes to the committed history/batch/evidence/read components."
+    },
+    {
+      "name": "Attendance policy publication and exact session pins",
+      "confirmed_at": "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:208-211; supabase/migrations/20261110124348_tertiary_admission_progression.sql:42",
+      "changed": "Attendance-only family expansion, immutable content with status-only supersession, append-only attributable publication metadata, named-approver default refusal, distinct actor/subject, reason/evidence/effective window, atomic audit and replay/CAS. sessionTransitionPolicy reads exact pinned identity, including superseded content; no current-head substitution."
+    },
+    {
+      "name": "Current authoritative timetable and offering facts",
+      "confirmed_at": "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:159-168; backend/prisma/schema.prisma:18184-18194",
+      "changed": "Explicit immutable scoped source-link schema plus currentTimetableVersion/offeringFacts readers. One SQL snapshot joins current published pointer, published calendar, exact offering/year/period; period dates become school-local half-open instants. No row mapping/backfill. Source pin authoring API/authorized writer is still NOT implemented."
+    },
+    {
+      "name": "Complete adapter and development/test binding",
+      "confirmed_at": "backend/src/tertiary-attendance/tertiary-attendance-store.port.ts:378-380",
+      "changed": "NOT BUILT. Both disabled providers retained; ten base methods and eight extensions remain unbuilt."
+    }
+  ],
+  "methods_added": [
+    "currentTimetableVersion",
+    "offeringFacts",
+    "sessionTransitionPolicy"
+  ],
+  "base_port_components": 15,
+  "base_port_total": 25,
+  "rows_not_built": [
+    {
+      "method": "commitPublication",
+      "reason": "Not implemented: atomic publication/CAS, exact source/resource revalidation, policy pin authoring and durable actor-bound receipt still need the complete write path. The attendance family CHECK no longer blocks implementation."
+    },
+    {
+      "method": "listPublishedSessions",
+      "reason": "Not implemented: current publication selection, actor-to-lecturer/learner relationship visibility and bounded keyset pagination."
+    },
+    {
+      "method": "sessionRoster",
+      "reason": "Not implemented: exact session-kind registrations, exemptions/accommodations and immutable roster snapshot source/writer."
+    },
+    {
+      "method": "commitRecordAggregate",
+      "reason": "Not implemented: thread server-derived actor and capture/receipt provenance through the legacy contract before persisting attributable sealed decisions and audit. This is implementation work, not an unanswered owner question."
+    },
+    {
+      "method": "appendSignal",
+      "reason": "Not implemented: thread authenticated submitting actor through the legacy contract, then add atomic evidence-only persistence and actor-bound receipt."
+    },
+    {
+      "method": "qrLearnerContext",
+      "reason": "Not implemented: exact session-kind enrollment, one-use learner responses/nonces, correction-preserving risk context."
+    },
+    {
+      "method": "nfcContext",
+      "reason": "Not implemented: exact enrollment plus reconciled used-challenge facts; existing reader/card reads alone are insufficient."
+    },
+    {
+      "method": "appendNfcBatch",
+      "reason": "Not implemented: legacy NfcBatch lacks submitting actor and durable intent identity; thread existing richer reconciliation contract rather than fabricate them."
+    },
+    {
+      "method": "remarkApproval",
+      "reason": "Not implemented: parse and enforce institution-published purpose/audience/retention approval and exact effective policy pin. The new attendance_remark family is allowed, but no approval or values are invented."
+    },
+    {
+      "method": "writeRemark",
+      "reason": "Not implemented: approved remark policy, mandatory correction reason and durable intent identity through the legacy caller; append-only attributable correction writer."
+    }
+  ],
+  "extensions_not_built": [
+    {
+      "method": "captureSessionFacts",
+      "reason": "Not built: needs session-kind roster membership and actor-to-assignment/capability source bindings, not a role title."
+    },
+    {
+      "method": "commitCaptureRecord",
+      "reason": "Not built: needs exact roster/policy pins, actor relationship checks, durable actor-bound receipts and scoped base CAS with atomic audit. Existing inputs are sufficient for much of persistence; this is outstanding implementation, not an owner decision."
+    },
+    {
+      "method": "captureRecord",
+      "reason": "Not built: record/correction/time/remark projection plus actorMayCorrect and actorMayWriteRemark require authoritative relationship bindings. No permissive boolean is synthesized."
+    },
+    {
+      "method": "appendCaptureCorrection",
+      "reason": "Not built: reason and actor are available in the extension, but exact record authorization, replay and transactional successor implementation remain outstanding. No product blocker is asserted."
+    },
+    {
+      "method": "qrIssueContext",
+      "reason": "Blocked dependency: exact assigned issuer, session lifecycle and immutable institution-published QR lifetime are not bound. No TTL default; A1 and A2 apply."
+    },
+    {
+      "method": "appendQrResponse",
+      "reason": "Not built: challenge/learner one-use concurrency checks and attributable evidence receipt are not implemented. Existing schema has no dedicated nonce uniqueness relation; any lock-based approach must be designed and exercised across the entire writer path."
+    },
+    {
+      "method": "appendNfcReconciliation",
+      "reason": "Not built: reader sequence CAS, one-use challenge reconciliation, current revocation checks, verdict recomputation and durable actor-bound receipt/audit remain outstanding. This input is richer than appendNfcBatch; no missing product decision is asserted."
+    },
+    {
+      "method": "revokeNfcCard",
+      "reason": "Not built: append-only attributable revocation event, immediate reader-visible state and real revocation authorization binding are outstanding. The existing service marks the operation unknown; no capability, role grant or catalogue entry is added."
+    }
+  ],
+  "ports": [
+    {
+      "name": "AttendanceNamedApprovers.isNamedApprover(schoolOrInstitutionId, family, personId)",
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-policy.helper.ts",
+      "default": "RefusingAttendanceApprovers returns false",
+      "real_binding_owner": "Shared bld-approver-grants-1222 builder; no issuer invented."
+    }
+  ],
+  "engineering_answers_applied": {
+    "A1": "Mechanism only; five new attendance families. Existing published-policy pattern: backend/src/tertiary/tertiary-policy-store.helper.ts:20-49; no policy row/value seeded outside synthetic tests. Only session transition body shape is parsed here; other consumers remain outstanding.",
+    "A2": "Explicit named-approver port with default refusal and self-approval rejection. No real issuer/binding. An unbound internal publisher is not a new endpoint.",
+    "A3": "Append-only policy provenance, mandatory reason, distinct actor/subject and explicit evidence provenance/effective window. Source and policy pins are immutable. Status alone may supersede policy content.",
+    "A4": "Session reads use exact policy-id/family/version pin, not current policy. No automatic re-evaluation.",
+    "A5": "No existing rows moved, imported, mapped or rewritten. No owner/counsel rows enabled.",
+    "A6": "Release catalogue/admission/provider bindings unchanged."
+  },
+  "catalogue_entries_needed": [
+    {
+      "route": "POST /api/v1/tertiary/attendance/session-batches",
+      "operation_id": "TertiaryAttendanceSessionsController_draft",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/session-batches/:id/publish",
+      "operation_id": "TertiaryAttendanceSessionsController_publish",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "GET /api/v1/tertiary/attendance/sessions",
+      "operation_id": "TertiaryAttendanceSessionsController_list",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/corrections",
+      "operation_id": "TertiaryAttendanceSessionsController_correct",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "GET /api/v1/tertiary/attendance/sessions/:id/roster",
+      "operation_id": "TertiaryAttendanceSessionsController_roster",
+      "reason": "Future tertiary admission only; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/signals",
+      "operation_id": "TertiaryAttendanceCaptureController_submitSignal",
+      "reason": "Future tertiary admission only; capture methods remain independently gated."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/records",
+      "operation_id": "TertiaryAttendanceCaptureController_commitRecord",
+      "reason": "Future tertiary admission only; sealed ordinary decisions now refuse, but real persistence is still incomplete. Do not admit."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/records/:id/corrections",
+      "operation_id": "TertiaryAttendanceCaptureController_correctRecord",
+      "reason": "Future tertiary admission only; mandatory reason and preserved history."
+    },
+    {
+      "route": "PUT /api/v1/tertiary/attendance/records/:id/remark",
+      "operation_id": "TertiaryAttendanceCaptureController_writeRemark",
+      "reason": "Future tertiary admission only; purpose, audience and retention approval required."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges",
+      "operation_id": "TertiaryAttendanceEvidenceController_issueQrChallenge",
+      "reason": "Independent QR approval required; do not admit now."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/sessions/:id/qr-responses",
+      "operation_id": "TertiaryAttendanceEvidenceController_submitQrResponse",
+      "reason": "Independent QR approval required; evidence only."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/nfc/batches",
+      "operation_id": "TertiaryAttendanceEvidenceController_submitNfcBatch",
+      "reason": "Independent NFC approval required; evidence only."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations",
+      "operation_id": "TertiaryAttendanceEvidenceController_revokeNfcCard",
+      "reason": "Independent NFC approval and owner-defined revocation capability required."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/biometrics/enrolments",
+      "operation_id": "TertiaryAttendanceEvidenceController_enrolBiometric",
+      "reason": "Biometric prerequisites remain unapproved; do not admit."
+    },
+    {
+      "route": "POST /api/v1/tertiary/attendance/biometrics/matches",
+      "operation_id": "TertiaryAttendanceEvidenceController_matchBiometric",
+      "reason": "Biometric prerequisites remain unapproved; do not admit."
+    }
+  ],
+  "regen_needed": [],
+  "baseline_changes_needed": [],
+  "follow_ups": [
+    "Finish all ten enumerated base-port methods and eight extension methods; finish authorized source/policy pin writers and exact roster/capability relationships, then the complete adapter and development/test binding.",
+    "Connect the shared named-approver grant/issuer only in its owner lane.",
+    "No remaining schema-timestamp question is asserted: this increment used 20261229221000 and 20261229221100 within the authorized block.",
+    "Inherited crypto-inventory stale error reproduced on exact launch base; catalogue/security owners retain their boundaries."
+  ],
+  "proof_boundary": {
+    "persistence": "Generated PrismaClient/PrismaPg transport over PGlite, replaying all 737 migration files with zero failures. No hosted services, Docker, migration apply or real server.",
+    "concurrency": "Single-connection harness serializes transactions: CAS/replay/rollback semantics are exercised, not real simultaneous multi-connection contention.",
+    "runtime": "Only unbound components. No complete store, client workflow, deployment or release readiness claim.",
+    "failing_first": "New component probes failed first with ENOENT before implementation; this is not complete every-method behavioral failing-first acceptance. The changed-effective-window replay regression also failed behaviorally before the date-comparison fix."
+  },
+  "coverage": {
+    "selector": "src/tertiary-attendance --maxWorkers=2 --testRegex='.*\\.(spec|repo-contract\\.test)\\.ts$' --coverage --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tertiary-attendance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+    "base_command": "nice -n 10 node docs/evidence/tertiary-attendance-store-r7-base.mjs coverage",
+    "base_summary": [
+      "Statements   : 98.97% ( 1539/1555 )",
+      "Branches     : 91.16% ( 764/838 )",
+      "Functions    : 99.61% ( 262/263 )",
+      "Lines        : 99.1% ( 1432/1445 )",
+      "Tests:       383 passed, 383 total"
+    ],
+    "candidate_summary": [
+      "Statements   : 99.02% ( 1618/1634 )",
+      "Branches     : 91.75% ( 835/910 )",
+      "Functions    : 99.63% ( 275/276 )",
+      "Lines        : 99.14% ( 1502/1515 )",
+      "Tests:       393 passed, 393 total"
+    ],
+    "changed_statements": 79,
+    "changed_functions": 13,
+    "uncovered_changed_statements": [],
+    "uncovered_changed_functions": [],
+    "comparison_command": "node docs/evidence/tertiary-attendance-store-r7-coverage.mjs \"$TMPDIR/tertiary-store-r7-base-coverage/coverage-final.json\" \"$TMPDIR/tertiary-store-r7-candidate-coverage/coverage-final.json\"",
+    "comparison_last_line": "PASS round7 changed coverage: statements=79; functions=13; uncovered changed statements=0; uncovered changed functions=0"
+  },
+  "unrun": [
+    {
+      "command": "bash scripts/run-r124-finance-postgres-regression.sh",
+      "reason": "Real PostgreSQL/Docker explicitly prohibited in this job. Required real-PostgreSQL schema regression is outstanding, not passed."
+    },
+    {
+      "command": "node scripts/canonical-backend-verification.mjs run",
+      "reason": "Docker and whole backend suite prohibited; no canonical receipt."
+    },
+    {
+      "command": "cd backend && nice -n 10 npm run lint:ci",
+      "reason": "Only changed-file lint run; no whole-backend lint claim."
+    }
+  ],
+  "invariant_drafts": {
+    "INV-DATA-080": "A decision or evaluation pins the exact institution-published policy identity and immutable version; supersession applies only to later evaluations and never re-evaluates an existing pin.",
+    "INV-SEC-340": "Institution-policy approval requires an explicitly named approver for its family and a distinct proposing subject. A missing grant refuses only the dependent approval with a stable code; role labels do not create approval authority."
+  },
+  "LESSONS": [
+    {
+      "anomaly": "Canonical JSON comparison drops Date object properties.",
+      "instance_fix": "Compare effective_from and effective_to instants explicitly before canonical JSON comparison.",
+      "tool_cause": "backend/src/attendance/attendance-intent.helper.ts:33-40 sorts enumerable object keys; a Date has none. No shared helper edited out of lane.",
+      "class_check": "Replay with a changed effective window must refuse, in unit and persistence probes.",
+      "proof": "Behavioral pre-fix run: AssertionError [ERR_ASSERTION]: Missing expected rejection.; restored policy probe passes."
+    },
+    {
+      "anomaly": "Base archive exceeded child-process output buffer.",
+      "instance_fix": "Enumerate individual tracked paths and archive in bounded chunks.",
+      "tool_cause": "docs/evidence/tertiary-attendance-store-r7-base.mjs originally archived the entire backend/src directory in one buffered command.",
+      "class_check": "Bound archive inputs to 300 file paths per call.",
+      "proof": "Error: spawnSync git ENOBUFS; repaired base coverage completed with 383 tests."
+    },
+    {
+      "anomaly": "Actual shell TMPDIR differed from runtime text.",
+      "instance_fix": "Relocated own completed archive/coverage into Hermes scratch; explicitly exported TMPDIR.",
+      "tool_cause": "Shell inherited macOS TMPDIR; evidence helper now derives the Hermes scratch root directly rather than trusting that variable.",
+      "class_check": "All later archive roots are fixed to homedir/.hermes/cache/scratch.",
+      "proof": "PASS round7 owned base archive and coverage relocated to Hermes scratch; TMPDIR explicitly exported"
+    },
+    {
+      "anomaly": "Direct insertion bypassed deliberate academic calendar publication and was refused.",
+      "instance_fix": "Create draft, add terms, call existing academic_calendar_publish in the synthetic fixture.",
+      "tool_cause": "supabase/migrations/20261110121000_academic_version_boundaries.sql:84-99 requires draft insertion.",
+      "class_check": "Whole-chain source probe uses real publication and tests withdrawn-source refusal; no guard weakened.",
+      "proof": "error: academic.calendar_publish_required; restored source probe passes."
+    },
+    {
+      "anomaly": "RLS probe initially lacked schema visibility under authenticated.",
+      "instance_fix": "Grant schema USAGE and table SELECT only in the ephemeral fixture, and use public-qualified names.",
+      "tool_cause": "Role-switch tests must distinguish schema/ACL refusal from RLS row filtering after the full chain.",
+      "class_check": "Owner sees stored rows; authenticated with explicit schema/table read grants sees zero.",
+      "proof": "error: relation \"attendance_policy_publications\" does not exist; repaired RLS checks pass."
+    },
+    {
+      "anomaly": "Coverage exposed an uncalled re-export getter.",
+      "instance_fix": "Consume the public re-export in the unit test.",
+      "tool_cause": "TypeScript CommonJS re-export getter is a real generated function; importing directly from the origin left it uncovered.",
+      "class_check": "Changed-file function coverage is asserted from coverage-final.json.",
+      "proof": "Initial UNCOVERED_FUNCTION at line 17; final uncovered changed functions=0."
+    }
+  ],
+  "tests": [
+    {
+      "command": "CI=true timeout 300 pnpm install --frozen-lockfile --prefer-offline",
+      "exit_code": 0,
+      "last_line": "Done in 23s"
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/tertiary-attendance-store-policy-persistence.mjs",
+      "final_exit_code": 0,
+      "last_line": "PASS tertiary attendance policy persistence",
+      "prior_failures": [
+        "ENOENT missing new policy component (before implementation)",
+        "AssertionError [ERR_ASSERTION]: Missing expected rejection. (effective-window replay before fix)",
+        "error: relation \"attendance_policy_publications\" does not exist (role/schema fixture repaired)"
+      ],
+      "result_lines": [
+        "PASS round6 whole-chain replay: migrations=737; failures=0",
+        "PASS attendance policy RLS: authenticated sees zero publication and pin rows even with explicit SELECT grants",
+        "PASS attendance policies: named approver and self-approval refusal, exact replay, CAS, immutable history and atomic audit rollback",
+        "PASS sessionTransitionPolicy: exact superseded policy pin retained; foreign tenant and school refused; missing pin returns null"
+      ]
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/tertiary-attendance-store-sources-persistence.mjs",
+      "final_exit_code": 0,
+      "last_line": "PASS tertiary attendance source persistence",
+      "prior_failures": [
+        "ENOENT missing new source component (before implementation)",
+        "error: academic.calendar_publish_required (fixture corrected to deliberate publication)"
+      ],
+      "result_lines": [
+        "PASS attendance source RLS: authenticated cannot read stored pins even with SELECT grant; truncate refused",
+        "PASS attendance sources: currentTimetableVersion and offeringFacts use exact source pins, current published pointer, school-local half-open dates and calendar identity",
+        "PASS attendance sources: foreign tenant and school, missing linkage and withdrawn publication return null; source pins are immutable"
+      ]
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=16384 nice -n 10 npx tsc --noEmit --incremental false -p tsconfig.json",
+      "cwd": "backend",
+      "exit_code": 0,
+      "last_line": "PASS round7 backend tsc --noEmit --incremental false"
+    },
+    {
+      "command": "NODE_OPTIONS=--max-old-space-size=8960 nice -n 10 ./node_modules/.bin/eslint src/tertiary-attendance/tertiary-attendance-policy.helper.ts src/tertiary-attendance/tertiary-attendance-prisma-policy.helper.ts src/tertiary-attendance/tertiary-attendance-prisma-policy.spec.ts src/tertiary-attendance/tertiary-attendance-prisma-sources.helper.ts src/tertiary-attendance/tertiary-attendance-prisma-sources.spec.ts --max-warnings=0",
+      "cwd": "backend",
+      "exit_code": 0,
+      "last_line": "PASS round7 changed backend ESLint"
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/tertiary-attendance-store-r7-base.mjs coverage",
+      "exit_code": 0,
+      "last_line": "PASS round7 launch-base module coverage",
+      "prior_failure": "Error: spawnSync git ENOBUFS"
+    },
+    {
+      "command": "nice -n 10 node ./node_modules/jest/bin/jest.js src/tertiary-attendance --maxWorkers=2 --testRegex='.*\\.(spec|repo-contract\\.test)\\.ts$' --coverage --coverageDirectory=\"$TMPDIR/tertiary-store-r7-candidate-coverage\" --coverageReporters=json --coverageReporters=text-summary --collectCoverageFrom='tertiary-attendance/**/*.ts' --collectCoverageFrom='!**/*.spec.ts' --collectCoverageFrom='!**/*.spec-helper.ts' --collectCoverageFrom='!**/*.d.ts' --coverageThreshold='{}'",
+      "cwd": "backend",
+      "exit_code": 0,
+      "last_line": "Ran all test suites matching src/tertiary-attendance.",
+      "result_line": "Tests:       393 passed, 393 total",
+      "note": "Rerun only after coverage showed the public re-export getter was uncalled; test imports repaired. The initial candidate tests also passed but changed-function coverage did not."
+    },
+    {
+      "command": "node docs/evidence/tertiary-attendance-store-r7-coverage.mjs \"$TMPDIR/tertiary-store-r7-base-coverage/coverage-final.json\" \"$TMPDIR/tertiary-store-r7-candidate-coverage/coverage-final.json\"",
+      "exit_code": 0,
+      "last_line": "PASS round7 changed coverage: statements=79; functions=13; uncovered changed statements=0; uncovered changed functions=0"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-tenancy-invariants.mjs --selftest && nice -n 10 node scripts/check-tenancy-invariants.mjs",
+      "exit_code": 0,
+      "last_line": "tenancy invariants: 436 findings (TENANCY-001=430, TENANCY-002=6); 114 current / 114 recorded identities; 12 sanctioned IDENTITY_LIFECYCLE decisions; 310 triaged BASELINE; 9315 tenant-scoped calls scanned"
+    },
+    {
+      "command": "nice -n 10 node scripts/security-inventories.mjs --check",
+      "exit_code": 1,
+      "last_line": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "classification": "Inherited, independently reproduced on launch base."
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/tertiary-attendance-store-r7-base.mjs inventory",
+      "exit_code": 0,
+      "last_line": "INHERITED identical crypto-inventory stale failure on launch base 61f76c7407; inventory paths unchanged"
+    },
+    {
+      "command": "nice -n 10 node scripts/check-backend-jest-mount-scope.mjs && nice -n 10 node --test scripts/script-tests-registered.test.mjs",
+      "exit_code": 0,
+      "result_lines": [
+        "PASS: 7061 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+        "\u2139 pass 15",
+        "\u2139 fail 0"
+      ],
+      "last_line": "\u2139 duration_ms 384.903458"
+    },
+    {
+      "command": "nice -n 10 node docs/evidence/tertiary-attendance-store-r7-scope-report.mjs && git diff --check",
+      "exit_code": 0,
+      "last_line": "NO_NEW_ENDPOINTS no controller, DTO, generated projection, release catalogue or provider binding changed",
+      "result_lines": [
+        "PARTIAL base-port persistence components=15/25; remaining=10; both bound providers remain disabled",
+        "PASS existing migration immutability: 945 launch-base migration-tree files byte-identical"
+      ]
+    }
+  ],
+  "mutations": [
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_POLICY_MUTATION=approver nice -n 10 node docs/evidence/tertiary-attendance-store-policy-persistence.mjs",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "guard": "Invert the named-approver check in an in-memory module copy only."
+    },
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_POLICY_MUTATION=scope nice -n 10 node docs/evidence/tertiary-attendance-store-policy-persistence.mjs",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      "guard": "Remove organization predicates from both exact pin and policy lookups in an in-memory module copy only.",
+      "note": "First attempt caught the fixture message regex mismatch; after fixing it, the intended cross-school assertion failed."
+    },
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_POLICY_MUTATION=seal nice -n 10 node docs/evidence/tertiary-attendance-store-policy-persistence.mjs",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: Missing expected rejection.",
+      "guard": "Disable the new immutable-policy trigger only inside the ephemeral PGlite instance; attempted content overwrite then succeeds, failing its rejection assertion."
+    },
+    {
+      "kind": "mutation",
+      "command": "TERTIARY_SOURCE_MUTATION=scope nice -n 10 node docs/evidence/tertiary-attendance-store-sources-persistence.mjs",
+      "exit_code": 1,
+      "evidence_log_line": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:",
+      "guard": "Remove root source-pin organization predicate in an in-memory module copy only."
+    }
+  ],
+  "commits": [],
+  "commit_note": "Exact commit id is in final report; not embedded self-referentially."
+}

@@ -18,7 +18,8 @@
 --   tertiary_programme_offerings, tertiary_policy_versions, then the function
 --   bp_tertiary_append_only_guard().
 --   Revert first the later migrations that mention these objects
---   (20261110124453_tertiary_ceremony_reservations).
+--   (20261230001000_tertiary_attendance_source_pins,
+--   20261230000900_tertiary_attendance_policy_pins, 20261110124453_tertiary_ceremony_reservations).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

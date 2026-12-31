@@ -1,0 +1,123 @@
+{
+ "verdict": "PARTIAL",
+ "first_line": "PARTIAL: the three branches are merged, wired and catalogued (76 entries, none admitted) and the type check passes, but the wave cannot merge alone: 64 routes have no authority decider the scope census knows, 8 LMS lists are offset bare arrays, 9 DTO fields take a school or tenant id, 2 tables are unclassified, the 12 operator entries leave the admission matrix unwritable, and 2 messaging specs outside the wave's files are red from its row locks.",
+ "branch": "feature/b86-wave-f-20261222",
+ "base": "584e3b74ee",
+ "nomination": "Nothing yet issues a nomination over HTTP: no route names or withdraws an approver, so in a running system every family answers no until that route exists.",
+ "branches_merged": [
+  {"commit": "9ad2d7666e", "source": "approver grants adapter 97bfc55314", "conflicts": "none", "note": "The ref has since moved to 0ccc26347d; its three later commits are not in this wave."},
+  {"commit": "ab18a89b78", "source": "platform operations round 2, 40c3de2a12", "conflicts": "none textual", "note": "docs/security/inventories/crypto-inventory.json put back to the batch version; the joiner regenerates it."},
+  {"commit": "2432cd1395", "source": "LMS wiring round 4, 32f381f907", "conflicts": [
+    {"file": "backend/src/approver-grants/approver-grants-read.helper.ts", "ours_97bfc55314": "no revoked_at filter: every committed revocation row revokes", "theirs_lms": "...(input.anyRevocation ? {} : { revoked_at: { lte: input.at } }),", "resolution": "ours. It is the stricter of the two."},
+    {"file": "backend/src/approver-grants/approver-grants.spec-helper.ts", "ours_97bfc55314": "$executeRaw: jest.fn((_query?: Sql) => Promise.resolve(1)),", "theirs_lms": "$executeRaw: jest.fn<Promise<number>, unknown[]>(() => Promise.resolve(1)), plus $queryRaw returning [{ now: NOW }]", "resolution": "ours"},
+    {"file": "backend/src/approver-grants/named-approver.service.ts", "ours_97bfc55314": "tx?: Prisma.TransactionClient; lockApproverSchool then databaseNow; message 'No approver named yet. Invite a person and name them as an approver.'", "theirs_lms": "at = new Date(), transaction?: ApproverTransaction; lockSchoolGrants then clock_timestamp(); a recovery field; requireNamedApproverInTransaction(...) refusing a tenant mismatch", "resolution": "ours. The recovery detail and the tenant-mismatch refusal were re-made in backend/src/lms/lms-lifecycle-approvers.ts (d68f40ac18)."},
+    {"file": "backend/src/approver-grants/approver-families.ts, approver-grants-transaction.spec.ts", "resolution": "without conflict markers, the older copy's three families (lms.transfer_limits, lms.measurement_evidence, lms.media_representations) were removed and its spec deleted; its four cases live in src/lms/lms-approver-transaction.spec.ts"},
+    {"file": "scripts/ci-local-gates.sh", "resolution": "batch version kept. NOT CARRIED: the branch added a jest run of twelve LMS specs to gate 28. The specs still run in the canonical backend suite."}
+  ]},
+  {"commit": "854d823c43", "source": "rebuilt tertiary attendance, 5e0c9801d5", "conflicts": [
+    {"file": "backend/prisma/schema.prisma", "ours": "appended models lms_governance_versions to lms_governed_records", "theirs": "appended models course_session_batches to course_attendance_source_pins", "resolution": "both kept, LMS first, each with its own @@schema(\"public\"); prisma validate passed"}
+  ]}
+ ],
+ "quiz_overlap": "w-rebuild-quiz-one-stack-1222 (not merged) changes backend/src/lms/lms-provenance-operations.ts, which this wave does not change, and backend/prisma/schema.prisma, which both change. The brief expected two LMS files; one was found.",
+ "spec_map": [
+  {"criterion": "AC1", "clause": "brief AC1: merged in order, approver adapter unchanged", "test": "git diff 97bfc55314 HEAD -- backend/src/approver-grants", "red": "not a code criterion", "green": "no output", "code": "commits 9ad2d7666e, ab18a89b78, 2432cd1395, 854d823c43"},
+  {"criterion": "AC2", "clause": "brief AC2: registered, resolved, refused in a release runtime", "test": "src/wiring/wave-f.wiring.module.spec.ts; src/release-catalogue/fragments/wave-f.entries.spec.ts", "red": "aggregate spec did not compile without the module, then KcseAnalyticsService was the legacy class; empty fragment listed 61 uncatalogued routes", "green": "16 of 16; 79 of 79 (every entry NOT_ADMITTED without a manifest). Under the census's all-operations test profile: 64 school operations are reached over a BFF session and refused over Bearer; 12 operator operations are refused on both.", "code": "backend/src/wiring/wave-f.wiring.module.ts, backend/src/release-catalogue/fragments/wave-f.entries.ts"},
+  {"criterion": "AC3", "clause": "brief AC3; feature-30 FR-026", "test": "src/wiring/wave-f-approver-adapters.spec.ts; src/attendance/tertiary-approver-binding.spec.ts; src/lms/lms-approver-transaction.spec.ts; src/release-control/governed/school-record-authority.module.spec.ts", "red": "adapter mutated to admit anyone: 8 failed of 11; before binding: tertiary 3 of 4, LMS 4 of 4, school records 3 of 6", "green": "11 of 11; 4 of 4; 4 of 4; 6 of 6", "code": "school-named-record-authority.ts, lms-lifecycle-approvers.ts, school-named-attendance-approvers.ts"},
+  {"criterion": "AC4", "clause": "brief AC4: a row per error code", "test": "src/common/errors/error-contract-wave-f.spec.ts", "red": "joined to the registry: Expected: 403, Received: 500 (the ErrorCode members are not in error-codes.ts)", "green": "159 of 159; 91 rows NOT connected to the registry", "code": "error-contract-wave-f-rows.ts, docs/evidence/b86-wave-f-error-code-lines.txt"},
+  {"criterion": "AC5", "clause": "brief AC5: one row lock order", "test": "src/messages/message-versions/fr-013-014-edit-retract-order.spec.ts", "red": "before the lock: 3 failed of 3, deadlock; serializable edit with the old race classification: code P2010 where MESSAGE.VERSION.STALE_BASE expected", "green": "message-versions 40 of 40", "code": "c8409a6dfc then e320b9221f: lock first, edit stays Serializable, isVersionRace covers raw 40001"},
+  {"criterion": "AC6", "clause": "brief AC6: persistence proofs", "test": "docs/evidence/tertiary-attendance-store-persistence.mjs (r4), -r8-, -r9-, -r10-", "red": "r4: violates check constraint attendance_remarks_intent_required", "green": "r4, r9, r10 PASS. r8 still FAILS 5 checks and is marked superseded by r9.", "code": "11c970cb40"},
+  {"criterion": "AC7", "clause": "brief AC7: no casts or suppressions added", "test": "added lines of git diff 7a0113f30a HEAD -- backend/src", "red": "13 added as-never lines in five tertiary specs", "green": "0 real matches (2 are the words 'was never named' in test titles); 43 added lines call asPrisma; no asDouble", "code": "c97c3b288b, cfa73a5a86"},
+  {"criterion": "AC8", "clause": "brief AC8: modules pass, type check, tenancy check", "test": "one jest run over the wave folders and censuses; tsc --noEmit; scripts/check-tenancy-invariants.mjs", "red": "see reds_left", "green": "NOT MET for jest. tsc no diagnostics; tenancy 114 current / 114 recorded", "code": "d68f40ac18 to 46035f218c"},
+  {"criterion": "AC9", "clause": "brief AC9: owner list", "test": "docs/evidence/b86-wave-f-owner-list.json", "red": "not a code criterion", "green": "written; per item states are in audit_items", "code": "docs/evidence/b86-wave-f-owner-list.json"}
+ ],
+ "audit_items": {
+  "note": "All are coded and wired. None is usable in a running system: every catalogue entry is unadmitted, no route names or withdraws an approver, and there are no screens.",
+  "J139_J198_J202": "coded and wired; PLATFORM_OPERATOR_AUTHORITY unbound, every operator refused",
+  "J170": "coded and wired; PLATFORM_OPERATOR_AUTHORITY and COMPILED_OPERATION_SOURCE unbound",
+  "J163_J116": "coded and wired; no drafting capability exists, and families evidence_hold and national_exam_result are not listed",
+  "J143_J144": "coded and wired; LMS_GOVERNANCE_ADMISSION unbound",
+  "J190": "as J143, and family lms.transfer_limits is not listed",
+  "J145_J146_J191": "coded and wired; LMS_ACCESS_ADMISSION unbound",
+  "J183_J186": "coded and wired; evidence operation admission refuses everything",
+  "J188": "no HTTP route; family lms.measurement_evidence is not listed",
+  "J189": "as J183, and family lms.media_representations is not listed",
+  "J184_J185_J187": "coded and wired; families lms.discussion_holds, lms.discussion_retention, lms.offline_quiz_proofs are not listed",
+  "J147_J148_J149": "coded and wired; none of the eight tertiary approver families is listed"
+ },
+ "unbound_ports": "docs/evidence/b86-wave-f-owner-list.json, key unbound_ports, each with its owner",
+ "commits": [
+  "9ad2d7666e", "ab18a89b78", "2432cd1395", "854d823c43", "d68f40ac18", "c2ca958232", "ddc12c0bcb", "c8409a6dfc", "11c970cb40", "e954c5314d", "c97c3b288b", "c48f68ba94", "d329172000", "cbba540d01", "d80e8c52ce", "e320b9221f", "9111bb3934", "704ad73ec9", "649ef1f8d6", "fb5322bc7c", "382aa794a2", "cfa73a5a86", "60da9cd31a", "b436606d75", "afe4296c38", "46035f218c",
+  "75cf68758a (report, criteria map, operator entries' authentication class, copy-equals-fragment test; that one test fails at this commit only)",
+  "1bfa25e8c5 wiring(wave-f): connecting lines",
+  "then one documents-only commit correcting this report and the owner list"
+ ],
+ "connecting_commit": "1bfa25e8c5, the last commit that touches code: backend/src/app.module.ts and backend/src/release-catalogue/release-catalogue.entries.ts only. The catalogue part is a literal copy of the fragment plus one spread, because scripts/check-release-catalogue.mjs refuses a runtime import in that file.",
+ "criteria_map": "docs/evidence/b86-wave-f-criteria-map.json",
+ "tests": {
+  "full_wave_run": "on afe4296c38 with the fragment and connecting lines and the committed generated files: 1713 suites, 16 failed; 20305 tests, 61 failed",
+  "after_that_run": "46035f218c clears four of those suites (three raw SQL censuses, one discarded-result sweep); each was re-run green. The whole set was not run again.",
+  "with_generated_files_regenerated": "censuses only: 60 suites, 8 failed; 1058 tests, 49 failed. The committed openapi.json and operation-catalogue.json were then put back.",
+  "persistence": "three repo-contract proofs pass (LMS evidence, LMS source custody, governed records 8 of 8); tertiary r4, r9, r10 pass, r8 superseded; LMS governance and access proofs pass",
+  "coverage": "not measured for the changed files"
+ },
+ "reds_left": [
+  {"check": "G3.3.catalogue-scope-census (2 tests)", "cause": "183 routes where 119 are pinned; 64 new routes have no decider the census knows. Authority is checked in services, not in a route guard it recognises.", "red_on_batch_head": "no: names wave routes"},
+  {"check": "release-catalogue-list-paging.census (1)", "cause": "with the committed openapi.json it names the tertiary sessions and roster reads; regenerated, it names the eight LMS version histories (page/offset bare arrays)", "red_on_batch_head": "no: names wave routes"},
+  {"check": "common/validation/dto-invariants FR-004 (1)", "cause": "9 DTO fields of the merged branches take schoolId, organizationId or tenantId", "red_on_batch_head": "no: names wave DTOs"},
+  {"check": "messages/messages-sanitized-send (1), communication/fr-016-report-rows (3)", "cause": "their Prisma doubles have no $queryRaw for the message row locks (this wave's edit lock, and the platform operations retraction lock). Outside this wave's files; one line each is in the owner list.", "red_on_batch_head": "no: both locks arrive with this wave"},
+  {"check": "G3.3.first-half-operations (38)", "cause": "the census takes the first floor(N/2) entries. Checked by id: 37 failing operation tests are all among the 38 older entries that moved (positions 88 to 125), finance.provider.callback included; the 38th failure is the enumeration test.", "red_on_batch_head": "no: moved by 76 appended entries"},
+  {"check": "release-operation-disabled.census.G5.5 (4)", "cause": "count pins", "red_on_batch_head": "no: counts the wave's routes"},
+  {"check": "release-catalogue-fr-007 (1), separation-of-duty.census (1)", "cause": "pinned id map and classification lack the 76 ids", "red_on_batch_head": "no: names wave ids"},
+  {"check": "production-mode-admission-census (3 with the committed inventory, 1 regenerated)", "cause": "the committed matrix lacks the 76 entries, and it cannot be regenerated as it is: the 12 operator entries are refused EXECUTION_IDENTITY_UNRESOLVED over a BFF session, which the census does not classify. This follows from giving them authentication_class CONTROL_PLANE (75cf68758a).", "red_on_batch_head": "no: names wave operations"},
+  {"check": "G3.6 (1), openapi-projected-response (1)", "cause": "committed openapi.json is stale; both pass when regenerated", "red_on_batch_head": "no: names wave routes"},
+  {"check": "scripts: check-release-catalogue", "cause": "committed inventory: 61 unrecognised bindings and 15 stale baseline rows (76). Regenerated: the 15 stale rows only, unmapped_new=0.", "red_on_batch_head": "no: names wave routes"},
+  {"check": "scripts: check-migration-rls, G3.4 whole-chain proofs (3)", "cause": "platform_record_drafts and platform_record_publications are unclassified", "red_on_batch_head": "no: wave tables"},
+  {"check": "scripts: check-domain-persistence-contract, check-migration-review, security-inventories", "cause": "15 unregistered JSON columns and 2 tenantless tables; stale webhook_retention_policies entry; stale crypto inventory", "red_on_batch_head": "no: names wave tables and files"},
+  {"check": "scripts: check-restore-note-dependencies", "cause": "24 problems", "red_on_batch_head": "not measured"}
+ ],
+ "joiner_must_measure": [
+  "operation-catalogue.json, openapi.json, the TypeScript projection and the Dart SDK",
+  "release-catalogue-unmapped.baseline: 15 tertiary capture rows come off",
+  "G5.5: COMPILED_BINDINGS 3241 to 3302; TYPED_CATALOGUE_BINDINGS to 245",
+  "G3.3: CATALOGUED_TENANT_ROUTES 119 to 183; first-half boundary 88 to 126",
+  "G3.4 census.operations.length, once the two tables are classified",
+  "production-mode admission matrix (after the operator-entry blocker); FR-007 id map; separation-of-duty classification",
+  "security inventories, restore notes, apps/portal/src/integrations/supabase/types.ts"
+ ],
+ "what_blocks_merging_alone": "docs/evidence/b86-wave-f-owner-list.json, key blocks_merging_alone (includes the entry metadata to verify before any admission)",
+ "for_the_wiring_owner": "docs/evidence/b86-wave-f-owner-list.json",
+ "changed_in_code_under_independent_review": [
+  "release-control/governed: publication re-asks the authority on its transaction; record lists carry pagination",
+  "LMS: approver ports on the round 3 adapter; chainId pipe; maximum on five version integers",
+  "files-storage.service: rejected-upload removal is held back under an evidence hold (branch change) and now returned by name"
+ ],
+ "changes_beyond_the_criteria": [
+  "a drafted tertiary rule with an unknown value name or a nested value is now refused 400 at the boundary",
+  "the engagement attendance SQL was rewritten to drop Prisma.raw (proved by the r10 probe, J149)",
+  "the GOVERNED_CALLBACK_ROUTES and GOVERNED_KCSE_ROWS bindings add reads of published records on the live callback and KCSE analytics paths, whether or not the new routes are admitted",
+  "that a raw locking read reports 40001 as P2010 is proven here only against a fake",
+  "docs/evidence/module-build-lms-access-persistence.mjs was edited; it is outside the brief's literal docs/evidence patterns"
+ ],
+ "expectations_changed": [
+  "src/lms/lms-lifecycle-release.spec.ts: the routes are catalogued now, so it expects the catalogue verdict RELEASE.OPERATION.DISABLED and a refusal RELEASE_AUTHORITY_UNAVAILABLE through both global guards, where it expected the operation guard alone to answer DISABLED",
+  "tertiary grant, authority and J147 module specs, and lms-governed-routes: they also require the in-transaction question"
+ ],
+ "answers_applied": ["A2: the approver is the school-named one", "A6: every release refuses the routes until they are admitted"],
+ "not_done": [
+  "real-PostgreSQL regression: merge path",
+  "/verify and the canonical backend run: they need Docker, which a builder job does not start",
+  "independent security verifiers for platform operations round 2 and LMS round 4 had not reported",
+  "scripts/ci-local-gates.sh was not run as a whole; the checks named here were run one by one",
+  "keyset paging for the eight LMS histories",
+  "the 91 error rows are not connected to the registry",
+  "no push"
+ ],
+ "lessons": [
+  {"anomaly": "a TS2367 sat in a committed adapter while its specs passed", "instance_fix": "type guard, 649ef1f8d6", "tool_cause": "jest is transpile-only and the brief puts tsc at the very end", "class_check": "not built: run tsc after each adapter change", "proof": "tsc no diagnostics afterwards"},
+  {"anomaly": "route censuses hid real findings on new routes (chainId, hostile shape, paging, raw SQL)", "instance_fix": "regenerated openapi.json and the inventory temporarily, fixed, put them back", "tool_cause": "waves must not commit generated files, so the censuses read stale ones", "class_check": "not built: a wave check that regenerates into a temporary copy and runs src/common and src/release-catalogue", "proof": "G3.6 and dto findings appeared only after regeneration"},
+  {"anomaly": "a serialization abort on a raw locking read was not classified as a version race", "instance_fix": "isVersionRace uses isSerializationConflict", "tool_cause": "Prisma reports it as P2010, not P2034", "class_check": "the interleave spec", "proof": "red with code P2010, then green"},
+  {"anomaly": "an authentication class chosen from a precedent count changed what the admission census can classify, and was committed before the census matrix was read", "instance_fix": "recorded as a blocker", "tool_cause": "the census asserts row by row and showed only its first new row", "class_check": "not built: print the whole matrix to a scratch output before changing an entry class", "proof": "matrix.py over the scratch matrix: 152 wave rows"},
+  {"anomaly": "several calls chained commands, piped filters or used python3 -c, against the COMMANDS rule", "instance_fix": "none after the fact", "tool_cause": "habit under long output", "class_check": "not built", "proof": "session transcript"},
+  {"anomaly": "the lessons file is outside the checkout", "instance_fix": "lessons are here only", "tool_cause": "the brief allows changes only in the checkout", "class_check": "none", "proof": "not appended"}
+ ]
+}

@@ -50,6 +50,10 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
+import {
+  waveFDeciderOf,
+  type WaveFDecider,
+} from './G3.3.wave-f-deciders.spec-helper';
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -113,7 +117,9 @@ type Decider =
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
-  | 'AdmissionsNamedApproverHandler';
+  | 'AdmissionsNamedApproverHandler'
+  // Wave f: listed route by route in G3.3.wave-f-deciders.spec-helper.ts.
+  | WaveFDecider;
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -263,7 +269,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(RolesGuard)
   )
     return 'ReportCardDeliveryRolesGuard';
-  return namedApproverDeciderOf(r) ?? 'NONE';
+  return namedApproverDeciderOf(r) ?? waveFDeciderOf(r.binding) ?? 'NONE';
 }
 
 /** The one compiled handler of each BUSINESS_HTTP TENANT_SCHOOL_RESOURCE entry. */

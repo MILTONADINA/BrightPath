@@ -449,6 +449,32 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
+  // one actor writes or reads; the routes name no second actor.
+  'academic.grade_level.create',
+  'academic.institution_level.set',
+  'conduct.safety_assignment.list',
+  // Feature 38 FR-015: a holder of the stored named grant
+  // transport.handover_authority.manage, with a second factor, issues, revokes
+  // or lists alone; no role admits and the controller names no second actor.
+  'transport.handover_authority.issue',
+  'transport.handover_authority.revoke',
+  'transport.handover_authority.list',
+  // Feature 31 FR-041/FR-042/FR-021: reads under the enrolment capability of
+  // one school; they write nothing and name no second actor.
+  'enrolment.prerequisite-policy.read',
+  'enrolment.prerequisite-policy.published-kinds',
+  'enrolment.prerequisite.list',
+  'enrolment.membership.list',
+  // Feature 31 register correction: one actor appends a correction; an approver
+  // reopens alone, recording no approval. The routes name no second actor.
+  'attendance.register.mark.correct',
+  'attendance.register.reopen',
+  // Feature 77 FR-025 to FR-028: the school-named research catalogue approver
+  // alone lists, activates and revokes; the text names no second actor.
+  'university.research_catalogue.activation_list',
+  'university.research_catalogue.activate',
+  'university.research_catalogue.revoke',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
   'tvet.placement_record_request.list',
@@ -533,6 +559,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.authority.recover',
   'release.authority.lookup',
   'auth.oauth.provider_callback',
+  'communication.capability.self.read',
   'communication.dispatch.accept',
   'release.control.activate_manifest',
   'release.control.rollback_manifest',
@@ -563,9 +590,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.due_policy.record',
   'finance.provider.callback',
   'publication.grade.published.read',
+  // Reason: the draft.assessments read below, of the grade chain
+  // member (76c8b93981), one actor. Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'publication.grade.awaiting.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
+  'publication.grade.draft.assessments.read',
   // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153
   // names the school administrator's policy reads; :485-488 separates policy
   // publication from grade effects, not from a second read actor. This current
@@ -580,6 +612,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // The school's own list of its named approvers; a read, no second actor.
   'access.named_approver.read',
   // Feature 30 FR-095 to FR-097: the named grant screen only reads.
+  // Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'access.school_capability.catalogue.read',
   'access.school_capability.grant.read',
   'access.school_capability.grantee.read',
@@ -607,6 +642,20 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   'timetable.assignable_teacher.list',
+  // Feature 31 FR-001: the reads behind the academic setup screens, and the
+  // class teacher of a section (one administrator act, no second actor).
+  // Reason: rows of members reads 2b (87a23b6c71) and class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.assignment.staff_choices',
+  'academic.calendar.list',
+  'academic.calendar.validation',
+  'academic.cohort.list',
+  'academic.assignment.list',
+  'academic.class_teacher.list',
+  'academic.class_teacher.assign',
+  'academic.class_teacher.clear',
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',

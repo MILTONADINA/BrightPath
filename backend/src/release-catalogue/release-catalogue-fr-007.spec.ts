@@ -65,7 +65,11 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/internal/cron/tertiary-notice-dispatch',
   // SEC-090/092: immutable binding for the tenant-only, identifier-free read.
   'security.lockouts.read': 'GET /api/v1/security/lockouts',
+  'communication.capability.self.read':
+    'GET /api/v1/communication/capabilities',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
+  'conduct.safety_assignment.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
   'enrolment.existing_batch.commit':
     'POST /api/v1/enrolment-batches/:batchId/commit',
@@ -193,6 +197,13 @@ const PINNED: Record<string, string> = {
   // supporting reads of a write duty, listed for the operation gate only.
   'publication.grade.published.read':
     'GET /api/v1/academic-publication/grades/published',
+  // Reason: the two reads of the grade chain member (76c8b93981). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'publication.grade.awaiting.read':
+    'GET /api/v1/academic-publication/grades/awaiting-publication',
+  'publication.grade.draft.assessments.read':
+    'GET /api/v1/academic-publication/grades/draft-assessments',
   'publication.grade.history.read':
     'GET /api/v1/academic-publication/grades/history/:learnerId',
   'publication.grade.draft.cohort.read':
@@ -302,6 +313,9 @@ const PINNED: Record<string, string> = {
   'access.school_capability.withdraw':
     'POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals',
   // Feature 30 FR-095 to FR-097 named grant screen reads, on no release list.
+  // Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'access.school_capability.catalogue.read':
     'GET /api/v1/access/schools/:organizationId/capabilities/catalogue',
   'access.school_capability.grant.read':
@@ -317,6 +331,9 @@ const PINNED: Record<string, string> = {
   'academic.assignment.staff_choices_read':
     'GET /api/v1/academic/assignments/staff-choices',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
+  'academic.grade_level.create': 'POST /api/v1/classes/grade-levels',
+  'academic.institution_level.set':
+    'PUT /api/v1/organization/institution-level',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
   'academic.level_structure.supersede':
     'POST /api/v1/academic/level-structures/:id/supersede',
@@ -333,6 +350,22 @@ const PINNED: Record<string, string> = {
   'academic.cohort.supersede':
     'POST /api/v1/academic/cohorts/:cohortKey/supersede',
   'academic.assignment.assign': 'POST /api/v1/academic/assignments',
+  // Reason: the setup reads of member reads 2b (87a23b6c71) and the class
+  // teacher routes, both writes among them, of member class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.assignment.staff_choices': 'GET /api/v1/academic/staff-choices',
+  'academic.assignment.list': 'GET /api/v1/academic/assignments',
+  'academic.class_teacher.list': 'GET /api/v1/academic/class-teachers',
+  'academic.class_teacher.assign':
+    'PUT /api/v1/academic/class-teachers/:sectionId',
+  'academic.class_teacher.clear':
+    'DELETE /api/v1/academic/class-teachers/:sectionId',
+  'academic.calendar.list': 'GET /api/v1/academic/calendars',
+  'academic.calendar.validation':
+    'GET /api/v1/academic/calendars/:id/validation',
+  'academic.cohort.list': 'GET /api/v1/academic/cohorts',
   'academic.assignment.supersede':
     'POST /api/v1/academic/assignments/:assignmentKey/supersede',
   'academic.assignment.end':
@@ -348,6 +381,22 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
   'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
+  'enrolment.prerequisite-policy.published-kinds':
+    'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+  'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',
+  'university.research_catalogue.activation_list':
+    'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.activate':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.revoke':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke',
+  // Feature 31 FR-041/FR-042: the two reads behind the enrol action.
+  // Reason: the rows of member J002 (4bab44a138). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
+  'enrolment.prerequisite-policy.read':
+    'GET /api/v1/enrolment-prerequisite-policies/published',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
   'attendance.register.mark.correct':

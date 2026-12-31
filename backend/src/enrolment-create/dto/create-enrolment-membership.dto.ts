@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty } from '@nestjs/swagger';
 import { IsDateString, IsUUID, Matches } from 'class-validator';
 
@@ -11,10 +12,12 @@ export class CreateEnrolmentMembershipDto {
     description: 'School (organization) the membership is created in',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   organization_id!: string;
 
   @ApiProperty({ description: 'Learner (student) id', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   learner_id!: string;
 
@@ -23,6 +26,7 @@ export class CreateEnrolmentMembershipDto {
       'Published cohort version (academic period is derived from it)',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   cohort_version_id!: string;
 
@@ -40,6 +44,7 @@ export class CreateEnrolmentMembershipDto {
       'Authorized prerequisite record for this learner at this school',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   prerequisite_record_id!: string;
 
@@ -48,6 +53,7 @@ export class CreateEnrolmentMembershipDto {
       'Client intent id. Replaying the same intent returns the same membership; reusing it for different content is refused.',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   intent_id!: string;
 }

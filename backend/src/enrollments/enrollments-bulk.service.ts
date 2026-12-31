@@ -13,13 +13,14 @@ import {
 import { bulkEnrollRows } from './enrollment-bulk-enroll.helper';
 import { batchWithdrawActiveEnrollments } from './enrollment-batch-withdraw.helper';
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
+import { learnersHeldByMembership } from '../enrolment-read/current-enrolments.helper';
 
 // Bulk enrollment + withdraw ops extracted from EnrollmentsMutationsService
 // for Q-10 (bounded fan-out — DTOs cap at 100).
 // Capacity is recount-then-insert: Serializable stops two concurrent batches
 // from both reading under-capacity (same TOCTOU contract as the single-create
 // path's insertEnrollmentWithCapacity).
-
 @Injectable()
 export class EnrollmentsBulkService {
   constructor(
@@ -58,6 +59,11 @@ export class EnrollmentsBulkService {
     const uniqueStudentIds = [...new Set(studentIds)];
     const enrollmentDate = await resolveBulkEnrollDate(this.prisma, tenantId);
     return runEnrollmentSerializableTransaction(this.prisma, async (tx) => {
+      await lockLearnerYears(
+        tx,
+        tenantId,
+        uniqueStudentIds.map((learnerId) => ({ learnerId, academicYearId })),
+      );
       await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
         studentIds: uniqueStudentIds,
         classSectionIds: [classSectionId],
@@ -85,8 +91,15 @@ export class EnrollmentsBulkService {
           })
         ).map((e) => e.student_id),
       );
+      // FR-020: held learner-years are skipped like already-enrolled ones.
+      const held = await learnersHeldByMembership(
+        tx,
+        tenantId,
+        academicYearId,
+        uniqueStudentIds,
+      );
       const toEnroll = uniqueStudentIds.filter(
-        (id) => !alreadyEnrolled.has(id),
+        (id) => !alreadyEnrolled.has(id) && !held.has(id),
       );
       const enrollmentData = toEnroll.map((studentId) => ({
         student_id: studentId,

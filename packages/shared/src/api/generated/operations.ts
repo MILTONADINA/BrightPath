@@ -290,6 +290,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform/preview',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationDraftAssessmentsController_listDraftAssessments: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/draft-assessments',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationGradesController_draftCohort: {
     method: 'GET',
     path: '/api/v1/academic-publication/grades/drafts/{assessmentId}/cohort',
@@ -383,6 +388,11 @@ export const API_OPERATIONS = {
   AcademicResourceVersionController_supersede: {
     method: 'POST',
     path: '/api/v1/academic/resources/{resourceKey}/supersede',
+    tags: ['Academic versions'],
+  },
+  AcademicSetupStaffChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/staff-choices',
     tags: ['Academic versions'],
   },
   AcademicStaffChoicesController_list: {
@@ -3510,6 +3520,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/students/child-consent-policy',
     tags: ['Students'],
   },
+  ClassTeacherController_assign: {
+    method: 'PUT',
+    path: '/api/v1/academic/class-teachers/{sectionId}',
+    tags: ['Academic versions'],
+  },
+  ClassTeacherController_clear: {
+    method: 'DELETE',
+    path: '/api/v1/academic/class-teachers/{sectionId}',
+    tags: ['Academic versions'],
+  },
+  ClassTeacherController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/class-teachers',
+    tags: ['Academic versions'],
+  },
   ClassesController_create: {
     method: 'POST',
     path: '/api/v1/classes',
@@ -3823,6 +3848,11 @@ export const API_OPERATIONS = {
   CommPreferenceController_set: {
     method: 'POST',
     path: '/api/v1/communication/preferences',
+    tags: ['Communication'],
+  },
+  CommSafetyCapabilitiesController_read: {
+    method: 'GET',
+    path: '/api/v1/communication/capabilities',
     tags: ['Communication'],
   },
   CommercialOfferController_approve: {
@@ -4258,6 +4288,11 @@ export const API_OPERATIONS = {
   ConductSafetyAssignmentController_revoke: {
     method: 'POST',
     path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/revocations',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentReadController_list: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/safety-assignments',
     tags: ['Disciplinary'],
   },
   ConductWitnessStatementController_listWitnessStatements: {
@@ -7605,6 +7640,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/institution/junior-secondary/students/{studentId}/pathway',
     tags: ['Institution'],
   },
+  InstitutionLevelController_set: {
+    method: 'PUT',
+    path: '/api/v1/organization/institution-level',
+    tags: ['Organization'],
+  },
   InstitutionModelController_outcomeAccess: {
     method: 'GET',
     path: '/api/v1/institution-model/outcomes/{outcome}/access',
@@ -10330,6 +10370,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/offline/boundaries',
     tags: ['Offline'],
   },
+  OfflineBoundaryAdminController_create: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_end: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries/{id}/end',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
   OfflineController_create: {
     method: 'POST',
     path: '/api/v1/lms/offline/packs',
@@ -10414,6 +10469,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperationDecisionController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_drafts: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_publish: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/drafts/{draftId}/publication',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_revoke: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/{id}/revocation',
+    tags: ['Provider Operation Decisions'],
   },
   OperationEvidencePublicationsController_list: {
     method: 'GET',
@@ -13981,6 +14061,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/finance/subscription-payments/stripe/intent',
     tags: ['Finance'],
+  },
+  SubscriptionPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/subscription-policies/drafts',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/subscription-policies/drafts',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/subscription-policies/drafts/{draftId}/publication',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/subscription-policies',
+    tags: ['Subscription Policies'],
   },
   SupportCuesController_generateFromValue: {
     method: 'POST',

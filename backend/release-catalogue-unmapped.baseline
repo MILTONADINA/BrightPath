@@ -115,11 +115,7 @@ GET /api/v1/academic/assessment-policies
 GET /api/v1/academic/assessment-policies/:id
 GET /api/v1/academic/assessments
 GET /api/v1/academic/assessments/:id/versions
-GET /api/v1/academic/assignments
 GET /api/v1/academic/assignments/:assignmentKey/versions
-GET /api/v1/academic/calendars
-GET /api/v1/academic/calendars/:id/validation
-GET /api/v1/academic/cohorts
 GET /api/v1/academic/cohorts/:cohortKey/versions
 GET /api/v1/academic/courses
 GET /api/v1/academic/courses/:id

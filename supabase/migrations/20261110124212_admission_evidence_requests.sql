@@ -19,7 +19,10 @@
 --   Reversal is a new migration that removes, in this order, the tables
 --   admission_evidence_requests, admission_policy_versions, admission_applications.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261118200100_close_browser_tenant_policies, 20261110124603_03_admission_evidence_items,
+--   (20261229210900_admission_publication_authorship_purpose_set,
+--   20261229210800_admission_publication_authorship,
+--   20261229210700_admission_publication_provenance, 20261229210600_admission_policy_publication,
+--   20261118200100_close_browser_tenant_policies, 20261110124603_03_admission_evidence_items,
 --   20261110124518_01_admission_offer_responses_withdrawals, 20261110124341_admission_leads,
 --   20261110124310_admission_appeals, 20261110124243_admission_corrections,
 --   20261110124232_admission_offers, 20261110124226_admission_decisions,

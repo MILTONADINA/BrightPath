@@ -1,23 +1,9 @@
 import { Transform } from 'class-transformer';
-import {
-  IsInt,
-  IsOptional,
-  IsString,
-  Matches,
-  Max,
-  MaxLength,
-  Min,
-} from 'class-validator';
+import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  LIST_CURSOR_ID_DTO_PATTERN,
-  LIST_CURSOR_MAX_LENGTH,
-  LIST_CURSOR_QUERY_DESCRIPTION,
-  LIST_CURSOR_RESPONSE_DESCRIPTION,
-} from '../../common/bound-list-cursor.helper';
 import { queryInt } from '../../common/dto/query-int.transform';
 
-/** One LIVE_KEYSET page of the classes the caller may mark. */
+/** Bounded scan page for the canonical attendance-authorization feed. */
 export class MarkableAttendanceClassesQueryDto {
   @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
   @IsOptional()
@@ -28,13 +14,12 @@ export class MarkableAttendanceClassesQueryDto {
   limit = 100;
 
   @ApiPropertyOptional({
-    maxLength: LIST_CURSOR_MAX_LENGTH,
-    description: LIST_CURSOR_QUERY_DESCRIPTION,
+    format: 'uuid',
+    description:
+      'Opaque cursor: the `meta.nextCursor` of the previous page.',
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(LIST_CURSOR_MAX_LENGTH)
-  @Matches(LIST_CURSOR_ID_DTO_PATTERN)
+  @IsUUID()
   cursor?: string;
 }
 
@@ -53,19 +38,17 @@ export class MarkableAttendanceClassesMetaDto {
   @ApiProperty({
     nullable: true,
     type: String,
-    description: LIST_CURSOR_RESPONSE_DESCRIPTION,
+    description: 'Cursor of the next page; null when no more pages exist.',
   })
   nextCursor!: string | null;
 }
 
+/** The page, beside the `success` flag of the answer. */
 export class MarkableAttendanceClassesResponseDto {
   @ApiProperty({ enum: ['LIVE_KEYSET'] })
   pagination!: 'LIVE_KEYSET';
 
-  @ApiProperty({ enum: ['LIVE_KEYSET'] })
-  paging_mode!: 'LIVE_KEYSET';
-
-  @ApiProperty({ type: [MarkableAttendanceClassDto], maxItems: 100 })
+  @ApiProperty({ type: [MarkableAttendanceClassDto] })
   data!: MarkableAttendanceClassDto[];
 
   @ApiProperty({ type: MarkableAttendanceClassesMetaDto })

@@ -5,7 +5,8 @@
  * supersedes the published version it reviewed. Prior versions stay readable
  * with their terms. Online-only: nothing is queued.
  *
- * Calls (backend/openapi.json): GET /academic/calendars?academic_year_id,
+ * Calls (backend/openapi.json): GET /academic/calendar-years (the year list),
+ * GET /academic/calendars?academic_year_id,
  * POST /academic/calendars, GET /academic/calendars/:id/validation and
  * POST /academic/calendars/:id/publish.
  */
@@ -37,9 +38,11 @@ import {
   AcademicOfflineBanner,
   DraftErrorList,
 } from './AcademicVersionStates';
+import { useYearChoices } from './academic-choice-hooks';
+import { CreateAcademicYear } from './CreateAcademicYear';
+import { ServerChoiceField } from './ServerChoiceField';
 import { parseTerms, useOnline } from './academic-version-helpers';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUS: Record<CalendarVersion['status'], string> = {
   draft: 'Draft',
   published: 'Published (in force)',
@@ -49,7 +52,6 @@ const STATUS: Record<CalendarVersion['status'], string> = {
 export default function CalendarVersionsPage() {
   const online = useOnline();
   const queryClient = useQueryClient();
-  const [yearInput, setYearInput] = useState('');
   const [yearId, setYearId] = useState('');
   const [termsText, setTermsText] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
@@ -61,10 +63,12 @@ export default function CalendarVersionsPage() {
 
   const versions = useQuery({
     queryKey: ['academic-calendar-versions', yearId],
-    enabled: UUID.test(yearId) && online,
+    enabled: yearId !== '' && online,
     queryFn: () => fetchCalendarVersions(yearId),
     retry: false,
   });
+  const years = useYearChoices(online);
+  const yearChoices = years.rows.map((y) => ({ value: y.id, label: `${y.name} (${y.start_date} to ${y.end_date})` }));
   const rows = versions.data?.data ?? [];
   const published = rows.find((v) => v.status === 'published') ?? null;
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['academic-calendar-versions', yearId] });
@@ -94,15 +98,15 @@ export default function CalendarVersionsPage() {
         setPublishIntent(newAcademicIntentId());
         setConfirm(null);
         setMessage(`Version ${result.published.version_no} published. The previous version is kept as history.`);
+        void queryClient.invalidateQueries({ queryKey: ['academic-year-choices'] });
         void refresh();
       }
     },
   });
 
-  const submitYear = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const chooseYear = (id: string) => {
     setMessage(null);
-    setYearId(yearInput.trim());
+    setYearId(id);
   };
 
   const submitDraft = (event: FormEvent<HTMLFormElement>) => {
@@ -121,19 +125,15 @@ export default function CalendarVersionsPage() {
         School calendar versions
       </Typography>
       <AcademicOfflineBanner online={online} />
-      <Box component="form" noValidate onSubmit={submitYear} aria-label="Choose academic year" sx={{ mb: 2 }}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ maxWidth: 640 }}>
-          <TextField
-            label="Academic year (UUID)"
-            value={yearInput}
-            onChange={(e) => setYearInput(e.target.value)}
-            error={yearInput !== '' && !UUID.test(yearInput.trim())}
-            fullWidth
-          />
-          <Button type="submit" variant="outlined" disabled={!online || !UUID.test(yearInput.trim())}>
-            Show versions
-          </Button>
-        </Stack>
+      <Box sx={{ mb: 2, maxWidth: 640 }}>
+        <ServerChoiceField
+          label="Academic year"
+          value={yearId}
+          onChange={chooseYear}
+          list={{ ...years, choices: yearChoices }}
+          emptyText="No academic years yet."
+        />
+        <CreateAcademicYear online={online} onCreated={chooseYear} />
       </Box>
       {message && (
         <Alert severity="success" role="status" sx={{ mb: 2 }} onClose={() => setMessage(null)}>

@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
@@ -15,18 +16,22 @@ import {
 
 class BulkEnrollmentItemDto {
   @ApiProperty({ description: 'Student ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   student_id!: string;
 
   @ApiProperty({ description: 'Class section ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   class_section_id!: string;
 
   @ApiProperty({ description: 'Grade level ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   grade_level_id!: string;
 
   @ApiProperty({ description: 'Academic year ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   academic_year_id!: string;
 }
@@ -49,36 +54,44 @@ export class BulkEnrollStudentsDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(100)
+  @CanonicalUuid()
   @IsUUID('4', { each: true })
   studentIds!: string[];
 
   @ApiProperty({ description: 'Class section ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   classSectionId!: string;
 
   @ApiProperty({ description: 'Grade level ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   gradeLevelId!: string;
 
   @ApiProperty({ description: 'Academic year ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   academicYearId!: string;
 }
 
 export class PromoteEnrollmentsDto {
   @ApiProperty({ description: 'Source class section ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   fromClassSectionId!: string;
 
   @ApiProperty({ description: 'Target class section ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   toClassSectionId!: string;
 
   @ApiProperty({ description: 'Target grade level ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   toGradeLevelId!: string;
 
   @ApiProperty({ description: 'Academic year ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   academicYearId!: string;
 }
@@ -91,18 +104,22 @@ export class BatchPromoteDto {
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(100)
+  @CanonicalUuid()
   @IsUUID('4', { each: true })
   enrollmentIds!: string[];
 
   @ApiProperty({ description: 'Target class section ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   toClassSectionId!: string;
 
   @ApiProperty({ description: 'Target grade level ID' })
+  @CanonicalUuid()
   @IsUUID('4')
   toGradeLevelId!: string;
 
   @ApiProperty({ description: 'Academic year ID (the TARGET year)' })
+  @CanonicalUuid()
   @IsUUID('4')
   academicYearId!: string;
 
@@ -112,6 +129,7 @@ export class BatchPromoteDto {
     format: 'uuid',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID('4')
   sourceAcademicYearId?: string;
 }

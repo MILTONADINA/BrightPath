@@ -55,7 +55,7 @@ Future<Set<String>?> markableAttendanceClassIds(ApiClient api) async {
     const pageSize = 100;
     final ids = <String>{};
     String? cursor;
-    for (var read = 0; read < 1000; read += 1) {
+    for (var page = 0; page < 100000; page += 1) {
       final response = await api.get<dynamic>(
         '/attendance/markable-classes',
         queryParameters: {
@@ -63,20 +63,19 @@ Future<Set<String>?> markableAttendanceClassIds(ApiClient api) async {
           if (cursor != null) 'cursor': cursor,
         },
       );
-      // The envelope's `data` is one LIVE_KEYSET page: `data` and `meta`.
-      final envelope = response.data;
-      final page = envelope is Map ? envelope['data'] : null;
-      if (page is! Map || page['data'] is! List || page['meta'] is! Map) {
+      final body = response.data;
+      if (body is! Map || body['data'] is! List || body['meta'] is! Map) {
         return null;
       }
-      for (final item in page['data'] as List) {
+      for (final item in body['data'] as List) {
         if (item is! Map) return null;
         final id = item['id'];
         if (id is! String || id.isEmpty) return null;
         ids.add(id);
       }
-      final meta = page['meta'] as Map;
+      final meta = body['meta'] as Map;
       if (meta['hasMore'] != true) return ids;
+      // More pages without a cursor to follow is a malformed feed.
       final next = meta['nextCursor'];
       if (next is! String || next.isEmpty) return null;
       cursor = next;

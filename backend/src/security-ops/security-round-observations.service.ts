@@ -1,5 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { requireUnrevokedRoundAssignment } from './security-round-assignment-lifecycle.helper';
 import {
   isCaptureAhead,
   isLateSync,
@@ -56,40 +58,48 @@ export class SecurityRoundObservationsService {
       { roundId, ...dto },
     );
     const prior = await this.findObservation(actor, dto.id);
-    if (prior) return this.reconcile(actor, prior, roundId, digest);
-    const assignment = await requireOwnRoundAssignment(
-      this.prisma,
-      actor,
-      roundId,
-    );
-    const late = isLateSync(now, assignment.window_end);
+    if (prior) {
+      await requireOwnRoundAssignment(this.prisma, actor, roundId);
+      return this.reconcile(actor, prior, roundId, digest);
+    }
     try {
-      const row = await this.prisma.$transaction(async (tx) => {
-        const created = await tx.security_round_observations.create({
-          data: {
-            id: dto.id,
-            tenant_id: actor.tenantId,
-            organization_id: actor.schoolId,
-            round_id: roundId,
-            assignment_id: assignment.id,
-            officer_id: actor.userId,
-            checkpoint: dto.checkpoint.trim(),
-            status: dto.status ?? 'clear',
-            captured_at: capturedAt,
-            synced_at: now,
-            location_present: dto.location_present,
-            late,
-            request_digest: digest,
-          },
-        });
-        await auditSecurityOperation(tx, actor, {
-          action: 'security.round.observation_recorded',
-          resourceType: 'SecurityRoundObservation',
-          resourceId: dto.id,
-          changes: { late, location_present: dto.location_present },
-        });
-        return created;
-      });
+      const row = await withNaturalKeyLock(
+        this.prisma,
+        'security-round-authority',
+        [actor.tenantId, actor.schoolId, roundId],
+        async (tx) => {
+          const assignment = await requireOwnRoundAssignment(
+            tx,
+            actor,
+            roundId,
+          );
+          const late = isLateSync(now, assignment.window_end);
+          const created = await tx.security_round_observations.create({
+            data: {
+              id: dto.id,
+              tenant_id: actor.tenantId,
+              organization_id: actor.schoolId,
+              round_id: roundId,
+              assignment_id: assignment.id,
+              officer_id: actor.userId,
+              checkpoint: dto.checkpoint.trim(),
+              status: dto.status ?? 'clear',
+              captured_at: capturedAt,
+              synced_at: now,
+              location_present: dto.location_present,
+              late,
+              request_digest: digest,
+            },
+          });
+          await auditSecurityOperation(tx, actor, {
+            action: 'security.round.observation_recorded',
+            resourceType: 'SecurityRoundObservation',
+            resourceId: dto.id,
+            changes: { late, location_present: dto.location_present },
+          });
+          return created;
+        },
+      );
       return {
         outcome: 'recorded' as const,
         observation: projectRoundObservation(row),
@@ -98,6 +108,7 @@ export class SecurityRoundObservationsService {
       if (!isUniqueViolation(error)) throw error;
       const winner = await this.findObservation(actor, dto.id);
       if (!winner) throw securityRecordNotFound();
+      await requireOwnRoundAssignment(this.prisma, actor, roundId);
       return this.reconcile(actor, winner, roundId, digest);
     }
   }
@@ -111,6 +122,7 @@ export class SecurityRoundObservationsService {
       where: { ...scope, round_id: roundId, officer_id: actor.userId },
     });
     if (!assignment) throw securityRecordNotFound();
+    await requireUnrevokedRoundAssignment(this.prisma, actor, assignment.id);
     const observations = await this.prisma.security_round_observations.findMany(
       {
         where: { ...scope, round_id: roundId, officer_id: actor.userId },
@@ -132,6 +144,7 @@ export class SecurityRoundObservationsService {
         tenant_id: actor.tenantId,
         organization_id: actor.schoolId,
         officer_id: actor.userId,
+        revocation: { is: null },
         ...afterSecurityCursor(decodeSecurityCursor(query.cursor)),
       },
       select: {

@@ -9,14 +9,23 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: (...args: unknown[]) => mockGet(...args),
+    get: (url: string, ...args: unknown[]) => url === '/academic/calendar-years'
+      ? Promise.resolve(envelope({ data: [{ id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', published_calendar: null }], meta: { limit: 100, hasMore: false } }))
+      : mockGet(url, ...args),
     post: (...args: unknown[]) => mockPost(...args),
   },
+}));
+// The pickers ask for a list only while the projection admits its capability.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({}) }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (operation: string) =>
+    emittable(['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001']).has(operation),
 }));
 
 import CalendarVersionsPage from './CalendarVersionsPage';
@@ -48,8 +57,8 @@ function renderPage() {
 }
 
 async function openYear(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Academic year (UUID)'), YEAR);
-  await user.click(screen.getByRole('button', { name: 'Show versions' }));
+  await user.click(await screen.findByRole('combobox', { name: 'Academic year' }));
+  await user.click(await screen.findByRole('option', { name: /^2027/ }));
 }
 
 describe('BP-ACADEMIC-CALENDAR-001 school calendar versions screen', () => {

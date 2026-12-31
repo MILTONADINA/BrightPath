@@ -5,6 +5,7 @@
  * school predicates evaluated here are the only isolation on this path.
  */
 import { ForbiddenException } from '@nestjs/common';
+import { RolesGuard } from '../auth/roles.guard';
 import { AttendanceMarkableClassesController } from './attendance-markable-classes.controller';
 import { AttendanceMarkableClassesService } from './attendance-markable-classes.service';
 import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
@@ -77,7 +78,7 @@ function world(): TeacherWorld {
 async function list(
   w: TeacherWorld,
   over: RequestOver = {},
-  page = { page: 1, limit: 100 },
+  page = { limit: 100 },
 ) {
   const req = teacherRequest(w, over);
   await admit(
@@ -136,6 +137,30 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     expect(ids(await list(w))).toEqual(accepted.sort());
   });
 
+  it('FR-002 pages by the class-id cursor', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    const first = await list(w, {}, { limit: 2 });
+    expect(ids(first)).toEqual(OWN.slice(0, 2));
+    expect(first.meta).toMatchObject({ hasMore: true, nextCursor: OWN[1] });
+    const controller = new AttendanceMarkableClassesController(
+      new AttendanceMarkableClassesService(w.prisma),
+    );
+    const req = teacherRequest(w);
+    await admit(
+      AttendanceMarkableClassesController,
+      'findMarkableClasses',
+      req,
+      w.prisma,
+    );
+    const rest = await controller.findMarkableClasses(req as never, {
+      limit: 2,
+      cursor: OWN[1],
+    });
+    expect(ids(rest)).toEqual(OWN.slice(2));
+    expect(rest.meta).toMatchObject({ hasMore: false, nextCursor: null });
+  });
+
   it('FR-002 an assigned-nowhere grant holder lists nothing', async () => {
     const w = world();
     seedStaff(w, 'teacher-without-classes');
@@ -191,6 +216,17 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
   });
 
+  it('INV-TRUTH-001 a failed role read surfaces and is not replaced by the grant', async () => {
+    const w = world();
+    seedTeacherGrant(w);
+    const roles = jest
+      .spyOn(RolesGuard.prototype, 'canActivate')
+      .mockRejectedValueOnce(new Error('role read unavailable'));
+    await expect(list(w)).rejects.toThrow('role read unavailable');
+    expect(w.db.access_grants.findMany).not.toHaveBeenCalled();
+    roles.mockRestore();
+  });
+
   it('INV-TRUTH-001 a failed grant read surfaces, never as a refusal', async () => {
     const w = world();
     seedTeacherGrant(w);
@@ -198,6 +234,17 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
       new Error('grant read unavailable'),
     );
     await expect(list(w)).rejects.toThrow('grant read unavailable');
+  });
+
+  it('FR-002 the labelled teacher keeps the role-row answer', async () => {
+    const w = world();
+    seedLabel(w, 'teacher', SCHOOL_A);
+    seedTeacherGrant(w);
+    // The role-row predicate, class by class. Since 7abd99b18f (feature 31
+    // FR-002, BP-ACADEMIC-ASSIGNMENT-001) it ends at class_subjects.effective_to,
+    // so an ended assignment is listed on neither path.
+    expect(ids(await list(w))).toEqual(OWN);
+    expect(w.db.class_subjects.findFirst).toHaveBeenCalled();
   });
 
   it('FR-002 a label that admits nothing here does not hide the grant', async () => {

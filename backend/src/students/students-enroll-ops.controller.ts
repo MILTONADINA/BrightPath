@@ -1,3 +1,4 @@
+import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
 import {
   Controller,
   Post,
@@ -7,7 +8,6 @@ import {
   HttpCode,
   UseGuards,
   Request,
-  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -76,7 +76,7 @@ export class StudentsEnrollOpsController {
   @ApiConflictState()
   @ApiResponse({ status: 404, description: 'Student or class not found' })
   assignClass(
-    @Param('id', ParseUUIDPipe) profileId: string,
+    @Param('id', CanonicalParseUUIDPipe) profileId: string,
     @Body() dto: AssignStudentClassDto,
     @Request() req: RoleScopedRequest,
   ) {

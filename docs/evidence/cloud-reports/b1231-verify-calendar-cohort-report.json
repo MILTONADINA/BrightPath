@@ -30,7 +30,7 @@
     "The support-session refusal is not a test of a support session: the random X-Impersonation-Token is refused by the BFF session layer before any guard (backend/src/auth/browser-support-elevation-context.helper.ts:26-29). The behaviour is correct; the guard's own impersonation refusal is not exercised by this case.",
     "6a7e92d723 (school level and grade level routes) is already an ancestor of origin/dev, so the J046 gap should be re-checked on the joined head. Not checked here.",
     "The merged tree would likely also list the same operation ids twice in separation-of-duty.census.spec.ts and G3.3.first-half-operations.spec.ts; check at the join.",
-    "The assignments table shows raw staff and cohort version ids (apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:126-127). Not introduced by this head.",
+    "The assignments table shows raw staff and cohort version ids (apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:131-132). Not introduced by this head.",
     "The builder's open question stands: the grant path of POST /staff asks for no re-authentication. That path is on dev already."
   ],
   "not_done": [

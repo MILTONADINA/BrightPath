@@ -7,7 +7,6 @@ import {
   Optional,
   SetMetadata,
 } from '@nestjs/common';
-import type { RoleScopedRequest } from '../auth/roles.guard';
 import { sessionSecondFactorProven } from '../university/university-authorization-context.helper';
 import { Reflector } from '@nestjs/core';
 import type {

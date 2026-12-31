@@ -12,6 +12,7 @@ import { readProblem } from './enrolment-acts.strings';
 
 export type PickedLearner = { id: string; first_name: string; last_name: string; admission_number: string };
 
+const PAGE_SIZE = 50;
 const targetSx = { minBlockSize: 48 } as const;
 
 export function LearnerPicker({

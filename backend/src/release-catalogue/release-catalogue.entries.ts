@@ -1279,6 +1279,8 @@ function subscriptionPolicyEntries(): CatalogueEntry[] {
       second,
     ),
   ];
+}
+
 // Literal copy of fragments/notification-inbox.entries.ts (the build check
 // refuses a runtime import here); its spec holds the two equal.
 /** Feature 09 inbox. Listing is not admission: nothing below is enabled. */

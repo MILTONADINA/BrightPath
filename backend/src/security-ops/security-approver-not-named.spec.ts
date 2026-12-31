@@ -47,8 +47,8 @@ describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)'
     expect(source.hasNamedApprover).toHaveBeenCalledWith(
       ACTOR.schoolId,
       'facility.workorder_type.publish',
-      undefined,
-      undefined,
+      ACTOR.userId,
+      expect.anything(),
     );
     expect(f.db.writtenTables()).toEqual([]);
   });

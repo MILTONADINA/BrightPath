@@ -21,7 +21,8 @@ export type SecurityLifecycleOperation =
 
 /** Server-owned adapter, never a caller-supplied grant or a role-label map.
  * Resolves a CURRENT school appointment on this transaction, including the
- * grantor's current delegation ceiling. No adapter is bound by this change.
+ * grantor's current delegation ceiling. SecurityOpsModule binds the school's
+ * named-approver adapter (security-lifecycle-appointments.helper.ts).
  */
 export interface SecurityLifecycleAuthoritySource extends NamedApproverDirectory {
   resolve(
@@ -109,6 +110,8 @@ export async function requireLifecycleAuthority(
     actor.schoolId,
     operation,
     'SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED',
+    actor.userId,
+    tx,
   );
   const grant = await source.resolve(tx, actor, operation, now);
   if (

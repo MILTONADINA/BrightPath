@@ -1,4 +1,9 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Optional,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { parseWorkOrderEvidenceKinds } from '../common/graph-security-operations-policy-helper';
@@ -43,6 +48,23 @@ export class SecurityGovernedConfigurationService {
     @Inject(SECURITY_LIFECYCLE_AUTHORITY)
     private readonly authority?: SecurityLifecycleAuthoritySource,
   ) {}
+
+  /**
+   * FR-017 (PROVISIONAL ruling): another person drafts what the appointee
+   * publishes, and no draft record exists yet, so the route writes nothing.
+   */
+  async refuseUndraftedPublication(actor: SecurityActor, now = new Date()) {
+    await this.prisma.$transaction(async (tx) => {
+      await requireLifecycleAuthority(
+        this.authority,
+        tx,
+        actor,
+        'facility.workorder_type.publish',
+        now,
+      );
+    });
+    throw new ForbiddenException({ code: 'SECURITY_LIFECYCLE_DRAFT_REQUIRED' });
+  }
 
   async publishWorkOrderType(
     actor: SecurityActor,

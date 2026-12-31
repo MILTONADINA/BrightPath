@@ -139,14 +139,22 @@ describe('AC3 a port with no owner stays refusing', () => {
     ).resolves.toMatchObject({ isNamedApprover: expect.any(Function) });
   });
 
-  it.each([
-    [SecurityOpsModule, SECURITY_LIFECYCLE_AUTHORITY],
-    [SecurityGovernanceModule, SECURITY_CAPABILITY_GRANTS],
-  ])('%p binds no %s', async (module, token) => {
-    const testing = await compile(module);
-    expect(() => testing.get(token, { strict: false })).toThrow(
-      /could not find|does not exist/i,
-    );
+  it('SecurityOpsModule binds the school-named lifecycle appointments', async () => {
+    const testing = await compile(SecurityOpsModule);
+    const contextId = ContextIdFactory.create();
+    testing.registerRequestByContextId({ user: {} }, contextId);
+    await expect(
+      testing.resolve(SECURITY_LIFECYCLE_AUTHORITY, contextId, {
+        strict: false,
+      }),
+    ).resolves.toMatchObject({ resolve: expect.any(Function) });
+  });
+
+  it('SecurityGovernanceModule binds the stored security grant source', async () => {
+    const testing = await compile(SecurityGovernanceModule);
+    expect(
+      testing.get(SECURITY_CAPABILITY_GRANTS, { strict: false }),
+    ).toBeInstanceOf(StoredSecurityCapabilityGrants);
   });
 });
 

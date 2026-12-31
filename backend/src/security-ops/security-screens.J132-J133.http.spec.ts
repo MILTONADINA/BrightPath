@@ -130,13 +130,14 @@ describe('J132 and J133 routes by stored grant only', () => {
       'facility_work_order_safety_decisions',
     ],
   ])(
-    'keeps %s refused for the holder and writes nothing',
+    'refuses %s for a holder with no appointment and writes nothing',
     async (_name, url, body, table) => {
       const w = world();
       w.named(MANAGE);
-      const refused = await (await over(w)).post(url).send(body).expect(503);
+      const refused = await (await over(w)).post(url).send(body).expect(403);
+      // This world has no database clock, so no nomination is ever current.
       expect(refused.body).toMatchObject({
-        code: 'SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE',
+        code: 'SECURITY_LIFECYCLE_AUTHORITY_REQUIRED',
       });
       expect(w.rows(table)).toEqual([]);
     },

@@ -32,6 +32,9 @@ import { SecurityGovernedConfigurationService } from './security-governed-config
 import { FacilitySafetyDecisionService } from './facility-safety-decision.service';
 import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
 import { SECURITY_ROUND_APPROVERS } from './security-round-assignment-lifecycle.helper';
+import { SECURITY_LIFECYCLE_AUTHORITY } from './security-governed-lifecycle.helper';
+import { lifecycleAppointmentsFrom } from './security-lifecycle-appointments.helper';
+import { ApproverNomination } from '../approver-grants/approver-nomination.helper';
 import { roundApproversFrom } from './security-approver-bindings.helper';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
@@ -88,8 +91,13 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     PrivacyIncidentCapabilitySource,
     PrivacyIncidentProfileGuard,
     // Feature 33 FR-019: round appointments take the school-named approver.
-    // FR-016: SECURITY_LIFECYCLE_AUTHORITY stays unbound and refuses; a named
-    // approver grant states no delegation ceiling and may have no end date.
+    // FR-016 (PROVISIONAL ruling): so do the type and safety appointments.
+    ApproverNomination,
+    {
+      provide: SECURITY_LIFECYCLE_AUTHORITY,
+      useFactory: lifecycleAppointmentsFrom,
+      inject: [NamedApproverService, ApproverNomination],
+    },
     {
       provide: SECURITY_ROUND_APPROVERS,
       useFactory: roundApproversFrom,

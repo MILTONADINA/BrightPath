@@ -30,11 +30,10 @@ import {
   WorkOrderTypePublishDto,
   WorkOrderTypePublished,
 } from './dto/security-governed.dto';
-import { typeView } from './security-governed-views.helper';
 
 /**
- * Work-order type publication (feature 33 FR-017, FR-025). No appointment
- * source is bound, so the write refuses until one is.
+ * Work-order type publication (feature 33 FR-017, FR-025). The appointment is
+ * the school's nomination; with no draft record the write still refuses.
  */
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
@@ -55,26 +54,16 @@ export class SecurityGovernedController {
   @ApiResponse({ status: 409, description: 'Stale version or reused id' })
   @ApiResponse({ status: 503, description: 'Appointment source not available' })
   async publishType(
-    @Body() dto: WorkOrderTypePublishDto,
+    @Body() _dto: WorkOrderTypePublishDto,
     @Request() req: ExpressRequest,
   ) {
     const actor = await this.actors.resolve(req.user);
-    const result = await auditRefusedAuthority(
+    return auditRefusedAuthority(
       this.prisma,
       actor,
       'facility.workorder_type.publish',
-      () =>
-        this.configuration.publishWorkOrderType(actor, {
-          id: dto.id,
-          expectedVersion: dto.expected_version,
-          typeCode: dto.type_code,
-          requiredEvidenceKinds: dto.required_evidence_kinds,
-        }),
+      () => this.configuration.refuseUndraftedPublication(actor),
     );
-    return {
-      publication: typeView(result.publication),
-      replayed: result.replayed,
-    };
   }
 
   @Get('work-order-types')

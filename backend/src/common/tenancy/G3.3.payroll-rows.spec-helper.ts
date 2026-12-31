@@ -2,9 +2,11 @@
  * INV-TENANCY-099: the payroll bank-file routes ADMIT NOBODY in the shipped
  * wiring: the real PayrollCapabilityGuard asks the grant source StaffModule
  * binds, and that source grants nothing (OWNER-GRANT-001, payroll is switched
- * off). These rows claim no admission and replace no source. The guard's
- * school scoping behind them is proved in payroll-capability.guard.admit.spec.ts
- * and payroll-capabilities.spec.ts.
+ * off). The `shipped` answer proves that refusal with no source replaced. The
+ * other answers bind a test source to that port only, to show what the guard
+ * does with it; they claim no admission. The guard makes NO impersonation
+ * refusal of its own, so no impersonation answer is claimed for a source that
+ * grants.
  */
 import {
   PayrollCapabilityGuard,
@@ -21,7 +23,6 @@ import {
 } from '../../tenancy-lifecycle/testing/two-tenant.fixture';
 import { routeContext } from '../testing/app-module-routes.spec-helper';
 import {
-  IMPERSONATED,
   NAMES_SIBLING,
   outcome,
   reflector,
@@ -46,32 +47,52 @@ function shippedGrantSource(): PayrollGrantSource {
   return new Source();
 }
 
+/** Holds only what was put in it, for exactly that tenant and person. */
+function testSource() {
+  const held = new Set<string>([`${TENANT_A} ${PRINCIPAL_A1} payroll.export`]);
+  const source: PayrollGrantSource = {
+    schoolsHolding: ({ tenantId, principalId, capability }) =>
+      Promise.resolve(
+        held.has(`${tenantId} ${principalId} ${capability}`) ? [LEAF_A1] : [],
+      ),
+  };
+  return { source, revoke: () => held.clear() };
+}
+
 export const provePayrollShippedRefusal: Prover = async (route) => {
   requireGuard(route, PayrollCapabilityGuard);
   requireHandler(route, PayrollExportController, 'generate', 'retrieve');
-  const guard = new PayrollCapabilityGuard(reflector, shippedGrantSource());
-  const decide = (extra: Extra = {}) => {
-    const req = sessionRequest(route, extra);
-    return outcome(() => guard.canActivate(routeContext(route, req)));
+  const decide = (source: PayrollGrantSource, extra: Extra = {}) => {
+    const req: ReturnType<typeof sessionRequest> & {
+      organizationScope?: { organizationIds: string[] };
+    } = sessionRequest(route, extra);
+    const guard = new PayrollCapabilityGuard(reflector, source);
+    return outcome(
+      () => guard.canActivate(routeContext(route, req)),
+      () => `ADMIT:${req.organizationScope?.organizationIds.join(',')}`,
+    );
   };
-  const cases: Record<string, Extra> = {
-    caller: {},
-    ...NAMES_SIBLING,
-    namesOwnSchool: { headers: { 'x-school-id': LEAF_A1 } },
-    foreignTenant: {
-      user: { sub: PRINCIPAL_A1, tenant_id: TENANT_B },
-    },
-    suppliedTenant: {
-      user: { sub: PRINCIPAL_A1, tenant_id: TENANT_A },
-      headers: { 'x-tenant-id': TENANT_B },
-    },
-    impersonated: IMPERSONATED,
+  const test = testSource();
+  const actual: Record<string, string> = {
+    shipped: await decide(shippedGrantSource()),
+    positive: await decide(test.source),
   };
-  const actual: Record<string, string> = {};
-  for (const [name, extra] of Object.entries(cases))
-    actual[name] = await decide(extra);
+  for (const [name, extra] of Object.entries(NAMES_SIBLING))
+    actual[name] = await decide(test.source, extra);
+  actual.foreignTenant = await decide(test.source, {
+    user: { sub: PRINCIPAL_A1, tenant_id: TENANT_B },
+  });
+  test.revoke();
+  actual.afterRevocation = await decide(test.source);
   return {
     actual,
-    expected: same(Object.keys(cases), '403'),
+    expected: {
+      shipped: '403',
+      positive: `ADMIT:${LEAF_A1}`,
+      // Naming the sibling school never puts it in scope.
+      ...same(Object.keys(NAMES_SIBLING), `ADMIT:${LEAF_A1}`),
+      foreignTenant: '403',
+      afterRevocation: '403',
+    },
   };
 };

@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "head": "0ea6270ea0ab0f7b254bc3e5e9fe3caa13d0eea1",
+ "head": "7ec77a948ba015a7cf5d4b862c8507a8a2e6ca47",
  "base": "origin/dev 9f402f1494 at start; origin/dev 7901315941 merged once at the end",
  "built": [
   "Written journey: docs/evidence/b1229-journeys-accounts/JOURNEY.md",
@@ -37,8 +37,8 @@
  "checks": {
   "portal_typecheck": "exit 0",
   "backend_tsc": "exit 0",
-  "e2e_tsc": "exit 0 (before the dev merge)",
-  "portal_full_suite_before_merge": "11 failed, 30224 passed; the 5 failing files run on origin/dev 9f402f1494 give the same 11 failed, 66 passed",
+  "e2e_tsc": "exit 0 on the merged head",
+  "portal_full_suite_before_merge": "11 failed, 30224 passed; the 5 failing files run on origin/dev 9f402f1494 give the same 11 failed, 66 passed (those 5 not rerun on 7901315941)",
   "portal_touched_folders_after_merge": "Test Files 234 passed (234); Tests 1183 passed (1183)",
   "backend_release_catalogue_census_identity_web_ceremonies": "after merge: 3 failed, 1938 passed. Before merge: 3 failed, 1929 passed, identical to origin/dev 9f402f1494 (not rerun on 7901315941). Failures: release-catalogue-fr-007, release-catalogue-rows15-22, identity-FR-025",
   "gate_36": "PASS",
@@ -46,7 +46,10 @@
   "gate_44": "PASS",
   "unbounded_queries": "PASS: 8965 backend files, 1885 findMany calls, zero unbounded",
   "god_files": "PASS: 8461 source files scanned with four per-tree floors",
-  "persistence_and_rls": "Both report findings (569 findings, 554 recorded debt; migration RLS lint FAIL on 20261223231700_platform_pricing.sql and platform_* tables). Run before the dev merge; this branch adds no migration or table."
+  "persistence_and_rls": "Both report findings (569 findings, 554 recorded debt; migration RLS lint FAIL on 20261223231700_platform_pricing.sql and platform_* tables). Rerun after the dev merge, same output; this branch adds no migration or table.",
+  "repo_contract_web_ceremonies": "Test Suites: 6 passed; Tests: 59 passed",
+  "final_head_portal_folders": "role-grants, finance, feature-18, unsaved-input, src/pages/finance: 115 files, 675 tests passed",
+  "lint": "eslint: 0 errors on changed portal and backend files; 3 react-refresh warnings in tests/support/correction-source.tsx. e2e config: 2 errors at list-a-recovery-acceptance.spec.ts 208 and 217 (test.fixme/test.skip lines this branch did not write). prettier: new files clean; some edited files were already unformatted on origin/dev and were left so."
  },
  "changed_assertions": [
   {
@@ -89,7 +92,7 @@
    "default_taken": "PROVISIONAL: no change; refused."
   },
   {
-   "question": "Choosing the payment to correct now needs the report read BP-FIN-VIEW-001 and has no typed fallback. Is that right?",
+   "question": "Choosing the payment to correct now needs the report read BP-FIN-VIEW-001 and has no typed fallback. Is that right? Also: the finance-pickers report says the list read refuses a holder whose finance grants span more than one school, so such a preparer can no longer start a correction.",
    "default_taken": "PROVISIONAL: yes, as for reversals; finance_preparer holds both."
   },
   {
@@ -99,7 +102,9 @@
  ],
  "design_choices": [
   "The people filter reuses GET /access/role-grants/candidates (active people only); revoked grants of inactive people are still shown under 'All people'.",
-  "The correction screen reuses the reversal screen's SettlementPicker."
+  "The correction screen reuses the reversal screen's SettlementPicker.",
+  "The journey file sits in backend/src/auth/web-ceremonies, beside the harness it follows. Two scans in backend/src/identity flag any file there that looks people up by email, which this test does to identify its own accounts.",
+  "Reserved lanes: the b3 and b1231 briefs on the briefs branch were searched for both screens; none names either."
  ],
  "commits": [
   "e6d9cdf9ed",
@@ -107,9 +112,38 @@
   "eeb4e60883",
   "6d23d4e587",
   "06a23b121c",
-  "9a5a6d1425"
+  "9a5a6d1425",
+  "a158b25ab4",
+  "7ec77a948b"
  ],
  "not_done": [
   "See missing."
- ]
+ ],
+ "head_note": "Last code commit; the report commit sits on top.",
+ "six_points": {
+  "journey (tests, no screen)": {
+   "1": true,
+   "2": "yes: grant-only holders made by invitation",
+   "3": "not applicable",
+   "4": "yes, except that the operator's invitation is issued by the product helper",
+   "5": "not applicable",
+   "6": true
+  },
+  "AC-7 people filter": {
+   "1": "yes: screen tests (panel and routed page) and the two real routes in the journey",
+   "2": true,
+   "3": "no new id asked; not re-checked against GET /me/capabilities",
+   "4": "yes, as for the journey",
+   "5": "yes: /admin/role-grants menu entry",
+   "6": true
+  },
+  "AC-8 correction source": {
+   "1": "yes: routed screen test; the list read's admit/refuse is backend/src/finance-collection/b1229-finance-picker-reads.admission.spec.ts (3 passed). POST /finance/corrections itself is unchanged and not re-tested",
+   "2": "yes for the list read, with a seeded grant",
+   "3": "no new id asked; not re-checked against GET /me/capabilities",
+   "4": "no: that spec seeds a finance_preparer grant",
+   "5": "yes: /finance/adjustments/corrections menu entry",
+   "6": "no: recording a settlement still needs typed ids"
+  }
+ }
 }

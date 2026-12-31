@@ -21,6 +21,8 @@ import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { PlatformInvitationGate } from '../identity/platform-administrator-invitations.controller';
 import { IdentityInvitationsService } from '../identity/identity-invitations.service';
+import { InvitationReissueGate } from '../identity/identity-invitation-gates.guard';
+import { PlatformAdministratorInvitationLifecycleService } from '../identity/platform-administrator-invitation-lifecycle.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { attachSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
 import {
@@ -101,7 +103,7 @@ export const OWNER_ADMITTED_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
 export const SELF_GATED_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
   name: 'SELF_GATED_PLATFORM_ROUTES',
   reason:
-    'Each admits by its own gate and no role label: the SAAS_ACTIVATE authority (feature 30 FR-050), or the live platform operator grant read by the invitation service (BP-INVITATION-ISSUE-001).',
+    'Each admits by its own gate and no role label: the SAAS_ACTIVATE authority (feature 30 FR-050), or the live platform operator grant read by the invitation service (BP-INVITATION-ISSUE-001, and BP-INVITATION-REISSUE-001 for revoke and re-issue).',
   ledger: 'Ledger BM-163',
   review: 'merge-receipts/verifier-owner-admitted-platform-routes.json',
   ruling: 'supervisor ruling 2026-12-23, owner confirms before main',
@@ -117,6 +119,10 @@ export const SELF_GATED_PLATFORM_ROUTES: OutsideRolesGuardGroup = {
     'POST /api/v1/platform/tenants/:tenantId/administrator-invitations': {
       operatorGrantInService: PlatformInvitationGate,
     },
+    'POST /api/v1/platform/tenants/:tenantId/administrator-invitations/:id/revoke':
+      { operatorGrantInService: InvitationReissueGate },
+    'POST /api/v1/platform/tenants/:tenantId/administrator-invitations/:id/reissue':
+      { operatorGrantInService: InvitationReissueGate },
   },
 };
 
@@ -210,7 +216,8 @@ async function send(
   const path = pattern
     .replace('/api/v1', '')
     .replace(':tenantId', pathTenant)
-    .replace(':planId', PLAN);
+    .replace(':planId', PLAN)
+    .replace(':id', PLAN);
   const server = app.getHttpServer() as Parameters<typeof request>[0];
   const sent =
     method === 'GET'
@@ -279,6 +286,7 @@ async function proveOperatorGrantInService(
   const world = platformAuthorityWorld();
   const prisma = Object.assign(world.prisma, {
     tenants: { findUnique: jest.fn().mockResolvedValue(null) },
+    identity_invitations: { findFirst: jest.fn().mockResolvedValue(null) },
   });
   const grantRead = jest.spyOn(prisma.access_grants, 'findMany');
   let session: { sub: string; actorSub: string; secondFactor: boolean } = {
@@ -290,6 +298,7 @@ async function proveOperatorGrantInService(
     controllers: [route.controller as Type<unknown>],
     providers: [
       IdentityInvitationsService,
+      PlatformAdministratorInvitationLifecycleService,
       { provide: PrismaService, useValue: prisma },
     ],
   })

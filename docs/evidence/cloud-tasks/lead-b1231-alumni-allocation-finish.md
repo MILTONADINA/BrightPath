@@ -18,3 +18,8 @@ No migration unless unavoidable: then report `migration_numbers_needed`. Spec ro
 7. Whole-project `npx tsc --noEmit -p tsconfig.json` (backend) and the portal type check pass on the final commit.
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
+
+## VERDICT FIX on the entry (report on origin/feature/cloud-verify-b1231-alumni-allocation, 76e520374b): three HIGH, all yours
+H1. A positive correction adds money to a CLOSED restricted fund (backend/src/finance/restricted-fund-allocation.helper.ts correctFundAllocation never reads restricted_funds). Refuse it, with a test.
+H2. The FR-007 catalogue pin is red (release-catalogue-fr-007.spec.ts PINNED); 24 of the missing ids come from this diff.
+H3. The restricted fund lifecycle routes (draft, edit, second-person approve, close, list, read) have no test. Add real-chain admit and refuse tests, including own-draft approval refused.

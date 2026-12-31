@@ -261,6 +261,23 @@ describe('feature 74 exchange catalogue lifecycles', () => {
     expect(t.mappings[0].effective_to).toEqual(new Date('2026-03-31'));
   });
 
+  it('AC-013-3 a replayed revocation returns the decision and moves no end day', async () => {
+    const key = await publishedMapping();
+    const end = (effective_to: string) =>
+      ok(
+        post(
+          OTHER,
+          `${school}/decisions`,
+          { ...key, ...revoke, effective_to },
+          TENANT,
+        ),
+      );
+    const first = await end('2026-03-31');
+    expect(await end('2026-02-28')).toEqual(first);
+    expect(t.mappings[0].effective_to).toEqual(new Date('2026-03-31'));
+    expect(t.decisions.filter((d) => d.decision === 'revoked')).toHaveLength(1);
+  });
+
   it('AC-014-1 reads a source with its decision and publication, one school only', async () => {
     await publishedMapping();
     const found = await read(OTHER, `${school}/sources/map-1/1`, TENANT);

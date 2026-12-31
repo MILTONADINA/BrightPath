@@ -203,12 +203,14 @@ export async function stageCatalogueSource<Tx extends PublicationTx>(
 }
 /** Approval/revocation appends a decision while holding the very lock the
  * publication reader uses. A revoked source version cannot be re-approved.
- * A school family proves the caller at the named school before any read. */
+ * A school family proves the caller at the named school before any read.
+ * `after` runs only with a newly appended decision: a replay ends nothing. */
 export async function decideCatalogueSource<Tx extends PublicationTx>(
   tx: Tx,
   r: SourceDecision & ScopedPublicationRequest,
   review: PublicationReviewPort<Tx>,
   now: Date,
+  after?: (tx: Tx) => Promise<void>,
 ) {
   validatePublicationRequest(r);
   nonCommercial(r);
@@ -278,6 +280,7 @@ export async function decideCatalogueSource<Tx extends PublicationTx>(
   const decisions = await tx.$queryRaw<DecisionRow[]>(Prisma.sql`
     ${insertSql(catalogueTables(r.family).decisions, values)}
     RETURNING decision_version, decision, actor_id, review_ref, reason, decided_at`);
+  await after?.(tx);
   return decisions[0];
 }
 /** Concrete default source binding: only the persisted, independently reviewed

@@ -101,15 +101,14 @@ export class CataloguePublicationService {
       decision.actorId,
       decision.family,
     );
-    return this.command(async (tx) => {
-      const recorded = await decideCatalogueSource(
+    return this.command((tx) =>
+      decideCatalogueSource(
         tx,
         { ...decision, tenantId },
         this.review,
         new Date(),
-      );
-      await after?.(tx);
-      return recorded;
-    });
+        after,
+      ),
+    );
   }
 }

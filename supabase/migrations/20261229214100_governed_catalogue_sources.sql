@@ -36,6 +36,16 @@ CREATE TABLE public.governed_catalogue_sources (
   schema_authority_ref text,
   correction_contract_ref text,
   disclosure_contract_ref text,
+  evidence_authoritative_schema_version text,
+  evidence_effective_date text,
+  evidence_legal_owner text,
+  evidence_identifier_provenance_mapping text,
+  evidence_correction_rejection_semantics text,
+  evidence_minimum_disclosure text,
+  evidence_signing_encryption text,
+  evidence_sandbox_certification text,
+  evidence_mixed_version_migration text,
+  evidence_reconciliation text,
   connection_publication_id uuid REFERENCES public.governed_catalogue_publications(id) ON DELETE RESTRICT,
   schema_version text,
   schema_effective_from date,
@@ -66,6 +76,17 @@ CREATE TABLE public.governed_catalogue_sources (
     schema_version IS NULL AND schema_effective_from IS NULL AND schema_effective_to IS NULL AND
     certification_status IS NULL AND event_type IS NULL AND payload_contract_ref IS NULL AND
     allowed_fields IS NULL AND data_classes IS NULL AND max_payload_bytes IS NULL)),
+  CONSTRAINT governed_catalogue_sources_evidence_family CHECK (family = 'exchange_connections' OR (
+    evidence_authoritative_schema_version IS NULL AND
+    evidence_effective_date IS NULL AND
+    evidence_legal_owner IS NULL AND
+    evidence_identifier_provenance_mapping IS NULL AND
+    evidence_correction_rejection_semantics IS NULL AND
+    evidence_minimum_disclosure IS NULL AND
+    evidence_signing_encryption IS NULL AND
+    evidence_sandbox_certification IS NULL AND
+    evidence_mixed_version_migration IS NULL AND
+    evidence_reconciliation IS NULL)),
   CONSTRAINT governed_catalogue_sources_schema_shape CHECK (family <> 'exchange_schema_versions' OR (
     connection IS NOT NULL AND legal_owner IS NOT NULL AND connection_publication_id IS NOT NULL AND
     schema_version IS NOT NULL AND schema_effective_from IS NOT NULL AND certification_status IS NOT NULL AND

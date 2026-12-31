@@ -654,6 +654,8 @@ import 'package:brightpath_api/src/model/approver_nominations_controller_name201
 import 'package:brightpath_api/src/model/assess_fine_dto.dart';
 import 'package:brightpath_api/src/model/assessment_definition_version_dto.dart';
 import 'package:brightpath_api/src/model/assessment_definition_version_page_dto.dart';
+import 'package:brightpath_api/src/model/assessment_list_page_dto.dart';
+import 'package:brightpath_api/src/model/assessment_list_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/assessment_policy_version_dto.dart';
 import 'package:brightpath_api/src/model/assessment_policy_version_page_dto.dart';
 import 'package:brightpath_api/src/model/assessment_preview_dto.dart';
@@ -663,6 +665,7 @@ import 'package:brightpath_api/src/model/assessment_statistics_response_dto.dart
 import 'package:brightpath_api/src/model/assessment_weight_dto.dart';
 import 'package:brightpath_api/src/model/assessments_list_controller_get_grades200_response.dart';
 import 'package:brightpath_api/src/model/assessments_list_controller_workflow200_response.dart';
+import 'package:brightpath_api/src/model/assessments_read_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/assessments_read_controller_get_statistics200_response.dart';
 import 'package:brightpath_api/src/model/asset_accounting_policy_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/asset_accounting_policy_publish_result_dto.dart';
@@ -6286,6 +6289,8 @@ part 'serializers.g.dart';
   AssessFineDto,
   AssessmentDefinitionVersionDto,
   AssessmentDefinitionVersionPageDto,
+  AssessmentListPageDto,
+  AssessmentListPageMetaDto,
   AssessmentPolicyVersionDto,
   AssessmentPolicyVersionPageDto,
   AssessmentPreviewDto,
@@ -6295,6 +6300,7 @@ part 'serializers.g.dart';
   AssessmentWeightDto,
   AssessmentsListControllerGetGrades200Response,
   AssessmentsListControllerWorkflow200Response,
+  AssessmentsReadControllerFindAll200Response,
   AssessmentsReadControllerGetStatistics200Response,
   AssetAccountingPolicyControllerPublish201Response,
   AssetAccountingPolicyPublishResultDto,

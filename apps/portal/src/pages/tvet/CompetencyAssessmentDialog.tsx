@@ -32,6 +32,7 @@ import { AccommodationDialog } from './competency-attempts/AccommodationDialog';
 import { AccommodationReadNotice } from './competency-attempts/AccommodationReadNotice';
 import { LearnerPicker } from './competency-attempts/LearnerPicker';
 import type { Student } from '@/lib/api/students/core';
+import { AssignedAdjustments } from './accommodations/AssignedAdjustments';
 import { AttemptHistory } from './competency-attempts/AttemptHistory';
 import { ComponentOutcomeDialog } from './competency-attempts/ComponentOutcomeDialog';
 import { OpenAttemptDialog } from './competency-attempts/OpenAttemptDialog';
@@ -218,6 +219,7 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
                     partial={attemptsQuery.isError}
                   />
                 )}
+                {selected && <AssignedAdjustments organizationId={organizationId} attemptId={selected.id} />}
               </Box>
             )}
           </Stack>

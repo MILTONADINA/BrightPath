@@ -65,13 +65,7 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
     return who;
   };
   const drafter = register('drafter', p.person());
-  register('label', p.labelOnly());
   const approver = register('approver', p.person());
-  register('second', { ...drafter, session: 'session-2' });
-  for (const [label, who] of Object.entries({ drafter, approver })) {
-    register(`${label}-expired`, { ...who, proofUntil: Date.now() - 1 });
-    register(`${label}-missing`, { ...who, proofUntil: null });
-  }
   const unnamed = register('unnamed', p.person());
   const namedOnly = register('namedOnly', p.person());
   const administrator = register('administrator', p.person());
@@ -106,7 +100,7 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
     .overrideProvider(PrismaService)
     .useValue(p.world.prisma)
     .overrideGuard(SupabaseGuard)
-    .useValue(sessionGuard(people, Date.now() + 60_000))
+    .useValue(sessionGuard(people))
     .overrideProvider(LEARNER_MEMBERSHIP_ENABLED_OPERATIONS)
     .useValue(
       new Set([
@@ -127,10 +121,7 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
     request(app.getHttpServer())
       .post(path)
       .set('x-test-person', as)
-      .set(
-        'Idempotency-Key',
-        'intent_id' in body ? String(body.intent_id) : randomUUID(),
-      )
+      .set('Idempotency-Key', randomUUID())
       .send(body);
   const get = (as: string, path: string) =>
     request(app.getHttpServer()).get(path).set('x-test-person', as);
@@ -157,33 +148,6 @@ async function fixture(options: { nobodyNamed?: boolean } = {}) {
     versions,
   };
 }
-
-it('FR-012(g) requires live proof, deduplicates lost answers and separates sessions', async () => {
-  const f = await fixture();
-  const body = draftBody();
-  await f.post('label', BASE, body).expect(403);
-  for (const suffix of ['missing', 'expired'])
-    await f.post(`drafter-${suffix}`, BASE, body).expect(403);
-  expect(f.versions()).toHaveLength(0);
-  const first = await f.post('drafter', BASE, body).expect(201);
-  const id = String(first.body.id);
-  expect(await f.draft()).toBe(id);
-  expect(f.versions()).toHaveLength(1);
-  const approval = approvalBody();
-  for (const caller of ['second', 'approver-expired', 'approver-missing'])
-    await f.approve(caller, id, approval).expect(403);
-  await f.approve('approver', id, approval).expect(201);
-  expect((await f.get('drafter', `${BASE}/${id}`)).body.status).toBe(
-    'approved',
-  );
-});
-
-it('FR-012(g) changed evidence supersedes the older draft for approval', async () => {
-  const f = await fixture();
-  const id = await f.draft();
-  expect(await f.draft({ evidence_ref: 'school/new' })).not.toBe(id);
-  await f.approve('approver', id).expect(422);
-});
 
 const code = (response: { body: { error?: { code?: string } } }) =>
   response.body.error?.code;

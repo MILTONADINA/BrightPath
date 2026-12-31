@@ -16,7 +16,6 @@ import {
 } from './progression-policy-contract';
 import {
   policyEffect,
-  sameOpenDraft,
   refusingWithoutEffect,
 } from './progression-policy-effect.helper';
 import { issuePolicyApprover } from './progression-policy-grants.helper';
@@ -27,7 +26,10 @@ import {
 } from './progression-policy-read.helper';
 import { policyVersionRecord } from './progression-policy-record.helper';
 
-/** J165: a named person approves another's draft. No release admission. */
+/**
+ * J165: progression policy lifecycle. A `progression.policy` named person approves,
+ * never their own draft; grant holders also draft and read. No release admission.
+ */
 @Injectable()
 export class ProgressionPolicyVersionsService {
   constructor(
@@ -126,9 +128,8 @@ export class ProgressionPolicyVersionsService {
     const latest = await tx.progression_policy_versions.findFirst({
       where,
       orderBy: { version: 'desc' },
+      select: { version: true },
     });
-    if (latest && (await sameOpenDraft(tx, actor, input, latest)))
-      return latest;
     const row = await tx.progression_policy_versions.create({
       data: {
         ...where,

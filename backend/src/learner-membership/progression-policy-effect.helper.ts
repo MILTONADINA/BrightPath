@@ -5,7 +5,6 @@ import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { intentReusedWithDifferentRequest } from './learner-membership-errors.helper';
 import type {
   ProgressionPolicyActor,
-  ProgressionPolicyDraft,
   ProgressionPolicyRecord,
 } from './progression-policy-contract';
 import {
@@ -31,35 +30,6 @@ export interface PolicyEffect {
 }
 
 type RecordedIntent = Prisma.progression_policy_intentsGetPayload<object>;
-
-/** Under the school lock, compare all decision references without storing a second copy. */
-export async function sameOpenDraft(
-  tx: Tx,
-  actor: ProgressionPolicyActor,
-  input: ProgressionPolicyDraft,
-  latest: { id: string; status: string; drafted_by: string | null },
-) {
-  if (latest.status !== 'draft' || latest.drafted_by !== actor.actorId)
-    return false;
-  const original = await tx.progression_policy_intents.findFirst({
-    where: {
-      tenant_id: actor.tenantId,
-      organization_id: actor.organizationId,
-      actor_id: actor.actorId,
-      version_id: latest.id,
-      operation: 'draft',
-    },
-  });
-  return (
-    original &&
-    original.request_digest ===
-      roleGrantDigest('draft', {
-        ...input,
-        intent_id: original.intent_id,
-        actor_id: actor.actorId,
-      })
-  );
-}
 
 /**
  * Every coded refusal of a policy operation is raised before any write or

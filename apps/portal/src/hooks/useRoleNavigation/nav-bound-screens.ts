@@ -36,7 +36,6 @@ import type { AddItemFn, CanAccessRouteFn, NavItem } from "./types";
 
 const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Core Subjects", href: "/admin/core-subjects", icon: MenuBookIcon },
-  { label: "Progression Policy", href: "/admin/progression-policy", icon: GradingIcon },
   { label: "Academic Calendar", href: "/academic/calendar-versions", icon: CalendarMonthIcon },
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },

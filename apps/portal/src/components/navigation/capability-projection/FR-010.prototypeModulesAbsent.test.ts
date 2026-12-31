@@ -148,6 +148,7 @@ describe('FR-010 prototype modules stay absent', () => {
       // role can receive it. (v) FR-009/FR-010 name no approver; the supervisor ruled
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
+      ['/platform-admin/webhook-event-types', 'integrations.webhook_event_type.source_list'],
       // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
       // operation (CTO order 2026-12-23).
       // Ledger BM-171.

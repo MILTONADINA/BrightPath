@@ -82,6 +82,8 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 // Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
 // page; the backend jobs.schedule.* capability check remains the authority.
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
+// Feature 76 FR-014: platform event-type catalogue.
+const WebhookEventTypes = lazyWithRetry(() => import("@/pages/platform/webhook-event-types/WebhookEventTypesPage"), "WebhookEventTypesPage");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
@@ -143,6 +145,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/plans", SubscriptionPlans),
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
+  rbacRoute("/platform-admin/webhook-event-types", WebhookEventTypes),
   rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),
   rbacRoute("/platform-admin/release-control", ReleaseControlPage),
   {

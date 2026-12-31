@@ -731,3 +731,17 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Sign PROFILE-R1/R2 and, after ADR-007 acceptance, the release trust decisions for any profile enabling these rows - owner: accountable owner.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+---
+
+## Read routes for the portal (J057, J058, J060) - PROVISIONAL 2026-12-30
+
+Three reads the portal already calls. Each is admitted only by the stored grant of its own named capability at the leaf school (OWNER-GRANT-001 reader); a role label or role grant admits nothing. No operation is on a release list: in a release-restricted runtime each answers its not-enabled refusal. The requirement ids are pending registration (ledger BM-242).
+
+| Route | Capability (stored grant) | Pending requirement | Acceptance criterion |
+|-------|---------------------------|---------------------|----------------------|
+| `GET /tvet/competency-rule-versions/:ruleVersionId` | `tvet.competency.rule_version.read` | `BP-TVET-COMPETENCY-RULE-READ-001` | `BP-TVET-COMPETENCY-RULE-READ-AC-001`: the holder reads an approved rule version of that school exactly as stored (vocabulary, components, composition, policy); no grant, a sibling school, another tenant, an unapproved or unknown version is refused |
+| `GET /tvet/students/:studentId/units/:unitKey/attempts` | `tvet.competency.attempt.read` | `BP-TVET-ATTEMPT-LIST-001` | `BP-TVET-ATTEMPT-LIST-AC-001`: the holder reads every attempt of that learner for that unit version, newest first, paged at most 100, each with its recorded outcomes; a learner or unit version outside the school, or a unit key that is not the version's, answers not found |
+| `GET /tvet/students/:studentId/awards/decisions` | `tvet.competency.award.decision.read` | `BP-TVET-AWARD-DECISION-LIST-001` | `BP-TVET-AWARD-DECISION-LIST-AC-001`: the holder reads the learner's immutable award decisions for one programme of that school, newest first, paged at most 100; superseded decisions stay listed |
+
+PROVISIONAL (owner confirms before main): a holder of the attempt or decision capability reads every learner of the granted school (no narrowing to assigned units); a learner's own view is not part of these reads; no second factor is required by the catalogue (a grant may still require one).

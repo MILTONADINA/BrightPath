@@ -9,6 +9,7 @@ import {
   type QualificationFamily,
 } from './qualification-contract';
 import {
+  liveProgrammes,
   qualificationTransaction,
   requireQualificationApprover,
   scopeOf,
@@ -42,7 +43,7 @@ export class QualificationLookupsService {
     return qualificationTransaction(this.prisma, async (tx) => {
       await this.anyApprover(tx, actor);
       const rows = await tx.academic_programs.findMany({
-        where: { tenant_id: actor.tenantId, is_active: true },
+        where: liveProgrammes(scopeOf(actor)),
         select: { id: true, name: true, code: true },
         orderBy: { id: 'asc' },
         take: limit + 1,

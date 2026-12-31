@@ -29,6 +29,8 @@ const SCHOOL = 'b0000000-0000-4000-8000-00000000000b';
 const SIBLING = 'c0000000-0000-4000-8000-00000000000c';
 const PERSON = 'd0000000-0000-4000-8000-00000000000d';
 const PROGRAMME = 'e0000000-0000-4000-8000-00000000000e';
+const SIBLING_PROGRAMME = 'f0000000-0000-4000-8000-00000000000f';
+const STUDENT = '10000000-0000-4000-8000-000000000001';
 
 const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
   in: (value, bound) => (bound as unknown[]).includes(value),
@@ -58,6 +60,8 @@ function matches(row: Row, where: Row = {}): boolean {
       condition instanceof Date
     )
       return value === condition;
+    if (Object.keys(condition).some((k) => !(k in operators)))
+      return value !== null && matches(value as Row, condition as Row);
     return Object.entries(condition).every(([operator, bound]) => {
       const holds = operators[operator];
       if (!holds) throw new Error(`unmodelled operator ${operator}`);
@@ -117,6 +121,23 @@ const nomination = (
     ...over,
   });
 
+const programmeRow = (
+  id: string,
+  school: string,
+  name: string,
+  code: string,
+): Row => ({
+  id,
+  tenant_id: TENANT,
+  is_active: true,
+  name,
+  code,
+  academic_departments: {
+    tenant_id: TENANT,
+    faculties: { tenant_id: TENANT, organization_id: school },
+  },
+});
+
 function world() {
   const reads = requestSnapshotReads({ tenantId: TENANT });
   const accessGrants = table([grant({ role: 'teacher' })]);
@@ -137,14 +158,11 @@ function world() {
     },
     access_duty_conflicts: table([]),
     academic_programs: table([
-      {
-        id: PROGRAMME,
-        tenant_id: TENANT,
-        is_active: true,
-        name: 'Computer Science',
-        code: 'BSC-CS',
-      },
+      programmeRow(PROGRAMME, SCHOOL, 'Computer Science', 'BSC-CS'),
+      programmeRow(SIBLING_PROGRAMME, SIBLING, 'Nursing', 'BSC-NUR'),
     ]),
+    staff: table([]),
+    university_qualification_policy_drafts: table([]),
     university_qualification_facts: table([]),
     university_qualification_policies: table([]),
     $executeRaw: jest.fn(() => Promise.resolve(1)),
@@ -265,6 +283,60 @@ describe('the programme picker', () => {
 
   it('refuses a person with no nomination', async () => {
     await get().expect(403);
+  });
+});
+
+/** A programme belongs to the school of its department's faculty. */
+describe('a programme of a sibling school', () => {
+  const post = (path: string, body: Row) =>
+    request(app.getHttpServer()).post(`${ROOT}/${path}`).send(body);
+  const base = { intent_id: 'intent-1', reason: 'r', evidence: ['ref'] };
+  const PASSED = '2020-01-01T00:00:00Z';
+
+  // A window already closed stops an own-school draft just after the
+  // programme check, so the two answers differ only by the programme.
+  const draft = (programme_id: string) =>
+    post('achievement/drafts', {
+      ...base,
+      programme_id,
+      codes: ['MATH-101'],
+      effective_from: PASSED,
+      effective_to: PASSED,
+    });
+  const record = (programme_id: string) =>
+    post('lecturer_qualification/facts', {
+      ...base,
+      programme_id,
+      subject_id: STUDENT,
+      criterion: 'qualified',
+      state: 'accepted',
+      effective_to: '2099-01-01T00:00:00Z',
+    });
+
+  it('is not listed by the programme picker', async () => {
+    w.accessGrants.rows.push(nomination('achievement'));
+    const response = await request(app.getHttpServer())
+      .get(`${ROOT}/programmes`)
+      .expect(200);
+    expect(response.body.data).toEqual([
+      { id: PROGRAMME, label: 'Computer Science (BSC-CS)' },
+    ]);
+  });
+
+  it('cannot be cited by a policy draft', async () => {
+    w.accessGrants.rows.push(nomination('achievement'));
+    const own = await draft(PROGRAMME).expect(422);
+    expect(own.body.code).toBe('QUALIFICATION_WINDOW_INVALID');
+    const sibling = await draft(SIBLING_PROGRAMME).expect(404);
+    expect(sibling.body.code).toBe('QUALIFICATION_PROGRAMME_NOT_FOUND');
+  });
+
+  it('cannot be cited by a record', async () => {
+    w.accessGrants.rows.push(nomination('lecturer_qualification'));
+    const own = await record(PROGRAMME).expect(422);
+    expect(own.body.code).toBe('QUALIFICATION_SUBJECT_NOT_AVAILABLE');
+    const sibling = await record(SIBLING_PROGRAMME).expect(404);
+    expect(sibling.body.code).toBe('QUALIFICATION_PROGRAMME_NOT_FOUND');
   });
 });
 

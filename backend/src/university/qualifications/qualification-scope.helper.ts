@@ -4,6 +4,7 @@ import { lockApproverSchool } from '../../approver-grants/approver-grants-clock.
 import type { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { assertLeafSchool } from '../../auth/role-grants/role-grant-rules.helper';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
+import { departmentInSchool } from '../../institution-rules/academic-programme.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 import {
   conflict,
@@ -45,13 +46,23 @@ export async function requireQualificationApprover(
   );
 }
 
+/** The rows of academic_programs that are live in this school. */
+export const liveProgrammes = (scope: QualificationScope) => ({
+  tenant_id: scope.tenant_id,
+  is_active: true,
+  academic_departments: departmentInSchool({
+    tenantId: scope.tenant_id,
+    organizationId: scope.organization_id,
+  }),
+});
+
 export async function requireProgramme(
   tx: Prisma.TransactionClient,
-  tenantId: string,
+  scope: QualificationScope,
   programmeId: string,
 ): Promise<void> {
   const programme = await tx.academic_programs.findFirst({
-    where: { tenant_id: tenantId, id: programmeId, is_active: true },
+    where: { ...liveProgrammes(scope), id: programmeId },
     select: { id: true },
   });
   if (!programme) {

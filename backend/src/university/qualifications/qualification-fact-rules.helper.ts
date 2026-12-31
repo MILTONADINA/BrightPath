@@ -124,7 +124,7 @@ export async function admissionBasis(
   dto: QualificationFactDto,
   now: Date,
 ) {
-  await requireProgramme(tx, scope.tenant_id, dto.programme_id);
+  await requireProgramme(tx, scope, dto.programme_id);
   const subject_person_id = await subjectPerson(
     tx,
     scope,

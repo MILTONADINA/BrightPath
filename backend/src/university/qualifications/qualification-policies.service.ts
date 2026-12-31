@@ -39,7 +39,7 @@ export class QualificationPoliciesService {
     const request = canonical({ ...dto, family, actor: actor.userId });
     return qualificationTransaction(this.prisma, async (tx) => {
       await requireQualificationApprover(tx, this.approvers, actor, family);
-      await requireProgramme(tx, actor.tenantId, dto.programme_id);
+      await requireProgramme(tx, scope, dto.programme_id);
       const replay = await tx.university_qualification_policy_drafts.findFirst({
         where: { ...scope, intent_id: dto.intent_id },
       });

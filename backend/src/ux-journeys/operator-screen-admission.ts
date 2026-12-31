@@ -6,6 +6,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { authoritySourceOf } from '../common/capabilities/authority-sources.capabilities';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import type { PlatformOperationsCapability } from '../common/capabilities/platform-operations.capabilities';
 import { operatorRefusal } from '../auth/role-grants/authority-source.operator.helper';
 import {
   OPERATOR_ROSTER_MARK,
@@ -16,8 +17,10 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 
 /** Each operator screen's operation id and the capability its route asks for. */
+type ScreenCapability = CohortProfileCapability | PlatformOperationsCapability;
+
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
-  Partial<Record<string, CohortProfileCapability>>
+  Partial<Record<string, ScreenCapability>>
 > = Object.freeze({
   'profile.claims.tenant_read': 'profile.claims.read',
   'profile.claims.check': 'profile.claims.check',
@@ -26,13 +29,12 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'profile.locale.admit': 'profile.locale.admit',
   'ops.signal_inventory.draft': 'ops.signal_inventory.draft',
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
+  // Feature 55 AC-J056-4: the platform performance screen.
+  'platform.performance.read': 'ops.platform_performance.read',
 });
 
 export interface OperatorScreenAdmission {
-  wouldAdmit(
-    personId: string,
-    capability: CohortProfileCapability,
-  ): Promise<boolean>;
+  wouldAdmit(personId: string, capability: ScreenCapability): Promise<boolean>;
 }
 
 export const NO_OPERATOR_SCREENS: OperatorScreenAdmission = {
@@ -51,7 +53,7 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
 
   async wouldAdmit(
     personId: string,
-    capability: CohortProfileCapability,
+    capability: ScreenCapability,
   ): Promise<boolean> {
     try {
       const refusal = await operatorRefusal(

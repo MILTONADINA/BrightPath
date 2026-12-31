@@ -89,6 +89,8 @@ const COMMERCIAL: Row[] = [
 ];
 
 const ROWS: Row[] = [
+  // Feature 55 AC-J056-3: the platform performance duty.
+  ['ops.platform_performance.read', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ...RESEARCH,
   ...PROFILE,
   ...OPS,

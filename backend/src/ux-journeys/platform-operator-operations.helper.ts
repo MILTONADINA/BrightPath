@@ -98,6 +98,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'profile.locale.admit',
   'ops.signal_inventory.draft',
   'ops.signal_inventory.approve',
+  // J056: answered by the roster and grant, as above.
+  'platform.performance.read',
 ]);
 
 /**

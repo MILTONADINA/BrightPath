@@ -4,6 +4,7 @@ import { AnalyticsOnboardingController } from './analytics-onboarding.controller
 import { AnalyticsOnboardingStateService } from './analytics-onboarding-state.service';
 import { AnalyticsMetricsController } from './analytics-metrics.controller';
 import { AnalyticsPlatformMetricsController } from './analytics-platform-metrics.controller';
+import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { AnalyticsEngagementController } from './analytics-engagement.controller';
 import { AnalyticsActivityController } from './analytics-activity.controller';
 import { AnalyticsGradeLevelsController } from './analytics-grade-levels.controller';
@@ -93,6 +94,7 @@ import { DiagnosticsProfileRefresherService } from '../common/monitoring/diagnos
 
 @Module({
   imports: [
+    RoleGrantsModule,
     PrismaModule,
     EntitlementsModule,
     ParticipationDefinitionLifecycleModule,

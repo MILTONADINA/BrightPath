@@ -5,6 +5,7 @@
  * admits nothing to a release.
  */
 import type { CohortProfileCapability } from './cohort-profiles.capabilities';
+import type { PlatformOperationsCapability } from './platform-operations.capabilities';
 import type { ResearchCapabilityId } from './research-supervision.capabilities';
 import type { TenancyLifecycleCapability } from './tenancy-lifecycle.capabilities';
 
@@ -13,7 +14,10 @@ export type AuthorityHolderClass =
 export type AuthorityScope = 'SCHOOL' | 'TENANT' | 'PLATFORM';
 
 export type SourcedCapability =
-  CohortProfileCapability | ResearchCapabilityId | TenancyLifecycleCapability;
+  | CohortProfileCapability
+  | PlatformOperationsCapability
+  | ResearchCapabilityId
+  | TenancyLifecycleCapability;
 
 export interface AuthoritySourceEntry {
   holder: AuthorityHolderClass;
@@ -124,6 +128,11 @@ export const AUTHORITY_SOURCES: Readonly<
   },
   'release.manifest.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'release.cohort.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  // Feature 55 AC-J056-3: the two platform performance reads.
+  'ops.platform_performance.read': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
   // The routes of these take the tenant from the verified principal.
   'school.rename': ownerOfCallerTenant,
   'school.create': ownerOfCallerTenant,

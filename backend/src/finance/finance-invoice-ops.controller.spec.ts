@@ -3,12 +3,13 @@ import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { FinanceInvoiceOpsController } from './finance-invoice-ops.controller';
 import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
+import { FinanceCollectionCapabilityService } from '../finance-collection/finance-collection-capability.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 
 const req = {
-  user: { sub: 'u-1' },
+  user: { sub: 'u-1', tenant_id: 'tenant-1' },
   authorizedRoleRows: [{ role: 'finance', organization_id: 'school-1' }],
   organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
 } as unknown as RoleScopedRequest;
@@ -25,7 +26,10 @@ describe('FinanceInvoiceOpsController', () => {
     } as unknown as jest.Mocked<FinanceInvoiceOpsService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceInvoiceOpsController],
-      providers: [{ provide: FinanceInvoiceOpsService, useValue: ops }],
+      providers: [
+        { provide: FinanceInvoiceOpsService, useValue: ops },
+        { provide: FinanceCollectionCapabilityService, useValue: {} },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
@@ -62,7 +66,8 @@ describe('FinanceInvoiceOpsController', () => {
       'u-1',
       dto,
       expect.any(Number),
-      req.authorizedRoleRows,
+      undefined,
+      { tenantId: 'tenant-1', scope: req.organizationScope },
     );
   });
 

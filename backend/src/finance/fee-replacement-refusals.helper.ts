@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import { CHARGE_NUMBER_PREFIXES } from '../finance-collection/obligations/finance-obligation-billed.helper';
 import type {
   FeeReplacementRefusalPageDto,
   NamedFeeDto,
@@ -65,7 +66,7 @@ export async function replacementRefusals(
   if (items.length === 0) return { rows: [], ...page };
   const version = await db.fee_policy_versions.findFirst({
     where: { id: batch.fee_policy_version_id, tenant_id: tenantId },
-    select: { policy_id: true, lines: true },
+    select: { lines: true },
   });
   if (!version) throw new NotFoundException('Fee version not found');
   const lines = (version.lines ?? []) as unknown as Line[];
@@ -80,7 +81,12 @@ export async function replacementRefusals(
           academic_year_id: batch.academic_year_id,
           deleted_at: null,
           status: { notIn: TERMINAL_CREDIT_STATUSES },
-          fee_policy_versions: { is: { policy_id: version.policy_id } },
+          OR: [
+            { fee_policy_version_id: { not: null } },
+            ...CHARGE_NUMBER_PREFIXES.map((prefix) => ({
+              invoice_number: { startsWith: prefix },
+            })),
+          ],
         },
       },
     },
@@ -123,8 +129,12 @@ export async function replacementRefusals(
   );
   const same = (value: string) => value.trim().toLowerCase();
   const rows = items.map((item) => {
+    // A doubt across policies carries the policies after the fee's name.
     const refused = lines.filter((line) =>
-      item.already_billed_lines.includes(line.name),
+      item.already_billed_lines.some(
+        (name) =>
+          name === line.name || name.startsWith(`${line.name} (under policy `),
+      ),
     );
     const categories = new Set(refused.map((line) => same(line.category)));
     const old = new Map<string, NamedFeeDto>();

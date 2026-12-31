@@ -38,6 +38,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Academic Calendar", href: "/academic/calendar-versions", icon: CalendarMonthIcon },
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
+  // Listed once: an administrator's dashboard block adds "Classes" first.
+  { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
   { label: "Teaching Assignments", href: "/academic/staff-assignments", icon: AssignmentIndIcon },
   { label: "Students", href: "/students", icon: PeopleIcon },
@@ -72,6 +74,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Admit locale", href: "/platform-admin/admit-locale", icon: FactCheckIcon },
   { label: "Draft inventory", href: "/platform-admin/draft-inventory", icon: EditNoteIcon },
   { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
+  { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address", href: "/owner/settings/domain", icon: DomainIcon },

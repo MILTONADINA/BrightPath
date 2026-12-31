@@ -13,7 +13,13 @@ import { recordFeeAddition } from './fee-addition-api';
 import type { NamedFee, RefusedReplacement } from './fee-replacement-api';
 import { useCollectionAction } from './use-collection-action';
 
-function FeeSelect({ id, label, fees, value, onChange }: {
+function FeeSelect({
+  id,
+  label,
+  fees,
+  value,
+  onChange,
+}: {
   id: string;
   label: string;
   fees: NamedFee[];
@@ -21,16 +27,28 @@ function FeeSelect({ id, label, fees, value, onChange }: {
   onChange: (value: string) => void;
 }) {
   return (
-    <TextField select id={id} label={label} value={value}
+    <TextField
+      select
+      id={id}
+      label={label}
+      value={value}
       slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
-      onChange={(event) => onChange(event.target.value)}>
-      {fees.map((fee) => <option key={fee.id} value={fee.id}>{fee.name}</option>)}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {fees.map((fee) => (
+        <option key={fee.id} value={fee.id}>
+          {fee.name}
+        </option>
+      ))}
     </TextField>
   );
 }
 
-export function AdditionalFeeDialog({ school, year, refusal, onClose }: {
-  school: string;
+export function AdditionalFeeDialog({
+  year,
+  refusal,
+  onClose,
+}: {
   year: string;
   refusal: RefusedReplacement;
   onClose: (saved?: boolean) => void;
@@ -41,11 +59,11 @@ export function AdditionalFeeDialog({ school, year, refusal, onClose }: {
   const action = useCollectionAction((intentId) =>
     recordFeeAddition(
       intentId,
-      { school, year },
+      { refusedItem: refusal.item_id, year },
       refusal.new_fees.find((row) => row.id === fee)!,
       refusal.old_fees.find((row) => row.id === billed)!,
-      reason,
-    ),
+      reason
+    )
   );
   const changed = () => {
     if (action.phase === 'failed') action.abandon();
@@ -58,26 +76,56 @@ export function AdditionalFeeDialog({ school, year, refusal, onClose }: {
     <Dialog open onClose={() => onClose()} fullWidth maxWidth="xs" aria-labelledby="addition-title">
       <DialogTitle id="addition-title">This is an additional fee</DialogTitle>
       <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
-        <FeeSelect id="addition-new" label="Additional fee" fees={refusal.new_fees} value={fee}
-          onChange={(value) => { changed(); setFee(value); }} />
-        <FeeSelect id="addition-old" label="Charged beside" fees={refusal.old_fees} value={billed}
-          onChange={(value) => { changed(); setBilled(value); }} />
-        <TextField id="addition-reason" label="Reason" value={reason}
+        <FeeSelect
+          id="addition-new"
+          label="Additional fee"
+          fees={refusal.new_fees}
+          value={fee}
+          onChange={(value) => {
+            changed();
+            setFee(value);
+          }}
+        />
+        <FeeSelect
+          id="addition-old"
+          label="Charged beside"
+          fees={refusal.old_fees}
+          value={billed}
+          onChange={(value) => {
+            changed();
+            setBilled(value);
+          }}
+        />
+        <TextField
+          id="addition-reason"
+          label="Reason"
+          value={reason}
           slotProps={{ htmlInput: { maxLength: 500 } }}
-          onChange={(event) => { changed(); setReason(event.target.value); }} />
+          onChange={(event) => {
+            changed();
+            setReason(event.target.value);
+          }}
+        />
         <Typography variant="body2">
           A second person with the publish permission must approve it before anyone is billed.
         </Typography>
         {action.failure && (
-          <CollectionFailureNotice failure={action.failure}
-            onRetry={action.failure.kind === 'indeterminate' ? () => void save() : undefined} />
+          <CollectionFailureNotice
+            failure={action.failure}
+            onRetry={action.failure.kind === 'indeterminate' ? () => void save() : undefined}
+          />
         )}
       </DialogContent>
       <DialogActions>
-        <Button onClick={() => onClose()} sx={TARGET_SX}>Cancel</Button>
-        <Button variant="contained" sx={TARGET_SX}
+        <Button onClick={() => onClose()} sx={TARGET_SX}>
+          Cancel
+        </Button>
+        <Button
+          variant="contained"
+          sx={TARGET_SX}
           disabled={reason.trim().length < 3 || !action.online || action.phase === 'running'}
-          onClick={() => void save()}>
+          onClick={() => void save()}
+        >
           Send for approval
         </Button>
       </DialogActions>

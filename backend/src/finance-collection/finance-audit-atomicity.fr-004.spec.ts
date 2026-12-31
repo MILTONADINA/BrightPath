@@ -1074,7 +1074,11 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
           work({
             $queryRaw: lockQuery,
             invoices: { findFirst, updateMany },
-            invoice_items: { deleteMany: jest.fn(), createMany: jest.fn() },
+            invoice_items: {
+              deleteMany: jest.fn(),
+              createMany: jest.fn(),
+              findMany: async () => [],
+            },
             audit_logs: { create: auditCreate },
           }),
         ),

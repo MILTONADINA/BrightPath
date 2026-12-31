@@ -35,6 +35,7 @@ const RECENT_REPLAY_WINDOW_MS = 10 * 60 * 1000;
 
 export type InvoiceCreateContext = {
   authorizedRoleRows?: readonly ActorRoleRow[];
+  grantScope?: ActorOrganizationScope;
   capabilityRoles?: readonly string[];
   /** Server-resolved currency shared by one bulk operation. */
   currency?: string;
@@ -193,14 +194,16 @@ export async function createFinanceInvoiceSerialized(
     );
   }
   const capabilityRoles = context.capabilityRoles ?? ['admin'];
-  const scope = context.authorizedRoleRows?.length
-    ? scopeFromRoleRows(context.authorizedRoleRows)
-    : await resolveActorCapabilityOrganizationScope(
-        prisma,
-        tenantId,
-        userId,
-        capabilityRoles,
-      );
+  const scope =
+    context.grantScope ??
+    (context.authorizedRoleRows?.length
+      ? scopeFromRoleRows(context.authorizedRoleRows)
+      : await resolveActorCapabilityOrganizationScope(
+          prisma,
+          tenantId,
+          userId,
+          capabilityRoles,
+        ));
   assertScopeCoversOrganization(
     scope,
     student.organization_id,

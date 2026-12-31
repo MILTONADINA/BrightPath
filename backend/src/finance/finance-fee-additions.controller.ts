@@ -1,3 +1,5 @@
+import { FeeMoneyWrite } from '../finance-collection/finance-collection-capability.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   Body,
   Controller,
@@ -54,8 +56,10 @@ export class FinanceFeeAdditionsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Post()
+  @FeeMoneyWrite()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Record that a fee is additional to a billed one' })
+  @ProjectResponseOnto(FeeAdditionDto)
   @ApiCreatedResponse({ type: FeeAdditionDto })
   @FeePolicyResponses([201, FeeAdditionDto], 400, 404, 409)
   @FeePolicyDraftAuthority()
@@ -64,8 +68,10 @@ export class FinanceFeeAdditionsController {
   }
 
   @Post(':id/approve')
+  @FeeMoneyWrite()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Approve an additional fee (a second person)' })
+  @ProjectResponseOnto(FeeAdditionDto)
   @ApiCreatedResponse({ type: FeeAdditionDto })
   @FeePolicyResponses([201, FeeAdditionDto], 400, 404, 409)
   @FeePolicyPublishAuthority()
@@ -77,8 +83,10 @@ export class FinanceFeeAdditionsController {
   }
 
   @Post(':id/withdraw')
+  @FeeMoneyWrite()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Withdraw an additional fee not yet billed' })
+  @ProjectResponseOnto(FeeAdditionDto)
   @ApiCreatedResponse({ type: FeeAdditionDto })
   @FeePolicyResponses([201, FeeAdditionDto], 400, 404, 409)
   @FeePolicyDraftAuthority()
@@ -91,6 +99,7 @@ export class FinanceFeeAdditionsController {
 
   @Get()
   @ApiOperation({ summary: 'Additional fees of the schools held (max 100)' })
+  @ProjectResponseOnto(FeeAdditionPageDto)
   @ApiOkResponse({ type: FeeAdditionPageDto })
   @FeePolicyResponses([200, FeeAdditionPageDto], 400)
   @FeePolicyDraftReadAuthority()

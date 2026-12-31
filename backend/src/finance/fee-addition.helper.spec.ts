@@ -91,7 +91,7 @@ describe('FR-019.j BP-INVOICE-ISSUE-001 two records of one pair at once', () => 
       $transaction: jest.fn().mockRejectedValue({ code: 'P2002' }),
     } as never;
     await expect(
-      recordFeeAddition(prisma, actor, { organization_id: 'o' } as never),
+      recordFeeAddition(prisma, actor, { batch_item_id: 'i' } as never),
     ).rejects.toMatchObject({ status: 409 });
   });
 });

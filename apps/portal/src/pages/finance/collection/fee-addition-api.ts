@@ -16,18 +16,18 @@ const post = (intentId: string, path: string, body: object) =>
   collectionMutation(intentId, () =>
     backendApi.post(`/finance/fee-additions${path}`, body, {
       headers: { 'Idempotency-Key': intentId },
-    }),
+    })
   );
 
 export async function recordFeeAddition(
   intentId: string,
-  at: { school: string; year: string },
+  at: { refusedItem: string; year: string },
   fee: NamedFee,
   billed: NamedFee,
-  reason: string,
+  reason: string
 ) {
   const { data } = await post(intentId, '', {
-    organization_id: at.school,
+    batch_item_id: at.refusedItem,
     academic_year_id: at.year,
     new_fee_kind: fee.kind,
     new_fee_id: fee.id,
@@ -50,10 +50,10 @@ export async function listFeeAdditions(): Promise<FeeAddition[]> {
     const query: string = cursor ? `?cursor=${cursor}` : '';
     const { data }: { data: { rows: FeeAddition[]; next_cursor: string | null } } =
       await collectionRead(() =>
-      backendApi.get<{ rows: FeeAddition[]; next_cursor: string | null }>(
-        `/finance/fee-additions${query}`,
-      ),
-    );
+        backendApi.get<{ rows: FeeAddition[]; next_cursor: string | null }>(
+          `/finance/fee-additions${query}`
+        )
+      );
     rows.push(...data.rows);
     cursor = data.next_cursor;
   } while (cursor);

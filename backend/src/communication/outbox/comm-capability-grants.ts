@@ -1,3 +1,7 @@
+import { inSession } from '../../auth/role-grants/session-second-factor';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
+import { releaseOnStepUp } from '../../common/errors/step-up-refusal.exception';
 import { ForbiddenException, Logger } from '@nestjs/common';
 import type { CommunicationCapability } from '../../common/capabilities/communication.capabilities';
 
@@ -41,7 +45,15 @@ export async function requireCommCapability(
   let granted = false;
   try {
     granted = await source.isGranted(request);
-  } catch {
+  } catch (error) {
+    // A holder in a session who lacks only the factor is asked for it. Every
+    // caller asks before it writes, so the key of the request is released.
+    if (
+      inSession() &&
+      error instanceof DomainException &&
+      error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
+    )
+      releaseOnStepUp(error);
     granted = false;
   }
   if (granted !== true) {

@@ -12,6 +12,22 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { FinanceCollectionCapabilityService } from './finance-collection-capability.service';
 import { financeForbidden } from '../finance/finance-refusal';
+import { secondFactorProven } from '../auth/role-grants/session-second-factor';
+import { ErrorCode } from '../common/errors/error-codes';
+import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
+
+const FEE_WRITE = Symbol('feeMoneyWrite');
+export const FeeMoneyWrite = () => SetMetadata(FEE_WRITE, true);
+
+export function requireFeeFactor(req: RoleScopedRequest) {
+  if (!secondFactorProven(req)) {
+    throw new StepUpRefusal(
+      ErrorCode.SECURITY_STEP_UP_REQUIRED,
+      'Confirm your identity before changing school fees',
+      { purpose: 'SCHOOL_DUTY' },
+    );
+  }
+}
 
 export const FINANCE_COLLECTION_CAPABILITY_KEY = 'financeCollectionCapability';
 
@@ -36,6 +52,13 @@ export const RequiresAnyFinanceCollectionCapability = (
   SetMetadata(FINANCE_COLLECTION_CAPABILITY_KEY, {
     anyOf: Object.freeze([...ids]),
   } satisfies FinanceCollectionCapabilityAnyOf);
+
+/** Only reads admit a publisher without an issuing grant. */
+export const BatchReview = () =>
+  RequiresAnyFinanceCollectionCapability(
+    'finance.invoice.issue',
+    'finance.fee.publish',
+  );
 
 /** Declares the one capability a finance-collection handler needs. */
 export const RequiresFinanceCollectionCapability = (
@@ -117,6 +140,9 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
       throw financeForbidden(
         'The finance capability for this operation is required.',
       );
+    }
+    if (Reflect.getMetadata(FEE_WRITE, context.getHandler()) === true) {
+      requireFeeFactor(req);
     }
     req.organizationScope = { tenantWide: false, organizationIds: schools };
     return true;

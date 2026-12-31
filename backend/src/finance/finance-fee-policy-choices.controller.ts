@@ -1,3 +1,4 @@
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { Controller, Get, Query, Request } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -31,6 +32,7 @@ export class FinanceFeePolicyChoicesController {
   @ApiOperation({
     summary: "Choices of the fee screens for the caller's school",
   })
+  @ProjectResponseOnto(FeePolicyChoicesResponseDto)
   @ApiOkResponse({ type: FeePolicyChoicesResponseDto })
   @FeePolicyDraftReadAuthority()
   async choices(
@@ -48,7 +50,7 @@ export class FinanceFeePolicyChoicesController {
       tenantId,
       feePolicyScope(req),
       query,
-      drafting.length > 0,
+      drafting,
     );
   }
 }

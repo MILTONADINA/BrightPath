@@ -2072,7 +2072,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table session_elevations.",
-        "Revert first the later migrations that mention these objects (20261216003252_operator_stepup_v4_bindings, 20261215140000_control_plane_pending_elevations_amendment7, 20261210120000_42_first_school_lifecycle_binding, 20261209110200_42_session_elevations_release_control_binding, 20261209110000_42_session_elevations_release_control_purpose, 20261120150000_42_session_elevations_platform_scope).",
+        "Revert first the later migrations that mention these objects (20261230025900_42_session_elevations_school_duty_purpose, 20261216003252_operator_stepup_v4_bindings, 20261215140000_control_plane_pending_elevations_amendment7, 20261210120000_42_first_school_lifecycle_binding, 20261209110200_42_session_elevations_release_control_binding, 20261209110000_42_session_elevations_release_control_purpose, 20261120150000_42_session_elevations_platform_scope).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2687,7 +2687,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261209042939_bff_session_authority_snapshot, 20261118160000_op_rls_close_classification).",
+        "Revert first the later migrations that mention these objects (20261230013104_36_cancellation_terms_two_person, 20261209042939_bff_session_authority_snapshot, 20261118160000_op_rls_close_classification).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove index idx_tenant_restriction_events_timeline.",
         "Then it removes the tables tenant_deletion_tombstones, tenant_deletion_plan_runs, tenant_deletion_plan_items, tenant_deletion_plans, tenant_claim_events, tenant_domain_claims, tenant_slug_claims, staff_school_assignments, staff_school_transfers, school_moves, lifecycle_indeterminate_effects, tenant_cancellation_events, tenant_cancellations, tenant_cancellation_policies, entitlement_suspension_events, entitlement_suspensions, entitlement_operation_maps, authority_generations, then the functions authority_generations_monotonic_guard(), tenancy_lifecycle_no_delete_guard(), staff_school_assignments_close_only_guard(), tenant_deletion_plan_items_guard().",
@@ -2748,7 +2748,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables provider_settlements, provider_evidence, provider_intents, ledger_allocations, ledger_adjustments, collection_settlements, finance_due_policies, finance_obligation_batch_items, finance_obligation_batches, finance_fee_items, then the functions finance_fee_items_guard_update(), finance_obligation_batches_guard(), finance_obligation_batch_items_guard_update(), finance_due_policies_guard_update(), ledger_allocations_append_only(), ledger_adjustments_guard_transition(), collection_settlements_guard_transition(), ledger_assert_headroom(), provider_settlements_require_conclusive_evidence(), provider_facts_append_only().",
-        "Revert first the later migrations that mention these objects (20261230014500_fee_policy_fee_items, 20261229220000_obligation_refusal_withdrawn_membership, 20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
+        "Revert first the later migrations that mention these objects (20261230014600_fee_replacement_record, 20261230014500_fee_policy_fee_items, 20261229220000_obligation_refusal_withdrawn_membership, 20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

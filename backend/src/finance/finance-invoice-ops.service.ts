@@ -163,10 +163,14 @@ export class FinanceInvoiceOpsService {
     dto: BulkInvoiceDto,
     stamp: number,
     authorizedRoleRows?: readonly ActorRoleRow[],
+    grant?: { tenantId: string; scope: ActorOrganizationScope },
   ) {
     const t = await this.tenant(userId);
     if (!t) throw financeForbidden('No tenant context');
+    if (grant && (grant.tenantId !== t || !grant.scope.organizationIds.length))
+      throw financeForbidden('Missing school grant');
     return bulkGenerateInvoices({
+      grantScope: grant?.scope,
       prisma: this.prisma,
       invoices: this.invoices,
       userId,

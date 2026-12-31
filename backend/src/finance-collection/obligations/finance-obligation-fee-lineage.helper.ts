@@ -106,7 +106,10 @@ export async function judgeFees(
       const billed = refOf(row);
       // An unreadable fee is treated as the same kind: refuse, never rebill.
       return (
-        !(row.otherPolicy && (line.perTerm || row.perTerm)) &&
+        !(
+          row.otherPolicy &&
+          (line.perTerm || row.perTerm || billed?.termBound)
+        ) &&
         !inVersion.has(keyOf(row)) &&
         // An unreadable fee matches no approval.
         !(ref && billed && additional.has(`${ref.key}|${billed.key}`)) &&

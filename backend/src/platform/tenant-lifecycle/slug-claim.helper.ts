@@ -119,3 +119,16 @@ export async function casSlugClaim(
   });
   return won.count === 1;
 }
+
+/** FR-024a: a slug another school holds in tenants is taken, claim row or not. */
+export async function assertSlugNotHeldElsewhere(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  slug: string,
+): Promise<void> {
+  const holder = await tx.tenants.findFirst({
+    where: { slug },
+    select: { id: true },
+  });
+  if (holder && holder.id !== tenantId) throw slugConflict();
+}

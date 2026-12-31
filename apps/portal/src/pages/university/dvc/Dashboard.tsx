@@ -10,8 +10,8 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import CircularProgress from "@mui/material/CircularProgress";
 
 import { useAuth } from "@/contexts/AuthContext";
-import { useDVCStats, useDVCFaculties, useResearchProjects, useThesisSubmissions } from "@/hooks/useUniversity";
-import type { Department, Faculty, ResearchProject, ThesisSubmission } from "@/hooks/useUniversity";
+import { useDVCStats, useDVCFaculties, useResearchProjects } from "@/hooks/useUniversity";
+import type { Department, Faculty, ResearchProject } from "@/hooks/useUniversity";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,10 @@ import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import Alert from '@mui/material/Alert';
 import { DVCPendingAlert, DVCPendingQueue } from './DVCPendingApprovals';
+import { DVCThesisPanel } from './DVCThesisPanel';
+import { isRefusal } from './refusal';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 
 export default function DVCDashboard() {
@@ -38,11 +41,9 @@ export default function DVCDashboard() {
   const statsQuery = useDVCStats(tenantId);
   const facultiesQuery = useDVCFaculties(tenantId);
   const researchQuery = useResearchProjects(tenantId);
-  const thesisQuery = useThesisSubmissions(tenantId);
   const { data: stats } = statsQuery;
   const { data: faculties } = facultiesQuery;
   const { data: researchProjects } = researchQuery;
-  const { data: thesisSubmissions } = thesisQuery;
 
   const getStatusColor = (status: string | undefined): "default" | "secondary" | "destructive" | "outline" | "success" | "warning" => {
     switch (status) {
@@ -73,13 +74,15 @@ export default function DVCDashboard() {
   // and therefore cannot supply the approval count.
   const pendingResearch = stats?.pendingResearch ?? 0;
   const pendingTheses = stats?.pendingTheses ?? 0;
-  const dashboardError = statsQuery.error || facultiesQuery.error || researchQuery.error || thesisQuery.error;
-  if (statsQuery.isLoading || facultiesQuery.isLoading || researchQuery.isLoading || thesisQuery.isLoading) {
+  // A refused read leaves the other panels in place; any other failure fails the page.
+  const dashboardError = [statsQuery, facultiesQuery, researchQuery].find((query) => query.error && !isRefusal(query.error))?.error;
+  const statsRefused = isRefusal(statsQuery.error);
+  if (statsQuery.isLoading || facultiesQuery.isLoading || researchQuery.isLoading) {
     return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
   }
   if (dashboardError) {
     return <ErrorState error={dashboardError} title="Failed to load DVC dashboard" retry={() => {
-      void Promise.all([statsQuery.refetch(), facultiesQuery.refetch(), researchQuery.refetch(), thesisQuery.refetch()]);
+      void Promise.all([statsQuery.refetch(), facultiesQuery.refetch(), researchQuery.refetch()]);
     }} />;
   }
 
@@ -105,6 +108,8 @@ export default function DVCDashboard() {
         </Box>
       </Box>
 
+      {statsRefused && <Alert severity="info">You do not have permission to see the dashboard figures.</Alert>}
+
       <DVCPendingAlert research={pendingResearch} theses={pendingTheses} onSelect={setActiveTab} />
 
       {/* Stats Grid */}
@@ -117,7 +122,7 @@ export default function DVCDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {stat.value.toLocaleString()}
+                {statsRefused ? '-' : stat.value.toLocaleString()}
               </Box>
             </CardContent>
           </Card>
@@ -143,7 +148,9 @@ export default function DVCDashboard() {
               <CardDescription>Academic structure and department distribution</CardDescription>
             </CardHeader>
             <CardContent>
-              {faculties && faculties.length > 0 ? (
+              {isRefusal(facultiesQuery.error) ? (
+                <Alert severity="info">You do not have permission to see the faculty overview.</Alert>
+              ) : faculties && faculties.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {faculties.map((faculty: Faculty & { university_departments?: Department[] }) => (
                     <Box key={faculty.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
@@ -189,7 +196,9 @@ export default function DVCDashboard() {
               <CardDescription>Active and recent research activities</CardDescription>
             </CardHeader>
             <CardContent>
-              {researchProjects && researchProjects.length > 0 ? (
+              {isRefusal(researchQuery.error) ? (
+                <Alert severity="info">You do not have permission to see research projects.</Alert>
+              ) : researchProjects && researchProjects.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {researchProjects.map((project: ResearchProject) => (
                     <Box
@@ -224,41 +233,7 @@ export default function DVCDashboard() {
         </TabsContent>
 
         <TabsContent value="thesis">
-          <DVCPendingQueue tenantId={tenantId} kind="thesis" count={pendingTheses} />
-          <Card>
-            <CardHeader>
-              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <DescriptionIcon sx={{ height: 20, width: 20 }} />
-                Thesis Submissions
-              </CardTitle>
-              <CardDescription>Recent thesis and dissertation submissions</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {thesisSubmissions && thesisSubmissions.length > 0 ? (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                  {thesisSubmissions.map((thesis: ThesisSubmission) => (
-                    <Box
-                      key={thesis.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
-                      <div>
-                        <Box component="p" sx={{ fontWeight: 500 }}>{thesis.title}</Box>
-                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                          {thesis.students?.first_name} {thesis.students?.last_name} • Submitted: {formatDbDate(thesis.submission_date, "PP")}
-                        </Box>
-                      </div>
-                      <Badge variant={getStatusColor(thesis.status)}>
-                        {thesis.status?.replace("_", " ")}
-                      </Badge>
-                    </Box>
-                  ))}
-                </Box>
-              ) : (
-                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                  <p>No thesis submissions found</p>
-                </Box>
-              )}
-            </CardContent>
-          </Card>
+          <DVCThesisPanel tenantId={tenantId} />
         </TabsContent>
 
         <TabsContent value="quality">

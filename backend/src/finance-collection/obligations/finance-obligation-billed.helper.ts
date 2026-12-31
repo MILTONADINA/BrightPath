@@ -172,6 +172,11 @@ export async function splitAlreadyBilled(
   tx: Tx,
   who: LearnerPolicyYear,
   lines: readonly FrozenFeeLine[],
+  onDoubt?: (
+    line: FrozenFeeLine,
+    structure: string | null,
+    item: string | null,
+  ) => void,
 ): Promise<{
   due: FrozenFeeLine[];
   billed: FrozenFeeLine[];
@@ -232,6 +237,7 @@ export async function splitAlreadyBilled(
   const unrecorded = lines.flatMap((line, at) => {
     if (verdicts[at] !== 'unrecorded') return [];
     const row = held[billedBy[at] ?? -1];
+    if (row) onDoubt?.(line, row.fee_structure_id, row.source_fee_item_id);
     return [
       own && isOther(row)
         ? named(line, termly(line), row, who.policyId, own.name)

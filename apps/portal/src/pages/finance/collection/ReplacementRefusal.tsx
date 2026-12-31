@@ -9,7 +9,11 @@ import type { RefusedReplacement } from './fee-replacement-api';
 
 const names = (fees: RefusedReplacement['new_fees']) => fees.map((fee) => fee.name).join(', ');
 
-export function ReplacementRefusal({ school, year, refusal }: {
+export function ReplacementRefusal({
+  school,
+  year,
+  refusal,
+}: {
   school?: string;
   year?: string;
   refusal?: RefusedReplacement;
@@ -40,14 +44,17 @@ export function ReplacementRefusal({ school, year, refusal }: {
           Sent for approval. The learner is billed only after a second person approves.
         </Typography>
       ) : (
-        canAdd && !recorded && (
+        canAdd &&
+        !recorded && (
           <Button size="small" sx={TARGET_SX} onClick={() => setAdding(true)}>
             This is an additional fee
           </Button>
         )
       )}
       {adding && canAdd && (
-        <AdditionalFeeDialog school={school} year={year} refusal={refusal}
+        <AdditionalFeeDialog
+          year={year}
+          refusal={refusal}
           onClose={(saved) => {
             setSent(Boolean(saved));
             setAdding(false);

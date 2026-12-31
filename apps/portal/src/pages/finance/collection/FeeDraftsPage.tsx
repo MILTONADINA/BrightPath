@@ -32,6 +32,7 @@ import { FeeDraftEditor } from './FeeDraftEditor';
 import { FeeDraftScopeSummary } from './FeeDraftScopeSummary';
 import { FeePublishDialog } from './FeePublishDialog';
 import { FeeVersionHistory } from './FeeVersionHistory';
+import { AdditionalFees } from './AdditionalFees';
 
 const DRAFTS_KEY = ['finance-collection', 'fee-drafts'] as const;
 
@@ -92,6 +93,7 @@ export default function FeeDraftsPage() {
         be used to issue invoices.
       </Typography>
       <CollectionOfflineBanner online={online} />
+      <AdditionalFees />
       <Box role="status" aria-live="polite" sx={{ minHeight: 24, mb: 1 }}>
         {notice}
       </Box>

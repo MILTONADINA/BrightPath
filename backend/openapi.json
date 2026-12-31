@@ -8644,6 +8644,311 @@
         ]
       }
     },
+    "/api/v1/platform/cancellation-terms/organizations": {
+      "get": {
+        "operationId": "CancellationTermsController_organizations",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CancellationTermsSchoolPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Choose an organization by name",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
+    "/api/v1/platform/cancellation-terms/{tenantId}/versions": {
+      "get": {
+        "operationId": "CancellationTermsController_versions",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CancellationTermsVersionPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the latest 100 terms versions",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
+      "post": {
+        "operationId": "CancellationTermsController_draft",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationTermsDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CancellationTermsVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "Intent reuse"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a new terms version",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
+    "/api/v1/platform/cancellation-terms/{tenantId}/versions/{versionId}/publications": {
+      "post": {
+        "operationId": "CancellationTermsController_publish",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "versionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationTermsPublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CancellationTermsVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "TENANT.CANCELLATION.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft another person wrote",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      }
+    },
     "/api/v1/entitlements/offers": {
       "get": {
         "operationId": "TenantOffersController_getOffers",
@@ -9411,6 +9716,75 @@
       }
     },
     "/api/v1/platform/tenants/{tenantId}/cancellations": {
+      "get": {
+        "operationId": "TenantCancellationController_review",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OwnerCancellationReviewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "404": {
+            "description": "Tenant or subscription not found"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review the current terms before cancelling service",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
       "post": {
         "operationId": "TenantCancellationController_cancel",
         "parameters": [
@@ -31277,7 +31651,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/AssessmentDefinitionVersionPageDto"
+                      "$ref": "#/components/schemas/AssessmentDefinitionListPageDto"
                     },
                     "message": {
                       "type": "string"
@@ -34507,15 +34881,6 @@
       "get": {
         "operationId": "FinanceFeePolicyChoicesController_choices",
         "parameters": [
-          {
-            "name": "organization_id",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
           {
             "name": "academic_year_id",
             "required": false,
@@ -54436,6 +54801,144 @@
         ]
       }
     },
+    "/api/v1/classes/form/classes": {
+      "get": {
+        "operationId": "ClassFormChoicesController_classes",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Next page cursor",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClassFormClassPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Classes of the granted school (max 100 per page)",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
+    "/api/v1/classes/form/grade-levels": {
+      "get": {
+        "operationId": "ClassFormChoicesController_gradeLevels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClassFormGradeLevelDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grade levels of the granted school",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
     "/api/v1/classes/grade-levels": {
       "get": {
         "operationId": "ClassesGradeLevelsController_findAllGradeLevels",
@@ -54684,13 +55187,23 @@
     "/api/v1/classes": {
       "post": {
         "operationId": "ClassesController_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateClassDto"
+                "$ref": "#/components/schemas/CreateClassRequestDto"
               }
             }
           }
@@ -152107,6 +152620,84 @@
       }
     },
     "/api/v1/platform/tenants/{tenantId}/slug-claims": {
+      "get": {
+        "operationId": "SlugClaimController_list",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OwnerSlugClaimsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED"
+          },
+          "404": {
+            "description": "TENANT.NOT_FOUND or TENANT.CLAIM.NOT_FOUND"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resume active slug claims of the recorded owner",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
       "post": {
         "operationId": "SlugClaimController_reserve",
         "parameters": [
@@ -152377,6 +152968,87 @@
       }
     },
     "/api/v1/platform/tenants/{tenantId}/domain-claims": {
+      "get": {
+        "operationId": "DomainClaimController_list",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OwnerDomainClaimsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "LIFECYCLE.OPERATION.NOT_GRANTED"
+          },
+          "404": {
+            "description": "TENANT.NOT_FOUND, TENANT.CLAIM.NOT_FOUND or RELEASE.OPERATION.DISABLED"
+          },
+          "409": {
+            "description": "DOMAIN_PROOF_INVALID or LIFECYCLE.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Resume active domain claims",
+        "tags": [
+          "Tenancy Lifecycle"
+        ]
+      },
       "post": {
         "operationId": "DomainClaimController_request",
         "parameters": [
@@ -152454,7 +153126,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Open a domain claim and issue its provider challenge (TENANT_DOMAIN_REQUEST)",
+        "summary": "Open a domain claim (TENANT_DOMAIN_REQUEST)",
         "tags": [
           "Tenancy Lifecycle"
         ]
@@ -161022,35 +161694,6 @@
         ]
       }
     },
-    "/api/v1/university/dvc/thesis": {
-      "get": {
-        "operationId": "UniversityDashboardController_getThesisSubmissions",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Thesis submissions returned successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get thesis submissions",
-        "tags": [
-          "University"
-        ]
-      }
-    },
     "/api/v1/university/research": {
       "get": {
         "operationId": "UniversityDashboardController_getResearchProjects",
@@ -161080,6 +161723,164 @@
         ]
       }
     },
+    "/api/v1/university/dvc/thesis": {
+      "get": {
+        "operationId": "UniversityThesisListController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityThesisPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No school grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Thesis submissions of the granted schools",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/dvc/pending/thesis": {
+      "get": {
+        "operationId": "UniversityThesisListController_pending",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque integrity-bound cursor: the next_cursor of the previous page of the same endpoint, filters and scope",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityThesisPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No school grant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Theses of the granted schools with no result",
+        "tags": [
+          "University"
+        ]
+      }
+    },
     "/api/v1/university/dvc/pending/{kind}": {
       "get": {
         "operationId": "UniversityDVCPendingController_getPending",
@@ -161090,8 +161891,7 @@
             "in": "path",
             "schema": {
               "enum": [
-                "research",
-                "thesis"
+                "research"
               ],
               "type": "string"
             }
@@ -164321,6 +165121,89 @@
           }
         ],
         "summary": "Submit one idempotent exact-bytes thesis version (enrolled student)",
+        "tags": [
+          "University"
+        ]
+      }
+    },
+    "/api/v1/university/research/own/projects": {
+      "get": {
+        "operationId": "UniversityResearchOwnProjectsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor from the previous page (a project id)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityResearchOwnProjectPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "The caller's own research projects (student), keyset paged",
         "tags": [
           "University"
         ]
@@ -234933,6 +235816,192 @@
           "intent_id"
         ]
       },
+      "CancellationTermsSchoolDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CancellationTermsSchoolPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CancellationTermsSchoolDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "CancellationTermsVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "notice_period_days": {
+            "type": "number"
+          },
+          "appeal_period_days": {
+            "type": "number"
+          },
+          "reactivation_window_days": {
+            "type": "number"
+          },
+          "retained_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "source_ref": {
+            "type": "string"
+          },
+          "valid_from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "state",
+          "notice_period_days",
+          "appeal_period_days",
+          "reactivation_window_days",
+          "retained_paths",
+          "source_ref",
+          "valid_from",
+          "valid_to",
+          "drafted_by"
+        ]
+      },
+      "CancellationTermsVersionPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CancellationTermsVersionDto"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CancellationTermsDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string"
+          },
+          "notice_period_days": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "appeal_period_days": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "reactivation_window_days": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3650,
+            "description": "PROVISIONAL: the export and reactivation window"
+          },
+          "retained_paths": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "security",
+                "rights",
+                "billing_dispute",
+                "export",
+                "reconciliation",
+                "recovery",
+                "safety"
+              ]
+            }
+          },
+          "source_ref": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "notice_period_days",
+          "appeal_period_days",
+          "reactivation_window_days",
+          "retained_paths",
+          "source_ref",
+          "effective_from"
+        ]
+      },
+      "CancellationTermsPublishDto": {
+        "type": "object",
+        "properties": {
+          "reviewed_version": {
+            "type": "number",
+            "minimum": 1,
+            "description": "The version the publisher read"
+          }
+        },
+        "required": [
+          "reviewed_version"
+        ]
+      },
       "TenantOfferEntryView": {
         "type": "object",
         "properties": {
@@ -235749,6 +236818,58 @@
           "effective_at",
           "reason",
           "intent_id"
+        ]
+      },
+      "OwnerCancellationReviewDto": {
+        "type": "object",
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_name": {
+            "type": "string"
+          },
+          "subscription_id": {
+            "type": "string",
+            "nullable": true,
+            "format": "uuid"
+          },
+          "policy_version": {
+            "type": "number",
+            "nullable": true
+          },
+          "earliest_effective_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "notice_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "appeal_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "retained_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "tenant_id",
+          "tenant_name",
+          "subscription_id",
+          "policy_version",
+          "earliest_effective_at",
+          "notice_ends_at",
+          "appeal_ends_at",
+          "retained_paths"
         ]
       },
       "TenancyLifecycleCancelServiceDto": {
@@ -246050,6 +247171,7 @@
               "ROLE_GRANT",
               "FACTOR_CHANGE",
               "TENANT_LIFECYCLE",
+              "SCHOOL_DUTY",
               "PLATFORM_ROLE_GRANT",
               "PLATFORM_TENANT_LIFECYCLE",
               "PLATFORM_RELEASE_CONTROL"
@@ -246096,6 +247218,7 @@
               "ROLE_GRANT",
               "FACTOR_CHANGE",
               "TENANT_LIFECYCLE",
+              "SCHOOL_DUTY",
               "PLATFORM_ROLE_GRANT",
               "PLATFORM_TENANT_LIFECYCLE",
               "PLATFORM_RELEASE_CONTROL"
@@ -251340,6 +252463,37 @@
           "responsible_actor_ids"
         ]
       },
+      "AssessmentDefinitionListPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssessmentDefinitionVersionDto"
+            }
+          },
+          "has_more": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Definition id (list) or version number (history) of the last item; null on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "has_more",
+          "next_cursor",
+          "pagination"
+        ]
+      },
       "AssessmentDefinitionVersionPageDto": {
         "type": "object",
         "properties": {
@@ -251701,6 +252855,12 @@
       "AcademicStructureAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -251717,6 +252877,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -251770,6 +252931,12 @@
       "AcademicStructureSchoolAssignmentPageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -251786,6 +252953,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "has_more",
           "next_cursor"
@@ -253534,6 +254702,15 @@
           "name": {
             "type": "string"
           },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true
+          },
           "academic_year_id": {
             "type": "string",
             "format": "uuid"
@@ -253542,7 +254719,36 @@
         "required": [
           "id",
           "name",
+          "organization_id",
+          "school_name",
           "academic_year_id"
+        ]
+      },
+      "FeeChoiceOfSchoolDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "organization_id",
+          "school_name"
         ]
       },
       "FeeChoiceStructureDto": {
@@ -253554,6 +254760,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true
           },
           "category": {
             "type": "string"
@@ -253578,6 +254793,8 @@
         "required": [
           "id",
           "name",
+          "organization_id",
+          "school_name",
           "category",
           "academic_year_id",
           "grade_level_id",
@@ -253594,6 +254811,15 @@
           },
           "name": {
             "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "school_name": {
+            "type": "string",
+            "nullable": true
           },
           "category": {
             "type": "string"
@@ -253614,6 +254840,8 @@
         "required": [
           "id",
           "name",
+          "organization_id",
+          "school_name",
           "category",
           "academic_year_id",
           "grade_level_id",
@@ -253657,7 +254885,7 @@
           "grade_levels": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/FeeChoiceDto"
+              "$ref": "#/components/schemas/FeeChoiceOfSchoolDto"
             }
           },
           "fee_structures": {
@@ -253688,9 +254916,10 @@
       "RecordFeeAdditionDto": {
         "type": "object",
         "properties": {
-          "organization_id": {
+          "batch_item_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "description": "The refused batch item; the server reads the school from its row"
           },
           "academic_year_id": {
             "type": "string",
@@ -253725,7 +254954,7 @@
           }
         },
         "required": [
-          "organization_id",
+          "batch_item_id",
           "academic_year_id",
           "new_fee_kind",
           "new_fee_id",
@@ -265298,6 +266527,236 @@
           "accessGranted"
         ]
       },
+      "ClassFormGradeLevelRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "level"
+        ]
+      },
+      "ClassFormYearRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ClassFormTeacherProfileDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "ClassFormTeacherDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profiles": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormTeacherProfileDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "profiles"
+        ]
+      },
+      "ClassFormCountDto": {
+        "type": "object",
+        "properties": {
+          "student_enrollments": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "student_enrollments"
+        ]
+      },
+      "ClassFormClassDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_teacher_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          },
+          "room_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "grade_levels": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormGradeLevelRefDto"
+              }
+            ]
+          },
+          "academic_years": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormYearRefDto"
+              }
+            ]
+          },
+          "staff": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormTeacherDto"
+              }
+            ]
+          },
+          "_count": {
+            "$ref": "#/components/schemas/ClassFormCountDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "organization_id",
+          "grade_level_id",
+          "academic_year_id",
+          "class_teacher_id",
+          "capacity",
+          "room_number",
+          "grade_levels",
+          "academic_years",
+          "staff",
+          "_count"
+        ]
+      },
+      "ClassFormPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "ClassFormClassPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassFormClassDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ClassFormPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ]
+      },
+      "ClassFormGradeLevelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "level"
+        ]
+      },
       "CreateGradeLevelDto": {
         "type": "object",
         "properties": {
@@ -265362,7 +266821,7 @@
           }
         }
       },
-      "CreateClassDto": {
+      "CreateClassRequestDto": {
         "type": "object",
         "properties": {
           "name": {
@@ -265403,13 +266862,19 @@
           "room_number": {
             "type": "string",
             "description": "Room number"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "One per filled form; a retry keeps it",
+            "format": "uuid"
           }
         },
         "required": [
           "name",
           "organization_id",
           "academic_year_id",
-          "grade_level_id"
+          "grade_level_id",
+          "intent_id"
         ]
       },
       "UpdateClassDto": {
@@ -265866,10 +267331,15 @@
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The class name, for the chooser"
           }
         },
         "required": [
-          "id"
+          "id",
+          "name"
         ]
       },
       "MarkableAttendanceClassesMetaDto": {
@@ -336666,24 +338136,6 @@
           "error"
         ]
       },
-      "TenancyLifecycleReserveSlugDto": {
-        "type": "object",
-        "properties": {
-          "slug": {
-            "type": "string",
-            "pattern": "^[a-z0-9](?:[a-z0-9-]{1,61})[a-z0-9]$",
-            "description": "Lower-case DNS label (3-63 chars). Not normalised: send it exact."
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Stable client intent id (1-128 chars)"
-          }
-        },
-        "required": [
-          "slug",
-          "intent_id"
-        ]
-      },
       "TenancyLifecycleSlugClaimResponseDto": {
         "type": "object",
         "properties": {
@@ -336738,6 +338190,52 @@
           "version"
         ]
       },
+      "OwnerSlugClaimsDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenancyLifecycleSlugClaimResponseDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "TenancyLifecycleReserveSlugDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z0-9](?:[a-z0-9-]{1,61})[a-z0-9]$",
+            "description": "Lower-case DNS label (3-63 chars). Not normalised: send it exact."
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Stable client intent id (1-128 chars)"
+          }
+        },
+        "required": [
+          "slug",
+          "intent_id"
+        ]
+      },
       "TenancyLifecycleSlugTransitionDto": {
         "type": "object",
         "properties": {
@@ -336747,24 +338245,6 @@
           }
         },
         "required": [
-          "intent_id"
-        ]
-      },
-      "TenancyLifecycleRequestDomainClaimDto": {
-        "type": "object",
-        "properties": {
-          "domain": {
-            "type": "string",
-            "maxLength": 253,
-            "example": "school.example.org"
-          },
-          "intent_id": {
-            "type": "string",
-            "description": "Stable client intent id (1-128 chars)"
-          }
-        },
-        "required": [
-          "domain",
           "intent_id"
         ]
       },
@@ -336824,6 +338304,52 @@
           "verified_at",
           "removed_at",
           "version"
+        ]
+      },
+      "OwnerDomainClaimsDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenancyLifecycleDomainClaimResponseDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "TenancyLifecycleRequestDomainClaimDto": {
+        "type": "object",
+        "properties": {
+          "domain": {
+            "type": "string",
+            "maxLength": 253,
+            "example": "school.example.org"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "Stable client intent id (1-128 chars)"
+          }
+        },
+        "required": [
+          "domain",
+          "intent_id"
         ]
       },
       "TenancyLifecycleVerifyDomainDto": {
@@ -340459,6 +341985,82 @@
           }
         }
       },
+      "UniversityThesisStudentDto": {
+        "type": "object",
+        "properties": {
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "first_name",
+          "last_name"
+        ]
+      },
+      "UniversityThesisListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "under_review",
+              "result_issued"
+            ]
+          },
+          "submission_date": {
+            "type": "string"
+          },
+          "students": {
+            "$ref": "#/components/schemas/UniversityThesisStudentDto"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "status",
+          "submission_date",
+          "students"
+        ]
+      },
+      "UniversityThesisPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UniversityThesisListItemDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true,
+            "description": "Opaque cursor for the next page, bound to this endpoint, filters, tenant and school scope; null on the last page"
+          }
+        },
+        "required": [
+          "items",
+          "pagination",
+          "next_cursor"
+        ]
+      },
       "CreateChairSectionDto": {
         "type": "object",
         "properties": {
@@ -342922,6 +344524,56 @@
           "version",
           "receipt_id",
           "created_at"
+        ]
+      },
+      "UniversityResearchOwnProjectViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ]
+      },
+      "UniversityResearchOwnProjectPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UniversityResearchOwnProjectViewDto"
+            }
+          },
+          "limit": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Pass as cursor for the next page; NULL on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "next_cursor",
+          "pagination"
         ]
       },
       "ResubmitCorrectionDto": {

@@ -1,5 +1,6 @@
 /** FR-019.j: additional fees recorded at the schools held, to approve or withdraw. */
 import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { useQuery } from '@tanstack/react-query';
@@ -41,7 +42,15 @@ export function AdditionalFees() {
     queryFn: listFeeAdditions,
     retry: false,
   });
-  if (!additions.data?.length) return null;
+  if (additions.isPending) return <Typography role="status">Loading additional fees…</Typography>;
+  if (additions.isError) {
+    return (
+      <Alert severity="error" action={<Button onClick={() => void additions.refetch()}>Retry</Button>}>
+        Could not load additional fees.
+      </Alert>
+    );
+  }
+  if (!additions.data.length) return <Typography>No additional fees to review.</Typography>;
   return (
     <Box sx={{ my: 1 }}>
       <Typography variant="subtitle1" component="h3">Additional fees</Typography>

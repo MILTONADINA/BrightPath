@@ -253,6 +253,9 @@ export default function ObligationIssuePage() {
         Issue invoices
       </Typography>
       <CollectionOfflineBanner online={online} />
+      <Typography variant="body2" sx={{ mb: 2 }}>
+        Check single invoices before issuing. The duplicate check does not include invoices created by hand.
+      </Typography>
       <Paper variant="outlined" sx={{ p: 2 }}>
         {batchId ? (
           <BatchView batchId={batchId} />

@@ -4,6 +4,7 @@ import { publishedFeeVersions } from './fee-policy-version.spec-helper';
 
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertInvoiceRelations: jest.fn(),
+  lockFinanceTenantWriter: jest.fn(),
 }));
 jest.mock('./finance-relation-integrity-preflight.helper', () => ({
   readFinanceCohortSnapshot: jest.fn((client, _args, read) => read(client)),
@@ -130,7 +131,7 @@ describe('bulkGenerateInvoices R122 contract', () => {
             ).invoices.findFirst,
             updateMany,
           },
-          invoice_items: { deleteMany, createMany },
+          invoice_items: { deleteMany, createMany, findMany: async () => [] },
           audit_logs: { create: auditCreate },
         }),
       ),
@@ -607,6 +608,7 @@ describe('bulkGenerateInvoices R122 contract', () => {
           invoice_items: {
             deleteMany: jest.fn(),
             createMany: jest.fn(),
+            findMany: async () => [],
           },
         }),
       ),

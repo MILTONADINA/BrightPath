@@ -107,12 +107,10 @@ DELETE /api/v1/university/faculties/:id
 DELETE /api/v1/users/:id
 GET /api/v1
 GET /api/v1/academic-publication/policy/template
-GET /api/v1/academic/assessment-assignments
 GET /api/v1/academic/assessment-assignments/holders
 GET /api/v1/academic/assessment-assignments/school
 GET /api/v1/academic/assessment-policies
 GET /api/v1/academic/assessment-policies/:id
-GET /api/v1/academic/assessments
 GET /api/v1/academic/assessments/:id/versions
 GET /api/v1/academic/assignments/:assignmentKey/versions
 GET /api/v1/academic/cohorts/:cohortKey/versions
@@ -481,8 +479,6 @@ GET /api/v1/enrollments
 GET /api/v1/enrollments/:id
 GET /api/v1/enrollments/:id/exit
 GET /api/v1/enrollments/batch-operations
-GET /api/v1/enrollments/batches/:batchId
-GET /api/v1/enrollments/batches/:batchId/items
 GET /api/v1/enrollments/check
 GET /api/v1/enrollments/class/:classSectionId
 GET /api/v1/enrollments/class/:classSectionId/count
@@ -1410,8 +1406,6 @@ GET /api/v1/university/departments/:id
 GET /api/v1/university/departments/:id/versions
 GET /api/v1/university/dvc/faculties
 GET /api/v1/university/dvc/pending/:kind
-GET /api/v1/university/dvc/stats
-GET /api/v1/university/dvc/thesis
 GET /api/v1/university/exams/clock
 GET /api/v1/university/exams/components
 GET /api/v1/university/exams/invigilators
@@ -2043,10 +2037,6 @@ POST /api/v1/enrollments/:id/transfer
 POST /api/v1/enrollments/batch-operations/:operationId/cancel
 POST /api/v1/enrollments/batch-promote
 POST /api/v1/enrollments/batch-withdraw
-POST /api/v1/enrollments/batches
-POST /api/v1/enrollments/batches/:batchId/cancel
-POST /api/v1/enrollments/batches/:batchId/commit
-POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede
 POST /api/v1/enrollments/bulk
 POST /api/v1/enrollments/bulk-students
 POST /api/v1/enrollments/promote
@@ -2532,11 +2522,6 @@ POST /api/v1/platform/tenants
 POST /api/v1/platform/tenants/:id/archive
 POST /api/v1/platform/tenants/:id/restore
 POST /api/v1/platform/tenants/:tenantId/deletion-plans/:planId/execute
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify
-POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm
-POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release
 POST /api/v1/platform/tenants/:tenantId/subscription
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift
@@ -2965,7 +2950,6 @@ POST /api/v1/university/research/:id/reminders
 POST /api/v1/university/research/:id/results
 POST /api/v1/university/research/:id/reviews
 POST /api/v1/university/research/:id/reviews/:reviewId/corrections
-POST /api/v1/university/research/:id/submissions
 POST /api/v1/university/research/:id/supervisors
 POST /api/v1/university/research/progress-rules
 POST /api/v1/university/research/reminder-consents

@@ -218,7 +218,8 @@
   ],
   "join_steps": [
     "Run packages/dart-sdk/tool/regenerate_contract_apis.sh --write and scripts/mobile-dart-sdk.sh --write (dart is not installed here).",
-    "Run scripts/check-openapi-freshness.mjs: here it stops on \"Cannot find name jest\" in src/common/testing/app-module-routes.spec-helper.ts (not compared with base); openapi.json was exported from the built app with the script placeholder environment."
+    "Run scripts/check-openapi-freshness.mjs: here it stops on \"Cannot find name jest\" in src/common/testing/app-module-routes.spec-helper.ts (not compared with base); openapi.json was exported from the built app with the script placeholder environment.",
+    "origin/dev moved during the work (now fbcd9cab08, 67 commits past the base); nothing was merged. git merge-tree shows conflicts in operation-catalogue.json, both census pin files, G3.3.first-half-operations.spec.ts, release-catalogue.entries.ts, release-list-cites-registered-rows.repo-contract.test.ts and the census inventories: keep both sides of the lists, then rerun the generators, scripts/census-pins.mjs and the admission census writer."
   ],
   "migration_numbers_needed": [],
   "commits": [

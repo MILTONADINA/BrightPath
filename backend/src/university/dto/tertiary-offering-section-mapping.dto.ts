@@ -13,13 +13,7 @@ import {
 
 export const MAPPING_PAGE_MAX = 100;
 
-export class MappingSchoolDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  organization_id!: string;
-}
-
-export class MappingPageQueryDto extends MappingSchoolDto {
+export class MappingPageQueryDto {
   @ApiPropertyOptional({ format: 'uuid', description: 'next_cursor' })
   @IsOptional()
   @IsUUID()
@@ -34,7 +28,7 @@ export class MappingPageQueryDto extends MappingSchoolDto {
   limit?: number;
 }
 
-export class EndOfferingSectionMappingDto extends MappingSchoolDto {
+export class EndOfferingSectionMappingDto {
   @ApiProperty({ maxLength: 128, description: 'Replay key of this act' })
   @IsString()
   @Matches(/\S/)

@@ -7278,7 +7278,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'tertiary.offering_section_mapping.list',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
-    binding: 'GET /api/v1/tertiary/offering-section-mappings',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId',
     client_versions: [],
     requirement_id: 'BP-OFFERING-SECTION-MAPPING-001',
     acceptance_ids: ['BP-OFFERING-SECTION-MAPPING-AC-001'],
@@ -7303,7 +7304,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'tertiary.offering_section_mapping_offering.list',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
-    binding: 'GET /api/v1/tertiary/offering-section-mappings/offerings',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings',
     client_versions: [],
     requirement_id: 'BP-OFFERING-SECTION-MAPPING-001',
     acceptance_ids: ['BP-OFFERING-SECTION-MAPPING-AC-001'],
@@ -7328,7 +7330,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'tertiary.offering_section_mapping_section.list',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
-    binding: 'GET /api/v1/tertiary/offering-section-mappings/class-sections',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections',
     client_versions: [],
     requirement_id: 'BP-OFFERING-SECTION-MAPPING-001',
     acceptance_ids: ['BP-OFFERING-SECTION-MAPPING-AC-001'],
@@ -7353,7 +7356,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'tertiary.offering_section_mapping.create',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
-    binding: 'POST /api/v1/tertiary/offering-section-mappings',
+    binding:
+      'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId',
     client_versions: [],
     requirement_id: 'BP-OFFERING-SECTION-MAPPING-001',
     acceptance_ids: ['BP-OFFERING-SECTION-MAPPING-AC-001'],
@@ -7378,7 +7382,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'tertiary.offering_section_mapping.end',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
-    binding: 'POST /api/v1/tertiary/offering-section-mappings/:id/end',
+    binding:
+      'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end',
     client_versions: [],
     requirement_id: 'BP-OFFERING-SECTION-MAPPING-001',
     acceptance_ids: ['BP-OFFERING-SECTION-MAPPING-AC-001'],

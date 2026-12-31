@@ -72,11 +72,12 @@ export function pageOf<Row extends { id: string }, Item>(
 export async function offeringChoices(
   prisma: PrismaService,
   tenantId: string,
+  org: string,
   query: MappingPageQueryDto,
 ) {
   const { limit, args } = pageArgs(query);
   const rows = await prisma.course_offerings.findMany({
-    where: offeringsOfSchool(tenantId, query.organization_id),
+    where: offeringsOfSchool(tenantId, org),
     select: OFFERING_LABEL,
     ...args,
     take: limit + 1,
@@ -89,11 +90,12 @@ export async function offeringChoices(
 export async function sectionChoices(
   prisma: PrismaService,
   tenantId: string,
+  org: string,
   query: MappingPageQueryDto,
 ) {
   const { limit, args } = pageArgs(query);
   const rows = await prisma.class_sections.findMany({
-    where: sectionsOfSchool(tenantId, query.organization_id),
+    where: sectionsOfSchool(tenantId, org),
     select: { id: true, name: true },
     ...args,
     take: limit + 1,

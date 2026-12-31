@@ -63,8 +63,7 @@ describe('FR-021 offering section mappings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Map offering to section' }));
 
     await waitFor(() =>
-      expect(api.post).toHaveBeenCalledWith(HREF, {
-        organization_id: 'school-1',
+      expect(api.post).toHaveBeenCalledWith(`${HREF}/schools/school-1`, {
         intent_id: expect.any(String),
         offering_id: 'offering-1',
         class_section_id: 'section-1',

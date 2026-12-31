@@ -54,7 +54,7 @@ const actorOf = (req: RoleScopedRequest) => ({
 @ApiResponse({ status: 401, description: 'Unauthorized' })
 @ApiResponse({ status: 403, description: 'No named grant, or support session' })
 @ApiResponse({ status: 404, description: 'Not found in this school' })
-@Controller('tertiary/offering-section-mappings')
+@Controller('tertiary/offering-section-mappings/schools/:organizationId')
 @UseGuards(SupabaseGuard, RolesGuard)
 @AdmitsSchoolGrant('TERTIARY_OFFERING_CREATE')
 export class TertiaryOfferingSectionMappingController {
@@ -68,18 +68,23 @@ export class TertiaryOfferingSectionMappingController {
     summary: 'List the mappings in force of one school (FR-021)',
   })
   @ApiResponse({ status: 200, type: OfferingSectionMappingPageView })
-  list(@Query() query: MappingPageQueryDto, @Req() req: RoleScopedRequest) {
-    return this.service.list(actorOf(req).tenantId, query);
+  list(
+    @Param('organizationId', ParseUUIDPipe) org: string,
+    @Query() query: MappingPageQueryDto,
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.service.list(actorOf(req).tenantId, org, query);
   }
 
   @Get('offerings')
   @ApiOperation({ summary: 'List the offerings that can be mapped (FR-021)' })
   @ApiResponse({ status: 200, type: MappingChoicePageView })
   offerings(
+    @Param('organizationId', ParseUUIDPipe) org: string,
     @Query() query: MappingPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return offeringChoices(this.prisma, actorOf(req).tenantId, query);
+    return offeringChoices(this.prisma, actorOf(req).tenantId, org, query);
   }
 
   @Get('class-sections')
@@ -88,10 +93,11 @@ export class TertiaryOfferingSectionMappingController {
   })
   @ApiResponse({ status: 200, type: MappingChoicePageView })
   classSections(
+    @Param('organizationId', ParseUUIDPipe) org: string,
     @Query() query: MappingPageQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return sectionChoices(this.prisma, actorOf(req).tenantId, query);
+    return sectionChoices(this.prisma, actorOf(req).tenantId, org, query);
   }
 
   @Post()
@@ -101,10 +107,11 @@ export class TertiaryOfferingSectionMappingController {
   @ApiResponse({ status: 201, type: OfferingSectionMappingView })
   @ApiResponse({ status: 409, description: 'Already mapped or reused intent' })
   create(
+    @Param('organizationId', ParseUUIDPipe) org: string,
     @Body() dto: CreateOfferingSectionMappingDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.create(actorOf(req), dto);
+    return this.service.create(actorOf(req), org, dto);
   }
 
   @Post(':id/end')
@@ -112,10 +119,11 @@ export class TertiaryOfferingSectionMappingController {
   @ApiOperation({ summary: 'End a mapping; a repeat answers it (FR-021)' })
   @ApiResponse({ status: 200, type: OfferingSectionMappingView })
   end(
+    @Param('organizationId', ParseUUIDPipe) org: string,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: EndOfferingSectionMappingDto,
     @Req() req: RoleScopedRequest,
   ) {
-    return this.service.end(actorOf(req), id, dto);
+    return this.service.end(actorOf(req), org, id, dto);
   }
 }

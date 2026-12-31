@@ -19,7 +19,8 @@ import {
 import { UniversityModule } from './university.module';
 
 const CAPABILITY = 'TERTIARY_OFFERING_CREATE';
-const BASE = '/tertiary/offering-section-mappings';
+// SCHOOL is declared by the shared world; every route names it in the path.
+const BASE = `/tertiary/offering-section-mappings/schools/${SCHOOL}`;
 const id = (n: number) =>
   `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const OFFERING = id(1);
@@ -89,31 +90,23 @@ function world(mappings: Row[] = []): GrantWorld {
   });
 }
 
-const QUERY = `?organization_id=${SCHOOL}`;
 type Method = 'get' | 'post';
 const ROUTES: [string, Method, string, Row | undefined, number][] = [
-  ['list', 'get', `${BASE}${QUERY}`, undefined, 200],
-  ['offering picker', 'get', `${BASE}/offerings${QUERY}`, undefined, 200],
-  ['section picker', 'get', `${BASE}/class-sections${QUERY}`, undefined, 200],
+  ['list', 'get', `${BASE}`, undefined, 200],
+  ['offering picker', 'get', `${BASE}/offerings`, undefined, 200],
+  ['section picker', 'get', `${BASE}/class-sections`, undefined, 200],
   [
     'create',
     'post',
     BASE,
     {
-      organization_id: SCHOOL,
       offering_id: OFFERING,
       class_section_id: SECTION_BY_PROGRAMME,
       intent_id: 'create-1',
     },
     201,
   ],
-  [
-    'end',
-    'post',
-    `${BASE}/${MAPPING}/end`,
-    { organization_id: SCHOOL, intent_id: 'end-1' },
-    200,
-  ],
+  ['end', 'post', `${BASE}/${MAPPING}/end`, { intent_id: 'end-1' }, 200],
 ];
 
 describe('FR-021 offering to class-section mapping routes', () => {
@@ -175,11 +168,17 @@ describe('FR-021 offering to class-section mapping routes', () => {
     intent_id = 'create-1',
   ) =>
     call(w, 'post', BASE, {
-      organization_id: SCHOOL,
       offering_id,
       class_section_id: sectionId,
       intent_id,
     });
+  it('answers not found for a school the holder does not hold', async () => {
+    const w = holder();
+    const url = `/tertiary/offering-section-mappings/schools/${SIBLING}`;
+    const res = await call(w, 'get', url);
+    expect(res.status).toBe(404);
+  });
+
   const stored = (w: GrantWorld) =>
     w.rows('tertiary_offering_section_mappings');
 
@@ -192,7 +191,6 @@ describe('FR-021 offering to class-section mapping routes', () => {
     expect(stored(w)).toHaveLength(1);
     expect(stored(w)[0]).toMatchObject({
       tenant_id: TENANT,
-      organization_id: SCHOOL,
       offering_id: OFFERING,
       class_section_id: SECTION,
     });
@@ -224,7 +222,7 @@ describe('FR-021 offering to class-section mapping routes', () => {
   it('ends a mapping once and keeps the row', async () => {
     const w = holder([mapping()]);
     const url = `${BASE}/${MAPPING}/end`;
-    const body = { organization_id: SCHOOL, intent_id: 'end-1' };
+    const body = { intent_id: 'end-1' };
     const first = await call(w, 'post', url, body);
     const again = await call(w, 'post', url, body);
     expect(first.body.ended_at).toEqual(expect.any(String));
@@ -236,7 +234,6 @@ describe('FR-021 offering to class-section mapping routes', () => {
   it('does not end a mapping of a sibling school', async () => {
     const w = holder([mapping({ organization_id: SIBLING })]);
     const res = await call(w, 'post', `${BASE}/${MAPPING}/end`, {
-      organization_id: SCHOOL,
       intent_id: 'end-1',
     });
     expect(res.status).toBe(404);
@@ -253,7 +250,7 @@ describe('FR-021 offering to class-section mapping routes', () => {
       mapping({ id: id(23), ended_at: new Date(), ended_by: id(90) }),
       mapping({ id: id(24), organization_id: SIBLING }),
     ]);
-    const first = await call(w, 'get', `${BASE}${QUERY}&limit=1`);
+    const first = await call(w, 'get', `${BASE}?limit=1`);
     expect(first.body).toEqual({
       items: [
         {
@@ -269,15 +266,15 @@ describe('FR-021 offering to class-section mapping routes', () => {
       next_cursor: MAPPING,
       pagination: 'LIVE_KEYSET',
     });
-    const rest = await call(w, 'get', `${BASE}${QUERY}&cursor=${MAPPING}`);
+    const rest = await call(w, 'get', `${BASE}?cursor=${MAPPING}`);
     expect(rest.body.items.map((row: Row) => row.id)).toEqual([id(22)]);
     expect(rest.body.next_cursor).toBeNull();
   });
 
   it('offers only active offerings and class sections of the school', async () => {
     const w = holder();
-    const offerings = await call(w, 'get', `${BASE}/offerings${QUERY}`);
-    const sections = await call(w, 'get', `${BASE}/class-sections${QUERY}`);
+    const offerings = await call(w, 'get', `${BASE}/offerings`);
+    const sections = await call(w, 'get', `${BASE}/class-sections`);
     expect(offerings.body.items.map((row: Row) => row.id)).toEqual([OFFERING]);
     expect(sections.body.items.map((row: Row) => row.id)).toEqual([
       SECTION,

@@ -397,31 +397,36 @@ const PENDING_REGISTRATION = [
   {
     operation: 'tertiary.offering_section_mapping.list',
     requirement: 'BP-OFFERING-SECTION-MAPPING-001',
-    binding: 'GET /api/v1/tertiary/offering-section-mappings',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId',
     ledger: 'BM-242',
   },
   {
     operation: 'tertiary.offering_section_mapping_offering.list',
     requirement: 'BP-OFFERING-SECTION-MAPPING-001',
-    binding: 'GET /api/v1/tertiary/offering-section-mappings/offerings',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings',
     ledger: 'BM-242',
   },
   {
     operation: 'tertiary.offering_section_mapping_section.list',
     requirement: 'BP-OFFERING-SECTION-MAPPING-001',
-    binding: 'GET /api/v1/tertiary/offering-section-mappings/class-sections',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections',
     ledger: 'BM-242',
   },
   {
     operation: 'tertiary.offering_section_mapping.create',
     requirement: 'BP-OFFERING-SECTION-MAPPING-001',
-    binding: 'POST /api/v1/tertiary/offering-section-mappings',
+    binding:
+      'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId',
     ledger: 'BM-242',
   },
   {
     operation: 'tertiary.offering_section_mapping.end',
     requirement: 'BP-OFFERING-SECTION-MAPPING-001',
-    binding: 'POST /api/v1/tertiary/offering-section-mappings/:id/end',
+    binding:
+      'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end',
     ledger: 'BM-242',
   },
   // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment

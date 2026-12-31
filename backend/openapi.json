@@ -160842,16 +160842,15 @@
         ]
       }
     },
-    "/api/v1/tertiary/offering-section-mappings": {
+    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}": {
       "get": {
         "operationId": "TertiaryOfferingSectionMappingController_list",
         "parameters": [
           {
-            "name": "organization_id",
+            "name": "organizationId",
             "required": true,
-            "in": "query",
+            "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           },
@@ -160934,7 +160933,16 @@
       },
       "post": {
         "operationId": "TertiaryOfferingSectionMappingController_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -161005,16 +161013,15 @@
         ]
       }
     },
-    "/api/v1/tertiary/offering-section-mappings/offerings": {
+    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/offerings": {
       "get": {
         "operationId": "TertiaryOfferingSectionMappingController_offerings",
         "parameters": [
           {
-            "name": "organization_id",
+            "name": "organizationId",
             "required": true,
-            "in": "query",
+            "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           },
@@ -161096,16 +161103,15 @@
         ]
       }
     },
-    "/api/v1/tertiary/offering-section-mappings/class-sections": {
+    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/class-sections": {
       "get": {
         "operationId": "TertiaryOfferingSectionMappingController_classSections",
         "parameters": [
           {
-            "name": "organization_id",
+            "name": "organizationId",
             "required": true,
-            "in": "query",
+            "in": "path",
             "schema": {
-              "format": "uuid",
               "type": "string"
             }
           },
@@ -161187,10 +161193,18 @@
         ]
       }
     },
-    "/api/v1/tertiary/offering-section-mappings/{id}/end": {
+    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/{id}/end": {
       "post": {
         "operationId": "TertiaryOfferingSectionMappingController_end",
         "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "id",
             "required": true,
@@ -330852,10 +330866,6 @@
       "CreateOfferingSectionMappingDto": {
         "type": "object",
         "properties": {
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "intent_id": {
             "type": "string",
             "maxLength": 128,
@@ -330871,7 +330881,6 @@
           }
         },
         "required": [
-          "organization_id",
           "intent_id",
           "offering_id",
           "class_section_id"
@@ -330880,10 +330889,6 @@
       "EndOfferingSectionMappingDto": {
         "type": "object",
         "properties": {
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
           "intent_id": {
             "type": "string",
             "maxLength": 128,
@@ -330891,7 +330896,6 @@
           }
         },
         "required": [
-          "organization_id",
           "intent_id"
         ]
       },

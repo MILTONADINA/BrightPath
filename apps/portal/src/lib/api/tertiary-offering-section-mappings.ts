@@ -17,23 +17,22 @@ export interface KeysetPage<T> {
   next_cursor: string | null;
 }
 
-const BASE = '/tertiary/offering-section-mappings';
+const base = (organizationId: string) =>
+  `/tertiary/offering-section-mappings/schools/${encodeURIComponent(organizationId)}`;
 
-async function page<T>(path: string, organizationId: string, cursor: string | null): Promise<KeysetPage<T>> {
-  const { data } = await backendApi.get(path, {
-    params: { organization_id: organizationId, ...(cursor ? { cursor } : {}) },
-  });
+async function page<T>(path: string, cursor: string | null): Promise<KeysetPage<T>> {
+  const { data } = await backendApi.get(path, { params: cursor ? { cursor } : {} });
   return data;
 }
 
 export const listMappings = (organizationId: string, cursor: string | null) =>
-  page<OfferingSectionMapping>(BASE, organizationId, cursor);
+  page<OfferingSectionMapping>(base(organizationId), cursor);
 
 export const listMappableOfferings = (organizationId: string, cursor: string | null) =>
-  page<MappingChoice>(`${BASE}/offerings`, organizationId, cursor);
+  page<MappingChoice>(`${base(organizationId)}/offerings`, cursor);
 
 export const listMappableSections = (organizationId: string, cursor: string | null) =>
-  page<MappingChoice>(`${BASE}/class-sections`, organizationId, cursor);
+  page<MappingChoice>(`${base(organizationId)}/class-sections`, cursor);
 
 export async function createMapping(request: {
   organization_id: string;
@@ -41,10 +40,11 @@ export async function createMapping(request: {
   offering_id: string;
   class_section_id: string;
 }): Promise<void> {
-  await backendApi.post(BASE, request);
+  const { organization_id, ...body } = request;
+  await backendApi.post(base(organization_id), body);
 }
 
 export async function endMapping(request: { id: string; organization_id: string; intent_id: string }): Promise<void> {
-  const { id, ...body } = request;
-  await backendApi.post(`${BASE}/${encodeURIComponent(id)}/end`, body);
+  const { id, organization_id, intent_id } = request;
+  await backendApi.post(`${base(organization_id)}/${encodeURIComponent(id)}/end`, { intent_id });
 }

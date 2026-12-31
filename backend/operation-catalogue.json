@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7bd2e9713319a03372d118fad4f45ab94a9872a142795ff9ad116ff083228c8b",
+  "digest": "sha256:20045b3e1567177040b304994fc75a888c0667202676936a7f890139379c96c1",
   "count": 3429,
   "unclassified_count": 67,
   "operations": [
@@ -19856,10 +19856,10 @@
       "source": "backend/src/university/tertiary-offering-browse.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/tertiary/offering-section-mappings",
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId",
       "surface": "backend-http",
       "method": "GET",
-      "path": "/api/v1/tertiary/offering-section-mappings",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId",
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
@@ -19870,10 +19870,10 @@
       "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/class-sections",
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections",
       "surface": "backend-http",
       "method": "GET",
-      "path": "/api/v1/tertiary/offering-section-mappings/class-sections",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections",
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
@@ -19884,10 +19884,10 @@
       "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/offerings",
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings",
       "surface": "backend-http",
       "method": "GET",
-      "path": "/api/v1/tertiary/offering-section-mappings/offerings",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings",
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
@@ -43432,10 +43432,10 @@
       "source": "backend/src/university/tertiary-offering-publication.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/tertiary/offering-section-mappings",
+      "id": "backend:POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId",
       "surface": "backend-http",
       "method": "POST",
-      "path": "/api/v1/tertiary/offering-section-mappings",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId",
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
@@ -43446,10 +43446,10 @@
       "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/tertiary/offering-section-mappings/:id/end",
+      "id": "backend:POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end",
       "surface": "backend-http",
       "method": "POST",
-      "path": "/api/v1/tertiary/offering-section-mappings/:id/end",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end",
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [

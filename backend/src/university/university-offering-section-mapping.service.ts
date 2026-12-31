@@ -49,8 +49,7 @@ const isUniqueViolation = (error: unknown) =>
 export class UniversityOfferingSectionMappingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async list(tenantId: string, query: MappingPageQueryDto) {
-    const org = query.organization_id;
+  async list(tenantId: string, org: string, query: MappingPageQueryDto) {
     const { limit, args } = pageArgs(query);
     const rows = await this.prisma.tertiary_offering_section_mappings.findMany({
       where: { tenant_id: tenantId, organization_id: org, ended_at: null },
@@ -66,8 +65,11 @@ export class UniversityOfferingSectionMappingService {
     return pageOf(rows, limit, () => views);
   }
 
-  async create(actor: MappingActor, dto: CreateOfferingSectionMappingDto) {
-    const org = dto.organization_id;
+  async create(
+    actor: MappingActor,
+    org: string,
+    dto: CreateOfferingSectionMappingDto,
+  ) {
     const offering = await this.prisma.course_offerings.findFirst({
       where: {
         ...offeringsOfSchool(actor.tenantId, org),
@@ -142,10 +144,10 @@ export class UniversityOfferingSectionMappingService {
 
   async end(
     actor: MappingActor,
+    org: string,
     id: string,
     dto: EndOfferingSectionMappingDto,
   ) {
-    const org = dto.organization_id;
     const where = { id, tenant_id: actor.tenantId, organization_id: org };
     const row = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.tertiary_offering_section_mappings.updateMany({

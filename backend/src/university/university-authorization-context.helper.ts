@@ -23,7 +23,10 @@ export interface UniversityAuthorizationContext {
 }
 
 /** The elevation of this request's session, from its one snapshot; else no. */
-export function sessionSecondFactorProven(request: object, userId: string): boolean {
+export function sessionSecondFactorProven(
+  request: object,
+  userId: string,
+): boolean {
   try {
     const snapshot = requireRequestSnapshot(request);
     return snapshot.subjectId === userId && snapshot.mfa.sessionProven === true;

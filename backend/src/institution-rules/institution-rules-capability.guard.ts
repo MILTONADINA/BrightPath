@@ -62,10 +62,7 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
         ? leavesGrantingRule(
             await this.grants.grantsFor(tenantId, actorId, {
               required,
-              secondFactorVerified: sessionSecondFactorProven(
-                request as RoleScopedRequest,
-                actorId,
-              ),
+              secondFactorVerified: sessionSecondFactorProven(request, actorId),
               impersonated: Boolean(
                 request.user?.actorSub || request.user?.impersonationSessionId,
               ),

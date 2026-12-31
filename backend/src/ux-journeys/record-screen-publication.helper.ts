@@ -10,6 +10,7 @@ import {
   type ApproverFamily,
 } from '../approver-grants/approver-families';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { linkedLearner } from '../billing/option-learner.guard';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 
@@ -42,12 +43,32 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);
+const MINE = 'academic.options.mine';
 
 /** The ids this table can publish; none in a release-restricted runtime. */
 export function recordScreenVocabulary(): string[] {
   return restricted()
     ? []
-    : [...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
+    : [MINE, ...new Set(Object.values(RECORD_SCREEN_APPROVER_LISTS))];
+}
+
+/** Development/test only. The same live link as the own-record route. */
+export async function ownOptionScreen(
+  prisma: PrismaService,
+  tenant: string,
+  school: string | null,
+  actor: string,
+) {
+  if (restricted() || !tenant || !school || !actor) return [];
+  try {
+    const learner = await prisma.students.findFirst({
+      where: linkedLearner(tenant, school, actor),
+      select: { id: true },
+    });
+    return learner ? [MINE] : [];
+  } catch {
+    return [];
+  }
 }
 
 /** The list ids of the families that named the person at the acting school. */

@@ -83,6 +83,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     updateTenant: 'PLATFORM_TENANT_LIFECYCLE',
     deleteTenant: 'PLATFORM_TENANT_LIFECYCLE',
   }),
+  CohortMembershipsController: Object.freeze({
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   TenantPlatformLifecycleController: Object.freeze({
     // The global guard delegates ONLY this handler to TenantProvisioningStepUpGuard:
     // its one-use operation-bound proof must never satisfy general lifecycle reads.

@@ -69,7 +69,7 @@ async function draft() {
   t.session.user = { sub: PERSON, tenant_id: TENANT };
 }
 
-it('admits the stored grant holder: publishes and reads back', async () => {
+it('FR-009.c admits the stored grant holder: publishes and reads back', async () => {
   await draft();
   const published = await post(policy).expect(201);
   expect(published.body).toMatchObject({ version: 1 });
@@ -80,14 +80,14 @@ it('admits the stored grant holder: publishes and reads back', async () => {
   expect(read.body).toMatchObject({ version: 1 });
 });
 
-it('refuses a person holding neither a grant nor a role', async () => {
+it('FR-009.c refuses a person holding neither a grant nor a role', async () => {
   await draft();
   t.w.db.access_grants.rows.splice(0);
   await post(policy).expect(404);
   expect(t.tables.lms_access_policy_versions.rows).toHaveLength(0);
 });
 
-it('refuses a grant for another family', async () => {
+it('FR-009.c refuses a grant for another family', async () => {
   await draft();
   const rows = t.w.db.access_grants.rows;
   const own = approverOperation('lms.accommodations');
@@ -102,7 +102,7 @@ it('refuses a grant for another family', async () => {
   expect(t.tables.lms_access_policy_versions.rows).toHaveLength(0);
 });
 
-it('refuses another school, another tenant and a support session', async () => {
+it('FR-009.c refuses another school, another tenant and a support session', async () => {
   await draft();
   await post({ ...policy, schoolId: SIBLING }).expect(404);
   for (const [, user] of OUTSIDERS) {

@@ -11423,9 +11423,25 @@
           "algorithm": null,
           "count": 3,
           "lines": [
-            33,
-            39,
-            43
+            35,
+            41,
+            45
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/platform/cohort-profiles/useSteppedUpPost.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            22
           ]
         }
       ],

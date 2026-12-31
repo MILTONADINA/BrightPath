@@ -87,6 +87,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // Option groups (J081): their operations are on no release list.
   '/academic/options',
   '/academic/selections',
+  '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
 ];
 

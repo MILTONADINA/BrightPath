@@ -102,6 +102,7 @@ export class SessionElevationStore {
   async decide(
     request: ElevationRequest,
     nowMs = Date.now(),
+    tx?: Tx,
   ): Promise<ElevationDecision> {
     let row: {
       tenant_id: string | null;
@@ -116,7 +117,7 @@ export class SessionElevationStore {
       revoked_at: Date | null;
     } | null;
     try {
-      row = await this.prisma.session_elevations.findFirst({
+      row = await (tx ?? this.prisma).session_elevations.findFirst({
         where: {
           tenant_id: request.tenantId,
           user_id: request.userId,

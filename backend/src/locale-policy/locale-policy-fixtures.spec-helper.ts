@@ -64,6 +64,7 @@ export function mockPrisma() {
   const db = {
     tenants: model(),
     organizations: model(),
+    institution_taxonomy_versions: model(),
     institution_schema_variants: model(),
     institution_schema_variant_publications: model(),
     academic_level_structures: model(),
@@ -101,6 +102,10 @@ export function withSchoolAndVariant(
   variantTypes = [type],
 ) {
   db.organizations.findFirst.mockResolvedValue({ id: SCHOOL, type });
+  // SV-7: level writes read the taxonomy; subject writes still read the above.
+  db.institution_taxonomy_versions.findFirst.mockResolvedValue({
+    institution_type: type,
+  });
   db.institution_schema_variants.findUnique.mockResolvedValue({
     id: VARIANT,
     kind: 'curriculum',

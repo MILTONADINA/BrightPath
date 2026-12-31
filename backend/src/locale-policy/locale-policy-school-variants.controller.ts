@@ -10,6 +10,7 @@ import {
   toPage,
 } from './dto/locale-policy-common.dto';
 import { SCHEMA_VARIANT_KINDS } from './dto/locale-policy-variant-lifecycle.dto';
+import { latestTaxonomyType } from './locale-policy-level-structure.helper';
 import {
   assertSchoolInScope,
   localePolicyActor,
@@ -77,14 +78,10 @@ export class LocalePolicySchoolVariantsController {
           select: { id: true },
         });
         if (!school) throw localePolicyNotFound();
-        const taxonomy = await tx.institution_taxonomy_versions.findFirst({
-          where: { tenant_id: tenantId, organization_id },
-          orderBy: { version_no: 'desc' },
-          select: { institution_type: true },
-        });
-        if (!taxonomy) throw localePolicyNotFound();
+        const type = await latestTaxonomyType(tx, tenantId, organization_id);
+        if (!type) throw localePolicyNotFound();
 
-        return publishedChoices(tx, taxonomy.institution_type, limit, after);
+        return publishedChoices(tx, type, limit, after);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );

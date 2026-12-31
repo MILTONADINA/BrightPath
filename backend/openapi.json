@@ -337491,6 +337491,7 @@
         "type": "object",
         "properties": {
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CourseCatalogueCourseView"
@@ -337502,18 +337503,26 @@
           },
           "counts": {
             "$ref": "#/components/schemas/CourseCatalogueCountsView"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
           "next_cursor",
-          "counts"
+          "counts",
+          "pagination"
         ]
       },
       "CourseCatalogueDraftPage": {
         "type": "object",
         "properties": {
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CourseCatalogueDraftView"
@@ -337522,11 +337531,18 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "CourseCatalogueDepartmentView": {
@@ -337553,6 +337569,7 @@
         "type": "object",
         "properties": {
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CourseCatalogueDepartmentView"
@@ -337561,11 +337578,18 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "ResearchCatalogueActivationDto": {

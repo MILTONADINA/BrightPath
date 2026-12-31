@@ -12,6 +12,8 @@ const page = <T extends { id: string }>(rows: T[], limit: number) => ({
   next_cursor: rows.length > limit ? rows[limit - 1].id : null,
 });
 
+const LIVE_KEYSET = 'LIVE_KEYSET';
+
 /** Feature 88 FR-025: the reads of the course catalogue screen. */
 @Injectable()
 export class UniversityCourseCatalogueReadService {
@@ -68,6 +70,7 @@ export class UniversityCourseCatalogueReadService {
       })),
       next_cursor,
       counts: { published, drafts, retired },
+      pagination: LIVE_KEYSET,
     };
   }
 
@@ -85,6 +88,7 @@ export class UniversityCourseCatalogueReadService {
     return {
       items: rows.map((row) => draftView(row, actor.userId)),
       next_cursor,
+      pagination: LIVE_KEYSET,
     };
   }
 
@@ -101,7 +105,7 @@ export class UniversityCourseCatalogueReadService {
       take: limit + 1,
     });
     const { rows, next_cursor } = page(found, limit);
-    return { items: rows, next_cursor };
+    return { items: rows, next_cursor, pagination: LIVE_KEYSET };
   }
 
   private openDrafts(actor: CourseActor, departmentId?: string) {

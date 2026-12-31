@@ -1,0 +1,66 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The lift is complete and no failing test name is new against dev. Not all of the brief's 'every touched spec' is green: G3.3.first-half-operations fails on dev's own missing rows. The lifted DTOs also add entries to two censuses that are already red on dev.",
+  "branch": "feature/cloud-b1231-lift-p5-42",
+  "head": "846f733929 (code head; this report is committed on top)",
+  "base": "origin/dev df4e8c8304, the newest at branch time. Dev later moved to 1fb8975992 (PR 1176 to 1179); not merged, and no check here covers it. Its only change under supabase/migrations is tests/preflight-g3-4.helper.mjs.",
+  "source": "520424303c, the head the ACCEPT verdict was given on (one commit after 045370a76b: one spec, the builder report, one feature-66 line).",
+  "how_lifted": "167 files dev had not touched since merge base e2c85bb443 were applied byte for byte. 8 shared files were three-way applied; the added and removed lines of each are the same multiset as the item's own. 3 generated files were regenerated, not merged.",
+  "hand_written_lines": [
+    "backend/src/lms/lms-approver-revocation-race.spec.ts:313-321 (dev's duty-rule reads are tagged templates and must answer [], not the fake clock row)",
+    "backend/src/lms/lms-approver-revocation-race.spec.ts:323-327 (count and order only the clock reads; still 2, still after the lock)",
+    "backend/src/lms/lms-approver-revocation-race.spec.ts:329 (the ordering assertion reads clockReads[1])"
+  ],
+  "hand_placed_lines": [
+    "Conflicts were unions of both sides; no new text. backend/src/release-catalogue/release-catalogue.entries.ts:8866 ...waveFEntries(), was placed after ...waveBEntries(), (dev had already moved the neighbouring spreads).",
+    "Block joins: separation-of-duty.census.spec.ts around 456-457, release-list-cites-registered-rows.repo-contract.test.ts around 573-575."
+  ],
+  "changed_assertions": [
+    "lms-approver-revocation-race.spec.ts 'lock wait sentinel clock': old expect($queryRaw).toHaveBeenCalledTimes(2) and executeRaw order < $queryRaw order[1]; new expect(clockReads).toHaveLength(2) and executeRaw order < clockReads[1]."
+  ],
+  "regenerated": "backend/openapi.json (nest build, then SWAGGER_EXPORT with the freshness script's environment), operation-catalogue.json, packages/shared operations.ts, both Dart SDK scripts (Dart 3.14.0, checksum verified), census pins (compiledBindings 3430 to 3466, typedCatalogueBindings 377 to 413, cataloguedTenantRoutes 221 to 257, two LMS decider counts 28 and 8), production admission census plus its vendored copy, scripts/wire-contract-inventory.json (one count, 1016 to 1052).",
+  "checks": {
+    "backend jest src/lms src/approver-grants src/release-catalogue src/release-authority src/common": "head before the race-spec fix: Tests: 37 failed, 16561 passed, 16598 total. dev base: Tests: 36 failed, 15769 passed, 15805 total. The one new name was the race spec, fixed afterwards (16 passed). The five folders were not rerun together after the fix.",
+    "backend jest src/lms after the fix": "Test Suites: 1 failed, 183 passed, 184 total; Tests: 1 failed, 1939 passed, 1940 total (dev's FR-073 AS-R9-AC1)",
+    "backend repo-contract, same folders": "head: Tests: 29 failed, 433 passed, 462 total. base: Tests: 30 failed, 391 passed, 421 total. No new failing name.",
+    "production admission census": "Tests: 3 passed, 3 total",
+    "portal vitest components/lms/unlocking": "Tests 11 passed (11)",
+    "shared": "Tests 25 passed (25)",
+    "tsc backend": "exit 0",
+    "portal typecheck": "PASS",
+    "backend build": "PASS: operation catalogue matches the built artifact (count=3551 built_routes=3113 withheld=354)",
+    "duplicates": "420 catalogue entries, no catalogue_operation_id and no binding twice",
+    "census pins, operation catalogue, shared projection": "PASS on --check",
+    "dev migrations": "five new files; four older LMS migrations differ in comment lines only",
+    "check-migration-order": "PASS (823 migrations at HEAD, 5 added vs merge base, base newest 20261230013100)",
+    "restore-note-dependencies": "PASS: 292 notes, 0 problems",
+    "release catalogue, migration-rls, persistence contract [72], migration-review": "exit 1 on head and on base with the same lines (release catalogue: 24 failures both)",
+    "wire-contract": "exit 1; the base FAIL lines only, after the inventory was refreshed",
+    "unbounded-queries": "PASS: 9191 backend files, 1947 findMany calls, zero unbounded",
+    "god-files": "PASS: 8575 source files scanned with four per-tree floors",
+    "gitleaks 8.30.1 origin/dev..HEAD": "no leaks found, exit 0"
+  },
+  "missing": [
+    "G3.3.first-half-operations 'every catalogue entry has a row': red on base and head with the same 47 dev ids; no LMS id among them.",
+    "FR-003 bounds census (red on dev): the lift adds LmsAccessDecisionDto.baseVersion, LmsGuardianTargetDto.publicationVersion, LmsEvidenceWriteDto.baseVersion, LmsGovernancePublishDto.baseVersion and GovernedDraftDto.baseVersion as unbounded integers. Needs @Max on each.",
+    "FR-004 authority-field census (red on dev): the lift adds LmsGuardianReadQueryDto.schoolId, LmsGovernancePublishDto.schoolId and LmsSchoolQueryDto.schoolId. Needs a reviewed ruling or a change. Both left as verified: the brief says fix nothing else.",
+    "Join steps not done: gate [28] LMS jest block (gate edit); preflight G3.4 operation and table counts (file under supabase/migrations/tests, not re-measured, needs Postgres).",
+    "Not run: ci-local-gates.sh sections, semgrep, Docker verification, flutter analyze of the regenerated SDK beyond what the generator scripts run.",
+    "As before the lift: no screens or menu entries; governance, access-decision and evidence routes refuse everyone in shipped wiring."
+  ],
+  "design_choices": [
+    "Lifted from 520424303c rather than 045370a76b because the verdict names it.",
+    "Wire-contract inventory and census files were regenerated because the brief asks for exact lists; no baseline was grown."
+  ],
+  "owner_questions": [],
+  "migration_numbers_needed": 0,
+  "commits": [
+    "25592c1208 lift of the 167 untouched files",
+    "0770f05997 LMS rows merged into dev's shared lists, schema and declarations",
+    "cf24f2b4bc OpenAPI, operation catalogue, shared projection",
+    "aa42008120 admission census and census pins",
+    "dc3514b34e wire-contract inventory",
+    "f740ec361e Dart SDK projections",
+    "846f733929 race spec clock fake"
+  ]
+}

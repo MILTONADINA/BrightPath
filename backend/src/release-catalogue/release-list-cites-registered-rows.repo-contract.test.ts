@@ -572,6 +572,232 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the LMS lifecycle and governed record routes, one
+  // requirement per family (the ids wave f uses). Reason: none of these
+  // operations has a register row, and a list A requirement would enable it.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1231-p5-42-lms-pieces-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.access.policy.publish',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'POST /api/v1/lms/access/policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.policy.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'GET /api/v1/lms/access/policies/:family/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.policy.history.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'GET /api/v1/lms/access/policies/:family/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.policy.version.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'GET /api/v1/lms/access/policies/:family/versions/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.guardian.decide',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'POST /api/v1/lms/access/guardian-decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.guardian.history.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'GET /api/v1/lms/access/guardian-decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.guardian.decision.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'GET /api/v1/lms/access/guardian-decisions/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.guardian.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'GET /api/v1/lms/access/guardian-access',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.accommodation.decide',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding: 'POST /api/v1/lms/access/accommodation-decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.accommodation.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding:
+      'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.accommodation.history.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding:
+      'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.access.accommodation.version.read',
+    requirement: 'BP-LMS-ACCESS-DECIDE-001',
+    binding:
+      'GET /api/v1/lms/access/students/:studentId/accommodation-decisions/versions/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.completion.evidence.read',
+    requirement: 'BP-LMS-COMPLETION-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/completion/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.completion.evidence.history.read',
+    requirement: 'BP-LMS-COMPLETION-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/completion/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.completion.evidence.version.read',
+    requirement: 'BP-LMS-COMPLETION-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/completion/versions/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.completion.evidence.record',
+    requirement: 'BP-LMS-COMPLETION-RECORD-001',
+    binding: 'POST /api/v1/lms/evidence/completion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.discussion.policy.read',
+    requirement: 'BP-LMS-DISCUSSION-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/discussion-policies/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.discussion.policy.history.read',
+    requirement: 'BP-LMS-DISCUSSION-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/discussion-policies/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.discussion.policy.version.read',
+    requirement: 'BP-LMS-DISCUSSION-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/discussion-policies/versions/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.discussion.policy.publish',
+    requirement: 'BP-LMS-DISCUSSION-RECORD-001',
+    binding: 'POST /api/v1/lms/evidence/discussion-policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.media.representation.read',
+    requirement: 'BP-LMS-MEDIA-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/media-representations/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.media.representation.history.read',
+    requirement: 'BP-LMS-MEDIA-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/media-representations/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.media.representation.version.read',
+    requirement: 'BP-LMS-MEDIA-RECORD-001',
+    binding: 'GET /api/v1/lms/evidence/media-representations/versions/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.media.representation.record',
+    requirement: 'BP-LMS-MEDIA-RECORD-001',
+    binding: 'POST /api/v1/lms/evidence/media-representations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.read',
+    requirement: 'BP-LMS-GOVERNANCE-PUBLISH-001',
+    binding: 'GET /api/v1/lms/governance/:family/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.history.read',
+    requirement: 'BP-LMS-GOVERNANCE-PUBLISH-001',
+    binding: 'GET /api/v1/lms/governance/:family/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.version.read',
+    requirement: 'BP-LMS-GOVERNANCE-PUBLISH-001',
+    binding: 'GET /api/v1/lms/governance/:family/versions/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governance.record.publish',
+    requirement: 'BP-LMS-GOVERNANCE-PUBLISH-001',
+    binding: 'POST /api/v1/lms/governance/:family/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governed.record.read',
+    requirement: 'BP-LMS-HOLD-PUBLISH-001',
+    binding: 'GET /api/v1/lms/governed/:family/chains/:chainId/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governed.record.history.read',
+    requirement: 'BP-LMS-HOLD-PUBLISH-001',
+    binding: 'GET /api/v1/lms/governed/:family/chains/:chainId/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governed.record.version.read',
+    requirement: 'BP-LMS-HOLD-PUBLISH-001',
+    binding:
+      'GET /api/v1/lms/governed/:family/chains/:chainId/versions/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governed.record.draft.read',
+    requirement: 'BP-LMS-HOLD-PUBLISH-001',
+    binding: 'GET /api/v1/lms/governed/:family/drafts/:draftId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.governed.record.publish',
+    requirement: 'BP-LMS-HOLD-PUBLISH-001',
+    binding: 'POST /api/v1/lms/governed/:family/drafts/:draftId/publication',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.discussion.hold.draft',
+    requirement: 'BP-LMS-HOLD-PUBLISH-001',
+    binding: 'POST /api/v1/lms/governed/discussion-holds/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.discussion.retention_plan.draft',
+    requirement: 'BP-LMS-RETENTION-PUBLISH-001',
+    binding: 'POST /api/v1/lms/governed/discussion-retention/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.offline.quiz.proof.draft',
+    requirement: 'BP-LMS-QUIZ-PROOF-001',
+    binding: 'POST /api/v1/lms/governed/offline-quiz-proofs/drafts',
+    ledger: 'BM-242',
+  },
   // Supervisor ruling 2026-12-23, owner confirms before main. Built
   // 2026-12-29, not yet verified: no verifier report exists.
   {

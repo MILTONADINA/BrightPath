@@ -1,4 +1,14 @@
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
+import { LmsAccessDecisionReadsController } from '../../lms/access-grants/lms-access-decision-reads.controller';
+import { LmsAccessPolicyReadsController } from '../../lms/access-grants/lms-access-policy-reads.controller';
+import { LmsAccessController } from '../../lms/access-grants/lms-access.controller';
+import { LmsCompletionReadsController } from '../../lms/evidence/lms-completion-reads.controller';
+import { LmsDiscussionReadsController } from '../../lms/evidence/lms-discussion-reads.controller';
+import { LmsEvidenceController } from '../../lms/evidence/lms-evidence.controller';
+import { LmsMediaReadsController } from '../../lms/evidence/lms-media-reads.controller';
+import { LmsGovernanceController } from '../../lms/governance/lms-governance.controller';
+import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-governed-records.controller';
+import { LmsGovernedRecordsReadsController } from '../../lms/governed-records/lms-governed-records-reads.controller';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
@@ -97,6 +107,9 @@ type Decider =
   // re-read inside the grant transaction (capabilityIssuer).
   | 'CapabilityIssuerAuthority'
   | 'CommDispatchCapabilityGuard' // exact per-request source, denies all until admitted
+  // LMS; positive and negative proofs are the rows in G3.3.lms-rows.spec-helper.
+  | 'LmsGovernedHandlerAdmission' // staff draft; the school-named approver publishes and reads
+  | 'LmsClosedHandlerAdmission' // the shipped admission binding refuses every caller
   | 'InstitutionRulesCapabilityGuard' // live capability grant; leaf checked by rulesContextOf
   | 'NamedApproverOnWrite' // publish asks the school-named approver on its own transaction
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
@@ -169,6 +182,21 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
       r.handler === Reflect.get(controller.prototype, method),
   )?.[2];
 }
+const LMS_GOVERNED: readonly unknown[] = [
+  LmsGovernedRecordsController,
+  LmsGovernedRecordsReadsController,
+];
+const LMS_CLOSED: readonly unknown[] = [
+  LmsAccessDecisionReadsController,
+  LmsAccessPolicyReadsController,
+  LmsAccessController,
+  LmsCompletionReadsController,
+  LmsDiscussionReadsController,
+  LmsEvidenceController,
+  LmsMediaReadsController,
+  LmsGovernanceController,
+];
+
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
@@ -263,6 +291,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(RolesGuard)
   )
     return 'ReportCardDeliveryRolesGuard';
+  if (LMS_GOVERNED.includes(r.controller)) return 'LmsGovernedHandlerAdmission';
+  if (LMS_CLOSED.includes(r.controller)) return 'LmsClosedHandlerAdmission';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

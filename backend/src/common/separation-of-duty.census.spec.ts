@@ -454,10 +454,43 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
     ],
   },
+  // LMS records: the drafter or preparer is refused as the second person.
+  {
+    id: 'lms.discussion.policy.publish',
+    proofs: ['src/lms/evidence/lms-discussion-policy-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.governed.record.publish',
+    proofs: ['src/lms/governed-records/lms-governed-records.spec.ts'],
+  },
+  {
+    id: 'lms.access.policy.publish',
+    proofs: ['src/lms/access-grants/access-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.access.guardian.decide',
+    proofs: ['src/lms/access-grants/access-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.access.accommodation.decide',
+    proofs: ['src/lms/access-grants/access-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.completion.evidence.record',
+    proofs: ['src/lms/evidence/lms-completion-evidence-lifecycle.spec.ts'],
+  },
+  {
+    id: 'lms.media.representation.record',
+    proofs: ['src/lms/evidence/lms-media-representation-lifecycle.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
 const FINDINGS: readonly FindingRow[] = [
+  {
+    id: 'lms.governance.record.publish',
+    note: 'FINDING the self-approval refusal of a governed LMS source (src/lms/governance/lms-governance.service.ts, GOVERNANCE_SELF_APPROVAL_DENIED) has no test',
+  },
   {
     id: 'release.control.admit_manifest',
     note: 'FINDING manifest signers are not compared with the admitting operator: admit (src/release-control/release-control.service.ts:53) passes actorUserId only into the receipt (:74), and checkSignatures (src/common/release-manifest-validation.helper.ts:296) never receives it; the root clause is enforced at src/common/release-manifest-validation.helper.ts:211',
@@ -838,6 +871,35 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.slug.claim',
   'tenant.domain.claim',
   'platform.tenant.delete',
+  // LMS drafts (no effect until another person publishes) and reads.
+  'lms.discussion.policy.read',
+  'lms.discussion.policy.history.read',
+  'lms.discussion.policy.version.read',
+  'lms.discussion.hold.draft',
+  'lms.discussion.retention_plan.draft',
+  'lms.offline.quiz.proof.draft',
+  'lms.governed.record.draft.read',
+  'lms.governed.record.read',
+  'lms.governed.record.history.read',
+  'lms.governed.record.version.read',
+  'lms.access.guardian.read',
+  'lms.access.guardian.history.read',
+  'lms.access.guardian.decision.read',
+  'lms.access.policy.read',
+  'lms.access.policy.history.read',
+  'lms.access.policy.version.read',
+  'lms.access.accommodation.read',
+  'lms.access.accommodation.history.read',
+  'lms.access.accommodation.version.read',
+  'lms.completion.evidence.read',
+  'lms.completion.evidence.history.read',
+  'lms.completion.evidence.version.read',
+  'lms.media.representation.read',
+  'lms.media.representation.history.read',
+  'lms.media.representation.version.read',
+  'lms.governance.record.read',
+  'lms.governance.record.history.read',
+  'lms.governance.record.version.read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

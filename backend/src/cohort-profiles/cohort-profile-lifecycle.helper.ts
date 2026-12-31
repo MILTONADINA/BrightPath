@@ -1,6 +1,7 @@
 /** Shared refusals and keyset paging of the feature-08 lifecycles. */
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
 import type {
   CohortProfileLifecycleAuthorityPort,
   CohortProfileLifecycleFamily,
@@ -55,7 +56,7 @@ export async function requireOperator(
     throw notNamed();
   }
   if (step === 'write' && !(await authority.hasFreshStepUp(actor))) {
-    throw new DomainException(
+    throw new StepUpRefusal(
       ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
       'Confirm your identity again to do this.',
     );

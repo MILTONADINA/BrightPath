@@ -15,6 +15,8 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
+import { useStepUpLapse } from './step-up-lapse';
+import { useStoredClaims } from './useStoredClaims';
 import { DENIED_COPY, OFFLINE_COPY, isDenied, isOnline, literalMatches, saveFailureMessage } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage, postLifecycleMutation, useActionIntents } from './organization-screen-shared';
 
@@ -41,15 +43,16 @@ const STATE_LABEL: Record<DomainClaim['state'], string> = {
 
 export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
   const [domain, setDomain] = useState('');
-  const [claim, setClaim] = useState<DomainClaim | null>(null);
   const [reason, setReason] = useState('');
   const [removeText, setRemoveText] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
   const { intentFor, settle } = useActionIntents();
+  const lapsed = useStepUpLapse();
   const base = `/platform/tenants/${tenantId}/domain-claims`;
 
+  const { claim, setClaim, status, choices } = useStoredClaims<DomainClaim>(tenantId, base);
   const run = async (action: string, path: string, body: Record<string, unknown> = {}) => {
     if (!isOnline()) {
       setError(OFFLINE_COPY);
@@ -64,6 +67,7 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
       setReason('');
       setRemoveText('');
     } catch (err) {
+      if (lapsed(err)) return;
       if (isDenied(err)) setDenied(true);
       else setError(saveFailureMessage(err, organizationRefusalMessage));
     } finally {
@@ -78,11 +82,16 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
   };
 
   if (denied) return <Alert severity="info">{DENIED_COPY}</Alert>;
+  if (status) return status;
 
   const active = claim && claim.state !== 'removed';
   const reasonOk = reason.trim().length >= 3 && reason.trim().length <= 500;
   return (
     <Stack spacing={2}>
+      {choices((item) => item.domain, busy !== null, () => {
+        setError(null);
+        setRemoveText(''); setReason('');
+      })}
       {error && (
         <Alert severity="error" role="alert">
           {error}
@@ -120,7 +129,7 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
           {claim.state === 'pending' && claim.challenge_ref !== null && (
             <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
               <Typography variant="body2" id="domain-claim-challenge-label">
-                Place this provider challenge in your DNS exactly as shown, then select Verify:
+                In your DNS, add a TXT record named _brightpath-verify.{claim.domain} with exactly this value, then select Verify:
               </Typography>
               <Typography
                 variant="body1"

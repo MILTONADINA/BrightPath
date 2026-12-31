@@ -437,6 +437,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'institution_model.thank_you.queue': 'Prepare thank-you messages',
   },
   'Tertiary programmes': {
+    'university.research.thesis.read':
+      'View thesis submissions and thesis figures',
     TERTIARY_LATE_PERMISSION_APPROVE: 'Approve late registration',
     TERTIARY_OFFERING_CREATE: 'Create course offerings',
     TERTIARY_PREREQUISITE_EVALUATE: 'Check course prerequisites',

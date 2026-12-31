@@ -1,0 +1,133 @@
+{
+  "verdict": "PARTIAL",
+  "head": "b98312613f (last code commit; this report is the commit after it)",
+  "base": "feature/q-join-ready-20261230 at 08d38363fa",
+  "items": {
+    "J046": {
+      "done": [
+        "The calendar version is chosen from a list, not typed (already on base via 987c5db329): apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:142",
+        "Menu entries: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:119-122",
+        "Real-route admit and refuse: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:598,623,875",
+        "Pending rows for the screen reads: backend/src/release-catalogue/release-catalogue.entries.ts:4668"
+      ],
+      "missing": [
+        "Points 4 and 6 of the bar: an operator-provisioned school has no schools.level and no grant-chain route writes a grade level. The test seeds both (backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts, beforeAll). Without them a grant holder cannot publish a cohort.",
+        "The grade level code on the cohort form is still typed: apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:150"
+      ]
+    },
+    "J047": {
+      "done": [
+        "The cohort version is chosen from a list (already on base): apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:155",
+        "Publish, supersede and end by a grant-only administrator from ids in server answers: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:782",
+        "Staff record made through the product from the assignment screen: apps/portal/src/pages/academic/versions/AddStaffRecord.tsx, apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:162"
+      ],
+      "missing": [
+        "Same school level and grade level gap as J046, because an assignment needs a cohort."
+      ]
+    },
+    "J048": {
+      "done": [
+        "Invite, accept, hire and assign with only access_grants rows for the administrator: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:782",
+        "Refusals (no grant, another school, support session) on 13 screen routes: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:875"
+      ],
+      "missing": [
+        "Same school level and grade level gap as J046."
+      ]
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "B1231-AC1",
+      "clause": "features/feature-31-record-boundaries.md:116",
+      "test": "backend/src/release-catalogue/release-catalogue-academic-screen-reads.spec.ts",
+      "red": "Tests: 4 failed (Received: undefined)",
+      "green": "Tests: 4 passed",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts:4668"
+    },
+    {
+      "criterion": "B1231-AC2",
+      "clause": "features/feature-31-record-boundaries.md:117",
+      "test": "backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:782,875",
+      "red": "POST /academic/assignments answered 500: timeout exceeded when trying to connect",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/academic-versions/academic-assignment-version.service.ts and academic-assignment-version-write.helper.ts (assertInputs reads on the open transaction)"
+    },
+    {
+      "criterion": "B1231-AC3",
+      "clause": "features/feature-31-record-boundaries.md:118",
+      "test": "apps/portal/src/pages/academic/versions/B1231.add-staff-record.test.tsx",
+      "red": "Unable to find role=button, name Add a staff record; later: Unable to find an element with the text /does not name exactly one/",
+      "green": "Tests 3 passed (academic versions folder: 27 passed)",
+      "code": "apps/portal/src/pages/academic/versions/AddStaffRecord.tsx"
+    }
+  ],
+  "changed_assertions": [
+    "release-catalogue-fr-007.spec.ts PINNED: four ids added.",
+    "separation-of-duty.census.spec.ts and G3.3.first-half-operations.spec.ts: the same four ids added.",
+    "B1231.add-staff-record.test.tsx (new on this branch): the school now comes from the auth context instead of a grant read; 'a failed school read retries' became 'without one current school it says why'.",
+    "FR-005.cohort-supersede-route.repo-contract.test.ts: sibling school, teacher account and two cases added; BP-GRANT-ISSUE-001 and BP-ACADEMIC-ASSIGNMENT-001 added to the test manifest; no earlier assertion removed."
+  ],
+  "commits": [
+    "8af4e069d8 merge e1a1445097 (grant-admitted POST /staff door)",
+    "ba02d8dfb3 merge origin/feature/cloud-b1229-proof-j046",
+    "8d89866e9c spec",
+    "349e262883 catalogue rows",
+    "b6d5dfeaf2 assignment transaction fix",
+    "beeb0f4f1f route proof",
+    "792e787396 portal entry",
+    "91290ab6da paging mode and census lines",
+    "b98312613f school from auth context"
+  ],
+  "tests_last_lines": {
+    "route proof (jest.repo-contract.config.js)": "Tests: 5 passed, 5 total",
+    "staff-create-school-grant.FR-096.spec.ts": "18 passed",
+    "release-list-cites-registered-rows repo-contract": "58 passed",
+    "census and academic-versions run, before the portal fix": "Tests: 8 failed, 1224 passed, 1232 total. Five failures (rows 15-22 block, FR-007 immutable, separation-of-duty, G3.3 enumeration, term-id columns) name only ids and columns that fail on base; three are G5.5 pins moved by these rows.",
+    "portal src/pages/academic/versions": "Tests 27 passed (27)",
+    "portal src/pages/hr and src/components/staff": "Tests 97 passed (97)",
+    "portal typecheck": "portal typecheck: 0 errors ... PASS",
+    "backend tsc --noEmit": "exit 0",
+    "unbounded-queries": "PASS: 8966 backend files, 1885 findMany calls, zero unbounded",
+    "god-files": "PASS: 8461 source files scanned with four per-tree floors",
+    "gate 36, 43 and 44 scripts": "PASS",
+    "check-release-catalogue.mjs": "17 lines of failures, identical to base",
+    "release-root-selected-ids repo-contract": "3 failed, 1 passed, identical to base",
+    "role-grant-rebinding.spec.ts": "3 failed, 12 passed; base fails the same three, and this branch adds staff/staff.controller.ts to the label-gated list (from the merged door)",
+    "check-openapi-freshness.mjs": "FAIL at build: app-module-routes.spec-helper.ts, imported by guardian-routes.census.ts; neither file differs from base"
+  },
+  "migration_numbers_needed": 0,
+  "owner_must_add": [
+    "Register rows, or a ruling, for BP-ACADEMIC-CALENDAR-LIST-001, BP-ACADEMIC-CALENDAR-VALIDATION-001, BP-ACADEMIC-COHORT-LIST-001, BP-ACADEMIC-ASSIGNMENT-LIST-001. Until then these four reads are refused in a release-restricted runtime."
+  ],
+  "join_steps": [
+    "Regenerate backend/openapi.json (+21 lines: pagination on three page DTOs). The rules forbid committing generated files, so it is not on this branch.",
+    "Regenerate packages/dart-sdk after that. It is already behind the base openapi.json by many unrelated models; the only part from this branch is pagination on the three page DTOs.",
+    "G5.5 pins: typedCatalogueBindings 296 to 300; non-catalogued 3078 to 3074; typed bindings 288 to 292.",
+    "role-grant-rebinding ratchet: staff/staff.controller.ts.",
+    "scripts/masterpiece/reachable_files.json does not list the merged door's new files.",
+    "features/feature-30: the merged FR-096 staff section reuses requirement numbers already used on base; renumber.",
+    "academic.cohort.list and academic.assignment.list are also on feature/build-last-pieces-2-20261230 (ledger BM-296, cohort scope TENANT_SCHOOL_RESOURCE there, TENANT_SCHOOL here)."
+  ],
+  "not_done": [
+    "origin/feature/cloud-b1229-school-setup-doors-2 (6a7e92d723, verifier ACCEPT: school level and grade level routes) not merged. The brief asked for the better of the two; e1a1445097 was taken because only it has the staff door. doors-2 conflicts in the catalogue and has no portal screen for the level. Merging it is the next step for J046.",
+    "POST /staff and POST /classes from the merged door have no catalogue rows. The assignment screen does not call them.",
+    "POST /staff still refuses on the hire-date rule; the screen uses the existing hire route instead.",
+    "The screen writes that already had catalogue rows citing list A ids were left as they were.",
+    "Not merged with current origin/dev."
+  ],
+  "design_choices": [
+    "The hire entry is offered only with BP-GRANT-ISSUE-001 and uses the school the auth context names (GET /auth/roles grant_schools).",
+    "PROVISIONAL: the four new rows cite pending ids and ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main.",
+    "No admission was widened by this piece's own code. The merged door does admit a stored grant holder to POST /staff and POST /classes."
+  ],
+  "owner_questions": [
+    {
+      "question": "QUESTION: The merged door's verifier finding F1: the grant path of POST /staff asks for no re-authentication. Should it?",
+      "default_taken": "Left as merged; no screen calls it."
+    },
+    {
+      "question": "QUESTION: Who writes an operator-provisioned school's level and grade levels?",
+      "default_taken": "Nothing added here; doors-2 holds a candidate."
+    }
+  ]
+}

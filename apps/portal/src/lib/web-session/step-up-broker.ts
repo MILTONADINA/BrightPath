@@ -67,3 +67,26 @@ export async function withStepUp<T>(
     return run();
   }
 }
+
+/**
+ * INV-AUTHZ-610: an act that takes a second factor answers this code to a holder
+ * whose session has not proved one.
+ */
+export const SECOND_FACTOR_REQUIRED_CODE = "SECURITY.STEP_UP.REQUIRED";
+
+export function isSecondFactorRequired(error: unknown): boolean {
+  const data = (error as { response?: { data?: unknown } } | null)?.response?.data;
+  return codeOf(data) === SECOND_FACTOR_REQUIRED_CODE;
+}
+
+/** One dialog for every request refused while it is open. */
+let confirming: Promise<boolean> | null = null;
+
+/** Opens the confirm dialog; true only when the factor was given. */
+export function confirmSecondFactor(): Promise<boolean> {
+  if (!isBffSessionMode() || activeHandler === null) return Promise.resolve(false);
+  confirming ??= activeHandler("SCHOOL_DUTY").finally(() => {
+    confirming = null;
+  });
+  return confirming;
+}

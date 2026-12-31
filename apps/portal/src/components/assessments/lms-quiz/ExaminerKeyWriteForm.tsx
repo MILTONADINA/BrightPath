@@ -36,6 +36,7 @@ export default function ExaminerKeyWriteForm({ quizId, questionId }: ExaminerKey
   const [error, setError] = useState<LmsQuizApiError | null>(null);
   const [ack, setAck] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const sending = useRef(false);
   const intent = useRef(newIntentId());
   const parsed = parseKey(keyText);
   const ready = quizId !== '' && questionId !== '' && parsed.ok && (keyText.trim() !== '' || rubricRef.trim() !== '');
@@ -47,7 +48,8 @@ export default function ExaminerKeyWriteForm({ quizId, questionId }: ExaminerKey
   };
 
   const write = async () => {
-    if (!parsed.ok) return;
+    if (!parsed.ok || !ready || sending.current) return;
+    sending.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -62,6 +64,7 @@ export default function ExaminerKeyWriteForm({ quizId, questionId }: ExaminerKey
     } catch (e) {
       setError(parseLmsQuizError(e));
     } finally {
+      sending.current = false;
       setSaving(false);
     }
   };

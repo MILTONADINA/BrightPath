@@ -1,5 +1,6 @@
 import type { CanActivate } from '@nestjs/common';
 import type { Reflector } from '@nestjs/core';
+import { StudentsListReadGuard } from '../../students/students-list-read.guard';
 import type { PrismaService } from '../../prisma/prisma.service';
 /** INV-TENANCY-099: a read a teacher's own live school grant also admits. */
 import { AssessmentListReadGuard } from '../../assessments/assessments-list-read.guard';
@@ -36,7 +37,10 @@ const proveGrantRead =
       reflector: Reflector,
       prisma: PrismaService,
     ) => CanActivate,
-    published: 'teacherGrantSchools' | 'assessmentsListGrantSchools',
+    published:
+      | 'teacherGrantSchools'
+      | 'assessmentsListGrantSchools'
+      | 'studentsListGrantSchools',
   ): Prover =>
   async (route) => {
     requireGuard(route, guardClass);
@@ -107,4 +111,9 @@ export const proveTeacherGrantRead = proveGrantRead(
 export const proveAssessmentListRead = proveGrantRead(
   AssessmentListReadGuard,
   'assessmentsListGrantSchools',
+);
+
+export const proveStudentsListRead = proveGrantRead(
+  StudentsListReadGuard,
+  'studentsListGrantSchools',
 );

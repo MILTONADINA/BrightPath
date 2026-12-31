@@ -1,5 +1,5 @@
 /**
- * Feature 24 SV-AC4/SV-AC5 and FR-007: the operator's variant screen and the
+ * Feature 24 SV-4/SV-AC5 and FR-007: the operator's variant screen and the
  * school's list of variants in force, mounted at their own routes. Only the
  * transport, the session and the shells are stubbed.
  */
@@ -120,7 +120,7 @@ describe('SV-AC5 the school list of variants in force', () => {
   });
 });
 
-describe('SV-AC4 the operator screen', () => {
+describe('SV-4 the operator screen', () => {
   const serve = () =>
     mockGet.mockImplementation(async (url: string) =>
       url.endsWith('/drafts')

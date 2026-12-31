@@ -1,5 +1,5 @@
 /**
- * Feature 24 SV-AC4/SV-AC5, feature 41 FR-010.a: the way in to the two schema
+ * Feature 24 SV-4/SV-AC5, feature 41 FR-010.a: the way in to the two schema
  * variant screens. The real route guard, sidebar, capability hook and
  * projection store; the signed-in user, the transport and the
  * page shell are stubbed, and the transport answers only ids the server can emit.

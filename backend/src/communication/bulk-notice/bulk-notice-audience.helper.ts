@@ -23,6 +23,29 @@ export async function resolveBulkNoticeRecipients(
   organizationId: string,
   classId: string,
 ): Promise<string[]> {
+  const links = await resolveBulkNoticeLinks(
+    tx,
+    tenantId,
+    organizationId,
+    classId,
+  );
+  return [...new Set(links.map((link) => link.userId))].sort();
+}
+
+/** One guardian account reached through one enrolled learner. */
+export interface BulkNoticeLink {
+  userId: string;
+  guardianId: string;
+  learnerId: string;
+}
+
+/** The same audience, one entry per guardian and learner. */
+export async function resolveBulkNoticeLinks(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  organizationId: string,
+  classId: string,
+): Promise<BulkNoticeLink[]> {
   const enrolled = await tx.student_enrollments.findMany({
     where: {
       tenant_id: tenantId,
@@ -43,20 +66,29 @@ export async function resolveBulkNoticeRecipients(
   if (studentIds.length === 0) return [];
   const links = await tx.student_guardians.findMany({
     where: { tenant_id: tenantId, student_id: { in: studentIds } },
-    select: { student_id: true, guardians: { select: { user_id: true } } },
+    select: {
+      student_id: true,
+      guardian_id: true,
+      guardians: { select: { user_id: true } },
+    },
     take: LINK_MAX + 1,
   });
   if (links.length > LINK_MAX) tooLarge();
-  const pairs = await narrowGuardianRecipientPairs(
+  return narrowGuardianRecipientPairs(
     tx,
     tenantId,
     [organizationId],
     links.flatMap((link) =>
       link.guardians?.user_id
-        ? [{ userId: link.guardians.user_id, learnerId: link.student_id }]
+        ? [
+            {
+              userId: link.guardians.user_id,
+              guardianId: link.guardian_id,
+              learnerId: link.student_id,
+            },
+          ]
         : [],
     ),
     GUARDIAN_PATH_PROJECTION,
   );
-  return [...new Set(pairs.map((pair) => pair.userId))].sort();
 }

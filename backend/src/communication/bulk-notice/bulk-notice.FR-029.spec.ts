@@ -42,6 +42,14 @@ describe('governed bulk notice', () => {
     return { id, tenant_id, organization_id, name: 'Form 1', is_active: true };
   }
 
+  const GUARDIAN = '80000000-0000-4000-8000-000000000001';
+  const OPTED_OUT = '80000000-0000-4000-8000-000000000002';
+  const OTHER_PARENT = '60000000-0000-4000-8000-000000000002';
+
+  function guardian(id: string, user_id: string, sms_opt_in = true) {
+    return { id, tenant_id: TENANT, user_id, sms_opt_in };
+  }
+
   async function start(options: { reachable?: boolean } = {}) {
     const enrolled = (classId: string, studentId: string) => ({
       id: randomUUID(),
@@ -67,9 +75,21 @@ describe('governed bulk notice', () => {
                 id: randomUUID(),
                 tenant_id: TENANT,
                 student_id: 'learner-1',
+                guardian_id: GUARDIAN,
                 guardians: { user_id: PARENT },
               },
+              {
+                id: randomUUID(),
+                tenant_id: TENANT,
+                student_id: 'learner-1',
+                guardian_id: OPTED_OUT,
+                guardians: { user_id: OTHER_PARENT },
+              },
             ],
+      guardians: [
+        guardian(GUARDIAN, PARENT),
+        guardian(OPTED_OUT, OTHER_PARENT, false),
+      ],
     });
     world.rows('profiles').push({
       id: APPROVER,
@@ -140,7 +160,7 @@ describe('governed bulk notice', () => {
         class_id: CLASS,
         requested_by: PERSON,
         status: 'pending',
-        estimated_count: 1,
+        estimated_count: 2,
       }),
     ]);
     expect(world.rows('bulk_notice_recipients')).toEqual([]);
@@ -317,5 +337,118 @@ describe('governed bulk notice', () => {
     Object.assign(world.rows('bulk_notices')[0], { status: 'sent' });
     const second = await page(`?limit=1&cursor=${cursor}`);
     expect(second.body).toMatchObject({ items: [{ title: 'Notice 2' }] });
+  });
+
+  const person = { tenant_id: TENANT, person_ref: GUARDIAN };
+  const relationship = (state: string) => ({
+    id: randomUUID(),
+    ...person,
+    learner_ref: 'learner-1',
+    purpose: 'guardian_messaging',
+    state,
+    effective_from: new Date('2020-01-01T00:00:00Z'),
+    effective_to: null,
+  });
+  /** Each way the one remaining opted-in guardian is withheld. */
+  const withheld: [string, () => unknown][] = [
+    ['SMS opt-in off', () => (world.rows('guardians')[0].sms_opt_in = false)],
+    [
+      'an opted-out preference',
+      () =>
+        world.rows('comm_preferences').push({
+          ...person,
+          purpose: 'guardian_messaging',
+          channel: 'sms',
+          state: 'opted_out',
+          version: 1,
+          effective_at: new Date('2020-01-01T00:00:00Z'),
+        }),
+    ],
+    [
+      'a block of the author',
+      () =>
+        world.rows('comm_user_blocks').push({
+          tenant_id: TENANT,
+          blocker_id: PARENT,
+          blockee_id: PERSON,
+          state: 'active',
+        }),
+    ],
+    [
+      'the channel switch off',
+      () =>
+        world.rows('message_opt_ins').push({
+          tenant_id: TENANT,
+          user_id: PARENT,
+          channel: 'sms',
+          is_opted_in: false,
+        }),
+    ],
+    [
+      'consent withdrawn in the ledger',
+      () => {
+        // The same method also answers the second-factor proof; keep that.
+        const before = world.db.$queryRaw as (...args: unknown[]) => unknown;
+        world.db.$queryRaw = (sql: unknown, ...rest: unknown[]) =>
+          JSON.stringify(sql).includes('data_processing_consents')
+            ? Promise.resolve([{ user_id: PARENT }])
+            : before(sql, ...rest);
+      },
+    ],
+    [
+      'a revoked recipient relationship',
+      () =>
+        world
+          .rows('comm_recipient_relationships')
+          .push(relationship('revoked')),
+    ],
+  ];
+
+  const approveAsSecondPerson = async () => {
+    const id = await draft();
+    as(APPROVER);
+    return { id, response: await decide(id, 'approve') };
+  };
+
+  const audited = () =>
+    world
+      .rows('audit_logs')
+      .find(
+        (row) => row.action === 'UPDATE' && row.resource_type === 'bulk_notice',
+      );
+
+  it('drops an opted-out guardian at approval and records the count', async () => {
+    await start();
+    author();
+    approver();
+    const { response } = await approveAsSecondPerson();
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ recipient_count: 1 });
+    expect(world.rows('bulk_notice_recipients')).toEqual([
+      expect.objectContaining({ recipient_user_id: PARENT }),
+    ]);
+    expect(audited()?.changes).toMatchObject({ recipients: 1, excluded: 1 });
+  });
+
+  it('keeps a guardian whose recipient relationship is current', async () => {
+    await start();
+    author();
+    approver();
+    world
+      .rows('comm_recipient_relationships')
+      .push(relationship('revoked'), relationship('established'));
+    const { response } = await approveAsSecondPerson();
+    expect(response.body).toMatchObject({ recipient_count: 1 });
+  });
+
+  it.each(withheld)('withholds a guardian with %s', async (_name, arrange) => {
+    await start();
+    author();
+    approver();
+    arrange();
+    const { response } = await approveAsSecondPerson();
+    expect(response.status).toBe(422);
+    expect(world.rows('bulk_notices')[0]).toMatchObject({ status: 'pending' });
+    expect(world.rows('bulk_notice_recipients')).toEqual([]);
   });
 });

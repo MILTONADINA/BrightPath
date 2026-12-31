@@ -5,7 +5,8 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import type { Prisma, bulk_notices } from '@prisma/client';
-import { resolveBulkNoticeRecipients } from './bulk-notice-audience.helper';
+import { resolveBulkNoticeLinks } from './bulk-notice-audience.helper';
+import { dropWithheldGuardians } from './bulk-notice-consent.helper';
 import type { BulkNoticeTransport } from './bulk-notice.transport';
 
 export interface DecideArgs {
@@ -46,22 +47,29 @@ export async function decideBulkNoticeIn(
     throw new ConflictException('BULK_NOTICE_ALREADY_DECIDED');
   }
   const organizationId = notice.organization_id;
-  const recipients =
+  const decidedAt = new Date();
+  const { recipients, excluded } =
     decision === 'approve'
-      ? await resolveBulkNoticeRecipients(
+      ? await dropWithheldGuardians(
           tx,
           tenantId,
-          organizationId,
-          notice.class_id,
+          notice.requested_by,
+          await resolveBulkNoticeLinks(
+            tx,
+            tenantId,
+            organizationId,
+            notice.class_id,
+          ),
+          decidedAt,
         )
-      : [];
+      : { recipients: [], excluded: 0 };
   if (decision === 'approve' && recipients.length === 0) {
     throw new UnprocessableEntityException('BULK_NOTICE_NO_RECIPIENTS');
   }
   const decided = {
     status,
     decided_by: actorId,
-    decided_at: new Date(),
+    decided_at: decidedAt,
     recipient_count: recipients.length,
   };
   const taken = await tx.bulk_notices.updateMany({
@@ -95,7 +103,12 @@ export async function decideBulkNoticeIn(
       action: 'UPDATE',
       resource_type: 'bulk_notice',
       resource_id: noticeId,
-      changes: { status, recipients: recipients.length, transport: 'TEST' },
+      changes: {
+        status,
+        recipients: recipients.length,
+        excluded,
+        transport: 'TEST',
+      },
       status: 'success',
     },
   });

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e6d5f8b8aad590ab469c39b70c2e1a04b95319264176d117152738df9afb935e",
-  "count": 3472,
+  "digest": "sha256:189e0bd7793a48a6db1c182098e60f13607a6d3396761671d593c900cdf06603",
+  "count": 3473,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16297,6 +16297,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-system.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenant-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenant-choices",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/tenant-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/tenants",

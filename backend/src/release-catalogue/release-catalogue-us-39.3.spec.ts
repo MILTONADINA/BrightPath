@@ -73,6 +73,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      // P8-60, CTO ruling 2026-12-31 (b1231): no release may run these yet.
+      'platform.pricing.school_offer.approve',
+      'platform.pricing.school_offer.draft',
+      'platform.pricing.version.approve',
+      'platform.pricing.version.draft',
+      'platform.pricing.version.in_force_read',
+      'platform.pricing.version.list',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',
       // Ledger BM-242, order O97; no verifier has run.

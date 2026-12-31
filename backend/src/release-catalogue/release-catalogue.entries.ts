@@ -4172,6 +4172,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
+      'operator-roster',
       'live-platform-grant',
       'catalogue-capability',
       'read-only',
@@ -4183,9 +4184,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     purpose:
       'list the price list, region map and trial terms versions and drafts',
     resource_scope: 'the platform price catalogue, keyset paged at 100 at most',
-    duty_separation: 'only a live operator grant holding saas.catalog.manage',
+    duty_separation: 'rostered saas.catalog.manage operator with a live grant',
     projection: 'the declared version page fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.version.list',
   },
   {
@@ -4204,6 +4206,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'NONE',
     gates: [
       'supabase-session',
+      'operator-roster',
       'live-platform-grant',
       'catalogue-capability',
       'read-only',
@@ -4215,9 +4218,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     purpose: 'read the approved versions in force now',
     resource_scope:
       'the approved versions in force at the database transaction time',
-    duty_separation: 'only a live operator grant holding saas.catalog.manage',
+    duty_separation: 'rostered saas.catalog.manage operator with a live grant',
     projection: 'the declared in-force fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.version.in_force_read',
   },
   {
@@ -4236,6 +4240,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
+      'operator-roster',
       'live-platform-grant',
       'catalogue-capability',
       'aal2',
@@ -4250,9 +4255,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'draft one price list, region map or trial terms version, not in force',
     resource_scope: 'one new draft of the platform price catalogue',
     duty_separation:
-      'a live operator grant holding saas.catalog.manage; drafting never publishes',
+      'rostered saas.catalog.manage operator with a live grant; drafting never publishes',
     projection: 'the declared version fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.version.draft',
   },
   {
@@ -4271,6 +4277,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
+      'operator-roster',
       'live-platform-grant',
       'catalogue-capability',
       'aal2',
@@ -4284,9 +4291,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     purpose: 'publish one draft by a second operator approval',
     resource_scope: 'one draft of the platform price catalogue',
     duty_separation:
-      'a live operator grant holding saas.catalog.approve, never the drafter',
+      'rostered saas.catalog.approve operator with a live grant, never the drafter',
     projection: 'the declared version fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.version.approve',
   },
   {
@@ -4305,6 +4313,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
+      'operator-roster',
       'live-platform-grant',
       'catalogue-capability',
       'aal2',
@@ -4319,9 +4328,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resource_scope:
       'one offer of the school the server resolves from the addressed id',
     duty_separation:
-      'a live operator grant holding saas.catalog.manage; price and count are never caller supplied',
+      'rostered saas.catalog.manage operator with a live grant; price and count are never caller supplied',
     projection: 'the declared offer fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.school_offer.draft',
   },
   {
@@ -4340,6 +4350,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     idempotency: 'INTENT_ID',
     gates: [
       'supabase-session',
+      'operator-roster',
       'live-platform-grant',
       'catalogue-capability',
       'aal2',
@@ -4352,9 +4363,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     purpose: 'approve one school offer as a second operator',
     resource_scope: 'one drafted school offer',
     duty_separation:
-      'a live operator grant holding saas.catalog.approve, never the drafter',
+      'rostered saas.catalog.approve operator with a live grant, never the drafter',
     projection: 'the declared offer fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.school_offer.approve',
   },
 

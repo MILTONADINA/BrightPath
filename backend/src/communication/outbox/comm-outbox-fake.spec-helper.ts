@@ -301,6 +301,7 @@ export function buildFake(options: FakeOptions = {}): Fake {
       }),
     },
     message_opt_ins: table([]),
+    parental_consents: table([]),
     comm_preferences: table(preferences, {
       findFirst: jest.fn(async (args: { where: Row }) => {
         await tick();

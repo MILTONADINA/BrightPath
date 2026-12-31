@@ -13,6 +13,7 @@ import {
   ACTOR,
   ENQUEUE_INTENT,
   GUARDIAN_A,
+  LEARNER_A,
   LINK_A,
   LINK_B,
   SCHOOL,
@@ -475,5 +476,27 @@ describe('feature-09 FR-023 durable acceptance, lease/CAS dispatch and effect-ti
         CommDispatchAcceptController.prototype.accept,
       ),
     ).toBe(RequestMethod.POST);
+  });
+
+  it('FR-012 a parent who refused communication consent for that learner is not sent to', async () => {
+    const { fake, send } = await refuseAfterAcceptance((turned) => {
+      turned.prisma.parental_consents = {
+        findFirst: jest.fn(async ({ where }: { where: Row }) =>
+          where.tenant_id === TENANT &&
+          where.parent_id === USER_A &&
+          where.student_id === LEARNER_A &&
+          where.consent_type === 'communication' &&
+          where.granted === false
+            ? { id: 'refusal' }
+            : null,
+        ),
+      };
+    });
+    expect(row(fake, LINK_A)).toMatchObject({
+      state: 'suppressed',
+      suppression_reason: 'RECIPIENT_OPTED_OUT',
+    });
+    expect(row(fake, LINK_B).state).toBe('accepted');
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });

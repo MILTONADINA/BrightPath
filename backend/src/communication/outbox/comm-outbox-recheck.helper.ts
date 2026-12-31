@@ -72,6 +72,7 @@ type RecheckClient = Pick<
   | '$queryRaw'
   | 'message_opt_ins'
   | 'comm_preferences'
+  | 'parental_consents'
   | 'comm_quiet_hours_policies'
   | 'comm_moderation_restrictions'
   | 'comm_moderation_steps'
@@ -161,6 +162,19 @@ export async function recheckOutboxRow(
   }
 
   if (guardian.user_id) {
+    // A parent's refused communication consent for this learner.
+    const refused = await prisma.parental_consents.findFirst({
+      where: {
+        tenant_id: tenantId,
+        parent_id: guardian.user_id,
+        student_id: link.learner_ref,
+        consent_type: 'communication',
+        granted: false,
+      },
+      select: { id: true },
+    });
+    if (refused) return { ok: false, reason: SUPPRESS_OPTED_OUT };
+
     const blocked = await findBlockedRecipientIds(
       prisma,
       tenantId,

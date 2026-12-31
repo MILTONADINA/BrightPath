@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { securityGrantSchool } from './security-grant-school.helper';
 import {
   resolveSecurityActor,
   type SecurityActor,
@@ -17,6 +18,8 @@ export class SecurityActorService {
   resolve(
     user: { sub?: string; tenant_id?: string } | undefined,
   ): Promise<SecurityActor> {
-    return resolveSecurityActor(this.prisma, user);
+    return resolveSecurityActor(this.prisma, user, (tenantId, userId) =>
+      securityGrantSchool(this.prisma, tenantId, userId),
+    );
   }
 }

@@ -13,7 +13,11 @@ import { SecurityRoundObservationsService } from './security-round-observations.
 import { SecurityIncidentEvidenceService } from './security-incident-evidence.service';
 import { SecurityIncidentActorsService } from './security-incident-actors.service';
 import { FacilityWorkOrdersService } from './facility-work-orders.service';
-import { SecurityOperationsCapabilityGuard } from './security-operations-capability.guard';
+import {
+  SECURITY_CAPABILITY_GRANTS,
+  SecurityOperationsCapabilityGuard,
+} from './security-operations-capability.guard';
+import { StoredSecurityCapabilityGrants } from './stored-security-capability-grants';
 import { SecurityOperationsIncidentsController } from './security-operations-incidents.controller';
 import {
   PrivacyIncidentCapabilitySource,
@@ -54,8 +58,8 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
 /**
  * SecurityOpsController is registered FIRST so its static `rounds/today` route
  * is matched before the `rounds/:roundId` route of the round controller.
- * No SECURITY_CAPABILITY_GRANTS provider is bound (OWNER-GRANT-001), so every
- * capability-gated feature-33 route refuses until a grant source exists.
+ * SECURITY_CAPABILITY_GRANTS is the stored named school grants. It is not
+ * exported, so the offline sync path stays as it was (no source, refused).
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
@@ -76,6 +80,10 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityIncidentActorsService,
     FacilityWorkOrdersService,
     SecurityOperationsCapabilityGuard,
+    {
+      provide: SECURITY_CAPABILITY_GRANTS,
+      useClass: StoredSecurityCapabilityGrants,
+    },
     SecurityOperationsIncidentsHelper,
     PrivacyIncidentCapabilitySource,
     PrivacyIncidentProfileGuard,

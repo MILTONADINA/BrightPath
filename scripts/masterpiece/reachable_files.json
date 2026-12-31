@@ -6560,6 +6560,7 @@
 "backend/src/auth/role-grants/school-grant-door.helper.ts",
 "backend/src/auth/role-grants/school-grant-route.ts",
 "backend/src/auth/role-grants/session-elevation-owner-step-up.ts",
+"backend/src/auth/role-grants/session-second-factor.ts",
 "backend/src/auth/role-grants/staff-grant-route.ts",
 "backend/src/auth/role-grants/staff-route-schools.ts",
 "backend/src/auth/role-grants/stored-school-capability.guard.ts",

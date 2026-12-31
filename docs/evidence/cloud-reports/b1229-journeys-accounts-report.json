@@ -1,0 +1,115 @@
+{
+ "verdict": "PARTIAL",
+ "head": "0ea6270ea0ab0f7b254bc3e5e9fe3caa13d0eea1",
+ "base": "origin/dev 9f402f1494 at start; origin/dev 7901315941 merged once at the end",
+ "built": [
+  "Written journey: docs/evidence/b1229-journeys-accounts/JOURNEY.md",
+  "Journey on product-made accounts over PGlite, real AppModule, no guard overridden, no user_roles row and no seeded grant: invitation issue and accept, sign-in, second factor, step-up, grant issue and revoke, with refusals (5 tests)",
+  "School access grants: the person filter is a searchable list, not a typed principal id (menu /admin/role-grants)",
+  "Financial corrections: the source payment is chosen from recorded payments, not a typed settlement id (menu /finance/adjustments/corrections)"
+ ],
+ "spec_map": [
+  {
+   "criterion": "JA-1..JA-4, JA-6",
+   "clause": "brief: journey on product accounts; BP-INVITATION-ISSUE/ACCEPT-001, BP-GRANT-ISSUE/REVOKE-001",
+   "test": "backend/src/auth/web-ceremonies/list-a-product-account-journey.b1229.repo-contract.test.ts",
+   "red": "none: no backend product code changed, so this records existing behaviour",
+   "green": "Tests: 5 passed, 5 total",
+   "code": "test only"
+  },
+  {
+   "criterion": "AC-7",
+   "clause": "brief: lists not typed ids; INV-TRUTH-001",
+   "test": "apps/portal/src/tests/pages/admin/role-grants/GrantPersonFilter.b1229.test.tsx",
+   "red": "Unable to find role=\"option\" and name \"Maria Teacher\"",
+   "green": "Tests 5 passed (5), with AC-8",
+   "code": "apps/portal/src/pages/admin/role-grants/GrantPersonFilter.tsx"
+  },
+  {
+   "criterion": "AC-8",
+   "clause": "brief: lists not typed ids",
+   "test": "apps/portal/src/tests/pages/finance/CorrectionSourcePicker.b1229.test.tsx",
+   "red": "Unable to find role=\"option\" and name `/RCPT-7/`",
+   "green": "Tests 5 passed (5), with AC-7",
+   "code": "apps/portal/src/pages/finance/adjustments/components/CorrectionSourceStep.tsx"
+  }
+ ],
+ "checks": {
+  "portal_typecheck": "exit 0",
+  "backend_tsc": "exit 0",
+  "e2e_tsc": "exit 0 (before the dev merge)",
+  "portal_full_suite_before_merge": "11 failed, 30224 passed; the 5 failing files run on origin/dev 9f402f1494 give the same 11 failed, 66 passed",
+  "portal_touched_folders_after_merge": "Test Files 234 passed (234); Tests 1183 passed (1183)",
+  "backend_release_catalogue_census_identity_web_ceremonies": "after merge: 3 failed, 1938 passed. Before merge: 3 failed, 1929 passed, identical to origin/dev 9f402f1494 (not rerun on 7901315941). Failures: release-catalogue-fr-007, release-catalogue-rows15-22, identity-FR-025",
+  "gate_36": "PASS",
+  "gate_43": "PASS",
+  "gate_44": "PASS",
+  "unbounded_queries": "PASS: 8965 backend files, 1885 findMany calls, zero unbounded",
+  "god_files": "PASS: 8461 source files scanned with four per-tree floors",
+  "persistence_and_rls": "Both report findings (569 findings, 554 recorded debt; migration RLS lint FAIL on 20261223231700_platform_pricing.sql and platform_* tables). Run before the dev merge; this branch adds no migration or table."
+ },
+ "changed_assertions": [
+  {
+   "file": "RoleGrantsPage.test.tsx",
+   "old": "types into 'Person principal ID'",
+   "new": "chooses from 'Person'"
+  },
+  {
+   "file": "FR-007.test.tsx, FR-007-approvals.test.tsx, g52-corrections-receipt, g58-corrections-unsaved-input, g58-correction-source-replacement, corrections-round2",
+   "old": "type into 'Source settlement ID'; no QueryClient",
+   "new": "choose 'Payment to correct' from a listed payment; wrapped in a QueryClientProvider"
+  },
+  {
+   "file": "e2e list-a-finance, list-a-identity, list-a-recovery-acceptance",
+   "old": "fill the typed id",
+   "new": "selectOption; NOT RUN"
+  }
+ ],
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "high (function broken, fails closed)",
+   "what": "BP-SESSION-REVOKE-001 for a named person answers 404 for every account made by invitation. backend/src/security/same-tenant-user.guard.ts compares profiles.organization_id with the administrator's granted schools, and the journey shows that column is null for an invited teacher. 'Sign a person out everywhere' lists the person and then fails.",
+   "pinned_by": "backend/src/auth/web-ceremonies/list-a-product-account-journey.b1229.repo-contract.test.ts JA-5",
+   "not_changed": "resolving the target by their current grant would let one school's administrator end sessions of someone who also works at another school"
+  }
+ ],
+ "missing": [
+  "Playwright journeys on product-made accounts: need Docker; synthetic-seed.sql step 9 still seeds role labels",
+  "List-A operations not journeyed here: everything except sign-in, second factor, invitation issue/accept and grant issue/revoke. Session revoke is blocked by F1",
+  "Typed ids left on list-A screens: fee item, fee draft and record settlement (reads do not admit a grant-only holder, see b1229-finance-pickers-report join_steps); enrolment prerequisite record id; correction 'Earlier correction ID'; provisioning and platform grants (other branches)",
+  "Optional typed filters left: audit search actor/resource/tenant, durable audit school/tenant, legacy attendance class id",
+  "Journey matrix update (docs/product/release-profiles is protected): join step",
+  "The operator's invitation is issued by the product helper, not over its HTTP route (that route is covered by identity-invitation-accept.route.b1229.spec.ts)",
+  "Device, signature and deployed-environment evidence"
+ ],
+ "questions": [
+  {
+   "question": "F1: may a school administrator end all sessions of a person who holds a current grant at their school, even if that person also works at another school?",
+   "default_taken": "PROVISIONAL: no change; refused."
+  },
+  {
+   "question": "Choosing the payment to correct now needs the report read BP-FIN-VIEW-001 and has no typed fallback. Is that right?",
+   "default_taken": "PROVISIONAL: yes, as for reversals; finance_preparer holds both."
+  },
+  {
+   "question": "roadmap/roadmap.json is in no branch, so the item texts for P1-8, P1-13 and P7-48 were not read and the six points cannot be mapped per item.",
+   "default_taken": "Worked from the brief's own text."
+  }
+ ],
+ "design_choices": [
+  "The people filter reuses GET /access/role-grants/candidates (active people only); revoked grants of inactive people are still shown under 'All people'.",
+  "The correction screen reuses the reversal screen's SettlementPicker."
+ ],
+ "commits": [
+  "e6d9cdf9ed",
+  "aa1eb48190",
+  "eeb4e60883",
+  "6d23d4e587",
+  "06a23b121c",
+  "9a5a6d1425"
+ ],
+ "not_done": [
+  "See missing."
+ ]
+}

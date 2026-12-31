@@ -24,7 +24,7 @@
 --   Revert first the later migrations that mention these objects
 --   (20261118160000_op_rls_close_classification,
 --   20261118180080_lms_provenance_69_lms_offline_experience,
---   20261230009500_lms_governance_versions, 20261230009700_lms_published_source_custody).
+--   20261230014000_lms_governance_versions, 20261230014200_lms_published_source_custody).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.
 --   First it undoes the changes to earlier objects: remove index

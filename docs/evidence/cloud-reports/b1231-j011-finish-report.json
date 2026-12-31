@@ -1,0 +1,74 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-b1231-j011-finish",
+  "head": "the commit that adds this report; the last code commit is the one before it",
+  "base": "origin/dev df4e8c8304 (newest at branch start). dev moved to 1fb8975992 during the run; not merged (verdict-first rule).",
+  "lifted": "c07f5d847d merged whole (its merge base with dev means only its own files arrived). From 1db2ed44e4 only the FR-033 and FR-034 text. 163dc950c7 not brought in. No migration carried or added.",
+  "items": {
+    "J011": "MISSING screen and menu entry. Routes and disabled rows are here: university-research-ethics.controller.ts:43 and :70, admitted through the school nomination of research.ethics.approve. No read route lists a project's ethics approvals, so a screen would have to type an approval id.",
+    "J012": "MISSING menu entry. Screen mounted at apps/portal/src/routes/support.routes.tsx:167, route university-research-supervisor.controller.ts:40 with a disabled row. Its staff picker calls GET /api/v1/university/chair/staff/page (university-chair.controller.ts:99), which still has no catalogue row and no G3.3 decider.",
+    "J013": "MISSING menu entry and pickers. university-research-result.controller.ts:40 has a disabled row. research-examination/ExaminationPage.tsx:97 still takes a typed project id; DecisionPanel.tsx:83 and DefenceRecordPanel.tsx:93 take typed ids.",
+    "J014": "MISSING menu entry and pickers. university-research-examiner.controller.ts:40 has a disabled row. ExaminerAppointmentPanel.tsx:75 (examiner staff id) and ReviewReceiptsPanel.tsx:83 (appointment id) are typed.",
+    "J015": "PARTIAL: backend admits the named holder with a stored staff grant (university-research-grants.controller.ts:61 and :92, FR-100). MISSING screen, menu entry, grant list route and recipient picker."
+  },
+  "done_here": [
+    "c07f5d847d lifted onto newest dev: the FR-100 admission and 17 disabled research rows.",
+    "Two of the three route rows: GET supervision/assigned (university.research_assigned_project.read) and GET :id/proposal-versions (university.research_proposal_version_page.read), ledger BM-306, on no release list.",
+    "Both reads now state pagination LIVE_KEYSET; the version list is keyed on the version number (offset removed; breaking for any other client). Portal follows next_cursor.",
+    "Unmapped baseline: 19 lines removed, none added."
+  ],
+  "spec_map": [
+    { "criterion": "catalogued list reads state their paging mode", "clause": "INV-VERIFY-202", "test": "release-catalogue-list-paging.census.spec.ts", "red": "proposal-versions: NO_MODE, OFFSET_PARAM, OFFSET_SOURCE; supervision/assigned: NO_MODE", "green": "no new failing name against dev", "code": "university-research-proposal-version.helper.ts proposalVersionPage; university-research-supervision-read.helper.ts" },
+    { "criterion": "version list keyset", "clause": "feature-77 FR-002, INV-VERIFY-202", "test": "university-research-proposal-version.service.spec.ts (two FR-003 paging cases)", "red": "3 failed, 22 passed, 25 total (with the assigned empty page case)", "green": "passes", "code": "university-research-proposal-version.service.ts listVersions" },
+    { "criterion": "portal follows the cursor", "clause": "INV-VERIFY-202", "test": "research-supervision/proposal-version-pages.test.ts", "red": "expected [ 1, 2 ] to deeply equal [ 1, 2, 3 ]", "green": "research-supervision folder: 45 passed", "code": "apps/portal/src/lib/api/university/research-supervision.ts fetchAllProposalVersions" },
+    { "criterion": "route authority for the two new rows", "clause": "INV-TENANCY-099", "test": "G3.3.first-half-operations.spec.ts (cases in G3.3.research-project-rows.spec-helper.ts)", "red": "written after the rows; the only failures seen were fixture faults in the test double", "green": "3 passed, 360 skipped (name filter)", "code": "G3.3.catalogue-scope-census.spec-helper.ts RESEARCH_PROJECT_HANDLERS" }
+  ],
+  "tests": {
+    "backend_jest_8_folders": "release-catalogue, release-authority, common, university, identity, auth, approver-grants, ux-journeys. Head (before the census rewrite): 48 failed, 25049 passed, 25097. origin/dev df4e8c8304: 55 failed, 25005 passed, 25060. New names on head: the production-mode admission census (stale inventory, fixed, then 3/3) and suites whose workers were killed for memory (rerun in band: 58 passed, 1 failed = that census).",
+    "repo_contract_same_folders": "head 31 failed, 663 passed, 694; dev 31 failed, 644 passed, 675; same failing names",
+    "portal_vitest": "src/pages/university/research-supervision: Test Files 8 passed, Tests 45 passed. No other portal folder run.",
+    "backend_tsc": "tsc --noEmit -p tsconfig.json: exit 0",
+    "portal_typecheck": "0 errors (baseline 0, syntax-class 0)",
+    "unbounded_queries": "PASS: 9119 backend files, 1931 findMany calls, zero unbounded",
+    "god_files": "PASS: 8547 source files scanned with four per-tree floors",
+    "sections_36_43_44": "all PASS",
+    "release_catalogue_wire_persistence_rls": "red on head and dev with the same findings (catalogue: entries 403 against 384, failures 24 both)",
+    "restore_notes": "PASS: 292 notes, 0 problems",
+    "gitleaks": "origin/dev..HEAD: no leaks found (v8.28.0)"
+  },
+  "self_check": {
+    "1_menu_entry": "no, for every item",
+    "2_picked_from_lists": "no for J011, J013, J014, J015",
+    "3_route_mounted": "J012, J013, J014 screens mounted; J011 and J015 have no screen",
+    "4_stored_grant": "capability routes: school nomination; J015 also a stored staff grant. The two new rows admit by supervision relationship or role list; their provers are role-label cases.",
+    "5_row_per_screen_route": "no: chair/staff/page has none",
+    "6_guard_chain": "two new rows: admits, refuses no role, sibling school, foreign tenant. No support-session case.",
+    "7_type_checks": "pass",
+    "8_no_secret_like_values": "yes"
+  },
+  "who_writes_the_lists": {
+    "supervision/assigned": "supervisor_assignments, written by POST university/research/:id/supervisors (named holder of research.supervisor.assign)",
+    "proposal-versions": "research_proposal_versions, written by POST university/research/:id/proposal-versions",
+    "chair staff picker": "staff; not traced in this run"
+  },
+  "changed_assertions": [
+    "university-research-proposal-version.service.spec.ts: was skip 200, take 100; now version gt 200, take 101.",
+    "university-research-proposal-version.controller.response-shape.spec.ts: query offset 10 is now cursor 10.",
+    "university-research-supervision-read.service.spec.ts: the empty page also carries pagination LIVE_KEYSET.",
+    "research-supervision US-77.2, US-77.2-capacity, US-77.3 test doubles: offset 0 is now next_cursor null.",
+    "release-catalogue-fr-007 PINNED, PENDING_REGISTRATION, separation-of-duty census, G3.3 first-half list: two ids added.",
+    "G3.3, G5.5 pins and the production-mode admission census rewritten by their writers."
+  ],
+  "migration_numbers_needed": 0,
+  "questions": [
+    "PROVISIONAL: default 6 calls the qualification and conflict records J011, but jobs.json has J011 as research.ethics.approve and those records as J018 and J019, which the brief leaves to another builder. Treated J011 as ethics approval; default 6 is not implemented.",
+    "PROVISIONAL: which id gates the research menu entries? GET /me/capabilities publishes no research.* capability and no research nomination family (APPROVER_DUTY_FAMILIES holds only cohort_section_link).",
+    "PROVISIONAL: the two new rows use ledger BM-306."
+  ],
+  "owner_must_add": ["Register rows for university.research_assigned_project.read and university.research_proposal_version_page.read, with the earlier research pending ids."],
+  "not_done": [
+    "J011 and J015 screens, their read routes and pickers; J012 to J014 menu entries; examination page pickers.",
+    "Catalogue row for GET /api/v1/university/chair/staff/page.",
+    "Join steps: Dart SDK regeneration (dart is not installed; the two list shapes changed); wire-contract inventory and per-id traceability; openapi export needs guardian-routes.census.ts excluded from the build (dev imports a jest spec helper there; excluded only for the run, then restored)."
+  ]
+}

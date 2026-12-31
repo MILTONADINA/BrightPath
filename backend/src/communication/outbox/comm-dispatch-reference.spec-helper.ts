@@ -59,6 +59,8 @@ export async function referenceFixture() {
       conversation_id: CONVERSATION_REF,
       purpose: 'guardian_messaging',
       locale: 'en',
+      // A published version: the person who published is not the sender.
+      published_by: 'school-named-publisher',
     },
   ];
   const sources: Row[] = [

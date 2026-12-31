@@ -1,0 +1,68 @@
+{
+  "verdict": "PARTIAL",
+  "head": "5d82c4dfe8ebf183645ff372c97dae04f8884586",
+  "branch": "feature/cloud-b1229-b3-enrol-setup-rest",
+  "built": [
+    "J004: the drafter of a school publication policy is refused the signature; GET academic-publication/policy/drafts/pending; portal shows the waiting draft to a second holder and tells the drafter another holder must sign (PPS-1..PPS-6, PROVISIONAL). Admitting case: academic-publication-policy.p1-58.repo-contract.test.ts, full AppModule, second administrator admitted through invitation, accept and MFA.",
+    "J004: the synthetic seed drafts and signs as two principals.",
+    "J009: a stored communication.dispatch grant with a proven second factor picks members and drafts, with no user_roles row (the earlier build never passed the second factor, so no stored grant could be admitted). comm-grant-only-drafter.FR-073.route.spec.ts: real module, only SupabaseGuard and the database replaced.",
+    "J009: replace a published audience in force from the screen; a screen at /communication/recipient-links (by address only) establishes a link with a picked learner and guardian.",
+    "J009/J010: the six audience and quiet-hours lists are keyset paged, in API and screens.",
+    "J010: the staging /me/capabilities projection answers the two draft ids to a dispatch holder and each publish id to the named approver of its family; none in a release-restricted runtime. Proven over the real route from stored grant and nomination rows (communication-nav-publication.route.spec.ts: database, authentication and release inputs replaced)."
+  ],
+  "missing": [
+    "Recipient links: no menu entry (a projected capability id is needed and none opens it), and the route is still @Roles(admin, school_admin, principal), so a grant-only holder cannot use it. No list-of-links route or screen.",
+    "Draft member names before publishing are not shown on the screen; the conversation picker is capped at 100; the language code is typed.",
+    "J010 menu ids are not in apps/portal/src/tests/support/capability-ids.generated.json: its generator does not read ux-journeys/communication-nav-publication.helper.ts, and no script was changed.",
+    "The recipient-link learner picker is not narrowed to the acting school: the shared fetchStudents does not send organization_id (the server still refuses a learner outside the caller's scope)."
+  ],
+  "questions": [
+    "PROVISIONAL: the drafter is read from the durable draft intent (no migration, no database constraint). A draft with no recorded intent cannot be signed. Keep, or add a column (needs a migration number)?",
+    "PROVISIONAL: a dispatch grant plus second factor now also gives the sight of recipient links needed to draft, with no role row. Confirm.",
+    "PROVISIONAL: may the reviewed bindings snapshot (FR-010.prototypeModulesAbsent) and the capability-id table admit the four audience and quiet-hours ids? Owner or release review.",
+    "PROVISIONAL: pending requirement id BP-ASSESSMENT-POLICY-PENDING-001 (AC-001) for the new read; owner confirms before main."
+  ],
+  "migration_numbers_needed": 0,
+  "changed_assertions": [
+    "academic-publication-policy-signing.spec.ts: the second signer signs (old: the drafter).",
+    "release-catalogue-rows15-22.spec.ts row 20: the policy controller has a durable definition registered (old: false for every handler).",
+    "academic-publication-policy.p1-58.repo-contract.test.ts: drafter refused, second administrator signs (old: one administrator did both).",
+    "comm-audience.service.spec.ts and comm-quiet-hours-policy.service.spec.ts, comm-lifecycle-db.repo-contract.test.ts: keyset fields replace total/page; 'refuses a drafter whose role scope does not cover the school' became 'asks no role row: the stored grant of the school decides'.",
+    "staging-release-catalogue.adapter.spec.ts: the published list adds the four BP-COMMS ids.",
+    "PublicationPolicySection.test.tsx: the drafter is offered no signature; signing cases start from another holder's waiting draft."
+  ],
+  "checks": {
+    "backend_tsc": "0 errors",
+    "backend_jest_academic_communication_release_catalogue_errors_admission_and_openapi_specs": "5228 passed, 11 failed: 10 also fail on origin/dev a562202298 (communication-approvals.controller 6, rows15-22 contiguous block, fr-007, openapi-projected-response, sec019); 1 is production-mode-admission-census (committed matrix has no rows for the new operations)",
+    "backend_jest_ux_journeys_and_approver_grants": "477 passed, 13 failed; origin/dev: 472 passed, 13 failed; the later J010 route spec adds 3 passing",
+    "portal_vitest_touched_and_related_folders": "1305 passed, 17 failed before the last test-only commit; the RecipientLinksPage timing failure among them is fixed. Remaining 16: version-actions 6 and service-worker import scan 1 (dev), FR-010 bindings 4 and capability-id census 3 (records-branch bindings; 1 of its cases also on dev), g52 receipt census 2. Files reading the role tables and navigation, re-run at the end: 412 passed, 4 failed (the FR-010 four)",
+    "portal_vitest_full_suite": "not completed: stopped by the 3000 s limit",
+    "portal_typecheck": "PASS",
+    "portal_eslint_on_edited_files": "clean",
+    "backend_lint_ci": "fails with 39 problems, all in 13 files identical to origin/dev",
+    "unbounded_queries_and_god_files": "pass",
+    "gates_36_43_44": "pass",
+    "domain_persistence_and_migration_rls": "fail only on platform_* tables, which come from origin/dev",
+    "restore_note_dependencies": "fails: needs entries for 20261223011000 and 20261223011010 (records branch migrations)",
+    "backend_repo_contract_release_catalogue_academic_publication_audiences": "106 passed, 0 failed at the final code (104 at the merge base of this work); includes release-list-cites-registered-rows (release-restricted refusal of each pending row, publication.policy.pending.read included) and the J004 admitting case",
+    "release_root_selected_ids": "3 failed, with a failure body identical to origin/dev (enrolment.membership.list, enrolment.prerequisite-policy.read); nothing of this branch is selected"
+  },
+  "join_steps": [
+    "Production-mode admission census matrix rows for the new operations.",
+    "g52 receipt census: useSchoolWrite.ts as a save unit; intent-less writer entries for school-audiences.ts, school-quiet-hours.ts and the new recipient-links.ts (their intent is minted by useSchoolWrite).",
+    "Capability-id generator source plus the reviewed bindings snapshot.",
+    "Restore notes for the two records-branch migrations.",
+    "Seed test deploy/selfhost/tests/seed-publication-policy.test.mjs from feature/cloud wave-o-fix3 needs gate [71] naming; not carried over.",
+    "packages/shared and the Dart client were not regenerated; openapi.json was exported with *.census.ts excluded because the gate's own export fails to compile on a census helper.",
+    "release-catalogue-fr-007 immutability map: it is red on dev and lacks the rows of this branch's new operations (publication.policy.pending.read and the records-branch communication ids)."
+  ],
+  "also_noticed": [
+    "Other callers of StoredCommCapabilityGrants (dispatch, SMS) never pass the second factor, so a stored grant cannot admit where the capability requires MFA."
+  ],
+  "six_point_bar": {
+    "note": "1 real route or routed screen test; 2 real wiring admits a stored holder; 3 BP ids from GET /me/capabilities; 4 admitting record written by product routes; 5 menu entry gated on a BP id; 6 record producible through the product",
+    "J004_second_signer": "1 yes (route; the screen by component test). 2 yes. 3 yes: existing BP-ASSESSMENT-POLICY-001. 4 yes: invitation, accept, MFA. 5 no new screen (existing assessment policy screen). 6 yes.",
+    "J009_grant_only_draft_and_screens": "1 yes (route spec; screens by component test). 2 yes, against a replaced database. 3 yes after J010, staging only. 4 not proven: grant rows are seeded in the spec. 5 audiences: existing entry, staging only; recipient links: no. 6 not proven.",
+    "J010_menu_ids": "1 yes (GET /me/capabilities). 2 yes, against a replaced database. 3 staging only, none in a release-restricted runtime. 4 not proven: rows seeded. 5 yes in staging. 6 not proven."
+  }
+}

@@ -12,6 +12,7 @@ import DomainIcon from "@mui/icons-material/Domain";
 import EscalatorWarningIcon from "@mui/icons-material/EscalatorWarning";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import BedtimeIcon from "@mui/icons-material/Bedtime";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
@@ -57,6 +58,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Ledger Reports", href: "/finance/adjustments/reports", icon: SummarizeIcon },
   { label: "Approve Corrections", href: "/finance/adjustments/corrections/approvals", icon: FactCheckIcon },
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
+  { label: "School Audiences", href: "/communication/audiences", icon: GroupsIcon },
+  { label: "Quiet Hours", href: "/communication/quiet-hours", icon: BedtimeIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },

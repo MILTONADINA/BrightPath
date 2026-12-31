@@ -67,6 +67,11 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     // pending ids (FR-009d) and the named capabilities (FR-009a).
     const published = [
       'BP-ATTENDANCE-POLICY-001',
+      // J010 (PROVISIONAL b1229): the audience and quiet-hours menu ids.
+      'BP-COMMS-AUDIENCE-DRAFT-001',
+      'BP-COMMS-AUDIENCE-PUBLISH-001',
+      'BP-COMMS-QUIET-HOURS-DRAFT-001',
+      'BP-COMMS-QUIET-HOURS-SIGN-001',
       // Reason: FR-009d publishes the pending ids here.
       // Ledger BM-126, BM-139. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
       // supervisor ruling 2026-12-23, owner confirms before main

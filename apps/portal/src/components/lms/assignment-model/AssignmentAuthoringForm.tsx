@@ -5,14 +5,15 @@
  * compare-and-set on the assignment version; a published assignment is read-only.
  * Online-only (LB-18): nothing is saved on the device.
  */
-import { useState } from "react";
+import { useSingleFlightMutation } from "@/hooks/useSingleFlightMutation";
+import { useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Divider from "@mui/material/Divider";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { LmsModelAssignment, LmsPolicyVersion } from "@/lib/api/lmsAssignmentModel";
-import { useCreateLmsDraft, useUpdateLmsDraft } from "@/hooks/useLmsAssignmentModel";
+import { useCreateLmsDraft, useLmsIntent, useUpdateLmsDraft } from "@/hooks/useLmsAssignmentModel";
 import { AnchorChooser, type AnchorDraft } from "./AnchorChooser";
 import { EMPTY_ANCHOR, toAnchorInput } from "./AnchorChooser.helpers";
 import { PolicyFields } from "./PolicyFields";
@@ -35,6 +36,14 @@ export function AssignmentAuthoringForm({ onCancel }: Props) {
   const [assignment, setAssignment] = useState<LmsModelAssignment | null>(null);
   const [publishedPolicy, setPublishedPolicy] = useState<LmsPolicyVersion | null>(null);
 
+  const sendCreate = useSingleFlightMutation(create.mutate);
+  const sendUpdate = useSingleFlightMutation(update.mutate);
+  const busy = create.isPending || update.isPending;
+  const [intentId, renewIntent] = useLmsIntent();
+  useEffect(() => {
+    renewIntent();
+  }, [title, description, anchor, policy.submission_format, assignment, renewIntent]);
+
   const anchorInput = toAnchorInput(anchor);
   const isPublished = assignment?.lifecycle_state === "published";
   const createProblems = [
@@ -46,16 +55,16 @@ export function AssignmentAuthoringForm({ onCancel }: Props) {
 
   const createDraft = () => {
     if (!anchorInput || createProblems.length > 0) return;
-    create.mutate(
-      { anchor: anchorInput, title: title.trim(), description: description.trim(), submission_format: policy.submission_format },
+    sendCreate(
+      { intentId, input: { anchor: anchorInput, title: title.trim(), description: description.trim(), submission_format: policy.submission_format } },
       { onSuccess: (row) => setAssignment(row) },
     );
   };
 
   const saveDraft = () => {
     if (!assignment || isPublished) return;
-    update.mutate(
-      { id: assignment.id, input: { title: title.trim(), description: description.trim(), base_version: assignment.assignment_version } },
+    sendUpdate(
+      { intentId, id: assignment.id, input: { title: title.trim(), description: description.trim(), base_version: assignment.assignment_version } },
       { onSuccess: (row) => setAssignment(row) },
     );
   };
@@ -72,7 +81,7 @@ export function AssignmentAuthoringForm({ onCancel }: Props) {
         required
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        disabled={isPublished}
+        disabled={isPublished || busy}
         inputProps={{ maxLength: 500 }}
       />
       <TextField
@@ -82,10 +91,10 @@ export function AssignmentAuthoringForm({ onCancel }: Props) {
         minRows={3}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        disabled={isPublished}
+        disabled={isPublished || busy}
       />
-      <AnchorChooser value={anchor} onChange={setAnchor} disabled={!!assignment} />
-      <PolicyFields value={policy} onChange={setPolicy} disabled={isPublished} formatLocked={!!assignment} />
+      <AnchorChooser value={anchor} onChange={setAnchor} disabled={!!assignment || busy} />
+      <PolicyFields value={policy} onChange={setPolicy} disabled={isPublished || busy} formatLocked={!!assignment} />
       {!assignment && createProblems.length > 0 && (
         <Box id="lms-create-missing" role="status">
           <Typography variant="body2">To create the draft, complete:</Typography>
@@ -114,7 +123,7 @@ export function AssignmentAuthoringForm({ onCancel }: Props) {
           </Button>
         )}
         {onCancel && (
-          <Button variant="text" onClick={onCancel} sx={TOUCH_TARGET_SX}>
+          <Button variant="text" disabled={busy} onClick={onCancel} sx={TOUCH_TARGET_SX}>
             Close
           </Button>
         )}

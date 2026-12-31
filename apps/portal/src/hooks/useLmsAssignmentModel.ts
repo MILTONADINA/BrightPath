@@ -47,8 +47,8 @@ export function useLmsIntent(): [string, () => void] {
 }
 
 export function useCreateLmsDraft() {
-  return useMutation<Awaited<ReturnType<typeof createLmsDraftAssignment>>, LmsModelError, LmsCreateDraftInput>({
-    mutationFn: (input) => typed(() => createLmsDraftAssignment(input)),
+  return useMutation<Awaited<ReturnType<typeof createLmsDraftAssignment>>, LmsModelError, { input: LmsCreateDraftInput; intentId: string }>({
+    mutationFn: ({ input, intentId }) => typed(() => createLmsDraftAssignment(input, intentId)),
     retry: false,
   });
 }
@@ -57,9 +57,9 @@ export function useUpdateLmsDraft() {
   return useMutation<
     Awaited<ReturnType<typeof updateLmsDraftAssignment>>,
     LmsModelError,
-    { id: string; input: Parameters<typeof updateLmsDraftAssignment>[1] }
+    { id: string; intentId: string; input: Parameters<typeof updateLmsDraftAssignment>[1] }
   >({
-    mutationFn: ({ id, input }) => typed(() => updateLmsDraftAssignment(id, input)),
+    mutationFn: ({ id, input, intentId }) => typed(() => updateLmsDraftAssignment(id, input, intentId)),
     retry: false,
   });
 }

@@ -1,26 +1,68 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  Logger,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { databaseNow } from '../approver-grants/approver-grants-clock.helper';
 import { isStaffMemberOfSchool } from '../auth/role-grants/school-capability-holding.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { decideCase, denyReview } from './guardian-review-decide.helper';
 import {
-  reviewPage,
-  reviewRows,
+  caseRows,
+  pageSize,
+  pairRows,
+  type CaseRow,
   type ReviewScope,
 } from './guardian-review-read.helper';
-import type { GuardianReviewDto } from './dto/guardian-review.dto';
-import { applyRelationshipTransition } from './learner-relationship-transition.helper';
+import type {
+  GuardianAccessPausedQueryDto,
+  GuardianReviewDto,
+  ReviewQueryDto,
+} from './dto/guardian-review.dto';
 import { relationshipRequestDigest } from './learner-relationship-write.helper';
 
-function deny(): never {
-  new Logger('GuardianReview').warn('Guardian review denied');
-  throw new ForbiddenException({ code: 'GUARDIAN_REVIEW_DENIED' });
+/** What this reviewer may do with the case; the write path decides again. */
+function caseItem(row: CaseRow, actor: string) {
+  const held = row.state === 'held';
+  const proposer = row.proposed_by;
+  const otherThanHolder = row.held_by !== actor;
+  return {
+    case_id: row.id,
+    version: row.version,
+    state: row.state,
+    learner: row.learner ?? 'Learner not identified',
+    guardian: row.guardian ?? 'Guardian not identified',
+    overdue: row.overdue,
+    waiting: Boolean(proposer),
+    reason: row.reason ?? undefined,
+    evidence: row.evidence ?? undefined,
+    can_hold: !held,
+    can_propose: !proposer,
+    can_withdraw: proposer === actor,
+    can_reject: Boolean(proposer) && proposer !== actor,
+    can_confirm: Boolean(proposer) && proposer !== actor && otherThanHolder,
+    can_lift:
+      held &&
+      otherThanHolder &&
+      proposer !== actor &&
+      Boolean(row.learner && row.guardian),
+  };
+}
+
+/** One row more than asked was read; it only says that more exist. */
+function page<R, T>(
+  rows: R[],
+  limit: number | undefined,
+  item: (row: R) => T,
+  key: (row: R) => string,
+) {
+  const size = pageSize(limit);
+  const kept = rows.slice(0, size);
+  const more = rows.length > size;
+  return {
+    items: kept.map(item),
+    complete: !more,
+    next_cursor: more ? key(kept[kept.length - 1]) : null,
+    pagination: 'LIVE_KEYSET' as const,
+  };
 }
 
 @Injectable()
@@ -44,91 +86,74 @@ export class GuardianReviewService {
     // Nomination membership can include legacy labels; require stored staff membership too.
     const now = await databaseNow(tx);
     if (!now || !(await isStaffMemberOfSchool(tenant, school, actor, now, tx)))
-      deny();
+      denyReview();
   }
 
-  list(scope: ReviewScope, after?: string) {
+  list(scope: ReviewScope, query: ReviewQueryDto) {
     return this.prisma.$transaction(async (tx) => {
       await this.authorize(tx, scope);
-      return reviewPage(await reviewRows(tx, scope, { after }), scope.actor);
+      if (query.view === 'links')
+        return page(
+          await pairRows(tx, scope, query),
+          query.limit,
+          (r) => ({
+            learner_id: r.learner_id,
+            party_type: r.party_type,
+            party_id: r.party_id,
+            learner: r.learner ?? 'Learner not identified',
+            guardian: r.guardian ?? 'Guardian not identified',
+          }),
+          (r) => r.key,
+        );
+      return page(
+        await caseRows(tx, scope, query),
+        query.limit,
+        (r) => caseItem(r, scope.actor),
+        (r) => r.id,
+      );
     });
   }
 
   decide(scope: ReviewScope, body: GuardianReviewDto) {
     return this.prisma.$transaction(async (tx) => {
       await this.authorize(tx, scope);
-      const { tenant, school, actor } = scope;
-      const {
-        relationship_id: id,
-        expected_version: version,
-        intent_id,
-        proposal_id,
-        reason,
-        evidence,
-      } = body;
-      const digest = relationshipRequestDigest('guardian.review', actor, {
-        school,
+      const digest = relationshipRequestDigest('guardian.review', scope.actor, {
+        school: scope.school,
         ...body,
       });
-      const prior = await tx.learner_relationship_versions.findFirst({
-        where: {
-          tenant_id: tenant,
-          organization_id: school,
-          relationship_id: id,
-          intent_id,
-        },
-        select: { request_digest: true, state: true },
-      });
-      if (prior) {
-        if (prior.request_digest !== digest) throw new ConflictException();
-        return { outcome: prior.state };
-      }
-      const [row] = await reviewRows(tx, scope, { id });
-      if (!row || row.version !== version) throw new ConflictException();
-      if ([row.guardian_id, row.learner_profile].includes(actor)) deny();
-      if (row.state === 'disputed' && reason !== 'withdrawal')
-        throw new ConflictException();
-      const same = row.reason === reason && row.evidence === evidence;
-      if (!proposal_id) {
-        if (row.proposal_id) {
-          if (same && row.proposer === actor && row.proposal_id === intent_id)
-            return { outcome: 'pending' };
-          throw new ConflictException();
-        }
-        const inserted = await tx.$executeRaw(Prisma.sql`
-          INSERT INTO public.guardian_review_proposals
-            (tenant_id,organization_id,relationship_id,expected_version,intent_id,proposer,reason,evidence)
-          VALUES (${tenant}::uuid,${school}::uuid,${id}::uuid,${version},${intent_id}::uuid,${actor}::uuid,${reason},${evidence})
-          ON CONFLICT DO NOTHING`);
-        if (inserted !== 1) throw new ConflictException();
-        return { outcome: 'pending' };
-      }
-      if (!same || proposal_id !== row.proposal_id || intent_id === proposal_id)
-        throw new ConflictException();
-      if (
-        !row.proposer ||
-        row.proposer === actor ||
-        [row.guardian_id, row.learner_profile].includes(row.proposer)
-      )
-        deny();
-      const transition = reason === 'withdrawal' ? 'revoke' : 'dispute';
-      await applyRelationshipTransition(
-        tx,
-        {
-          tenantId: tenant,
-          actorUserId: actor,
-          scope: { tenantWide: false, organizationIds: [school] },
-        },
-        id,
-        {
-          intent_id,
-          expected_version: version,
-          transition,
-          evidence_ref: proposal_id,
-        },
-        digest,
-      );
-      return { outcome: transition === 'revoke' ? 'revoked' : 'disputed' };
+      const [prior] = await tx.$queryRaw<
+        { request_digest: string; state: string }[]
+      >(Prisma.sql`
+        SELECT e.request_digest, c.state FROM public.guardian_link_case_events e
+        JOIN public.guardian_link_cases c ON c.tenant_id=e.tenant_id AND c.id=e.case_id
+        WHERE e.tenant_id=${scope.tenant}::uuid AND e.organization_id=${scope.school}::uuid
+          AND e.intent_id=${body.intent_id}::uuid`);
+      if (!prior) return decideCase(tx, scope, body, digest);
+      if (prior.request_digest !== digest) throw new ConflictException();
+      return { outcome: prior.state };
     });
+  }
+
+  /** The held person learns that access is paused, never why. */
+  async paused(
+    tenant: string,
+    actor: string,
+    query: GuardianAccessPausedQueryDto,
+  ) {
+    const rows = await this.prisma.$queryRaw<
+      { id: string; learner: string }[]
+    >(Prisma.sql`
+      SELECT c.id, concat_ws(' ',s.first_name,s.last_name) AS learner
+      FROM public.guardian_link_cases c
+      JOIN public.students s ON s.tenant_id=c.tenant_id AND s.id=c.learner_id
+      WHERE c.tenant_id=${tenant}::uuid AND c.user_id=${actor}::uuid AND c.state='held'
+        ${query.after ? Prisma.sql`AND c.id > ${query.after}::uuid` : Prisma.empty}
+      ORDER BY c.id LIMIT ${pageSize(query.limit) + 1}`);
+    return page(
+      rows,
+      query.limit,
+      (r) => ({ learner: r.learner }),
+      (r) => r.id,
+    );
   }
 }

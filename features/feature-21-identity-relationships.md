@@ -86,30 +86,45 @@
 
 #### P3-34 PROVISIONAL guardian transition table (US-21.5, US-21.7, FR-013, FR-016)
 
-Guardian authority only, not permission to change a principal's global account,
-other learners, or other purposes. BP-GUARDIAN-REVIEW-001 (BM-242, pending
-registration, no release admission). Use the existing FR-011 version and outbox.
+CTO ruling 2026-12-31, PROVISIONAL (owner confirms before main). Guardian
+authority of one person over one learner in one school; never the account, another
+learner or another person's link. Pending registration, no release admission.
+"Reviewer" is a current staff member holding the school's stored `guardian_review`
+grant who is neither the guardian nor the learner of that link.
 
-| From | Reviewed evidence | Result at second decision |
-| --- | --- | --- |
-| active or narrowed | disputed age, custody dispute or account restriction | disputed: hold access, preserve interval |
-| active, narrowed or disputed | confirmed withdrawal | revoked: end now |
-| any | adult birthday alone, unknown policy or evidence, reactivation, other edge | refuse; no change |
+| Case | Action | Who | Result |
+| --- | --- | --- | --- |
+| none or proposed | hold, with reason and evidence | one reviewer | held: access stops on the next request |
+| none or held | propose ending | one reviewer | waiting for a second person; a proposal alone takes nothing away |
+| proposal open | withdraw | its author | proposal gone; hold stays |
+| proposal open | reject | another reviewer | proposal gone; hold stays |
+| proposal open | confirm ending | a reviewer who neither held nor proposed | ended, for good |
+| held | lift | a reviewer who neither held nor proposed | access as before, never wider |
 
-No inferred age, global suspension, new adult access, or automatic restoration.
-Until LB-08 supplies jurisdiction, consent and notice rules, adult conversion is
-unavailable. A pending proposal is not a decision. Only current non-legacy
-guardian links with identifiable parties qualify. Retain the proposal and
-decision with evidence and provenance; approval binds the exact proposal and
-version. The existing generic single-actor transition cannot change these links.
+A hold moves the link (`student_guardians`, the account link and the open
+relationship records of the pair) out of every place that grants access into an
+append-only copy, and the database refuses to create it again while held or ended.
+It never expires and never restores by itself; after 7 days without a decision the
+list marks it overdue. Legacy links are held, ended and lifted like the others. A
+party that cannot be identified (no name or no record) can be held, never lifted.
+Ending, narrowing pickup or custody, or deleting a linked guardian by one person is
+refused with a sentence that names Guardian reviews. The held guardian is told only
+that access is paused. No inferred age, global suspension or automatic
+restoration; adult conversion stays unavailable until LB-08.
+Boundaries (PROVISIONAL): data already synced to a device and messages already
+queued for sending are not recalled.
 
-1. AC1: From the menu select a named pair, record evidence and propose; another
-   school-named guardian reviewer can confirm without entering IDs. Replaying
-   the same decision does not append another version.
-2. AC2: Reject absent or foreign school/tenant grants, support sessions, stale
-   versions, other purposes, unlisted edges and subjects acting on themselves.
-3. AC3: Reject the proposer as confirmer, including another session.
-4. AC4: Both surfaces type-check and respect source caps.
+1. AC1: From the menu a reviewer picks a pair by name and holds it at once; a held
+   guardian reads nothing about that learner on the next request. No typed ids.
+2. AC2: Reject absent or foreign school or tenant grants, support sessions, stale
+   versions, parties of the link, and unlisted edges. Replaying an intent appends
+   nothing.
+3. AC3: The holder cannot lift or confirm; the proposer cannot confirm or reject.
+4. AC4: Lifting restores exactly the held rows; ending restores nothing, and no
+   writer can re-create a held or ended link.
+5. AC5: Legacy links can be held, ended and lifted.
+6. AC6: No route ends or narrows a guardian link by one person.
+7. AC7: The held guardian sees "access paused" without reason or evidence.
 
 ### US-21.8: Establish, narrow, dispute and end guardian relationships per learner and purpose
 **As a** school administrator  

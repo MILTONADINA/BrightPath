@@ -185,7 +185,7 @@ describe('LearnerRelationshipsController', () => {
     svc.read.mockResolvedValueOnce({ purpose: 'guardian' });
     await expect(
       c.revoke('rel-2', { expected_version: 1, intent_id: 'intent' }, r()),
-    ).rejects.toThrow('Forbidden');
+    ).rejects.toThrow('no longer ended or narrowed by one person');
     expect(svc.transition).not.toHaveBeenCalled();
   });
 

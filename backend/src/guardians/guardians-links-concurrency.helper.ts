@@ -7,7 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { lockLiveStudent } from '../common/lock-live-student.helper';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
-import { bumpGuardianRelationshipEnd } from './guardian-authority-bump.helper';
+import { guardianReviewRequired } from './guardian-review-required';
 import {
   guardianStudentLinkWhere,
   guardianTargetStudentWhere,
@@ -92,13 +92,14 @@ export async function createGuardianStudentLink(
   });
 }
 
+/** A missing or out-of-scope link stays a 404; a real one is never removed here. */
 export async function unlinkGuardianStudentLink(
   prisma: PrismaService,
   studentId: string,
   guardianId: string,
   tenantId: string,
   scope?: ActorOrganizationScope,
-) {
+): Promise<never> {
   const link = await prisma.student_guardians.findFirst({
     where: {
       student_id: studentId,
@@ -109,28 +110,7 @@ export async function unlinkGuardianStudentLink(
   if (!link) {
     throw new NotFoundException('Link between student and guardian not found');
   }
-  return prisma.$transaction(async (tx) => {
-    await lockLiveStudent(tx, studentId, tenantId);
-    const current = await tx.student_guardians.findFirst({
-      where: {
-        id: link.id,
-        student_id: studentId,
-        guardian_id: guardianId,
-        ...guardianStudentLinkWhere(tenantId, scope),
-      },
-      select: { id: true },
-    });
-    if (!current) {
-      throw new NotFoundException(
-        'Link between student and guardian not found',
-      );
-    }
-    const removed = await tx.student_guardians.deleteMany({
-      where: { id: current.id, tenant_id: tenantId },
-    });
-    await bumpGuardianRelationshipEnd(tx, tenantId, guardianId);
-    return removed;
-  });
+  throw guardianReviewRequired();
 }
 
 export async function deleteGuardianStudentLink(
@@ -138,25 +118,12 @@ export async function deleteGuardianStudentLink(
   linkId: string,
   tenantId: string,
   scope?: ActorOrganizationScope,
-) {
+): Promise<never> {
   const link = await prisma.student_guardians.findFirst({
     where: { id: linkId, ...guardianStudentLinkWhere(tenantId, scope) },
   });
   if (!link) throw new NotFoundException('Guardian-student link not found');
-  return prisma.$transaction(async (tx) => {
-    await lockLiveStudent(tx, link.student_id, tenantId);
-    const current = await tx.student_guardians.findFirst({
-      where: { id: linkId, ...guardianStudentLinkWhere(tenantId, scope) },
-      select: { id: true },
-    });
-    if (!current)
-      throw new NotFoundException('Guardian-student link not found');
-    const removed = await tx.student_guardians.deleteMany({
-      where: { id: current.id, tenant_id: tenantId },
-    });
-    await bumpGuardianRelationshipEnd(tx, tenantId, link.guardian_id);
-    return removed;
-  });
+  throw guardianReviewRequired();
 }
 
 export async function updateGuardianStudentLink(
@@ -177,6 +144,12 @@ export async function updateGuardianStudentLink(
     });
     if (!current)
       throw new NotFoundException('Guardian-student link not found');
+    const custody = updateData.custody_rights;
+    if (
+      (updateData.can_pickup === false && current.can_pickup) ||
+      (custody !== undefined && custody !== current.custody_rights)
+    )
+      throw guardianReviewRequired();
     if (updateData.is_primary_contact) {
       await tx.student_guardians.updateMany({
         where: {

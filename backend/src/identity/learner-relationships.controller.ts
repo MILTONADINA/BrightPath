@@ -22,6 +22,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { GUARDIAN_REVIEW_REFUSAL } from '../guardians/guardian-review-required';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -117,7 +118,7 @@ export class LearnerRelationshipsController {
     this.release.purpose(current.purpose);
     // P3-34: even a narrow or supersede could end access unilaterally.
     if (current.purpose === 'guardian') {
-      throw new ForbiddenException({ code: 'GUARDIAN_REVIEW_REQUIRED' });
+      throw new ForbiddenException(GUARDIAN_REVIEW_REFUSAL);
     }
     this.release.capability(
       req.authorizedRoles ?? [],

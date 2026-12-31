@@ -25,17 +25,16 @@ import {
 } from '../common/request-identity';
 import { ApproverPathSchoolGuard } from '../approver-grants/approver-path-school.guard';
 import {
+  GuardianAccessPausedDto,
+  GuardianAccessPausedQueryDto,
   GuardianReviewDto,
   GuardianReviewPageDto,
   GuardianReviewResultDto,
   ReviewQueryDto,
 } from './dto/guardian-review.dto';
 import { GuardianReviewService } from './guardian-review.service';
-import { identityRelationshipsEnabled } from './learner-relationship-live-set.helper';
-import { operationDisabled } from './identity-requirement-gate';
 
 function scope(req: RoleScopedRequest, school: string) {
-  if (!identityRelationshipsEnabled()) throw operationDisabled();
   return {
     tenant: requestTenantId(req),
     actor: requestGrantPrincipalId(req).toLowerCase(),
@@ -53,7 +52,7 @@ export class GuardianReviewController {
 
   @Get()
   @ApiOperation({
-    summary: 'Page current guardian relationships for independent review',
+    summary: 'Page guardian holds, or the links a reviewer can hold',
   })
   @ApiOkResponse({ type: GuardianReviewPageDto })
   list(
@@ -61,13 +60,13 @@ export class GuardianReviewController {
     @Param('organizationId', ParseUUIDPipe) school: string,
     @Query() query: ReviewQueryDto,
   ) {
-    return this.reviews.list(scope(req, school), query.after);
+    return this.reviews.list(scope(req, school), query);
   }
 
   @Post()
   @HttpCode(200)
   @ApiOperation({
-    summary: 'Propose or independently confirm a guardian hold or withdrawal',
+    summary: 'Hold a guardian link, or decide it as a second reviewer',
   })
   @ApiOkResponse({ type: GuardianReviewResultDto })
   decide(
@@ -76,5 +75,27 @@ export class GuardianReviewController {
     @Body() body: GuardianReviewDto,
   ) {
     return this.reviews.decide(scope(req, school), body);
+  }
+}
+
+@ApiTags('Identity')
+@ApiBearerAuth('supabase-jwt')
+@Controller('identity/me/guardian-access')
+@UseGuards(SupabaseGuard)
+export class GuardianAccessPausedController {
+  constructor(private readonly reviews: GuardianReviewService) {}
+
+  @Get()
+  @ApiOperation({ summary: 'Learners whose access is paused for the caller' })
+  @ApiOkResponse({ type: GuardianAccessPausedDto })
+  paused(
+    @Req() req: RoleScopedRequest,
+    @Query() query: GuardianAccessPausedQueryDto,
+  ) {
+    return this.reviews.paused(
+      requestTenantId(req),
+      requestGrantPrincipalId(req).toLowerCase(),
+      query,
+    );
   }
 }

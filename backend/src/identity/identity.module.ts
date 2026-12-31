@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
-import { GuardianReviewController } from './guardian-review.controller';
+import {
+  GuardianAccessPausedController,
+  GuardianReviewController,
+} from './guardian-review.controller';
 import { GuardianReviewService } from './guardian-review.service';
 import { ReleaseAdmissionSetModule } from '../release-authority/release-admission-set.provider';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
@@ -53,6 +56,7 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
     ApproverGrantsModule,
   ],
   controllers: [
+    GuardianAccessPausedController,
     GuardianReviewController,
     IdentityAccountController,
     IdentityContactChangeController,

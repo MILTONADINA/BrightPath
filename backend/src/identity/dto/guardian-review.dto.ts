@@ -11,6 +11,7 @@ import {
   Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
 
@@ -21,31 +22,103 @@ export const REVIEW_REASONS = [
   'withdrawal',
 ] as const;
 
+export const REVIEW_ACTIONS = [
+  'hold',
+  'propose_end',
+  'withdraw',
+  'reject',
+  'confirm_end',
+  'lift',
+] as const;
+const PARTY_TYPES = ['guardian', 'principal'] as const;
+
 export class ReviewQueryDto {
-  @ApiPropertyOptional() @IsOptional() @IsUUID() after?: string;
+  @ApiPropertyOptional({ enum: ['cases', 'links'] })
+  @IsOptional()
+  @IsIn(['cases', 'links'])
+  view?: 'cases' | 'links';
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) after?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  search?: string;
+  @ApiPropertyOptional({ maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
 }
 
+export class GuardianAccessPausedQueryDto {
+  @ApiPropertyOptional() @IsOptional() @IsUUID() after?: string;
+  @ApiPropertyOptional({ maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+const needsReason = (body: GuardianReviewDto) =>
+  body.action === 'hold' || body.action === 'propose_end';
+const newCase = (body: GuardianReviewDto) => !body.case_id;
+
 export class GuardianReviewDto {
-  @ApiProperty() @IsUUID() relationship_id!: string;
+  @ApiProperty({ enum: REVIEW_ACTIONS })
+  @IsIn(REVIEW_ACTIONS)
+  action!: (typeof REVIEW_ACTIONS)[number];
   @ApiProperty() @IsUUID() intent_id!: string;
-  @ApiPropertyOptional() @IsOptional() @IsUUID() proposal_id?: string;
-  @ApiProperty() @IsInt() @Min(1) @Max(2147483647) expected_version!: number;
-  @ApiProperty({ enum: REVIEW_REASONS })
+  @ApiPropertyOptional() @IsOptional() @IsUUID() case_id?: string;
+  @ApiPropertyOptional()
+  @ValidateIf((b: GuardianReviewDto) => !newCase(b))
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  expected_version?: number;
+  @ApiPropertyOptional()
+  @ValidateIf(newCase)
+  @IsUUID()
+  learner_id?: string;
+  @ApiPropertyOptional({ enum: PARTY_TYPES })
+  @ValidateIf(newCase)
+  @IsIn(PARTY_TYPES)
+  party_type?: (typeof PARTY_TYPES)[number];
+  @ApiPropertyOptional() @ValidateIf(newCase) @IsUUID() party_id?: string;
+  @ApiPropertyOptional({ enum: REVIEW_REASONS })
+  @ValidateIf(needsReason)
   @IsIn(REVIEW_REASONS)
-  reason!: (typeof REVIEW_REASONS)[number];
-  @ApiProperty() @IsString() @Matches(/\S/) @MaxLength(240) evidence!: string;
+  reason?: (typeof REVIEW_REASONS)[number];
+  @ApiPropertyOptional()
+  @ValidateIf(needsReason)
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(240)
+  evidence?: string;
 }
 
 export class GuardianReviewItemDto {
-  @ApiProperty() @IsUUID() id!: string;
-  @ApiProperty() @IsInt() version!: number;
   @ApiProperty() @IsString() learner!: string;
   @ApiProperty() @IsString() guardian!: string;
-  @ApiProperty() @IsString() state!: string;
-  @ApiProperty() @IsBoolean() can_confirm!: boolean;
-  @ApiPropertyOptional() @IsOptional() @IsUUID() proposal_id?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() case_id?: string;
+  @ApiPropertyOptional() @IsOptional() @IsInt() version?: number;
+  @ApiPropertyOptional() @IsOptional() @IsString() state?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() learner_id?: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() party_type?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() party_id?: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() overdue?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() waiting?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsString() reason?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() evidence?: string;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() can_hold?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() can_propose?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() can_withdraw?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() can_reject?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() can_confirm?: boolean;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() can_lift?: boolean;
 }
 
 export class GuardianReviewPageDto {
@@ -53,9 +126,31 @@ export class GuardianReviewPageDto {
   @Type(() => GuardianReviewItemDto)
   @ValidateNested({ each: true })
   items!: GuardianReviewItemDto[];
-  @ApiPropertyOptional() @IsOptional() @IsUUID() next?: string;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  @IsIn(['LIVE_KEYSET'])
+  pagination!: 'LIVE_KEYSET';
+  @ApiPropertyOptional({ type: String, nullable: true })
+  next_cursor!: string | null;
+  @ApiProperty() complete!: boolean;
 }
 
 export class GuardianReviewResultDto {
   @ApiProperty() @IsString() outcome!: string;
+}
+
+export class GuardianAccessPausedItemDto {
+  @ApiProperty() @IsString() learner!: string;
+}
+
+export class GuardianAccessPausedDto {
+  @ApiProperty({ type: [GuardianAccessPausedItemDto] })
+  @Type(() => GuardianAccessPausedItemDto)
+  @ValidateNested({ each: true })
+  items!: GuardianAccessPausedItemDto[];
+  @ApiPropertyOptional({ type: String, nullable: true })
+  next_cursor!: string | null;
+  @ApiProperty() complete!: boolean;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  @IsIn(['LIVE_KEYSET'])
+  pagination!: 'LIVE_KEYSET';
 }

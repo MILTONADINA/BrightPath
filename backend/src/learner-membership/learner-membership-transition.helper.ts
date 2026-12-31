@@ -137,6 +137,13 @@ export async function assertNoDeciderConflict(
     select: { id: true },
   });
   if (link) throw deciderConflict();
+  // P3-34: a held or ended link is moved out of student_guardians; the person
+  // is still a party and must not decide about this learner.
+  const held = await tx.$queryRaw<{ guardian_hold?: boolean }[]>`
+    SELECT true AS guardian_hold FROM public.guardian_link_cases
+     WHERE tenant_id=${scope.tenantId}::uuid AND learner_id=${learnerId}::uuid
+       AND user_id=${scope.actorId}::uuid AND state IN ('held','ended') LIMIT 1`;
+  if (held.some((row) => row.guardian_hold)) throw deciderConflict();
   return 'guardian-link:v1:passed';
 }
 

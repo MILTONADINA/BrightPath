@@ -195,6 +195,11 @@ const PINNED: Record<string, string> = {
   // Invitations and role grants (FIRST_SCHOOL_PORTAL_V1 rows 10, 12, 13, 14).
   'identity.invitation.issue': 'POST /api/v1/identity/invitations',
   'identity.invitation.revoke': 'POST /api/v1/identity/invitations/:id/revoke',
+  'guardian.access.paused.list': 'GET /api/v1/identity/me/guardian-access',
+  'guardian.review.decide':
+    'POST /api/v1/identity/schools/:organizationId/guardian-reviews',
+  'guardian.review.list':
+    'GET /api/v1/identity/schools/:organizationId/guardian-reviews',
   'identity.invitation.reissue':
     'POST /api/v1/identity/invitations/:id/reissue',
   'identity.recovery_link.issue':

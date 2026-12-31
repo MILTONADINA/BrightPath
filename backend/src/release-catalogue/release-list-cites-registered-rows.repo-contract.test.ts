@@ -45,6 +45,26 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic-publication/grades/awaiting-publication',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the guardian hold (feature 21 P3-34, CTO ruling
+  // 2026-12-31). Each cites its own id and is on no release list.
+  {
+    operation: 'guardian.review.list',
+    requirement: 'guardian.review.list',
+    binding: 'GET /api/v1/identity/schools/:organizationId/guardian-reviews',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'guardian.review.decide',
+    requirement: 'guardian.review.decide',
+    binding: 'POST /api/v1/identity/schools/:organizationId/guardian-reviews',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'guardian.access.paused.list',
+    requirement: 'guardian.access.paused.list',
+    binding: 'GET /api/v1/identity/me/guardian-access',
+    ledger: 'BM-242',
+  },
   {
     operation: 'identity.invitation.reissue',
     requirement: 'BP-INVITATION-REISSUE-001',

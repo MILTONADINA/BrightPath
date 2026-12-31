@@ -11,149 +11,171 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import BlockIcon from '@mui/icons-material/Block';
 import { useAuth } from '@/contexts/AuthContext';
-import { FieldsDialog } from '@/components/governed/FieldsDialog';
+import { FieldsDialog, type Field } from '@/components/governed/FieldsDialog';
 import { LoadFailure } from '../research/DraftsList';
 import {
-  capabilityLabel,
   endDecision,
   loadChoices,
   loadDecisions,
-  newDecision,
+  recordDecision,
+  type Choice,
   type Decision,
 } from './decision-api';
 
-type Open = { kind: 'appoint' | 'issue' } | { kind: 'end'; row: Decision } | null;
+const CAPABILITIES = [
+  { value: 'research.ethics.approve', label: 'Approve research ethics' },
+  { value: 'research.supervisor.assign', label: 'Assign supervisors' },
+  { value: 'research.result.issue', label: 'Issue research results' },
+  { value: 'research.examiner.appoint', label: 'Appoint examiners' },
+  { value: 'research.grant.issue', label: 'Issue data access grants' },
+];
 
-function DecisionCard({ row, onEnd }: { row: Decision; onEnd: () => void }) {
-  const panel = row.action === 'appoint';
-  const who = row.subject_name ?? 'Name not recorded';
-  const what = panel
-    ? `Panel member: ${row.project_title ?? 'Project not found'}`
-    : capabilityLabel(row.capability);
-  return (
-    <Card variant="outlined">
-      <CardContent>
-        <Typography variant="subtitle1">{who}</Typography>
-        <Typography variant="body2">{what}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {new Date(row.valid_from).toLocaleString()} to {new Date(row.valid_to).toLocaleString()}
-        </Typography>
-        {row.ended && <Typography variant="body2">Ended</Typography>}
-      </CardContent>
-      {!row.ended && (
-        <CardActions>
-          <Button sx={{ minHeight: 48 }} onClick={onEnd}>
-            {panel ? `End appointment of ${who}` : `Revoke capability of ${who}`}
-          </Button>
-        </CardActions>
-      )}
-    </Card>
-  );
-}
+const EVIDENCE: Field[] = [
+  { name: 'reason', label: 'Reason', multiline: true },
+  { name: 'evidence', label: 'Evidence reference' },
+  { name: 'provenance', label: 'Evidence provenance' },
+];
 
-/** Research panel and capability decisions of one school (feature 77 FR-031, FR-032). */
+const WINDOW: Field[] = [
+  { name: 'valid_from', label: 'Valid from (in the future)', type: 'datetime' },
+  { name: 'valid_to', label: 'Valid to', type: 'datetime' },
+];
+
+const options = (choices: Choice[] | undefined) =>
+  (choices ?? []).map((c) => ({ value: c.id, label: c.label }));
+
+const capabilityName = (id: string | null) => CAPABILITIES.find((c) => c.value === id)?.label ?? id;
+
+type Open = { kind: 'appointments' | 'capability-issues' } | { row: Decision };
+
+/** Panel appointments and research capabilities of one school (FR-031, FR-032). */
 export default function ResearchDecisionsPage() {
-  const organizationId = useAuth().getCurrentOrganizationId() ?? '';
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [open, setOpen] = useState<Open>(null);
-  const [done, setDone] = useState<string | null>(null);
-  const key = ['research-decisions', organizationId];
-  const list = useQuery({
-    queryKey: [...key, cursor],
+  const organizationId = useAuth().getCurrentOrganizationId();
+  const [open, setOpen] = useState<Open | null>(null);
+  const key = ['research-decisions', organizationId] as const;
+  const decisions = useQuery({
+    queryKey: [...key, 'list'],
     enabled: !!organizationId,
     retry: false,
-    gcTime: 0,
-    queryFn: () => loadDecisions(organizationId, cursor),
-  });
-  const choosing = open?.kind === 'appoint' || open?.kind === 'issue';
-  const people = useQuery({
-    queryKey: ['research-decision-people', organizationId],
-    enabled: choosing,
-    retry: false,
-    gcTime: 0,
-    queryFn: () => loadChoices(organizationId, 'person'),
+    queryFn: () => loadDecisions(organizationId ?? ''),
   });
   const projects = useQuery({
-    queryKey: ['research-decision-projects', organizationId],
-    enabled: open?.kind === 'appoint',
+    queryKey: [...key, 'projects'],
+    enabled: !!organizationId,
     retry: false,
-    gcTime: 0,
-    queryFn: () => loadChoices(organizationId, 'project'),
+    queryFn: () => loadChoices(organizationId ?? '', 'project'),
+  });
+  const people = useQuery({
+    queryKey: [...key, 'people'],
+    enabled: !!organizationId,
+    retry: false,
+    queryFn: () => loadChoices(organizationId ?? '', 'person'),
   });
   if (!organizationId) return <Alert severity="info">Select a school to continue.</Alert>;
-
-  const failed = people.error ?? projects.error;
-  const ready = people.data && (open?.kind !== 'appoint' || projects.data);
-  const act =
-    open?.kind === 'end'
-      ? endDecision(open.row, organizationId)
-      : open && ready
-        ? newDecision(open.kind, organizationId, projects.data ?? [], people.data)
-        : null;
-  const start = (next: Open) => {
-    setDone(null);
-    setOpen(next);
+  const person: Field = {
+    name: 'person',
+    label: 'Person',
+    type: 'select',
+    options: options(people.data),
   };
-
+  const failed = [decisions, projects, people].find((q) => q.isError);
   return (
     <Box sx={{ p: 2 }}>
       <Typography variant="h5" component="h1" sx={{ mb: 2 }}>
         Research panels and capabilities
       </Typography>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mb: 2 }}>
-        <Button sx={{ minHeight: 48 }} variant="contained" onClick={() => start({ kind: 'appoint' })}>
-          Appoint panel member
+      {failed && <LoadFailure error={failed.error} onRetry={() => void failed.refetch()} />}
+      <Stack direction="row" spacing={1} sx={{ mb: 2 }} useFlexGap flexWrap="wrap">
+        <Button
+          variant="contained"
+          sx={{ minHeight: 48 }}
+          disabled={!projects.data || !people.data}
+          onClick={() => setOpen({ kind: 'appointments' })}
+        >
+          Appoint to a panel
         </Button>
-        <Button sx={{ minHeight: 48 }} variant="outlined" onClick={() => start({ kind: 'issue' })}>
-          Issue research capability
+        <Button
+          variant="outlined"
+          sx={{ minHeight: 48 }}
+          disabled={!people.data}
+          onClick={() => setOpen({ kind: 'capability-issues' })}
+        >
+          Issue a capability
         </Button>
       </Stack>
-      {done && (
-        <Alert severity="success" sx={{ mb: 2 }}>
-          {done}: saved.
-        </Alert>
-      )}
-      {choosing && failed && (
-        <LoadFailure
-          error={failed}
-          onRetry={() => {
-            void people.refetch();
-            if (open?.kind === 'appoint') void projects.refetch();
-          }}
-        />
-      )}
-      {list.isPending && <CircularProgress aria-label="Loading" />}
-      {list.isError && <LoadFailure error={list.error} onRetry={() => void list.refetch()} />}
-      {list.data?.items.length === 0 && (
-        <Typography color="text.secondary">No decision is recorded yet.</Typography>
+      {decisions.isLoading && <CircularProgress aria-label="Loading" />}
+      {decisions.data?.length === 0 && (
+        <Typography color="text.secondary">Nothing has been recorded yet.</Typography>
       )}
       <Stack spacing={1}>
-        {list.data?.items.map((row) => (
-          <DecisionCard key={row.id} row={row} onEnd={() => start({ kind: 'end', row })} />
-        ))}
+        {(decisions.data ?? []).map((row) => {
+          const over = row.ended || Date.parse(row.valid_to) <= Date.now();
+          return (
+            <Card key={row.id} variant="outlined">
+              <CardContent>
+                <Typography variant="subtitle1">
+                  {row.subject_name ?? 'Name not recorded'}:{' '}
+                  {row.action === 'appoint'
+                    ? `panel of ${row.project_title ?? 'a project'}`
+                    : capabilityName(row.capability)}
+                </Typography>
+                <Typography variant="body2">
+                  {new Date(row.valid_from).toLocaleString()} to{' '}
+                  {new Date(row.valid_to).toLocaleString()}
+                </Typography>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  {over ? (
+                    <BlockIcon fontSize="small" />
+                  ) : (
+                    <CheckCircleOutlineIcon fontSize="small" />
+                  )}
+                  <Typography variant="body2">{over ? 'Ended' : 'Not ended'}</Typography>
+                </Stack>
+              </CardContent>
+              {!over && (
+                <CardActions>
+                  <Button sx={{ minHeight: 48 }} onClick={() => setOpen({ row })}>
+                    {row.action === 'appoint' ? 'End appointment' : 'Revoke capability'}
+                  </Button>
+                </CardActions>
+              )}
+            </Card>
+          );
+        })}
       </Stack>
-      {cursor !== null && (
-        <Button sx={{ minHeight: 48 }} onClick={() => setCursor(null)}>
-          First page
-        </Button>
-      )}
-      {list.data?.next_cursor && (
-        <Button sx={{ minHeight: 48 }} onClick={() => setCursor(list.data.next_cursor)}>
-          Next page
-        </Button>
-      )}
-      {act && (
+      {open && 'kind' in open && (
         <FieldsDialog
-          title={act.title}
-          submitLabel={act.title}
-          fields={act.fields}
+          title={open.kind === 'appointments' ? 'Appoint to a panel' : 'Issue a capability'}
+          submitLabel="Record"
           invalidate={key}
           onClose={() => setOpen(null)}
-          onSubmit={async (values, intentId) => {
-            await act.send(values, intentId);
-            setDone(act.title);
-          }}
+          fields={[
+            open.kind === 'appointments'
+              ? {
+                  name: 'project',
+                  label: 'Project',
+                  type: 'select',
+                  options: options(projects.data),
+                }
+              : { name: 'capability', label: 'Capability', type: 'select', options: CAPABILITIES },
+            person,
+            ...WINDOW,
+            ...EVIDENCE,
+          ]}
+          onSubmit={(v, intentId) => recordDecision(open.kind, organizationId, v, intentId)}
+        />
+      )}
+      {open && 'row' in open && (
+        <FieldsDialog
+          title={open.row.action === 'appoint' ? 'End appointment' : 'Revoke capability'}
+          submitLabel="Record"
+          invalidate={key}
+          onClose={() => setOpen(null)}
+          fields={EVIDENCE}
+          onSubmit={(v, intentId) => endDecision(organizationId, open.row, v, intentId)}
         />
       )}
     </Box>

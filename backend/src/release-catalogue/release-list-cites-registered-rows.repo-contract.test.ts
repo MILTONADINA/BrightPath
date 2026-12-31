@@ -133,6 +133,24 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/university/course-catalogue/courses/:courseId/retire',
     ledger: 'BM-242',
   },
+  // J081 BM-242: no registered subject option operations. Do not extend a release list.
+  // Review:
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'list',
+    'draft',
+    'publish',
+    'select',
+    'confirm',
+    'withdraw',
+    'mine',
+    'propose',
+  ].map((act) => ({
+    operation: `academic.options.${act}`,
+    requirement: `BP-SUBJECT-OPTIONS-${act.toUpperCase()}-001`,
+    binding: `${act === 'list' || act === 'mine' ? 'GET' : 'POST'} /api/v1/subject-options${act === 'list' ? '' : `/${act}`}`,
+    ledger: 'BM-242',
+  })),
   // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
   // contracted plan (J108). Ledger BM-041. Reason: no registered row names
   // these operations; each is on no release list.
@@ -782,6 +800,51 @@ const PENDING_REGISTRATION = [
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
   {
+    operation: 'academic.cohort.list',
+    requirement: 'BP-ACADEMIC-COHORT-LIST-001',
+    binding: 'GET /api/v1/academic/cohorts',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION, PROVISIONAL: calls of the academic set-up and
+  // role-grant screens. Ledger BM-296. Reason: no registered id of their own,
+  // and a list A id would enable them with no one choosing them.
+  {
+    operation: 'publication.policy.template.read',
+    requirement: 'publication.policy.template.read',
+    binding: 'GET /api/v1/academic-publication/policy/template',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.draft.read',
+    requirement: 'publication.policy.draft.read',
+    binding: 'GET /api/v1/academic-publication/policy/drafts/open',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.draft.create',
+    requirement: 'publication.policy.draft.create',
+    binding: 'POST /api/v1/academic-publication/policy/drafts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'publication.policy.sign',
+    requirement: 'publication.policy.sign',
+    binding: 'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'classes.class.read',
+    requirement: 'classes.class.read',
+    binding: 'GET /api/v1/classes/:id',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'identity.session.principal.revoke_all',
+    requirement: 'identity.session.principal.revoke_all',
+    binding: 'POST /api/v1/security/sessions/:userId/revoke-all',
+    ledger: 'BM-296',
+  },
+  {
     operation: 'students.picker.list',
     requirement: 'BP-STUDENT-PICKER-LIST-001',
     binding: 'GET /api/v1/students/picker',
@@ -986,6 +1049,33 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/classes/form/grade-levels',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // the operator screens' own lists (feature 08 FR-013); no id is registered.
+  {
+    operation: 'profile.operator_choices.schools',
+    requirement: 'profile.operator_choices.schools',
+    binding: 'GET /api/v1/profile/operator-choices/schools',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'profile.operator_choices.profiles',
+    requirement: 'profile.operator_choices.profiles',
+    binding: 'GET /api/v1/profile/operator-choices/profiles',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'profile.operator_choices.cohorts',
+    requirement: 'profile.operator_choices.cohorts',
+    binding: 'GET /api/v1/profile/operator-choices/cohorts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'release.cohort_membership.signed_change_list',
+    requirement: 'release.cohort_membership.signed_change_list',
+    binding:
+      'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
+    ledger: 'BM-296',
+  },
 ] as const;
 
 const product = (path: string): string =>
@@ -1090,6 +1180,20 @@ describe('INV-AUTHZ-566 release list and catalogue cite registered rows', () => 
           row.requirement,
           row.binding,
         ]);
+  });
+
+  it('BM-296 names the pending cohort read exactly once', () => {
+    const pendingReads = PENDING_REGISTRATION.filter(
+      (row) => row.binding === 'GET /api/v1/academic/cohorts',
+    );
+    expect(pendingReads).toHaveLength(1);
+    const [cohortRead] = pendingReads;
+    expect(registered.has(cohortRead.requirement)).toBe(false);
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => entry.catalogue_operation_id === cohortRead.operation,
+      ).map((entry) => [entry.requirement_id, entry.binding]),
+    ).toEqual([[cohortRead.requirement, cohortRead.binding]]);
   });
 
   it.each(PENDING_REGISTRATION)(

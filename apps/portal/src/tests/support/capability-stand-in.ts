@@ -6,7 +6,17 @@
  */
 import generated from './capability-ids.generated.json';
 
-export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.capability_ids);
+/**
+ * FR-009a: GET /me/capabilities also answers the named school capabilities held
+ * at the acting school. The generated list does not carry them, so the ones a
+ * portal screen is bound to are named here.
+ */
+const NAMED_SCHOOL_IDS = ['communication.dispatch', 'communication.message.send'];
+
+export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set([
+  ...generated.capability_ids,
+  ...NAMED_SCHOOL_IDS,
+]);
 
 /** The admitted set the server could answer for these grants. */
 export function emittable(ids: Iterable<string>): Set<string> {

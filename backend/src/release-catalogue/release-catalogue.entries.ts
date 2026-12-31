@@ -1169,6 +1169,127 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
     ),
   ];
 
+/** J064/J074, pending registration (ledger BM-242): listed, never enabled. */
+function pendingGrantEntry(row: {
+  id: string;
+  binding: string;
+  requirement: string;
+  acceptance: string;
+  effect: 'NONE' | 'ZERO_OR_ONE' | 'BOUNDED_GRAPH';
+  effect_bound?: number;
+  purpose: string;
+  resource_scope: string;
+  projection: string;
+}): CatalogueEntry {
+  const writes = row.effect !== 'NONE';
+  return {
+    catalogue_operation_id: row.id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: row.binding,
+    client_versions: [],
+    requirement_id: row.requirement,
+    acceptance_ids: [row.acceptance],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_COMMUNICATION_RECORD',
+    effect_class: row.effect,
+    ...(row.effect_bound ? { effect_bound: row.effect_bound } : {}),
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'named-school-grant',
+      'tenant-school-predicate',
+      writes ? 'intent-idempotency' : 'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: writes
+      ? 'atomic-record-version-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the request; one intent and one decision are stored once'
+      : 'stateless read; no effect to replay',
+    purpose: row.purpose,
+    resource_scope: row.resource_scope,
+    duty_separation:
+      'named stored grants only; no role label admits and an author never approves',
+    projection: row.projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${row.id}`,
+  };
+}
+
+const PENDING_GRANT_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  pendingGrantEntry({
+    id: 'privacy.consent.batch_check',
+    binding: 'POST /api/v1/consents/batch-check',
+    requirement: 'BP-PRIVACY-CONSENT-CHECK-001',
+    acceptance: 'BP-PRIVACY-CONSENT-CHECK-AC-001',
+    effect: 'NONE',
+    purpose:
+      'answer whether the named members have opted in to one consent type',
+    resource_scope:
+      'only members of the schools the caller grant names, inside the session tenant',
+    projection: 'one opted-in flag per requested user id',
+  }),
+  pendingGrantEntry({
+    id: 'communication.bulk_notice.audience_list',
+    binding: 'GET /api/v1/communication/bulk-notices/audiences',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    acceptance: 'BP-COMMS-BULKNOTICE-SEND-AC-001',
+    effect: 'NONE',
+    purpose: 'list the stored classes a bulk notice can address',
+    resource_scope:
+      'active classes of the granted schools inside the session tenant',
+    projection: 'at most 100 classes, keyset-paged',
+  }),
+  pendingGrantEntry({
+    id: 'communication.bulk_notice.own_list',
+    binding: 'GET /api/v1/communication/bulk-notices',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    acceptance: 'BP-COMMS-BULKNOTICE-SEND-AC-001',
+    effect: 'NONE',
+    purpose: 'read the bulk notices the caller drafted',
+    resource_scope: 'the caller own notices in the granted schools',
+    projection: 'at most 100 notices without any user id, keyset-paged',
+  }),
+  pendingGrantEntry({
+    id: 'communication.bulk_notice.approval_queue',
+    binding: 'GET /api/v1/communication/bulk-notices/approvals',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    acceptance: 'BP-COMMS-BULKNOTICE-SEND-AC-001',
+    effect: 'NONE',
+    purpose: 'read the bulk notices waiting for a second person',
+    resource_scope: 'pending notices of the granted schools',
+    projection: 'at most 100 notices without any user id, keyset-paged',
+  }),
+  pendingGrantEntry({
+    id: 'communication.bulk_notice.draft',
+    binding: 'POST /api/v1/communication/bulk-notices',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    acceptance: 'BP-COMMS-BULKNOTICE-SEND-AC-001',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'draft one bulk notice for one stored class',
+    resource_scope:
+      'one class of a granted school; recipients are resolved by the server',
+    projection: 'the one pending notice',
+  }),
+  pendingGrantEntry({
+    id: 'communication.bulk_notice.decide',
+    binding: 'POST /api/v1/communication/bulk-notices/:id/decision',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    acceptance: 'BP-COMMS-BULKNOTICE-SEND-AC-001',
+    effect: 'BOUNDED_GRAPH',
+    effect_bound: 2000,
+    purpose:
+      'approve or reject one notice as a second person; test transport only',
+    resource_scope: 'one pending notice of a granted school',
+    projection: 'the decided notice with counts only',
+  }),
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -7763,6 +7884,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...hireExistingMemberEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...PENDING_GRANT_CATALOGUE_ENTRIES,
 ];
 
 /**

@@ -204,6 +204,7 @@ export const ModerationWorkspacePage = lazyWithRetry(() => import("@/pages/commu
 export const EmergencyConsolePage = lazyWithRetry(() => import("@/pages/communication/emergency/EmergencyConsolePage"), "EmergencyConsolePage");
 export const DispatchStatusPage = lazyWithRetry(() => import("@/pages/communication/dispatch/DispatchStatusPage"), "DispatchStatusPage");
 export const CommunicationPreferencesPage = lazyWithRetry(() => import("@/pages/communication/preferences/CommunicationPreferencesPage"), "CommunicationPreferencesPage");
+export const BulkNoticesPage = lazyWithRetry(() => import("@/pages/communication/bulk-notices/BulkNoticesPage"), "BulkNoticesPage");
 
 // Feature 73: integrations settings, also the fixed delegated-OAuth return route (OAUTH_RETURN_ROUTE).
 export const IntegrationsSettings = lazy(() => import("@/pages/settings/IntegrationsSettings"));

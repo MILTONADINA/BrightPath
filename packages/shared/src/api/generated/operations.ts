@@ -3385,6 +3385,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/import/bulk/validate',
     tags: ['Imports'],
   },
+  BulkNoticeController_audiences: {
+    method: 'GET',
+    path: '/api/v1/communication/bulk-notices/audiences',
+    tags: ['Communication'],
+  },
+  BulkNoticeController_decide: {
+    method: 'POST',
+    path: '/api/v1/communication/bulk-notices/{id}/decision',
+    tags: ['Communication'],
+  },
+  BulkNoticeController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/bulk-notices',
+    tags: ['Communication'],
+  },
+  BulkNoticeController_listOwn: {
+    method: 'GET',
+    path: '/api/v1/communication/bulk-notices',
+    tags: ['Communication'],
+  },
+  BulkNoticeController_listPending: {
+    method: 'GET',
+    path: '/api/v1/communication/bulk-notices/approvals',
+    tags: ['Communication'],
+  },
   CalendarController_createEvent: {
     method: 'POST',
     path: '/api/v1/calendar/events',
@@ -5117,6 +5142,16 @@ export const API_OPERATIONS = {
   },
   EnrolmentPrerequisiteController_authorize: {
     method: 'POST',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
@@ -12436,6 +12471,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
+  },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
   },
   ResearchProjectsController_create: {
     method: 'POST',

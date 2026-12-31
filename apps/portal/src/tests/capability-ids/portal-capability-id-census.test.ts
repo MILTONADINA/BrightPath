@@ -50,6 +50,10 @@ const SIGNED_PROFILE_ONLY: Record<string, string> = {};
 const HIDDEN_ON_STAGING: Record<string, string> = {
   'BP-TENANT-RESTRICT-001 platform_operator':
     'the restriction routes still carry a role rule (tenant-restriction.controller.ts), so a grant-only operator is not offered the screen until they admit the live grant',
+  // PROVISIONAL (J064), owner confirms before main: no role holds these named
+  // school grants. GET /me/capabilities answers them only to their stored holder.
+  'communication.dispatch platform_operator': 'published to a grant holder, never by role',
+  'communication.message.send platform_operator': 'published to a grant holder, never by role',
 };
 
 type Role = keyof typeof generated.staging;

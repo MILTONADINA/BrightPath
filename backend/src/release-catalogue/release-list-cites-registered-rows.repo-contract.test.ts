@@ -371,6 +371,47 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // PENDING REGISTRATION: J064 governed bulk notice and J074 batch consent
+  // check. Reason: no registered id on a release list covers these acts without
+  // joining that list. Review file: docs/evidence/cloud-reports/
+  // b1229-unavailable-dispatch-consent-report.json.
+  // Ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'privacy.consent.batch_check',
+    requirement: 'BP-PRIVACY-CONSENT-CHECK-001',
+    binding: 'POST /api/v1/consents/batch-check',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.bulk_notice.audience_list',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    binding: 'GET /api/v1/communication/bulk-notices/audiences',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.bulk_notice.own_list',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    binding: 'GET /api/v1/communication/bulk-notices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.bulk_notice.approval_queue',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    binding: 'GET /api/v1/communication/bulk-notices/approvals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.bulk_notice.draft',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    binding: 'POST /api/v1/communication/bulk-notices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.bulk_notice.decide',
+    requirement: 'BP-COMMS-BULKNOTICE-SEND-001',
+    binding: 'POST /api/v1/communication/bulk-notices/:id/decision',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

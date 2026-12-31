@@ -38,6 +38,9 @@ export class SecurityGovernanceAccess {
       actor.tenantId,
       actor.userId,
       capabilities,
+      undefined,
+      false,
+      actor.schoolId,
     );
   }
 

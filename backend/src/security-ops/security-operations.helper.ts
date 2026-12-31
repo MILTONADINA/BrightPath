@@ -31,10 +31,15 @@ export async function resolveSecurityActor(
         tenant_id?: string;
         actorSub?: string;
         impersonationSessionId?: string;
+        securitySchoolId?: string;
       }
     | undefined,
   /** Where the school comes from when the profile names none. */
-  grantSchool?: (tenantId: string, userId: string) => Promise<string | null>,
+  grantSchool?: (
+    tenantId: string,
+    userId: string,
+    chosen?: string,
+  ) => Promise<string | null>,
 ): Promise<SecurityActor> {
   const userId = user?.sub;
   if (!userId || isImpersonatedRequest({ user })) throw schoolScopeRequired();
@@ -47,8 +52,14 @@ export async function resolveSecurityActor(
   if (user?.tenant_id && user.tenant_id !== tenantId) {
     throw schoolScopeRequired();
   }
+  // AC-SCHOOL-PICK: a named school counts only when the resolver owns it.
+  const chosen = user?.securitySchoolId;
   const schoolId =
-    profile?.organization_id ?? (await grantSchool?.(tenantId, userId)) ?? null;
+    chosen === undefined
+      ? (profile?.organization_id ??
+        (await grantSchool?.(tenantId, userId)) ??
+        null)
+      : ((await grantSchool?.(tenantId, userId, chosen)) ?? null);
   if (!schoolId) throw schoolScopeRequired();
   return { userId, tenantId, schoolId };
 }

@@ -18,8 +18,8 @@ export class SecurityActorService {
   resolve(
     user: { sub?: string; tenant_id?: string } | undefined,
   ): Promise<SecurityActor> {
-    return resolveSecurityActor(this.prisma, user, (tenantId, userId) =>
-      securityGrantSchool(this.prisma, tenantId, userId),
+    return resolveSecurityActor(this.prisma, user, (tenantId, userId, chosen) =>
+      securityGrantSchool(this.prisma, tenantId, userId, chosen),
     );
   }
 }

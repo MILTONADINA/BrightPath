@@ -1071,6 +1071,41 @@ const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
 // check refuses a runtime import here); its spec holds the two equal.
 // PENDING REGISTRATION (ledger BM-041, PROVISIONAL): the reads' own id. Not
 // BP-ENROLMENT-CREATE-001: that is on list A and would join the first release.
+// Literal copy of fragments/security-schools.entries.ts, PENDING REGISTRATION
+// (ledger BM-242, PROVISIONAL).
+const SECURITY_SCHOOL_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'security.school.own_list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/security-ops/my-schools',
+    client_versions: [],
+    requirement_id: 'BP-SECURITY-SCHOOL-SELECT-READ-001',
+    acceptance_ids: ['BP-SECURITY-SCHOOL-SELECT-READ-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_SECURITY_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the schools the caller holds security authority at',
+    resource_scope: 'own live grants and nominations in the session tenant',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection: 'at most 200 school ids with a display name',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:security.school.own_list',
+  },
+];
+
 // PENDING REGISTRATION (ledger BM-242, PROVISIONAL): the pickers' own id.
 /** J130 pickers. Listing is not admission: nothing below is enabled. */
 const SECURITY_ROUND_OPTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
@@ -9618,6 +9653,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...tenantLifecycleEntries(),
   ...SECURITY_ROUND_OPTION_CATALOGUE_ENTRIES,
+  ...SECURITY_SCHOOL_CATALOGUE_ENTRIES,
   ...recruitmentStaffEntries(),
   ...publicationPolicyEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,

@@ -7,7 +7,6 @@ import {
   Post,
   Query,
   Request,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -16,7 +15,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
-import { SupabaseGuard } from '../auth/supabase.guard';
+import { SecuritySchoolScoped } from './security-school-selection.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   EntryProcedureDraftDto,
@@ -38,7 +37,7 @@ import { SecurityEntryProceduresService } from './security-entry-procedures.serv
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security-ops/entry-procedures')
-@UseGuards(SupabaseGuard)
+@SecuritySchoolScoped()
 export class SecurityEntryProceduresController {
   constructor(
     private readonly actors: SecurityActorService,

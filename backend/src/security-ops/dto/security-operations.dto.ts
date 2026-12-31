@@ -18,6 +18,7 @@ import {
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { SecuritySchoolSelectionDto } from './security-school-selection.dto';
 
 /**
  * Feature 33 (BPA-SECURITY-OPERATIONS) request DTOs. Tenant, leaf school and
@@ -26,7 +27,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
  */
 
 /** Keyset list controls: default 25, at most 100. */
-export class SecurityOpsCursorQueryDto {
+export class SecurityOpsCursorQueryDto extends SecuritySchoolSelectionDto {
   @ApiPropertyOptional({ default: 25, minimum: 1, maximum: 100 })
   @IsOptional()
   @Transform(({ value }) => Number.parseInt(String(value), 10))
@@ -45,7 +46,7 @@ export class SecurityOpsCursorQueryDto {
 // ------------------------------------------------------------- visitors
 
 /** FR-013: name and purpose always; optional identity only per procedure. */
-export class SecurityOpsVisitorEntryCreateDto {
+export class SecurityOpsVisitorEntryCreateDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid', description: 'Client id; the intent_id' })
   @IsUUID()
   id!: string;
@@ -96,14 +97,14 @@ export class SecurityOpsVisitorEntryCreateDto {
   email?: string;
 }
 
-export class SecurityOpsVisitorExitDto {
+export class SecurityOpsVisitorExitDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intent_id!: string;
 }
 
 /** FR-015: a reasoned correction appended as history; never an overwrite. */
-export class SecurityOpsVisitorCorrectionDto {
+export class SecurityOpsVisitorCorrectionDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intent_id!: string;
@@ -156,7 +157,7 @@ export class SecurityOpsVisitorCorrectionDto {
 // --------------------------------------------------------------- rounds
 
 /** FR-010 / FR-012: one checkpoint capture with provenance. */
-export class SecurityOpsRoundObservationDto {
+export class SecurityOpsRoundObservationDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid', description: 'Client id; the intent_id' })
   @IsUUID()
   id!: string;
@@ -183,7 +184,7 @@ export class SecurityOpsRoundObservationDto {
 
 // ------------------------------------------------------------ incidents
 
-export class SecurityOpsIncidentActorDto {
+export class SecurityOpsIncidentActorDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intent_id!: string;
@@ -215,7 +216,7 @@ export class SecurityOpsTypedReferenceDto {
 }
 
 /** FR-006: an evidence version; a correction appends, never erases. */
-export class SecurityOpsIncidentEvidenceDto {
+export class SecurityOpsIncidentEvidenceDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intent_id!: string;
@@ -259,7 +260,7 @@ export class SecurityOpsIncidentEvidenceDto {
 
 // ---------------------------------------------------------- work orders
 
-export class SecurityOpsWorkOrderCreateDto {
+export class SecurityOpsWorkOrderCreateDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid', description: 'Client id; the intent_id' })
   @IsUUID()
   id!: string;
@@ -294,7 +295,7 @@ export class SecurityOpsWorkOrderCreateDto {
   linked_maintenance_request_id?: string;
 }
 
-export class SecurityOpsWorkOrderAssignDto {
+export class SecurityOpsWorkOrderAssignDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intent_id!: string;
@@ -304,7 +305,7 @@ export class SecurityOpsWorkOrderAssignDto {
   assignee_id!: string;
 }
 
-export class SecurityOpsWorkOrderCompleteDto {
+export class SecurityOpsWorkOrderCompleteDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intent_id!: string;

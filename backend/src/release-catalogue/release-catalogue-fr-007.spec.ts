@@ -611,6 +611,8 @@ const PINNED: Record<string, string> = {
   // J130 pickers (PENDING REGISTRATION, ledger BM-242): listed, not admitted.
   'security.round.assignment_option.read':
     'GET /api/v1/security-ops/round-appointment-options',
+  // AC-SCHOOL-LIST (PENDING REGISTRATION, ledger BM-242): listed, not admitted.
+  'security.school.own_list': 'GET /api/v1/security-ops/my-schools',
   'security.round.assignment.revoke':
     'POST /api/v1/security-ops/round-appointments/:id/revoke',
   'security.round.assignment.reassign':

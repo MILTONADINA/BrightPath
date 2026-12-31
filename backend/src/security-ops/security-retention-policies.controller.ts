@@ -7,7 +7,6 @@ import {
   Post,
   Query,
   Request,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -16,7 +15,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
-import { SupabaseGuard } from '../auth/supabase.guard';
+import { SecuritySchoolScoped } from './security-school-selection.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   GovernedPageQueryDto,
@@ -40,7 +39,7 @@ import { SecurityRetentionPoliciesService } from './security-retention-policies.
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security-ops/retention-policies')
-@UseGuards(SupabaseGuard)
+@SecuritySchoolScoped()
 export class SecurityRetentionPoliciesController {
   constructor(
     private readonly actors: SecurityActorService,

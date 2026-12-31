@@ -7,7 +7,6 @@ import {
   Post,
   Query,
   Request,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -16,7 +15,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
-import { SupabaseGuard } from '../auth/supabase.guard';
+import { SecuritySchoolScoped } from './security-school-selection.guard';
 import {
   RequireSecurityCapability,
   SecurityOperationsCapabilityGuard,
@@ -42,7 +41,7 @@ import {
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security-ops')
-@UseGuards(SupabaseGuard, SecurityOperationsCapabilityGuard)
+@SecuritySchoolScoped(SecurityOperationsCapabilityGuard)
 export class SecurityRoundObservationsController {
   constructor(
     private readonly actors: SecurityActorService,

@@ -10,6 +10,7 @@ import {
   isSecurityOpsReleaseUnavailable,
   securityOpsRefusalText,
 } from './security-ops-shared';
+import { SecuritySchoolPicker } from './SecuritySchoolPicker';
 
 /**
  * Feature 33 page frame (FR-008, FR-009, US-33.5). The manual-procedure panel
@@ -45,6 +46,7 @@ export function SecurityOpsPage({ title, description, errors, children }: Securi
         {description}
       </Typography>
       <SecurityManualProcedurePanel connectivity={online} backendReachable={backendReachable} />
+      {!outage && <SecuritySchoolPicker quiet={errors.some(Boolean)} />}
       {outage ? (
         <Alert
           severity="info"

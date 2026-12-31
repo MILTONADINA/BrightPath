@@ -205666,6 +205666,16 @@
         "operationId": "SecurityOperationsController_list",
         "parameters": [
           {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -205904,6 +205914,16 @@
       "get": {
         "operationId": "SecurityRoundObservationsController_listOwn",
         "parameters": [
+          {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
           {
             "name": "limit",
             "required": false,
@@ -206433,6 +206453,16 @@
         "operationId": "FacilityWorkOrdersController_list",
         "parameters": [
           {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -206808,6 +206838,16 @@
         "operationId": "SecurityGovernedController_listTypes",
         "parameters": [
           {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -206973,6 +207013,16 @@
             }
           },
           {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -207123,6 +207173,16 @@
       "get": {
         "operationId": "SecurityRoundAssignmentsController_list",
         "parameters": [
+          {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
           {
             "name": "limit",
             "required": false,
@@ -207363,6 +207423,16 @@
         "operationId": "SecurityRoundOptionsController_list",
         "parameters": [
           {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "kind",
             "required": true,
             "in": "query",
@@ -207445,6 +207515,64 @@
           }
         ],
         "summary": "Officers or rounds a named approver picks from",
+        "tags": [
+          "SecurityOps"
+        ]
+      }
+    },
+    "/api/v1/security-ops/my-schools": {
+      "get": {
+        "operationId": "SecuritySchoolsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SecuritySchoolList"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Support session or no tenant"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Schools the caller holds security authority at",
         "tags": [
           "SecurityOps"
         ]
@@ -224590,6 +224718,16 @@
         "operationId": "SecurityEntryProceduresController_drafts",
         "parameters": [
           {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -224748,6 +224886,16 @@
       "get": {
         "operationId": "SecurityEntryProceduresController_versions",
         "parameters": [
+          {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
           {
             "name": "limit",
             "required": false,
@@ -224952,6 +225100,16 @@
         "operationId": "SecurityRetentionPoliciesController_drafts",
         "parameters": [
           {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -225111,6 +225269,16 @@
         "operationId": "SecurityRetentionPoliciesController_versions",
         "parameters": [
           {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
@@ -225202,6 +225370,16 @@
       "get": {
         "operationId": "SecurityRetentionPoliciesController_inForce",
         "parameters": [
+          {
+            "name": "school_id",
+            "required": false,
+            "in": "query",
+            "description": "One of GET /security-ops/my-schools",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
           {
             "name": "record_kind",
             "required": true,
@@ -368753,6 +368931,11 @@
       "SecurityOpsVisitorEntryCreateDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -368880,6 +369063,11 @@
       "SecurityOpsVisitorExitDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid"
@@ -368892,6 +369080,11 @@
       "SecurityOpsVisitorCorrectionDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid"
@@ -369133,6 +369326,11 @@
       "SecurityOpsRoundObservationDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -369357,6 +369555,11 @@
       "SecurityOpsIncidentEvidenceDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid"
@@ -369417,6 +369620,11 @@
       "SecurityOpsIncidentActorDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid"
@@ -369492,6 +369700,11 @@
       "SecurityOpsWorkOrderCreateDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -369636,6 +369849,11 @@
       "SecurityOpsWorkOrderAssignDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid"
@@ -369654,6 +369872,11 @@
       "SecurityOpsWorkOrderCompleteDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid"
@@ -369674,6 +369897,11 @@
       "WorkOrderTypePublishDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -369783,6 +370011,11 @@
       "SafetyDecisionCreateDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -369886,6 +370119,11 @@
       "RoundAssignmentCreateDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -369963,6 +370201,11 @@
       "RoundAssignmentRevokeDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "id": {
             "type": "string",
             "format": "uuid",
@@ -370008,6 +370251,11 @@
       "RoundAssignmentReassignDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "revocation": {
             "$ref": "#/components/schemas/RoundAssignmentRevokeDto"
           },
@@ -370155,6 +370403,37 @@
           "has_more",
           "next_cursor",
           "pagination"
+        ]
+      },
+      "SecuritySchoolView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "SecuritySchoolList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecuritySchoolView"
+            }
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "PrivacyIncidentViewDto": {
@@ -382517,6 +382796,11 @@
       "EntryProcedureDraftDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid",
@@ -382604,6 +382888,11 @@
       "GovernedPublicationDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid",
@@ -382769,6 +383058,11 @@
       "RetentionPolicyDraftDto": {
         "type": "object",
         "properties": {
+          "school_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One of GET /security-ops/my-schools"
+          },
           "intent_id": {
             "type": "string",
             "format": "uuid",

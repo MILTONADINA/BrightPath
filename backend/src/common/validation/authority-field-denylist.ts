@@ -88,6 +88,12 @@ export interface AuthorityFieldDeclaration {
 export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
   Record<string, AuthorityFieldDeclaration>
 > = {
+  'security-ops/dto/security-school-selection.dto.ts::SecuritySchoolSelectionDto.school_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'security-ops/security-grant-school.helper.ts securityGrantSchool accepts it only among the schools of the caller live security grants and nominations; the capability guard and each approver check then decide at that school',
+    },
   'auth/role-grants/dto/role-grant-candidates.dto.ts::RoleGrantCandidatesQueryDto.schoolId':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',

@@ -191,6 +191,7 @@ import {
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
+import { proveSecuritySchoolList } from './G3.3.security-school-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -205,6 +206,7 @@ const PROVERS = {
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
   RECORD_CHOICES: proveRecordChoices,
+  SECURITY_SCHOOL_LIST: proveSecuritySchoolList,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
@@ -513,6 +515,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   // Feature 62 SR-011, feature 03 FR-020: a drafting grant or nomination.
   RECORD_CHOICES: ['school.record_choices.read'],
+  SECURITY_SCHOOL_LIST: ['security.school.own_list'],
   SCHOOL_RECORD: [
     'staffing.department_membership.version.draft',
     'staffing.department_membership.version.publish',

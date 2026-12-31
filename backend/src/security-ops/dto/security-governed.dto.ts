@@ -19,11 +19,12 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { SecuritySchoolSelectionDto } from './security-school-selection.dto';
 
 /** Opaque reviewed-document references only, never free text or URLs. */
 const REFERENCE = /^[a-zA-Z][a-zA-Z0-9_.:-]{0,159}$/;
 
-export class WorkOrderTypePublishDto {
+export class WorkOrderTypePublishDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid', description: 'Client id; the intent_id' })
   @IsUUID()
   id!: string;
@@ -48,7 +49,7 @@ export class WorkOrderTypePublishDto {
   required_evidence_kinds!: string[];
 }
 
-export class SafetyDecisionCreateDto {
+export class SafetyDecisionCreateDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid', description: 'Client id; the intent_id' })
   @IsUUID()
   id!: string;
@@ -63,7 +64,7 @@ export class SafetyDecisionCreateDto {
   supersedes_id?: string;
 }
 
-export class RoundAssignmentCreateDto {
+export class RoundAssignmentCreateDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid', description: 'Client id; the intent_id' })
   @IsUUID()
   id!: string;
@@ -114,7 +115,7 @@ export class RoundAssignmentCreateDto {
   evidence_reference!: string;
 }
 
-export class RoundAssignmentRevokeDto {
+export class RoundAssignmentRevokeDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid', description: 'Client id; the intent_id' })
   @IsUUID()
   id!: string;
@@ -128,7 +129,7 @@ export class RoundAssignmentRevokeDto {
   evidence_reference!: string;
 }
 
-export class RoundAssignmentReassignDto {
+export class RoundAssignmentReassignDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ type: RoundAssignmentRevokeDto })
   @IsDefined()
   @ValidateNested()

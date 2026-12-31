@@ -1,12 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Post,
-  Query,
-  Request,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Get, Post, Query, Request } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -14,7 +6,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
-import { SupabaseGuard } from '../auth/supabase.guard';
+import { SecuritySchoolScoped } from './security-school-selection.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { auditRefusedAuthority } from '../audit/integrity/denied-authority-fact.helper';
 import {
@@ -39,7 +31,7 @@ import { typeView } from './security-governed-views.helper';
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security-ops')
-@UseGuards(SupabaseGuard, SecurityOperationsCapabilityGuard)
+@SecuritySchoolScoped(SecurityOperationsCapabilityGuard)
 export class SecurityGovernedController {
   constructor(
     private readonly prisma: PrismaService,

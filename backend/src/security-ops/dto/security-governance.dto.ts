@@ -14,6 +14,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { SecuritySchoolSelectionDto } from './security-school-selection.dto';
 
 const IDENTITY_FIELDS = ['id_document_number', 'phone', 'email'] as const;
 const RECORD_KINDS = [
@@ -26,7 +27,7 @@ const NOT_BLANK = /\S/;
 const INT4_MAX = 2147483647;
 
 /** A publication: the client intent and the approver's recorded reason. */
-export class GovernedPublicationDto {
+export class GovernedPublicationDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ format: 'uuid', description: 'Client id of this write' })
   @IsUUID()
   intent_id!: string;
@@ -77,7 +78,7 @@ export class RetentionPolicyDraftDto extends GovernedPublicationDto {
   period_days!: number;
 }
 
-export class GovernedPageQueryDto {
+export class GovernedPageQueryDto extends SecuritySchoolSelectionDto {
   @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
   @IsOptional()
   @Type(() => Number)
@@ -98,7 +99,7 @@ export class RetentionVersionQueryDto extends GovernedPageQueryDto {
   record_kind!: (typeof RECORD_KINDS)[number];
 }
 
-export class RetentionInForceQueryDto {
+export class RetentionInForceQueryDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ enum: RECORD_KINDS })
   @IsIn(RECORD_KINDS)
   record_kind!: (typeof RECORD_KINDS)[number];

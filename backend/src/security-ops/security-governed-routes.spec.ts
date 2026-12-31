@@ -465,10 +465,13 @@ describe('FR-025 governed lifecycle routes', () => {
         });
       expect(await check(valid)).toEqual([]);
       expect(await check({ ...valid, ...change })).not.toEqual([]);
-      for (const field of ['tenant_id', 'school_id', 'actor_id', 'now'])
+      for (const field of ['tenant_id', 'actor_id', 'now'])
         expect(await check({ ...valid, [field]: ACTOR.userId })).not.toEqual(
           [],
         );
+      // AC-SCHOOL-PICK: the one published selector, a uuid and nothing else.
+      expect(await check({ ...valid, school_id: ACTOR.userId })).toEqual([]);
+      expect(await check({ ...valid, school_id: 'all' })).not.toEqual([]);
     },
   );
 

@@ -15,6 +15,7 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { isImpersonatedRequest } from '../common/request-identity';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { SecuritySchoolUser } from './security-school-selection.guard';
 
 export const SECURITY_CAPABILITY_KEY = 'security-ops:capability';
 export const SECURITY_CAPABILITY_GRANTS = 'SECURITY_CAPABILITY_GRANTS';
@@ -39,9 +40,14 @@ export interface SecurityCapabilityGrantSource {
     tenantId: string,
     actorUserId: string,
     secondFactorVerified?: boolean,
+    chosenSchoolId?: string,
   ): Promise<readonly SecurityOperationsCapability[]>;
   /** The one school those capabilities are held at, when the source has one. */
-  grantSchool?(tenantId: string, actorUserId: string): Promise<string | null>;
+  grantSchool?(
+    tenantId: string,
+    actorUserId: string,
+    chosenSchoolId?: string,
+  ): Promise<string | null>;
 }
 
 /** Request shape after the guard: the granted set, for per-record checks. */
@@ -83,6 +89,7 @@ export class SecurityOperationsCapabilityGuard implements CanActivate {
       required,
       this.logger,
       secondFactorProven(request),
+      chosenSchool(request),
     );
     await this.narrowToGrantSchool(request);
     return true;
@@ -95,7 +102,11 @@ export class SecurityOperationsCapabilityGuard implements CanActivate {
     const scope = request.organizationScope;
     const { tenant_id: tenantId, sub } = request.user ?? {};
     if (!scope || !this.grants?.grantSchool || !tenantId || !sub) return;
-    const school = await this.grants.grantSchool(tenantId, sub);
+    const school = await this.grants.grantSchool(
+      tenantId,
+      sub,
+      chosenSchool(request),
+    );
     request.organizationScope = {
       tenantWide: false,
       organizationIds:
@@ -105,6 +116,9 @@ export class SecurityOperationsCapabilityGuard implements CanActivate {
     };
   }
 }
+
+const chosenSchool = (request: Request): string | undefined =>
+  (request.user as SecuritySchoolUser | undefined)?.securitySchoolId;
 
 /** True only when this session's one snapshot proved a second factor. */
 function secondFactorProven(request: SecurityCapabilityRequest): boolean {
@@ -135,6 +149,7 @@ export async function assertSecurityCapabilityGranted(
     SecurityOperationsCapabilityGuard.name,
   ),
   secondFactorVerified = false,
+  chosenSchoolId?: string,
 ): Promise<readonly SecurityOperationsCapability[]> {
   const granted =
     grants && tenantId && actorId
@@ -142,6 +157,7 @@ export async function assertSecurityCapabilityGranted(
           tenantId,
           actorId,
           secondFactorVerified,
+          chosenSchoolId,
         )
       : [];
   if (required.some((capability) => granted.includes(capability))) {

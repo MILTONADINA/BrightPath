@@ -1,8 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { SecuritySchoolSelectionDto } from './security-school-selection.dto';
 
-export class RoundOptionsQueryDto {
+export class RoundOptionsQueryDto extends SecuritySchoolSelectionDto {
   @ApiProperty({ enum: ['officer', 'round'] })
   @IsIn(['officer', 'round'])
   kind!: 'officer' | 'round';

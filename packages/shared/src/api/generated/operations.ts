@@ -13682,6 +13682,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/security-ops/round-appointment-options',
     tags: ['SecurityOps'],
   },
+  SecuritySchoolsController_list: {
+    method: 'GET',
+    path: '/api/v1/security-ops/my-schools',
+    tags: ['SecurityOps'],
+  },
   SecurityVisitorsController_checkIn: {
     method: 'POST',
     path: '/api/v1/security/visitors/check-in',

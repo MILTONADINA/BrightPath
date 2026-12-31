@@ -24,6 +24,7 @@ export class StoredSecurityCapabilityGrants implements SecurityCapabilityGrantSo
   async grantSchool(
     tenantId: string,
     actorUserId: string,
+    chosen?: string,
   ): Promise<string | null> {
     if (!tenantId || !actorUserId) return null;
     const profile = await this.prisma.profiles.findFirst({
@@ -31,19 +32,19 @@ export class StoredSecurityCapabilityGrants implements SecurityCapabilityGrantSo
       select: { organization_id: true },
     });
     if (!profile) return null;
-    return (
-      profile.organization_id ??
-      securityGrantSchool(this.prisma, tenantId, actorUserId)
-    );
+    if (chosen === undefined && profile.organization_id)
+      return profile.organization_id;
+    return securityGrantSchool(this.prisma, tenantId, actorUserId, chosen);
   }
 
   async grantedCapabilities(
     tenantId: string,
     actorUserId: string,
     secondFactorVerified = false,
+    chosen?: string,
   ): Promise<readonly SecurityOperationsCapability[]> {
     if (!tenantId || !actorUserId) return [];
-    const schoolId = await this.grantSchool(tenantId, actorUserId);
+    const schoolId = await this.grantSchool(tenantId, actorUserId, chosen);
     if (!schoolId) return [];
     const now = new Date();
     const held: SecurityOperationsCapability[] = [];

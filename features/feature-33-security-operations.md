@@ -650,3 +650,16 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 ## PROVISIONAL: the school of invited staff (feature 30 FR-073)
 
 A security route takes the school from the caller's profile. When the profile names none, as for invited staff, it takes the one school where the caller's own live grants hold a security capability, as a staff member of that school. No such school, or two or more, refuses with `SECURITY.SCOPE.SCHOOL_REQUIRED` or `SECURITY.CAPABILITY.REQUIRED`. The school is never read from the request and an impersonated session is refused. A named approver who holds no security capability is not covered. Test: `security-invited-staff-school.http.spec.ts`. Owner confirms before main.
+
+## PROVISIONAL: which school a security grant acts for (CTO default 7, 12-31)
+
+Owner confirms before main. It replaces "two or more refuses" above for a request that names a school.
+
+- **AC-SCHOOL-LIST** `GET /security-ops/my-schools` answers, to the caller only, exactly the leaf schools where their live stored security grants hold a security capability and the schools whose live security nomination names them. No other school appears; a support session is refused.
+- **AC-SCHOOL-PICK** A security request may name `school_id` (body of a write, query of a read). It is honoured only when it is in that list; otherwise the request is refused with `SECURITY.SCOPE.SCHOOL_REQUIRED` and nothing is written. The capability, the approver nomination and the records are then all decided at that one school. It selects a school and grants nothing.
+- **Without `school_id`** the earlier rule stands: the profile's school; else the one school of the security grants; else, with no security grant at all, the one school a nomination names; two or more refuse. A person whose profile names school A and whose only grant is at B is refused until they name B (the portal's picker does).
+- This amends FR-025 and FR-019 in one point: their DTOs take no tenant, school, actor or time from the caller **except** this `school_id` selector, which the service never reads.
+- **AC-SCHOOL-NOMINATION** A nomination gives only the school it names: there its holder may do what the nomination allows; a capability route still needs a grant there, and no other school opens.
+- **AC-SCHOOL-MENU** "Visitor Entry Procedures", "Security Retention Policies" and "Security Round Appointments" are each bound to their own list operation. The first two are published to holders of the stored drafting grant and to the named approver; the third to the named round approver. A release build offers none.
+- Not covered: `GET|POST /security-ops/rounds` and `/security-ops/incidents` sit behind the role guard and take no `school_id`.
+

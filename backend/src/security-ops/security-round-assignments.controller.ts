@@ -8,7 +8,6 @@ import {
   Post,
   Query,
   Request,
-  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -17,7 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { Request as ExpressRequest } from 'express';
-import { SupabaseGuard } from '../auth/supabase.guard';
+import { SecuritySchoolScoped } from './security-school-selection.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { auditRefusedAuthority } from '../audit/integrity/denied-authority-fact.helper';
 import { SecurityActorService } from './security-actor.service';
@@ -46,7 +45,7 @@ import {
 @ApiTags('SecurityOps')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security-ops/round-appointments')
-@UseGuards(SupabaseGuard)
+@SecuritySchoolScoped()
 export class SecurityRoundAssignmentsController {
   constructor(
     private readonly prisma: PrismaService,

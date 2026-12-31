@@ -728,6 +728,15 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-SECURITY-ROUND-OPTION-READ-001',
     binding: 'GET /api/v1/security-ops/round-appointment-options',
   },
+  // PENDING REGISTRATION: the security school list (feature 33
+  // AC-SCHOOL-LIST). Ledger BM-242. Reason: its own id, never a list-A one.
+  // Report b1231-lane-2-defaults-report.json; supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  {
+    operation: 'security.school.own_list',
+    requirement: 'BP-SECURITY-SCHOOL-SELECT-READ-001',
+    binding: 'GET /api/v1/security-ops/my-schools',
+  },
   // PENDING REGISTRATION: the staff recruitment routes (feature 32), one
   // requirement. Ledger BM-242. Reason: the six recruitment register rows are
   // product rows on no release list; no registered id is borrowed and the

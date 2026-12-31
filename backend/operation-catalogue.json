@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7fe349cca92eb832fb74ae33a2fcea2dd8c3385643cb222337a190338e91f9de",
-  "count": 3519,
+  "digest": "sha256:cee1f38c73a93cbf9cc048eca315f0bfa2dbf7ebb973a0559d099b4f6341c0ad",
+  "count": 3520,
   "unclassified_count": 67,
   "operations": [
     {
@@ -17754,10 +17754,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/entry-procedures/drafts",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-entry-procedures.controller.ts"
     },
@@ -17767,10 +17765,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/entry-procedures/in-force",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-entry-procedures.controller.ts"
     },
@@ -17780,10 +17776,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/entry-procedures/versions",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-entry-procedures.controller.ts"
     },
@@ -17808,13 +17802,23 @@
       "method": "GET",
       "path": "/api/v1/security-ops/incidents/:id",
       "owning_module": "security-ops",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-incident-records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security-ops/my-schools",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security-ops/my-schools",
+      "owning_module": "security-ops",
       "auth_class": "supabase-session",
       "guards": [
-        "SecurityOperationsCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/security-ops/security-incident-records.controller.ts"
+      "source": "backend/src/security-ops/security-schools.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/security-ops/retention-policies/drafts",
@@ -17822,10 +17826,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/retention-policies/drafts",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-retention-policies.controller.ts"
     },
@@ -17835,10 +17837,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/retention-policies/in-force",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-retention-policies.controller.ts"
     },
@@ -17848,10 +17848,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/retention-policies/versions",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-retention-policies.controller.ts"
     },
@@ -17861,10 +17859,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/round-appointment-options",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-options.controller.ts"
     },
@@ -17874,10 +17870,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/round-appointments",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-assignments.controller.ts"
     },
@@ -17887,11 +17881,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/round-assignments",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-observations.controller.ts"
     },
@@ -17916,11 +17907,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/rounds/:roundId",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-observations.controller.ts"
     },
@@ -17945,11 +17933,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/visitor-entries",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-operations.controller.ts"
     },
@@ -17959,11 +17944,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/work-order-types",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-governed.controller.ts"
     },
@@ -17973,11 +17955,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/work-orders",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/facility-work-orders.controller.ts"
     },
@@ -17987,11 +17966,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/work-orders/:id",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/facility-work-orders.controller.ts"
     },
@@ -18001,11 +17977,8 @@
       "method": "GET",
       "path": "/api/v1/security-ops/work-orders/:id/safety-decisions",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/facility-safety-decisions.controller.ts"
     },
@@ -41881,10 +41854,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/entry-procedures/drafts",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-entry-procedures.controller.ts"
     },
@@ -41894,10 +41865,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/entry-procedures/drafts/:draftId/publish",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-entry-procedures.controller.ts"
     },
@@ -41922,11 +41891,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/incidents/:id/actors",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-incident-records.controller.ts"
     },
@@ -41936,11 +41902,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/incidents/:id/evidence-versions",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-incident-records.controller.ts"
     },
@@ -41950,10 +41913,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/retention-policies/drafts",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-retention-policies.controller.ts"
     },
@@ -41963,10 +41924,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/retention-policies/drafts/:draftId/publish",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-retention-policies.controller.ts"
     },
@@ -41976,10 +41935,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/round-appointments",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-assignments.controller.ts"
     },
@@ -41989,10 +41946,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/round-appointments/:id/reassign",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-assignments.controller.ts"
     },
@@ -42002,10 +41957,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/round-appointments/:id/revoke",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-assignments.controller.ts"
     },
@@ -42030,11 +41983,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/rounds/:roundId/observations",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-round-observations.controller.ts"
     },
@@ -42044,11 +41994,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/visitor-entries",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-operations.controller.ts"
     },
@@ -42058,11 +42005,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/visitor-entries/:id/corrections",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-operations.controller.ts"
     },
@@ -42072,11 +42016,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/visitor-entries/:id/exit",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-operations.controller.ts"
     },
@@ -42086,11 +42027,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/work-order-types",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/security-governed.controller.ts"
     },
@@ -42100,11 +42038,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/work-orders",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/facility-work-orders.controller.ts"
     },
@@ -42114,11 +42049,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/work-orders/:id/assign",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/facility-work-orders.controller.ts"
     },
@@ -42128,11 +42060,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/work-orders/:id/complete",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/facility-work-orders.controller.ts"
     },
@@ -42142,11 +42071,8 @@
       "method": "POST",
       "path": "/api/v1/security-ops/work-orders/:id/safety-decisions",
       "owning_module": "security-ops",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SecurityOperationsCapabilityGuard",
-        "SupabaseGuard"
-      ],
+      "auth_class": "none-declared",
+      "guards": [],
       "public_marker": false,
       "source": "backend/src/security-ops/facility-safety-decisions.controller.ts"
     },

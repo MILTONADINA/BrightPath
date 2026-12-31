@@ -322,18 +322,6 @@ const PENDING_REGISTRATION = [
   // supervisor ruling 2026-12-23, owner confirms before main. No verifier
   // report yet.
   {
-    operation: 'university.research_supervision_assigned.list',
-    requirement: 'university.research_supervision_assigned.list',
-    binding: 'GET /api/v1/university/research/supervision/assigned',
-    ledger: 'BM-306',
-  },
-  {
-    operation: 'university.research_proposal_versions.list',
-    requirement: 'university.research_proposal_versions.list',
-    binding: 'GET /api/v1/university/research/:id/proposal-versions',
-    ledger: 'BM-306',
-  },
-  {
     operation: 'university.research_proposal_version.read',
     requirement: 'university.research_proposal_version.read',
     binding: 'GET /api/v1/university/research/:id/proposal-versions/:version',

@@ -197,8 +197,6 @@ const RESEARCH_HANDLERS: ReadonlyArray<
 ];
 
 const RESEARCH_PROJECT_HANDLERS: typeof RESEARCH_HANDLERS = [
-  [UniversityResearchSupervisionReadController, 'assigned'],
-  [UniversityResearchProposalVersionController, 'listVersions'],
   [UniversityResearchProposalVersionController, 'getVersion'],
   [UniversityResearchReviewController, 'createReview'],
   [UniversityResearchReviewController, 'feedback'],

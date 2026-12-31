@@ -94,12 +94,6 @@ function supervisedByCaller(at: Campus): void {
 }
 
 const CASES: Record<string, Case> = {
-  'GET /api/v1/university/research/:id/proposal-versions': {
-    role: 'lecturer',
-    path: (p) => `/university/research/${p}/proposal-versions`,
-    seed: versions,
-    success: '200',
-  },
   'GET /api/v1/university/research/:id/proposal-versions/:version': {
     role: 'lecturer',
     path: (p) => `/university/research/${p}/proposal-versions/1`,
@@ -326,73 +320,6 @@ export const proveResearchProjectScope: Prover = async (route) => {
       siblingSchool: '404 changed=false',
       foreignTenant: '404 changed=false',
       ...(row.unrelated ? { noRelationship: '403 changed=false' } : {}),
-    },
-  };
-};
-
-/**
- * The caller's assigned projects: a list, so a caller with no relationship in
- * reach reads an empty page, never another school's row.
- */
-export const proveResearchAssigned: Prover = async (route) => {
-  requireGuard(route, SupabaseGuard);
-  const read = async (school: string, tenant = TENANT): Promise<string> => {
-    const at = campus();
-    ownStaff(at);
-    Object.assign(at.research.staff, { findMany: at.research.staff.findMany });
-    at.research.supervisor_assignments.rows.push({
-      ...scope(school),
-      ...current,
-      project_id: PROJECT,
-      supervisor_id: STAFF,
-      role: 'supervisor',
-    });
-    Object.assign(tables(at).research_projects, {
-      findMany: () =>
-        Promise.resolve([
-          {
-            id: PROJECT,
-            title: 'Project',
-            status: 'active',
-            proposal_version: 1,
-            proposal_date: null,
-            submission_date: null,
-            student_program_enrollments: { program_id: 'programme' },
-          },
-        ]),
-    });
-    if (tenant === FOREIGN) {
-      const profiles = at.db.profiles.rows;
-      profiles.splice(
-        profiles.findIndex((r) => r.id === PERSON),
-        1,
-        { id: PERSON, tenant_id: FOREIGN, status: 'active' },
-      );
-    }
-    const app = await universityOver(at, PERSON, tenant);
-    try {
-      const server = app.getHttpServer() as Parameters<typeof request>[0];
-      const response = await request(server).get(
-        '/university/research/supervision/assigned',
-      );
-      const body = response.body as { items?: unknown[] };
-      return `${response.status} items=${body.items?.length ?? 'none'}`;
-    } finally {
-      await app.close();
-    }
-  };
-  const actual = await behindFamilyFence(async () => ({
-    positive: await read(SCHOOL),
-    siblingSchool: await read(SIBLING),
-    foreignTenant: await read(SCHOOL, FOREIGN),
-  }));
-  return {
-    actual,
-    expected: {
-      positive: '200 items=1',
-      siblingSchool: '200 items=0',
-      // No school role in the other tenant: refused before the list is read.
-      foreignTenant: '403 items=none',
     },
   };
 };

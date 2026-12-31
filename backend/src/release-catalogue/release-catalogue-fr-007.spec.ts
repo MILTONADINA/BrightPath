@@ -231,10 +231,6 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
-  'university.research_supervision_assigned.list':
-    'GET /api/v1/university/research/supervision/assigned',
-  'university.research_proposal_versions.list':
-    'GET /api/v1/university/research/:id/proposal-versions',
   'university.research_proposal_version.read':
     'GET /api/v1/university/research/:id/proposal-versions/:version',
   'university.research_review.record':

@@ -1,0 +1,59 @@
+{
+  "verdict": "PARTIAL",
+  "head": "6230efd824 (last code commit; this report is committed after it)",
+  "base": "feature/q-join-ready-20261230, started at fd336cb14a, current head 08d38363fa merged at the end",
+  "done_rule": "No item is DONE. No admit and refuse case through the real guard chain with a grant-only holder was run for any item in this lane.",
+  "items": {
+    "J084": "Merged 7cf4356189. Menu entries for learner, staff and academic programme records now use ids the server can emit. Missing: /records/participation-indicators is bound to an operation id no one is emitted (navOperationBindings.ts:158), who publishes is a named approver; the four record screens have no screen test. Also fixed: university-programme-draft replay answered before the school scope check.",
+    "J101": "Picker already came with J084. Cherry-picked 2bca268b6a, b467a9eeaa, 841ed65688 (own project list, thesis submit, portal picker); the branch itself was NOT merged because it carries the six integration 8g migrations under their old numbers. Missing: DVC thesis reads are not admitted by stored grant (no capability covers them; none minted); the learner menu entry has no capability id.",
+    "J150-J159": "Merged a66c89947f. Migrations renamed to 20261229231200 and 20261229231300. Added the QualificationNamedApprover census decider and pins. Missing: /university/governance/qualifications menu entry is not seen by the portal censuses (navOperationBindings.ts:164); G3.3 first-half rows for the 8 operations; restore note of 20261110124526 does not list the two migrations; no real-route two-person publish test.",
+    "J115 J165 J168": "Merged a690f27f42. J165 is still not usable in real wiring (see that branch's report). Missing: several of the branch's own suites fail on the merged tree (see reds).",
+    "J044 J065 J066": "NOT MERGED (unavailable-means-transcript, 84a2287c42): 244 commits and 16 or more conflicts, over the 40 minute limit. J065 also has no grant and no writer of transcript requests.",
+    "J062": "NOT MERGED (unavailable-risk-cues, 24b82dcbfc): same size; its report also has no menu way in to /analytics/predictive.",
+    "J052 J053 J054 P1-7": "Merged ad4e44066e. Second-duty menu table is now arrays with entries from both sides. Four stale lines removed from the unmapped release baseline. Grant-only reads of the two configuration routes not proven.",
+    "J138 J192 base": "Merged a4918c9cf9. Migrations renamed to 20261229231400 and 20261229231500. Missing: reviewed registry entries for the three governed platform tables (lane-table-entries.txt does not exist); wire-contract baseline line for the four effective-date fields.",
+    "G3.3": "NOT MERGED (wavef-b-lms-governed, e851356917): it needs 16 migration numbers and this lane had 8 left (20261229231600 to 232300)."
+  },
+  "migration_numbers_used": ["20261229231200", "20261229231300", "20261229231400", "20261229231500"],
+  "migration_numbers_needed": "16 for the wavef-b-lms-governed branch (8 remain in the block)",
+  "reds": {
+    "checks_red_on_base_and_end": [
+      "check-openapi-freshness.mjs: Cannot find name 'jest' in common/testing/app-module-routes.spec-helper.ts. openapi.json was therefore exported from the built dist with the same script's placeholder environment, not verified by the gate.",
+      "check-release-catalogue.mjs: failures=17 on base and end",
+      "check-domain-persistence-contract.mjs: platform pricing tables; the lane adds the three governed_catalogue tables as CLOSED_CLASS_CONTRACT_UNREVIEWED",
+      "check-migration-rls.mjs: platform pricing tables; the lane adds 'control-plane allowlist has 139 entries, pinned size is 132' (the merged branches' entries; ALLOWLIST_SIZE and SHA256 at scripts/check-migration-rls.mjs:83 were not raised)",
+      "check-wire-contract-roundtrip.mjs: platform_school_offers.amount_minor, hr_staff_assignments baseline lines; the lane adds governed_school_catalogue_sources mapping fields",
+      "check-restore-note-dependencies.mjs: 29 problems on base, 37 at end. The added ones are notes not listing later migrations brought by these branches, including 20261229231200 and 231300."
+    ],
+    "checks_green": [
+      "code-quality-subgates unbounded-queries: PASS: 9085 backend files, 1913 findMany calls, zero unbounded",
+      "code-quality-subgates god-files: PASS: 8523 source files scanned with four per-tree floors",
+      "check-migration-order (after fetching origin/dev): PASS (819 migrations at HEAD, 10 added vs merge base)",
+      "backend tsc: exit 0",
+      "portal typecheck: 0 errors (baseline 0)"
+    ],
+    "tests": "See full_suites."
+  },
+  "full_suites": "PENDING",
+  "join_steps": [
+    "Preflight G3.4 operation and table counts (scripts/run-preflight-g3-4-postgres.mjs, preflight-g3-4.helper.mjs) were left at the base values; measure on a database.",
+    "check-migration-rls ALLOWLIST_SIZE and SHA256 pin update after review.",
+    "Restore notes listed above.",
+    "G3.3 first-half rows, separation-of-duty classification and FR-007 PINNED lines for the operations that have none.",
+    "Regenerate the production-mode admission census inventories and the Dart client (neither regenerated).",
+    "Lane 2 may carry wave c2 or governed catalogue migrations under other numbers; check for duplicates at the final join."
+  ],
+  "outside_lane_changes": [
+    "apps/portal/tsconfig.app.json: include the backend capability catalogue that capability-stand-in.ts imports (typecheck was red after the menu merge)",
+    "stale test doubles: identity-account-status.spec-helper.ts, G3.3.record-world.spec-helper.ts, wave-l.publication-binding.spec.ts",
+    "release-catalogue-unmapped.baseline: four lines removed"
+  ],
+  "changed_assertions": [
+    "tertiary-programme-draft.spec.ts: one test added (a replay from outside the school scope is refused 403)"
+  ],
+  "questions": [
+    "Which capability, if any, should open the participation indicator definitions screen? Default: nobody new.",
+    "Which capability and issuing route admit the DVC thesis reads by stored grant? Default: none.",
+    "AC9 and AC14 identity status cases fail on the merged tree (a ForbiddenException where the case expects a conflict or success). Product authority code was not changed; which behaviour is intended?"
+  ]
+}

@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 514,
+      "random": 516,
       "signature": 17,
       "webcrypto": 49
     },
@@ -3687,7 +3687,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            44
+            45
           ]
         }
       ],
@@ -11309,6 +11309,24 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/pages/platform/cohort-profiles/OperatorEvidence.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 3,
+          "lines": [
+            33,
+            39,
+            43
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/pages/platform/job-schedules/jobSchedulesApi.ts",
       "surface": "portal",
       "uses": [
@@ -11658,22 +11676,6 @@
           "count": 1,
           "lines": [
             261
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "apps/portal/src/pages/tertiary/exams/ExamAccommodations.tsx",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            59
           ]
         }
       ],

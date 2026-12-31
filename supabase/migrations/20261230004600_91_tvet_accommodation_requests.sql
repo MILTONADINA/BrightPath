@@ -3,6 +3,10 @@
 -- leaf-school table with RLS and a deny-direct policy, append-only for
 -- service_role (SELECT, INSERT), and a nullable link on the accommodation
 -- record. No existing row is changed.
+-- Forward recovery: keep the table and the column; the change is expand-only.
+-- To withdraw the feature, remove the routes and ship a later migration that
+-- revokes INSERT from service_role. Stored requests are health records and are
+-- not dropped here.
 CREATE TABLE IF NOT EXISTS public.competency_accommodation_requests (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id         uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,

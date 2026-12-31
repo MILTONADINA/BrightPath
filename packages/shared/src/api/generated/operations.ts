@@ -15746,6 +15746,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/transport/vehicles/{id}/records',
     tags: ['Transport'],
   },
+  TvetAccommodationAssignedController_list: {
+    method: 'GET',
+    path: '/api/v1/tvet/accommodation-assigned',
+    tags: ['TVET'],
+  },
+  TvetAccommodationChoicesController_learners: {
+    method: 'GET',
+    path: '/api/v1/tvet/accommodation-choices/learners',
+    tags: ['TVET'],
+  },
+  TvetAccommodationChoicesController_unitVersions: {
+    method: 'GET',
+    path: '/api/v1/tvet/accommodation-choices/unit-versions',
+    tags: ['TVET'],
+  },
+  TvetAccommodationRequestsController_approve: {
+    method: 'POST',
+    path: '/api/v1/tvet/accommodation-requests/{id}/approval',
+    tags: ['TVET'],
+  },
+  TvetAccommodationRequestsController_enter: {
+    method: 'POST',
+    path: '/api/v1/tvet/accommodation-requests',
+    tags: ['TVET'],
+  },
+  TvetAccommodationRequestsController_list: {
+    method: 'GET',
+    path: '/api/v1/tvet/accommodation-requests',
+    tags: ['TVET'],
+  },
+  TvetAccommodationRequestsController_read: {
+    method: 'GET',
+    path: '/api/v1/tvet/accommodation-requests/{id}',
+    tags: ['TVET'],
+  },
   TvetAssessmentsController_createAssessment: {
     method: 'POST',
     path: '/api/v1/tvet/assessments',

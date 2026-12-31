@@ -215,7 +215,8 @@ describe('J201 admission', () => {
     const draft = await post('/drafts', DRAFTER, body()).expect(201);
     await post(`/drafts/${draft.body.id}/publication`, SECOND).expect(201);
     await get('', SECOND).expect(200);
-    await get('/drafts', DRAFTER).expect(200);
+    const page = await get('/drafts', DRAFTER).expect(200);
+    expect(page.body.pagination).toBe('LIVE_KEYSET');
     const facts = await prisma.control_plane_audit_facts.findMany({
       where: { action: { startsWith: 'subscription_policy.' } },
       orderBy: { created_at: 'asc' },

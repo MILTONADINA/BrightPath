@@ -431,6 +431,15 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // J201 (ledger BM-242): listed, deny-only.
+  'platform.subscription_policy.version.list':
+    'GET /api/v1/platform/subscription-policies',
+  'platform.subscription_policy.draft.list':
+    'GET /api/v1/platform/subscription-policies/drafts',
+  'platform.subscription_policy.draft.create':
+    'POST /api/v1/platform/subscription-policies/drafts',
+  'platform.subscription_policy.draft.publish':
+    'POST /api/v1/platform/subscription-policies/drafts/:draftId/publication',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

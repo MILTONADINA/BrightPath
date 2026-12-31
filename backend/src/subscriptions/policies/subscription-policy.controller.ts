@@ -9,7 +9,12 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Request } from 'express';
 import { RequireMfaProof } from '../../auth/mfa-proof.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -19,6 +24,7 @@ import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-gra
 import {
   SubscriptionPolicyDraftDto,
   SubscriptionPolicyListQueryDto,
+  SubscriptionPolicyPageDto,
 } from './dto/subscription-policy.dto';
 import { SubscriptionPolicyService } from './subscription-policy.service';
 
@@ -38,6 +44,7 @@ export class SubscriptionPolicyController {
 
   @Get()
   @ApiOperation({ summary: 'List published policy versions (max 100)' })
+  @ApiOkResponse({ type: SubscriptionPolicyPageDto })
   async versions(
     @Query() query: SubscriptionPolicyListQueryDto,
     @Req() req: Request,
@@ -48,6 +55,7 @@ export class SubscriptionPolicyController {
 
   @Get('drafts')
   @ApiOperation({ summary: 'List policy drafts (max 100)' })
+  @ApiOkResponse({ type: SubscriptionPolicyPageDto })
   async drafts(
     @Query() query: SubscriptionPolicyListQueryDto,
     @Req() req: Request,

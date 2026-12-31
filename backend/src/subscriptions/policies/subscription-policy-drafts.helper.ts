@@ -89,6 +89,7 @@ export function page<T extends { id: string }>(rows: T[], limit: number) {
   return {
     items,
     next_cursor: rows.length > limit ? items[items.length - 1].id : null,
+    pagination: 'LIVE_KEYSET' as const,
   };
 }
 

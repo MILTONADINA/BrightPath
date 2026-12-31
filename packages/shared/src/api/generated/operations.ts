@@ -5120,6 +5120,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',
@@ -10190,6 +10200,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/offline/boundaries/{surface}',
     tags: ['Offline'],
   },
+  OfflineBoundaryAdminController_create: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_end: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries/{id}/end',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
   OfflineController_create: {
     method: 'POST',
     path: '/api/v1/lms/offline/packs',
@@ -10274,6 +10299,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperationDecisionController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_drafts: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_publish: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/drafts/{draftId}/publication',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_revoke: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/{id}/revocation',
+    tags: ['Provider Operation Decisions'],
   },
   OperatorDraftsController_draftManifest: {
     method: 'POST',
@@ -12442,6 +12492,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
   },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
+  },
   ResearchProjectsController_create: {
     method: 'POST',
     path: '/api/v1/academic/research-projects',
@@ -13697,6 +13762,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/subscription-payments/stripe/intent',
     tags: ['Finance'],
   },
+  SubscriptionPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/subscription-policies/drafts',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/subscription-policies/drafts',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/subscription-policies/drafts/{draftId}/publication',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/subscription-policies',
+    tags: ['Subscription Policies'],
+  },
   SupportCuesController_generateFromValue: {
     method: 'POST',
     path: '/api/v1/analytics/support-cues/indicator-values/{valueId}/cues',
@@ -13839,6 +13924,21 @@ export const API_OPERATIONS = {
   SyncRetainedReportController_read: {
     method: 'GET',
     path: '/api/v1/sync/retained-reports/{reportId}',
+    tags: ['Sync'],
+  },
+  SyncRetainedReportLifecycleController_create: {
+    method: 'POST',
+    path: '/api/v1/sync/retained-reports',
+    tags: ['Sync'],
+  },
+  SyncRetainedReportLifecycleController_list: {
+    method: 'GET',
+    path: '/api/v1/sync/retained-reports',
+    tags: ['Sync'],
+  },
+  SyncRetainedReportLifecycleController_revoke: {
+    method: 'POST',
+    path: '/api/v1/sync/retained-reports/{reportId}/revocation',
     tags: ['Sync'],
   },
   TeacherActivityController_getActivityFeed: {

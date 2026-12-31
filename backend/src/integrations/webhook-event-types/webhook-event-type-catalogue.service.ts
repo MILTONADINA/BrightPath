@@ -15,21 +15,9 @@ import type {
   WebhookEventTypeSourceDto,
 } from './webhook-event-type-catalogue.dto';
 
-const FAMILY = 'webhook_event_types' as const;
+import type { SourceRow } from './webhook-event-type-source-row';
 
-interface SourceRow {
-  source_ref: string;
-  source_version: number;
-  author_id: string;
-  event_type: string;
-  schema_version: string;
-  payload_contract_ref: string;
-  allowed_fields: string[];
-  data_classes: string[];
-  max_payload_bytes: number;
-  decision: string | null;
-  published: boolean;
-}
+const FAMILY = 'webhook_event_types' as const;
 
 @Injectable()
 export class WebhookEventTypeCatalogueService {

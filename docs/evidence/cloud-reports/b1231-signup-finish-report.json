@@ -1,6 +1,6 @@
 {
  "verdict": "DONE",
- "head": "the commit that carries this report; code head is its parent 75c004ae1e",
+ "head": "the commit that carries this report; product code head is the sign-up price lookup fix, merged with ed8b9d4394",
  "continued_from": "5d62e913cebb39b9bce38295321fdb04bde43823",
  "done": [
   {
@@ -74,7 +74,8 @@
  ],
  "not_verified": [
   "The Price List menu entry against a real GET /me/capabilities: the bare practice boot of the test answers AUTHORITY_UNAVAILABLE with no items, so the entry was tested only with a stand-in projection",
-  "No browser run"
+  "No browser run",
+  "The sign-up screens mount in development and test builds only (apps/portal/src/routes/public.routes.tsx), so the pre-school price is not reachable in a release build"
  ],
  "migration_numbers_needed": 0,
  "questions": [
@@ -88,5 +89,6 @@
   "b4e268f41a feat(signup): show the published price on the sign-up session before the school exists (P8-61, PROVISIONAL)",
   "4ea87f072e test(signup): publish the price list over HTTP, then sign up against it (P8-60, INV-AUTHZ-554)",
   "8dd32f2965 docs(signup): spec rows for the b1231 sign-up finish steps"
- ]
+ ],
+ "merged_from_origin": "ed8b9d4394: two commits pushed to this branch while this work ran (a served-journey assertion and a corrected b1231 running report); merged without conflict, served-journey rerun: # pass 19, # fail 0"
 }

@@ -165,6 +165,15 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // Feature 36 J091: one operator drafts a plan feature, another publishes.
+  {
+    id: 'platform.plan_entitlements.draft',
+    proofs: ['src/platform/plan-screens.repo-contract.test.ts'],
+  },
+  {
+    id: 'platform.plan_entitlements.publish',
+    proofs: ['src/platform/plan-screens.repo-contract.test.ts'],
+  },
   // Feature 36 J135: one operator drafts an operation map, another publishes.
   {
     id: 'platform.entitlement_maps.draft',
@@ -487,6 +496,10 @@ const FINDINGS: readonly FindingRow[] = [
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Feature 36 J135: reads of the operation maps.
+  'owner.billing.contract_read',
+  'platform.plan_entitlements.list',
+  'platform.plan_entitlements.choices',
+  'platform.plan_entitlements.read',
   'platform.entitlement_maps.list',
   'platform.entitlement_maps.choices',
   'platform.entitlement_maps.read',

@@ -133,6 +133,36 @@ describe('FR-008 versioned offers become terms only when approved, current and u
     await expect(svc.approve(APPROVER, draft.id, NOW)).resolves.toMatchObject({
       state: 'approved',
     });
+    expect(db.controls).toEqual([
+      expect.objectContaining({
+        action: 'saas.catalog.offer_draft',
+        resource_id: draft.id,
+        actor_id: AUTHOR,
+        details: {},
+      }),
+      expect.objectContaining({
+        action: 'saas.catalog.offer_approve',
+        resource_id: draft.id,
+        actor_id: APPROVER,
+        details: {},
+      }),
+    ]);
+  });
+
+  it('rolls back the approval when the control audit fails', async () => {
+    const row = offerRow({
+      state: 'draft',
+      approved_by: null,
+      approved_at: null,
+    });
+    const db = makeOfferDb([row]);
+    db.tx.control_plane_audit_facts.create.mockRejectedValueOnce(
+      new Error('audit refused'),
+    );
+    await expect(
+      new CommercialOfferService(db.prisma).approve(APPROVER, row.id, NOW),
+    ).rejects.toThrow('audit refused');
+    expect(db.offers[0].state).toBe('draft');
   });
 
   it('BP-SAAS-CATALOG-001 FR-008: a draft with a trial length but no conversion term is refused', async () => {

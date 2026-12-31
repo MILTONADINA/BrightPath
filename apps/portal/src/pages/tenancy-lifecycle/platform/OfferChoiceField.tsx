@@ -14,14 +14,13 @@ import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import { useQuery } from '@tanstack/react-query';
 import {
-  DENIED_COPY,
+  offerReadFailure,
   NO_OFFER_COPY,
   ACTIVATION_OFFER_LIMIT,
   fetchActivationOffers,
   fetchOfferCatalogue,
   formatInstant,
   offerLabel,
-  platformRefusalMessage,
   presentableOffers,
   type CommercialOffer,
 } from './platform-lifecycle-shared';
@@ -61,7 +60,7 @@ export default function OfferChoiceField({
   if (catalogue.isError) {
     return (
       <Alert severity={isDenied(catalogue.error) ? 'info' : 'error'}>
-        {isDenied(catalogue.error) ? DENIED_COPY : platformRefusalMessage(catalogue.error)}
+        {offerReadFailure(catalogue.error)}
       </Alert>
     );
   }

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { approveDraft, auditOffer } from './commercial-offer-control.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -78,7 +79,7 @@ export class CommercialOfferService {
         select: { version: true },
       });
       try {
-        return await tx.commercial_offers.create({
+        const draft = await tx.commercial_offers.create({
           data: {
             ...terms,
             entitlements: terms.entitlements as Prisma.InputJsonValue,
@@ -96,6 +97,8 @@ export class CommercialOfferService {
             request_digest: digest,
           },
         });
+        await auditOffer(tx, actorUserId, draft.id, 'DRAFTED');
+        return draft;
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         throw new DomainException(
@@ -125,20 +128,9 @@ export class CommercialOfferService {
         'The approver must differ from the author',
       );
     }
-    const won = await this.prisma.commercial_offers.updateMany({
-      where: { id: offerId, state: 'draft', authored_by: { not: actorUserId } },
-      data: { state: 'approved', approved_by: actorUserId, approved_at: now },
-    });
-    if (won.count !== 1) {
-      throw new DomainException(
-        ErrorCode.OFFER_APPROVAL_CONFLICT,
-        'Only a draft offer can be approved',
-        { state: offer.state },
-      );
-    }
-    return this.prisma.commercial_offers.findUniqueOrThrow({
-      where: { id: offerId },
-    });
+    return this.prisma.$transaction((tx) =>
+      approveDraft(tx, actorUserId, offerId, offer.state, now),
+    );
   }
 
   async listForOperator(query: TenancyLifecycleListOffersQueryDto) {

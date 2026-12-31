@@ -6,6 +6,7 @@ import {
   ApiBearerAuth,
   ApiGoneResponse,
 } from '@nestjs/swagger';
+import { OperatorPicker } from './platform-tenant-lifecycle.decorator';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -36,7 +37,7 @@ export class PlatformSubscriptionsController {
 
   @Get('tenants/:tenantId/subscription')
   @ApiOperation({ summary: 'Get subscription for a tenant' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @OperatorPicker()
   async getTenantSubscription(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
   ) {

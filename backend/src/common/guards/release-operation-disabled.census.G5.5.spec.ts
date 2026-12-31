@@ -145,6 +145,12 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // operator release control: BM-242 J028–J034, distinct pending bindings, no List C admission.
+  // merge-receipts/verifier-operator-release-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
+  'POST /api/v1/platform/tenants/:tenantId/trials',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

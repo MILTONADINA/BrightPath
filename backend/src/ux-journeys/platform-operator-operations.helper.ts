@@ -98,6 +98,18 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'profile.locale.admit',
   'ops.signal_inventory.draft',
   'ops.signal_inventory.approve',
+  // operator release control
+  'release.manifest.read',
+  'release.cohort.read',
+  'release.manifest.draft',
+  'release.manifest.admit',
+  'release.manifest.transition',
+  'saas.catalog.offer_list',
+  'saas.catalog.offer_draft',
+  'saas.catalog.offer_approve',
+  'saas.trial.start',
+  'saas.suspend.apply',
+  'saas.suspend.lift',
 ]);
 
 /**

@@ -26,9 +26,12 @@ interface OfferApprovalDialogProps {
   onDone: (offer: CommercialOffer) => void;
 }
 
+import { useOperatorConfirmation } from './useOperatorConfirmation';
+
 export default function OfferApprovalDialog({ open, offer, onClose, onDone }: OfferApprovalDialogProps) {
   const [confirmation, setConfirmation] = useState('');
   const [intentId, setIntentId] = useState(newIntentId);
+  const confirmOperator = useOperatorConfirmation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,6 +55,7 @@ export default function OfferApprovalDialog({ open, offer, onClose, onDone }: Of
     setSaving(true);
     setError(null);
     try {
+      await confirmOperator();
       const approved = await postIntent<CommercialOffer>(
         `/platform/commercial-offers/${offer.id}/approve`,
         {},

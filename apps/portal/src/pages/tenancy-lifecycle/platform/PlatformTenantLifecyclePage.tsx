@@ -45,6 +45,9 @@ export default function PlatformTenantLifecyclePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const validId = UUID_PATTERN.test(tenantId);
+  const mayTrial = useIsOperationAdmitted('saas.trial.start');
+  const maySuspend = useIsOperationAdmitted('saas.suspend.apply');
+  const mayLift = useIsOperationAdmitted('saas.suspend.lift');
   const mayRestrict = useIsOperationAdmitted(NAV_OPERATION_BINDINGS['/platform-admin/tenants/:id/restriction']);
 
   const tenant = useQuery({
@@ -102,17 +105,17 @@ export default function PlatformTenantLifecyclePage() {
             <Button variant="contained" disabled={actionsDisabled} onClick={() => setDialog({ kind: 'activate' })}>
               Activate terms
             </Button>
-            <Button variant="outlined" disabled={actionsDisabled} onClick={() => setDialog({ kind: 'trial' })}>
+            {mayTrial && <Button variant="outlined" disabled={actionsDisabled} onClick={() => setDialog({ kind: 'trial' })}>
               Start trial
-            </Button>
-            <Button
+            </Button>}
+            {maySuspend && <Button
               variant="outlined"
               color="warning"
               disabled={actionsDisabled}
               onClick={() => setDialog({ kind: 'suspension', mode: 'suspend' })}
             >
               Suspend entitlements
-            </Button>
+            </Button>}
             <Button variant="outlined" color="warning" disabled={actionsDisabled} onClick={() => setDialog({ kind: 'cancel' })}>
               Cancel service
             </Button>
@@ -132,7 +135,7 @@ export default function PlatformTenantLifecyclePage() {
         <LifecycleTimelineList
           tenantId={tenantId}
           online={online && tenantName !== ''}
-          onLiftSuspension={(suspensionId) => setDialog({ kind: 'suspension', mode: 'lift', suspensionId })}
+          onLiftSuspension={mayLift ? (suspensionId) => setDialog({ kind: 'suspension', mode: 'lift', suspensionId }) : undefined}
         />
       </Paper>
 
@@ -153,7 +156,7 @@ export default function PlatformTenantLifecyclePage() {
           }
         />
       )}
-      {dialog?.kind === 'trial' && (
+      {mayTrial && dialog?.kind === 'trial' && (
         <TrialStartDialog
           open
           tenantId={tenantId}
@@ -164,7 +167,7 @@ export default function PlatformTenantLifecyclePage() {
           }
         />
       )}
-      {dialog?.kind === 'suspension' && (
+      {dialog?.kind === 'suspension' && (dialog.mode === 'lift' ? mayLift : maySuspend) && (
         <EntitlementSuspensionDialog
           open
           mode={dialog.mode}

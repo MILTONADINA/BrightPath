@@ -48,7 +48,7 @@ const SOURCE_LABEL: Record<string, string> = {
 
 interface LifecycleTimelineListProps {
   tenantId: string;
-  onLiftSuspension: (suspensionId: string) => void;
+  onLiftSuspension?: (suspensionId: string) => void;
   online: boolean;
 }
 
@@ -105,7 +105,7 @@ export default function LifecycleTimelineList({ tenantId, onLiftSuspension, onli
                 Open restriction
               </Link>
             )}
-            {entry.source === 'suspension' && (
+            {entry.source === 'suspension' && onLiftSuspension && (
               <Button
                 size="small"
                 sx={{ ml: 2, whiteSpace: 'nowrap', alignSelf: 'center' }}

@@ -1,0 +1,82 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "Both ruled items and both HIGH findings are built and their tests pass. Open: the generated contract is stale (BulkNoticeDto gained left_out; this session may not edit generated files), the not-sent state is encoded in transport_ref rather than a column, and admission of a holder of only a grant issued through a product route is not shown.",
+  "head": "f53649a71a295ce85d2ee642d73086c04432ddb9 (last code commit; this report is the commit after it)",
+  "base": "origin/feature/cloud-b1231-dispatch-consent-finish d776b8acc3",
+  "spec_map": [
+    {
+      "criterion": "Ruling 1: checked at sending for every recipient and every hand-off",
+      "clause": "feature 09 FR-030 (amended)",
+      "test": "bulk-notice.FR-029.spec.ts: 'sends nothing when %s arrives between approval and sending' (7 ways)",
+      "red": "10 failed, 22 passed, 32 total",
+      "green": "32 passed, 32 total",
+      "code": "backend/src/communication/bulk-notice/bulk-notice-send.helper.ts; bulk-notice-decide.helper.ts"
+    },
+    {
+      "criterion": "Ruling 2 / F1: counts per kind of reason before approving, total only under 5, no name",
+      "clause": "feature 09 FR-030, FR-031",
+      "test": "bulk-notice.FR-029.spec.ts: 'only the total when under 5', 'counts per kind of reason'; BulkNoticesPage.FR-031.test.tsx (3 new)",
+      "red": "backend in the 10 above; portal 3 failed, 4 passed",
+      "green": "portal 7 passed",
+      "code": "bulk-notice-left-out.helper.ts; apps/portal/src/pages/communication/bulk-notices/LeftOutCounts.tsx"
+    },
+    {
+      "criterion": "F2: a parent's refused communication consent withholds",
+      "clause": "feature 09 FR-030, FR-012",
+      "test": "bulk-notice.FR-029.spec.ts 'a refused parental communication consent'; fr-023-gate-recheck.spec.ts 'a parent who refused communication consent'",
+      "red": "Expected: 422 Received: 200; outbox 1 failed, 2 passed",
+      "green": "32/32; the outbox case passes in the folder run",
+      "code": "bulk-notice-consent.helper.ts refusedPairs; outbox/comm-outbox-recheck.helper.ts"
+    }
+  ],
+  "changed_assertions": [
+    "None changed or removed. Added: a parental_consents table in comm-outbox-fake.spec-helper.ts. 'keeps a guardian who refused another consent or for another child' is a guard that passed before the code."
+  ],
+  "design_choices": [
+    "'The group is under 5' is read as fewer than 5 left out (also covers a class under 5): the reading that discloses less.",
+    "One count per guardian account; several reasons resolve in the order consent withdrawn, blocked, opted out, no current relationship.",
+    "No migration. A guardian withheld between approval and sending gets a bulk_notice_recipients row with transport_ref 'test:not-sent-consent:<uuid>' and is not counted in recipient_count. Guardians left out at approval get no row.",
+    "The hand-off stays inside the deciding transaction: there is no queue or send retry for bulk notices; a repeated decision sends nothing, and a failed hand-off rolls the decision back so the next attempt is checked in full.",
+    "A class grown past the audience limit leaves that notice without a count (the screen says so) and does not fail the queue.",
+    "No safeguarding or mandatory exception: feature 09 FR-012 admits one only where separately admitted, and none is."
+  ],
+  "self_check": [
+    "1 menu entry: no new screen.",
+    "2 picked from lists, no typed id: no new input.",
+    "3 route mounted: unchanged; no new route.",
+    "4 stored grant: unchanged (communication.dispatch with second factor; communication.message.send).",
+    "5 catalogue rows: no new route; existing rows unchanged.",
+    "6 real guard chain: existing admit and refusals (no grant, other tenant, sibling school, support session) pass; grants are seeded in the store, not issued through the product route.",
+    "7 type checks: backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck PASS, 0 errors.",
+    "8 no key-like values added."
+  ],
+  "tests": [
+    "jest src/communication/bulk-notice: Tests: 32 passed, 32 total",
+    "jest outbox, moderation, verification, provider-callback, fr-016, release-authority/scheduled-control: 1 failed, 460 passed, 461 total. Failure: sec019-future-clock, which runs the whole backend suite under a 2040 clock; inner run 10 failed, 3285 passed, the failures shown being FR-022 and conduct authority cases in files this branch does not change. Not run on the base.",
+    "jest src/communication src/common/validation (without sec019 and integration): 11 failed, 2759 passed, 2770 total",
+    "the same 5 failing files on base d776b8acc3: 11 failed, 16 passed, 27 total (api-dto-errors-fr-002, dto-invariants, openapi-projected-response, response-projection-route-wide, communication-approvals.controller)",
+    "vitest src/pages/communication: Test Files 5 passed; Tests 24 passed",
+    "eslint on bulk-notice and pages/communication: exit 0",
+    "unbounded-queries: PASS: 8851 backend files, 1857 findMany calls, zero unbounded",
+    "god-files: PASS: 8453 source files scanned with four per-tree floors",
+    "gitleaks 8.24.3 (checksum verified) git --log-opts=origin/dev..HEAD: no leaks found, exit 0",
+    "barred commits: none of the four objects exists in this shallow clone; not otherwise checkable here",
+    "git diff d776b8acc3 HEAD -- supabase/migrations: empty"
+  ],
+  "questions": [
+    "PROVISIONAL: does 'group under 5' mean the guardians left out (built) or the whole class audience?",
+    "PROVISIONAL: should any notice (safeguarding, legally required) be admitted despite opt-out or refused consent? None is.",
+    "PROVISIONAL: a stored parental 'communication' record with granted=false is treated as refused, including one never answered."
+  ],
+  "migration_numbers_needed": 0,
+  "owner_must_add": [],
+  "not_done": [
+    "Join: regenerate the contract (backend/openapi.json, then operation catalogue, shared projection, dart sdk) for BulkNoticeDto.left_out; until then openapi-freshness is expected to fail. The check script did not complete here (tsc: Cannot find name 'jest' in common/testing/app-module-routes.spec-helper.ts).",
+    "Optional migration if the owner wants a real outcome column on bulk_notice_recipients instead of the transport_ref prefix (1 number).",
+    "Grant-only holder through product-issued grants waits for staff admission on dev.",
+    "Counts do not include guardians with no user account or removed by relationship-path narrowing (bulk-notice-audience.helper.ts).",
+    "The approval queue recounts per notice on each read (cached per class and author within a page); not load-tested.",
+    "No database run: the consent ledger SQL is answered by a stub.",
+    "origin/dev not merged; ratchet sections [36], [43], [44] not run (join step)."
+  ]
+}

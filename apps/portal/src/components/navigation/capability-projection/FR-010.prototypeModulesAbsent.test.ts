@@ -187,6 +187,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      // Feature 77 FR-030: university-research-policy-reads.controller.ts admits the
+      // stored school grant university.research_policy.read; no role holds it.
+      ['/university/governance/research', 'university.research_policy.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

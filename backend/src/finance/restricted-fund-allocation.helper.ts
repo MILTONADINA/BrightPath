@@ -17,7 +17,11 @@ import {
   replayOrConflict,
   requestDigest,
 } from '../alumni/alumni-onboarding-events-contribution.helper';
-import { ledgerMinorOrNull } from './restricted-fund-money.helper';
+import {
+  NON_RESERVING_REFUND_STATES,
+  settlementFacts,
+  storableCurrency,
+} from './restricted-fund-settlement.helper';
 
 /**
  * Feature 48 FR-005 / FR-006 / US-48.3: allocate an exact settled
@@ -31,9 +35,6 @@ import { ledgerMinorOrNull } from './restricted-fund-money.helper';
  */
 
 type Tx = Prisma.TransactionClient;
-const NON_RESERVING_REFUND_STATES = ['rejected', 'failed', 'cancelled'];
-const AUTHENTIC_PAYMENT_STATES = ['completed', 'paid'];
-
 interface LockedSettlement {
   facts: SettlementFacts;
   netAllocatedMinor: bigint;
@@ -94,28 +95,8 @@ async function lockSettlement(
     }),
   ]);
   if (!payment) return null;
-  const currency = payment.currency ?? '';
-  const settledMinor = ledgerMinorOrNull(payment.amount, currency);
-  const outflows = [...refunds, ...reversals];
-  const outflowMinor = outflows.map((row) =>
-    ledgerMinorOrNull(row.amount, currency),
-  );
-  const authentic =
-    !!family &&
-    settledMinor !== null &&
-    AUTHENTIC_PAYMENT_STATES.includes(payment.status) &&
-    outflows.every((row) => row.currency === currency) &&
-    outflowMinor.every((value) => value !== null);
   return {
-    facts: {
-      authentic,
-      currency,
-      settledMinor: settledMinor ?? 0n,
-      refundedMinor: outflowMinor.reduce<bigint>(
-        (sum, value) => sum + (value ?? 0n),
-        0n,
-      ),
-    },
+    facts: settlementFacts(payment, !!family, [...refunds, ...reversals]),
     netAllocatedMinor: allocated._sum.amount_minor ?? 0n,
   };
 }
@@ -174,6 +155,11 @@ export async function allocateToRestrictedFund(
     (row) => row.request_digest === digest,
   );
   if (replay) return project(replay);
+  if (!storableCurrency(body.currency)) {
+    await refuse(deps, actor, 'fund.allocate', {
+      code: ErrorCode.FINANCE_AMOUNT_NOT_REPRESENTABLE,
+    });
+  }
 
   const amountMinor = BigInt(body.amount_minor);
   const outcome = await deps.prisma.$transaction(async (tx) => {
@@ -184,6 +170,13 @@ export async function allocateToRestrictedFund(
       body.contribution_family_id,
     );
     if (!settlement) return { refused: ErrorCode.RESOURCE_NOT_FOUND } as const;
+    // SL-3: a close or edit of the fund waits until this decision commits.
+    await tx.$queryRaw`
+      SELECT id FROM restricted_funds
+      WHERE id = ${body.fund_id}::uuid
+        AND tenant_id = ${actor.tenantId}::uuid
+        AND organization_id = ${actor.organizationId}::uuid
+      FOR SHARE`;
     const fund = await tx.restricted_funds.findFirst({
       where: { ...scope, id: body.fund_id },
     });
@@ -275,6 +268,11 @@ export async function correctFundAllocation(
     (row) => row.request_digest === digest,
   );
   if (replay) return project(replay);
+  if (!storableCurrency(original.currency)) {
+    await refuse(deps, actor, 'fund.correct', {
+      code: ErrorCode.FINANCE_AMOUNT_NOT_REPRESENTABLE,
+    });
+  }
 
   const deltaMinor = BigInt(body.delta_minor);
   const outcome = await deps.prisma.$transaction(async (tx) => {

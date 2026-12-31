@@ -416,6 +416,9 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // Feature 48 SL-1 (PENDING REGISTRATION): listed, not admitted.
+  'finance.fund_allocation.settlement.list':
+    'GET /api/v1/finance/fund-allocations/settlements',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

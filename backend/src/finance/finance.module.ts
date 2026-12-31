@@ -135,6 +135,7 @@ import {
 import { RestrictedFundsController } from './restricted-funds.controller';
 import { RestrictedFundsService } from './restricted-funds.service';
 import { RestrictedFundAllocationsController } from './restricted-fund-allocations.controller';
+import { RestrictedFundSettlementsController } from './restricted-fund-settlements.controller';
 import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
 
 @Module({
@@ -154,6 +155,7 @@ import { ALUMNI_OEC_PROVIDERS } from '../alumni/alumni-oec.providers';
     FinancePaymentsExtraController,
     // Feature 48: static 'finance/fund-allocations' prefix, no param clash.
     RestrictedFundAllocationsController,
+    RestrictedFundSettlementsController,
     RestrictedFundsController,
     FinanceReconciliationCandidatesController,
     FinanceInvoiceOpsController,

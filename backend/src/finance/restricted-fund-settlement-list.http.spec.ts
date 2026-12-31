@@ -537,11 +537,11 @@ describe('SL-2 who may read, and pages', () => {
     expect((await list({ noRoleLabel: true })).status).toBe(403);
   });
 
-  it('refuses another school as not found', async () => {
+  it('refuses another school as not found, at the guard', async () => {
     const answer = await list({}, { organization_id: SIBLING });
-    expect({ status: answer.status, code: answer.body.code }).toEqual({
+    expect(answer).toMatchObject({
       status: 404,
-      code: ErrorCode.RESOURCE_NOT_FOUND,
+      body: { message: 'School not found' },
     });
   });
 

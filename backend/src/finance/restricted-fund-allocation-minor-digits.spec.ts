@@ -83,7 +83,6 @@ const CASES = [
   ['MGA', '2500.50', '250050', '250051'],
   ['SOS', '2500.50', '250050', '250051'],
   ['UGX', '2500.00', '2500', '2501'],
-  ['TND', '2500.50', '2500500', '2500501'],
 ] as const;
 
 describe('FR-005 allocation minor digits come from the ledger table', () => {
@@ -121,6 +120,16 @@ describe('FR-005 allocation minor digits come from the ledger table', () => {
     await expect(
       allocateToRestrictedFund(w.deps, actor, ask('UGX', '2000')),
     ).resolves.toMatchObject({ amount_minor: '2000' });
+  });
+
+  it('refuses TND: a settlement cannot store its third decimal (SL-4)', async () => {
+    const w = world('TND', '2500.50');
+    await expect(
+      allocateToRestrictedFund(w.deps, actor, ask('TND', '2500500')),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.FINANCE_AMOUNT_NOT_REPRESENTABLE },
+    });
+    expect(w.rows).toEqual([]);
   });
 
   it('refuses a settlement in a currency the table does not list', async () => {

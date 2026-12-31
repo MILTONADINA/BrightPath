@@ -1080,6 +1080,16 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     write: false,
     purpose: 'read one restricted fund',
   },
+  // PENDING REGISTRATION, PROVISIONAL (feature 48 SL-1, ledger BM-242): the
+  // settlements a fund allocation is picked from. Its own id, on no list.
+  {
+    id: 'finance.fund_allocation.settlement.list',
+    binding: 'GET /api/v1/finance/fund-allocations/settlements',
+    requirement: 'BP-FUND-ALLOCATION-SETTLEMENT-LIST-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list settlements with an unallocated amount',
+  },
 ];
 
 const BUILD_ALUMNI_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =

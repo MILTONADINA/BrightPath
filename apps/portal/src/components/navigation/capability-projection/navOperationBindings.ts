@@ -211,3 +211,10 @@ export function opensRoute(route: string, bound: string, admitted: ReadonlySet<s
   const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
   return [bound, also ?? []].flat().some((id) => admitted.has(id));
 }
+
+// Feature 87: the private exam arrangement screen. It opens only when the live
+// projection admits its pending operation; no role label opens it.
+export const EXAM_ACCOMMODATIONS = Object.freeze({
+  href: '/tertiary/exams/accommodations',
+  operationId: 'tertiary.exam_accommodation.list',
+});

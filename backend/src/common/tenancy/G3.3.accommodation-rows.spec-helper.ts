@@ -12,10 +12,7 @@ import {
   TENANT_B,
 } from '../../tenancy-lifecycle/testing/two-tenant.fixture';
 import { TertiaryAccommodationGuard } from '../../tertiary-accommodation/tertiary-accommodation.guard';
-import {
-  DenyAllTertiaryAccommodationGrants,
-  TertiaryAccommodationGrants,
-} from '../../tertiary-accommodation/tertiary-accommodation.grants';
+import { TertiaryAccommodationGrants } from '../../tertiary-accommodation/tertiary-accommodation.grants';
 import { routeContext } from '../testing/app-module-routes.spec-helper';
 import {
   fromModule,
@@ -103,7 +100,7 @@ export const proveAccommodation: Prover = async (route) => {
   const actual: Record<string, string> = {
     productionGrants: await decide(
       {},
-      new DenyAllTertiaryAccommodationGrants(),
+      { schoolsWith: () => Promise.resolve([]) },
     ),
     positive: await decide(),
     foreignTenant,

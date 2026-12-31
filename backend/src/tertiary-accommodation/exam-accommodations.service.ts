@@ -26,12 +26,15 @@ export class ExamAccommodationsService {
     after?: string,
   ) {
     const rows = await registrations(this.db, actor, undefined, after);
-    return rows.map(({ id, label, school }) => ({
-      id,
-      label,
-      canDraft: draft.includes(school),
-      canApprove: approval.includes(school),
-    }));
+    return {
+      data: rows.map(({ id, label, school }) => ({
+        id,
+        label,
+        canDraft: draft.includes(school),
+        canApprove: approval.includes(school),
+      })),
+      pagination: 'LIVE_KEYSET' as const,
+    };
   }
   detail(actor: AccommodationActor, id: string) {
     return this.db.$transaction(async (tx) => {

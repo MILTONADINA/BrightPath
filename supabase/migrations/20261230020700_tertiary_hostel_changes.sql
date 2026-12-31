@@ -87,7 +87,13 @@ CREATE INDEX IF NOT EXISTS hostel_changes_school_open_idx
 CREATE OR REPLACE FUNCTION public.hostel_changes_decide_once()
 RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
 BEGIN
-  IF OLD.decision IS NULL
+  -- A row may still leave with its tenant: that delete arrives from inside the
+  -- foreign-key trigger (depth > 1). Any direct delete is refused.
+  IF TG_OP = 'DELETE' THEN
+    IF pg_trigger_depth() > 1 THEN
+      RETURN OLD;
+    END IF;
+  ELSIF OLD.decision IS NULL
      AND NEW.decision IS NOT NULL
      AND (to_jsonb(NEW) - ARRAY['decision', 'decided_by', 'decided_at'])
        = (to_jsonb(OLD) - ARRAY['decision', 'decided_by', 'decided_at']) THEN
@@ -100,8 +106,52 @@ REVOKE ALL ON FUNCTION public.hostel_changes_decide_once()
   FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS hostel_changes_decide_once ON public.hostel_changes;
-CREATE TRIGGER hostel_changes_decide_once BEFORE UPDATE ON public.hostel_changes
+CREATE TRIGGER hostel_changes_decide_once
+  BEFORE UPDATE OR DELETE ON public.hostel_changes
   FOR EACH ROW EXECUTE FUNCTION public.hostel_changes_decide_once();
+
+CREATE OR REPLACE FUNCTION public.hostel_authors_append_only()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF TG_OP = 'DELETE' AND pg_trigger_depth() > 1 THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION 'hostel authors are never changed or removed';
+END $$;
+
+REVOKE ALL ON FUNCTION public.hostel_authors_append_only()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS hostel_authors_append_only ON public.hostel_authors;
+CREATE TRIGGER hostel_authors_append_only
+  BEFORE UPDATE OR DELETE ON public.hostel_authors
+  FOR EACH ROW EXECUTE FUNCTION public.hostel_authors_append_only();
+
+-- Nobody who authored a draft hostel approves it, whatever the caller checked.
+CREATE OR REPLACE FUNCTION public.university_hostels_refuse_author_approval()
+RETURNS trigger LANGUAGE plpgsql SET search_path = '' AS $$
+BEGIN
+  IF NEW.approved_by IS NOT NULL
+     AND NEW.approved_by IS DISTINCT FROM OLD.approved_by
+     AND EXISTS (
+       SELECT 1 FROM public.hostel_authors AS a
+       WHERE a.tenant_id = NEW.tenant_id
+         AND a.hostel_id = NEW.id
+         AND a.author_id = NEW.approved_by
+     ) THEN
+    RAISE EXCEPTION 'an author cannot approve the hostel';
+  END IF;
+  RETURN NEW;
+END $$;
+
+REVOKE ALL ON FUNCTION public.university_hostels_refuse_author_approval()
+  FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS university_hostels_refuse_author_approval
+  ON public.university_hostels;
+CREATE TRIGGER university_hostels_refuse_author_approval
+  BEFORE UPDATE ON public.university_hostels
+  FOR EACH ROW EXECUTE FUNCTION public.university_hostels_refuse_author_approval();
 
 ALTER TABLE public.hostel_authors ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.hostel_changes ENABLE ROW LEVEL SECURITY;

@@ -120552,6 +120552,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewedVersionDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": ""
@@ -120590,6 +120600,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewedVersionDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": ""
@@ -120705,6 +120725,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewedVersionDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": ""
@@ -120800,10 +120830,7 @@
                       ]
                     },
                     "data": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/ExamArrangementChoice"
-                      }
+                      "$ref": "#/components/schemas/ExamArrangementChoicePage"
                     },
                     "message": {
                       "type": "string"
@@ -313128,6 +313155,10 @@
       "HostelViewDto": {
         "type": "object",
         "properties": {
+          "version": {
+            "type": "number",
+            "description": "Of a draft; sent with approval"
+          },
           "id": {
             "type": "string"
           },
@@ -313320,6 +313351,10 @@
       "HostelAllocationViewDto": {
         "type": "object",
         "properties": {
+          "version": {
+            "type": "number",
+            "description": "Of a draft; sent with approval"
+          },
           "id": {
             "type": "string"
           },
@@ -313584,6 +313619,18 @@
           "can_approve"
         ]
       },
+      "ReviewedVersionDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
       "ProposeHostelChangeDto": {
         "type": "object",
         "properties": {
@@ -313663,6 +313710,27 @@
           "label",
           "canDraft",
           "canApprove"
+        ]
+      },
+      "ExamArrangementChoicePage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamArrangementChoice"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "pagination"
         ]
       },
       "ExamArrangementDetail": {

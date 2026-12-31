@@ -13,10 +13,3 @@ export abstract class TertiaryAccommodationGrants {
     secondFactor?: boolean,
   ): Promise<string[]>;
 }
-
-@Injectable()
-export class DenyAllTertiaryAccommodationGrants extends TertiaryAccommodationGrants {
-  schoolsWith(): Promise<string[]> {
-    return Promise.resolve([]);
-  }
-}

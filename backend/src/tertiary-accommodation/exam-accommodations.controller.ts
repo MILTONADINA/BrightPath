@@ -26,7 +26,7 @@ import {
   ProjectResponseOnto,
 } from '../common/validation/response-projection';
 import {
-  ExamArrangementChoice,
+  ExamArrangementChoicePage,
   ExamArrangementDetail,
   ExamArrangementDraft,
   ExamArrangementApproval,
@@ -52,8 +52,8 @@ export class ExamAccommodationsController {
   @RequiresAccommodationCapability('exam-detail')
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ summary: 'Pick registrations without private reasons' })
-  @ProjectResponseOnto(ExamArrangementChoice)
-  @ApiOkResponse({ type: [ExamArrangementChoice] })
+  @ProjectResponseOnto(ExamArrangementChoicePage)
+  @ApiOkResponse({ type: ExamArrangementChoicePage })
   list(@Req() req: ExamRequest, @Query() query: ExamPickerQuery) {
     return this.service.list(
       accommodationActor(req),

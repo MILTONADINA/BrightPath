@@ -282,6 +282,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   BODY_SCHOOL_GRANT: ['classes.class.create'],
   COLLECTION: [
+    'tertiary.hostel_allocation.charge',
     'finance.fee_item.create',
     'finance.fee_item.supersede',
     'finance.fee_policy_draft.create',

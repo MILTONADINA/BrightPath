@@ -23,8 +23,8 @@ function Picker() {
   useEffect(() => {
     let live = true;
     const url = page.after ? `${root}?after=${encodeURIComponent(page.after)}` : root;
-    void backendApi.get<Choice[]>(url).then(({ data }) => {
-      if (live) setRows(data);
+    void backendApi.get<{ data: Choice[] }>(url).then(({ data }) => {
+      if (live) setRows(data.data);
     }).catch(() => { if (live) setError(true); });
     return () => { live = false; };
   }, [page]);

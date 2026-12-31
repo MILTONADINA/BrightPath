@@ -41,6 +41,11 @@ export class ExamArrangementChoice {
   @ApiProperty() canDraft!: boolean;
   @ApiProperty() canApprove!: boolean;
 }
+export class ExamArrangementChoicePage {
+  @ApiProperty({ type: [ExamArrangementChoice] })
+  data!: ExamArrangementChoice[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}
 export class ExamArrangementDetail {
   @ApiPropertyOptional() request_id?: string;
   @ApiPropertyOptional() reason?: string;

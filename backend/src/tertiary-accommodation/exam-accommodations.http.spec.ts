@@ -125,7 +125,7 @@ it('AC1 picks, drafts and approves without listing or copying the reason', async
   actor = 'approver';
   ops = [approve];
   const list = await request(server).get(path).expect(200);
-  expect(list.body).toEqual([
+  expect(list.body.data).toEqual([
     { id, label: row.label, canDraft: false, canApprove: true },
   ]);
   expect(JSON.stringify(list.body)).not.toContain(payload.reason);
@@ -154,7 +154,7 @@ it.each(['absent', 'tenant', 'support', 'mfa', 'revoked', 'school'])(
     support = mode === 'support';
     elevated = mode !== 'mfa';
     revoked = mode === 'revoked';
-    if (mode === 'school') await request(server).get(path).expect(200, []);
+    if (mode === 'school') await request(server).get(path).expect(200, { data: [], pagination: 'LIVE_KEYSET' });
     else await request(server).get(path).expect(403);
     const status = mode === 'school' ? 404 : 403;
     await request(server).get(`${path}/${id}`).expect(status);

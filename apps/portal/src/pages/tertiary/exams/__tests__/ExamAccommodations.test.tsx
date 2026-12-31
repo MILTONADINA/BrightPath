@@ -22,12 +22,14 @@ describe('AC1 exam accommodations', () => {
       const root = '/tertiary/exam-accommodations';
       api.get
         .mockResolvedValueOnce({
-          data: [{ id: 'reg', label: 'Amina • Term 1', canDraft: drafting, canApprove: !drafting }],
+          data: {
+            data: [{ id: 'reg', label: 'Amina • Term 1', canDraft: drafting, canApprove: !drafting }],
+          },
         })
         .mockResolvedValueOnce({
           data: drafting ? {} : { request_id: 'draft', reason: 'private basis' },
         })
-        .mockResolvedValue({ data: [] });
+        .mockResolvedValue({ data: { data: [] } });
       api.post.mockResolvedValue({ data: {} });
       render(
         <MemoryRouter>

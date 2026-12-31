@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 385,
+  "catalogue_entry_count": 411,
   "counts": {
     "OK": 109,
     "UNCATALOGUED": 3955,
@@ -4396,7 +4396,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -4420,7 +4420,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -4444,7 +4444,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -4755,7 +4755,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/lib/api/hod/department.ts:107"
@@ -4841,7 +4841,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -4865,7 +4865,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -4889,7 +4889,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -4913,7 +4913,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -4937,7 +4937,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6158,7 +6158,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6182,7 +6182,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -6207,7 +6207,7 @@
       "import_chain": [
         "apps/portal/src/components/layout/RoleBasedLayout.tsx:17",
         "apps/portal/src/components/layout/AppSidebar.tsx:28",
-        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:29",
+        "apps/portal/src/components/navigation/capability-projection/useProjectedNavigation.ts:31",
         "apps/portal/src/hooks/useRoleNavigation/useRoleNavigation.ts:52",
         "apps/portal/src/hooks/useCapabilities/useCapabilities.ts:18",
         "apps/portal/src/hooks/useEntitlements.ts:17",
@@ -79542,14 +79542,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:237",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:239",
       "column": 17,
       "source_path": "/access/exits/{*}",
       "expression": "backendApi.get<ExitChecklist>(`/access/exits/${exitId}`, { params })",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:26",
         "apps/portal/src/pages/principal/ExitChecklist.tsx:142",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:235"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:237"
       ],
       "allowlist_reason": null
     },
@@ -79562,7 +79562,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:248",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:250",
       "column": 17,
       "source_path": "/access/exits",
       "expression": "backendApi.post<{ fence: { id: string } }>(\"/access/exits\", input, idempotent(input.intent_id))",
@@ -79570,7 +79570,7 @@
         "apps/portal/src/routes/principal.routes.tsx:26",
         "apps/portal/src/pages/principal/ExitChecklist.tsx:142",
         "apps/portal/src/pages/principal/ExitChecklist.tsx:85",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:247"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:249"
       ],
       "allowlist_reason": null
     },
@@ -79977,14 +79977,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:196",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:198",
       "column": 17,
       "source_path": "/access/grants",
       "expression": "backendApi.get<AccessGrantPage>(\"/access/grants\", { params })",
       "import_chain": [
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:194"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:196"
       ],
       "allowlist_reason": null
     },
@@ -79997,7 +79997,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:201",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:203",
       "column": 17,
       "source_path": "/access/grants/delegable",
       "expression": "backendApi.get<DelegableSet>(\"/access/grants/delegable\", { params })",
@@ -80005,7 +80005,7 @@
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
         "apps/portal/src/pages/principal/GrantIssueDialog.tsx:59",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:199"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:201"
       ],
       "allowlist_reason": null
     },
@@ -80018,7 +80018,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:216",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:218",
       "column": 17,
       "source_path": "/access/grants",
       "expression": "backendApi.post(\"/access/grants\", { ...input, scope_kind: \"SCHOOL\" }, idempotent(input.intent_id))",
@@ -80026,7 +80026,7 @@
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
         "apps/portal/src/pages/principal/GrantIssueDialog.tsx:59",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:215"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:217"
       ],
       "allowlist_reason": null
     },
@@ -80039,7 +80039,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:228",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:230",
       "column": 17,
       "source_path": "/access/grants/{*}/narrowings",
       "expression": "backendApi.post(`/access/grants/${grantId}/narrowings`, input, idempotent(input.intent_id))",
@@ -80047,7 +80047,7 @@
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
         "apps/portal/src/pages/principal/GrantNarrowRevokeDialog.tsx:54",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:227"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:229"
       ],
       "allowlist_reason": null
     },
@@ -80060,7 +80060,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:232",
+      "location": "apps/portal/src/pages/principal/accessCapabilities.ts:234",
       "column": 17,
       "source_path": "/access/grants/{*}/revocations",
       "expression": "backendApi.post(`/access/grants/${grantId}/revocations`, input, idempotent(input.intent_id))",
@@ -80068,7 +80068,7 @@
         "apps/portal/src/routes/principal.routes.tsx:25",
         "apps/portal/src/pages/principal/AccessGrants.tsx:111",
         "apps/portal/src/pages/principal/GrantNarrowRevokeDialog.tsx:54",
-        "apps/portal/src/pages/principal/accessCapabilities.ts:231"
+        "apps/portal/src/pages/principal/accessCapabilities.ts:233"
       ],
       "allowlist_reason": null
     },

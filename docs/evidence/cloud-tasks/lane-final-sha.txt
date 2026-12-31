@@ -1,3 +1,5 @@
 # #1157 IS ON DEV (CTO): 79013159411dba1e754cc80dc2473ae63247ee41. Lanes 1-4 and 8ac: merge the current origin/dev as your LAST step, INSTEAD of the joined sha.
 # A lane is DONE only with `npx tsc --noEmit -p tsconfig.json` (the whole backend project, NODE_OPTIONS=--max-old-space-size=8192) passing on its final commit; paste its result in the report.
 # Dev's newest migration is now 20261229225400: a migration your branch carries with a number at or below it takes a new number from your block.
+
+# SECRET-SCAN HISTORY (CTO 12-31 02:55): read the section of that name at the top of b86-cloud-RULES.md on this branch. If your branch already holds 012b1416b8, say so in the first line of your report.

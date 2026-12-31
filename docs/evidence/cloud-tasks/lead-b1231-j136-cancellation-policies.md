@@ -1,7 +1,7 @@
 # b1231 J136 cancellation policies: two-person publication
 
 > CLOUD FORM. Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS.
-> Base branch `feature/q-integration-8d-20261229` (newest head). Deliver ONE new branch `feature/cloud-b1231-j136-cancellation-policies`; if it is on origin, continue it. No push to dev or main, no pull request,
+> Base branch `feature/q-integration-8ac3-20261231` (newest head). Deliver ONE new branch `feature/cloud-b1231-j136-cancellation-policies`; if it is on origin, continue it. No push to dev or main, no pull request,
 > no amend, rebase, force-push, stash, restore or reset. The repository is PUBLIC. Report `docs/evidence/cloud-reports/b1231-j136-cancellation-policies-report.json`
 > (verdict DONE or PARTIAL, head, per item done or missing with file:line, tests with last lines, questions, owner_decisions_row, ledger_line).
 

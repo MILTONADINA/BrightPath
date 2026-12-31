@@ -1,5 +1,12 @@
 # Rules for every b86 cloud builder
 
+## SECRET-SCAN HISTORY (CTO 2026-12-31 02:55; wins over every brief)
+Never merge, base on or cherry-pick from a head that contains 012b1416b8, 2b1a9d22df, a432f79de9 or fd6f990fd5
+(`git merge-base --is-ancestor <commit> <head>`). That includes feature/q-integration-8ac-20261230, -8ac2-20261231, -8d-20261229 (c7ce4ef7a5) and the
+sign-up, billing-finish, two-school and price-list-binding branches. Use origin/feature/q-integration-8ac3-20261231 (d06e85d2846c), which holds that work clean.
+If you must take something else from such a branch: apply its content as ordinary new commits with the flagged test value replaced by one built like
+'x'.repeat(40). Before every push of a joined head run `gitleaks git --log-opts=origin/dev..HEAD`; push it only if it exits 0.
+
 ## RESTART 2026-12-29 (read first; where anything below or in a brief differs, this section wins)
 
 - Every session is Sonnet 5.6 at MEDIUM effort.

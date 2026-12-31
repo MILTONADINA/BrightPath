@@ -157,7 +157,7 @@ async function main() {
   // 170 + two own-session reads, tenant restrict/lift and journey signal read.
   // Integration round 4: 176 measured by b84-integration-repairs-r4-measure-20261222.mjs,
   // adding only publication.policy.current.read; table pins await canonical inventory refresh.
-  assert.equal(census.operations.length, 408);
+  assert.equal(census.operations.length, 411);
   // asset.alert.list adds stock_movements to the conservative import-closure census;
   // 302 = 238 + the tables reached by the scheduler.* entries' import closure. Measured 304: dev already measured 303
   // (this pin was stale at 302 on f2df2f0d68, matching preflight-g3-4.helper.mjs's 303), + learner_onboard_intents,

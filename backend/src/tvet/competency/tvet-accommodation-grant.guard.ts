@@ -20,7 +20,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import type { TvetCompetencySchool } from './tvet-competency-scope';
 
 export type TvetAccommodationCapability =
-  'tvet.accommodation.read' | 'tvet.accommodation.approve';
+  'tvet.accommodation.read' | 'tvet.competency.accommodation.approve';
 
 interface RouteGrant {
   anyOf: readonly TvetAccommodationCapability[];

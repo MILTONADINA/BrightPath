@@ -52,6 +52,8 @@ export class TvetCompetencyAccommodationsService {
     assertTvetCompetencyCapability(
       'tvet.competency.accommodation.approve',
       actor.roles,
+      undefined,
+      actor.granted,
     );
     const school = await resolveTvetCompetencySchool(
       this.prisma,

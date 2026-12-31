@@ -5728,6 +5728,24 @@ operations from hand-written lists and dependencies, not from the register.
 **Enforced by:**
 `backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
 
+### INV-AUTHZ-599 — A competency operation MUST follow the stored named grant at the school, and its two-person and class limits
+
+**Applies to:** the feature 91 routes under `/tvet` for unit versions, programme references,
+attempts, component outcomes, progress, award eligibility and award decisions.
+
+**Normative:** A route MUST admit a caller only on a live stored school grant of the matching
+`tvet.competency.*` capability at the school the request names. A role label, a support session
+and a grant at another school MUST be refused. Where the capability needs a second factor, the
+refusal MUST come before any write. An outcome MUST be recorded only for a learner enrolled in a
+class assigned to the recorder. A person who recorded any outcome for a learner MUST NOT decide
+that learner's award. An act that needs two people and has no built two-person path (direct unit
+version creation, direct accommodation approval) MUST stay refused.
+
+**Why:** the role-to-operation map was empty, so nobody could act; opening it to stored grants
+must not let one person both produce and approve a learner's competence record.
+
+**Enforced by:** `backend/src/tvet/competency/fr-024.competency-grants.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

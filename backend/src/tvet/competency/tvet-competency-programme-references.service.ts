@@ -34,6 +34,8 @@ export class TvetCompetencyProgrammeReferencesService {
     assertTvetCompetencyCapability(
       'tvet.competency.programme_reference.create',
       actor.roles,
+      undefined,
+      actor.granted,
     );
     const school = await resolveTvetCompetencySchool(
       this.prisma,

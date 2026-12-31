@@ -87,6 +87,7 @@ import {
   TvetGovernedProducersService,
 } from './competency/tvet-governed-producers.service';
 import { tvetProducerApprovers } from './competency/tvet-producer-approvers.binding';
+import { TvetCompetencyGrantGuard } from './competency/tvet-competency-grant.guard';
 
 const TVET_CONTROLLERS = [
   TvetController,
@@ -129,6 +130,7 @@ const TVET_CONTROLLERS = [
   imports: [PrismaModule, ApproverGrantsModule],
   controllers: [...TVET_CONTROLLERS],
   providers: [
+    TvetCompetencyGrantGuard,
     TvetService,
     TvetLogbookService,
     TvetLogbookEntriesService,

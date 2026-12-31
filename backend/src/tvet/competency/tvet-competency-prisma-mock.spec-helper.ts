@@ -49,6 +49,7 @@ const MODELS = [
   'competency_award_decisions',
   'competency_outcome_invalidations',
   'programme_unit_references',
+  'student_enrollments',
   'tvet_unit_instructor_assignments',
   'audit_logs',
 ] as const;
@@ -78,6 +79,10 @@ export function makeTvetPrisma(): TvetPrismaDouble {
     prisma[m] = model;
   }
   Object.assign(prisma, auditFactsFake());
+  // INV-AUTHZ-599: the learner is in an assigned class unless a test says not.
+  (
+    prisma.student_enrollments as Record<string, jest.Mock>
+  ).findFirst.mockResolvedValue({ id: 'enr1' });
   // FR-023: no withdrawal unless a test says so.
   prisma.$queryRaw = jest.fn().mockResolvedValue([]);
   prisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(prisma));

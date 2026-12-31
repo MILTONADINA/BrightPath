@@ -24,13 +24,8 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import {
-  TVET_COMPETENCY_ROUTE_ROLES,
-  tvetCompetencyRequest,
-} from './competency/tvet-competency-controller.helper';
+import { tvetCompetencyRequest } from './competency/tvet-competency-controller.helper';
 import { TvetCompetencyAwardsService } from './competency/tvet-competency-awards.service';
 import { TvetCompetencyProgressService } from './competency/tvet-competency-progress.service';
 import {
@@ -42,6 +37,10 @@ import {
   TvetCompetencyEligibilityView,
   TvetCompetencyProgressView,
 } from './dto/tvet-competency-response.dto';
+import {
+  TvetCompetencyGrant,
+  TvetCompetencyGrantGuard,
+} from './competency/tvet-competency-grant.guard';
 
 /** Feature 91: truthful competency progress, award eligibility and decisions. */
 @ApiTags('TVET')
@@ -52,7 +51,7 @@ import {
 })
 @ApiNotFoundResponse({ description: 'Not found in this tenant and school' })
 @Controller('tvet/students/:studentId')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, TvetCompetencyGrantGuard)
 export class TvetCompetencyAwardsController {
   constructor(
     private readonly progress: TvetCompetencyProgressService,
@@ -60,7 +59,7 @@ export class TvetCompetencyAwardsController {
   ) {}
 
   @Get('competency-progress')
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @TvetCompetencyGrant('query', 'tvet.competency.progress.read')
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({
     summary:
@@ -82,7 +81,7 @@ export class TvetCompetencyAwardsController {
   }
 
   @Get('awards/eligibility')
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @TvetCompetencyGrant('query', 'tvet.competency.award.eligibility.read')
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({
     summary:
@@ -105,7 +104,7 @@ export class TvetCompetencyAwardsController {
 
   @Post('awards/decisions')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @TvetCompetencyGrant('body', 'tvet.competency.award.decide')
   @Throttle({ long: { limit: 30, ttl: 3600000 } })
   @ApiOperation({
     summary:

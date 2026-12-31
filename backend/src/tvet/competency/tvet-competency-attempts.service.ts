@@ -39,7 +39,12 @@ export class TvetCompetencyAttemptsService {
     dto: TvetCompetencyOpenAttemptDto,
     actor: TvetCompetencyActor,
   ) {
-    assertTvetCompetencyCapability('tvet.competency.attempt.open', actor.roles);
+    assertTvetCompetencyCapability(
+      'tvet.competency.attempt.open',
+      actor.roles,
+      undefined,
+      actor.granted,
+    );
     const school = await resolveTvetCompetencySchool(
       this.prisma,
       tenantId,

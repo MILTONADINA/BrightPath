@@ -28,6 +28,7 @@ describe('US-91.7 awards from exact programme rules, never automatically', () =>
   const create = jest.fn();
   const prisma = {
     programs: { findFirst: jest.fn(async () => ({ id: 'p1' })) },
+    competency_component_outcomes: { findFirst: jest.fn(async () => null) },
     competency_award_decisions: {
       findFirst: jest.fn(async () => null),
       create,

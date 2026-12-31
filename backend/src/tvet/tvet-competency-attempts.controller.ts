@@ -22,11 +22,8 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
-  TVET_COMPETENCY_ROUTE_ROLES,
   parseTvetUnitKey,
   tvetCompetencyRequest,
 } from './competency/tvet-competency-controller.helper';
@@ -43,6 +40,10 @@ import {
   ApiTvetAttemptCreated,
   ApiTvetOutcomeCreated,
 } from './tvet-competency-attempts-docs.helper';
+import {
+  TvetCompetencyGrant,
+  TvetCompetencyGrantGuard,
+} from './competency/tvet-competency-grant.guard';
 
 /** Feature 91: attempts, immutable component outcomes and accommodations. */
 @ApiTags('TVET')
@@ -54,7 +55,7 @@ import {
 })
 @ApiNotFoundResponse({ description: 'Not found in this tenant and school' })
 @Controller('tvet')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, TvetCompetencyGrantGuard)
 export class TvetCompetencyAttemptsController {
   constructor(
     private readonly attempts: TvetCompetencyAttemptsService,
@@ -64,7 +65,7 @@ export class TvetCompetencyAttemptsController {
 
   @Post('students/:studentId/units/:unitKey/attempts')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @TvetCompetencyGrant('body', 'tvet.competency.attempt.open')
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({
     summary: 'Open an assessment attempt under the reassessment policy',
@@ -97,7 +98,7 @@ export class TvetCompetencyAttemptsController {
 
   @Post('attempts/:attemptId/components')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @TvetCompetencyGrant('body', 'tvet.competency.outcome.record')
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({
     summary: 'Record one immutable component outcome in the rule vocabulary',
@@ -123,7 +124,6 @@ export class TvetCompetencyAttemptsController {
 
   @Post('accommodations')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({
     summary:

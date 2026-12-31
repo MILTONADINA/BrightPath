@@ -23,11 +23,8 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
-  TVET_COMPETENCY_ROUTE_ROLES,
   parseTvetUnitKey,
   tvetCompetencyRequest,
 } from './competency/tvet-competency-controller.helper';
@@ -40,6 +37,10 @@ import {
   TvetCompetencyUnitVersionPageView,
   TvetCompetencyUnitVersionView,
 } from './dto/tvet-competency-response.dto';
+import {
+  TvetCompetencyGrant,
+  TvetCompetencyGrantGuard,
+} from './competency/tvet-competency-grant.guard';
 
 /** Feature 91: immutable competency-unit versions and programme references. */
 @ApiTags('TVET')
@@ -50,13 +51,12 @@ import {
 })
 @ApiNotFoundResponse({ description: 'Not found in this tenant and school' })
 @Controller('tvet')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, TvetCompetencyGrantGuard)
 export class TvetCompetencyUnitsController {
   constructor(private readonly service: TvetCompetencyUnitsService) {}
 
   @Post('competency-units/:unitKey/versions')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({
     summary: 'Create or supersede an immutable competency-unit version',
@@ -93,7 +93,7 @@ export class TvetCompetencyUnitsController {
   }
 
   @Get('competency-units/:unitKey/versions')
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @TvetCompetencyGrant('query', 'tvet.competency.unit_version.read')
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({
     summary: 'List the versions of one competency unit (paged, max 100)',
@@ -119,7 +119,7 @@ export class TvetCompetencyUnitsController {
   }
 
   @Get('competency-unit-versions')
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @TvetCompetencyGrant('query', 'tvet.competency.unit_version.read')
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({
     summary:

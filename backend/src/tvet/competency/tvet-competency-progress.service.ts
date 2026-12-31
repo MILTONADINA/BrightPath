@@ -28,6 +28,8 @@ export class TvetCompetencyProgressService {
     assertTvetCompetencyCapability(
       'tvet.competency.progress.read',
       actor.roles,
+      undefined,
+      actor.granted,
     );
     const school = await this.scope(
       tenantId,
@@ -77,6 +79,8 @@ export class TvetCompetencyProgressService {
     assertTvetCompetencyCapability(
       'tvet.competency.award.eligibility.read',
       actor.roles,
+      undefined,
+      actor.granted,
     );
     const school = await this.scope(
       tenantId,

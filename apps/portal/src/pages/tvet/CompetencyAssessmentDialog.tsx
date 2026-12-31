@@ -28,7 +28,6 @@ import {
   useCompetencyRuleVersion,
   useCompetencyUnitVersionOptions,
 } from '@/hooks/useTvet/competencyAttempts';
-import { AccommodationDialog } from './competency-attempts/AccommodationDialog';
 import { AccommodationReadNotice } from './competency-attempts/AccommodationReadNotice';
 import { LearnerPicker } from './competency-attempts/LearnerPicker';
 import type { Student } from '@/lib/api/students/core';
@@ -38,7 +37,6 @@ import { ComponentOutcomeDialog } from './competency-attempts/ComponentOutcomeDi
 import { OpenAttemptDialog } from './competency-attempts/OpenAttemptDialog';
 import {
   competencyReadUnavailable,
-  type CompetencyAccommodation,
   type CompetencyAttempt,
 } from './competency-attempts/competency-contract';
 import {
@@ -52,7 +50,7 @@ interface CompetencyAssessmentDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-type Step = null | 'attempt' | 'outcome' | 'accommodation';
+type Step = null | 'attempt' | 'outcome';
 
 function mergeById<T extends { id: string }>(server: T[], local: T[]): T[] {
   const map = new Map<string, T>();
@@ -70,7 +68,6 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
   const [unitVersionId, setUnitVersionId] = useState('');
   const [step, setStep] = useState<Step>(null);
   const [sessionAttempts, setSessionAttempts] = useState<CompetencyAttempt[]>([]);
-  const [sessionAccommodations, setSessionAccommodations] = useState<CompetencyAccommodation[]>([]);
   const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null);
 
   const learner = picked?.id ?? '';
@@ -89,10 +86,10 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
   );
   const accommodations = useMemo(
     () =>
-      mergeById(accommodationsQuery.data?.data ?? [], sessionAccommodations).filter(
+      (accommodationsQuery.data?.data ?? []).filter(
         (a) => a.student_id === learner && a.unit_version_id === unitVersion?.id,
       ),
-    [accommodationsQuery.data, sessionAccommodations, learner, unitVersion?.id],
+    [accommodationsQuery.data, learner, unitVersion?.id],
   );
   const selected = attempts.find((a) => a.id === selectedAttemptId) ?? null;
   const ruleView = rule.data ?? null;
@@ -103,7 +100,6 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
     setUnitVersionId('');
     setStep(null);
     setSessionAttempts([]);
-    setSessionAccommodations([]);
     setSelectedAttemptId(null);
   };
 
@@ -226,8 +222,9 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
         </DialogContent>
         <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>
           <Button onClick={close}>Close</Button>
-          <Button disabled={!online || !unitVersion || !learner} onClick={() => setStep('accommodation')}>
-            Record accommodation
+          {/* FR-023: an accommodation is requested and approved by two people. */}
+          <Button href="/tvet/accommodations" sx={{ minHeight: 48 }}>
+            Accommodation requests
           </Button>
           <Button disabled={!online || !selected} onClick={() => setStep('outcome')}>
             Record component outcome
@@ -262,18 +259,6 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
               mergeById([{ ...selected, outcomes: [...selected.outcomes, outcome] }], prev),
             )
           }
-        />
-      )}
-      {unitVersion && learner && step === 'accommodation' && (
-        <AccommodationDialog
-          open
-          onClose={() => setStep(null)}
-          organizationId={organizationId}
-          studentId={learner}
-          unitVersion={unitVersion}
-          rule={ruleView}
-          existing={accommodations}
-          onRecorded={(record) => setSessionAccommodations((prev) => [...prev, record])}
         />
       )}
     </>

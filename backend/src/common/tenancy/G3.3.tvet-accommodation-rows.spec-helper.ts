@@ -60,7 +60,7 @@ function world(revoked: boolean) {
       id: 'named',
       role: null,
       delegable: false,
-      operations: ['tvet.accommodation.approve'],
+      operations: ['tvet.competency.accommodation.approve'],
       mfa_condition: 'REQUIRED',
     }),
   ];

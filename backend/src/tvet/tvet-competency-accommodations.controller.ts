@@ -37,7 +37,7 @@ export class TvetCompetencyAccommodationsController {
   @TvetAccommodationGrant(
     'query',
     'tvet.accommodation.read',
-    'tvet.accommodation.approve',
+    'tvet.competency.accommodation.approve',
   )
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({

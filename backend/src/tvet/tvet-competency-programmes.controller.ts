@@ -21,16 +21,15 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import {
-  TVET_COMPETENCY_ROUTE_ROLES,
-  tvetCompetencyRequest,
-} from './competency/tvet-competency-controller.helper';
+import { tvetCompetencyRequest } from './competency/tvet-competency-controller.helper';
 import { TvetCompetencyProgrammeReferencesService } from './competency/tvet-competency-programme-references.service';
 import { TvetCompetencyCreateProgrammeReferenceDto } from './dto/tvet-competency-versions.dto';
 import { TvetCompetencyProgrammeReferenceView } from './dto/tvet-competency-response.dto';
+import {
+  TvetCompetencyGrant,
+  TvetCompetencyGrantGuard,
+} from './competency/tvet-competency-grant.guard';
 
 /** Feature 91 (FR-015): programmes reference exact unit versions. */
 @ApiTags('TVET')
@@ -41,7 +40,7 @@ import { TvetCompetencyProgrammeReferenceView } from './dto/tvet-competency-resp
 })
 @ApiNotFoundResponse({ description: 'Not found in this tenant and school' })
 @Controller('tvet')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, TvetCompetencyGrantGuard)
 export class TvetCompetencyProgrammesController {
   constructor(
     private readonly service: TvetCompetencyProgrammeReferencesService,
@@ -49,7 +48,7 @@ export class TvetCompetencyProgrammesController {
 
   @Post('programs/:programId/unit-references')
   @HttpCode(HttpStatus.CREATED)
-  @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @TvetCompetencyGrant('body', 'tvet.competency.programme_reference.create')
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Reference an exact unit version from a programme' })
   @ApiParam({ name: 'programId', format: 'uuid' })

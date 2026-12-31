@@ -4,6 +4,7 @@ import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TvetCompetencyRecordOutcomeDto } from '../dto/tvet-competency-versions.dto';
+import { assertTvetLearnerInAssignedClass } from './tvet-competency-assigned-class.helper';
 import { assertTvetEvidenceUse } from './tvet-competency-accommodation';
 import {
   assertTvetAssessorAuthorized,
@@ -44,6 +45,8 @@ export class TvetCompetencyOutcomesService {
     assertTvetCompetencyCapability(
       'tvet.competency.outcome.record',
       actor.roles,
+      undefined,
+      actor.granted,
     );
     const school = await resolveTvetCompetencySchool(
       this.prisma,
@@ -94,6 +97,12 @@ export class TvetCompetencyOutcomesService {
       this.prisma,
       school,
       actor.userId,
+    );
+    await assertTvetLearnerInAssignedClass(
+      this.prisma,
+      school,
+      { staffId, userId: actor.userId },
+      attempt.student_id,
     );
     const rule = await loadTvetCompetencyRule(
       this.prisma,

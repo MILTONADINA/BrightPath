@@ -44,7 +44,7 @@ const clients: QueryClient[] = [];
 
 beforeEach(() => {
   vi.resetAllMocks();
-  admitted.ids = new Set(['tvet.accommodation.approve']);
+  admitted.ids = new Set(['tvet.competency.accommodation.approve']);
   Object.assign(answers, {
     '/tvet/accommodation-requests': async () => page([row]),
     '/tvet/accommodation-requests/r1': async () => ({ data: { ...row, reason: REASON } }),
@@ -161,7 +161,7 @@ describe('FR-023 accommodation requests screen', () => {
         { mode: 'test' }
       ).items.map((item) => item.href);
     expect(offered(['tvet.accommodation.read'])).toContain('/tvet/accommodations');
-    expect(offered(['tvet.accommodation.approve'])).toContain('/tvet/accommodations');
+    expect(offered(['tvet.competency.accommodation.approve'])).toContain('/tvet/accommodations');
     expect(offered(['tvet.certification_rule.read'])).not.toContain('/tvet/accommodations');
   });
 });

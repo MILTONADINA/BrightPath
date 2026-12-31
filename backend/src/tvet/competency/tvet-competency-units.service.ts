@@ -42,6 +42,8 @@ export class TvetCompetencyUnitsService {
     assertTvetCompetencyCapability(
       'tvet.competency.unit_version.create',
       actor.roles,
+      undefined,
+      actor.granted,
     );
     const school = await resolveTvetCompetencySchool(
       this.prisma,
@@ -115,6 +117,8 @@ export class TvetCompetencyUnitsService {
     assertTvetCompetencyCapability(
       'tvet.competency.unit_version.read',
       actor.roles,
+      undefined,
+      actor.granted,
     );
     const school = await resolveTvetCompetencySchool(
       this.prisma,

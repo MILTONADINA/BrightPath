@@ -1,9 +1,11 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { assertTvetCompetencyCapability } from '../../common/capabilities/tvet-competency.capabilities';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { TvetCompetencyAwardDecisionDto } from '../dto/tvet-competency-versions.dto';
 import { stripTvetDigest } from './tvet-competency-attempts.helper';
@@ -41,7 +43,12 @@ export class TvetCompetencyAwardsService {
     dto: TvetCompetencyAwardDecisionDto,
     actor: TvetCompetencyActor,
   ) {
-    assertTvetCompetencyCapability('tvet.competency.award.decide', actor.roles);
+    assertTvetCompetencyCapability(
+      'tvet.competency.award.decide',
+      actor.roles,
+      undefined,
+      actor.granted,
+    );
     const school = await resolveTvetCompetencySchool(
       this.prisma,
       tenantId,
@@ -78,6 +85,23 @@ export class TvetCompetencyAwardsService {
       school,
       actor.userId,
     );
+    // INV-AUTHZ-599: any outcome this person recorded for this learner
+    // disqualifies them as the decider, whatever the rule says.
+    const recorded = await this.prisma.competency_component_outcomes.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: school.organizationId,
+        student_id: studentId,
+        assessor_staff_id: staffId,
+      },
+      select: { id: true },
+    });
+    if (recorded) {
+      throw new ForbiddenException({
+        code: ErrorCode.OPERATION_NOT_PERMITTED,
+        message: 'An assessor of this learner cannot decide the award',
+      });
+    }
     const rule = await loadTvetAwardRule(this.prisma, school, dto.program_id);
     const projection = rule
       ? await loadTvetProgrammeProjection(

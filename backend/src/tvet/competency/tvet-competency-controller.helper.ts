@@ -7,6 +7,7 @@ import {
   tvetOrganizationCaller,
   type TvetOrganizationRequest,
 } from '../tvet-organization-scope.helper';
+import type { TvetCompetencyGrantedRequest } from './tvet-competency-grant.guard';
 import type { TvetCompetencyActor } from './tvet-competency-scope';
 
 /**
@@ -29,8 +30,25 @@ export function tvetCompetencyRequest(req: AuthenticatedRequest): {
   actor: TvetCompetencyActor;
 } {
   const roles = (req.authorizedRoles ?? req.userRoles ?? []) as string[];
+  const tenantId = requireTenantId(req.user?.tenant_id);
+  const grant = (req as TvetCompetencyGrantedRequest).tvetCompetencyGrant;
+  if (grant) {
+    // The stored grant at this school is the coverage; no role row is read.
+    return {
+      tenantId,
+      actor: {
+        userId: requireActorId(req.user?.sub),
+        roles,
+        scope: {
+          tenantWide: false,
+          organizationIds: [grant.organizationId],
+        },
+        granted: [grant.operation],
+      },
+    };
+  }
   return {
-    tenantId: requireTenantId(req.user?.tenant_id),
+    tenantId,
     actor: {
       userId: requireActorId(req.user?.sub),
       roles,

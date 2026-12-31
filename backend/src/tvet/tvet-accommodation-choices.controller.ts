@@ -36,7 +36,7 @@ export class TvetAccommodationChoicesController {
   constructor(private readonly choices: TvetAccommodationChoicesService) {}
 
   @Get('learners')
-  @TvetAccommodationGrant('query', 'tvet.accommodation.approve')
+  @TvetAccommodationGrant('query', 'tvet.competency.accommodation.approve')
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'List learners to pick from (max 100)' })
   @ApiResponse({ status: 200, type: TvetAccommodationLearnerChoicePageDto })
@@ -49,7 +49,7 @@ export class TvetAccommodationChoicesController {
   }
 
   @Get('unit-versions')
-  @TvetAccommodationGrant('query', 'tvet.accommodation.approve')
+  @TvetAccommodationGrant('query', 'tvet.competency.accommodation.approve')
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({
     summary: 'List unit versions and their adjustments (max 100)',

@@ -26,7 +26,7 @@ export default function AccommodationRequestsPage() {
   const projection = useCapabilityProjection();
   // Presentation only: the server decides every entry and approval.
   const mayApprove =
-    projection.status === 'ready' && projection.admitted.has('tvet.accommodation.approve');
+    projection.status === 'ready' && projection.admitted.has('tvet.competency.accommodation.approve');
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const requests = useInfiniteQuery({

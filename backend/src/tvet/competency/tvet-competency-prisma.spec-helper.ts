@@ -65,6 +65,7 @@ export function makeTvetCompetencyPrisma() {
     programme_unit_references: model(),
     programs: model(),
     competency_award_decisions: model(),
+    student_enrollments: model(),
     audit_logs: model(),
     ...auditFactsFake(),
     $transaction: jest.fn(),
@@ -76,6 +77,8 @@ export function makeTvetCompetencyPrisma() {
   prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
   prisma.competency_rule_versions.findFirst.mockResolvedValue(TVET_RULE_ROW);
   prisma.audit_logs.create.mockResolvedValue({});
+  // INV-AUTHZ-599: the learner is in an assigned class unless a test says not.
+  prisma.student_enrollments.findFirst.mockResolvedValue({ id: 'enr-1' });
   prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) =>
     fn(prisma),
   );

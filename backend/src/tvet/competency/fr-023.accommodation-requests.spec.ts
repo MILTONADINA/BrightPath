@@ -67,10 +67,10 @@ const GRANTS: Row[] = [
   ...PEOPLE.map((user) =>
     roleGrant(user, user === ELSEWHERE ? SIBLING : SCHOOL),
   ),
-  namedGrant(ENTERER, SCHOOL, 'tvet.accommodation.approve'),
-  namedGrant(APPROVER, SCHOOL, 'tvet.accommodation.approve'),
+  namedGrant(ENTERER, SCHOOL, 'tvet.competency.accommodation.approve'),
+  namedGrant(APPROVER, SCHOOL, 'tvet.competency.accommodation.approve'),
   namedGrant(READER, SCHOOL, 'tvet.accommodation.read'),
-  namedGrant(ELSEWHERE, SIBLING, 'tvet.accommodation.approve'),
+  namedGrant(ELSEWHERE, SIBLING, 'tvet.competency.accommodation.approve'),
 ];
 
 /** `operations: { has }` is not modelled by the shared matcher. */

@@ -2,11 +2,9 @@ import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 
 /**
- * Feature 91 operation vocabulary. Grants are DENY-BY-DEFAULT: TVET
- * curriculum-editor, assessor, accommodation-approver and award-authority
- * grants are undecided (OWNER-GRANT-001 / OWNER-TVET-001), so no role label
- * is mapped to any operation here. A role passing the route's @Roles gate is a
- * necessary, never a sufficient, condition (CLAUDE.md rule 10).
+ * Feature 91 operation vocabulary. Each operation is a named school capability
+ * (INV-AUTHZ-599): the grant guard proves the stored grant at the school and
+ * passes the proven operation in `granted`. No role label admits anybody.
  */
 export const TVET_COMPETENCY_OPERATIONS = [
   'tvet.competency.unit_version.create',
@@ -22,27 +20,28 @@ export const TVET_COMPETENCY_OPERATIONS = [
 export type TvetCompetencyOperation =
   (typeof TVET_COMPETENCY_OPERATIONS)[number];
 
-/** Role -> operations. Empty until the owner decision lands. */
-export const TVET_COMPETENCY_GRANTS: Readonly<
-  Record<string, readonly TvetCompetencyOperation[]>
-> = Object.freeze({});
+type RoleMap = Readonly<Record<string, readonly TvetCompetencyOperation[]>>;
 
+/** `grants` exists for tests only; the product passes none. */
 export function tvetCompetencyGranted(
   operation: TvetCompetencyOperation,
   roles: readonly string[] | undefined,
-  grants: Readonly<
-    Record<string, readonly TvetCompetencyOperation[]>
-  > = TVET_COMPETENCY_GRANTS,
+  grants: RoleMap = {},
+  granted: readonly TvetCompetencyOperation[] = [],
 ): boolean {
-  return (roles ?? []).some((role) => grants[role]?.includes(operation));
+  return (
+    granted.includes(operation) ||
+    (roles ?? []).some((role) => grants[role]?.includes(operation))
+  );
 }
 
 export function assertTvetCompetencyCapability(
   operation: TvetCompetencyOperation,
   roles: readonly string[] | undefined,
-  grants?: Readonly<Record<string, readonly TvetCompetencyOperation[]>>,
+  grants?: RoleMap,
+  granted?: readonly TvetCompetencyOperation[],
 ): void {
-  if (!tvetCompetencyGranted(operation, roles, grants)) {
+  if (!tvetCompetencyGranted(operation, roles, grants, granted)) {
     throw new DomainException(
       ErrorCode.COMPETENCY_CAPABILITY_NOT_GRANTED,
       'This competency operation is not granted to the caller',

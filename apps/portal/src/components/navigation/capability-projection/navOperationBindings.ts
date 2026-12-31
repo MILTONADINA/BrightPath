@@ -202,7 +202,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
   ],
-  '/tvet/accommodations': 'tvet.accommodation.approve',
+  '/tvet/accommodations': 'tvet.competency.accommodation.approve',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

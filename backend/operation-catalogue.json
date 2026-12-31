@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c1ec2d0fbbadf28c64a8a38419494f90ca892f5299fd9d32bbd68aa5754909b8",
-  "count": 3516,
+  "digest": "sha256:a95071bd7a12cd35d8205142bc4eb532dcfc4a862a68983ec244af62b66af27a",
+  "count": 3524,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21156,6 +21156,89 @@
       "source": "backend/src/transport/transport-vehicle-records.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/accommodation-assigned",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accommodation-assigned",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-accommodation-assigned.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/accommodation-choices/learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accommodation-choices/learners",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetAccommodationGrantGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-accommodation-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/accommodation-choices/unit-versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accommodation-choices/unit-versions",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetAccommodationGrantGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-accommodation-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/accommodation-requests",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accommodation-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetAccommodationGrantGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-accommodation-requests.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/accommodation-requests/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accommodation-requests/:id",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetAccommodationGrantGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-accommodation-requests.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/accommodations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accommodations",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetAccommodationGrantGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-accommodations.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/accreditor-vocabulary-versions",
       "surface": "backend-http",
       "method": "GET",
@@ -21373,8 +21456,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-units.controller.ts"
@@ -21415,8 +21498,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-units.controller.ts"
@@ -21737,8 +21820,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-awards.controller.ts"
@@ -21751,8 +21834,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-awards.controller.ts"
@@ -45584,6 +45667,34 @@
       "source": "backend/src/transport/transport-creation.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/accommodation-requests",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/accommodation-requests",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetAccommodationGrantGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-accommodation-requests.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/accommodation-requests/:id/approval",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/accommodation-requests/:id/approval",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetAccommodationGrantGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-accommodation-requests.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/accommodations",
       "surface": "backend-http",
       "method": "POST",
@@ -45591,8 +45702,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-attempts.controller.ts"
@@ -45885,8 +45996,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-attempts.controller.ts"
@@ -45927,8 +46038,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-units.controller.ts"
@@ -46207,8 +46318,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-programmes.controller.ts"
@@ -46235,8 +46346,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-awards.controller.ts"
@@ -46249,8 +46360,8 @@
       "owning_module": "tvet",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetCompetencyGrantGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-attempts.controller.ts"

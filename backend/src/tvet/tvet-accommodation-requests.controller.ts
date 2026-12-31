@@ -53,7 +53,7 @@ export class TvetAccommodationRequestsController {
   @TvetAccommodationGrant(
     'query',
     'tvet.accommodation.read',
-    'tvet.accommodation.approve',
+    'tvet.competency.accommodation.approve',
   )
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'List accommodation requests, without reasons' })
@@ -70,7 +70,7 @@ export class TvetAccommodationRequestsController {
   @TvetAccommodationGrant(
     'query',
     'tvet.accommodation.read',
-    'tvet.accommodation.approve',
+    'tvet.competency.accommodation.approve',
   )
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'Read one accommodation request with its reason' })
@@ -85,7 +85,7 @@ export class TvetAccommodationRequestsController {
   }
 
   @Post()
-  @TvetAccommodationGrant('body', 'tvet.accommodation.approve')
+  @TvetAccommodationGrant('body', 'tvet.competency.accommodation.approve')
   @Throttle({ short: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: 'Enter an accommodation request' })
   @ApiResponse({ status: 201, type: TvetAccommodationRequestCreatedDto })
@@ -98,7 +98,7 @@ export class TvetAccommodationRequestsController {
   }
 
   @Post(':id/approval')
-  @TvetAccommodationGrant('body', 'tvet.accommodation.approve')
+  @TvetAccommodationGrant('body', 'tvet.competency.accommodation.approve')
   @Throttle({ short: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: 'Approve a request another person entered' })
   @ApiResponse({ status: 201, type: TvetCompetencyAccommodationView })

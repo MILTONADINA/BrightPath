@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { operationalSchoolExists } from '../../common/operational-school-scope.helper';
+import type { TvetCompetencyOperation } from '../../common/capabilities/tvet-competency.capabilities';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { TvetCompetencyRuleVersion } from './tvet-competency-rule';
 import { parseTvetCompetencyRule } from './tvet-competency-rule-parse';
@@ -16,6 +17,8 @@ export interface TvetCompetencyActor {
   userId: string;
   roles: string[];
   scope: ActorOrganizationScope;
+  /** Operations the grant guard proved from a stored grant (INV-AUTHZ-599). */
+  granted?: readonly TvetCompetencyOperation[];
 }
 
 const notFound = () => new NotFoundException('Not found');

@@ -1,19 +1,19 @@
 {
  "verdict": "PARTIAL",
  "summary": "Six more deny-only rows (8 of 12 reads now have one), keyset paging at most 100 on the finance screen lists, outstanding-invoice page projected onto its DTO. No screen is claimed finished against the six-point bar. Four reads still have no row; fee draft and fee item editors still take typed ids.",
- "base": "origin/feature/cloud-b1231-screens-finance 2a25e06281, with origin/dev e8dfb020fb merged in (three conflicts, both sides kept). That merge is the on-dev head; no second branch was pushed. None of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor.",
- "head": "1ab8bb72ee04da3acd44e820d27062750d5afdd4 (the report commit follows it)",
+ "base": "origin/feature/cloud-b1231-screens-finance 2a25e06281, with origin/dev e8dfb020fb merged in (three conflicts, both sides kept). That merge is the on-dev head; no second branch was pushed. None of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor. origin/dev has since moved to 7e919396be (PR #1194); it was not merged, so every result here is against e8dfb020fb, not current dev.",
+ "head": "28099254333473d13d614c489923219db94c618c (report commits follow it)",
  "screens": [
   {
    "screen": "/finance/adjustments/settlements/new",
-   "state": "done for this brief's rows and door; bar points 4 and 6 unproven",
+   "state": "row and door done for this screen's one brief read; NOT finished against the bar: points 4 and 6 unproven",
    "catalogue_rows": [
     "finance.statement_student.list",
     "finance.settlement.record_manual (already catalogued)"
    ],
    "menu_entry": "existing",
    "typed_ids": "none: learner is picked from the list",
-   "who_writes_the_list": "students rows, written by learner admission/enrolment (not traced in this piece)",
+   "who_writes_the_list": "students rows: backend/src/enrollments/learner-batch/learner-only-item-helper.ts:48 and learner-batch-item-commit.helper.ts:217 (learner batch screens, learner-batch.controller.ts); the signed act behind those was not traced",
    "bar_points": {
     "1": "holds (real route and guard chain, services doubled)",
     "2": "holds for the stored grant; persistence is a double",
@@ -124,7 +124,7 @@
    "catalogue_rows": [],
    "menu_entry": "MISSING: binding it to finance.report.view fails FR-010.everyBoundScreenEntry",
    "typed_ids": "not re-measured",
-   "who_writes_the_list": "payment rows, written by settlement/payment recording (not traced in this piece)",
+   "who_writes_the_list": "payments rows: backend/src/finance/pending-payment-create.helper.ts:160, bank-transfer-idempotency.helper.ts:128, momo-pending-payment.helper.ts:46, stripe-pending-payment.helper.ts:38; which screen reaches each was not traced",
    "bar_points": {
     "1": "holds (real route and guard chain, services doubled)",
     "2": "holds for the stored grant; persistence is a double",
@@ -143,7 +143,7 @@
    ],
    "menu_entry": "existing (bound to BP-STATEMENT-VIEW-001; a holder of only that grant is refused both export reads)",
    "typed_ids": "not re-measured",
-   "who_writes_the_list": "students and payments rows as above",
+   "who_writes_the_list": "students and payments writers as cited on settlements/new and payments",
    "bar_points": {
     "1": "holds (real route and guard chain, services doubled)",
     "2": "holds for the stored grant; persistence is a double",
@@ -201,6 +201,14 @@
    "red": "Tests: 2 failed, 2 total",
    "green": "Tests: 2 passed, 2 total",
    "code": "finance-student-unpaid-invoices.controller.ts, dto/student-outstanding-invoice-response.dto.ts"
+  },
+  {
+   "criterion": "the pagination mode survives the response envelope",
+   "clause": "INV-VERIFY-202",
+   "test": "backend/src/finance/unpaid-invoices-projection.spec.ts",
+   "red": "none: records behaviour of the projection already in place",
+   "green": "4 finance suites, 92 tests passed",
+   "code": "common/interceptors/response.interceptor.ts (unchanged)"
   }
  ],
  "contract_changes": [
@@ -213,14 +221,18 @@
   "head": "Tests: 50 failed, 25216 passed, 25266 total; Test Suites: 27 failed, 1785 passed, 1812 total",
   "dev_e8dfb020fb": "25196 tests, 25153 passed, 43 failed, 24 of 1809 suites failed",
   "new_reds": "7, all pinned counts (join_steps); compared by file and test name",
-  "portal": "vitest src/pages/finance src/tests/lib src/tests/pages/finance useReconciliation src/lib/api: 520 files, 8526 tests passed"
+  "portal": "vitest src/pages/finance src/tests/lib src/tests/pages/finance useReconciliation src/lib/api: 520 files, 8526 tests passed",
+  "head_note": "full folder run was on 1ab8bb72ee; the later commit changes a type and a test only (targeted suites and backend tsc rerun)",
+  "shared_reds": "failure messages of the reds shared with dev were compared: only timing, line numbers, the G3.3 unrowed-id list (+8 ids, join step) and the unprojected-route count (3165 here, 3166 dev) differ",
+  "repo_contract": "src/release-catalogue src/finance: 149 of 149 pass. src/common: 3 of 27 suites, 5 of 90 tests fail on head and dev alike; the only message difference is the observed dart projection digest"
  },
  "join_steps": [
   "G5.5 release-operation-disabled census (3 tests): typedCatalogueBindings 393 -> 401 in release-operation-disabled.census.G5.5.pins.json",
   "G3.3 catalogue scope census (2 tests): cataloguedTenantRoutes 229 -> 234, FinanceCollectionCapabilityGuard 20 -> 24, SchoolCapabilityGuard 70 -> 71 (node scripts/census-pins.mjs --write)",
   "G3.3 finance-guard scope matrix (2 tests): FINANCE_GUARD_OPERATIONS 49 -> 55, COLLECTION_OPERATIONS 20 -> 26, COLLECTION_HELD 11 -> 17; a temporary copy with these numbers passed 7 of 7",
   "G3.3 enumeration and G1.6 separation-of-duty censuses already fail on dev; the eight finance screen ids need G3.3 rows when the first is repaired",
-  "regenerate scripts/wire-contract-inventory.json (node scripts/check-wire-contract-roundtrip.mjs --write) and raise its floors"
+  "regenerate scripts/wire-contract-inventory.json (node scripts/check-wire-contract-roundtrip.mjs --write) and raise its floors",
+  "FR-011 projection identity (already red on dev): the reviewed dart digest needs re-review; observed here sha256:e04447c248a856e3310ee7522a66fba8f681e327f3d53eaba0cece1c040440dd"
  ],
  "gate_lines": {
   "unbounded_queries": "PASS: 9145 backend files, 1942 findMany calls, zero unbounded",
@@ -234,8 +246,8 @@
   "release_catalogue": "FAIL as on dev: head entries=408 failures=24 unmapped_new=23 total=3028; dev entries=400 failures=24 unmapped_new=23 total=3036",
   "release_catalogue_unmapped_test": "8 pass, 2 fail on head and on dev",
   "wire_contract": "FAIL: dev's own findings plus one of this branch's: the committed inventory is stale (join step)",
-  "openapi_freshness": "PASS, run with TMPDIR inside backend (see environment_notes)",
-  "required_check_scripts": "not identified: the rules name 'both required-check scripts' and no file of that description was found under scripts/; not run"
+  "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export (rerun after the last controller and DTO change; TMPDIR inside backend)",
+  "required_check_scripts": "the two scripts of RULES 'Before your last push' (unbounded-queries, god-files): both exit 0, last lines above"
  },
  "changed_assertions": [
   {
@@ -301,6 +313,8 @@
   "a grant written by a product route is not proven"
  ],
  "commits": [
+  "2809925433 test(finance): the outstanding invoice page keeps its pagination mode through the response envelope; the row read requires take (B1231)",
+  "e4fbb8fb31 docs(evidence): b1231 screens finance finish report (PARTIAL)",
   "1ab8bb72ee chore(dart-sdk): regenerate the legacy contract client from openapi.json (B1231; also carries drift already on dev)",
   "57a82464a3 fix(finance): keep the outstanding invoice page visible to the wire-contract census and project it onto its DTO (B1231)",
   "7729b987dc fix(portal): read every keyset page of a learner's outstanding invoices (B1231)",

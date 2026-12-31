@@ -39,7 +39,7 @@ export class TertiaryAttendanceAdmissionGuard implements CanActivate {
     request.authorizedRoleRows = rows;
     request.organizationScope = {
       tenantWide: false,
-      organizationIds: [...new Set(rows.map((row) => row.organization_id!))],
+      organizationIds: [...new Set(rows.map((row) => row.organization_id))],
     };
     return true;
   }

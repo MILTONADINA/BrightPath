@@ -9,7 +9,12 @@ import {
   fetchTimetableOptionSubjects,
   fetchTimetableOptionTeachers,
 } from '@/lib/api/scheduling/schedule-options';
-import { fetchTimetableDraft, fetchTimetableDraftPeriods, fetchTimetableDraftRooms } from './api';
+import {
+  fetchTimetableDraft,
+  fetchTimetableDraftPeriods,
+  fetchTimetableDraftRooms,
+  fetchTimetableSlotOfferings,
+} from './api';
 import type { TimetableDraftApiError } from './errors';
 import type { TimetableDraftOptions, TimetableDraftView } from './types';
 
@@ -74,5 +79,15 @@ export function useTimetableDraftOptions() {
         roomsAvailable: rooms !== null,
       };
     },
+  });
+}
+
+export function useTimetableSlotOfferings(classSectionId: string) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ['timetable_slot_offerings', profile?.tenant_id ?? 'none', classSectionId],
+    queryFn: () => fetchTimetableSlotOfferings(classSectionId),
+    enabled: Boolean(classSectionId && profile?.tenant_id),
+    retry: false,
   });
 }

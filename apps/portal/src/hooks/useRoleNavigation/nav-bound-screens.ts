@@ -75,6 +75,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
+  { label: "Offering sections", href: "/tertiary/offering-section-mappings", icon: LayersIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

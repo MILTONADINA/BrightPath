@@ -2,6 +2,7 @@ import { liveStaffWhere } from '../teacher/teaching-assignee.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { TimetableTeacherOptionsQueryDto } from './dto/timetable-options-query.dto';
 import {
@@ -38,13 +39,16 @@ export class TimetableOptionsService {
     tenantId: string,
     query: PaginationQueryDto,
     actorUserId = MISSING_TIMETABLE_ACTOR,
+    grantScope?: ActorOrganizationScope,
   ) {
-    const scope = await resolveTimetableOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      TIMETABLE_WRITE_ROLES,
-    );
+    const scope =
+      grantScope ??
+      (await resolveTimetableOrganizationScope(
+        this.prisma,
+        tenantId,
+        actorUserId,
+        TIMETABLE_WRITE_ROLES,
+      ));
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
     const baseWhere: Prisma.class_sectionsWhereInput = {
       tenant_id: tenantId,
@@ -79,13 +83,16 @@ export class TimetableOptionsService {
     tenantId: string,
     query: PaginationQueryDto,
     actorUserId = MISSING_TIMETABLE_ACTOR,
+    grantScope?: ActorOrganizationScope,
   ) {
-    const scope = await resolveTimetableOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      TIMETABLE_WRITE_ROLES,
-    );
+    const scope =
+      grantScope ??
+      (await resolveTimetableOrganizationScope(
+        this.prisma,
+        tenantId,
+        actorUserId,
+        TIMETABLE_WRITE_ROLES,
+      ));
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
     const baseWhere: Prisma.subjectsWhereInput = {
       tenant_id: tenantId,
@@ -111,13 +118,16 @@ export class TimetableOptionsService {
     tenantId: string,
     query: TimetableTeacherOptionsQueryDto,
     actorUserId = MISSING_TIMETABLE_ACTOR,
+    grantScope?: ActorOrganizationScope,
   ) {
-    const scope = await resolveTimetableOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorUserId,
-      TIMETABLE_WRITE_ROLES,
-    );
+    const scope =
+      grantScope ??
+      (await resolveTimetableOrganizationScope(
+        this.prisma,
+        tenantId,
+        actorUserId,
+        TIMETABLE_WRITE_ROLES,
+      ));
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
     const search = query.search?.trim();
     // FR-001: a slot names a staff record, and only a live one.

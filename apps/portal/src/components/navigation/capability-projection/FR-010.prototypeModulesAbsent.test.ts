@@ -194,6 +194,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      // Reviewed (feature 89 FR-021): OfferingSectionMappingsPage calls only the
+      // mapping routes, @AdmitsSchoolGrant('academic.timetable.manage').
+      ['/tertiary/offering-section-mappings', 'academic.timetable.manage'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

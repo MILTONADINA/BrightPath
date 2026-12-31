@@ -10,6 +10,7 @@ import {
   learnerCohorts,
   learnerRegistrations,
   projectionConflicts,
+  registeredSlotsWhere,
 } from './timetable-version-projection.helper';
 import {
   requireTimetablePolicy,
@@ -108,7 +109,12 @@ export class TimetableVersionProjectionService {
                   organization_id: org,
                   version_id: version.id,
                   ...(personal
-                    ? { offering_version_id: { in: owned.ids } }
+                    ? await registeredSlotsWhere(
+                        this.prisma,
+                        tenantId,
+                        org,
+                        owned,
+                      )
                     : { cohort_ids: { hasSome: owned.ids } }),
                 },
                 orderBy: { slot_no: 'asc' },

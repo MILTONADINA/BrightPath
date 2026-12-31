@@ -18,6 +18,7 @@ import {
   type TimetableDraftSlotInput,
 } from '@/hooks/useTimetableDraft';
 import { ISO_WEEKDAYS } from './slot-format';
+import { OfferingField } from './OfferingField';
 
 export interface DraftSlotFormProps {
   options: TimetableDraftOptions;
@@ -31,6 +32,7 @@ export interface DraftSlotFormProps {
 interface FormState {
   class_section_id: string;
   subject_id: string;
+  offering_version_id: string;
   room_id: string;
   local_day: number;
   local_start: string;
@@ -43,6 +45,7 @@ interface FormState {
 const initial = (from?: string | null, to?: string | null): FormState => ({
   class_section_id: '',
   subject_id: '',
+  offering_version_id: '',
   room_id: '',
   local_day: 1,
   local_start: '',
@@ -68,6 +71,7 @@ export function DraftSlotForm({ options, timezone, defaultDateFrom, defaultDateT
       local_date_from: form.local_date_from,
       local_date_to: form.local_date_to,
       staff_ids: form.staff.map((t) => t.id),
+      ...(form.offering_version_id ? { offering_version_id: form.offering_version_id } : {}),
       ...(form.room_id ? { room_id: form.room_id } : {}),
     };
     const found = slotInputProblems(slot);
@@ -75,7 +79,7 @@ export function DraftSlotForm({ options, timezone, defaultDateFrom, defaultDateT
     if (found.length > 0) return;
     onAdd(slot);
     // Keep class, day and dates for quick entry of the next slot.
-    setForm((f) => ({ ...f, subject_id: '', room_id: '', local_start: '', local_end: '', staff: [] }));
+    setForm((f) => ({ ...f, subject_id: '', offering_version_id: '', room_id: '', local_start: '', local_end: '', staff: [] }));
   };
 
   return (
@@ -86,13 +90,20 @@ export function DraftSlotForm({ options, timezone, defaultDateFrom, defaultDateT
       </Typography>
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', md: 'repeat(3, 1fr)' } }}>
         <TextField select label="Class" value={form.class_section_id} disabled={disabled} required
-          onChange={(e) => set('class_section_id', e.target.value)}>
+          onChange={(e) =>
+            setForm((f) => ({ ...f, class_section_id: e.target.value, offering_version_id: '' }))}>
           {options.classes.map((o) => <MenuItem key={o.id} value={o.id}>{o.label}</MenuItem>)}
         </TextField>
         <TextField select label="Subject" value={form.subject_id} disabled={disabled} required
           onChange={(e) => set('subject_id', e.target.value)}>
           {options.subjects.map((o) => <MenuItem key={o.id} value={o.id}>{o.label}</MenuItem>)}
         </TextField>
+        <OfferingField
+          classSectionId={form.class_section_id}
+          value={form.offering_version_id}
+          disabled={disabled}
+          onChange={(value) => set('offering_version_id', value)}
+        />
         <Autocomplete
           multiple
           options={options.teachers}

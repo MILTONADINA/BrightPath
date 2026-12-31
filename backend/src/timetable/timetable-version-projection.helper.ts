@@ -1,4 +1,6 @@
+import type { Prisma } from '@prisma/client';
 import { offeringRegistrations } from '../course-enrolments/offering-registrations';
+import { readCompleteSet } from '../common/complete-read.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 const REGISTRATION_STATUSES = ['enrolled', 'active'];
@@ -35,9 +37,62 @@ export async function learnerRegistrations(
   );
   return {
     ids: [...rows.map((r) => r.section_id), ...offerings],
+    offerings,
     updatedAt: rows
       .map((r) => r.course_sections.updated_at)
       .filter((d): d is Date => d !== null),
+  };
+}
+
+/**
+ * FR-022: which slots a personal timetable shows. A slot must name a registered
+ * id; a registered offering with a mapping in force is shown only in its mapped
+ * class sections, so a slot of the same section for another subject never is.
+ */
+export async function registeredSlotsWhere(
+  prisma: PrismaService,
+  tenantId: string,
+  org: string,
+  owned: { ids: string[]; offerings: string[] },
+): Promise<Prisma.timetable_version_slotsWhereInput> {
+  const mappings =
+    owned.offerings.length === 0
+      ? []
+      : await readCompleteSet(
+          'the class sections of the registered offerings',
+          (take, cursorId) =>
+            prisma.tertiary_offering_section_mappings.findMany({
+              where: {
+                tenant_id: tenantId,
+                organization_id: org,
+                offering_id: { in: owned.offerings },
+                ended_at: null,
+              },
+              orderBy: { id: 'asc' },
+              select: { id: true, offering_id: true, class_section_id: true },
+              take,
+              ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+            }),
+          { pageSize: 500, ceiling: 20_000 },
+        );
+  const sections = new Map<string, string[]>();
+  for (const row of mappings) {
+    sections.set(row.offering_id, [
+      ...(sections.get(row.offering_id) ?? []),
+      row.class_section_id,
+    ]);
+  }
+  if (sections.size === 0) return { offering_version_id: { in: owned.ids } };
+  return {
+    OR: [
+      {
+        offering_version_id: { in: owned.ids.filter((v) => !sections.has(v)) },
+      },
+      ...[...sections].map(([offering, ids]) => ({
+        offering_version_id: offering,
+        class_section_id: { in: ids },
+      })),
+    ],
   };
 }
 
@@ -65,6 +120,7 @@ export async function learnerCohorts(
     orderBy: { enrollment_date: 'desc' },
   });
   return {
+    offerings: [] as string[],
     ids: enrolment ? [enrolment.class_section_id] : [],
     updatedAt: [] as Date[],
   };

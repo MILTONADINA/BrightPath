@@ -33,6 +33,7 @@ import { TimetableVersionViewService } from './timetable-version-view.service';
 import { TimetableVersionWithdrawController } from './timetable-version-withdraw.controller';
 import { TimetableVersionWithdrawService } from './timetable-version-withdraw.service';
 import { TimetableOptionsController } from './timetable-options.controller';
+import { TimetableOfferingOptionsController } from './timetable-offering-options.controller';
 import { TimetableOptionsService } from './timetable-options.service';
 import { TimetableLifecycleController } from './timetable-lifecycle.controller';
 import { TimetableEntryDeletionController } from './timetable-entry-deletion.controller';
@@ -56,6 +57,7 @@ import { TimetableEntryReplacementService } from './timetable-entry-replacement.
     TimetableVersionListController,
     TimetableVersionPolicyController,
     TimetableOptionsController,
+    TimetableOfferingOptionsController,
     TimetableEntryReplacementController,
     TimetableEntryDeletionController,
     TimetableEntriesCrudController,

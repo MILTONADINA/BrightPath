@@ -760,6 +760,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.version.current_read',
   'timetable.policy.create',
   'timetable.policy.current_read',
+  'timetable.slot_choice_offering.list',
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
   // A policy draft takes effect only on another person's approval; two reads.

@@ -166,6 +166,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // J086: every /tertiary/offering-section-mappings route needs this stored grant.
+  '/tertiary/offering-section-mappings': 'academic.timetable.manage',
 });
 
 /**

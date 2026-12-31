@@ -61,6 +61,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'academic.level.write': 'Set up class levels',
     'academic.subject.read': 'View subjects',
     'academic.subject.write': 'Set up subjects',
+    'academic.timetable.manage': 'Manage timetable offering sections',
     'academic_structure.definition.change': 'Change academic structure',
     'academic_structure.definition.define': 'Define academic structure',
     'academic_structure.definition.preview':

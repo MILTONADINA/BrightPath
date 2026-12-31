@@ -483,6 +483,59 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/control/manifests',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the timetable slot offering picker (feature 89
+  // FR-022.2). Ledger BM-242. Reason: no row of the product requirement
+  // register names this read, and no registered id is borrowed; the route
+  // stays disabled. No verifier report yet (cloud build:
+  // docs/evidence/cloud-reports/b1231-j086-timetable-mapping-report.json).
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'timetable.slot_choice_offering.list',
+    requirement: 'BP-TIMETABLE-OFFERING-CHOICES-001',
+    binding: 'GET /api/v1/timetables/options/offerings',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the offering to class-section mapping (feature 89
+  // FR-021, J086). Ledger BM-242. Reason: no row of the product requirement
+  // register names these operations, and no registered id is borrowed; the
+  // routes stay disabled. No verifier report yet (cloud build:
+  // docs/evidence/cloud-reports/b1229-j086-mapping-report.json).
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tertiary.offering_section_mapping.list',
+    requirement: 'BP-OFFERING-SECTION-MAPPING-001',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.offering_section_mapping_offering.list',
+    requirement: 'BP-OFFERING-SECTION-MAPPING-001',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.offering_section_mapping_section.list',
+    requirement: 'BP-OFFERING-SECTION-MAPPING-001',
+    binding:
+      'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.offering_section_mapping.create',
+    requirement: 'BP-OFFERING-SECTION-MAPPING-001',
+    binding:
+      'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.offering_section_mapping.end',
+    requirement: 'BP-OFFERING-SECTION-MAPPING-001',
+    binding:
+      'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end',
+    ledger: 'BM-242',
+  },
   {
     operation: 'release.cohort.read',
     requirement: 'BP-RELEASE-COHORT-READ-001',
@@ -527,22 +580,6 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-ACADEMIC-STAFF-CHOICES-001',
     binding: 'GET /api/v1/academic/assignments/staff-choices',
     ledger: 'BM-242',
-  },
-  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
-  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
-  // them in every list-A selector with no one choosing them. Owner confirms
-  // the id and the ledger row before main.
-  {
-    operation: 'enrolment.prerequisite.list',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisites',
-    ledger: 'BM-041',
-  },
-  {
-    operation: 'enrolment.prerequisite-policy.published-kinds',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
-    ledger: 'BM-041',
   },
   // PENDING REGISTRATION: the two enrolment reads (feature 31 FR-041/FR-042).
   // Reason: no register row names either read, and BP-ENROLMENT-CREATE-001 is on

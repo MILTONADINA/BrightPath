@@ -3,7 +3,11 @@
 // exactly what its dependency returned, called once with the handler inputs.
 /* eslint-disable */
 import { TimetableVersionListController } from './timetable-version-list.controller';
-import { requestActorId, requestRoleScope, requestTenantId } from '../common/request-identity';
+import {
+  requestActorId,
+  requestRoleScope,
+  requestTenantId,
+} from '../common/request-identity';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const ACTOR = '00000000-0000-4000-8000-0000000000a2';
@@ -29,9 +33,17 @@ function makeReq(): any {
     tenantId: TENANT,
     tenant_id: TENANT,
     schoolId: SCHOOL,
-    organizationScope: { tenantId: TENANT, actorId: ACTOR, tenantWide: true, organizationIds: [SCHOOL], schoolIds: [SCHOOL] },
+    organizationScope: {
+      tenantId: TENANT,
+      actorId: ACTOR,
+      tenantWide: true,
+      organizationIds: [SCHOOL],
+      schoolIds: [SCHOOL],
+    },
     authorizedRoleRows: [{ role: 'admin', organization_id: null }],
-    capabilityGrants: { 'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] } },
+    capabilityGrants: {
+      'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] },
+    },
     principalActor: { tenantId: TENANT, actorId: ACTOR, principalId: ACTOR },
     headers: { 'idempotency-key': IDEM },
     ip: '127.0.0.1',
@@ -40,13 +52,17 @@ function makeReq(): any {
   };
 }
 
-function makeDep(label: string): Record<string, jest.Mock & { sentinel: object }> {
+function makeDep(
+  label: string,
+): Record<string, jest.Mock & { sentinel: object }> {
   return new Proxy({} as Record<string, jest.Mock & { sentinel: object }>, {
     get(target, key) {
       if (typeof key !== 'string' || key === 'then') return undefined;
       if (!target[key]) {
         const sentinel = { __sentinel: label + '.' + key };
-        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & { sentinel: object };
+        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & {
+          sentinel: object;
+        };
         fn.sentinel = sentinel;
         target[key] = fn;
       }
@@ -65,8 +81,13 @@ async function thrown(run: () => unknown): Promise<unknown> {
 }
 
 function errorText(error: any): string {
-  const response = typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
-  return JSON.stringify({ message: error?.message, response, code: error?.code });
+  const response =
+    typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
+  return JSON.stringify({
+    message: error?.message,
+    response,
+    code: error?.code,
+  });
 }
 
 describe('TimetableVersionListController (generated delegation)', () => {
@@ -86,7 +107,12 @@ describe('TimetableVersionListController (generated delegation)', () => {
     const target = deps.lists.list;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(requestActorId(req), requestTenantId(req), requestRoleScope(req), query);
+    expect(target).toHaveBeenCalledWith(
+      requestActorId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      query,
+    );
   });
 
   it('exceptions delegates to lists.exceptions', async () => {
@@ -98,6 +124,12 @@ describe('TimetableVersionListController (generated delegation)', () => {
     const target = deps.lists.exceptions;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(requestActorId(req), requestTenantId(req), requestRoleScope(req), id, query);
+    expect(target).toHaveBeenCalledWith(
+      requestActorId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
+      id,
+      query,
+    );
   });
 });

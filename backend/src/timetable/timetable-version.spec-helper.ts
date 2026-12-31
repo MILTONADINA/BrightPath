@@ -92,6 +92,9 @@ export function makePrisma() {
     students: delegate('findFirst'),
     course_enrollments: delegate('findMany'),
     tertiary_course_enrolments: { findMany: jest.fn().mockResolvedValue([]) },
+    tertiary_offering_section_mappings: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     tertiary_course_enrolment_ends: {
       findMany: jest.fn().mockResolvedValue([]),
     },

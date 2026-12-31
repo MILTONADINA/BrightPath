@@ -167,3 +167,11 @@ export async function fetchTimetableDraftRooms(): Promise<TimetableDraftOption[]
     return null;
   }
 }
+
+/** Offerings mapped to one class section (feature 89 FR-022.2). */
+export async function fetchTimetableSlotOfferings(classSectionId: string): Promise<TimetableDraftOption[]> {
+  const { data } = await backendApi.get<{ items: TimetableDraftOption[] }>('/timetables/options/offerings', {
+    params: { class_section_id: classSectionId },
+  });
+  return data.items;
+}

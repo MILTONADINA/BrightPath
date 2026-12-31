@@ -4,7 +4,6 @@
  * removed tenant or school predicate is visible. The same scenarios also run
  * against the migrated database (*.repo-contract.test.ts).
  */
-import { randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -49,9 +48,16 @@ const OPERATORS: Record<string, (value: unknown, arg: unknown) => boolean> = {
   gt: (value, arg) => compare(value, arg) > 0,
   endsWith: (value, arg) => String(value).endsWith(String(arg)),
   startsWith: (value, arg) => String(value).startsWith(String(arg)),
+  // A scalar list, as the live grant reads send them; a missing list is empty.
+  isEmpty: (value, arg) => (((value as unknown[]) ?? []).length === 0) === arg,
+  has: (value, arg) => ((value as unknown[]) ?? []).includes(arg),
 };
 
 export function fakeDb() {
+  // Ascending, so an id-ordered page and the read census repeat run to run.
+  let inserted = 0;
+  const nextId = () =>
+    `f0000000-0000-4000-8000-${String(++inserted).padStart(12, '0')}`;
   const tables: Record<string, Row[]> = {};
   const rows = (name: string) => (tables[name] ??= []);
   const publicationOf = (version: Row) =>
@@ -145,7 +151,7 @@ export function fakeDb() {
     };
     const insert = (args: Args) => {
       const row: Row = {
-        id: randomUUID(),
+        id: nextId(),
         deleted_at: null,
         left_at: null,
         ...args.data,

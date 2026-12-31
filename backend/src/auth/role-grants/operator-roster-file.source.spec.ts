@@ -10,7 +10,7 @@ import {
   Provider,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import request from 'supertest';
@@ -88,7 +88,8 @@ const dir = mkdtempSync(join(tmpdir(), 'roster-'));
 const file = join(dir, 'roster.json');
 
 let session: Record<string, unknown>;
-let boot: () => unknown;
+// The boot provider is this object, so a case can change the boot.
+const source: Record<string, unknown> = { ...installed };
 let app: INestApplication;
 let marks: Array<{ sequence: bigint; digest: string }>;
 const manifests = jest.fn(() => Promise.resolve({ items: [] }));
@@ -137,7 +138,7 @@ beforeAll(async () => {
         useExisting: RoleGrantCohortProfilesGrants,
       },
       { provide: PrismaService, useValue: prisma() },
-      { provide: RELEASE_AUTHORITY_BOOT, useFactory: () => boot() },
+      { provide: RELEASE_AUTHORITY_BOOT, useValue: source },
       { provide: ReleaseControlReadService, useValue: { manifests } },
       { provide: ReleaseManifestAdmissionService, useValue: {} },
       { provide: ReleaseManifestTransitionService, useValue: {} },
@@ -161,10 +162,6 @@ afterAll(async () => {
   delete process.env[VARIABLE];
   jest.restoreAllMocks();
 });
-
-// The provider is read through this object, so a case can change the boot.
-const source = { ...installed } as Record<string, unknown>;
-boot = () => source;
 
 beforeEach(() => {
   Object.assign(source, installed);

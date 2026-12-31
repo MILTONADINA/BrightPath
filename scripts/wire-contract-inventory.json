@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 493,
-    "decimal": 202,
+    "fields": 495,
+    "decimal": 204,
     "date": 291,
-    "mappedFields": 43,
-    "mappings": 46,
+    "mappedFields": 45,
+    "mappings": 48,
     "unmapped": 450,
-    "handlersWithResponseDto": 935
+    "handlersWithResponseDto": 938
   },
   "mapped": [
     {
@@ -320,7 +320,29 @@
       "property": "amount",
       "dtoFile": "backend/src/purchases/purchases.dto.ts",
       "projected": true,
-      "handler": "backend/src/purchases/purchases.controller.ts:74",
+      "handler": "backend/src/purchases/purchases.controller.ts:52",
+      "decimalScale": 4
+    },
+    {
+      "model": "procurement_order_lines",
+      "field": "amount",
+      "kind": "Decimal",
+      "dto": "PurchaseLineViewDto",
+      "property": "amount",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:79",
+      "decimalScale": 4
+    },
+    {
+      "model": "procurement_orders",
+      "field": "total",
+      "kind": "Decimal",
+      "dto": "IssuedPurchaseDto",
+      "property": "total",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:79",
       "decimalScale": 4
     },
     {

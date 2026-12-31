@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsExactMoney } from '../common/exact-money.decorator';
+import { LIST_CURSOR_PATTERN } from '../common/bound-list-cursor.helper';
+import { SUPPORTED_ISO_4217_CURRENCIES } from '../common/iso-currency';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -17,22 +18,31 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-export class PurchasePageQueryDto {
-  @ApiPropertyOptional({ minimum: 0 })
+export class KeysetDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 100 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(0)
-  @Max(1000000)
-  page = 0;
+  @Min(1)
+  @Max(100)
+  limit = 20;
 
-  @ApiPropertyOptional({ minimum: 0 })
+  @ApiPropertyOptional()
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(1000000)
-  supplierPage = 0;
+  @Matches(LIST_CURSOR_PATTERN)
+  cursor?: string;
+}
+
+export class PurchasePageQueryDto extends KeysetDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(LIST_CURSOR_PATTERN)
+  supplierCursor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Matches(LIST_CURSOR_PATTERN)
+  policyCursor?: string;
 }
 
 export class PurchaseLineDto {
@@ -54,7 +64,7 @@ export class PurchaseLineDto {
 
   @ApiProperty({ type: String, example: '10.50' })
   @IsString()
-  @IsExactMoney({ min: '0.01', max: '9999999999.99' })
+  @Matches(/^(?!0(?:\.0+)?$)(?:0|[1-9]\d{0,9})(?:\.\d{1,4})?$/)
   amount!: string;
 }
 
@@ -65,7 +75,7 @@ export class PurchaseSubmitDto {
 
   @ApiProperty()
   @IsString()
-  @Matches(/^[A-Z]{3}$/)
+  @IsIn(SUPPORTED_ISO_4217_CURRENCIES)
   currency!: string;
 
   @ApiProperty({ type: [PurchaseLineDto], minItems: 1, maxItems: 50 })
@@ -77,6 +87,17 @@ export class PurchaseSubmitDto {
   lines!: PurchaseLineDto[];
 }
 
+export const ACTIONS = [
+  'APPROVE',
+  'REJECT',
+  'WITHDRAW',
+  'ISSUE',
+  'RECEIVE',
+  'CANCEL_REQUEST',
+  'CANCEL',
+] as const;
+export type PurchaseAction = (typeof ACTIONS)[number];
+
 export class PurchaseDecisionDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
@@ -86,9 +107,14 @@ export class PurchaseDecisionDto {
   @IsUUID()
   request_id!: string;
 
-  @ApiProperty({ enum: ['APPROVE', 'RECEIVE'] })
-  @IsIn(['APPROVE', 'RECEIVE'])
-  action!: 'APPROVE' | 'RECEIVE';
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  order_id?: string;
+
+  @ApiProperty({ enum: ACTIONS })
+  @IsIn(ACTIONS)
+  action!: PurchaseAction;
 
   @ApiProperty()
   @IsString()
@@ -110,6 +136,18 @@ export class PurchaseLineViewDto extends PurchaseLineDto {
   @ApiProperty() supplier_name!: string;
 }
 
+export class IssuedPurchaseDto {
+  @ApiProperty({ format: 'uuid' }) order_id!: string;
+  @ApiProperty() number!: number;
+  @ApiProperty() currency!: string;
+  @ApiProperty({ type: String }) total!: string;
+  @ApiProperty({ type: [PurchaseLineViewDto] }) lines!: PurchaseLineViewDto[];
+}
+
+export class PurchaseDecisionResultDto extends PurchaseResultDto {
+  @ApiPropertyOptional({ type: IssuedPurchaseDto }) order?: IssuedPurchaseDto;
+}
+
 export class PurchaseViewDto extends PurchaseResultDto {
   @ApiProperty({ type: [PurchaseLineViewDto] }) lines!: PurchaseLineViewDto[];
   @ApiProperty() currency!: string;
@@ -117,6 +155,17 @@ export class PurchaseViewDto extends PurchaseResultDto {
   @ApiProperty() status!: string;
   @ApiProperty() canApprove!: boolean;
   @ApiProperty() canReceive!: boolean;
+  @ApiPropertyOptional() order_id?: string;
+  @ApiPropertyOptional() number?: number;
+  @ApiPropertyOptional() reason?: string;
+  @ApiProperty({ enum: ACTIONS, isArray: true }) actions!: PurchaseAction[];
+}
+
+export class PurchasePolicyDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() currency!: string;
+  @ApiProperty() reason!: string;
+  @ApiProperty() canPublish!: boolean;
 }
 
 export class PurchaseBoardDto {
@@ -125,6 +174,10 @@ export class PurchaseBoardDto {
   @ApiProperty({ type: [String] }) currencies!: string[];
   @ApiProperty({ type: [PurchaseViewDto] }) requests!: PurchaseViewDto[];
   @ApiProperty() preparer!: boolean;
-  @ApiProperty() moreRequests!: boolean;
-  @ApiProperty() moreSuppliers!: boolean;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ type: String, nullable: true }) supplierCursor!: string | null;
+  @ApiProperty({ type: String, nullable: true }) policyCursor!: string | null;
+  @ApiProperty({ type: [PurchasePolicyDto] }) proposals!: PurchasePolicyDto[];
+  @ApiProperty({ type: [String] }) currencyOptions!: readonly string[];
 }

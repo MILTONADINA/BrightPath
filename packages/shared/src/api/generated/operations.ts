@@ -11942,6 +11942,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/purchases',
     tags: ['Finance'],
   },
+  PurchasesController_currency: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases/currencies',
+    tags: ['Finance'],
+  },
   PurchasesController_decide: {
     method: 'POST',
     path: '/api/v1/finance/purchases/decisions',
@@ -11950,6 +11955,16 @@ export const API_OPERATIONS = {
   PurchasesController_submit: {
     method: 'POST',
     path: '/api/v1/finance/purchases',
+    tags: ['Finance'],
+  },
+  PurchasesController_supplier: {
+    method: 'POST',
+    path: '/api/v1/finance/suppliers',
+    tags: ['Finance'],
+  },
+  PurchasesController_suppliers: {
+    method: 'GET',
+    path: '/api/v1/finance/suppliers',
     tags: ['Finance'],
   },
   QueueStatusController_getStatus: {

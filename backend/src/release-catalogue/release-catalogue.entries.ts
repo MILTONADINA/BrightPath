@@ -1096,6 +1096,7 @@ function purchaseEntry(
   id: string,
   binding: string,
   purpose: string,
+  subject: 'REQUEST' | 'SUPPLIER' | 'CURRENCY' = 'REQUEST',
 ): CatalogueEntry {
   const writes = binding.startsWith('POST ');
   return {
@@ -1104,8 +1105,8 @@ function purchaseEntry(
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding,
     client_versions: [],
-    requirement_id: 'BP-PROCUREMENT-REQUEST-001',
-    acceptance_ids: ['BP-PROCUREMENT-REQUEST-AC-001'],
+    requirement_id: `BP-PROCUREMENT-${subject}-001`,
+    acceptance_ids: [`BP-PROCUREMENT-${subject}-AC-001`],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -1127,11 +1128,11 @@ function purchaseEntry(
     purpose,
     resource_scope: 'the finance grant school within the authenticated tenant',
     duty_separation: writes
-      ? 'requester, named purchase approver and receiver all distinct'
+      ? 'separate school preparer and named approver; independent order receiver'
       : 'read-only school finance grant',
     projection: writes
-      ? 'one request reference'
-      : 'one page of school requests and suppliers',
+      ? 'one procurement fact reference'
+      : 'one scoped keyset page of procurement records',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${id}`,
   };
@@ -1151,7 +1152,25 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   purchaseEntry(
     'finance.purchase.decide',
     'POST /api/v1/finance/purchases/decisions',
-    'approve or record full receipt',
+    'decide, withdraw, issue, receive or cancel a school purchase',
+  ),
+  purchaseEntry(
+    'finance.supplier.list',
+    'GET /api/v1/finance/suppliers',
+    'list suppliers and pending details',
+    'SUPPLIER',
+  ),
+  purchaseEntry(
+    'finance.supplier.change',
+    'POST /api/v1/finance/suppliers',
+    'propose, approve, correct or end a supplier',
+    'SUPPLIER',
+  ),
+  purchaseEntry(
+    'finance.purchase_currency.change',
+    'POST /api/v1/finance/purchases/currencies',
+    'propose or publish a purchasing currency',
+    'CURRENCY',
   ),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.

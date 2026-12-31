@@ -18,13 +18,30 @@ import {
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { PurchasesController } from './purchases.controller';
-import { PurchasesService } from './purchases.service';
+import { FinanceProcurementController } from '../finance/finance-procurement.controller';
+import { FinanceProcurementService } from '../finance/finance-procurement.service';
+import { ErrorCode } from '../common/errors/error-codes';
+import { PurchasesModule } from './purchases.module';
 
 const url = '/finance/purchases';
 const intent_id = '11111111-1111-4111-8111-111111111111';
 const supplier_id = '22222222-2222-4222-8222-222222222222';
 const request_id = '33333333-3333-4333-8333-333333333333';
+const order_id = '44444444-4444-4444-8444-444444444444';
+const supplier = {
+  action: 'CREATE',
+  intent_id,
+  name: 'Shop',
+  tax_id: 'T-1',
+  payment_terms: 'Net 30',
+  reason: 'Quotation',
+};
+const currencyDraft = {
+  action: 'PROPOSE',
+  currency: 'KWD',
+  reason: 'Written policy',
+  intent_id,
+};
 const line = {
   supplier_id,
   description: 'Paper',
@@ -48,6 +65,29 @@ const stored = {
     { ...line, amount: new Prisma.Decimal(line.amount), supplier_name: 'Shop' },
   ],
   decisions: [],
+  order: null,
+};
+const approved = { action: 'APPROVE', actor_id: STAFF_2 };
+const order = {
+  id: order_id,
+  issuer_id: STAFF,
+  number: 1,
+  total: new Prisma.Decimal('37.05'),
+};
+const ordered = {
+  ...stored,
+  order,
+  decisions: [approved, { action: 'ISSUE', actor_id: STAFF }],
+};
+const active = {
+  id: supplier_id,
+  name: 'Shop',
+  tax_id: 'T-1',
+  payment_terms: 'Net 30',
+  is_active: true,
+  revision: 2,
+  approved_revision: 1,
+  ended_at: null,
 };
 
 describe('J109/J110', () => {
@@ -60,9 +100,7 @@ describe('J109/J110', () => {
     'requireNamedApproverForWork',
   );
   const list = jest.fn().mockResolvedValue([stored]);
-  const suppliers = jest
-    .fn()
-    .mockResolvedValue([{ id: supplier_id, name: 'Shop' }]);
+  const suppliers = jest.fn().mockResolvedValue([active]);
   const policies = jest
     .fn()
     .mockResolvedValue([{ id: request_id, currency: 'KES' }]);
@@ -77,7 +115,31 @@ describe('J109/J110', () => {
         { epoch_ms: Date.now(), isolation: 'read committed' },
       ]),
     user_roles: { findFirst: jest.fn().mockResolvedValue(null) },
-    suppliers: { findMany: suppliers },
+    suppliers: {
+      findMany: suppliers,
+      findFirst: jest.fn(),
+      create: jest.fn().mockResolvedValue(active),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    procurement_supplier_events: { findFirst: jest.fn(), create: jest.fn() },
+    procurement_currencies: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn(),
+      create: jest.fn().mockResolvedValue({ id: request_id }),
+    },
+    procurement_orders: {
+      findFirst: jest.fn(),
+      findFirstOrThrow: jest.fn().mockResolvedValue({
+        ...order,
+        supplier_id,
+        supplier_name: 'Shop',
+        currency: 'KES',
+      }),
+      create: jest.fn().mockResolvedValue(order),
+    },
+    procurement_order_lines: {
+      findMany: jest.fn().mockResolvedValue(stored.lines),
+    },
     finance_approval_policies: { findMany: policies },
     procurement_requests: { findMany: list, findFirst: find, create },
     procurement_lines: {
@@ -96,13 +158,12 @@ describe('J109/J110', () => {
       seedGrant(grants, { principal_id, role: 'finance_preparer' });
     seedGrant(grants, { principal_id: STAFF_2, role: 'finance_approver' });
     const moduleRef = await Test.createTestingModule({
-      controllers: [PurchasesController],
-      providers: [
-        PurchasesService,
-        { provide: PrismaService, useValue: db },
-        NamedApproverService,
-      ],
+      imports: [PurchasesModule],
+      controllers: [FinanceProcurementController],
+      providers: [{ provide: FinanceProcurementService, useValue: {} }],
     })
+      .overrideProvider(PrismaService)
+      .useValue(db)
       .overrideGuard(SupabaseGuard)
       .useValue({
         canActivate(ctx: ExecutionContext) {
@@ -126,19 +187,32 @@ describe('J109/J110', () => {
     named.mockRestore();
     await app.close();
   });
-  function send(path: string, body?: object) {
+  function send(path: string, body?: object, header = intent_id) {
     const http = request(app.getHttpServer());
+    const address = path === '/suppliers' ? '/finance/suppliers' : url + path;
     return body
-      ? http
-          .post(url + path)
-          .set('Idempotency-Key', intent_id)
-          .send(body)
-      : http.get(url + path);
+      ? http.post(address).set('Idempotency-Key', header).send(body)
+      : http.get(address);
   }
+  it('AC2 disables the legacy label-only path before reading records', async () => {
+    const http = request(app.getHttpServer());
+    for (const operation of [
+      () => http.post('/finance/procurement/requisitions'),
+      () => http.patch('/finance/procurement/requisitions/' + request_id),
+      () => http.get('/finance/procurement/suppliers'),
+    ]) {
+      const response = await operation().expect(404);
+      expect(response.body.code).toBe(ErrorCode.RELEASE_OPERATION_DISABLED);
+    }
+    expect(db.user_roles.findFirst).not.toHaveBeenCalled();
+  });
   it.each([
     ['', undefined],
     ['', draft],
     ['/decisions', decision],
+    ['/suppliers', undefined],
+    ['/suppliers', supplier],
+    ['/currencies', currencyDraft],
   ] as const)('AC2 %s %j', async (path, body) => {
     user.sub = OUTSIDER;
     await send(path, body).expect(403);
@@ -229,7 +303,7 @@ describe('J109/J110', () => {
     expect(record).toHaveBeenCalledTimes(1);
     find.mockResolvedValue({ ...stored, requester_id: STAFF_2 });
     await send('/decisions', decision).expect(403);
-    const receipt = { ...decision, action: 'RECEIVE' };
+    const receipt = { ...decision, action: 'RECEIVE', order_id };
     user.sub = ADMIN;
     find.mockResolvedValue(stored);
     await send('/decisions', receipt).expect(409);
@@ -237,15 +311,494 @@ describe('J109/J110', () => {
       ...stored,
       decisions: [{ action: 'APPROVE', actor_id: STAFF_2 }],
     });
+    await send('/decisions', receipt).expect(409);
+    find.mockResolvedValue(ordered);
     await send('/decisions', receipt).expect(201);
     user.sub = STAFF;
     await send('/decisions', receipt).expect(403);
     find.mockResolvedValue({
       ...stored,
       requester_id: ADMIN,
+      order,
       decisions: [{ action: 'APPROVE', actor_id: STAFF }],
     });
     await send('/decisions', receipt).expect(403);
     expect(record).toHaveBeenCalledTimes(2);
+  });
+
+  it('AC3 replays only the identical decision, never a different actor, reason, action or target', async () => {
+    user.sub = STAFF_2;
+    const prior = { ...decision, actor_id: STAFF_2, order_id: null };
+    db.procurement_decisions.findFirst.mockResolvedValueOnce(prior);
+    await send('/decisions', decision).expect(201, { request_id });
+    for (const change of [
+      { reason: 'Changed' },
+      { actor_id: STAFF },
+      { action: 'REJECT' },
+      { request_id: supplier_id },
+    ]) {
+      db.procurement_decisions.findFirst.mockResolvedValueOnce({
+        ...prior,
+        ...change,
+      });
+      await send('/decisions', decision).expect(409);
+    }
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('AC2 refuses missing intent binding, foreign targets, wrong duties and ambiguous schools', async () => {
+    await send('', draft, 'idem-0001').expect(400);
+    await send('/decisions', decision).expect(403);
+    find.mockResolvedValue(null);
+    await send('/decisions', { ...decision, action: 'WITHDRAW' }).expect(404);
+    user.sub = STAFF_2;
+    await send('', draft).expect(403);
+    seedGrant(grants, { principal_id: OUTSIDER, role: 'finance_preparer' });
+    seedGrant(grants, { principal_id: OUTSIDER, role: 'finance_approver' });
+    user.sub = OUTSIDER;
+    await send('').expect(200);
+    await send('', draft).expect(403);
+    seedGrant(grants, {
+      principal_id: OUTSIDER,
+      role: 'finance_preparer',
+      organization_id: SCHOOL_A2,
+    });
+    await send('').expect(403);
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('AC1 refuses offset paging and invalid bounds, preserves zeros and fails closed on incomplete projections', async () => {
+    for (const query of [{ page: 1 }, { limit: 101 }, { cursor: 'bad' }])
+      await send('').query(query).expect(400);
+    const lines = db.procurement_lines.findMany;
+    lines.mockResolvedValueOnce([
+      { ...stored.lines[0], request_id, amount: new Prisma.Decimal('12.50') },
+    ]);
+    expect((await send('').expect(200)).body).toMatchObject({
+      pagination: 'LIVE_KEYSET',
+      requests: [{ total: '37.50', lines: [{ amount: '12.50' }] }],
+    });
+    lines.mockResolvedValueOnce([]);
+    await send('').expect(409);
+    lines.mockResolvedValueOnce(Array(5001).fill(stored.lines[0]));
+    await send('').expect(409);
+    policies.mockResolvedValueOnce(Array(101).fill({ currency: 'KES' }));
+    await send('').expect(409);
+    list.mockResolvedValueOnce([ordered]);
+    user.sub = ADMIN;
+    expect((await send('').expect(200)).body.requests[0]).toMatchObject({
+      status: 'Issued',
+      order_id,
+      number: 1,
+      canReceive: true,
+    });
+  });
+
+  it('AC1 enforces currency precision, positive text and a single approved supplier', async () => {
+    find.mockResolvedValue(null);
+    for (const [currency, amount] of [
+      ['JPY', '0.55'],
+      ['KWD', '1.2345'],
+      ['KES', '0'],
+      ['ZZZ', '1'],
+    ])
+      await send('', {
+        ...draft,
+        currency,
+        lines: [{ ...line, amount }],
+      }).expect(400);
+    await send('', {
+      ...draft,
+      lines: [line, { ...line, supplier_id: request_id }],
+    }).expect(400);
+    await send('', {
+      ...draft,
+      currency: 'KWD',
+      lines: [{ ...line, amount: '1.234' }],
+    }).expect(201);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC3 only requester withdraws, named approver rejects with evidence; both terminate', async () => {
+    const withdrawal = { ...decision, action: 'WITHDRAW' };
+    const rejection = { ...decision, action: 'REJECT' };
+    await send('/decisions', withdrawal).expect(201);
+    user.sub = ADMIN;
+    await send('/decisions', withdrawal).expect(403);
+    user.sub = STAFF_2;
+    await send('/decisions', { ...rejection, reason: ' ' }).expect(400);
+    await send('/decisions', rejection).expect(201);
+    for (const action of ['REJECT', 'WITHDRAW', 'APPROVE']) {
+      find.mockResolvedValue({
+        ...stored,
+        decisions: [{ action, actor_id: ADMIN }],
+      });
+      await send('/decisions', decision).expect(409);
+      user.sub = STAFF;
+      await send('/decisions', withdrawal).expect(409);
+      user.sub = STAFF_2;
+    }
+    expect(record).toHaveBeenCalledTimes(2);
+  });
+
+  it('AC3 issues one immutable numbered order only after approval; full receipt and cancellation exclude each other', async () => {
+    const issue = { ...decision, action: 'ISSUE' };
+    await send('/decisions', issue).expect(409);
+    find.mockResolvedValue({
+      ...stored,
+      decisions: [{ ...approved, actor_id: STAFF }],
+    });
+    await send('/decisions', issue).expect(403);
+    find.mockResolvedValue({ ...stored, decisions: [approved] });
+    db.procurement_orders.findFirst.mockResolvedValueOnce({ number: 4 });
+    await send('/decisions', issue).expect(201);
+    expect(db.procurement_orders.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          ...scope,
+          number: 5,
+          request_id,
+          supplier_id,
+          currency: 'KES',
+          total: '37.05',
+          issuer_id: STAFF,
+        }),
+      }),
+    );
+    find.mockResolvedValue(ordered);
+    await send('/decisions', issue).expect(409);
+    const propose = { ...decision, order_id, action: 'CANCEL_REQUEST' };
+    const cancel = { ...propose, action: 'CANCEL' };
+    const receive = { ...propose, action: 'RECEIVE' };
+    await send('/decisions', propose).expect(201);
+    user.sub = ADMIN;
+    await send('/decisions', { ...receive, quantity: 4 }).expect(400);
+    await send('/decisions', { ...receive, order_id: supplier_id }).expect(409);
+    find.mockResolvedValue({
+      ...ordered,
+      order: { ...order, issuer_id: ADMIN },
+    });
+    await send('/decisions', receive).expect(403);
+    find.mockResolvedValue({
+      ...ordered,
+      decisions: [...ordered.decisions, { action: 'RECEIVE', actor_id: ADMIN }],
+    });
+    await send('/decisions', propose).expect(409);
+    user.sub = STAFF_2;
+    await send('/decisions', cancel).expect(409);
+    const pending = (actor_id: string) => ({
+      ...ordered,
+      decisions: [...ordered.decisions, { action: 'CANCEL_REQUEST', actor_id }],
+    });
+    find.mockResolvedValue(pending(STAFF_2));
+    await send('/decisions', cancel).expect(403);
+    find.mockResolvedValue(pending(STAFF));
+    await send('/decisions', cancel).expect(201);
+    user.sub = ADMIN;
+    await send('/decisions', receive).expect(409);
+    expect(db.procurement_orders.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC1/3 supplier proposals reserve tax ids, require independent approval, block changed terms and remain auditable after ending', async () => {
+    const path = '/suppliers';
+    const events = db.procurement_supplier_events;
+    await send(path, supplier).expect(201);
+    expect(db.suppliers.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ ...scope, is_active: false }),
+      }),
+    );
+    expect(events.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          ...scope,
+          actor_id: STAFF,
+          supplier_id,
+          action: 'CREATE',
+        }),
+      }),
+    );
+    events.findFirst.mockResolvedValueOnce({
+      ...supplier,
+      actor_id: STAFF,
+      supplier_id,
+      revision: 1,
+    });
+    await send(path, supplier).expect(201);
+    events.findFirst.mockResolvedValueOnce({
+      ...supplier,
+      actor_id: STAFF,
+      supplier_id,
+      revision: 1,
+    });
+    await send(path, { ...supplier, name: 'Different' }).expect(409);
+    db.suppliers.findFirst.mockResolvedValueOnce(active);
+    await send(path, supplier).expect(409);
+    const target = { intent_id, supplier_id, revision: 2, reason: 'Reviewed' };
+    const correct = {
+      ...supplier,
+      ...target,
+      action: 'CORRECT',
+      name: 'New name',
+    };
+    db.suppliers.findFirst.mockResolvedValueOnce(active);
+    await send(path, correct).expect(201);
+    expect(db.suppliers.updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ is_active: true, revision: 3 }),
+      }),
+    );
+    db.suppliers.findFirst.mockResolvedValueOnce(active);
+    await send(path, { ...correct, payment_terms: 'Net 60' }).expect(201);
+    expect(db.suppliers.updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ is_active: false }),
+      }),
+    );
+    db.suppliers.findFirst.mockResolvedValueOnce(active);
+    await send(path, { ...target, action: 'END' }).expect(201);
+    expect(db.suppliers.updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          is_active: false,
+          ended_at: expect.any(Date),
+        }),
+      }),
+    );
+    await send(path, correct).expect(404);
+    const approve = { ...target, revision: 1, action: 'APPROVE' };
+    const pending = (actor_id: string) => ({
+      ...active,
+      revision: 1,
+      approved_revision: null,
+      is_active: false,
+      events: [{ ...supplier, actor_id, revision: 1 }],
+    });
+    user.sub = STAFF_2;
+    seedGrant(grants, {
+      role: null,
+      principal_id: STAFF_2,
+      delegable: false,
+      mfa_condition: 'NONE',
+      operations: ['school.named_approver.FINANCE_SUPPLIER'],
+    });
+    db.suppliers.findFirst.mockResolvedValueOnce(pending(STAFF_2));
+    await send(path, approve).expect(403);
+    db.suppliers.findFirst.mockResolvedValueOnce(pending(STAFF));
+    await send(path, approve).expect(201);
+    expect(db.suppliers.updateMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          approved_revision: 1,
+          name: supplier.name,
+          is_active: true,
+        }),
+      }),
+    );
+    suppliers.mockResolvedValueOnce([pending(STAFF)]);
+    expect((await send(path).expect(200)).body.suppliers[0]).toMatchObject({
+      canApprove: true,
+      name: 'Shop',
+      revision: 1,
+    });
+  });
+
+  it('AC1/3 publishes only a different preparer’s purchasing currency; no ledger threshold authority', async () => {
+    const path = '/currencies';
+    const versions = db.procurement_currencies;
+    await send(path, currencyDraft).expect(201);
+    user.sub = STAFF_2;
+    const publish = {
+      action: 'PUBLISH',
+      proposal_id: request_id,
+      reason: 'Reviewed',
+      intent_id,
+    };
+    versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...currencyDraft, actor_id: STAFF_2 });
+    await send(path, publish).expect(403);
+    versions.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...currencyDraft, actor_id: STAFF });
+    await send(path, publish).expect(201);
+    expect(versions.create).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          ...scope,
+          actor_id: STAFF_2,
+          proposal_id: request_id,
+          currency: 'KWD',
+        }),
+      }),
+    );
+    user.sub = STAFF;
+    find.mockResolvedValue(null);
+    policies.mockResolvedValueOnce([]);
+    versions.findMany.mockResolvedValueOnce([
+      { id: request_id, currency: 'KWD' },
+    ]);
+    await send('', { ...draft, currency: 'KWD' }).expect(201);
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ purchasing_policy_id: request_id }),
+      }),
+    );
+  });
+
+  it('AC1 follows scope and list bound cursors and shows publication proposals', async () => {
+    process.env.ENCRYPTION_KEY = 'test-'.repeat(10);
+    list.mockResolvedValueOnce([stored, { ...stored, id: order_id }]);
+    suppliers.mockResolvedValueOnce([active, { ...active, id: order_id }]);
+    db.procurement_currencies.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([
+        { ...currencyDraft, id: supplier_id, actor_id: ADMIN },
+        { ...currencyDraft, id: order_id, actor_id: STAFF },
+      ]);
+    user.sub = STAFF_2;
+    const first = (await send('').query({ limit: 1 }).expect(200)).body;
+    expect(first.proposals).toEqual([
+      {
+        id: supplier_id,
+        currency: 'KWD',
+        reason: 'Written policy',
+        canPublish: true,
+      },
+    ]);
+    expect(first.next_cursor).not.toBe(request_id);
+    await send('')
+      .query({
+        limit: 1,
+        cursor: first.next_cursor,
+        supplierCursor: first.supplierCursor,
+        policyCursor: first.policyCursor,
+      })
+      .expect(200);
+    expect(list).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { ...scope, id: { gt: request_id } },
+        take: 2,
+      }),
+    );
+    await send('/suppliers').query({ cursor: first.next_cursor }).expect(400);
+    delete process.env.ENCRYPTION_KEY;
+  });
+
+  it('AC1 rejects malformed, stale and incomplete supplier revisions and reports ended rows', async () => {
+    const path = '/suppliers';
+    const ref = { supplier_id, revision: 2, intent_id, reason: 'Checked' };
+    await send(path, { ...supplier, ...ref }).expect(400);
+    await send(path, { ...supplier, name: undefined }).expect(400);
+    await send(path, { ...ref, action: 'END', name: 'Forged' }).expect(400);
+    await send(path, { ...supplier, action: 'CORRECT' }).expect(400);
+    db.suppliers.findFirst.mockResolvedValueOnce(active);
+    db.suppliers.updateMany.mockResolvedValueOnce({ count: 0 });
+    await send(path, { ...ref, action: 'END' }).expect(409);
+    user.sub = STAFF_2;
+    const reviewed = {
+      ...active,
+      events: [{ action: 'APPROVE', revision: 2, reason: 'Reviewed' }],
+    };
+    db.suppliers.findFirst.mockResolvedValueOnce(reviewed);
+    await send(path, { ...ref, action: 'APPROVE' }).expect(409);
+    suppliers.mockResolvedValueOnce([{ ...reviewed, events: [] }]);
+    await send(path).expect(409);
+    const pending = {
+      ...active,
+      events: [
+        { action: 'CORRECT', revision: 2, name: 'Corrected', actor_id: ADMIN },
+      ],
+    };
+    suppliers.mockResolvedValueOnce([
+      reviewed,
+      { ...reviewed, ended_at: new Date() },
+      pending,
+      { ...pending, is_active: false },
+    ]);
+    expect((await send(path).expect(200)).body.suppliers).toMatchObject([
+      { status: 'Approved' },
+      { status: 'Ended' },
+      { status: 'Pending', current_name: 'Shop' },
+      { status: 'Blocked' },
+    ]);
+  });
+
+  it('AC3 binds publication intent and rejects a foreign proposal', async () => {
+    const path = '/currencies';
+    const prior = {
+      ...currencyDraft,
+      id: request_id,
+      actor_id: STAFF,
+      proposal_id: null,
+    };
+    await send(path, { ...currencyDraft, currency: undefined }).expect(400);
+    db.procurement_currencies.findFirst
+      .mockResolvedValueOnce(prior)
+      .mockResolvedValueOnce(prior);
+    await send(path, currencyDraft).expect(201, { id: request_id });
+    await send(path, { ...currencyDraft, currency: 'KES' }).expect(409);
+    user.sub = STAFF_2;
+    const publish = {
+      action: 'PUBLISH',
+      proposal_id: supplier_id,
+      intent_id,
+      reason: 'Review',
+    };
+    await send(path, publish).expect(404);
+    db.procurement_currencies.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ actor_id: ADMIN });
+    await send(path, publish).expect(400);
+    expect(db.procurement_currencies.create).not.toHaveBeenCalled();
+  });
+
+  it('AC3 keeps final outcomes and refuses issue when supplier is blocked', async () => {
+    const show = (action: string) => ({
+      ...stored,
+      decisions: [{ action, reason: 'Checked', actor_id: ADMIN }],
+    });
+    const terminal = ['WITHDRAW', 'REJECT', 'RECEIVE', 'CANCEL'];
+    list.mockResolvedValueOnce(terminal.map(show));
+    expect((await send('').expect(200)).body.requests).toMatchObject([
+      { status: 'Withdrawn', actions: [] },
+      { status: 'Rejected', actions: [] },
+      { status: 'Received', actions: [] },
+      { status: 'Cancelled', actions: [] },
+    ]);
+    const issue = { ...decision, action: 'ISSUE' };
+    find.mockResolvedValue({ ...stored, decisions: [approved] });
+    suppliers.mockResolvedValueOnce([]);
+    await send('/decisions', issue).expect(409);
+    const issued = await send('/decisions', issue).expect(201);
+    expect(issued.body).toEqual({
+      request_id,
+      order: {
+        order_id,
+        number: 1,
+        currency: 'KES',
+        total: '37.05',
+        lines: [{ ...line, supplier_name: 'Shop' }],
+      },
+    });
+    expect(db.procurement_order_lines.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ...scope, request_id, order_id } }),
+    );
+    expect(db.procurement_orders.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ number: 1 }) }),
+    );
+    db.procurement_decisions.findFirst.mockResolvedValueOnce({
+      ...issue,
+      actor_id: STAFF,
+      order_id,
+    });
+    await send('/decisions', issue).expect(201, issued.body);
+    expect(db.procurement_orders.create).toHaveBeenCalledTimes(1);
+    db.procurement_order_lines.findMany.mockResolvedValueOnce([]);
+    await send('/decisions', issue).expect(409);
+    db.procurement_order_lines.findMany.mockResolvedValueOnce([
+      { ...stored.lines[0], quantity: 1 },
+    ]);
+    await send('/decisions', issue).expect(409);
   });
 });

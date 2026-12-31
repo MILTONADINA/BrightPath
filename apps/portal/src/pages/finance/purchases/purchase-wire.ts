@@ -1,5 +1,4 @@
 import { backendApi } from '@/lib/api/backendApi';
-import { toExactMoneyString } from '@/lib/exact-money';
 import { collectionMutation, collectionRead } from '../collection/collection-online-only';
 
 export interface PurchaseLine {
@@ -8,39 +7,53 @@ export interface PurchaseLine {
   amount: string;
   quantity: number;
 }
+export const actionNames = {
+  APPROVE: 'Approve request', REJECT: 'Reject request', WITHDRAW: 'Withdraw request',
+  ISSUE: 'Issue order', RECEIVE: 'Confirm full delivery',
+  CANCEL_REQUEST: 'Request cancellation', CANCEL: 'Confirm cancellation',
+};
 export interface Board {
   preparer: boolean;
   suppliers: { id: string; name: string }[];
   currencies: string[];
-  moreSuppliers: boolean;
-  moreRequests: boolean;
+  currencyOptions: string[];
+  proposals: { id: string; currency: string; reason: string; canPublish: boolean }[];
+  next_cursor: string | null;
+  supplierCursor: string | null;
+  policyCursor: string | null;
   requests: {
     request_id: string;
+    order_id?: string;
+    number?: number;
+    actions: (keyof typeof actionNames)[];
     currency: string;
     status: string;
-    canApprove: boolean;
-    canReceive: boolean;
+    reason?: string;
     total: string;
     lines: (PurchaseLine & { supplier_name: string })[];
   }[];
 }
+export interface Details { name: string; tax_id: string; payment_terms: string }
+export interface Supplier extends Details {
+  id: string; revision: number; status: string; canApprove: boolean; reason: string; current_name?: string;
+}
+export interface Suppliers { preparer: boolean; suppliers: Supplier[]; next_cursor: string | null }
 export type PurchaseInput = { currency: string; lines: PurchaseLine[] } |
-  { request_id: string; action: 'APPROVE' | 'RECEIVE'; reason: string };
+  { request_id: string; order_id?: string; action: keyof typeof actionNames; reason: string } |
+  { action: 'PROPOSE'; currency: string; reason: string } |
+  { action: 'PUBLISH'; proposal_id: string; reason: string };
+export type SupplierInput = ({ action: 'CREATE'; reason: string } & Details) |
+  ({ supplier_id: string; revision: number; reason: string } & ({ action: 'APPROVE' | 'END' } | ({ action: 'CORRECT' } & Details)));
 
-const path = '/finance/purchases';
-export async function readBoard(page: number, supplierPage: number) {
-  const { data } = await collectionRead(() => backendApi.get<Board>(path, { params: { page, supplierPage } }));
+export const purchasePath = '/finance/purchases';
+export const supplierPath = '/finance/suppliers';
+export async function readPage<T>(path: string, params: Record<string, string | undefined>) {
+  const { data } = await collectionRead(() => backendApi.get<T>(path, { params }));
   return data;
 }
 
-export function sendPurchase(input: PurchaseInput, intent: string) {
-  const decision = 'action' in input;
-  const wire = decision ? input : {
-    currency: input.currency,
-    lines: input.lines.map(line => ({ ...line, amount: toExactMoneyString(line.amount, 'amount') })),
-  };
-  return collectionMutation(intent, intent_id => backendApi.post<{ request_id: string }>(
-    decision ? `${path}/decisions` : path, { ...wire, intent_id },
-    { headers: { 'Idempotency-Key': intent_id } },
+export function sendAct(path: string, input: object, intent: string) {
+  return collectionMutation(intent, intent_id => backendApi.post(
+    path, { ...input, intent_id }, { headers: { 'Idempotency-Key': intent_id } },
   ));
 }

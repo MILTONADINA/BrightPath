@@ -266,6 +266,7 @@ function GrantWorkspace({
           tenant={profile?.tenant_id}
           online={online}
           canRevoke={access.revoke && !pending}
+          canNominate={access.issue && !pending}
           onRevoke={openRevoke}
         />
         <GrantRevokeDialog

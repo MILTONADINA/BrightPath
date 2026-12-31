@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f86deb1b512a0cfb27e60dc92598a9363a23ffb4bec3384f873b0363b258edd3",
-  "count": 3416,
+  "digest": "sha256:52aab027a4ea0cd37688cfcce4165feb0e72394b09435fb916bda5cae3a5698a",
+  "count": 3419,
   "unclassified_count": 67,
   "operations": [
     {
@@ -9286,6 +9286,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
+        "LegacyProcurementDisabledGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -9300,6 +9301,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
+        "LegacyProcurementDisabledGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -9314,6 +9316,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
+        "LegacyProcurementDisabledGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -9328,6 +9331,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
+        "LegacyProcurementDisabledGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -9931,6 +9935,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-invoices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/suppliers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/suppliers",
+      "owning_module": "purchases",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/purchases/purchases.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/tenants",
@@ -23357,6 +23375,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
+        "LegacyProcurementDisabledGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -33079,6 +33098,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
+        "LegacyProcurementDisabledGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -33104,6 +33124,20 @@
       "surface": "backend-http",
       "method": "POST",
       "path": "/api/v1/finance/purchases",
+      "owning_module": "purchases",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/purchases/purchases.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/purchases/currencies",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/purchases/currencies",
       "owning_module": "purchases",
       "auth_class": "supabase-session",
       "guards": [
@@ -33522,6 +33556,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/subscription-payment-initiation.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/suppliers",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/suppliers",
+      "owning_module": "purchases",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/purchases/purchases.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/tenants/:tenantId/invoices",

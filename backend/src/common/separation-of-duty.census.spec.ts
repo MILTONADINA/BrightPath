@@ -161,9 +161,16 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
-  // J109/J110: three school grant routes; BM-242.
-  // merge-receipts/verifier-procurement-9f402f1494.json
-  // supervisor ruling 2026-12-23, owner confirms before main
+  // J109/J110: school grant routes; BM-242.
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  {
+    id: 'finance.supplier.change',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
+  {
+    id: 'finance.purchase_currency.change',
+    proofs: ['src/purchases/purchases.spec.ts'],
+  },
   {
     id: 'finance.purchase.submit',
     proofs: ['src/purchases/purchases.spec.ts'],
@@ -375,6 +382,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.control.emergency_disable',
   'release.control.list_receipts',
   'sync.reconciliation.conflict_read',
+  'finance.supplier.list',
   'finance.purchase.list',
   'finance.settlement.get',
   'finance.correction.list',

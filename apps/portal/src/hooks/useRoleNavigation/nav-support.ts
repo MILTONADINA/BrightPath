@@ -1,7 +1,7 @@
 /**
  * Navigation items for support, services, and dashboard fallback roles
  *
- * ScienceIcon, ShoppingCartIcon, RestaurantIcon are used for
+ * ScienceIcon, RestaurantIcon are used for
  * dashboard fallback branches gated by canAccessRoute() checks; they must
  * still be importable so the module loads even if those branches never run.
  */
@@ -21,7 +21,6 @@ import RestaurantIcon from "@mui/icons-material/Restaurant";
 import SchoolIcon from "@mui/icons-material/School";
 import ScienceIcon from "@mui/icons-material/Science";
 import SecurityIcon from "@mui/icons-material/Security";
-import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import TimelineIcon from "@mui/icons-material/Timeline";
 
 import type { AddItemFn, CanAccessRouteFn } from "./types";
@@ -143,15 +142,6 @@ export function addSupportNavItems(addItem: AddItemFn, canAccessRoute: CanAccess
       label: "Transport",
       href: "/transport/dashboard",
       icon: DirectionsBusIcon,
-    });
-  }
-
-  // Procurement Officer
-  if (canAccessRoute("/procurement/dashboard")) {
-    addItem({
-      label: "Procurement",
-      href: "/procurement/dashboard",
-      icon: ShoppingCartIcon,
     });
   }
 

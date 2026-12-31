@@ -353,7 +353,7 @@ export async function domainProof(t, domain) {
     // 203 = 189 + wiring wave a1's fourteen; 345 tables measured by preflight-g3-4-census.mjs --write.
     // 191 = 189 + the two "hire an existing member" operations (BM-070).
     // J109/J110: board, submit and decision.
-    assert.equal(census.operations.length, 252);
+    assert.equal(census.operations.length, 255);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the
@@ -369,7 +369,7 @@ export async function domainProof(t, domain) {
     // Wave c1 adds its sixteen operations and seven tables on top (measured).
     // Integration 6 on dev 0359a2d4a9: the writer measures 224/379; dev alone measures 374 tables
     // against its recorded 373, so the sides add up to 379 (367 + 374 - 362).
-    assert.equal(census.tables.length, 393);
+    assert.equal(census.tables.length, 397);
 
     const rows = census.tables.filter((r) => r.domain === domain);
     assert.ok(rows.length > 0);

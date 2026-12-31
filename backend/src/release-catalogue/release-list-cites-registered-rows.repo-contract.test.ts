@@ -333,8 +333,25 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-041',
   },
   // J109/J110 have no registered procurement row; BM-242, pending review
-  // merge-receipts/verifier-procurement-9f402f1494.json
-  // supervisor ruling 2026-12-23, owner confirms before main
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  {
+    operation: 'finance.supplier.list',
+    requirement: 'BP-PROCUREMENT-SUPPLIER-001',
+    binding: 'GET /api/v1/finance/suppliers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.supplier.change',
+    requirement: 'BP-PROCUREMENT-SUPPLIER-001',
+    binding: 'POST /api/v1/finance/suppliers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase_currency.change',
+    requirement: 'BP-PROCUREMENT-CURRENCY-001',
+    binding: 'POST /api/v1/finance/purchases/currencies',
+    ledger: 'BM-242',
+  },
   {
     operation: 'finance.purchase.list',
     requirement: 'BP-PROCUREMENT-REQUEST-001',

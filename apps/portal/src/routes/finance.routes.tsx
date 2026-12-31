@@ -8,6 +8,7 @@ import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { rbacRoute } from "./route-helpers";
 
 // Finance lazy imports
+const SuppliersPage = lazyWithRetry(() => import("@/pages/finance/purchases/SuppliersPage"), "SuppliersPage");
 const PurchasesPage = lazyWithRetry(() => import("@/pages/finance/purchases/PurchasesPage"), "PurchasesPage");
 const FinanceDashboard = lazyWithRetry(() => import("@/pages/finance/FinanceDashboard"), "FinanceDashboard");
 const FeeProfiles = lazyWithRetry(() => import("@/pages/finance/FeeProfiles"), "FeeProfiles");
@@ -97,6 +98,7 @@ export const financeRoutes: RouteObject[] = [
   rbacRoute("/finance/adjustments/corrections", CorrectionsPage),
   rbacRoute("/finance/adjustments/corrections/approvals", CorrectionApprovalsPage),
   rbacRoute("/finance/adjustments/reports", LedgerReportsPage),
+  rbacRoute("/finance/suppliers", SuppliersPage),
   rbacRoute("/finance/purchases", PurchasesPage),
   rbacRoute("/finance/adjustments/exports", ExportsPage),
   rbacRoute("/finance/adjustments/aid", AidDisabledPage),

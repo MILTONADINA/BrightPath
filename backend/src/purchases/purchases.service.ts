@@ -1,19 +1,25 @@
 import {
   ConflictException,
-  ForbiddenException,
+  BadRequestException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
-import { lockApproverSchool } from '../approver-grants/approver-grants-clock.helper';
-import {
-  type PurchaseActor,
-  policies,
-  purchaseBoard,
-} from './purchase-board.helper';
+import { currencyMinorUnits } from '../staff/payroll/payroll-money';
+import { authorize, type PurchaseActor } from './purchase-access.helper';
+import { purchaseBoard } from './purchase-board.helper';
+import { changeCurrency, policies } from './purchase-currency.helper';
+import { decidePurchase, exactTotal } from './purchase-stages.helper';
+import { changeSupplier, supplierPage } from './supplier-lifecycle.helper';
 import type {
+  SupplierChangeDto,
+  CurrencyChangeDto,
+} from './purchasing-setup.dto';
+import type {
+  KeysetDto,
   PurchaseDecisionDto,
+  PurchaseDecisionResultDto,
   PurchasePageQueryDto,
   PurchaseSubmitDto,
 } from './purchases.dto';
@@ -30,17 +36,43 @@ export class PurchasesService {
       this.db.procurement_lines.findMany({
         where: { ...actor.scope, request_id: { in: ids } },
         orderBy: [{ request_id: 'asc' }, { position: 'asc' }],
-        take: 1001, // 20 immutable requests x 50 positions plus overflow sentinel
+        take: query.limit * 50 + 1,
       }),
     );
   }
 
+  suppliers(actor: PurchaseActor, query: KeysetDto) {
+    return supplierPage(this.db, actor, query);
+  }
+
+  supplier(actor: PurchaseActor, dto: SupplierChangeDto) {
+    return this.db.$transaction((tx) =>
+      changeSupplier(tx, this.named, actor, dto),
+    );
+  }
+
+  currency(actor: PurchaseActor, dto: CurrencyChangeDto) {
+    return this.db.$transaction((tx) =>
+      changeCurrency(tx, this.named, actor, dto),
+    );
+  }
+
   submit(actor: PurchaseActor, dto: PurchaseSubmitDto) {
-    if (!actor.preparer) throw new ForbiddenException();
     const { scope, principal } = actor;
     const { currency, intent_id } = dto;
+    const digits = currencyMinorUnits(currency);
+    if (
+      dto.lines.some(
+        (line) =>
+          line.supplier_id !== dto.lines[0].supplier_id ||
+          (line.amount.split('.')[1]?.length ?? 0) > digits,
+      )
+    )
+      throw new BadRequestException(
+        'One supplier and exact currency precision required',
+      );
     return this.db.$transaction(async (tx) => {
-      await lockApproverSchool(tx, scope.tenant_id, scope.organization_id);
+      await authorize(tx, actor, 'purchase', false);
       const prior = await tx.procurement_requests.findFirst({
         where: { ...scope, intent_id },
         include: {
@@ -73,7 +105,13 @@ export class PurchasesService {
         });
       const ids = [...new Set(dto.lines.map((line) => line.supplier_id))];
       const suppliers = await tx.suppliers.findMany({
-        where: { ...scope, id: { in: ids }, is_active: true },
+        where: {
+          ...scope,
+          id: { in: ids },
+          is_active: true,
+          approved_revision: { not: null },
+          ended_at: null,
+        },
         select: { id: true, name: true },
         take: 50,
       });
@@ -94,8 +132,7 @@ export class PurchasesService {
         data: {
           ...scope,
           requester_id: principal,
-          currency,
-          policy_id: policy.id,
+          ...policy,
           intent_id,
           lines: { create: lines },
         },
@@ -105,62 +142,46 @@ export class PurchasesService {
     });
   }
 
-  decide(actor: PurchaseActor, dto: PurchaseDecisionDto) {
-    const { scope, principal, preparer } = actor;
-    const { intent_id, action, request_id, reason } = dto;
-    const approve = action === 'APPROVE';
-    if (preparer === approve) throw new ForbiddenException();
+  decide(
+    actor: PurchaseActor,
+    dto: PurchaseDecisionDto,
+  ): Promise<PurchaseDecisionResultDto> {
     return this.db.$transaction(async (tx) => {
-      // All stage writers and grant changes serialize on the same school lock.
-      await lockApproverSchool(tx, scope.tenant_id, scope.organization_id);
-      const row = await tx.procurement_requests.findFirst({
-        where: { ...scope, id: request_id },
-        include: { decisions: { where: scope, take: 2 } },
+      const result = await decidePurchase(tx, this.named, actor, dto);
+      if (dto.action !== 'ISSUE') return result;
+
+      // First issue and retries read the same immutable order, never a live
+      // supplier or a recalculation using a newer currency policy.
+      const where = { ...actor.scope, request_id: result.request_id };
+      const header = await tx.procurement_orders.findFirstOrThrow({ where });
+      const {
+        id: order_id,
+        number,
+        currency,
+        supplier_id,
+        supplier_name,
+      } = header;
+      const copied = await tx.procurement_order_lines.findMany({
+        where: { ...where, order_id },
+        orderBy: { position: 'asc' },
+        take: 51,
       });
-      if (!row) throw new NotFoundException();
-      if (row.requester_id === principal) throw new ForbiddenException();
-      if (approve)
-        await this.named.requireNamedApproverForWork(
-          scope.organization_id,
-          'FINANCE_PURCHASE_ORDER',
-          principal,
-          [row.requester_id],
-          tx,
-        );
-      const prior = await tx.procurement_decisions.findFirst({
-        where: { ...scope, intent_id },
-      });
-      if (prior) {
-        if (
-          prior.request_id !== request_id ||
-          prior.actor_id !== principal ||
-          prior.action !== action ||
-          prior.reason !== reason
-        )
-          throw new ConflictException('Intent already used');
-        return { request_id };
-      }
-      if (row.decisions.some((d) => d.actor_id === principal))
-        throw new ForbiddenException();
-      if (
-        approve
-          ? row.decisions.length !== 0
-          : row.decisions.length !== 1 || row.decisions[0].action !== 'APPROVE'
-      ) {
-        throw new ConflictException('Purchase stage changed');
-      }
-      await tx.procurement_decisions.create({
-        data: {
-          ...scope,
-          actor_id: principal,
-          requester_id: row.requester_id,
-          request_id,
-          action,
-          reason,
-          intent_id,
-        },
-      });
-      return { request_id };
+      const items = copied.map(({ description, quantity, amount }) => ({
+        supplier_id,
+        supplier_name,
+        description,
+        quantity,
+        amount,
+      }));
+      const digits = currencyMinorUnits(currency);
+      const total = header.total.toFixed(digits);
+      if (!header.total.equals(exactTotal(items, currency)))
+        throw new ConflictException('Inconsistent order');
+      const lines = items.map((item) => ({
+        ...item,
+        amount: item.amount.toFixed(digits),
+      }));
+      return { ...result, order: { order_id, number, currency, total, lines } };
     });
   }
 }

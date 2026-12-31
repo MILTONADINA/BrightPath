@@ -79,6 +79,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // held by finance_preparer and finance_approver.
   '/finance/adjustments/reports': 'BP-FIN-VIEW-001',
   // J109/J110: board entry only; the server checks each distinct write duty.
+  '/finance/suppliers': 'BP-FIN-VIEW-001',
   '/finance/purchases': 'BP-FIN-VIEW-001',
   // ReportProjectionView calls only GET /reports/:projection (feature 37,
   // BP-REPORT-VIEW-001, school_administrator), @SchoolCapability on

@@ -312,8 +312,11 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/timetables/student/:studentId/projection',
   'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
   // J109/J110: pending procurement bindings, BM-242.
-  // merge-receipts/verifier-procurement-9f402f1494.json
-  // supervisor ruling 2026-12-23, owner confirms before main
+  // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
+  'finance.supplier.list': 'GET /api/v1/finance/suppliers',
+  'finance.supplier.change': 'POST /api/v1/finance/suppliers',
+  'finance.purchase_currency.change':
+    'POST /api/v1/finance/purchases/currencies',
   'finance.purchase.list': 'GET /api/v1/finance/purchases',
   'finance.purchase.submit': 'POST /api/v1/finance/purchases',
   'finance.purchase.decide': 'POST /api/v1/finance/purchases/decisions',

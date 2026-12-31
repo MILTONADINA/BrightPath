@@ -152,6 +152,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 77 FR-030: the policies screen reads only under the stored read grant.
+  '/university/governance/research': 'university.research_policy.read',
+  // Feature 77 FR-032: the decision list is read under the stored read grant.
+  '/university/governance/research-decisions': 'university.research_decision.read',
+  '/university/governance/research-supervisors': 'university.research_supervisor.record',
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],

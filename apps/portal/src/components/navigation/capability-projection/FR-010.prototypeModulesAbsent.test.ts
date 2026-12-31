@@ -168,6 +168,18 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // BM-242: pin school research routes pending registration, not release.
+      // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      // Reviewed (feature 77 FR-030): ResearchPoliciesPage reads
+      // GET /university/governance/research-policies/*, admitted by the stored
+      // school grant the three read controllers declare.
+      ['/university/governance/research', 'university.research_policy.read'],
+      // Reviewed (feature 77 FR-032): ResearchDecisionsPage reads
+      // GET /university/governance/research-decisions under the same-named
+      // school grant (@AdmitsSchoolGrant).
+      ['/university/governance/research-decisions', 'university.research_decision.read'],
+      ['/university/governance/research-supervisors', 'university.research_supervisor.record'],
       // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
       // /platform/tenants/:tenantId/domain-claims routes, which assert the
       // tenant.domain.claim grant (domain-claim.controller.ts).

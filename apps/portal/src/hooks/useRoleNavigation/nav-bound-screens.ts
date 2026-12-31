@@ -15,6 +15,7 @@ import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import EditNoteIcon from "@mui/icons-material/EditNote";
 import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
+import GavelIcon from "@mui/icons-material/Gavel";
 import ForwardToInboxIcon from "@mui/icons-material/ForwardToInbox";
 import GradingIcon from "@mui/icons-material/Grading";
 import GroupsIcon from "@mui/icons-material/Groups";
@@ -60,6 +61,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  { label: "Research Policies", href: "/university/governance/research", icon: GavelIcon },
+  { label: "Research Decisions", href: "/university/governance/research-decisions", icon: GavelIcon },
+  { label: "Research Supervisors", href: "/university/governance/research-supervisors", icon: GavelIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
   { label: "Check claims", href: "/platform-admin/check-claims", icon: FactCheckIcon },

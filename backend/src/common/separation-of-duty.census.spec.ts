@@ -71,6 +71,10 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const RESEARCH_POLICY_PROOF =
+  'src/university/examination-policies/policy-separation.http.spec.ts';
+const RESEARCH_DECISION_PROOF =
+  'src/university/university-research-decisions.http.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
 // AS-BA-AC9 and AS-HA-AC9: the assignee, a named approver too, through the route.
@@ -248,6 +252,68 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // BM-242: pin school research routes pending registration, not release.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
+  {
+    id: 'university.research_policy.publish',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  {
+    id: 'university.research_policy.withdraw',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  {
+    id: 'university.research_decision.record',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.end',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.issue',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.revoke',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  // BM-242: supervisor decisions await registration; no release admission.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'university.research_qualifications.approve',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_supervisor.assign',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_supervisor.end',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  {
+    id: 'university.research_qualifications.end',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
+  // Feature 77 FR-033: nobody records their own supervisor qualification.
+  {
+    id: 'university.research_qualifications.record',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
   // Wiring wave b: each named rule is refused in the listed specs.
   {
     id: 'security.entry_procedure.draft.create',
@@ -797,6 +863,26 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // BM-242: pin school research routes pending registration, not release.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Feature 77 FR-029..FR-031: drafting and reading name no second actor.
+  'university.research_policy.draft',
+  'university.research_policy.read',
+  'university.research_policy.list_drafts',
+  'university.research_policy.current',
+  'university.research_policy.version',
+  'university.research_decision.read',
+  'university.research_decision.version',
+  'university.research_decision.list',
+  'university.research_decision.list_choices',
+  // Feature 77 FR-033 / FR-034: declaring and reading name no second actor.
+  'university.research_supervisor.projects',
+  'university.research_supervisor.assignments',
+  'university.research_qualifications.list',
+  'university.research_conflicts.record',
+  'university.research_conflicts.list',
+  'university.research_supervisor.choices',
   // Platform pricing: one operator drafts or reads; the approvals are above.
   'platform.pricing.version.list',
   'platform.pricing.version.in_force_read',

@@ -31362,3 +31362,88 @@ model provider_operation_decision_drafts {
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }
+
+model research_qualification_drafts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  staff_id        String    @db.Uuid
+  drafted_by      String    @db.Uuid
+  code            String
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, staff_id, code, valid_from], map: "research_qualification_drafts_scope_key")
+  @@schema("public")
+}
+
+model research_policy_events {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  programme_id    String    @db.Uuid
+  family          String
+  revision        Int
+  transition      String
+  previous_id     String?   @db.Uuid
+  draft_id        String?   @db.Uuid
+  actor_id        String    @db.Uuid
+  reason          String
+  evidence_references        String[]
+  evidence_provenances       String[]
+  labels                     String[]  @default([])
+  external_examiner_required Boolean?
+  viva_required              Boolean?
+  qualifications             String[]  @default([])
+  capacity                   Int?
+  co_supervisor_allowed      Boolean?
+  requires_proposal_review   Boolean?
+  composition                String?
+  conflict_rule              String?
+  continuity                 String?
+  appeal                     String?
+  classification             String?
+  rationale                  String?
+  duration_days              Int?
+  examiner_requirement       String?
+  required_authorities       String[]  @default([])
+  award_includes_assessment  Boolean?
+  request_digest             String
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime? @db.Timestamptz(6)
+  intent_id       String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, programme_id, family, id], map: "research_policy_events_scope")
+  @@unique([tenant_id, organization_id, programme_id, family, revision], map: "research_policy_events_revision")
+  @@unique([tenant_id, organization_id, programme_id, family, intent_id], map: "research_policy_events_intent")
+  @@schema("public")
+}
+
+model research_governance_decisions {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  subject_user_id String   @db.Uuid
+  actor_id        String   @db.Uuid
+  approver_grant_id String  @db.Uuid
+  action          String
+  project_id      String?  @db.Uuid
+  capability      String?
+  resource_id     String   @db.Uuid
+  supersedes_id   String?  @unique @db.Uuid
+  reason          String
+  evidence        String
+  provenance      String
+  valid_from      DateTime @db.Timestamptz(6)
+  valid_to        DateTime @db.Timestamptz(6)
+  intent_id       String   @db.Uuid
+  request_content String
+  recorded_at     DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id])
+  @@unique([id, tenant_id, organization_id])
+  @@index([tenant_id, organization_id, resource_id])
+  @@schema("public")
+}

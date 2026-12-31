@@ -91,6 +91,15 @@ import { UniversityResearchReminderRuleService } from './university-research-rem
 import { UniversityResearchAccessService } from './university-research-access.service';
 import { UniversityResearchAccessController } from './university-research-access.controller';
 import { UniversityResearchCalendarService } from './university-research-calendar.service';
+import { ExaminationPoliciesService } from './examination-policies/examination-policies.service';
+import { ExaminationPolicyReadsService } from './examination-policies/policy-reads.service';
+import { ResearchGovernanceService } from './panels/research-governance.service';
+import { ResearchGovernanceQueryService } from './panels/research-governance-query.service';
+import { UniversityResearchPoliciesController } from './university-research-policies.controller';
+import { UniversityResearchPolicyReadsController } from './university-research-policy-reads.controller';
+import { UniversityResearchDecisionsController } from './university-research-decisions.controller';
+import { UniversityResearchDecisionListsController } from './university-research-decision-lists.controller';
+import { ResearchGovernanceListsService } from './panels/research-governance-lists.service';
 import { UniversityResearchCalendarController } from './university-research-calendar.controller';
 import { UniversityResearchTimePolicyService } from './university-research-time-policy.service';
 import { UniversityResearchProposalVersionService } from './university-research-proposal-version.service';
@@ -133,6 +142,13 @@ import { UniversityStructurePagesService } from './university-structure-pages.se
 import { PrismaModule } from '../prisma/prisma.module';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 
+import { SupervisorProjectsController } from './university-research-supervisor-projects.controller';
+import { SupervisorProjectsService } from './university-research-supervisor-projects.service';
+import { UniversityResearchQualificationsController } from './university-research-qualifications.controller';
+import { UniversityResearchQualificationsService } from './university-research-qualifications.service';
+import { UniversityResearchConflictsController } from './university-research-conflicts.controller';
+import { UniversityResearchConflictsService } from './university-research-conflicts.service';
+
 const UNIVERSITY_CONTROLLERS = [
   UniversityController,
   UniversityFacultyController,
@@ -151,12 +167,20 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityResearchGrantsController,
   UniversityResearchPublicationController,
   UniversityResearchReminderController,
+  // Register supervisor-choices before the project :id route.
+  SupervisorProjectsController,
+  UniversityResearchQualificationsController,
   UniversityResearchAccessController,
   UniversityResearchCalendarController,
+  UniversityResearchPoliciesController,
+  UniversityResearchPolicyReadsController,
+  UniversityResearchDecisionsController,
+  UniversityResearchDecisionListsController,
   UniversityResearchProposalVersionController,
   UniversityResearchEthicsController,
   UniversityResearchSupervisorController,
   UniversityResearchSupervisionReadController,
+  UniversityResearchConflictsController,
   UniversityResearchResultController,
   UniversityResearchExaminerController,
   UniversityResearchSubmissionController,
@@ -209,11 +233,19 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityResearchReminderRuleService,
     UniversityResearchAccessService,
     UniversityResearchCalendarService,
+    ExaminationPoliciesService,
+    ExaminationPolicyReadsService,
+    ResearchGovernanceService,
+    ResearchGovernanceQueryService,
+    ResearchGovernanceListsService,
     UniversityResearchTimePolicyService,
     UniversityResearchProposalVersionService,
     UniversityResearchEthicsService,
     UniversityResearchSupervisorService,
     UniversityResearchSupervisionReadService,
+    SupervisorProjectsService,
+    UniversityResearchQualificationsService,
+    UniversityResearchConflictsService,
     UniversityResearchResultService,
     UniversityResearchExaminerService,
     UniversityResearchSubmissionService,

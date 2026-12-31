@@ -530,6 +530,196 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // PENDING REGISTRATION: research policy lifecycles and governance decisions
+  // (feature 77 FR-029..FR-031). Ledger BM-242. Reason: no registered id covers
+  // these writers and reads; the routes stay disabled.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // Review: b1229-b3-a1-research-exam-policies-report.json and, for the two
+  // decision lists, b1229-research-exam-finish-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_policy.draft',
+    requirement: 'BP-RESEARCH-POLICY-DRAFT-001',
+    binding:
+      'POST /api/v1/university/governance/research-policies/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.publish',
+    requirement: 'BP-RESEARCH-POLICY-PUBLISH-001',
+    binding:
+      'POST /api/v1/university/governance/research-policies/:family/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.withdraw',
+    requirement: 'BP-RESEARCH-POLICY-WITHDRAW-001',
+    binding:
+      'POST /api/v1/university/governance/research-policies/:family/withdrawals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.read',
+    requirement: 'BP-RESEARCH-POLICY-PROGRAMME-READ-001',
+    binding: 'GET /api/v1/university/governance/research-policies/programmes',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.list_drafts',
+    requirement: 'BP-RESEARCH-POLICY-DRAFT-READ-001',
+    binding:
+      'GET /api/v1/university/governance/research-policies/:family/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.current',
+    requirement: 'BP-RESEARCH-POLICY-CURRENT-READ-001',
+    binding:
+      'GET /api/v1/university/governance/research-policies/:family/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_policy.version',
+    requirement: 'BP-RESEARCH-POLICY-VERSION-READ-001',
+    binding:
+      'GET /api/v1/university/governance/research-policies/:family/versions/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.record',
+    requirement: 'BP-RESEARCH-PANEL-APPOINT-001',
+    binding:
+      'POST /api/v1/university/governance/research-decisions/appointments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.end',
+    requirement: 'BP-RESEARCH-PANEL-END-001',
+    binding: 'POST /api/v1/university/governance/research-decisions/endings',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.issue',
+    requirement: 'BP-RESEARCH-CAPABILITY-ISSUE-001',
+    binding:
+      'POST /api/v1/university/governance/research-decisions/capability-issues',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.revoke',
+    requirement: 'BP-RESEARCH-CAPABILITY-REVOKE-001',
+    binding:
+      'POST /api/v1/university/governance/research-decisions/capability-revocations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.read',
+    requirement: 'BP-RESEARCH-DECISION-CURRENT-READ-001',
+    binding: 'GET /api/v1/university/governance/research-decisions/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.version',
+    requirement: 'BP-RESEARCH-DECISION-VERSION-READ-001',
+    binding:
+      'GET /api/v1/university/governance/research-decisions/versions/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.list',
+    requirement: 'BP-RESEARCH-DECISION-LIST-001',
+    binding: 'GET /api/v1/university/governance/research-decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_decision.list_choices',
+    requirement: 'BP-RESEARCH-DECISION-CHOICE-LIST-001',
+    binding: 'GET /api/v1/university/governance/research-decisions/choices',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: supervisor qualification and conflict records
+  // (feature 77 FR-033, FR-034). Ledger BM-242. Reason: no registered id covers
+  // the writer of these two stores; the routes stay disabled.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // Review: cloud-verify-b1229-q-research-grants-163dc9-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_qualifications.record',
+    requirement: 'BP-RESEARCH-QUALIFICATION-RECORD-001',
+    binding: 'POST /api/v1/university/research/staff/:staffId/qualifications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_qualifications.end',
+    requirement: 'BP-RESEARCH-QUALIFICATION-END-001',
+    binding:
+      'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_qualifications.list',
+    requirement: 'BP-RESEARCH-QUALIFICATION-READ-001',
+    binding: 'GET /api/v1/university/research/staff/:staffId/qualifications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_conflicts.record',
+    requirement: 'BP-RESEARCH-CONFLICT-RECORD-001',
+    binding: 'POST /api/v1/university/research/staff/:staffId/conflicts',
+    ledger: 'BM-242',
+  },
+  // BM-242: supervisor decisions await registration; no release admission.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_qualifications.approve',
+    requirement: 'BP-RESEARCH-QUALIFICATIONS-APPROVE-001',
+    binding:
+      'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/approve',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_supervisor.projects',
+    requirement: 'BP-RESEARCH-SUPERVISOR-PROJECTS-001',
+    binding: 'GET /api/v1/university/research/supervisor-projects',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_supervisor.assignments',
+    requirement: 'BP-RESEARCH-SUPERVISOR-ASSIGNMENTS-001',
+    binding:
+      'GET /api/v1/university/research/supervisor-projects/:id/assignments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_supervisor.assign',
+    requirement: 'BP-RESEARCH-SUPERVISOR-ASSIGN-001',
+    binding:
+      'POST /api/v1/university/research/supervisor-projects/:id/assignments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_supervisor.end',
+    requirement: 'BP-RESEARCH-SUPERVISOR-END-001',
+    binding:
+      'POST /api/v1/university/research/supervisor-projects/:id/assignments/:assignmentId/end',
+    ledger: 'BM-242',
+  },
+  // BM-242: school picker pending registration, no release admission.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_supervisor.choices',
+    requirement: 'BP-RESEARCH-SUPERVISOR-CHOICES-001',
+    binding: 'GET /api/v1/university/research/supervisor-choices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_conflicts.list',
+    requirement: 'BP-RESEARCH-CONFLICT-READ-001',
+    binding: 'GET /api/v1/university/research/staff/:staffId/conflicts',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the six platform pricing routes (feature 36 FR-031,
   // FR-032, FR-034). Ledger BM-242 (mounted under BM-244). Reason: the only
   // registered ids are BP-SAAS-CATALOG-001 and BP-SAAS-ACTIVATE-001, which a

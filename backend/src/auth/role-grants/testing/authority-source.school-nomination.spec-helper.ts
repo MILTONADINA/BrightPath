@@ -123,6 +123,7 @@ function researchTables() {
       { ...scope, project_id: PROJECT, version: 1, transition: 'approved' },
     ]),
     research_capability_grants: table(),
+    research_governance_decisions: table(),
     research_ethics_approvals: table([], {
       state: 'active',
       state_changed_at: null,

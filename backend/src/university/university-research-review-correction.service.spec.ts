@@ -61,6 +61,7 @@ describe('FR-006 review corrections keep the original outcome (UniversityResearc
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_panel_members: { findFirst: jest.fn() },
     research_proposal_reviews: { findFirst: jest.fn() },
     research_review_corrections: { findFirst: jest.fn(), findMany: jest.fn() },

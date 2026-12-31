@@ -634,6 +634,61 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // BM-242: pin school research routes pending registration, not release.
+  // merge-receipts/verifier-research-supervisors-4003f66ebe.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.research_policy.draft':
+    'POST /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policy.publish':
+    'POST /api/v1/university/governance/research-policies/:family/publications',
+  'university.research_policy.withdraw':
+    'POST /api/v1/university/governance/research-policies/:family/withdrawals',
+  'university.research_policy.read':
+    'GET /api/v1/university/governance/research-policies/programmes',
+  'university.research_policy.list_drafts':
+    'GET /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policy.current':
+    'GET /api/v1/university/governance/research-policies/:family/current',
+  'university.research_policy.version':
+    'GET /api/v1/university/governance/research-policies/:family/versions/:id',
+  'university.research_decision.record':
+    'POST /api/v1/university/governance/research-decisions/appointments',
+  'university.research_decision.end':
+    'POST /api/v1/university/governance/research-decisions/endings',
+  'university.research_decision.issue':
+    'POST /api/v1/university/governance/research-decisions/capability-issues',
+  'university.research_decision.revoke':
+    'POST /api/v1/university/governance/research-decisions/capability-revocations',
+  'university.research_decision.read':
+    'GET /api/v1/university/governance/research-decisions/current',
+  'university.research_decision.version':
+    'GET /api/v1/university/governance/research-decisions/versions/:id',
+  'university.research_decision.list':
+    'GET /api/v1/university/governance/research-decisions',
+  'university.research_decision.list_choices':
+    'GET /api/v1/university/governance/research-decisions/choices',
+  'university.research_qualifications.approve':
+    'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/approve',
+  'university.research_supervisor.projects':
+    'GET /api/v1/university/research/supervisor-projects',
+  'university.research_supervisor.assignments':
+    'GET /api/v1/university/research/supervisor-projects/:id/assignments',
+  'university.research_supervisor.assign':
+    'POST /api/v1/university/research/supervisor-projects/:id/assignments',
+  'university.research_supervisor.end':
+    'POST /api/v1/university/research/supervisor-projects/:id/assignments/:assignmentId/end',
+  'university.research_qualifications.record':
+    'POST /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_qualifications.end':
+    'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end',
+  'university.research_qualifications.list':
+    'GET /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_conflicts.record':
+    'POST /api/v1/university/research/staff/:staffId/conflicts',
+  'university.research_supervisor.choices':
+    'GET /api/v1/university/research/supervisor-choices',
+  'university.research_conflicts.list':
+    'GET /api/v1/university/research/staff/:staffId/conflicts',
   // Lanes 4 join: feature 82 duty rules, release evidence, feature 08 lifecycles, communications.
   'access.duty_rules.platform.draft_list':
     'GET /api/v1/access/duty-rules/platform/drafts',

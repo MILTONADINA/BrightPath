@@ -75,14 +75,14 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
-      // J111 feature catalogue (ledger BM-346): disabled until admitted.
-      'platform.feature_catalogue.draft',
-      'platform.feature_catalogue.list',
-      'platform.feature_catalogue.publish',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      // J111 feature catalogue (ledger BM-346): disabled until admitted.
+      'platform.feature_catalogue.draft',
+      'platform.feature_catalogue.list',
+      'platform.feature_catalogue.publish',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',

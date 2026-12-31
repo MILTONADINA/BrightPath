@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=93 UNCATALOGUED=3962 NOT-ENABLED=702; unsuppressed failures=4664. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=93 UNCATALOGUED=3942 NOT-ENABLED=722; unsuppressed failures=4664. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -423,8 +423,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | EnrollmentsManager / /academic/enrollments/:classId? | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
-| EnrollmentsManager / /academic/enrollments/:classId? | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
-| EnrollmentsManager / /academic/enrollments/:classId? | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
+| EnrollmentsManager / /academic/enrollments/:classId? | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
+| EnrollmentsManager / /academic/enrollments/:classId? | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | classes.grade_level.list | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | EnrollmentsManager / /academic/enrollments/:classId? | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsClassQueriesController_getActiveCount | GET /api/v1/enrollments/class/:classSectionId/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:23 |
 | EnrollmentsManager / /academic/enrollments/:classId? | EnrollmentsMutationsController_create | POST /api/v1/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:27 |
@@ -670,8 +670,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicStructure / /admin/academic-structure | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:134 |
 | AcademicStructure / /admin/academic-structure | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:162 |
 | AcademicStructure / /admin/academic-structure | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:61 |
-| AcademicStructure / /admin/academic-structure | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
-| AcademicStructure / /admin/academic-structure | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
+| AcademicStructure / /admin/academic-structure | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:93 |
+| AcademicStructure / /admin/academic-structure | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | classes.grade_level.list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:93 |
 | AcademicStructure / /admin/academic-structure | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
 | AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:120 |
 | AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:40 |
@@ -794,7 +794,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AuditLogViewer / /admin/audit-logs | SecurityOnpremController_getSettings | GET /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:244 |
 | AuditLogViewer / /admin/audit-logs | SecurityController_getMySessionDetails | GET /api/v1/security/sessions/me | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:282 |
 | AuditLogViewer / /admin/audit-logs | SecurityController_terminateSession | DELETE /api/v1/security/sessions/:sessionId | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:289 |
-| AuditLogViewer / /admin/audit-logs | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:293 |
+| AuditLogViewer / /admin/audit-logs | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | identity.session.principal.revoke_all | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/extended.ts:293 |
 | AuditLogViewer / /admin/audit-logs | (no generated operation) | GET /api/v1/auth/impersonation/logs | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:68 |
 | AuditLogViewer / /admin/audit-logs | (no generated operation) | GET /api/v1/auth/impersonation/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:86 |
 | AuditLogViewer / /admin/audit-logs | (no generated operation) | POST /api/v1/auth/impersonation/:dynamic/end | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:93 |
@@ -863,8 +863,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /admin/classes | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:134 |
 | ClassesManagement / /admin/classes | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:162 |
 | ClassesManagement / /admin/classes | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:61 |
-| ClassesManagement / /admin/classes | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
-| ClassesManagement / /admin/classes | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
+| ClassesManagement / /admin/classes | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:93 |
+| ClassesManagement / /admin/classes | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | classes.grade_level.list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:93 |
 | ClassesManagement / /admin/classes | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
 | ClassesManagement / /admin/classes | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:120 |
 | ClassesManagement / /admin/classes | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:40 |
@@ -1194,8 +1194,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | EnrollmentManager / /admin/enrollments | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | EnrollmentManager / /admin/enrollments | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
-| EnrollmentManager / /admin/enrollments | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
-| EnrollmentManager / /admin/enrollments | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
+| EnrollmentManager / /admin/enrollments | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
+| EnrollmentManager / /admin/enrollments | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | classes.grade_level.list | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | EnrollmentManager / /admin/enrollments | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsClassQueriesController_getActiveCount | GET /api/v1/enrollments/class/:classSectionId/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:23 |
 | EnrollmentManager / /admin/enrollments | EnrollmentsMutationsController_create | POST /api/v1/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:27 |
@@ -1295,7 +1295,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RoleGrantsPage / /admin/role-grants | SchoolCapabilityReadsController_people | GET /api/v1/access/schools/:organizationId/capabilities/people | access.school_capability.grantee.read | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:72 |
 | RoleGrantsPage / /admin/role-grants | SchoolCapabilityGrantsController_grant | POST /api/v1/access/schools/:organizationId/capabilities | access.school_capability.issue | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81 |
 | RoleGrantsPage / /admin/role-grants | SchoolCapabilityGrantsController_withdraw | POST /api/v1/access/schools/:organizationId/capabilities/:id/withdrawals | access.school_capability.withdraw | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/named-permissions/named-permissions-api.ts:81 |
-| RoleGrantsPage / /admin/role-grants | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/session-revoke-api.ts:23 |
+| RoleGrantsPage / /admin/role-grants | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | identity.session.principal.revoke_all | no | NOT-ENABLED | apps/portal/src/pages/admin/role-grants/session-revoke-api.ts:23 |
 | SchoolSettings / /admin/school-settings | AcademicYearCreateController_create | POST /api/v1/academic/calendar-years | academic.year.create | yes | OK | apps/portal/src/hooks/useAcademicData/academic-years.ts:49 |
 | SchoolSettings / /admin/school-settings | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
 | SchoolSettings / /admin/school-settings | AcademicTermsController_createTerm | POST /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:44 |
@@ -1466,8 +1466,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | MarkAttendance / /attendance/mark/:classId | CommunicationsController_attach | POST /api/v1/communications/recipients | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:52 |
 | MarkAttendance / /attendance/mark/:classId | CommunicationsController_send | POST /api/v1/communications/:id/send | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/extended-messaging.ts:57 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
-| MarkAttendance / /attendance/mark/:classId | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
-| MarkAttendance / /attendance/mark/:classId | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
+| MarkAttendance / /attendance/mark/:classId | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
+| MarkAttendance / /attendance/mark/:classId | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | classes.grade_level.list | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | MarkAttendance / /attendance/mark/:classId | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsClassQueriesController_getActiveCount | GET /api/v1/enrollments/class/:classSectionId/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:23 |
 | MarkAttendance / /attendance/mark/:classId | EnrollmentsMutationsController_create | POST /api/v1/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:27 |
@@ -1761,8 +1761,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /classes | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:134 |
 | ClassesManagement / /classes | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:162 |
 | ClassesManagement / /classes | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:61 |
-| ClassesManagement / /classes | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
-| ClassesManagement / /classes | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
+| ClassesManagement / /classes | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:93 |
+| ClassesManagement / /classes | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | classes.grade_level.list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:93 |
 | ClassesManagement / /classes | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:93 |
 | ClassesManagement / /classes | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:120 |
 | ClassesManagement / /classes | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:40 |
@@ -3855,7 +3855,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagementDashboard / /security/sessions | SecurityOnpremController_getSettings | GET /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:244 |
 | SessionManagementDashboard / /security/sessions | SecurityController_getMySessionDetails | GET /api/v1/security/sessions/me | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:282 |
 | SessionManagementDashboard / /security/sessions | SecurityController_terminateSession | DELETE /api/v1/security/sessions/:sessionId | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:289 |
-| SessionManagementDashboard / /security/sessions | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:293 |
+| SessionManagementDashboard / /security/sessions | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | identity.session.principal.revoke_all | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/extended.ts:293 |
 | SessionManagementDashboard / /security/sessions | (no generated operation) | GET /api/v1/auth/impersonation/logs | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:68 |
 | SessionManagementDashboard / /security/sessions | (no generated operation) | GET /api/v1/auth/impersonation/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:86 |
 | SessionManagementDashboard / /security/sessions | (no generated operation) | POST /api/v1/auth/impersonation/:dynamic/end | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:93 |
@@ -3937,7 +3937,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | SessionManagement / /settings/sessions | SecurityOnpremController_getSettings | GET /api/v1/security/settings | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:244 |
 | SessionManagement / /settings/sessions | SecurityController_getMySessionDetails | GET /api/v1/security/sessions/me | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:282 |
 | SessionManagement / /settings/sessions | SecurityController_terminateSession | DELETE /api/v1/security/sessions/:sessionId | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:289 |
-| SessionManagement / /settings/sessions | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:293 |
+| SessionManagement / /settings/sessions | SecurityWriteController_revokeAll | POST /api/v1/security/sessions/:userId/revoke-all | identity.session.principal.revoke_all | no | NOT-ENABLED | apps/portal/src/lib/api/sessions/extended.ts:293 |
 | SessionManagement / /settings/sessions | (no generated operation) | GET /api/v1/auth/impersonation/logs | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:68 |
 | SessionManagement / /settings/sessions | (no generated operation) | GET /api/v1/auth/impersonation/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:86 |
 | SessionManagement / /settings/sessions | (no generated operation) | POST /api/v1/auth/impersonation/:dynamic/end | — | no | UNCATALOGUED | apps/portal/src/lib/api/sessions/extended.ts:93 |
@@ -4005,8 +4005,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Students / /students | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | Students / /students | CommunicationMessagesReadController_getMessages | GET /api/v1/communication/messages | — | no | UNCATALOGUED | apps/portal/src/lib/api/communication/mailbox-pages.ts:75 |
 | Students / /students | EnrollmentsController_checkExisting | GET /api/v1/enrollments/check | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:13 |
-| Students / /students | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
-| Students / /students | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
+| Students / /students | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
+| Students / /students | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | classes.grade_level.list | no | NOT-ENABLED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | Students / /students | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:19 |
 | Students / /students | EnrollmentsClassQueriesController_getActiveCount | GET /api/v1/enrollments/class/:classSectionId/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:23 |
 | Students / /students | EnrollmentsMutationsController_create | POST /api/v1/enrollments | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrollments/batch.ts:27 |
@@ -4658,8 +4658,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/pages/teacher/GradeEntryDetail.tsx:64 |
-| GradeEntryDetail / /teacher/grade-entry/:assessmentId | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/pages/teacher/GradeEntryDetail.tsx:64 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | ClassesController_findOne | GET /api/v1/classes/:id | classes.class.read | no | NOT-ENABLED | apps/portal/src/pages/teacher/GradeEntryDetail.tsx:64 |
+| GradeEntryDetail / /teacher/grade-entry/:assessmentId | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | classes.grade_level.list | no | NOT-ENABLED | apps/portal/src/pages/teacher/GradeEntryDetail.tsx:64 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/pages/teacher/GradeEntryDetail.tsx:64 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | SubjectsController_findOne | GET /api/v1/academic/subjects/:id | — | no | UNCATALOGUED | apps/portal/src/pages/teacher/GradeEntryDetail.tsx:65 |
 | GradeEntryDetail / /teacher/grade-entry/:assessmentId | SubjectsController_listOptionGroups | GET /api/v1/academic/subjects/option-groups | — | no | UNCATALOGUED | apps/portal/src/pages/teacher/GradeEntryDetail.tsx:65 |

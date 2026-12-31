@@ -3796,22 +3796,6 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'version rows, review outcomes and policy stages; no rank, ability or risk field',
   }),
 
-  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
-  academicPublicationRead({
-    id: 'publication.grade.review_queue.read',
-    binding: 'GET /api/v1/academic-publication/grades/review-queue',
-    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
-    acceptanceIds: ['BP-GRADE-REVIEW-QUEUE-READ-AC-001'],
-    purpose:
-      'read the submitted versions of one assessment that are waiting for review or approval',
-    resourceScope:
-      'non-draft version rows of one assessment inside the caller tenant and leaf school, at most 100 per response',
-    dutySeparation:
-      'read-only; moderation and decision are separate operations and a preparer is flagged on each row',
-    projection:
-      'version rows, review outcomes and policy stages; no rank, ability or risk field',
-  }),
-
   // ------------------ LEARNER BATCH INPUT CHOICES (feature 96, INV-AUTHZ-046)
   //
   // The learner roster batch is a list A row (BP-LEARNER-ONBOARD-BATCH-001);

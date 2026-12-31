@@ -1,7 +1,7 @@
 {
   "verdict": "DONE",
   "base": "dev 9f402f149451c4e2f8c090ea55fb558c0e6864b4",
-  "head": "8aa3c76c1f2402b79417c680a7ed49f0f0f84734 (code head; the report commit follows it)",
+  "head": "c5c49298d4fda41b732b1ce0acca0ddf18e7cbf1 (code head; report commits follow)",
   "clause_note": "No INV clause id was given or written. FR-092 and AS-J005-AC1..AC3 are new, unused ids in features/feature-30-principal-capabilities.md.",
   "items": {
     "spec row": "done",
@@ -15,32 +15,32 @@
       "criterion": "AS-J005-AC1",
       "clause": "feature 30 FR-092",
       "test": "backend/src/auth/role-grants/operator-roster-file.source.spec.ts :: admits the rostered operator after a write path recorded the mark",
-      "red": "Expected: true / Received: false",
-      "green": "pass (file: 14 of 14)",
+      "red": "13 of 14 failed with the loader unbound (NoOperatorRoster restored): toMatchObject LIFECYCLE.STEP_UP.REQUIRED on POST /profile/budgets",
+      "green": "Tests: 14 passed, 14 total",
       "code": "backend/src/auth/role-grants/operator-roster-file.source.ts"
     },
     {
       "criterion": "AS-J005-AC2",
       "clause": "feature 30 FR-092",
       "test": "backend/src/auth/role-grants/operator-roster-file.source.spec.ts :: no roster, so the route refuses (8 cases) and a failing boot source",
-      "red": "expected 200 \"OK\", got 403 \"Forbidden\" (the admitting precondition, before the loader; the failing-boot case was added after the loader and has no red)",
-      "green": "pass",
+      "red": "13 of 14 failed with the loader unbound (NoOperatorRoster restored): toMatchObject LIFECYCLE.STEP_UP.REQUIRED on POST /profile/budgets. The failing-boot-source case is the one that does not depend on the binding and has no red.",
+      "green": "Tests: 14 passed, 14 total",
       "code": "backend/src/auth/role-grants/operator-roster-file.source.ts"
     },
     {
       "criterion": "AS-J005-AC3",
       "clause": "feature 30 FR-092",
       "test": "backend/src/auth/role-grants/operator-roster-file.source.spec.ts :: unrostered operator, rostered school-tenant member, support session",
-      "red": "refusals pass before the code too, so they are guards and not proof on their own; AC1 is the admitting proof",
-      "green": "pass",
+      "red": "13 of 14 failed with the loader unbound (NoOperatorRoster restored): toMatchObject LIFECYCLE.STEP_UP.REQUIRED on POST /profile/budgets",
+      "green": "Tests: 14 passed, 14 total",
       "code": "backend/src/auth/role-grants/operator-roster-file.source.ts"
     }
   ],
-  "admitting_case": "Real module providers, real loader, real PrismaOperatorRosterMark, real GET /control/manifests. Only SupabaseGuard is stubbed. The holder has no user_roles row. Prisma is an in-memory fake; the release boot source is a test-signed v1 policy supplied as the RELEASE_AUTHORITY_BOOT value.",
+  "admitting_case": "Real module providers, loader and PrismaOperatorRosterMark. The mark is raised by the product write route POST /profile/budgets (grant check records, then refuses on step-up with no other effect); GET /control/manifests is then admitted. The boot source comes from an async factory in a separate module with no export, so the ModuleRef lookup is exercised. Only SupabaseGuard is stubbed; no user_roles row. Prisma is an in-memory fake; boot policy and keys are made in the test.",
   "last_lines": {
-    "auth/role-grants jest, head": "Tests: 4 failed, 1178 passed, 1182 total (suites 2 failed, 67 passed)",
+    "auth/role-grants jest, head": "with approver-nominations.grant-member.http.spec.ts: Tests: 4 failed, 1186 passed, 1190 total (suites 2 failed, 68 passed); the 4 are the base ones",
     "auth/role-grants jest, base": "Tests: 4 failed, 1164 passed, 1168 total (the same 4: role-grant-rebinding.spec.ts x3, role-grant.resolver.BP-REVOCATION-001.spec.ts x1)",
-    "auth/role-grants repo-contract (PGlite)": "Tests: 1 failed, 76 passed, 77 total. The failure is staff-grant-admission.app 'refuses once the staff grant has ended' (429 instead of 403); it failed the same way twice on base (it passed once there).",
+    "auth/role-grants repo-contract (PGlite)": "with staff-exit-grants.repo-contract: Tests: 109 passed, 109 total. An earlier run had one failure (staff-grant-admission.app, 429 instead of 403), which also failed twice on base: flaky rate limit.",
     "common/capabilities and common/domain-persistence-contract": "Tests: 455 passed, 455 total",
     "backend tsc": "exit 0",
     "eslint on the three changed backend files": "0 errors",
@@ -59,6 +59,8 @@
   ],
   "changed_assertions": [],
   "commits": [
+    "c5c49298d4 Roster loader proof: record the mark through the product write route; boot source from another module",
+    "215c469853 Report: b1231 J005 operator roster loader",
     "8aa3c76c1f Lint fixes in the operator roster loader spec",
     "7ffaa648a3 Feature 30 FR-092: read the signed platform-operator roster from the configured file (b1231 J005)"
   ],
@@ -83,6 +85,16 @@
   ],
   "not_done": [
     "No run against a real Postgres for the loader test (no Docker); the mark store's own repo-contract test is in the PGlite run above.",
-    "Not tested with a real owner roster or ceremony boot policy; none exists."
-  ]
+    "Not tested with a real owner roster or ceremony boot policy; none exists.",
+    "staff-exit-grants-race.postgres.integration.spec.ts not run (needs Postgres).",
+    "No check found that reads features/feature-30-principal-capabilities.md beyond code comments; the anchors file was not changed."
+  ],
+  "six_points": {
+    "1 real route": "holds (POST /profile/budgets, GET /control/manifests)",
+    "2 stored holder in real wiring": "holds for the loader and mark store over an in-memory database fake and a test-signed boot source",
+    "3 capability id from GET /me/capabilities": "not applicable: no screen",
+    "4 admitting record written by a designed chain": "mark: written by the product write route. Roster: the owner-signed file, installed outside the product by design (FR-091). No test seeds a role label.",
+    "5 way in": "not applicable: no screen",
+    "6 record producible through the product": "does not hold for the roster file and boot policy: they come from the owner's ceremony (see owner_must_add)"
+  }
 }

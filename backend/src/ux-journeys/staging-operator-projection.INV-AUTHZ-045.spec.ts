@@ -55,6 +55,7 @@ import {
   OPERATOR_ROSTER_SOURCE,
 } from '../auth/role-grants/authority-source.ports';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
@@ -109,6 +110,26 @@ const BOOTSTRAP_OPERATOR = [
   'profile.claims.tenant_read',
   'profile.locale.admit',
   'profile.locale.evidence_submit',
+  // operator release control (J028-J034): same two facts, roster and grant.
+  'release.cohort.read',
+  'release.manifest.admit',
+  'release.manifest.draft',
+  'release.manifest.read',
+  'release.manifest.transition',
+  'saas.catalog.offer_approve',
+  'saas.catalog.offer_draft',
+  'saas.catalog.offer_list',
+  'saas.suspend.apply',
+  'saas.suspend.lift',
+  'saas.trial.start',
+];
+
+/** Screens whose route only reads: unanswered until a write records the roster. */
+const READ_ONLY_SCREENS = [
+  'profile.claims.tenant_read',
+  'release.cohort.read',
+  'release.manifest.read',
+  'saas.catalog.offer_list',
 ];
 
 type Row = Record<string, unknown>;
@@ -263,7 +284,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     rawEntries: [
       {
         person_id: OPERATOR,
-        capabilities: Object.values(OPERATOR_SCREEN_CAPABILITIES),
+        capabilities: [...new Set(Object.values(OPERATOR_SCREEN_CAPABILITIES))],
         effective_from: new Date(now - 60_000).toISOString(),
         expires_at: new Date(now + 3_600_000).toISOString(),
         revoked: false,
@@ -350,7 +371,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     marks = memoryRosterMark();
     try {
       await expect(answered(operator)).resolves.toEqual(
-        BOOTSTRAP_OPERATOR.filter((id) => id !== 'profile.claims.tenant_read'),
+        BOOTSTRAP_OPERATOR.filter((id) => !READ_ONLY_SCREENS.includes(id)),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
     } finally {
@@ -496,13 +517,44 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           ? access.requireTenant(TENANT, who.sub, capability)
           : access.requirePlatform(who.sub, capability, 'another-drafter');
       });
+  const offers =
+    (capability: TenancyLifecycleCapability, writes: boolean) =>
+    (who: Who, world?: World) =>
+      admits(() => {
+        const sources = new AuthoritySourceResolver(
+          prisma(world),
+          undefined,
+          undefined,
+          undefined,
+          { current: () => Promise.resolve(roster) },
+          marks,
+        );
+        const authority = new TenancyLifecycleAuthority(
+          new RoleGrantTenancyLifecycleGrants(
+            new RoleGrantResolver(prisma(world)),
+            sources,
+          ),
+          { hasFreshElevation: () => Promise.resolve(true) },
+        );
+        return writes
+          ? authority.assert(who.sub, capability)
+          : authority.assertGranted(who.sub, capability);
+      });
   const WALK: Record<string, (who: Who, world?: World) => Promise<boolean>> = {
     ...Object.fromEntries(
-      Object.entries(OPERATOR_SCREEN_CAPABILITIES).map(([id, capability]) => [
-        id,
-        screen(capability as CohortProfileCapability),
-      ]),
+      Object.entries(OPERATOR_SCREEN_CAPABILITIES)
+        .filter(([id]) => !id.startsWith('saas.'))
+        .map(([id, capability]) => [
+          id,
+          screen(capability as CohortProfileCapability),
+        ]),
     ),
+    'saas.catalog.offer_list': offers('saas.catalog.manage', false),
+    'saas.catalog.offer_draft': offers('saas.catalog.manage', true),
+    'saas.catalog.offer_approve': offers('saas.catalog.approve', true),
+    'saas.trial.start': offers('saas.trial.start', true),
+    'saas.suspend.apply': offers('saas.suspend', true),
+    'saas.suspend.lift': offers('saas.suspend', true),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

@@ -11,6 +11,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogu
 import {
   NO_OPERATOR_SCREENS,
   OPERATOR_SCREEN_CAPABILITIES,
+  operatorScreenWrites,
   type OperatorScreenAdmission,
 } from './operator-screen-admission';
 
@@ -54,7 +55,11 @@ export async function platformScopeOperations(
     const capability = OPERATOR_SCREEN_CAPABILITIES[id];
     if (
       !capability ||
-      (await screens.wouldAdmit(input.principalId, capability))
+      (await screens.wouldAdmit(
+        input.principalId,
+        capability,
+        operatorScreenWrites(id),
+      ))
     )
       answered.add(id);
   }

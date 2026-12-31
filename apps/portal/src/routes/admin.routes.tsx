@@ -117,6 +117,7 @@ const ConductCaseDetail = lazyWithRetry(() => import("@/pages/conduct/ConductCas
 const HearingScheduler = lazyWithRetry(() => import("@/pages/conduct/HearingScheduler"), "HearingScheduler");
 
 // HR
+const EmploymentRecordsPage = lazyWithRetry(() => import("@/pages/hr/EmploymentRecordsPage"), "EmploymentRecordsPage");
 const StaffDirectory = lazyWithRetry(() => import("@/pages/hr/StaffDirectory"), "StaffDirectory");
 const StaffAssignmentsPage = lazyWithRetry(() => import("@/pages/hr/StaffAssignmentsPage"), "StaffAssignmentsPage");
 // Feature 22 learner membership (server-gated; no role route list owns /learner-membership yet)
@@ -231,6 +232,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/hr/leave-requests", FeatureNotAvailablePage),
   rbacRoute("/hr/leave-balance", FeatureNotAvailablePage),
   rbacRoute("/hr/staff-directory", StaffDirectory),
+  rbacRoute("/hr/employment-records", EmploymentRecordsPage),
   rbacRoute("/hr/staff-assignments", StaffAssignmentsPage),
   rbacRoute("/hr/leave", FeatureNotAvailablePage),
   rbacRoute("/hr/leave-management", FeatureNotAvailablePage),

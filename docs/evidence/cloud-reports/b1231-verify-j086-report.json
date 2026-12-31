@@ -1,0 +1,66 @@
+{
+  "verdict": "FIX",
+  "head": "0efc0be9b1494da864b88e6f5b8e0c563fb57ce8 (feature/cloud-b1231-j086-timetable-mapping; product code judged at this head; this branch adds only this report)",
+  "compared_with": "merge base with origin/dev 216d4d59fe; origin/dev at the time was df4e8c8304",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "The new 'Timetable drafts' menu entry opens a page that only says 'Not available in this release.'",
+      "evidence": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:69 and components/navigation/capability-projection/navOperationBindings.ts:162 add the entry for timetable.draft holders. routes/shared.routes.tsx:149 mounts pages/Timetable at that path. pages/Timetable.tsx:14 returns the not-available text because pages/timetable-release-profile.ts:8 sets TIMETABLE_RELEASE_PROFILE_ENABLED = false. The existing src/tests/pages/Timetable.test.tsx asserts that text (9 passed at this head).",
+      "effect": "No user can reach the draft slot form or the offering picker (FR-022-AC5, FR-022.2). The builder report says self_check 1_menu yes and six_point 5 'holds for both screens'; that is false for timetable drafts. FR-022.test.tsx renders the form component only, so it cannot see this.",
+      "repair": "Do not flip the flag: the file says PROFILE-R1 is unsigned and nothing in the client may turn it on. Remove the menu entry and binding until the release profile allows the tab (and say so against FR-022-AC5), or get the CTO's decision on the flag. Correct the builder report either way."
+    }
+  ],
+  "criteria": [
+    "FR-022-AC1 slots filtered to registered offerings in mapped sections: holds in the backend, backend/src/timetable/timetable-version-projection.helper.ts:52; no portal screen calls it and no product writer can produce a mapping",
+    "FR-022-AC2 versioned routes and pickers admit stored grants: holds, timetable-capability.guard.ts:92-111; FR-022.timetable-grants.route.spec.ts runs the real chain (admit, no grant, other capability, sibling school, support session)",
+    "FR-022-AC3 mapping routes admit academic.timetable.manage only: holds, university/tertiary-offering-section-mapping.controller.ts:60; a sibling school in the path answers 404",
+    "FR-022-AC4 offerings picker answers only mapped offerings of the drafter school: holds, timetable/timetable-offering-options.helper.ts:8 (tenant and school on both reads)",
+    "FR-022-AC5 slot form offers those offerings and the menu entry shows to drafters: component test passes, the screen is unreachable (F1)",
+    "New grant: second factor (school-capability.catalogue.ts:91), label (school-capability.labels.ts:62), no default role found holding it, own school only (school-grant-door + assertNamedSchoolsGranted), support session refused (requestGrantPrincipalId): holds",
+    "Tenant and school scope: no crossing found. Draft slot references are checked by public.timetable_version_validate (cross_school, subject); version services predicate tenant and school",
+    "No check weaker than dev: holds for this piece's routes. Newly admitted on purpose: grant holders on versioned routes (dev bound deny-all) and, through timetable.draft, the class/subject/teacher pickers, narrowed to the grant schools",
+    "Money: none touched",
+    "Step-up and idempotency, backend half: the refusal is thrown in a guard, before any interceptor or write. Portal half: not met, see follow_ups 1"
+  ],
+  "can_a_user_do_it": [
+    "Item 1 (projection reads mapping, backend): NO. No screen calls it, learners and guardians hold no timetable.view, and course_offerings.organization_id has no writer (university-write.service.ts createCourseOffering), confirmed by search of backend/src, supabase/functions and migrations",
+    "Item 2 (stored holders admitted): the API admits them; in the portal NO for drafting and publishing, because pages/Timetable mounts no tab (F1)",
+    "Item 3 (screen, menu, pickers, rows; reported partial): the offering sections screen mounts and has a menu entry, but its offering list is empty in a real school; the timetable draft screen does not mount"
+  ],
+  "six_point_bar": {
+    "1_real_route_and_screen": "routes yes; draft screen no (component test only)",
+    "2_stored_holder_admitted": "yes (grant-only holder, real guards, grants seeded in the test store)",
+    "3_capability_in_me": "not checked against a running GET /me/capabilities",
+    "4_grant_written_by_product": "not verified",
+    "5_way_in": "offering sections: yes; timetable drafts: NO (F1)",
+    "6_records_producible": "NO (no writer of an offering's school)"
+  },
+  "follow_ups": [
+    "A REQUIRED named grant without a fresh factor is refused with SECURITY.STEP_UP.REQUIRED (school-capability-holding.helper.ts), but the portal step-up dialog knows only AUTH.REAUTH.REQUIRED and AUTH.MFA.REQUIRED (lib/bff/bff-transport.ts:84). On the offering sections screen no dialog opens and a read says 'You do not have permission to see this list.' No step-up, retry, done-once test exists for that screen. The code pair exists on dev for other named grants, so it is not this piece alone",
+    "timetable-version-draft-validate and the SQL validator do not check a slot's offering_version_id against the school or the mapping (builder disclosed the mapping half); the projection shows it only to a learner registered for it",
+    "The Publication and Drafts tabs stay behind the same release flag, so publisher, withdrawer and exception holders have no screen either",
+    "Catalogue rows for GET /timetables/options/{classes,subjects,teachers} are still missing (builder disclosed)",
+    "release-root-selected-ids: 3 cases fail at this head (81 passed). The builder reports the same three on origin/dev; not re-run on dev here"
+  ],
+  "tests": {
+    "backend_specs": "jest src/timetable/FR-022 src/university/FR-021.offering-section-mapping.route.spec.ts: Test Suites 3 passed, Tests 161 passed",
+    "portal_specs": "FR-022.test.tsx 3 passed; FR-021.offering-section-mappings.test.tsx 3 passed; tests/pages/Timetable.test.tsx 9 passed",
+    "backend_tsc": "tsc --noEmit --incremental false -p tsconfig.json: exit 0",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0); PASS",
+    "unbounded_queries": "PASS: 9034 backend files, 1913 findMany calls, zero unbounded",
+    "god_files": "PASS: 8508 source files scanned with four per-tree floors",
+    "repo_contract": "release-list-cites release-root-selected: 3 failed, 81 passed, 84 total",
+    "migrations": "git diff --no-renames 216d4d59fe HEAD: two new migrations and one test, no dev migration changed"
+  },
+  "not_done": [
+    "The other pieces carried on this branch (TVET rule publication and invalidation, programme versions, academic periods, the institution-rules stored-grant guard of 0c18ff0879) were not judged here",
+    "No whole jest or vitest folder run, no gate sections, no browser or database run (verifier runs the spec tests only)",
+    "gitleaks is not installed in this container; the only new file is this report"
+  ],
+  "design_choices": [],
+  "owner_questions": [
+    "Should the timetable authoring tabs be released (PROFILE-R1), or should the drafts menu entry wait for it? Default taken in this verdict: the flag stays off"
+  ]
+}

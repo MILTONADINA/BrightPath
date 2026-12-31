@@ -3,14 +3,14 @@
   "verdict_reason": "FR-003: all five LMS entries cleared. FR-004: one of three cleared (guardian read). LmsGovernancePublishDto.schoolId and LmsSchoolQueryDto.schoolId stay red because neither a record nor the caller's grants can give the school for every handler that uses them.",
   "branch": "feature/cloud-b1231-lift-p5-42-census",
   "head": "e823cf8fb3 (code head; this report is committed on top)",
-  "on_dev_head": "the same head: origin/dev 1fb8975992 is merged in (326dad60ff)",
+  "on_dev_head": "the same head: joined at origin/dev 1fb8975992 (326dad60ff). Every 'dev' comparison below means 1fb8975992. Dev later moved to e8dfb020fb (PR up to 1185); not merged.",
   "done": {
     "FR-003": [
-      "LmsAccessDecisionDto.baseVersion",
-      "LmsGuardianTargetDto.publicationVersion",
-      "LmsEvidenceWriteDto.baseVersion",
-      "LmsGovernancePublishDto.baseVersion",
-      "GovernedDraftDto.baseVersion",
+      "backend/src/lms/access-grants/lms-access.dto.ts:42 LmsAccessDecisionDto.baseVersion",
+      "backend/src/lms/access-grants/lms-access.dto.ts:100 LmsGuardianTargetDto.publicationVersion",
+      "backend/src/lms/evidence/lms-evidence.dto.ts:22 LmsEvidenceWriteDto.baseVersion",
+      "backend/src/lms/governance/lms-governance.dto.ts:38 LmsGovernancePublishDto.baseVersion",
+      "backend/src/lms/governed-records/lms-governed-records.dto.ts:34 GovernedDraftDto.baseVersion",
       "bound: @Max(2147483647), dev's usual bound (the columns are Int)"
     ],
     "FR-004": [
@@ -20,7 +20,7 @@
   "missing": [
     {
       "field": "LmsGovernancePublishDto.schoolId",
-      "why": "The only reference in the body is sourceRef; the source port needs the school to load it and ships unbound (governance/lms-governance.contract.ts noGovernanceSource). A caller holding the family grant at several schools must pick one (default 7). Without a grant at the named school publish is still refused.",
+      "why": "The only reference in the body is sourceRef; the source port needs the school to load it and ships unbound (governance/lms-governance.contract.ts noGovernanceSource). A caller holding the family grant at several schools must pick one (default 7). Publish still needs the family's named approver at the named school (governance/lms-governance.service.ts approved()).",
       "handlers": [
         "backend/src/lms/governance/lms-governance.controller.ts:68"
       ]
@@ -91,13 +91,16 @@
     "catalogue --check, shared projection --check, census pins --check": "PASS",
     "gates [36] [43] [44]": "PASS",
     "persistence contract [72], check-migration-rls, release catalogue, migration-review": "exit 1 on head and on dev with the same lines (release catalogue: failures=24 both)",
-    "wire-contract": "exit 1: hr_staff_assignments, platform_school_offers.amount_minor and floor lines; the lift changes only handlersWithResponseDto in the inventory",
+    "wire-contract": "exit 1: hr_staff_assignments, platform_school_offers.amount_minor and floor lines, none on an LMS table. Not compared with dev (the dev run was invalid). Against 1fb8975992 the inventory changes handlersWithResponseDto (1017 to 1053) and the serializer pointer of lms_measurement_evidence.battery_pct.",
     "openapi freshness": "exit 1: TS2304 Cannot find name 'jest' in common/testing/app-module-routes.spec-helper.ts (dev's file, unchanged here)",
     "restore-note-dependencies": "PASS: 292 notes, 0 problems",
     "unbounded-queries": "PASS: 9200 backend files, 1956 findMany calls, zero unbounded",
     "god-files": "PASS: 8596 source files scanned with four per-tree floors",
     "gitleaks 8.30.1 origin/dev..HEAD": "run before the push; pushed only on exit 0",
-    "migrations": "against dev: five new files of the lift and comment lines in four older LMS files; preflight-g3-4.helper.mjs matches dev"
+    "migrations": "against dev: five new files of the lift and comment lines in four older LMS files; preflight-g3-4.helper.mjs matches dev",
+    "production admission census rows": "against 1fb8975992: 72 rows added, none changed or removed (by operation and channel); only the count and summary lines differ",
+    "no route twice": "421 entries = 385 dev + 36 LMS; 832 census rows, unique by operation and channel; generate-operation-catalogue --check and the backend build's catalogue verification PASS",
+    "flutter callers": "no caller of guardianAccess or LmsAccessApi in apps/flutter/lib or test"
   },
   "self_check": {
     "1_menu": "no screen added or changed",
@@ -111,7 +114,7 @@
   },
   "who_writes": "guardian read reads course_materials: written by the course material routes on dev; the school column is organization_id",
   "provisional": [
-    "The two remaining fields keep refusing a school the caller holds nothing at; turning them green needs a ruling on how a holder of several schools picks (a field the census flags, or a reviewed exception, which this brief did not allow)."
+    "The two remaining fields keep the existing school check, lms-lifecycle-scope.service.ts:59-61: a school inside the caller's role-row scope, or one where the caller holds a stored LMS grant; the governance reads are admitted by role (lms-governance.controller.ts:78,90,103). Sibling-school refusals: lms-lifecycle-routes.spec.ts:141 (reads) and :416 (writes)."
   ],
   "not_done": [
     "The two FR-004 fields above.",
@@ -124,6 +127,11 @@
     "40fd468d57 bounds and guardian read",
     "0257b202b7 regeneration",
     "e823cf8fb3 grant-only admitting case",
-    "this report"
+    "this report",
+    "report follow-up"
+  ],
+  "overlap_with_later_dev": "e8dfb020fb also changes openapi.json, operation-catalogue.json, G5.5 and G3.3 pins, G3.3.first-half-operations.spec.ts, separation-of-duty.census.spec.ts, release-catalogue-fr-007.spec.ts, release-catalogue.entries.ts, release-list-cites-registered-rows, both admission census copies, shared operations.ts and wire-contract-inventory.json. A join must merge and regenerate these.",
+  "owner_questions": [
+    "How does a holder of several schools pick one when no record gives it, given FR-004 flags a schoolId field? Default taken (PROVISIONAL): keep the field and its existing checks, admit nobody new, leave the two census lines red. No reviewed exception was added."
   ]
 }

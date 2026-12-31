@@ -541,6 +541,9 @@ const MFA_PROOF: readonly string[] = [
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',
+  'integrations.webhook_event_type.source_stage',
+  'integrations.webhook_event_type.source_decide',
+  'integrations.webhook_event_type.source_publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

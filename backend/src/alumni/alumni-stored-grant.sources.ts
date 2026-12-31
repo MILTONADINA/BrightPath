@@ -1,11 +1,10 @@
 /**
  * The alumni grant sources over the one school-capability reader (feature 30
- * FR-072): stored named grants only, no role label. None of the three ports
- * carries the session, so no second factor is passed: a capability that needs
- * one is not held (features 45, 46 and 48, PROVISIONAL).
+ * FR-072): stored named grants only, no role label. A capability that needs a
+ * second factor is held only on this session's own proof (features 45, 46 and
+ * 48, PROVISIONAL).
  */
-import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
-import { ALUMNI_SECOND_FACTOR_DOOR_IDS } from './alumni-second-factor.helper';
+import { sessionFactorProven } from '../auth/role-grants/session-second-factor';
 import { Injectable } from '@nestjs/common';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
 import {
@@ -20,37 +19,9 @@ import {
   type AlumniOecGrantQuery,
   type AlumniOecGrantResolver,
 } from '../common/capabilities/alumni-onboarding-events-contribution.capabilities';
-import { DomainException } from '../common/errors/domain.exception';
-import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AlumniDmCapabilityGrantPort } from './alumni-dm-capability-grants.port';
 import type { AlumniEventGrantSource } from './alumni-event-capability.guard';
-
-/** A grant that would admit only with a second factor is not held here. */
-async function withoutFactor<T>(read: Promise<T>, notHeld: T): Promise<T> {
-  try {
-    return await read;
-  } catch (error) {
-    if (
-      error instanceof DomainException &&
-      error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
-    )
-      return notHeld;
-    throw error;
-  }
-}
-
-function schoolsWithoutFactor(
-  prisma: PrismaService,
-  tenantId: string,
-  principalId: string,
-  capability: string,
-): Promise<string[]> {
-  return withoutFactor(
-    schoolsHolding(tenantId, principalId, capability, new Date(), prisma),
-    [],
-  );
-}
 
 /** Feature 47: `userId` is the real actor; the actor builder refuses impersonation. */
 export function storedAlumniJobsCapability(prisma: PrismaService) {
@@ -60,16 +31,14 @@ export function storedAlumniJobsCapability(prisma: PrismaService) {
     organizationId: string,
     capability: string,
   ): Promise<boolean> =>
-    withoutFactor(
-      holdsCapability(
-        tenantId,
-        organizationId,
-        capability,
-        userId,
-        new Date(),
-        prisma,
-      ),
-      false,
+    holdsCapability(
+      tenantId,
+      organizationId,
+      capability,
+      userId,
+      new Date(),
+      prisma,
+      sessionFactorProven(userId),
     );
 }
 
@@ -84,17 +53,15 @@ export class StoredAlumniEventGrantSource implements AlumniEventGrantSource {
     capability: AlumniEventCapability;
     secondFactorVerified?: boolean;
   }): Promise<string[]> {
-    return withoutFactor(
-      schoolsHolding(
-        input.tenantId,
-        input.principalId,
-        input.capability,
-        new Date(),
-        this.prisma,
-        input.secondFactorVerified === true &&
-          ALUMNI_SECOND_FACTOR_DOOR_IDS.has(input.capability),
-      ),
-      [],
+    // Names no record, so the reader's step-up refusal reaches the caller.
+    return schoolsHolding(
+      input.tenantId,
+      input.principalId,
+      input.capability,
+      new Date(),
+      this.prisma,
+      input.secondFactorVerified === true ||
+        sessionFactorProven(input.principalId),
     );
   }
 }
@@ -109,11 +76,13 @@ export class StoredAlumniDmCapabilityGrants implements AlumniDmCapabilityGrantPo
     actorUserId: string,
     capability: AlumniDmCapability,
   ): Promise<string | null> {
-    const schools = await schoolsWithoutFactor(
-      this.prisma,
+    const schools = await schoolsHolding(
       tenantId,
       actorUserId,
       capability,
+      new Date(),
+      this.prisma,
+      sessionFactorProven(actorUserId),
     );
     return schools.length === 1 ? schools[0] : null;
   }
@@ -134,17 +103,10 @@ export class StoredAlumniOecGrantResolver implements AlumniOecGrantResolver {
         query.userId,
         new Date(),
         this.prisma,
-        query.secondFactorVerified === true,
+        query.secondFactorVerified === true ||
+          sessionFactorProven(query.userId),
       ),
     );
-    // The proof opens the two second-factor doors and no other such id.
-    return new Set(
-      ALUMNI_OEC_CAPABILITIES.filter(
-        (id) =>
-          held.has(id) &&
-          (ALUMNI_SECOND_FACTOR_DOOR_IDS.has(id) ||
-            SCHOOL_CAPABILITIES[id]?.mfa !== 'REQUIRED'),
-      ),
-    );
+    return new Set(ALUMNI_OEC_CAPABILITIES.filter((id) => held.has(id)));
   }
 }

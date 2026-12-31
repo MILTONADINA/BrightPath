@@ -26,6 +26,12 @@ export abstract class PlacementGrantSource {
   abstract granted(
     query: PlacementGrantQuery,
   ): Promise<readonly TvetPlacementCapability[]>;
+
+  /** Throws the step-up refusal when only the second factor is missing. */
+  requireFactor?(
+    query: PlacementGrantQuery,
+    capability: TvetPlacementCapability,
+  ): Promise<void>;
 }
 
 @Injectable()
@@ -47,6 +53,8 @@ export async function assertPlacementCapability(
 ): Promise<void> {
   const granted = await source.granted(query);
   if (granted.includes(capability)) return;
+  // A holder who only lacks the second factor is asked for it, not told no.
+  await source.requireFactor?.(query, capability);
   logPlacementDenial(capability, ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED);
   throw new DomainException(
     ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED,

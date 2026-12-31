@@ -1,3 +1,4 @@
+import { sessionFactorProven } from '../auth/role-grants/session-second-factor';
 import { Injectable } from '@nestjs/common';
 import { holdsCapability } from '../auth/role-grants/school-capability-holding.helper';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
@@ -62,6 +63,7 @@ export class CounselingCapabilityService {
         actorId,
         new Date(),
         this.prisma,
+        sessionFactorProven(actorId),
       );
     } catch (error) {
       if (
@@ -88,6 +90,7 @@ export class CounselingCapabilityService {
       capability,
       new Date(),
       this.prisma,
+      sessionFactorProven(actorId),
     );
   }
 }

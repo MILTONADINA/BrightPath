@@ -188,7 +188,7 @@ State-changing operations are never `GET` (the BFF CSRF contract of ADR-005 cove
 PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission and flags.
 
 - **AJ-1 Stored named grant** PROVISIONAL: a person holds one of this feature's capabilities in a school only while the one shared reader (feature 30 FR-072) answers yes for that school. A role label gives nothing, and a sibling school, another tenant, an ended or revoked grant and no grant are refused.
-- **AJ-2 Actor and factor** PROVISIONAL: an impersonated request is refused before any grant is read. No second factor is passed, so `alumni.newsletter.approve` and `alumni.comms.emergency` are not held.
+- **AJ-2 Actor and factor** PROVISIONAL: an impersonated request is refused before any grant is read. The session's proven second factor is passed (INV-AUTHZ-610); a holder without it is refused with the step-up code.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 

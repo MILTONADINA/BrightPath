@@ -19,6 +19,15 @@ import {
   seedOperator,
   type GrantStoreFake,
 } from '../../auth/role-grants/role-grants.spec-helper';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+  type OperatorRoster,
+} from '../../auth/role-grants/authority-source.ports';
+import {
+  memoryRosterMark,
+  rosterFixture,
+} from '../../auth/role-grants/authority-source.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { PurposeElevationVerifier } from '../../auth/web-credentials/purpose-elevation.helper';
 import { WEB_CEREMONIES_RUNTIME } from '../../auth/web-ceremonies/web-ceremonies.runtime';
@@ -54,6 +63,25 @@ const body = {
   origins: ['https://a.example.org'],
 };
 const publication = { intent_id: INTENT, reason: 'approved' };
+const DRAFT_DUTY = 'platform.redirect_allowlist.draft.create';
+const PUBLISH_DUTY = 'platform.redirect_allowlist.publish';
+
+/** A real signed roster naming each person for exactly the duties given. */
+function signedRoster(duties: Record<string, string[]>): OperatorRoster {
+  const from = new Date(Date.now() - 60_000);
+  const to = new Date(Date.now() + 3_600_000);
+  return rosterFixture({
+    issuedAt: from,
+    expiresAt: to,
+    rawEntries: Object.entries(duties).map(([person_id, capabilities]) => ({
+      person_id,
+      capabilities,
+      effective_from: from.toISOString(),
+      expires_at: to.toISOString(),
+      revoked: false,
+    })),
+  }).current() as OperatorRoster;
+}
 
 const session = {
   user: DRAFTER,
@@ -66,6 +94,7 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
   let app: INestApplication;
   let db: GovernedFakeDb;
   let grants: GrantStoreFake;
+  let roster: OperatorRoster | null;
 
   beforeEach(async () => {
     Object.assign(session, {
@@ -78,6 +107,11 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
     grants = grantStoreFake();
     seedOperator(grants, { principal_id: DRAFTER });
     seedOperator(grants, { principal_id: APPROVER });
+    roster = signedRoster({
+      [DRAFTER]: [DRAFT_DUTY, PUBLISH_DUTY],
+      [APPROVER]: [DRAFT_DUTY, PUBLISH_DUTY],
+      [NOBODY]: [DRAFT_DUTY, PUBLISH_DUTY],
+    });
     const stored: object = asRoot(grants);
     const prisma = new Proxy(db.client, {
       get: (target, key: string) =>
@@ -118,6 +152,10 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
     })
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      .overrideProvider(OPERATOR_ROSTER_SOURCE)
+      .useValue({ current: () => Promise.resolve(roster) })
+      .overrideProvider(OPERATOR_ROSTER_MARK)
+      .useValue(memoryRosterMark())
       .overrideGuard(SupabaseGuard)
       .useValue({
         canActivate: (context: ExecutionContext) => {
@@ -184,6 +222,36 @@ describe('feature 33 FR-032 redirect allowlist operator binding', () => {
     await http().get(`${BASE}/drafts?surface=portal`).expect(403);
     await http().get(`${BASE}/versions?surface=portal`).expect(403);
     await http().get(`${BASE}/in-force?surface=portal`).expect(403);
+    expect(writes()).toEqual([]);
+  });
+
+  it('AC-002 refuses a live operator the roster does not name for the duty', async () => {
+    roster = signedRoster({
+      [DRAFTER]: [DRAFT_DUTY],
+      [APPROVER]: [DRAFT_DUTY],
+    });
+    const url = await draftOnce();
+    const writesOfOneDraft = writes().length;
+    session.user = APPROVER;
+    const res = await http().post(url).send(publication).expect(403);
+    expect(codeOf(res)).toBe('SECURITY.VERSION.OPERATOR_REQUIRED');
+    expect(writes()).toHaveLength(writesOfOneDraft);
+  });
+
+  it('AC-002 refuses a draft by a live operator named only to publish', async () => {
+    roster = signedRoster({ [DRAFTER]: [PUBLISH_DUTY] });
+    await http().post(`${BASE}/drafts`).send(body).expect(403);
+    expect(writes()).toEqual([]);
+  });
+
+  it('AC-002 refuses both writes with no verified roster, and still reads', async () => {
+    roster = null;
+    await http().post(`${BASE}/drafts`).send(body).expect(403);
+    await http()
+      .post(`${BASE}/drafts/${INTENT}/publish`)
+      .send(publication)
+      .expect(403);
+    await http().get(`${BASE}/drafts?surface=portal`).expect(200);
     expect(writes()).toEqual([]);
   });
 

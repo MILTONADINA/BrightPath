@@ -34,6 +34,8 @@ export const REFUSING_SCHOOL_APPROVERS: SchoolApproverPort = {
 export interface PlatformOperatorPort {
   mayDraft(family: PlatformRecordFamily, personId: string): Promise<boolean>;
   mayApprove(family: PlatformRecordFamily, personId: string): Promise<boolean>;
+  /** Reading only; without it a reader must be able to draft or approve. */
+  mayRead?(family: PlatformRecordFamily, personId: string): Promise<boolean>;
 }
 export const PLATFORM_OPERATORS = 'SECURITY_PLATFORM_OPERATORS';
 export const REFUSING_PLATFORM_OPERATORS: PlatformOperatorPort = {

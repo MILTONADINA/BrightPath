@@ -35,6 +35,7 @@ import {
   providerSubject,
   startWholeChain,
 } from '../auth/role-grants/testing/tenant-owner.spec-helper';
+import { ensurePlatformPrincipalMirror } from '../auth/role-grants/platform-principal-mirror.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ReleaseAuthorityDb } from '../release-authority/testing/release-authority-pglite.fixtures';
@@ -65,6 +66,8 @@ const env = {
   SUPABASE_ANON_KEY: 'x'.repeat(40),
   SUPABASE_SERVICE_ROLE_KEY: 'x'.repeat(40),
   SUPABASE_JWT_SECRET: 'x'.repeat(40),
+  // One test asks a route several times within a second.
+  THROTTLE_SHORT: '100',
 };
 
 interface Caller {
@@ -88,6 +91,10 @@ let bare = '';
 let elsewhere = '';
 /** On the roster, naming the duties, with no platform_operator grant. */
 let ungranted = '';
+/** Live platform_operator grant, rostered for the evidence read only. */
+let reviewer = '';
+/** Live platform_operator grant, on no roster entry. */
+let unrostered = '';
 
 /** A named school capability, the row the grant route writes. */
 async function grant(
@@ -160,14 +167,53 @@ beforeAll(async () => {
     },
   });
   ungranted = (await providerSubject(prisma)).id;
+  const bootstrapped = await prisma.access_grants.findFirstOrThrow({
+    where: { tenant_id: null, principal_id: world.operator },
+  });
+  const operatorWithGrant = async (label: string) => {
+    const person = await providerSubject(prisma);
+    await prisma.profiles.create({
+      data: {
+        id: person.id,
+        email: person.email,
+        full_name: 'Fixture Person',
+        status: 'active',
+      },
+    });
+    await prisma.$transaction((tx) =>
+      ensurePlatformPrincipalMirror(tx, person.id),
+    );
+    await prisma.access_grants.create({
+      data: {
+        scope_kind: 'PLATFORM',
+        principal_id: person.id,
+        role: 'platform_operator',
+        operations: bootstrapped.operations,
+        mfa_condition: bootstrapped.mfa_condition,
+        status: 'ACTIVE',
+        effective_from: new Date(Date.now() - 60_000),
+        granted_by: world.operator,
+        intent_id: randomUUID(),
+        request_digest: 'a'.repeat(64),
+        grant_key: createHash('sha256').update(label).digest('hex'),
+      },
+    });
+    return person.id;
+  };
+  reviewer = await operatorWithGrant('reviewer');
+  unrostered = await operatorWithGrant('unrostered');
   const now = Date.now();
   const roster = rosterFixture({
     target: INSTALLED_TARGET,
     issuedAt: new Date(now - 60_000),
     expiresAt: new Date(now + HOUR),
-    rawEntries: [world.operator, ungranted].map((person) => ({
+    rawEntries: [
+      [world.operator, ['ops.signals.read']],
+      [reviewer, ['ops.evidence.read']],
+      [ungranted, ['ops.evidence.read', 'ops.signals.read']],
+    ].map(([person, capabilities]) => ({
       person_id: person,
-      capabilities: ['ops.evidence.read', 'ops.signals.read'],
+      capabilities,
       effective_from: new Date(now - 60_000).toISOString(),
       expires_at: new Date(now + HOUR).toISOString(),
       revoked: false,
@@ -222,16 +268,24 @@ const support = (sub: string, tenant: string | null = tenantId): void => {
 };
 
 it('api-provider-observability map, platform duty: a rostered operator with a live platform_operator grant reads; nobody else does', async () => {
-  const routes = ['/api/v1/ops/signals', '/api/v1/audit/operation-evidence'];
-  for (const route of routes) {
-    as(world.operator, null);
-    expect([route, (await http().get(route)).status]).toEqual([route, 200]);
-    as(ungranted, null);
-    expect([route, (await http().get(route)).status]).toEqual([route, 403]);
+  const signals = '/api/v1/ops/signals';
+  const evidence = '/api/v1/audit/operation-evidence';
+  const status = async (route: string) => (await http().get(route)).status;
+  for (const [route, named, other] of [
+    [signals, world.operator, reviewer],
+    [evidence, reviewer, world.operator],
+  ]) {
+    as(named, null);
+    expect([route, await status(route)]).toEqual([route, 200]);
+    // Rostered for the other duty only, on no roster, rostered with no grant.
+    for (const refused of [other, unrostered, ungranted]) {
+      as(refused, null);
+      expect([route, await status(route)]).toEqual([route, 403]);
+    }
     as(holder);
-    expect([route, (await http().get(route)).status]).toEqual([route, 403]);
-    support(world.operator, null);
-    expect([route, (await http().get(route)).status]).toEqual([route, 403]);
+    expect([route, await status(route)]).toEqual([route, 403]);
+    support(named, null);
+    expect([route, await status(route)]).toEqual([route, 403]);
   }
 });
 
@@ -317,6 +371,8 @@ it('api-replay map, school duty: a named grant holder reads and reconciles inten
   expect((await http().post(reconcile)).status).toBe(404);
   support(holder);
   expect((await http().get(status)).status).toBe(403);
+  expect((await http().get(list)).status).toBe(403);
+  expect((await http().post(reconcile)).status).toBe(403);
   as(holder);
   expect((await http().get(status)).body.data).toMatchObject({
     state: 'INDETERMINATE',

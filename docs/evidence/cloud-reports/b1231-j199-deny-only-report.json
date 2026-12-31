@@ -1,6 +1,93 @@
 {
-  "brief": "lead-b1231-j199-deny-only",
+  "brief": "lead-b1231-j199-deny-only (default 19, plus the HIGH and MEDIUM findings of feature/cloud-verify-b1231-j199 2add7ba03d)",
   "verdict": "PARTIAL",
-  "head": "interim: deny-only done; verifier findings still open",
-  "hand_written_lines": "see the final version of this file"
+  "head": "the commit that adds this report; code head 6fa21795b8",
+  "base": "origin/feature/cloud-b1231-j199-redirect-allowlist 4172ed916c with origin/dev 1fb8975992 merged",
+  "base_note": "origin/dev moved again to 2315b5d90a (11 commits) during the session and is NOT merged: see not_done. The branch holds only J199 files against 1fb8975992. git diff --no-renames against that dev shows no migration change. The clone is shallow; gitleaks over origin/dev..HEAD exits 0.",
+  "hand_written_lines": "about 407 added, 19 removed in the non-merge commits after 4172ed916c (inventories, pins and reports excluded), plus the merge conflict resolutions",
+  "done": {
+    "default 19: deny_only on the five rows": "backend/src/release-catalogue/fragments/redirect-allowlist.entries.ts:17 and its literal copy release-catalogue.entries.ts:10038",
+    "exact lists": "release-catalogue-us-39.3.spec.ts (5 ids), release-operation-disabled.census.G5.5.spec.ts (5 bindings); pins 3436 compiled, 383 typed, written by scripts/census-pins.mjs --write",
+    "admission census": "rewritten by its own spec with --updateSnapshot (PRODUCTION_CENSUS_OUTPUT to docs/security/inventories), vendored copy by vendor-backend-jest-inputs.mjs --write; +5 operations, +10 requests, all REFUSED",
+    "HIGH 1 roster duty": "backend/src/common/security-content/redirect-allowlist-operators.ts:40-60 (operatorRefusal, signed roster plus live grant); wired at redirect-allowlist-lifecycle.module.ts:24",
+    "HIGH 2 red census": "green",
+    "MEDIUM step-up retry": "backend/src/common/security-content/redirect-allowlist-step-up.repo-contract.test.ts:189 (AppModule, global guards, real IdempotencyInterceptor, PGlite chain). It passed on first run: the route guard already refuses before the interceptor, so only the test was missing.",
+    "MEDIUM stale draft dead end": "apps/portal/src/pages/platform/redirect-allowlist/RedirectAllowlistForms.tsx:21 (the published version is part of the draft intent)",
+    "no adapter, nothing in release-authority": "yes"
+  },
+  "door_that_admits_a_holder": "backend/src/auth/role-grants/operator-roster.source.ts:60 InstalledOperatorRosterSource reads the owner-signed roster file named by OPERATOR_ROSTER_FILE_ENV. No signed roster is known to name either redirect duty today, so draft and publish refuse everyone until the owner signs one. The three reads admit a live platform operator. In a release-restricted runtime all five routes refuse (deny_only).",
+  "spec_map": [
+    { "criterion": "AC-004 rows are deny-only, refused even when admitted", "clause": "feature-33 FR-032", "test": "redirect-allowlist.entries.spec.ts, release-catalogue-us-39.3.spec.ts, G5.5, production-mode admission census", "red": "1 failed/5 passed; 1 failed/24 passed; 3 failed/3 passed; 'UNCLASSIFIED REFUSAL platform.redirect_allowlist.draft.create BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED'", "green": "Test Suites: 5 passed; Tests: 55 passed, 55 total", "code": "redirect-allowlist.entries.ts:17" },
+    { "criterion": "AC-002 rostered duty AND live grant", "clause": "feature-33 FR-032 (amended first)", "test": "redirect-allowlist-lifecycle.http.spec.ts (3 new cases)", "red": "Tests: 3 failed, 15 passed, 18 total", "green": "18 passed (in the security-content folder run)", "code": "redirect-allowlist-operators.ts:55" },
+    { "criterion": "step-up refused, retried under the same key, done once (draft and publish)", "clause": "cloud rules STEP-UP AND IDEMPOTENCY", "test": "redirect-allowlist-step-up.repo-contract.test.ts", "red": "none: behaviour already correct", "green": "Tests: 1 passed, 1 total", "code": "redirect-allowlist-lifecycle.controller.ts (RecentReauthGuard)" },
+    { "criterion": "same list after a newer version is a new intent", "clause": "feature-33 FR-032 AC-005", "test": "RedirectAllowlistPage.test.tsx", "red": "1 failed | 9 passed", "green": "14 passed (screen folder)", "code": "RedirectAllowlistForms.tsx:21" }
+  ],
+  "changed_assertions": [
+    { "file": "redirect-allowlist-lifecycle.http.spec.ts", "old": "two live operators draft and publish with no roster", "new": "setup supplies a real signed roster and a memory roster mark at their ports; assertions of existing cases unchanged; 3 cases added" },
+    { "file": "redirect-allowlist.entries.spec.ts", "old": "refused with an empty admitted set", "new": "deny_only true, refused even when the id is admitted" },
+    { "file": "release-catalogue-us-39.3.spec.ts and G5.5 spec", "old": "lists without the redirect rows", "new": "5 lines added to each" },
+    { "file": "release-operation-disabled.census.G5.5.pins.json", "old": "3431 / 378", "new": "3436 / 383" }
+  ],
+  "two_person_acts_publish": {
+    "1 reviewed version": "yes: immutable draft id; base_version compared inside the publish transaction (redirect-allowlist-publish.helper.ts:49-70)",
+    "2 summary": "partly: shows the stored origins the reader applies; an empty list has no explaining words (LOW follow-up of the verdict, open)",
+    "3 every editor is an author": "yes: drafts are never updated; self-approval refused, database check too",
+    "4 existing drafts have an author": "yes: drafted_by is NOT NULL from creation; no migration here"
+  },
+  "who_writes": {
+    "drafts list": "redirect_allowlist_version_drafts, written by this screen's Save draft",
+    "versions and in force": "redirect_allowlist_version_publications, written by this screen's Publish",
+    "operator grant": "access_grants, existing platform operator bootstrap",
+    "duty": "the owner-signed operator roster file; no screen (signed act)",
+    "roster mark": "platform_operator_roster_marks, recorded by a rostered write"
+  },
+  "self_check": {
+    "1 menu entry": "yes, 'Redirect Allowlist' (from the base branch); not in enabled-screens, so release builds do not show it",
+    "2 picked from lists": "yes: surface and draft; origins are typed as the authored content",
+    "3 mounted": "yes, 5 routes",
+    "4 stored grant": "live PLATFORM grant plus signed roster duty for writes",
+    "5 catalogue rows": "5 rows, pending id, no release list, deny_only",
+    "6 real guard chain": "admits and refuses (no grant, no duty, school-bound, support session) in the http spec; only session, roster source, roster mark and second-factor answer supplied. No school target on these routes.",
+    "7 type checks": "backend tsc exit 0; portal typecheck PASS",
+    "8 key-looking values": "none added; new test uses 'x'.repeat(40)"
+  },
+  "tests": {
+    "backend folders release-catalogue common security-ops release-authority wiring": "head: Test Suites: 20 failed, 918 passed, 938 total; Tests: 36 failed, 14946 passed. The failing test names are identical to the 36 of origin/dev b4c62eb839 (those 20 suites rerun there: 36 failed, 520 passed).",
+    "portal redirect-allowlist, navigation, useRoleNavigation, receipts, routes": "1 failed | 27 passed files; 2 failed | 331 passed. Both are g52-receipt-census and fail the same way, same files listed, on dev b4c62eb839."
+  },
+  "gates": {
+    "unbounded-queries": "PASS: 9129 backend files, 1940 findMany calls, zero unbounded",
+    "god-files": "PASS: 8573 source files scanned with four per-tree floors",
+    "36 orphan tests": "PASS", "43 applied schema": "PASS", "44 behavioural proofs": "PASS", "cross-surface proofs": "PASS",
+    "restore notes": "PASS: 292 notes, 0 problems",
+    "72 persistence contract": "exit 1, same last line as dev (subscription_policy_drafts)",
+    "migration RLS": "exit 1, same as dev (platform_trial_term_versions)",
+    "release catalogue": "exit 1, 24 failures on dev and head; only the entry count differs (385 to 390)",
+    "wire contract": "exit 1, same as dev (hr_staff_assignments.effective_to)",
+    "openapi freshness": "the script fails on dev too: auth/role-grants/guardian-routes.census.ts imports a jest spec-helper into the build. With jest types added in a temporary copy (deleted after), PASS: openapi.json matches a fresh export.",
+    "gitleaks v8.24.3": "no leaks found"
+  },
+  "provisional": [
+    "Roster duty ids are the operations' own catalogue ids: platform.redirect_allowlist.draft.create and platform.redirect_allowlist.publish",
+    "The three reads need the live grant only, no roster duty",
+    "Each row is deny_only until an owner-signed release profile and an execution binding change it",
+    "Step-up purpose PLATFORM_ROLE_GRANT reused; menu entry bound to BP-OPS-SIGNAL-001 (both from the base branch)"
+  ],
+  "owner_questions": [
+    "Which duty names should the signed roster carry for redirect lists? Default taken: the two operation ids above, refusing when the roster does not name them.",
+    "Should reading the lists also need a roster duty? Default taken: live grant only."
+  ],
+  "owner_must_add": [
+    "Signed roster entries naming two different people for the two redirect duties"
+  ],
+  "not_done": [
+    "origin/dev 2315b5d90a is not merged. A trial merge-tree conflicts; files changed on both sides include release-catalogue.entries.ts, operation-catalogue.json, openapi.json, the G5.5 pins and the admission census, so the join must rerun their writers.",
+    "No screen wording for an empty origin list, and the approver does not see the legacy rows a first version replaces (LOW follow-ups of the verdict)",
+    "Dart SDK projections not regenerated (excluded by the build brief)",
+    "No browser or Playwright run of the screen"
+  ],
+  "commits": [
+    "04e68bc942 merge dev", "make the five operator rows deny-only", "feature-33 deny-only sentence", "6eb44ea60d merge dev",
+    "fc9ba201d6 interim report", "d6fc86a282 roster duty and step-up proof", "6fa21795b8 stale draft intent"
+  ]
 }

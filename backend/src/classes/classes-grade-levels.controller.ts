@@ -26,6 +26,10 @@ import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import {
+  AdmitsBySchoolGrant,
+  type SchoolGrantRequest,
+} from '../auth/role-grants/school-grant-route';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import {
   CreateGradeLevelDto,
@@ -78,15 +82,20 @@ export class ClassesGradeLevelsController {
 
   @Post('grade-levels')
   @Roles(...CLASSES_WRITE_ROLES)
+  @AdmitsBySchoolGrant('BP-ACADEMIC-LEVEL-001')
   @ApiOperation({ summary: 'Create a new grade level' })
   @ApiResponse({ status: 201, description: 'Grade level created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  createGradeLevel(@Req() req: Request, @Body() data: CreateGradeLevelDto) {
+  createGradeLevel(
+    @Req() req: SchoolGrantRequest,
+    @Body() data: CreateGradeLevelDto,
+  ) {
     return this.classesService.createGradeLevel(
       requireActorId(req.user?.sub),
       data as unknown as Prisma.grade_levelsUncheckedCreateInput,
+      req.schoolGrantSchool,
     ); // DTO→Prisma type bridge
   }
 

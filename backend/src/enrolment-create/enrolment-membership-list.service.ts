@@ -45,7 +45,9 @@ export class EnrolmentMembershipListService {
       take: VERSION_CEILING + 1,
     });
     if (versions.length > VERSION_CEILING) {
-      throw new InternalServerErrorException('Too many cohort versions to list');
+      throw new InternalServerErrorException(
+        'Too many cohort versions to list',
+      );
     }
     const limit = query.limit ?? 50;
     const rows = await this.prisma.enrolment_memberships.findMany({

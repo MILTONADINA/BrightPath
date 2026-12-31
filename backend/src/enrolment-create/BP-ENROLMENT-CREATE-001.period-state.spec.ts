@@ -4,12 +4,13 @@ import { asPrisma } from '../common/testing/in-memory-where';
 import { randomUUID } from 'crypto';
 
 let mockTx: unknown;
-jest.mock('../common/natural-key-lock.helper', () => ({
-  withNaturalKeyLock: jest.fn(
-    (_p: unknown, _n: unknown, _k: unknown, fn: (t: unknown) => unknown) =>
-      fn(mockTx),
-  ),
-}));
+/** A client whose serializable transaction is the fake one. */
+const lockingPrisma = () =>
+  asPrisma({
+    $transaction: (run: (tx: unknown) => unknown) => run(mockTx),
+    // A refused create re-reads its intent outside the transaction (FR-023).
+    enrolment_memberships: { findFirst: () => Promise.resolve(null) },
+  });
 jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
   ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
   schoolCapabilityGrants: jest.fn(async () => [{ organizationId: SCHOOL }]),
@@ -74,7 +75,7 @@ function harness(status = 'active', end = '2026-12-02') {
   return {
     ...h,
     create: () =>
-      new EnrolmentCreateService(asPrisma({})).create(
+      new EnrolmentCreateService(lockingPrisma()).create(
         TENANT,
         randomUUID(),
         dto,

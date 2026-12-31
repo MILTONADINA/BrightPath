@@ -15,7 +15,7 @@
 --   lms_discussion_transitions, then the functions bp_lms_discussion_append_only_guard(),
 --   bp_lms_prerequisite_acyclic_guard().
 --   Revert first the later migrations that mention these objects
---   (20261229225700_lms_published_source_custody,
+--   (20261230003700_lms_published_source_custody,
 --   20261118180070_lms_provenance_67_lms_discussion_unlocking).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.

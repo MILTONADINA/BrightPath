@@ -1,7 +1,9 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { hasMembershipStore } from '../enrolment-read/membership-store';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { assertYearNotHeld } from './enrollment-held-year.helper';
 
 /**
  * Statuses a DELETE may soft-delete: live (enrolled/active) or pending rows
@@ -36,7 +38,23 @@ export async function applyActiveTransition(
   tenantId: string,
   id: string,
   data: Record<string, unknown>,
+  /** FR-021. Only the FR-014 withdrawal, which ends the memberships, allows. */
+  heldYear: 'refuse' | 'allow' = 'refuse',
 ): Promise<unknown> {
+  if (heldYear === 'refuse' && hasMembershipStore(client)) {
+    const row = await client.student_enrollments.findFirst({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+      select: { student_id: true, academic_year_id: true },
+    });
+    if (row) {
+      await assertYearNotHeld(
+        client,
+        tenantId,
+        row.student_id,
+        row.academic_year_id,
+      );
+    }
+  }
   const { count } = await client.student_enrollments.updateMany({
     where: {
       id,

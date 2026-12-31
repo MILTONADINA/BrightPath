@@ -345,6 +345,25 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/transport/handover-authorities/:id/revocation',
   'transport.handover_authority.list':
     'GET /api/v1/transport/handover-authorities',
+  'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
+  'enrolment.prerequisite-policy.published-kinds':
+    'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+  'enrolment.prerequisite-policy.read':
+    'GET /api/v1/enrolment-prerequisite-policies/published',
+  'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',
+  'platform.offline_boundary.list': 'GET /api/v1/platform/offline-boundaries',
+  'platform.offline_boundary.options.read':
+    'GET /api/v1/platform/offline-boundaries/options',
+  'platform.offline_boundary.publish':
+    'POST /api/v1/platform/offline-boundaries',
+  'platform.offline_boundary.withdraw':
+    'POST /api/v1/platform/offline-boundaries/:id/withdrawal',
+  'university.research_catalogue.activate':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.activation_list':
+    'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.revoke':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke',
   'timetable.policy.create': 'POST /api/v1/timetables/policies',
   'timetable.policy.current_read': 'GET /api/v1/timetables/policies/current',
   'timetable.version.exception_record':

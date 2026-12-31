@@ -2392,3 +2392,10 @@ it('FR-019.f BP-FEE-POLICY-DRAFT-001 the older fee-structure update cannot move 
     });
   }
 });
+
+it('FR-019.g BP-FEE-POLICY-DRAFT-001 the draft permission alone records that a new fee replaces a published one', async () => {
+  const [old, next] = [await levy('Drafted old'), await levy('Drafted new')];
+  await structureOrItemPolicy({ fee_structure_ids: [old] });
+  await link(preparer, next, old).expect(201);
+  expect(await lineageOf(next)).toBe(old);
+});

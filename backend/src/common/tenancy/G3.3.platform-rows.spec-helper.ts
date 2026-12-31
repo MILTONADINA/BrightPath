@@ -344,7 +344,8 @@ export const proveTenantRestriction: Prover = async (route) => {
       impersonated: '403',
       beforeRevocation: admit,
       grantRevoked: NOT_GRANTED,
-      roleRevoked: NOT_PERMITTED,
+      // PS-AC1: the live stored operator grant admits without the label.
+      roleRevoked: admit,
     },
   };
 };

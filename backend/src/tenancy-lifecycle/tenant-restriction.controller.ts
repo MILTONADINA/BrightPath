@@ -22,7 +22,7 @@ import {
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesOrPlatformOperator } from '../platform/platform-operator-grant.guard';
 import {
   TenancyLifecycleLiftRestrictionDto,
   TenancyLifecycleRestrictTenantDto,
@@ -45,7 +45,7 @@ import { TenantRestrictionView } from './dto/tenancy-lifecycle-response.dto';
 @ApiNotFoundResponse({ description: 'Tenant or restriction not found' })
 @Controller('platform/tenants/:tenantId/restrictions')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@RolesOrPlatformOperator()
 export class TenantRestrictionController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

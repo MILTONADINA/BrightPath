@@ -17,6 +17,7 @@ import {
   TENANT_A,
 } from '../auth/role-grants/role-grants.spec-helper';
 import { TenancyLifecycleAuthority } from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
+import { TenantRestrictionController } from '../tenancy-lifecycle/tenant-restriction.controller';
 import { CommercialOfferController } from '../tenancy-lifecycle/commercial-offer.controller';
 import { EntitlementSuspensionController } from '../tenancy-lifecycle/entitlement-suspension.controller';
 import { TenantSubscriptionTermsController } from '../tenancy-lifecycle/tenant-subscription-terms.controller';
@@ -56,6 +57,12 @@ const ROUTES: Route[] = [
     EntitlementSuspensionController,
   ],
   ['post', `/platform/tenants/${ID}/trials`, TenantSubscriptionTermsController],
+  ['post', `/platform/tenants/${ID}/restrictions`, TenantRestrictionController],
+  [
+    'post',
+    `/platform/tenants/${ID}/restrictions/${ID}/lift`,
+    TenantRestrictionController,
+  ],
 ];
 
 const CONTROLLERS = [...new Set(ROUTES.map(([, , controller]) => controller))];

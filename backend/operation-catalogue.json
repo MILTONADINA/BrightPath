@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e5364b8f230fb88408b191b6660bbdd51821e866fb9d0526858e51acbf789339",
-  "count": 3518,
+  "digest": "sha256:7fe349cca92eb832fb74ae33a2fcea2dd8c3385643cb222337a190338e91f9de",
+  "count": 3519,
   "unclassified_count": 67,
   "operations": [
     {
@@ -17664,6 +17664,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/school-records/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/school-records/choices",
+      "owning_module": "departments",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/departments/school-records/record-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/schools/:organizationId/staff-candidates",

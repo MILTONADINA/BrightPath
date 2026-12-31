@@ -642,6 +642,11 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
+**Menu entry for the incident review (J129 second person; PROVISIONAL).**
+
+- **AC-MENU-IR** "Incident Review" (`/security/incidents`) is offered to a
+  holder of the stored `security.incident.review` grant and can be opened; a
+  person without it is offered no entry, and a release build offers none.
 ## PROVISIONAL: the school of invited staff (feature 30 FR-073)
 
 A security route takes the school from the caller's profile. When the profile names none, as for invited staff, it takes the one school where the caller's own live grants hold a security capability, as a staff member of that school. No such school, or two or more, refuses with `SECURITY.SCOPE.SCHOOL_REQUIRED` or `SECURITY.CAPABILITY.REQUIRED`. The school is never read from the request and an impersonated session is refused. A named approver who holds no security capability is not covered. Test: `security-invited-staff-school.http.spec.ts`. Owner confirms before main.

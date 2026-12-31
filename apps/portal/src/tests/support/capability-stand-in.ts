@@ -13,7 +13,10 @@ export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.c
  * non-restricted stack answers one to its holder only, and a release runtime
  * answers none.
  */
-export const NAMED_ONLY_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.staging.school_grant_holder);
+export const NAMED_ONLY_CAPABILITY_IDS: ReadonlySet<string> = new Set([
+  ...generated.staging.school_grant_holder,
+  ...generated.staging.school_named_approver,
+]);
 
 /** The admitted set the server could answer for these grants. */
 export function emittable(ids: Iterable<string>): Set<string> {

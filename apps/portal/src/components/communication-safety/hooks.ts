@@ -86,7 +86,9 @@ export function useCommCapabilities(): CommCapabilityState {
   }
   return {
     has: (capability) =>
-      NAMED_GRANT.test(capability) ? !!admitted?.has(capability) : !!set && set.has(capability),
+      NAMED_GRANT.test(capability)
+        ? !!organizationId && !!admitted?.has(capability)
+        : !!set && set.has(capability),
     isLoading: !!organizationId && query.isLoading,
     organizationId,
     named,

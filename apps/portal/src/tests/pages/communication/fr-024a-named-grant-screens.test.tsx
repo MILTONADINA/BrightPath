@@ -16,6 +16,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
   roles: [] as { role: string }[],
+  school: null as string | null,
   projection: vi.fn(),
   api: vi.fn(),
 }));
@@ -26,7 +27,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     roles: state.roles,
     grantSchools: [],
     isLoading: false,
-    getCurrentOrganizationId: () => '11111111-1111-4111-8111-111111111111',
+    getCurrentOrganizationId: () => state.school,
     hasRole: (role: string) => state.roles.some((held) => held.role === role),
     hasAnyRole: () => false,
   }),
@@ -102,6 +103,7 @@ async function follow(href: string) {
 beforeEach(() => {
   __resetProjectionStoreForTests();
   state.roles = [];
+  state.school = '11111111-1111-4111-8111-111111111111';
   state.projection.mockReset();
   state.api.mockReset();
   state.api.mockResolvedValue({ data: { items: [], nextCursor: null } });
@@ -130,6 +132,15 @@ describe('FR-024.a named-grant communication screens', () => {
       expect(linked()).not.toContain(MODERATION);
     },
   );
+
+  it('(b) without a current school the grant opens nothing and no case is requested', async () => {
+    state.school = null;
+    serves(['communication.moderation.view']);
+    app();
+    await follow(MODERATION);
+    expect(await screen.findByText(NO_ACCESS)).toBeInTheDocument();
+    expect(state.api).not.toHaveBeenCalled();
+  });
 
   it('(b) a person without the grants sees no entry', async () => {
     serves(['BP-GRANT-REVOKE-001']);

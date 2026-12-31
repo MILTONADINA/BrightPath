@@ -1,0 +1,87 @@
+{
+  "verdict": "PARTIAL",
+  "head": "eba3842ab8",
+  "head_note": "Last code commit; the report commit follows it.",
+  "base": {
+    "branch": "feature/q-integration-8c2-20261230 at 0453032663",
+    "dev_merged": "9f402f1494",
+    "merge_commit": "ce0d0439dc"
+  },
+  "built": [
+    "J076: GET /api/v1/payments/status/:reference and GET /api/v1/payments/initiations. Stored rows only: no provider call, no write. Screen /finance/payment-status with a menu entry, no typed id. The M-Pesa, MTN and Airtel adapters now keep the identity the server returns (no invented fallback) and read status by it.",
+    "J082: GET /api/v1/staff/:id/employment-transitions/current; the staff detail field reads it.",
+    "Both admit only a stored school grant (real RolesGuard grant door, only the session stubbed, holder has no user_roles row) and are on pending requirements, refused in a release-restricted runtime."
+  ],
+  "missing": [
+    {
+      "item": "J056",
+      "why": "No durable telemetry store exists. A producer needs a new table, and no migration number was issued. An in-process counter would show one instance's numbers as the platform's.",
+      "migration_numbers_needed": 1
+    },
+    {
+      "item": "J076 menu entry",
+      "why": "scripts/generate-portal-capability-ids.mjs lists no SCHOOL_CAPABILITIES ids, so FR-010.everyBoundScreenEntry '/finance/payment-status ... sees the entry and follows it' is RED. Exact change: add the SCHOOL_CAPABILITIES keys to capability_ids in that script and run it with --write. The entry itself is covered by PaymentStatusPage.test.tsx."
+    },
+    {
+      "item": "J082 way in for a grant-only holder",
+      "why": "The host screen GET /staff/:id and the staff list are admitted by role labels. A role-label administrator who also holds the grant reaches the field; a grant-only holder does not. Not widened."
+    }
+  ],
+  "questions": [
+    "Who may hold finance.payment_status.read and employment.exit.read, and should either require a second factor? PROVISIONAL default: a named school grant, no second factor.",
+    "J082: is 'current' the latest effective date not after today (UTC)? PROVISIONAL.",
+    "J076: the list shows no amount (no new money field). Should it?"
+  ],
+  "spec_map": [
+    {
+      "criterion": "J076",
+      "clause": "features/feature-19-finance-collection.md, PROVISIONAL J076 (FR-003, FR-013)",
+      "test": "backend/src/finance/payment-status/payment-status.http.spec.ts; payment-status-release.http.spec.ts; apps/portal/src/pages/finance/PaymentStatusPage.test.tsx",
+      "green": "backend 2 suites pass; portal screen tests pass",
+      "code": "backend/src/finance/payment-status/; apps/portal/src/pages/finance/PaymentStatusPage.tsx"
+    },
+    {
+      "criterion": "J082",
+      "clause": "features/feature-16-employment-protected-decisions.md, PROVISIONAL J082",
+      "test": "backend/src/staff/employment-current-transition.http.spec.ts",
+      "green": "9 passed",
+      "code": "backend/src/staff/employment-current-transition.*"
+    }
+  ],
+  "red_first": "Specs were written before the code, but no run was captured before it (the modules did not exist). The assertion failures seen later were in the test doubles (ordering, validation pipe). The paging-mode census did fail on the code first.",
+  "changed_assertions": [
+    "bindings-2/unavailable-bindings.test.ts J076 and J082: 'refuses, sends nothing' -> reads the published route; failed or unrecognised stays unknown",
+    "bindings-2/employment-unavailable.test.tsx: no request -> the request is made and a refusal shows Not available",
+    "bindings-2/retired-calls.test.ts: two calls moved from RETIRED to BOUND (published)",
+    "pages/employment/__tests__/US-16.3: 'not available' with no read -> shows the published transition",
+    "tests/lib/payments: mocked initiate fields CheckoutRequestID/referenceId/transactionId -> checkoutRequestId/transaction_id, as the backend returns",
+    "FR-010.prototypeModulesAbsent: one reviewed binding line; FR-010.everyBoundScreenEntry: /finance/payment-status added to NOT_IN_RELEASE_BUILD"
+  ],
+  "join_steps": [
+    "node scripts/census-pins.mjs --write (compiledBindings +3; typedCatalogueBindings, cataloguedTenantRoutes, deciderCounts SchoolGrantDoor; some were already stale on the merged base). The G5.5 emergency-disable case is red until then.",
+    "G3.3.first-half-operations rows and release-catalogue-fr-007 pinned map for the three new ids (both already red on the merged base).",
+    "node scripts/shared-ts-projection.mjs --write (3 operations; packages/** not edited). Dart client not regenerated.",
+    "node scripts/check-wire-contract-roundtrip.mjs --write and check-portal-release-calls.mjs --write; production-mode admission census inventory.",
+    "Preflight G3.4 census counts (operations and tables) in scripts/run-preflight-g3-4-postgres.mjs and supabase/migrations/tests/preflight-g3-4.helper.mjs: dev's values were taken in the merge, not measured.",
+    "features/feature-31 now holds two FR-039 lines (base and dev); one needs a new number."
+  ],
+  "merge_resolution": "Source conflicts (release-catalogue.entries.ts, feature-31) keep both sides. Generated inventories and pins took dev's side; operation-catalogue.json and openapi.json were regenerated. openapi export needed auth/role-grants/guardian-routes.census.ts excluded from the build for that run only: on this tree it imports a jest helper and nest build fails.",
+  "checks": {
+    "unbounded_queries": "PASS: 8846 backend files, 1848 findMany calls, zero unbounded",
+    "god_files": "PASS: 8452 source files scanned with four per-tree floors",
+    "backend_typecheck": "clean",
+    "portal_typecheck": "0 errors (baseline 0); PASS",
+    "section_36": "PASS",
+    "section_43": "PASS",
+    "section_44": "PASS",
+    "openapi_freshness": "PASS only with the inherited exclusion named in merge_resolution",
+    "domain_persistence_contract": "exit 1: findings on platform_* pricing tables that are already in origin/dev; this branch adds no table",
+    "migration_rls": "exit 1: the same platform_* tables; no migration added",
+    "restore_note_dependencies": "FAIL: 292 notes, 20 problems (no migration added here; not compared with base)",
+    "portal_release_calls": "exit 1 (freshness and findings); inventory not regenerated",
+    "wire_contract": "FAIL: floors, platform_school_offers.amount_minor, stale inventory; none from a field added here",
+    "backend_jest_folders": "role-grants, school-capability-grants, release-catalogue, admission census, ux-journeys, staff, G3.3, G5.5: base 34 failed of 4301; head before the paging-mode fix 36 of 4338, the two extra being that paging case (fixed, rerun green) and the G5.5 pin",
+    "backend_jest_finance_common_app": "base 43 failed of 15978; head 44 of 16006; the one new failure is the G5.5 compiledBindings pin",
+    "portal_vitest": "touched folders: head 8 failed of 13148 before the US-16.3 update (7 also fail on base, 13143 tests); afterwards components/navigation has the one FR-010 entry failure named in missing. A whole-suite run timed out at 590 s and has no result."
+  }
+}

@@ -3,6 +3,7 @@ import {
   APP_INTERCEPTOR,
   DiscoveryModule,
   DiscoveryService,
+  ModuleRef,
 } from '@nestjs/core';
 import { PrismaModule } from '../prisma/prisma.module';
 import { ReleaseControlModule } from '../release-control/release-control.module';
@@ -16,6 +17,7 @@ import {
   RELEASE_AUTHORITY_GATE,
 } from './release-authority-gate.helper';
 import { bootReleaseAuthority } from './release-authority-boot.provider';
+import { platformOperatorIdentity } from './platform-operator-execution.helper';
 import { ReleaseAuthorityBootInstallationStore } from './release-authority-boot-installation.service';
 import { ReleaseAuthorityGate } from './release-authority-gate.service';
 import { ControlPlanePrerequisiteAdmission } from './control-plane-prerequisite-admission.helper';
@@ -57,11 +59,13 @@ import {
         PrismaService,
         ReleaseAuthorityBootInstallationStore,
         DiscoveryService,
+        ModuleRef,
       ],
       useFactory: (
         prisma: PrismaService,
         store: ReleaseAuthorityBootInstallationStore,
         discovery: DiscoveryService,
+        modules: ModuleRef,
       ) =>
         bootReleaseAuthority(
           prisma,
@@ -70,6 +74,7 @@ import {
           {},
           {
             entries: RELEASE_CATALOGUE_ENTRIES,
+            operators: platformOperatorIdentity(modules, prisma),
             controllers: () =>
               discoverReleaseControllers(
                 discovery

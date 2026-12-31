@@ -271,7 +271,7 @@ The first-school grant list (OWNER-GRANT-001 option A, `backend/src/auth/role-gr
 | `research.ethics.approve`, `research.supervisor.assign`, `research.result.issue`, `research.examiner.appoint`, `research.grant.issue` | SCHOOL_NAMED (one holder family per capability, FR-070) | SCHOOL |
 | `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.slug.claim`, `tenant.domain.claim`, `tenant.lifecycle.read`, `tenant.delete` | TENANT_OWNER | TENANT |
 | `profile.claims.read` | PLATFORM_OPERATOR | TENANT (the caller's own verified tenant, or the tenant in the path, FR-052) |
-| `profile.claims.check`, `profile.budget.record`, `profile.locale.submit`, `profile.locale.admit`, `ops.signal_inventory.draft`, `ops.signal_inventory.approve`, `release.manifest.draft`, `release.manifest.admit`, `release.manifest.transition`, `release.manifest.read`, `release.cohort.read`, `saas.suspend`, `saas.trial.start`, `saas.catalog.manage`, `saas.catalog.approve` | PLATFORM_OPERATOR | PLATFORM |
+| `profile.claims.check`, `profile.budget.record`, `profile.locale.submit`, `profile.locale.admit`, `ops.signal_inventory.draft`, `ops.signal_inventory.approve`, `release.manifest.draft`, `release.manifest.admit`, `release.manifest.transition`, `release.manifest.read`, `release.cohort.read`, `saas.suspend`, `saas.trial.start`, `saas.catalog.manage`, `saas.catalog.approve`, `platform.subscription_policy.read`, `platform.subscription_policy.draft`, `platform.subscription_policy.publish` (PROVISIONAL, J201) | PLATFORM_OPERATOR | PLATFORM |
 
 - **FR-089 (school-named holder)**: A SCHOOL_NAMED capability passes only on a nomination of that person, for that family, in that tenant and leaf school, made by a different person of that same school, whose window has started and not ended and which is not revoked. Self-naming, an expired or future window, revocation, a sibling school and another tenant are each refused.
 - **FR-090 (tenant owner)**: A TENANT_OWNER capability passes only for the person recorded as the owner of that tenant at sign-up (record not ended) who also holds a second-factor step-up for that tenant and capability that is in its window and at most 15 minutes old. An administrator, a platform operator and the owner of another tenant are refused.
@@ -332,7 +332,7 @@ These clauses narrow FR-089, FR-091, FR-044, FR-049, FR-050, FR-051, FR-053, FR-
 
 - **FR-060 (owner view of lifecycle records)**: The lifecycle timeline and every deletion-plan response given to the tenant owner (create, read, execute) MUST carry no actor identity other than the reader's own, no free-text reason of an event the reader did not perform, and no legal-hold reference. A platform operator's view carries all three. The view is chosen by the reading path, never by a role label or a request value: every owner-facing route applies the owner view to the record the service answers. Stored rows are not changed: a plan still records the hold reference.
 - **FR-061 (platform step-up on operator writes)**: `profile.claims.check`, `profile.budget.record`, `profile.locale.submit`, `profile.locale.admit`, `ops.signal_inventory.draft`, `ops.signal_inventory.approve`, `release.manifest.draft`, `release.manifest.admit` and `release.manifest.transition` MUST, after the grant, require a fresh `PLATFORM_TENANT_LIFECYCLE` elevation of the acting session. That purpose is honoured only for a principal that also holds a live platform-operator grant (INV-AUTHZ-044). Without it the operation is refused with `LIFECYCLE.STEP_UP.REQUIRED` and has no effect. Reads are unchanged.
-- **FR-062 (drafter records)**: Three operations store who drafted exactly what, in an append-only control-plane record: locale evidence (`profile.locale.submit`), a signal inventory draft (`ops.signal_inventory.draft`) and a manifest draft (`release.manifest.draft`). The record binds a digest of the exact content the approval takes: the approval request without its intent id (with its locale, for a locale), or the signed manifest bytes. Each of these three capabilities is rostered on its own; it confers no approval and an approval capability confers no submission. Storing a draft admits nothing. The signal inventory draft route is not mounted until the release-root selectors skip deny-only rows and its catalogue row can cite BP-OPS-SIGNAL-001; until then no request stores a signal inventory draft, so inventory approval is refused.
+- **FR-062 (drafter records)**: Three operations store who drafted exactly what, in an append-only control-plane record: locale evidence (`profile.locale.submit`), a signal inventory draft (`ops.signal_inventory.draft`) and a manifest draft (`release.manifest.draft`). The record binds a digest of the exact content the approval takes: the approval request without its intent id (with its locale, for a locale), or the signed manifest bytes. Each of these three capabilities is rostered on its own; it confers no approval and an approval capability confers no submission. Storing a draft admits nothing. The signal inventory draft route is mounted under FR-093.
 - **FR-063 (approval takes the stored drafter)**: Locale admission, inventory approval and manifest admission MUST pass the stored drafter of the exact content to the source. They are refused to every person who stored a draft of that content, and refused when no draft of it is stored or the record cannot be read. No request field names a drafter. A manifest transition is refused to the admitter (FR-051) and to every person who stored a draft of that manifest (FR-044).
 - **FR-064 (research ethics drafter)**: Research ethics approval MUST be refused to the project's researcher (the account of the enrolled student, `students.profile_id`) and to a protocol submitter (`research_proposal_versions.actor_id` of a `submitted` transition, read as `staff.user_id`), whatever grant row or nomination they hold. A project that stores neither is refused with `RESEARCH.AUTHORITY.MISSING` and reason `DRAFTER_UNKNOWN`. Revocation is not an approval (FR-059 names approval only): it only narrows what may be collected (feature 77 FR-007), so whoever holds `research.ethics.approve`, by grant row or nomination, MUST be able to revoke, with or without a stored drafter.
 - **FR-065 (roster target)**: The signed roster body MUST carry `target`, a deployment target. It verifies only when the installed boot policy names exactly one deployment target and the two are equal; a roster for another target, or with none, is unverified and does not raise the mark.
@@ -409,6 +409,15 @@ These clauses define the record FR-090 reads.
 - **AS-R7-AC3**: A tenant created by platform tenant creation has no record and its owner routes refuse; the owner of one tenant is refused on another; an administrator or owner role label without the record is refused.
 - **AS-R7-AC4**: For each of `school.rename`, `school.create`, `school.archive`, `school.move`, `staff.school.transfer`, `tenant.cancel`, `tenant.lifecycle.read`, `tenant.slug.claim` and `tenant.domain.claim`, the founder recorded by sign-up is admitted after the step-up and the route stores or answers the real outcome.
 - **AS-R7-AC5**: The table refuses a second live record and any change or removal by the backend role, and grants client roles nothing.
+
+### Signal inventory draft route (FR-093)
+
+PROVISIONAL (order O97, 2026-12-30; ledger BM-242). It replaces the sentence of FR-062 that left the route unmounted.
+
+- **FR-093 (mounted draft route)**: `POST ops/signal-inventory-drafts` MUST be mounted, take the request of the inventory approval, require `ops.signal_inventory.draft` and the FR-061 step-up, and store the drafter record of FR-062. Its catalogue row is deny-only and cites its own pending requirement, on no release list, so a release-restricted runtime answers the disabled-operation refusal and stores nothing.
+
+- **AS-R9-AC1**: In a release-restricted runtime the route is refused and nothing is stored.
+- **AS-R9-AC2**: A rostered drafter stores a draft; another rostered operator approves exactly that content; the drafter's own approval and an unrostered operator are refused.
 
 ## Success Criteria
 
@@ -1079,6 +1088,26 @@ These scenarios have no register acceptance id yet; the register owner assigns t
 
 ---
 
+### Installed operator roster loader (b1231 J005)
+
+FR-056 built the durable mark. This binds the roster port of FR-046, which until now answered nothing.
+
+- **FR-092 (roster file)**: The roster MUST be read from the file whose absolute path is in `BRIGHTPATH_OPERATOR_ROSTER_FILE`, on every check, with nothing cached. The loader MUST answer a roster only when it verifies now (FR-091, FR-065) against the boot policy of the verified, installed boot source of this runtime, under the same re-verification and practice-target rule as the release control context. An unset or relative path, a missing or unreadable file, an expired or wrongly signed roster, a runtime with no installed boot source and a failing source MUST each answer no roster, so every operator is refused. The loader writes nothing. The file MUST also be a regular file of at most 262144 bytes, and a release key revoked at runtime for the deployment target MUST NOT count toward the quorum; an unreadable revocation set answers no roster (order O97, 2026-12-30).
+- **AS-R8-AC1**: Each refusal of FR-092 answers no roster; a readable file with a verified boot source answers the file's exact bytes and the installed policy.
+- **AS-R8-AC2**: On a real route a roster signed by an anchored key admits a live tenantless operator it names; a live operator it does not name is refused with the consumer's code.
+- **AS-J005-AC1**: With a roster signed by a key made in the test and an installed boot source, the shipped module admits a rostered, tenant-less operator who holds no role row, on the real route, after a write path recorded the mark.
+- **AS-J005-AC2**: Unset path, relative path, missing file, unreadable file, expired roster, foreign signature, uninstalled boot and failing boot source each answer no roster, and the route refuses.
+- **AS-J005-AC3**: A rostered caller with a tenant, an unrostered caller and an impersonated (support) session are refused by the same route.
+
+### Platform operator execution identity (b1231, FR-101)
+
+PROVISIONAL. `clause id needed`: no INV clause id was issued for this.
+
+- **FR-101 (operator identity)**: In a release-restricted runtime, each platform route listed by exact operation id and binding in `release-authority/platform-operator-execution.helper.ts` MUST resolve a PUBLICATION identity only for a signed-in person on the portal session channel who has no tenant and no school, is not a support session, holds a live platform-operator grant and has a current, unrevoked entry on the verified, recorded roster (FR-092, FR-056). A write may record the roster order; a read never does. Anything else, and a runtime with no check installed, MUST refuse. The route's own guard and service still decide the capability, the second factor and that the publisher is not the drafter. Each route has a catalogue row citing a pending requirement and is on no release list. The ten `platform.security_profile.*` and `platform.redirect_allowlist.*` routes also carry a route guard that applies the same identity in every runtime (403) and require a second-factor proof on a write; the port of feature 33 is bound to the same check.
+- **AS-B1231-AC1**: With a test-signed roster and a test-signed profile naming the operation, a rostered operator reaches each listed handler.
+- **AS-B1231-AC2**: With no roster, or with the operation on no list, each route is refused and no handler runs.
+- **AS-B1231-AC3**: A school user, a support session, a rostered person with no grant, an unrostered person and a native caller are refused; the drafter cannot publish their own draft.
+
 ## Test Coverage Map
 
 One row per `ac_map` entry of every graph task; the same rows, in the same order, are in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json`. D1 rows are specification traces; D2-D5 rows are executable. Anchors whose file is not in the task's declared write paths are listed under `new_paths` in the anchors file and in the open items of this feature. New files that do not exist in the repository today and are created by their owning task inside its declared write paths: `backend/src/common/graph-principal-capabilities-policy-helper.ts` and its `.spec.ts` (D2), `backend/src/common/graph-principal-capabilities-acceptance.spec.ts` (D5); the three portal tests under `apps/portal/src/tests/pages/principal/` (D4) are new and listed under `new_paths`.
@@ -1217,6 +1246,17 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | FR-036: a long history does not stop an exit | FR-036 | `JEST-CASE backend/src/auth/principal-exit-fence.nomination.spec.ts::completes for a leaver with 200 withdrawn nominations, and ends the role grant` |
 
 ---
+
+### Operator roster and signal draft: rows not yet registered
+
+These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are not part of the one-to-one table above. PROVISIONAL (order O97).
+
+| Scenario | Requirement | Executable anchor |
+|---|---|---|
+| AS-R8-AC1: each refusal of the installed roster source, and the good file | FR-092 | owed |
+| AS-R8-AC2: a signed roster admits the named operator on a real route and refuses another | FR-092 | owed |
+| AS-R9-AC1: a release-restricted runtime refuses the draft route | FR-093 | `JEST-CASE backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts` (red until its pins file is updated) |
+| AS-R9-AC2: a rostered drafter stores, another operator approves, the drafter is refused | FR-093 | owed on the mounted route; `backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts` covers the drafter records |
 
 ## Agent implementation request
 

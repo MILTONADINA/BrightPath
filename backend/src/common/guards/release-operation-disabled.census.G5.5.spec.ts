@@ -109,6 +109,19 @@ const PINS = readCensusPins<ReleaseDisabledCensus>(
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/control/cohorts',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/control/manifests',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/commercial-offers',
+  // J201 policy route, ledger BM-242: no platform execution identity exists.
+  'GET /api/v1/platform/subscription-policies',
+  // J201 policy route, ledger BM-242: no platform execution identity exists.
+  'GET /api/v1/platform/subscription-policies/drafts',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review
@@ -118,6 +131,37 @@ const DENY_ONLY_BINDINGS = [
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/control/manifest-drafts',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/control/manifests',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/control/manifests/:id/transitions',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/ops/signal-inventories',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/ops/signal-inventory-drafts',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/platform/commercial-offers',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // J201 policy route, ledger BM-242: no platform execution identity exists.
+  'POST /api/v1/platform/subscription-policies/drafts',
+  // J201 policy route, ledger BM-242: no platform execution identity exists.
+  'POST /api/v1/platform/subscription-policies/drafts/:draftId/publication',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/profile/budgets',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/profile/claims/check',
+  // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
+  // 2026-12-23, owner confirms before main; no verifier has run.
+  'POST /api/v1/profile/locales/:locale/admission',
   // Locale evidence for another operator to admit; supervisor ruling
   // 2026-12-23, owner confirms before main; verifier-integration-2.
   'POST /api/v1/profile/locales/:locale/evidence-submissions',

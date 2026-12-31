@@ -64,6 +64,7 @@ function renderAt(path: string) {
 const CASES: Array<[string, string]> = [
   [LOCALE_POLICY_PATHS.root, 'Locale and jurisdiction'],
   [LOCALE_POLICY_PATHS.levels, 'Level structure'],
+  [LOCALE_POLICY_PATHS.variants, 'School schema variants'],
   [LOCALE_POLICY_PATHS.subjects, 'Subjects'],
   [LOCALE_POLICY_PATHS.privacyRights, 'Privacy requests'],
   [LOCALE_POLICY_PATHS.safeguarding, 'Safeguarding'],
@@ -78,7 +79,7 @@ describe('FR-007 locale policy routes', () => {
     );
   });
 
-  it('mounts exactly the five feature 24 screens under /settings/locale-policy', () => {
+  it('mounts exactly the six feature 24 screens under /settings/locale-policy', () => {
     expect(localePolicyRoutes.map((r) => r.path)).toEqual(CASES.map(([path]) => path));
   });
 

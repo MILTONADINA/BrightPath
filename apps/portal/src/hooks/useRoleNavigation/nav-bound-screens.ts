@@ -37,6 +37,7 @@ import type { AddItemFn, CanAccessRouteFn, NavItem } from "./types";
 const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Academic Calendar", href: "/academic/calendar-versions", icon: CalendarMonthIcon },
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
+  { label: "School schema variants", href: "/settings/locale-policy/schema-variants", icon: ListAltIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
   { label: "Teaching Assignments", href: "/academic/staff-assignments", icon: AssignmentIndIcon },

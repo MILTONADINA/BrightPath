@@ -5,6 +5,7 @@
  * admits nothing to a release.
  */
 import type { CohortProfileCapability } from './cohort-profiles.capabilities';
+import type { PlatformContractCapability } from './platform-contracts.capabilities';
 import type { ResearchCapabilityId } from './research-supervision.capabilities';
 import type { TenancyLifecycleCapability } from './tenancy-lifecycle.capabilities';
 
@@ -13,7 +14,10 @@ export type AuthorityHolderClass =
 export type AuthorityScope = 'SCHOOL' | 'TENANT' | 'PLATFORM';
 
 export type SourcedCapability =
-  CohortProfileCapability | ResearchCapabilityId | TenancyLifecycleCapability;
+  | CohortProfileCapability
+  | ResearchCapabilityId
+  | TenancyLifecycleCapability
+  | PlatformContractCapability;
 
 export interface AuthoritySourceEntry {
   holder: AuthorityHolderClass;
@@ -144,6 +148,23 @@ export const AUTHORITY_SOURCES: Readonly<
     holder: 'PLATFORM_OPERATOR',
     scope: 'PLATFORM',
     approves: true,
+  },
+  // Feature 93 FR-016.
+  'platform.subscription_policy.read': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
+  'platform.subscription_policy.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    writes: true,
+  },
+  'platform.subscription_policy.publish': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+    requiresDrafter: true,
+    writes: true,
   },
 });
 

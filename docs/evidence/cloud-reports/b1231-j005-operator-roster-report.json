@@ -1,0 +1,88 @@
+{
+  "verdict": "DONE",
+  "base": "dev 9f402f149451c4e2f8c090ea55fb558c0e6864b4",
+  "head": "8aa3c76c1f2402b79417c680a7ed49f0f0f84734 (code head; the report commit follows it)",
+  "clause_note": "No INV clause id was given or written. FR-092 and AS-J005-AC1..AC3 are new, unused ids in features/feature-30-principal-capabilities.md.",
+  "items": {
+    "spec row": "done",
+    "OperatorRosterSource loader": "done and bound in role-grants.module.ts",
+    "FR-056 mark store (table, RLS, raise in one transaction, binding)": "found already on dev: operator-roster-mark.store.ts, migration 20261229203700_operator_roster_marks.sql, bound in role-grants.module.ts. No change, no new migration, no migration number needed.",
+    "closed-class entry": "none added. Table platform_operator_roster_marks already has entries in scope-class.helper.ts and scripts/migration-rls-control-plane-allowlist.json on dev.",
+    "screen, menu entry, new route, release catalogue row": "not applicable: the brief adds no screen or operation."
+  },
+  "spec_map": [
+    {
+      "criterion": "AS-J005-AC1",
+      "clause": "feature 30 FR-092",
+      "test": "backend/src/auth/role-grants/operator-roster-file.source.spec.ts :: admits the rostered operator after a write path recorded the mark",
+      "red": "Expected: true / Received: false",
+      "green": "pass (file: 14 of 14)",
+      "code": "backend/src/auth/role-grants/operator-roster-file.source.ts"
+    },
+    {
+      "criterion": "AS-J005-AC2",
+      "clause": "feature 30 FR-092",
+      "test": "backend/src/auth/role-grants/operator-roster-file.source.spec.ts :: no roster, so the route refuses (8 cases) and a failing boot source",
+      "red": "expected 200 \"OK\", got 403 \"Forbidden\" (the admitting precondition, before the loader; the failing-boot case was added after the loader and has no red)",
+      "green": "pass",
+      "code": "backend/src/auth/role-grants/operator-roster-file.source.ts"
+    },
+    {
+      "criterion": "AS-J005-AC3",
+      "clause": "feature 30 FR-092",
+      "test": "backend/src/auth/role-grants/operator-roster-file.source.spec.ts :: unrostered operator, rostered school-tenant member, support session",
+      "red": "refusals pass before the code too, so they are guards and not proof on their own; AC1 is the admitting proof",
+      "green": "pass",
+      "code": "backend/src/auth/role-grants/operator-roster-file.source.ts"
+    }
+  ],
+  "admitting_case": "Real module providers, real loader, real PrismaOperatorRosterMark, real GET /control/manifests. Only SupabaseGuard is stubbed. The holder has no user_roles row. Prisma is an in-memory fake; the release boot source is a test-signed v1 policy supplied as the RELEASE_AUTHORITY_BOOT value.",
+  "last_lines": {
+    "auth/role-grants jest, head": "Tests: 4 failed, 1178 passed, 1182 total (suites 2 failed, 67 passed)",
+    "auth/role-grants jest, base": "Tests: 4 failed, 1164 passed, 1168 total (the same 4: role-grant-rebinding.spec.ts x3, role-grant.resolver.BP-REVOCATION-001.spec.ts x1)",
+    "auth/role-grants repo-contract (PGlite)": "Tests: 1 failed, 76 passed, 77 total. The failure is staff-grant-admission.app 'refuses once the staff grant has ended' (429 instead of 403); it failed the same way twice on base (it passed once there).",
+    "common/capabilities and common/domain-persistence-contract": "Tests: 455 passed, 455 total",
+    "backend tsc": "exit 0",
+    "eslint on the three changed backend files": "0 errors",
+    "unbounded-queries": "PASS: 8833 backend files, 1846 findMany calls, zero unbounded",
+    "god-files": "PASS: 8407 source files scanned with four per-tree floors",
+    "gate 36": "PASS: 673 Flutter test files, 0 orphans (last line of the portal check command)",
+    "gate 43": "PASS",
+    "gate 44": "PASS (behavioural proofs) and PASS (cross-surface)",
+    "env census": "PASS: 216 names in template AND backend table; census test 10 of 10"
+  },
+  "design_choices": [
+    "The boot source is looked up with ModuleRef (strict:false) instead of importing ReleaseAuthorityModule: no new module edge, no change to that module's exports or to module order.",
+    "The policy comes from bootControlContext, the same re-verification and practice-target rule the release control context uses. The roster is verified by the existing verifyOperatorRoster.",
+    "The file is read on every check, so replacing or removing it takes effect at the next check.",
+    "Two docs outside the auth folder (backend/.env.production.example, commented CHANGE_ME, and the DEPLOYMENT_GUIDE backend table) were updated because the env census requires every new name in both."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "8aa3c76c1f Lint fixes in the operator roster loader spec",
+    "7ffaa648a3 Feature 30 FR-092: read the signed platform-operator roster from the configured file (b1231 J005)"
+  ],
+  "owner_questions": [
+    {
+      "question": "Where is the roster path configured?",
+      "default_provisional": "BRIGHTPATH_OPERATOR_ROSTER_FILE, an absolute path; unset refuses everyone.",
+      "owner_decisions_row": "PROVISIONAL | b1231 J005 | Platform operator roster path: BRIGHTPATH_OPERATOR_ROSTER_FILE (absolute path, unset refuses all operators). Owner confirms name and install location.",
+      "ledger_line": "b1231-J005 PROVISIONAL: roster read from BRIGHTPATH_OPERATOR_ROSTER_FILE on every check (feature 30 FR-092); nothing configured refuses."
+    },
+    {
+      "question": "May a runtime without an installed boot source (ordinary dev or staging) admit operators from a roster?",
+      "default_provisional": "No. Only a verified, installed boot source gives trust anchors.",
+      "owner_decisions_row": "PROVISIONAL | b1231 J005 | Operator roster trusts only the installed release boot policy; runtimes without one (ordinary dev and staging) refuse every operator. Owner confirms.",
+      "ledger_line": "b1231-J005 PROVISIONAL: no installed boot policy means no operator roster; no staging or dev key path was added."
+    }
+  ],
+  "owner_must_add": [
+    "An installed boot policy naming exactly one deployment target, with the owner's OWNER_APPROVER key.",
+    "The owner-signed roster file (schema brightpath.platform-operator-roster.v1) for that target, outside the repository.",
+    "BRIGHTPATH_OPERATOR_ROSTER_FILE set to its path, with the file mounted or bundled where the backend runs. No compose or deploy file was changed."
+  ],
+  "not_done": [
+    "No run against a real Postgres for the loader test (no Docker); the mark store's own repo-contract test is in the PGlite run above.",
+    "Not tested with a real owner roster or ceremony boot policy; none exists."
+  ]
+}

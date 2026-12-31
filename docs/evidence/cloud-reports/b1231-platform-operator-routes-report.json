@@ -1,0 +1,316 @@
+{
+  "verdict": "PARTIAL",
+  "head": "87b8b92d4e16df1c766ffd213e79074a73206e8f (code head; the report commit follows it)",
+  "base": "origin/dev 7901315941 at branch creation; dev is now e2c85bb443 and was not merged again (verdict first)",
+  "summary": "28 platform routes have an exact execution identity and a catalogue row, on no release list. The route spec passes (93/93). PARTIAL because generated files and pins are not rewritten, so censuses and gates fail until the join, and one route on an unnamed branch is missing.",
+  "routes": [
+    {
+      "operation": "locale.schema_variant.draft",
+      "status": "done",
+      "code": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts:46",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 1"
+    },
+    {
+      "operation": "locale.schema_variant.publish",
+      "status": "done",
+      "code": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts:59",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 1"
+    },
+    {
+      "operation": "locale.schema_variant.draft_list",
+      "status": "done",
+      "code": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts:76",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 1"
+    },
+    {
+      "operation": "locale.schema_variant.publication_list",
+      "status": "done",
+      "code": "backend/src/locale-policy/locale-policy-variant-lifecycle.controller.ts:86",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 1"
+    },
+    {
+      "operation": "platform.pricing.school_offer.draft",
+      "status": "done",
+      "code": "backend/src/platform-pricing/school-offer.controller.ts:42",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 2 (approve) and its drafter route"
+    },
+    {
+      "operation": "platform.pricing.school_offer.approve",
+      "status": "done",
+      "code": "backend/src/platform-pricing/school-offer.controller.ts:56",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 2 (approve) and its drafter route"
+    },
+    {
+      "operation": "platform.pricing.version.list",
+      "status": "done",
+      "code": "backend/src/platform-pricing/price-list.controller.ts:47",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: same pricing lifecycle"
+    },
+    {
+      "operation": "platform.pricing.version.in_force_read",
+      "status": "done",
+      "code": "backend/src/platform-pricing/price-list.controller.ts:54",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: same pricing lifecycle"
+    },
+    {
+      "operation": "platform.pricing.version.draft",
+      "status": "done",
+      "code": "backend/src/platform-pricing/price-list.controller.ts:61",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: same pricing lifecycle"
+    },
+    {
+      "operation": "platform.pricing.version.approve",
+      "status": "done",
+      "code": "backend/src/platform-pricing/price-list.controller.ts:70",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: same pricing lifecycle"
+    },
+    {
+      "operation": "platform.subscription_policy.version.list",
+      "status": "done",
+      "code": "backend/src/subscriptions/policies/subscription-policy.controller.ts:45",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 3"
+    },
+    {
+      "operation": "platform.subscription_policy.draft.list",
+      "status": "done",
+      "code": "backend/src/subscriptions/policies/subscription-policy.controller.ts:56",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 3"
+    },
+    {
+      "operation": "platform.subscription_policy.draft.create",
+      "status": "done",
+      "code": "backend/src/subscriptions/policies/subscription-policy.controller.ts:67",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 3"
+    },
+    {
+      "operation": "platform.subscription_policy.draft.publish",
+      "status": "done",
+      "code": "backend/src/subscriptions/policies/subscription-policy.controller.ts:78",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 3"
+    },
+    {
+      "operation": "platform.provider_contract.source.stage",
+      "status": "done",
+      "code": "backend/src/integrations/provider-contract-sources.controller.ts:50",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 3"
+    },
+    {
+      "operation": "platform.provider_contract.source.read",
+      "status": "done",
+      "code": "backend/src/integrations/provider-contract-sources.controller.ts:64",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 3"
+    },
+    {
+      "operation": "platform.provider_contract.source.decide",
+      "status": "done",
+      "code": "backend/src/integrations/provider-contract-sources.controller.ts:85",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 3"
+    },
+    {
+      "operation": "platform.provider_contract.source.publish",
+      "status": "done",
+      "code": "backend/src/integrations/provider-contract-sources.controller.ts:111",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 3"
+    },
+    {
+      "operation": "platform.security_profile.draft.create",
+      "status": "done",
+      "code": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts:47",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.security_profile.publish",
+      "status": "done",
+      "code": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts:57",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.security_profile.draft.read",
+      "status": "done",
+      "code": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts:72",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.security_profile.version.read",
+      "status": "done",
+      "code": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts:84",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.security_profile.in_force.read",
+      "status": "done",
+      "code": "backend/src/common/session-custody/security-profile-lifecycle.controller.ts:96",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.redirect_allowlist.draft.create",
+      "status": "done",
+      "code": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts:48",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.redirect_allowlist.publish",
+      "status": "done",
+      "code": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts:58",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.redirect_allowlist.draft.read",
+      "status": "done",
+      "code": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts:73",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.redirect_allowlist.version.read",
+      "status": "done",
+      "code": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts:82",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "platform.redirect_allowlist.in_force.read",
+      "status": "done",
+      "code": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts:94",
+      "identity": "backend/src/release-authority/platform-operator-execution.helper.ts:41 (exact binding)",
+      "note": "brief item 4: removed by CTO ruling 6e2aa180d6 and brought back; its condition (\"platform operator authority\": exact platform execution identity plus live operator grant check) is exactly this identity"
+    },
+    {
+      "operation": "identity.platform_grant.candidate_list",
+      "status": "missing",
+      "code": null,
+      "note": "Reported UNCLASSIFIED REFUSAL in b1229-first-school-activation-finish-report.json, which exists only on origin/feature/cloud-b1229-b3-first-school-activation-finish. That branch is not named by this brief and is not merged, so the route is not on this branch. Add its exact binding to backend/src/release-authority/platform-operator-execution.helper.ts at the join."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AS-B1231-AC1",
+      "clause": "feature 30 FR-101 (clause id needed)",
+      "test": "backend/src/release-authority/platform-operator-admission.http.spec.ts:353 a rostered operator reaches the handler",
+      "red": "with the identity stubbed to false: Tests: 17 failed, 35 passed, 52 total (first route set; the ten security routes did not exist before this branch restored them and have no separate red run)",
+      "green": "Tests: 93 passed, 93 total",
+      "code": "backend/src/release-authority/platform-operator-execution.helper.ts:41"
+    },
+    {
+      "criterion": "AS-B1231-AC2",
+      "clause": "feature 30 FR-101 (clause id needed)",
+      "test": "backend/src/release-authority/platform-operator-admission.http.spec.ts:371 refused without a roster or a listed operation",
+      "red": "no separate red run: refusal cases",
+      "green": "Tests: 93 passed, 93 total",
+      "code": "backend/src/release-authority/platform-operator-execution.helper.ts:41"
+    },
+    {
+      "criterion": "AS-B1231-AC3",
+      "clause": "feature 30 FR-101 (clause id needed)",
+      "test": "backend/src/release-authority/platform-operator-admission.http.spec.ts:386 who is refused under a good roster; :406 drafter cannot publish; :418 identity check",
+      "red": "drafter case answered 503 before the identity existed",
+      "green": "Tests: 93 passed, 93 total",
+      "code": "backend/src/release-authority/platform-operator-identity.guard.ts"
+    }
+  ],
+  "two_operators": "Drafter differs from approver is enforced below the identity (pricing SQL functions, schema variant database, subscription policy service, provider source author check, feature 33 governed record service). This spec proves it on the real route for subscription policy only; the others rely on their own existing specs.",
+  "tests": {
+    "route_spec": "Tests: 93 passed, 93 total",
+    "retained_report_us393_custody_route_spec": "Test Suites: 4 passed; Tests: 126 passed, 126 total",
+    "wave_b_wiring": "Tests: 14 passed, 14 total",
+    "backend_tsc": "whole project, no errors",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0); PASS",
+    "whole_backend_suite_on_head": "Test Suites: 71 failed, 7432 passed, 7503 total; Tests: 533 failed, 83549 passed, 84082 total (before the last commit; about 300 of these were the duplicate retained-report route that commit fixes)",
+    "failing_suites_rerun_head": "Test Suites: 66 failed, 6 passed, 72 total; Tests: 222 failed, 1495 passed, 1717 total (before the US-39.3 list update, which then passed)",
+    "same_suites_on_origin_dev": "Test Suites: 59 failed, 11 passed, 70 total; Tests: 205 failed, 1477 passed, 1682 total. Caveat: base worktree used the head node_modules and generated Prisma client, so base counts are approximate. The kernel reported out-of-memory kills during the head run.",
+    "failing_on_head_not_on_base": [
+      "generated files stale (openapi.json, operation-catalogue.json not rewritten; inferred from the test sources, not proven by regenerating): G3.6 resolves every binding; admission census x3 (missing build operation lms.video_evidence.source.decide)",
+      "pins to rewrite at the join: G5.5 x4; G3.3 catalogue scope x2 (tenant routes 206 pinned, 211 found; LocalePolicyCapabilityGuard 7 -> 8, PublicationNamedApprover +4); G3.3 MFA_PROOF (+locale.schema_variant.draft/publish)",
+      "owned by the merged branches: FR-001 response schema missing on operation-decision, offline-boundary-admin, subscription-policy and retained-report handlers; INV-VERIFY-202 NO_SOURCE on schema-variant in-force and both subscription-policy lists; G3.6 unvalidated TenancyLifecycleCreateOfferDto.entitlements; FR-005 loose ValidationPipe in subscription-policy.route.repo-contract.test.ts:185; FR-032 SyncModule controller list lacks SyncRetainedReportLifecycleController"
+    ]
+  },
+  "gates": {
+    "unbounded_queries": "PASS: 9020 backend files, 1892 findMany calls, zero unbounded",
+    "god_files": "PASS: 8478 source files scanned with four per-tree floors",
+    "gate_36": "PASS",
+    "gate_43": "PASS (0 unapplied)",
+    "gate_44": "PASS",
+    "migration_rls": "FAIL on head and base; new here: platform_default_subscription_policy_drafts unclassified-no-tenant-id",
+    "restore_notes": "FAIL: 41 problems on head, 29 on base (the 12 new ones come from the three carried migrations)",
+    "persistence_contract_72": "FAIL: 24 NEW on head, 15 on base",
+    "release_catalogue": "FAIL: 24 UNRECOGNIZED_BINDING (stale generated inventory, inferred) and 7 UNMAPPED_ROUTE, all of which base also reports; stale unmapped baseline lines can shrink",
+    "wire_contract": "FAIL: inventory and floors stale; new unmapped field platform_school_offers.amount_minor"
+  },
+  "changed_assertions": [
+    "common/security-content/redirect-allowlist-lifecycle.http.spec.ts and common/session-custody/security-profile-lifecycle.http.spec.ts (restored): the route guard is overridden (it has its own spec) and the refusing case passes REFUSING_PLATFORM_OPERATORS explicitly",
+    "security-ops/wave-b-module-wiring.spec.ts: the two feature 33 ports are no longer the refusing default; they are asserted to refuse a person with no platform grant",
+    "release-catalogue/release-catalogue-us-39.3.spec.ts: the four subscription_policy rows left the deny-only list (their stated reason was the missing identity)",
+    "release-authority/operator-roster-file.source.spec.ts (J005) fake prisma gained the key revocation read; the other roster loader spec became operator-roster-file.revocation.spec.ts"
+  ],
+  "commits": [
+    "87b8b92d4e16df1c766ffd213e79074a73206e8f Join repair: retained report creation stays refused as on dev; J201 rows are no longer deny-only now that an identity resolves them",
+    "a1d489508893d0f97f0547db2ab54070b46444de Feature 30 FR-101: bring back the ten security profile and redirect allowlist routes on the platform operator identity",
+    "8f2aaa1bd419c8cd84d83932b7708f0caf391815 Feature 30 FR-101: platform operator execution identity for the pricing, schema variant, subscription policy and provider contract routes",
+    "5b829a7606e3b9f7a17dabc95d27d289877f89e0 Merge feature/cloud-b1229-b3-lifecycle-maps (J138 and J192 source routes)",
+    "94079aedf9bce55e4eff9686f5e804f9f0cc3870 Merge feature/cloud-b1229-b3-platform-contracts-answer; keep one roster loader (J005 file and variable) with the size cap and key revocation of the other",
+    "bcdb1a9f4852551c6e0a7878bfee29053b11a574 Merge platform pricing mount (BM-244, e235fc15df); generated files and pins kept from this branch",
+    "596b6f5d830d8d0b4bdcb56656beee8fe403a9c2 Merge feature/cloud-b1229-b3-schema-variant-screens (generated files kept from this branch, rewritten by their writers later)",
+    "06adf86db7ab5b0466495e2f9acfceaaf6cc2732 Merge commit '215c469853692d19289669520868cc5104981d47' into feature/cloud-b1231-platform-operator-routes"
+  ],
+  "migration_numbers_needed": {
+    "count": 3,
+    "files": [
+      "20261222192000_governed_catalogue_publications.sql",
+      "20261222192001_governed_catalogue_sources.sql",
+      "20261229213500_policy_and_provider_decision_drafts.sql"
+    ],
+    "note": "All three carried from merged branches with provisional versions; this piece authored none."
+  },
+  "owner_must_add": [
+    "An INV clause id for feature 30 FR-101",
+    "A signed operator roster naming the capabilities the handlers check",
+    "A holder for the saas.catalog.* grant capabilities: no product writer issues them, so pricing handlers still refuse until one does"
+  ],
+  "design_choices": [
+    "Identity = no tenant, no school, portal session, live platform_operator grant and a current verified entry on the recorded roster. Only a write records the roster order, so a read before any write refuses.",
+    "Exact operation id plus binding list; no scope or class wildcard.",
+    "One roster loader: J005 FileOperatorRosterSource (BRIGHTPATH_OPERATOR_ROSTER_FILE); the second loader and its variable from the contracts branch were removed, its size cap and revoked-key check kept.",
+    "Security configuration routes also carry a route guard (403) and require a second-factor proof on writes.",
+    "POST /sync/retained-reports collided between dev (FR-032 refusal) and the merged J203 create; the create handler was removed so the refusal stands.",
+    "The platform pricing mount (BM-244, e235fc15df) was merged because the approve route was not mounted on dev."
+  ],
+  "questions": [
+    "Should any rostered operator with a live grant draft and approve security profiles and redirect allowlists, or only those with a named capability? PROVISIONAL default: any rostered operator, two different people.",
+    "When should J203 retained-report creation get its own route? PROVISIONAL default: none until counsel decides the retention basis (FR-032)."
+  ],
+  "owner_questions": [
+    "Same as questions; defaults taken as stated."
+  ],
+  "not_done": [
+    "identity.platform_grant.candidate_list (unmerged branch, see routes)",
+    "Join step: rewrite backend/openapi.json, operation-catalogue.json, packages/** and the wire-contract inventory with their writers",
+    "Join step: update the G5.5, G3.3 and census pins; then classify the new adapter rows in the production admission matrix (not evaluated: the census stops on the stale inventory)",
+    "Join step: the merged-branch failures and gate findings listed above",
+    "Grant-only admitting case on a real database: not run (no database in this session); session and domain services are stubbed in the route spec"
+  ]
+}

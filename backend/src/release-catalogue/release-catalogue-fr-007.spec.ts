@@ -18,6 +18,21 @@ import { catalogueDigest } from './release-catalogue.tokens';
 const PINNED: Record<string, string> = {
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
+  // Operator-roster operations (ledger BM-242, order O97).
+  'saas.catalog.offer_list': 'GET /api/v1/platform/commercial-offers',
+  'saas.catalog.offer_draft': 'POST /api/v1/platform/commercial-offers',
+  'saas.catalog.offer_approve':
+    'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  'profile.claims.check': 'POST /api/v1/profile/claims/check',
+  'profile.budget.record': 'POST /api/v1/profile/budgets',
+  'profile.locale.admit': 'POST /api/v1/profile/locales/:locale/admission',
+  'ops.signal_inventory.approve': 'POST /api/v1/ops/signal-inventories',
+  'ops.signal_inventory.draft': 'POST /api/v1/ops/signal-inventory-drafts',
+  'release.manifest.admit': 'POST /api/v1/control/manifests',
+  'release.manifest.transition':
+    'POST /api/v1/control/manifests/:id/transitions',
+  'release.manifest.read': 'GET /api/v1/control/manifests',
+  'release.cohort.read': 'GET /api/v1/control/cohorts',
   'publication.policy.current.read':
     'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',
@@ -44,6 +59,16 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/staff/schools/:schoolId/hr-assignments',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  'platform.pricing.version.list': 'GET /api/v1/platform/pricing/versions',
+  'platform.pricing.version.in_force_read':
+    'GET /api/v1/platform/pricing/versions/in-force',
+  'platform.pricing.version.draft': 'POST /api/v1/platform/pricing/versions',
+  'platform.pricing.version.approve':
+    'POST /api/v1/platform/pricing/versions/:draftId/approve',
+  'platform.pricing.school_offer.draft':
+    'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+  'platform.pricing.school_offer.approve':
+    'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
   'platform.tenant.activation_offers_read':
     'GET /api/v1/platform/tenants/:tenantId/activation-offers',
   // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.
@@ -75,6 +100,22 @@ const PINNED: Record<string, string> = {
   'enrolment.existing_batch.cancel':
     'POST /api/v1/enrolment-batches/:batchId/cancel',
   'meta.health.liveness': 'GET /api/v1/health',
+  'platform.provider_contract.source.stage':
+    'POST /api/v1/platform/provider-contracts/sources',
+  'platform.provider_contract.source.read':
+    'GET /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion',
+  'platform.provider_contract.source.decide':
+    'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/decisions',
+  'platform.provider_contract.source.publish':
+    'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/publications',
+  'lms.video_evidence.source.stage':
+    'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources',
+  'lms.video_evidence.source.read':
+    'GET /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion',
+  'lms.video_evidence.source.decide':
+    'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/decisions',
+  'lms.video_evidence.source.publish':
+    'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/publications',
   'meta.health.readiness': 'GET /api/v1/health/detailed',
   'meta.version_policy.check': 'GET /api/v1/app/version-check',
   'public.lead.contact_submit': 'POST /api/v1/contact',
@@ -364,6 +405,9 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/timetables/student/:studentId/projection',
   'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
   // Feature 38 FR-015 (ledger BM-242): pinned as new ids.
+  // Feature 24 SV-5 (ledger BM-242): pinned as a new id.
+  'locale.schema_variant.in_force_list':
+    'GET /api/v1/academic/institution-schema-variants/in-force',
   'transport.handover_authority.issue':
     'POST /api/v1/transport/handover-authorities',
   'transport.handover_authority.revoke':
@@ -522,6 +566,15 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // J201 (ledger BM-242): listed, deny-only.
+  'platform.subscription_policy.version.list':
+    'GET /api/v1/platform/subscription-policies',
+  'platform.subscription_policy.draft.list':
+    'GET /api/v1/platform/subscription-policies/drafts',
+  'platform.subscription_policy.draft.create':
+    'POST /api/v1/platform/subscription-policies/drafts',
+  'platform.subscription_policy.draft.publish':
+    'POST /api/v1/platform/subscription-policies/drafts/:draftId/publication',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

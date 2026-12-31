@@ -116,6 +116,7 @@ import {
   proveTimetable,
 } from './G3.3.school-rows.spec-helper';
 import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
+import { proveCatalogueSource } from './G3.3.publication-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
@@ -137,6 +138,7 @@ import {
   proveSubscriptionTerms,
   proveTenantRestriction,
 } from './G3.3.platform-rows.spec-helper';
+import { provePlatformPricing } from './G3.3.pricing-rows.spec-helper';
 import {
   proveAssetAlerts,
   proveAssetLot,
@@ -180,6 +182,7 @@ import {
 
 const reflector = new Reflector();
 const PROVERS = {
+  CATALOGUE_SOURCE: proveCatalogueSource,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -202,6 +205,7 @@ const PROVERS = {
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
+  PLATFORM_PRICING: provePlatformPricing,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
@@ -246,6 +250,16 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  CATALOGUE_SOURCE: [
+    'platform.provider_contract.source.stage',
+    'platform.provider_contract.source.read',
+    'platform.provider_contract.source.decide',
+    'platform.provider_contract.source.publish',
+    'lms.video_evidence.source.stage',
+    'lms.video_evidence.source.read',
+    'lms.video_evidence.source.decide',
+    'lms.video_evidence.source.publish',
+  ],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   SCHOOL_GRANT_DOOR: [
     'transport.handover_authority.issue',
@@ -397,6 +411,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   LOCALE: [
     'academic.level_structure.in_force',
     'academic.subject.in_force',
+    'locale.schema_variant.in_force_list',
     'academic.level_structure.create',
     'academic.level_structure.supersede',
     'academic.subject.create',
@@ -499,6 +514,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  PLATFORM_PRICING: [
+    'platform.pricing.version.list',
+    'platform.pricing.version.in_force_read',
+    'platform.pricing.version.draft',
+    'platform.pricing.version.approve',
+    'platform.pricing.school_offer.draft',
+    'platform.pricing.school_offer.approve',
+  ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',
@@ -640,6 +663,18 @@ const MFA_PROOF: readonly string[] = [
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',
+  'platform.pricing.version.draft',
+  'platform.pricing.version.approve',
+  'platform.pricing.school_offer.draft',
+  'platform.pricing.school_offer.approve',
+  'platform.subscription_policy.draft.create',
+  'platform.subscription_policy.draft.publish',
+  'platform.provider_contract.source.stage',
+  'platform.provider_contract.source.decide',
+  'platform.provider_contract.source.publish',
+  'lms.video_evidence.source.stage',
+  'lms.video_evidence.source.decide',
+  'lms.video_evidence.source.publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

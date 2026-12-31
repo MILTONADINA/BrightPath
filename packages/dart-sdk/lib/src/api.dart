@@ -112,7 +112,9 @@ import 'package:brightpath_api/src/api/institution_model_api.dart';
 import 'package:brightpath_api/src/api/institution_rules_programmes_api.dart';
 import 'package:brightpath_api/src/api/institution_rules_tvet_authorities_api.dart';
 import 'package:brightpath_api/src/api/integrations_api.dart';
+import 'package:brightpath_api/src/api/integrations_provider_contracts_api.dart';
 import 'package:brightpath_api/src/api/integrations_video_api.dart';
+import 'package:brightpath_api/src/api/integrations_video_evidence_api.dart';
 import 'package:brightpath_api/src/api/issued_documents_api.dart';
 import 'package:brightpath_api/src/api/lms_api.dart';
 import 'package:brightpath_api/src/api/lms_discussion_api.dart';
@@ -147,6 +149,7 @@ import 'package:brightpath_api/src/api/plan_templates_api.dart';
 import 'package:brightpath_api/src/api/platform_api.dart';
 import 'package:brightpath_api/src/api/platform_admin_api.dart';
 import 'package:brightpath_api/src/api/platform_job_schedules_api.dart';
+import 'package:brightpath_api/src/api/platform_pricing_api.dart';
 import 'package:brightpath_api/src/api/platform_privacy_incidents_api.dart';
 import 'package:brightpath_api/src/api/platform_release_api.dart';
 import 'package:brightpath_api/src/api/platform_release_activation_api.dart';
@@ -891,10 +894,22 @@ class BrightpathApi {
     return IntegrationsApi(dio, serializers);
   }
 
+  /// Get IntegrationsProviderContractsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  IntegrationsProviderContractsApi getIntegrationsProviderContractsApi() {
+    return IntegrationsProviderContractsApi(dio, serializers);
+  }
+
   /// Get IntegrationsVideoApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   IntegrationsVideoApi getIntegrationsVideoApi() {
     return IntegrationsVideoApi(dio, serializers);
+  }
+
+  /// Get IntegrationsVideoEvidenceApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  IntegrationsVideoEvidenceApi getIntegrationsVideoEvidenceApi() {
+    return IntegrationsVideoEvidenceApi(dio, serializers);
   }
 
   /// Get IssuedDocumentsApi instance, base route and serializer can be overridden by a given but be careful,
@@ -1099,6 +1114,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   PlatformJobSchedulesApi getPlatformJobSchedulesApi() {
     return PlatformJobSchedulesApi(dio, serializers);
+  }
+
+  /// Get PlatformPricingApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PlatformPricingApi getPlatformPricingApi() {
+    return PlatformPricingApi(dio, serializers);
   }
 
   /// Get PlatformPrivacyIncidentsApi instance, base route and serializer can be overridden by a given but be careful,

@@ -123,6 +123,8 @@ const COST_APPROVAL_PROOF =
 const ALUMNI_APPROVERS_PROOF = 'src/alumni/alumni.module.approvers.spec.ts';
 const WIRE_PREREQUISITE_PROOF =
   'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
+const CATALOGUE_SOURCE_PROOF =
+  'src/integrations/governed-catalogue-sources.http.spec.ts';
 const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'tvet.assessor_qualification_request.create',
@@ -165,11 +167,44 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // J138/J192: the author of a source never reviews it.
+  {
+    id: 'platform.provider_contract.source.stage',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'platform.provider_contract.source.decide',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'platform.provider_contract.source.publish',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'lms.video_evidence.source.stage',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'lms.video_evidence.source.decide',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
+  {
+    id: 'lms.video_evidence.source.publish',
+    proofs: [CATALOGUE_SOURCE_PROOF],
+  },
   {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
       'src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts',
     ],
+  },
+  {
+    id: 'platform.pricing.version.approve',
+    proofs: ['src/platform-pricing/price-list.service.spec.ts'],
+  },
+  {
+    id: 'platform.pricing.school_offer.approve',
+    proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
@@ -539,6 +574,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.supersede',
   'academic.subject.archive',
   'academic.subject.in_force',
+  // Feature 24 SV-4: the school list of published schema choices; a read.
+  'locale.schema_variant.in_force_list',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
   'learner.onboard.create',
   'academic.cohort.publish',
@@ -638,11 +675,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'reportcard.delivery.observation.read',
   'offline.boundary.manifest.publish',
   'sync.retained_report.create',
+  // J138/J192: reading one source version has no second actor.
+  'platform.provider_contract.source.read',
+  'lms.video_evidence.source.read',
   // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Platform pricing: one operator drafts or reads; the approvals are above.
+  'platform.pricing.version.list',
+  'platform.pricing.version.in_force_read',
+  'platform.pricing.version.draft',
+  'platform.pricing.school_offer.draft',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

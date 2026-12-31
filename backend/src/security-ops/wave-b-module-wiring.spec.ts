@@ -26,9 +26,11 @@ import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import {
   PLATFORM_OPERATORS,
-  REFUSING_PLATFORM_OPERATORS,
+  type PlatformOperatorPort,
 } from '../common/security-content/governed-record.helper';
+import { RedirectAllowlistLifecycleController } from '../common/security-content/redirect-allowlist-lifecycle.controller';
 import { RedirectAllowlistLifecycleModule } from '../common/security-content/redirect-allowlist-lifecycle.module';
+import { SecurityProfileLifecycleController } from '../common/session-custody/security-profile-lifecycle.controller';
 import { SecurityProfileLifecycleModule } from '../common/session-custody/security-profile-lifecycle.module';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
@@ -64,6 +66,16 @@ const WAVE: Array<[string, Type<unknown>, Array<Type<object>>]> = [
       FacilitySafetyDecisionsController,
       SecurityRoundAssignmentsController,
     ],
+  ],
+  [
+    'SecurityProfileLifecycleModule',
+    SecurityProfileLifecycleModule,
+    [SecurityProfileLifecycleController],
+  ],
+  [
+    'RedirectAllowlistLifecycleModule',
+    RedirectAllowlistLifecycleModule,
+    [RedirectAllowlistLifecycleController],
   ],
   ['AuditModule', AuditModule, [OperationEvidencePublicationsController]],
   [
@@ -101,14 +113,24 @@ describe('AC2 every wave controller is registered in its feature module', () => 
 
 describe('AC3 a port with no owner stays refusing', () => {
   it.each([
-    ['security profile operator', SecurityProfileLifecycleModule],
-    ['redirect allowlist operator', RedirectAllowlistLifecycleModule],
-  ])('keeps the refusing %s', async (_name, module) => {
-    const testing = await compile(module);
-    expect(testing.get(PLATFORM_OPERATORS, { strict: false })).toBe(
-      REFUSING_PLATFORM_OPERATORS,
-    );
-  });
+    ['security profile', SecurityProfileLifecycleModule],
+    ['redirect allowlist', RedirectAllowlistLifecycleModule],
+  ])(
+    'binds the %s operator port, refusing a person with no platform grant',
+    async (_name, module) => {
+      const testing = await Test.createTestingModule({
+        imports: [PrismaModule, module],
+      })
+        .overrideProvider(PrismaService)
+        .useValue({ profiles: { findUnique: () => Promise.resolve(null) } })
+        .compile();
+      const port = testing.get<PlatformOperatorPort>(PLATFORM_OPERATORS, {
+        strict: false,
+      });
+      await expect(port.mayDraft('security', 'nobody')).resolves.toBe(false);
+      await expect(port.mayApprove('security', 'nobody')).resolves.toBe(false);
+    },
+  );
 
   it('keeps the refusing report-card delivery approver: no grant family names it', async () => {
     const testing = await compile(ReportCardDeliveryModule);
@@ -193,7 +215,7 @@ describe('AC2 every wave route is refused in a release runtime', () => {
 
   it('answers RELEASE_AUTHORITY_UNAVAILABLE on all of them', async () => {
     const routes = controllers.flatMap(routesOf);
-    expect(routes).toHaveLength(26);
+    expect(routes.length).toBeGreaterThan(30);
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {

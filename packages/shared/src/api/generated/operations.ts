@@ -9600,6 +9600,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/privacy/rights-cases/{id}',
     tags: ['Locale Policy'],
   },
+  LocalePolicySchoolVariantsController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/institution-schema-variants/in-force',
+    tags: ['Locale Policy'],
+  },
   LocalePolicySettingsController_view: {
     method: 'GET',
     path: '/api/v1/settings/locale-policy',
@@ -11545,6 +11550,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/preprimary/students/{studentId}/daily-report/send',
     tags: ['Institution'],
   },
+  PriceListController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions/{draftId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions/in-force',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
   PrincipalAccessController_check: {
     method: 'POST',
     path: '/api/v1/access/permissions/check',
@@ -11921,6 +11946,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/web-session/provider/start',
     tags: ['Auth'],
+  },
+  ProviderContractSourcesController_decide: {
+    method: 'POST',
+    path: '/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}/decisions',
+    tags: ['Integrations - Provider contracts'],
+  },
+  ProviderContractSourcesController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}/publications',
+    tags: ['Integrations - Provider contracts'],
+  },
+  ProviderContractSourcesController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/provider-contracts/sources/{sourceRef}/versions/{sourceVersion}',
+    tags: ['Integrations - Provider contracts'],
+  },
+  ProviderContractSourcesController_stage: {
+    method: 'POST',
+    path: '/api/v1/platform/provider-contracts/sources',
+    tags: ['Integrations - Provider contracts'],
   },
   ProviderCustodyController_callback: {
     method: 'GET',
@@ -12951,6 +12996,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/organization/school-topology',
     tags: ['Organization'],
+  },
+  SchoolOfferController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/school-offers/{offerId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  SchoolOfferController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/schools/{schoolId}/offers',
+    tags: ['Platform Pricing'],
   },
   SchoolRenameController_rename: {
     method: 'POST',
@@ -17091,6 +17146,26 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/me/capabilities',
     tags: ['Capabilities'],
+  },
+  VideoEvidenceSourcesController_decide: {
+    method: 'POST',
+    path: '/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}/decisions',
+    tags: ['Integrations - Video evidence'],
+  },
+  VideoEvidenceSourcesController_publish: {
+    method: 'POST',
+    path: '/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}/publications',
+    tags: ['Integrations - Video evidence'],
+  },
+  VideoEvidenceSourcesController_read: {
+    method: 'GET',
+    path: '/api/v1/integrations/video/schools/{organizationId}/evidence-sources/{sourceRef}/versions/{sourceVersion}',
+    tags: ['Integrations - Video evidence'],
+  },
+  VideoEvidenceSourcesController_stage: {
+    method: 'POST',
+    path: '/api/v1/integrations/video/schools/{organizationId}/evidence-sources',
+    tags: ['Integrations - Video evidence'],
   },
   VideoRecordingConsentController_grant: {
     method: 'POST',

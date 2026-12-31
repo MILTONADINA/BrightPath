@@ -39,6 +39,11 @@ import {
   isControlPlaneExecution,
 } from './control-plane-execution.helper';
 import {
+  platformOperatorDefinition,
+  platformOperatorEntry,
+  type PlatformOperatorIdentity,
+} from './platform-operator-execution.helper';
+import {
   deploymentTargetKey,
   type TaggedProfileScope,
 } from './release-authority.types';
@@ -313,6 +318,7 @@ export function buildExecutionRegistry(
   controllers: readonly DiscoveredController[],
   /** The running deployment-target key; null declares none of the three. */
   publicationKey: string | null = null,
+  operators: PlatformOperatorIdentity | null = null,
 ): ExecutionBoundaryRegistry {
   const operationIdOf = new Map<string, string>();
   const byBinding = new Map<string, CatalogueEntry[]>();
@@ -327,7 +333,8 @@ export function buildExecutionRegistry(
     const platformInvitation =
       platformInvitationEntry(entry) ||
       platformActivationEntry(entry) ||
-      firstSchoolPlatformEntry(entry);
+      firstSchoolPlatformEntry(entry) ||
+      platformOperatorEntry(entry);
     const controlPlane = isControlPlaneExecution(entry);
     if ((prePrincipal || controlPlane || platformInvitation) && !publicationKey)
       continue;
@@ -366,6 +373,19 @@ export function buildExecutionRegistry(
           definitions.set(
             handler as CompiledHandler,
             firstSchoolPlatformDefinition(entry, dependencies, publicationKey),
+          );
+        continue;
+      }
+      if (platformOperatorEntry(entry)) {
+        if (publicationKey)
+          definitions.set(
+            handler as CompiledHandler,
+            platformOperatorDefinition(
+              entry,
+              dependencies,
+              publicationKey,
+              operators,
+            ),
           );
         continue;
       }
@@ -433,6 +453,8 @@ export function buildExecutionRegistry(
 export interface ExecutionRegistryWiring {
   readonly entries: readonly CatalogueEntry[];
   readonly controllers: () => readonly DiscoveredController[];
+  /** Absent, every platform-operator route stays refused. */
+  readonly operators?: PlatformOperatorIdentity;
 }
 
 /**
@@ -445,6 +467,7 @@ export function installExecutionRegistry(
   source: ReleaseAuthorityBootSource,
   entries: readonly CatalogueEntry[],
   controllers: () => readonly DiscoveredController[],
+  operators: PlatformOperatorIdentity | null = null,
 ): void {
   if (source.policy_bytes === null) return;
   let built: ExecutionBoundaryRegistry | null = null;
@@ -456,6 +479,7 @@ export function installExecutionRegistry(
         entries,
         controllers(),
         source.target ? deploymentTargetKey(source.target) : null,
+        operators,
       )),
   });
 }

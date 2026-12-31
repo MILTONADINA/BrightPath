@@ -316,6 +316,82 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the J138 and J192 source routes (feature 55 CS-AC,
+  // feature 72 VE-AC). Ledger BM-242. Reason: no register row names these acts
+  // and no registered id is borrowed; every route stays disabled.
+  // Review: no verifier report yet.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.provider_contract.source.stage',
+    requirement: 'BP-CALLBACK-CONTRACT-DRAFT-001',
+    binding: 'POST /api/v1/platform/provider-contracts/sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.read',
+    requirement: 'BP-CALLBACK-CONTRACT-READ-001',
+    binding:
+      'GET /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.decide',
+    requirement: 'BP-CALLBACK-CONTRACT-REVIEW-001',
+    binding:
+      'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.provider_contract.source.publish',
+    requirement: 'BP-CALLBACK-CONTRACT-PUBLISH-001',
+    binding:
+      'POST /api/v1/platform/provider-contracts/sources/:sourceRef/versions/:sourceVersion/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.stage',
+    requirement: 'BP-VIDEO-EVIDENCE-DRAFT-001',
+    binding:
+      'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.read',
+    requirement: 'BP-VIDEO-EVIDENCE-READ-001',
+    binding:
+      'GET /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.decide',
+    requirement: 'BP-VIDEO-EVIDENCE-REVIEW-001',
+    binding:
+      'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/decisions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.video_evidence.source.publish',
+    requirement: 'BP-VIDEO-EVIDENCE-PUBLISH-001',
+    binding:
+      'POST /api/v1/integrations/video/schools/:organizationId/evidence-sources/:sourceRef/versions/:sourceVersion/publications',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
@@ -355,22 +431,6 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic/assignments/staff-choices',
     ledger: 'BM-242',
   },
-  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
-  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
-  // them in every list-A selector with no one choosing them. Owner confirms
-  // the id and the ledger row before main.
-  {
-    operation: 'enrolment.prerequisite.list',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisites',
-    ledger: 'BM-041',
-  },
-  {
-    operation: 'enrolment.prerequisite-policy.published-kinds',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
-    ledger: 'BM-041',
-  },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
@@ -387,6 +447,196 @@ const PENDING_REGISTRATION = [
     requirement: 'attendance.register.reopen',
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
+  },
+  // PENDING REGISTRATION: the school list of published schema choices (feature
+  // 24 SV-5). No register row names it. Ledger BM-242; no verifier report yet
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1229-schema-variant-screens-report.json);
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'locale.schema_variant.in_force_list',
+    requirement: 'BP-SCHEMA-VARIANT-LIST-001',
+    binding: 'GET /api/v1/academic/institution-schema-variants/in-force',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the six platform pricing routes (feature 36 FR-031,
+  // FR-032, FR-034). Ledger BM-242 (mounted under BM-244). Reason: the only
+  // registered ids are BP-SAAS-CATALOG-001 and BP-SAAS-ACTIVATE-001, which a
+  // provisional row never borrows; each route has its own id and stays
+  // disabled. Review: the verifier's report file, not yet written.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.pricing.version.list',
+    requirement: 'BP-PRICING-LIST-001',
+    binding: 'GET /api/v1/platform/pricing/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.version.in_force_read',
+    requirement: 'BP-PRICING-READ-001',
+    binding: 'GET /api/v1/platform/pricing/versions/in-force',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.version.draft',
+    requirement: 'BP-PRICING-DRAFT-001',
+    binding: 'POST /api/v1/platform/pricing/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.version.approve',
+    requirement: 'BP-PRICING-APPROVE-001',
+    binding: 'POST /api/v1/platform/pricing/versions/:draftId/approve',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.school_offer.draft',
+    requirement: 'BP-SCHOOL-OFFER-DRAFT-001',
+    binding: 'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.school_offer.approve',
+    requirement: 'BP-SCHOOL-OFFER-APPROVE-001',
+    binding: 'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: subscription policy versions (J201). Ledger BM-242.
+  // Reason: no registered requirement id covers these routes.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-b3-platform-contracts-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.subscription_policy.version.list',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding: 'GET /api/v1/platform/subscription-policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.subscription_policy.draft.list',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding: 'GET /api/v1/platform/subscription-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.subscription_policy.draft.create',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding: 'POST /api/v1/platform/subscription-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.subscription_policy.draft.publish',
+    requirement: 'BP-SUBSCRIPTION-POLICY-001',
+    binding:
+      'POST /api/v1/platform/subscription-policies/drafts/:draftId/publication',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION (ledger BM-242, order O97): operator-roster operations
+  // of feature 30 FR-091 and FR-093. Reason: no registered id names these acts
+  // alone and a list-A id would widen a release list. Review: cloud report
+  // docs/evidence/cloud-reports/b1229-b2-operator-and-release-authority-report.json;
+  // verifier (FIX at 15a8b56ab5): docs/evidence/cloud-verify-b1229-q-operator-release-15a8b5-report.json
+  // on branch feature/cloud-verify-b1229-q-operator-release-15a8b5. supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'saas.catalog.offer_list',
+    requirement: 'BP-SAAS-OFFER-LIST-001',
+    binding: 'GET /api/v1/platform/commercial-offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.catalog.offer_draft',
+    requirement: 'BP-SAAS-OFFER-DRAFT-001',
+    binding: 'POST /api/v1/platform/commercial-offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.catalog.offer_approve',
+    requirement: 'BP-SAAS-OFFER-APPROVE-001',
+    binding: 'POST /api/v1/platform/commercial-offers/:offerId/approve',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.claims.check',
+    requirement: 'BP-PROFILE-CLAIMS-CHECK-001',
+    binding: 'POST /api/v1/profile/claims/check',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.budget.record',
+    requirement: 'BP-PROFILE-BUDGET-RECORD-001',
+    binding: 'POST /api/v1/profile/budgets',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'profile.locale.admit',
+    requirement: 'BP-PROFILE-LOCALE-ADMIT-001',
+    binding: 'POST /api/v1/profile/locales/:locale/admission',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.signal_inventory.approve',
+    requirement: 'BP-OPS-INVENTORY-APPROVE-001',
+    binding: 'POST /api/v1/ops/signal-inventories',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'ops.signal_inventory.draft',
+    requirement: 'BP-OPS-INVENTORY-DRAFT-001',
+    binding: 'POST /api/v1/ops/signal-inventory-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.admit',
+    requirement: 'BP-RELEASE-MANIFEST-ADMIT-001',
+    binding: 'POST /api/v1/control/manifests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.transition',
+    requirement: 'BP-RELEASE-MANIFEST-TRANSITION-001',
+    binding: 'POST /api/v1/control/manifests/:id/transitions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.manifest.read',
+    requirement: 'BP-RELEASE-MANIFEST-READ-001',
+    binding: 'GET /api/v1/control/manifests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'release.cohort.read',
+    requirement: 'BP-RELEASE-COHORT-READ-001',
+    binding: 'GET /api/v1/control/cohorts',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the platform schema variant routes (feature 24 SV-1,
+  // SV-3). Ledger BM-242. Reason: no register row names them; on no release
+  // list. Review: no verifier report yet (this cloud build:
+  // docs/evidence/cloud-reports/b1231-platform-operator-routes-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'locale.schema_variant.draft',
+    requirement: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    binding: 'POST /api/v1/platform/institution-schema-variants/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'locale.schema_variant.publish',
+    requirement: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    binding: 'POST /api/v1/platform/institution-schema-variants/drafts/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'locale.schema_variant.draft_list',
+    requirement: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    binding: 'GET /api/v1/platform/institution-schema-variants/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'locale.schema_variant.publication_list',
+    requirement: 'BP-SCHEMA-VARIANT-PUBLISH-001',
+    binding: 'GET /api/v1/platform/institution-schema-variants',
+    ledger: 'BM-242',
   },
 ] as const;
 

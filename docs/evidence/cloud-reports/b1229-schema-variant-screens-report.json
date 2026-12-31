@@ -1,0 +1,63 @@
+{
+  "verdict": "PARTIAL",
+  "head": "c66eee197038484dba4cce5b2c3d13ecf9b5463b",
+  "branch": "feature/cloud-b1229-b3-schema-variant-screens",
+  "base": "origin/feature/codex-schema-variant-screens-20261230 (9228521fdc) with origin/dev 9f402f1494 merged",
+  "built": [
+    "Operator screen (draft, replace, publish) and school list of versions in force, from the base commit, now tested at their own routes; standard failure copy applied (base copy was not the standard one).",
+    "Route tests on the real guard chain for the school list: stored grant admitted; no grant, sibling school, other tenant, support session and release-restricted runtime refused.",
+    "Real second-factor guard test: draft and publish without a current proof are refused MFA_REQUIRED and nothing is written.",
+    "School list response states its paging mode (INV-VERIFY-202); openapi.json, shared operations, operation catalogue, wire-contract inventory and census pins regenerated.",
+    "One disabled release catalogue row, locale.schema_variant.in_force_list, with pending requirement BP-SCHEMA-VARIANT-LIST-001, on no release list.",
+    "Way-in tests: the school menu entry for a holder and not for others; the operator link on the provisioning screen."
+  ],
+  "missing": [
+    "No catalogue row for the four platform variant routes: no platform execution identity resolves them, so a row would only be a new refused census gap (a gap or class entry, which the brief forbids).",
+    "J049 is not completed by a school person: the level-structure supersede picker reads variants from GET /settings/locale-policy (locale.policy.read, which nobody holds).",
+    "The school SUBJECT list stays closed until the owner's cells AC-005 and AC-006 (BP-ACADEMIC-SUBJECT-001 pending). Not worked around.",
+    "The school list entry is not offered in a production build: it is on no release list.",
+    "The portal capability stand-in generator does not read the named school capability catalogue; two tests name academic.level.read themselves."
+  ],
+  "questions": [
+    "QUESTION: institution type vocabulary. The operator screen and school list use the feature-62 taxonomy (PRE_PRIMARY ... UNIVERSITY), but level-structure and subject writes compare a variant against organizations.type ('school'). A version published from this screen would be refused INSTITUTION_TYPE_MISMATCH by those writes. Which vocabulary is intended?",
+    "QUESTION: should the four platform variant routes get a platform execution identity so they can have catalogue rows?",
+    "QUESTION: who is to hold locale.policy.read (or which other read should feed the supersede picker)?",
+    "QUESTION: the standard copy says \"your school's release\"; is that wanted on the operator screen too? It is applied to both."
+  ],
+  "owner_questions": [],
+  "owner_must_add": [
+    "Register BP-SCHEMA-VARIANT-LIST-001 / BP-SCHEMA-VARIANT-LIST-AC-001 (and BP-SCHEMA-VARIANT-PUBLISH-001, cited by feature 24 SV-3)."
+  ],
+  "spec_map": [
+    { "criterion": "SV-AC5", "clause": "features/feature-24 SV-4", "test": "locale-policy-school-variants.route.spec.ts (6); SchemaVariants.screens.test.tsx school cases", "red": "route cases: none, they pin existing code and passed first time. Portal copy cases failed first: 3 failed, 7 passed", "green": "route 6/6; screens 10/10", "code": "locale-policy-school-variants.controller.ts, VariantList.tsx, schemaVariantsApi.ts" },
+    { "criterion": "SV-AC6", "clause": "SV-2", "test": "locale-policy-variant-step-up.route.spec.ts (2)", "red": "none: pins existing code", "green": "2/2", "code": "unchanged" },
+    { "criterion": "SV-5", "clause": "features/feature-24 SV-5", "test": "release-catalogue-schema-variants.spec.ts", "red": "before the rows (then five routes were planned): 6 failed, 5 passed", "green": "passes for the one row", "code": "release-catalogue.entries.ts" }
+  ],
+  "changed_assertions": [
+    { "file": "FR-010.everyBoundScreenEntry.test.tsx", "old": "stand-in serves only generated ids; base commit failed 2 cases", "new": "also serves the named grant academic.level.read (checked against the backend catalogue); the school list route is listed as not in a release build" },
+    { "file": "release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts, separation-of-duty.census.spec.ts, G3.3.first-half-operations.spec.ts", "old": "no line for the new id", "new": "one line each for locale.schema_variant.in_force_list" }
+  ],
+  "six_points": {
+    "J050 school list": { "1": "holds", "2": "holds: stored grant on the real guard chain, identity step stubbed", "3": "by reading code only: the staging adapter publishes named school grants; GET /me/capabilities was not called", "4": "not proven: the grant rows are seeded", "5": "holds: menu entry, non-release builds only", "6": "not proven through product routes" },
+    "J049/J050 operator screen": { "1": "holds: route tests already on dev plus the routed screen test", "2": "holds: existing route test admits a stored platform_operator grant", "3": "holds: the link asks BP-TENANT-PROVISION-001, a generated id; the routes themselves check the operator grant", "4": "not proven: the grant row is seeded", "5": "holds: link on Provisioning status", "6": "over the API and screen with two operators; grant issue not exercised" }
+  },
+  "design_choices": [
+    "origin/feature/cloud-b1229-b3-boarding-hr-screens (and -rest) carry a second operator screen for the same routes (pages/platform/schema-variants/, route /platform-admin/schema-variants, a dashboard button). This branch keeps the base screen. The join must drop the other one; SchemaVariantsPage.tsx collides by path.",
+    "origin/feature/build-last-pieces-20261229 rows were not needed by these screens and none was duplicated."
+  ],
+  "commits": ["1c93ce5372 merge dev", "1e34abe5f3 spec", "465da2ebca tests", "d6cc8dd0dc paging mode", "cb35ba72bf catalogue row", "ffae5a920f census inventory", "939a414728 wire inventory follows b305e95373 portal", "c66eee1970 test names", "report commit"],
+  "checks": {
+    "backend_jest": "locale-policy, release-catalogue, admission census, common/guards, tenancy, separation-of-duty, validation. Head: 9 failed suites, 160 passed; 17 failed, 2484 passed of 2501. Base: 9 failed, 157 passed; 17 failed, 2472 passed of 2489. Same failing test names.",
+    "portal_vitest": "locale-policy, routes, capability-projection, hooks, platform pages, release tests. Head: 67 files, 487 passed. Base: 65 files, 469 passed.",
+    "tsc": "backend exit 0; portal ratchet PASS 0 errors",
+    "unbounded_queries": "PASS: 8833 backend files, 1846 findMany calls, zero unbounded",
+    "god_files": "PASS: 8412 source files scanned with four per-tree floors",
+    "domain_persistence_contract": "exit 1, same output as dev (platform_* tables; this branch adds no migration)",
+    "migration_rls": "exit 1, same output as dev",
+    "wire_contract": "exit 1, same output as dev after --write (floors and platform_school_offers.amount_minor)",
+    "portal_release_calls": "exit 1, same output as dev",
+    "openapi_freshness": "the unmodified script stops on a type error that is also on dev; an export with jest types added matched the committed file",
+    "not_run": "ci-local-gates sections and required-check scripts (owner order of 2026-12-23 in the rules file)"
+  },
+  "not_done": ["the items under missing"]
+}

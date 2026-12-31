@@ -627,3 +627,26 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - ADR-007 acceptance for artifact binding: release-authority lane (TRUST-R1/R2).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### PROVISIONAL: provider operation contract publication routes (J138, b1229)
+
+Owner of the record: platform operations. Creation ceremony (PROVISIONAL, dev):
+one live platform operator (a PLATFORM `platform_operator` grant, no tenant;
+INV-AUTHZ-044, INV-AUTHZ-355) stages one immutable source version, a second live
+operator reviews it, and the author publishes it. A role label names nobody.
+Retention: sources, decisions and publications are append-only. A published row
+is stored with `enabled = false`; publication enables no callback. Routes under
+`/api/v1/platform/provider-contracts/sources`: stage, read one version, decide
+(`reviewed` or `revoked`), publish. Catalogue rows are disabled and cite pending
+requirement ids (BM-242). The owner or CTO may change this default.
+
+- **CS-AC-1** (BP-CALLBACK-CONTRACT-DRAFT-001 / -AC-001): an operator stages a
+  source over HTTP; anyone without a live grant is refused and nothing is stored.
+- **CS-AC-2** (BP-CALLBACK-CONTRACT-REVIEW-001 / -AC-001): a second operator
+  reviews or revokes; the author cannot review their own source.
+- **CS-AC-3** (BP-CALLBACK-CONTRACT-PUBLISH-001 / -AC-001): the author publishes
+  the reviewed version once; the contract row is stored disabled; a revoked or
+  unreviewed source, and a grant revoked before publication, are refused.
+- **CS-AC-4** (BP-CALLBACK-CONTRACT-READ-001 / -AC-001): a live operator reads
+  the exact version and its latest decision; others are refused.
+

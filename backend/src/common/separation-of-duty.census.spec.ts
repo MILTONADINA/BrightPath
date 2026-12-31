@@ -531,6 +531,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // FR-005.b choice lists: reads, no second actor.
   'academic.year.choices_read',
   'academic.assignment.staff_choices_read',
+  // B1231: the other reads of the calendar, cohort and assignment screens.
+  'academic.calendar.list',
+  'academic.calendar.validation_read',
+  'academic.cohort.list',
+  'academic.assignment.list',
   'academic.calendar.publish',
   'academic.level_structure.create',
   'academic.level_structure.supersede',

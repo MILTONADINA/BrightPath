@@ -4744,7 +4744,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     client_versions: [],
     requirement_id: 'BP-ACADEMIC-COHORT-LIST-001',
     acceptance_ids: ['BP-ACADEMIC-COHORT-LIST-AC-001'],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    scope_kind: 'TENANT_SCHOOL',
     authentication_class: 'USER',
     dependencies: [],
     data_class: 'TENANT_ACADEMIC_RECORD',

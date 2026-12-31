@@ -1,20 +1,16 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
+import type { AssetJourneyCapability } from '../../common/capabilities/asset-stock-journeys.capabilities';
 import {
-  ASSET_JOURNEY_CAPABILITY_GRANTS,
-  type AssetJourneyCapability,
-  isAssetJourneyCapability,
-} from '../../common/capabilities/asset-stock-journeys.capabilities';
-import {
-  resolveActorCapabilityOrganizationScope,
-  scopeCoversOrganization,
-  type UserRoleScopeReader,
-} from '../../common/organization-scope.helper';
+  holdsCapability,
+  type CapabilityHoldingClient,
+} from '../../auth/role-grants/school-capability-holding.helper';
 import {
   requireTenantPerson,
   requireTenantSchool,
 } from '../../common/tenant-target.helper';
+import { provenSecondFactor } from './asj-second-factor';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 
@@ -23,8 +19,8 @@ import { ErrorCode } from '../../common/errors/error-codes';
  *
  * Prisma connects as service_role and bypasses RLS, so every journey query
  * carries the explicit `tenant_id` + school-leaf `organization_id` returned
- * here. The leaf is named by the caller and must be covered by a role row that
- * holds the stage capability; a tenant id is never accepted from the client.
+ * here. The leaf is named by the caller and the caller must hold a stored grant
+ * of the stage capability there; a tenant id is never accepted from the client.
  */
 export interface JourneyScope {
   tenantId: string;
@@ -32,34 +28,22 @@ export interface JourneyScope {
   actorId: string;
 }
 
-type ProfileReader = {
-  profiles: {
-    findUnique(args: {
-      where: { id: string };
-      select: { tenant_id: true };
-    }): Promise<{ tenant_id: string | null } | null>;
-  };
-};
-
-export type JourneyScopeReader = ProfileReader & UserRoleScopeReader;
+export type JourneyScopeReader = CapabilityHoldingClient;
 
 export const JOURNEY_MAX_PAGE = 100;
 export const JOURNEY_DEFAULT_PAGE = 25;
 
-/** Deny-by-default stage capability check followed by leaf scope check. */
+/**
+ * The stage capability at the named school, read from the grant store with the
+ * request's proven factor. A foreign school, no grant and a capability nobody
+ * can be given all answer 404, so existence is not disclosed.
+ */
 export async function resolveJourneyScope(
   prisma: JourneyScopeReader,
   actorId: string,
   capability: AssetJourneyCapability,
   organizationId: string,
 ): Promise<JourneyScope> {
-  const roles = ASSET_JOURNEY_CAPABILITY_GRANTS[capability];
-  if (!isAssetJourneyCapability(capability) || !roles || roles.length === 0) {
-    throw new ForbiddenException({
-      code: ErrorCode.AUTH_ROLE_INSUFFICIENT,
-      message: 'No grant source exists for this asset journey stage.',
-    });
-  }
   const profile = await prisma.profiles.findUnique({
     where: { id: actorId },
     select: { tenant_id: true },
@@ -67,14 +51,16 @@ export async function resolveJourneyScope(
   if (!profile?.tenant_id) {
     throw new ForbiddenException('The caller has no tenant');
   }
-  const scope = await resolveActorCapabilityOrganizationScope(
-    prisma,
+  const held = await holdsCapability(
     profile.tenant_id,
+    organizationId,
+    capability,
     actorId,
-    roles,
+    new Date(),
+    prisma,
+    provenSecondFactor(),
   );
-  if (!scopeCoversOrganization(scope, organizationId)) {
-    // Foreign school ids answer 404 so existence is not disclosed.
+  if (!held) {
     throw new NotFoundException({ code: ErrorCode.RESOURCE_NOT_FOUND });
   }
   return { tenantId: profile.tenant_id, organizationId, actorId };

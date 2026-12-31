@@ -6,7 +6,13 @@ import {
   resolveJourneyScope,
   scopeWhere,
 } from './asj-context.helper';
-import { ASSET_JOURNEY_CAPABILITY_GRANTS } from '../../common/capabilities/asset-stock-journeys.capabilities';
+jest.mock('../../auth/role-grants/school-capability-holding.helper', () => ({
+  ...jest.requireActual(
+    '../../auth/role-grants/school-capability-holding.helper',
+  ),
+  holdsCapability: jest.fn(),
+}));
+import { holdsCapability } from '../../auth/role-grants/school-capability-holding.helper';
 import {
   ACTOR,
   SCHOOL,
@@ -16,9 +22,10 @@ import {
 } from './asj-test-fixtures.spec-helper';
 
 describe('FR-015 scope predicates, durable intents, bounded lists and exact money', () => {
-  it('denies every stage while no grant source exists (OWNER-GRANT-001)', async () => {
-    expect(Object.keys(ASSET_JOURNEY_CAPABILITY_GRANTS)).toEqual([]);
+  it('denies a stage to a caller with no stored grant of it', async () => {
+    (holdsCapability as jest.Mock).mockResolvedValue(false);
     const prisma = makeFakePrisma();
+    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     await expect(
       resolveJourneyScope(
         prisma as never,
@@ -26,8 +33,7 @@ describe('FR-015 scope predicates, durable intents, bounded lists and exact mone
         'asset.receipt.record',
         SCHOOL,
       ),
-    ).rejects.toMatchObject({ status: 403 });
-    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    ).rejects.toMatchObject({ status: 404 });
   });
 
   it('builds the explicit tenant and school predicate', () => {

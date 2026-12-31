@@ -32,16 +32,6 @@ export const ASSET_JOURNEY_CAPABILITIES = [
 export type AssetJourneyCapability =
   (typeof ASSET_JOURNEY_CAPABILITIES)[number];
 
-/**
- * Grant source per capability. OWNER-GRANT-001 is undecided, so no grant
- * source exists and every capability is denied by default. A capability is
- * granted only when a decided grant source lists the school-scoped role rows
- * that carry it; an absent entry is a denial, never a wildcard.
- */
-export const ASSET_JOURNEY_CAPABILITY_GRANTS: Readonly<
-  Partial<Record<AssetJourneyCapability, readonly string[]>>
-> = Object.freeze({});
-
 export function isAssetJourneyCapability(
   value: string,
 ): value is AssetJourneyCapability {

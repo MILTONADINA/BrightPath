@@ -4,21 +4,25 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { createHash } from 'node:crypto';
+import { PrismaService } from '../../prisma/prisma.service';
+import { admitAssetJourney } from './asj-door.helper';
+import { ASSET_JOURNEY_DOORS } from './asj-doors';
 
 /**
- * FR-016: asset and stock journeys are specified for later profiles and are
- * denied at the server until a signed release profile lists them. No asset or
- * stock row is in FIRST_SCHOOL_PORTAL_V1, and no signed profile exists, so the
- * admitted set is empty. Legacy custody/quantity writers (O-48-6: disable until
- * the governed delegate is admitted) are denied by the same guard.
+ * FR-016 (PROVISIONAL, default 21 of the 2026-12-31 cloud defaults): a journey
+ * operation is admitted to the holder of its stored grant (asj-doors.ts); the
+ * release catalogue keeps it off every release list. Legacy custody/quantity
+ * writers (O-48-6: disable until the governed delegate is admitted), the
+ * advisory job and the alerts read have no door and are denied by this guard.
  */
 export const ASSET_JOURNEY_OPERATION_KEY = 'asset_journey_operation';
 
-/** Operations admitted by the signed profile. Empty: nothing is signed. */
+/** Operations admitted to everybody by a signed profile. Empty: none signed. */
 export const ASSET_JOURNEY_ADMITTED_OPERATIONS: ReadonlySet<string> =
   Object.freeze(new Set<string>());
 
@@ -78,15 +82,27 @@ export function isAssetJourneyOperationAdmitted(
 export class AssetJourneyAdmissionGuard implements CanActivate {
   private readonly logger = new Logger('AssetJourneyAdmission');
 
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    @Optional() private readonly prisma?: PrismaService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     const operation = this.reflector.getAllAndOverride<string | undefined>(
       ASSET_JOURNEY_OPERATION_KEY,
       [context.getHandler(), context.getClass()],
     );
     // A handler on a journey controller without an operation id fails closed.
     if (operation && isAssetJourneyOperationAdmitted(operation)) return true;
+    const door = operation ? ASSET_JOURNEY_DOORS[operation] : undefined;
+    // Without the grant store there is nothing to read: refused.
+    if (door && this.prisma) {
+      return admitAssetJourney(
+        this.prisma,
+        door,
+        context.switchToHttp().getRequest(),
+      );
+    }
     const ref = createHash('sha256')
       .update(operation ?? 'unregistered')
       .digest('hex')

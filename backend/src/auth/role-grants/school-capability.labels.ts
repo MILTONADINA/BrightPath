@@ -39,6 +39,25 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'university.curriculum_rule.version':
       'Publish new university curriculum rule versions',
   },
+  'Assets and stock': {
+    'asset.advisory.view': 'View stock replenishment notices',
+    'asset.assignment.reserve': 'Reserve assets for a person',
+    'asset.assignment.transition':
+      'Record asset returns, losses, revocations and reassignments',
+    'asset.class.activate': 'Activate an asset class for use',
+    'asset.disposal.approve': 'Approve asset disposals',
+    'asset.disposal.correct': 'Correct the record of a disposal',
+    'asset.disposal.request': 'Request asset disposals and record evidence',
+    'asset.disposal.reverse': 'Reverse a disposal',
+    'asset.handover.create': 'Hand reserved assets over',
+    'asset.receipt.record': 'Record inspected deliveries',
+    'asset.report.view': 'View asset and stock reports',
+    'asset.scan.capture': 'Send offline asset scans',
+    'maintenance.fault.report': 'Report asset faults',
+    'maintenance.inspection.accept': 'Accept maintenance after inspection',
+    'maintenance.workorder.issue': 'Issue maintenance work orders',
+    'procurement.commitment.record': 'Record purchase commitments',
+  },
   'Academic setup': {
     'institution.milestone_definition.version.draft':
       'Draft developmental milestones',

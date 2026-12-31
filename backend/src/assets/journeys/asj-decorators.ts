@@ -1,10 +1,11 @@
-import { applyDecorators } from '@nestjs/common';
+import { applyDecorators, UseInterceptors } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiHeader, ApiResponse } from '@nestjs/swagger';
 import {
   AssetJourneyOperation,
   type AssetJourneyOperation as OperationId,
 } from './asj-admission.guard';
+import { AssetJourneySecondFactorInterceptor } from './asj-second-factor';
 
 /**
  * Provisional per-principal limits (SECURITY_SPEC 1.2; LB-34 calibrates):
@@ -28,6 +29,7 @@ export function AssetJourneyMutation(
 ) {
   return applyDecorators(
     AssetJourneyOperation(operation),
+    UseInterceptors(AssetJourneySecondFactorInterceptor),
     Throttle(limit),
     ApiHeader({
       name: 'Idempotency-Key',
@@ -48,6 +50,7 @@ export function AssetJourneyMutation(
 export function AssetJourneyRead(operation: OperationId, limit = REPORT_LIMIT) {
   return applyDecorators(
     AssetJourneyOperation(operation),
+    UseInterceptors(AssetJourneySecondFactorInterceptor),
     Throttle(limit),
     DISABLED_RESPONSE,
   );

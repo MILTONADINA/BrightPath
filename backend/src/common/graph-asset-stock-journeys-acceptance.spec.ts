@@ -3,19 +3,31 @@ import { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from './errors/error-codes';
 
-// OWNER-GRANT-001 is undecided, so production grants no journey capability.
-// The acceptance world grants every stage capability except identity view to
-// the store_keeper role so the real tenant/leaf scope resolution still runs.
-jest.mock('./capabilities/asset-stock-journeys.capabilities', () => {
-  const actual = jest.requireActual(
-    './capabilities/asset-stock-journeys.capabilities',
-  );
-  const grants: Record<string, string[]> = {};
-  for (const cap of actual.ASSET_JOURNEY_CAPABILITIES as string[]) {
-    if (cap !== 'asset.report.identity.view') grants[cap] = ['store_keeper'];
-  }
-  return { ...actual, ASSET_JOURNEY_CAPABILITY_GRANTS: Object.freeze(grants) };
-});
+// The stored-grant reader is doubled: the world's store_keeper rows stand for
+// named grants of every stage capability except identity view, so the real
+// tenant/leaf predicates of the journeys still run. The reader and the door are
+// proved in asj-doors.route.spec.ts.
+jest.mock('../auth/role-grants/school-capability-holding.helper', () => ({
+  ...jest.requireActual('../auth/role-grants/school-capability-holding.helper'),
+  holdsCapability: async (
+    tenantId: string,
+    organizationId: string,
+    capability: string,
+    principalId: string,
+    _now: Date,
+    tx: any,
+  ) => {
+    if (capability === 'asset.report.identity.view') return false;
+    const rows = await tx.user_roles.findMany({
+      where: { tenant_id: tenantId, user_id: principalId },
+    });
+    return rows.some(
+      (row: any) =>
+        row.role === 'store_keeper' &&
+        (!row.organization_id || row.organization_id === organizationId),
+    );
+  },
+}));
 
 import { AssetJourneyAcquisitionService } from '../assets/journeys/asj-acquisition.service';
 import { AssetJourneyHandoverService } from '../assets/journeys/asj-handover.service';

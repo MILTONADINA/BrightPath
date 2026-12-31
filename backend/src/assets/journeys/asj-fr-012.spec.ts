@@ -3,21 +3,13 @@ import { Reflector } from '@nestjs/core';
 import { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
 
-jest.mock(
-  '../../common/capabilities/asset-stock-journeys.capabilities',
-  () => ({
-    ...jest.requireActual(
-      '../../common/capabilities/asset-stock-journeys.capabilities',
-    ),
-    // Test-only grant so the isolation probes reach the scope check.
-    ASSET_JOURNEY_CAPABILITY_GRANTS: { 'asset.report.view': ['test_role'] },
-  }),
-);
-jest.mock('../../common/organization-scope.helper', () => ({
-  ...jest.requireActual('../../common/organization-scope.helper'),
-  resolveActorCapabilityOrganizationScope: jest.fn(),
+jest.mock('../../auth/role-grants/school-capability-holding.helper', () => ({
+  ...jest.requireActual(
+    '../../auth/role-grants/school-capability-holding.helper',
+  ),
+  holdsCapability: jest.fn(),
 }));
-import { resolveActorCapabilityOrganizationScope } from '../../common/organization-scope.helper';
+import { holdsCapability } from '../../auth/role-grants/school-capability-holding.helper';
 import { resolveJourneyScope } from './asj-context.helper';
 import { revalidateItem } from './asj-scan-intents.helper';
 import { assertUnitMatches, planReceiptLines } from './asj-acquisition.helper';
@@ -47,10 +39,11 @@ describe('FR-012 races and per-class invariants each have a test', () => {
   it('two-school direct-object probe: a foreign school answers 404', async () => {
     const prisma = makeFakePrisma();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-    (resolveActorCapabilityOrganizationScope as jest.Mock).mockResolvedValue({
-      tenantWide: false,
-      organizationIds: [SCHOOL],
-    });
+    // The stored grant is at SCHOOL only.
+    (holdsCapability as jest.Mock).mockImplementation(
+      (_tenant: string, organizationId: string) =>
+        Promise.resolve(organizationId === SCHOOL),
+    );
     await expect(
       resolveJourneyScope(
         prisma as never,
@@ -73,10 +66,7 @@ describe('FR-012 races and per-class invariants each have a test', () => {
   it('two-tenant probe: the tenant comes from the caller profile, never the request', async () => {
     const prisma = makeFakePrisma();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-b' });
-    (resolveActorCapabilityOrganizationScope as jest.Mock).mockResolvedValue({
-      tenantWide: true,
-      organizationIds: [],
-    });
+    (holdsCapability as jest.Mock).mockResolvedValue(true);
     const scope = await resolveJourneyScope(
       prisma as never,
       ACTOR,

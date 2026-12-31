@@ -42,20 +42,13 @@ import {
 
 // No journey capability has a grant source yet; the test supplies one, so that
 // the handlers behind it are reached.
-jest.mock('../../common/capabilities/asset-stock-journeys.capabilities', () => {
-  const actual = jest.requireActual(
-    '../../common/capabilities/asset-stock-journeys.capabilities',
-  );
-  return {
-    ...actual,
-    ASSET_JOURNEY_CAPABILITY_GRANTS: Object.fromEntries(
-      actual.ASSET_JOURNEY_CAPABILITIES.map((name: string) => [
-        name,
-        ['admin'],
-      ]),
-    ),
-  };
-});
+jest.mock('../../auth/role-grants/school-capability-holding.helper', () => ({
+  ...jest.requireActual(
+    '../../auth/role-grants/school-capability-holding.helper',
+  ),
+  // The stored grant itself is proved in asj-doors.route.spec.ts.
+  holdsCapability: jest.fn().mockResolvedValue(true),
+}));
 
 /**
  * INV-TENANCY-100 over the real journey routes: controllers, validation,

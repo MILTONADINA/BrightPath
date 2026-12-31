@@ -1,9 +1,6 @@
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
-import {
-  ASSET_JOURNEY_CAPABILITY_GRANTS,
-  type AssetJourneyCapability,
-} from '../../common/capabilities/asset-stock-journeys.capabilities';
+import { type AssetJourneyCapability } from '../../common/capabilities/asset-stock-journeys.capabilities';
 
 /**
  * FR-010 / US-58.5: report field allowlist and identity-field denial.
@@ -53,9 +50,9 @@ export function requestedIdentityFields(
 }
 
 /**
- * Pure and read-free, so it runs before any domain read. OWNER-GRANT-001 is
- * undecided: no grant source lists the identity capability, so every identity
- * field is denied. Even once a grant exists the identity projection itself is
+ * Pure and read-free, so it runs before any domain read. The identity
+ * capability is not issuable (PROVISIONAL), so every identity field is
+ * denied. Even once a grant exists the identity projection itself is
  * not specified for this release, so the denial stays until it is (open
  * question recorded), never a silent strip.
  */
@@ -63,7 +60,7 @@ export function assertReportFieldsAuthorized(
   fields: readonly string[] | undefined,
   grants: Readonly<
     Partial<Record<AssetJourneyCapability, readonly string[]>>
-  > = ASSET_JOURNEY_CAPABILITY_GRANTS,
+  > = {},
 ): void {
   const denied = requestedIdentityFields(fields);
   if (denied.length === 0) return;

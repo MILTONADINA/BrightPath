@@ -1,7 +1,7 @@
 # b1231 recruitment, whole for a real user (P5-40)
 
 > CLOUD FORM. Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS.
-> Base `origin/feature/q-lane-2-finish-20261231` (0b29a222b1). Merge `origin/dev` (d66c5ee934 or later) into it first: keep dev's rows, no route or operation id twice; the two comm migrations are named exactly 20261230013000_comm_audience_lifecycle and 20261230013100_comm_quiet_hours_policy_lifecycle (reserved). Deliver ONE new branch `feature/cloud-b1231-recruitment`; if it is on origin, continue it. No push to dev or main, no pull request, no amend, rebase, force-push, stash, restore or reset. The repository is PUBLIC.
+> Base `origin/feature/q-lane-2-finish-20261231` (0b29a222b1). Merge `origin/dev` (d66c5ee934 or later) into it first: keep dev's rows, no route or operation id twice; dev already has the two comm migrations as 20261230013000 and 20261230013100, so the branch's own copies (20261229232400 and 232500) are DELETED in the merge and references follow dev's names. Deliver ONE new branch `feature/cloud-b1231-recruitment`; if it is on origin, continue it. No push to dev or main, no pull request, no amend, rebase, force-push, stash, restore or reset. The repository is PUBLIC.
 > Report `docs/evidence/cloud-reports/b1231-recruitment-report.json` (verdict DONE or PARTIAL, head, done or missing with file:line, tests with last lines, questions).
 > Never merge, base on or cherry-pick a head that contains 012b1416b8, 2b1a9d22df, a432f79de9 or fd6f990fd5. `gitleaks git --log-opts=origin/dev..HEAD` exits 0 before a push.
 

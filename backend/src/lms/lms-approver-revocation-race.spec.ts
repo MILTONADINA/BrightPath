@@ -307,18 +307,27 @@ it('lock wait sentinel clock: takes the evaluation time from the database after 
   // The pool pre-check reads an earlier time, so only the effect connection
   // (the transaction) sees the grant as ended.
   Object.assign(waiting.prisma, {
-    $queryRaw: jest.fn(() =>
-      Promise.resolve([
-        { epoch_ms: NOW.getTime(), isolation: 'read committed' },
-      ]),
+    $queryRaw: jest.fn((query?: unknown) =>
+      Promise.resolve(
+        String(query).includes('access_duty_')
+          ? []
+          : [{ epoch_ms: NOW.getTime(), isolation: 'read committed' }],
+      ),
     ),
   });
-  waiting.w.db.$queryRaw.mockResolvedValue([
-    {
-      epoch_ms: Date.parse('2100-01-01T00:00:00Z'),
-      isolation: 'read committed',
-    },
-  ]);
+  waiting.w.db.$queryRaw.mockImplementation((query?: unknown) =>
+    // Feature 82: no duty rule version is published in this world.
+    Promise.resolve(
+      String(query).includes('access_duty_')
+        ? []
+        : [
+            {
+              epoch_ms: Date.parse('2100-01-01T00:00:00Z'),
+              isolation: 'read committed',
+            },
+          ],
+    ),
+  );
   await expect(waiting.run()).rejects.toMatchObject(refusal);
   expect(waiting.w.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
     waiting.w.db.$queryRaw.mock.invocationCallOrder[0],

@@ -387,9 +387,9 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       installed = only;
       try {
         const ids = await answered(operator);
-        expect(
-          ids.filter((id) => id in OPERATOR_SCREEN_CAPABILITIES),
-        ).toEqual([POLICY_SCREEN]);
+        expect(ids.filter((id) => id in OPERATOR_SCREEN_CAPABILITIES)).toEqual([
+          POLICY_SCREEN,
+        ]);
       } finally {
         installed = roster;
       }

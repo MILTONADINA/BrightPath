@@ -7,7 +7,10 @@
  * through the real boundary and subscription guards. Stand-ins: SupabaseGuard
  * (it only sets the signed-in principal), the BFF session lookup, the elevation
  * row (granted through the store, not the password ceremony), the signed roster
- * bytes, and time (the effective time is moved into the past).
+ * bytes and the roster order mark (recorded in memory, as an earlier write of
+ * the deployment would have left it), and time (the schedule is moved into the
+ * past). The other global guards and the export controller's own guards are not
+ * exercised here.
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -18,6 +21,7 @@ import {
   type Provider,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import {
@@ -40,7 +44,7 @@ import { MfaBindingStore } from '../auth/web-ceremonies/mfa-binding.store';
 import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.token';
 import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
-import type { CacheService } from '../cache/cache.service';
+import { CacheService } from '../cache/cache.service';
 import { SubscriptionGuard } from '../common/guards/subscription.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { ExportStudentsController } from '../export/export-students.controller';
@@ -248,7 +252,7 @@ async function signIn(userId: string, tenantId: string | null): Promise<void> {
   const [factor] = await factors.active(userId);
   await elevations.grant(
     {
-      tenantId: tenantId as string,
+      tenantId,
       userId,
       sessionId: acting.sessionId,
       sessionGeneration: 1,
@@ -314,27 +318,25 @@ async function throughGuards(
   handler: () => unknown,
   who: { founder: string; tenantId: string },
 ): Promise<boolean> {
-  const req = {
-    user: { sub: who.founder, tenant_id: who.tenantId },
-    headers: {},
-  };
-  const context = {
-    getType: () => 'http',
-    getHandler: () => handler,
-    getClass: () => ExportStudentsController,
-    switchToHttp: () => ({ getRequest: () => req }),
-  } as unknown as ExecutionContext;
-  await new LifecycleBoundaryGuard(new Reflector(), prisma).canActivate(
-    context,
+  const guards = await Test.createTestingModule({
+    providers: [
+      Reflector,
+      LifecycleBoundaryGuard,
+      SubscriptionGuard,
+      { provide: PrismaService, useValue: prisma },
+      { provide: CacheService, useValue: { isAvailable: () => false } },
+    ],
+  }).compile();
+  const context = new ExecutionContextHost(
+    [{ user: { sub: who.founder, tenant_id: who.tenantId }, headers: {} }, {}],
+    ExportStudentsController,
+    handler,
   );
-  const cache = { isAvailable: () => false } as unknown as CacheService;
-  return new SubscriptionGuard(new Reflector(), prisma, cache).canActivate(
-    context,
-  );
+  await guards.get(LifecycleBoundaryGuard).canActivate(context);
+  return guards.get(SubscriptionGuard).canActivate(context);
 }
 
-const exportHandler = ExportStudentsController.prototype
-  .exportStudents as unknown as () => unknown;
+const exportHandler = ExportStudentsController.prototype.exportStudents;
 const otherHandler = () => undefined;
 
 describe('J136 AC6 a published cancellation policy takes effect', () => {

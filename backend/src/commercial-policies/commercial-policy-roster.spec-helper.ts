@@ -2,19 +2,29 @@
  * TEST support: a signed operator roster that is current in real time, and the
  * authority the commercial-policy routes ask over it.
  */
-import {
-  memoryRosterMark,
-  rosterFixture,
-} from '../auth/role-grants/authority-source.spec-helper';
+import { rosterFixture } from '../auth/role-grants/authority-source.spec-helper';
 import { verifyOperatorRoster } from '../auth/role-grants/authority-operator-roster.helper';
-import type { OperatorRosterSource } from '../auth/role-grants/authority-source.ports';
+import type {
+  OperatorRosterMarkStore,
+  OperatorRosterSource,
+  RosterMark,
+} from '../auth/role-grants/authority-source.ports';
 
 const HOUR = 3_600_000;
 
 export type RosterEntries = Readonly<Record<string, readonly string[]>>;
 
 export function liveRoster() {
-  const mark = memoryRosterMark();
+  let recordedMark: RosterMark | null = null;
+  const record = (verified: RosterMark) => {
+    if (!recordedMark || verified.sequence > recordedMark.sequence)
+      recordedMark = { ...verified };
+    return Promise.resolve(recordedMark);
+  };
+  const mark: OperatorRosterMarkStore = {
+    read: () => Promise.resolve(recordedMark),
+    raise: record,
+  };
   let sequence = 0;
   let current = rosterFixture({ rawEntries: [] });
   const source: OperatorRosterSource = {
@@ -44,7 +54,7 @@ export function liveRoster() {
       if (!recorded) return;
       const verified = verifyOperatorRoster(current.current(), new Date());
       if (!verified) throw new Error('test roster does not verify');
-      await mark.raise(verified, {} as never);
+      await record(verified);
     },
   };
 }

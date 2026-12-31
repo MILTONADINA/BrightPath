@@ -25,7 +25,10 @@ export type OperatorScreenCapability =
  */
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   Partial<
-    Record<string, OperatorScreenCapability | readonly OperatorScreenCapability[]>
+    Record<
+      string,
+      OperatorScreenCapability | readonly OperatorScreenCapability[]
+    >
   >
 > = Object.freeze({
   // J136: the cancellation policy page reads with either catalogue capability.

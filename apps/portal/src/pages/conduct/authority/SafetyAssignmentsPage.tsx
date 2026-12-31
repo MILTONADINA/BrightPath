@@ -10,11 +10,13 @@ import {
   fetchSafetyAssignments,
   type CeremonyMandate,
 } from '@/lib/api/disciplinary/conduct-authority';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { AuthorityFrame, AuthorityReadError } from './AuthorityFrame';
-import { CAPABILITY_LABEL, CeremonyDialog, type CeremonyRequest } from './CeremonyDialog';
-import { COPY, formatDay } from './authority-copy';
+import { CeremonyDialog, type CeremonyRequest } from './CeremonyDialog';
+import { CAPABILITY_LABEL, COPY, formatDay } from './authority-copy';
 
-export const SAFETY_ASSIGNMENT_DUTY = 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE';
+const SAFETY_ASSIGNMENT_DUTY = 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE';
 
 const usable = (mandate: CeremonyMandate | null | undefined) =>
   mandate?.policy_version_id ? mandate : null;
@@ -107,8 +109,9 @@ function Assignments({ schoolId }: { schoolId: string }) {
 }
 
 export default function SafetyAssignmentsPage() {
+  const allowed = projectionAdmits(useCapabilityProjection(), SAFETY_ASSIGNMENT_DUTY);
   return (
-    <AuthorityFrame title="Conduct safety authority" duty={SAFETY_ASSIGNMENT_DUTY}>
+    <AuthorityFrame title="Conduct safety authority" allowed={allowed}>
       {(schoolId) => <Assignments schoolId={schoolId} />}
     </AuthorityFrame>
   );

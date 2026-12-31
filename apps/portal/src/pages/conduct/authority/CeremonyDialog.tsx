@@ -23,14 +23,9 @@ import {
 import type { ConductPartition } from '@/lib/api/disciplinary/conduct';
 import { PARTITION_PURPOSE } from '../conduct-copy';
 import { CandidateField } from './CandidateField';
-import { ceremonyErrorText, COPY } from './authority-copy';
+import { CAPABILITY_LABEL, ceremonyErrorText, COPY } from './authority-copy';
 
 const REASON = /^[a-z0-9_]{1,100}$/;
-export const CAPABILITY_LABEL: Record<AssignmentCapability, string> = {
-  conduct_safety_authority: 'Safety authority',
-  conduct_retention_operator: 'Retention operator',
-};
-
 export interface CeremonyRequest {
   title: string;
   step: CeremonyStep;

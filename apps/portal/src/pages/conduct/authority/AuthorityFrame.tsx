@@ -5,22 +5,19 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { useAuth } from '@/contexts/AuthContext';
-import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
-import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { classifyConductError } from '../conduct-error';
 import { COPY } from './authority-copy';
 
 export function AuthorityFrame({
   title,
-  duty,
+  allowed,
   children,
 }: {
   title: string;
-  duty: string;
+  allowed: boolean;
   children: (schoolId: string) => ReactNode;
 }) {
   const { getCurrentOrganizationId } = useAuth();
-  const allowed = projectionAdmits(useCapabilityProjection(), duty);
   const schoolId = getCurrentOrganizationId();
   return (
     <Box sx={{ p: { xs: 2, md: 3 }, display: 'grid', gap: 2 }}>

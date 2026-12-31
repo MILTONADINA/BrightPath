@@ -1,4 +1,10 @@
+import type { AssignmentCapability } from '@/lib/api/disciplinary/conduct-authority';
 import { classifyConductError } from '../conduct-error';
+
+export const CAPABILITY_LABEL: Record<AssignmentCapability, string> = {
+  conduct_safety_authority: 'Safety authority',
+  conduct_retention_operator: 'Retention operator',
+};
 
 export const COPY = {
   denied: 'You cannot open this page.',

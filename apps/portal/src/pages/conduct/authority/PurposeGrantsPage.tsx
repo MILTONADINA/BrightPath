@@ -9,11 +9,13 @@ import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { fetchPurposeGrants, type PurposeGrantRow } from '@/lib/api/disciplinary/conduct-authority';
 import { PARTITION_PURPOSE } from '../conduct-copy';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { AuthorityFrame, AuthorityReadError } from './AuthorityFrame';
 import { CeremonyDialog, type CeremonyRequest } from './CeremonyDialog';
 import { COPY, formatDay } from './authority-copy';
 
-export const PURPOSE_GRANT_DUTY = 'BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE';
+const PURPOSE_GRANT_DUTY = 'BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE';
 
 function stateText(row: PurposeGrantRow): string {
   if (row.withdrawn_at) return `Withdrawn ${formatDay(row.withdrawn_at, '')}`;
@@ -96,8 +98,9 @@ function Grants({ schoolId }: { schoolId: string }) {
 }
 
 export default function PurposeGrantsPage() {
+  const allowed = projectionAdmits(useCapabilityProjection(), PURPOSE_GRANT_DUTY);
   return (
-    <AuthorityFrame title="Conduct access grants" duty={PURPOSE_GRANT_DUTY}>
+    <AuthorityFrame title="Conduct access grants" allowed={allowed}>
       {(schoolId) => <Grants schoolId={schoolId} />}
     </AuthorityFrame>
   );

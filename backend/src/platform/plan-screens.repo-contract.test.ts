@@ -116,7 +116,9 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       data: {
         scope_kind: 'PLATFORM',
         principal_id: id,
-        operations: ['saas.catalog.manage'],
+        // Publishing needs the approve capability; the drafter holds it too, so
+        // only the second-operator rule refuses them.
+        operations: ['saas.catalog.manage', 'saas.catalog.approve'],
         role: 'platform_operator',
         status: 'ACTIVE',
         effective_from: new Date(Date.now() - DAY),

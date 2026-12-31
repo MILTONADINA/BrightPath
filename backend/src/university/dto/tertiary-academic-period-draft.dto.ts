@@ -9,3 +9,9 @@ export class AcademicPeriodDraftView {
   @ApiProperty({ format: 'uuid' }) author_id!: string;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: Date;
 }
+
+export class AcademicPeriodDraftListView {
+  @ApiProperty({ type: [AcademicPeriodDraftView], maxItems: 100 })
+  items!: AcademicPeriodDraftView[];
+  @ApiProperty({ enum: ['STATIC_BOUNDED'] }) pagination!: 'STATIC_BOUNDED';
+}

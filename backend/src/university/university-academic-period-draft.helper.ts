@@ -162,3 +162,13 @@ export function listAcademicPeriodDrafts(
       AND organization_id = ${organizationId}::uuid
     ORDER BY created_at DESC, intent_id LIMIT 100`);
 }
+
+/** The list above as the draft route answers it: one bounded page. */
+export async function readAcademicPeriodDraftPage(
+  ...args: Parameters<typeof listAcademicPeriodDrafts>
+) {
+  return {
+    items: await listAcademicPeriodDrafts(...args),
+    pagination: 'STATIC_BOUNDED' as const,
+  };
+}

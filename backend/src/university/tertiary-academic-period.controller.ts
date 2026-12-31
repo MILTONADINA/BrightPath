@@ -23,11 +23,11 @@ import {
 } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
-import { AcademicPeriodDraftView } from './dto/tertiary-academic-period-draft.dto';
+import * as drafts from './dto/tertiary-academic-period-draft.dto';
 import {
   assertPublishableDraft,
   draftAcademicPeriod,
-  listAcademicPeriodDrafts,
+  readAcademicPeriodDraftPage,
   periodContext,
 } from './university-academic-period-draft.helper';
 import {
@@ -57,7 +57,7 @@ export class TertiaryAcademicPeriodController {
   @Post('drafts')
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Draft an academic period version (FR-002)' })
-  @ApiResponse({ status: 201, type: AcademicPeriodDraftView })
+  @ApiResponse({ status: 201, type: drafts.AcademicPeriodDraftView })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   @ApiResponse({ status: 409, description: 'Reused intent' })
   draft(
@@ -71,13 +71,13 @@ export class TertiaryAcademicPeriodController {
   @ApiOperation({
     summary: 'List up to 100 academic period drafts of one school (FR-002)',
   })
-  @ApiResponse({ status: 200, type: [AcademicPeriodDraftView] })
+  @ApiResponse({ status: 200, type: drafts.AcademicPeriodDraftListView })
   @ApiResponse({ status: 403, description: 'Forbidden' })
   listDrafts(
     @Query() query: AcademicPeriodQueryDto,
     @Req() req: SchoolCapabilityRequest,
   ) {
-    return listAcademicPeriodDrafts(this.prisma, periodContext(req), query);
+    return readAcademicPeriodDraftPage(this.prisma, periodContext(req), query);
   }
 
   @Post('versions')

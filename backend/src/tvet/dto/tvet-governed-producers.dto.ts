@@ -110,6 +110,7 @@ export class TvetRulePublicationPageView {
   @ApiProperty({ type: [TvetRulePublicationView] })
   data!: TvetRulePublicationView[];
   @ApiProperty({ type: Number, nullable: true }) next_cursor!: number | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 export class TvetInvalidationSourceView {

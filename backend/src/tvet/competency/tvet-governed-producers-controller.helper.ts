@@ -59,13 +59,13 @@ export function submitInvalidationRequest(
   );
 }
 
-export function listRulePublications(
+export async function listRulePublications(
   service: TvetGovernedProducersService,
   req: AuthenticatedRequest,
   query: TvetRulePublicationQueryDto,
 ) {
   const { tenantId, actor } = tvetCompetencyRequest(req);
-  return service.rules(
+  const page = await service.rules(
     tenantId,
     query.organization_id,
     {
@@ -76,6 +76,7 @@ export function listRulePublications(
     },
     actor,
   );
+  return { ...page, pagination: 'LIVE_KEYSET' as const };
 }
 
 export function readInvalidation(

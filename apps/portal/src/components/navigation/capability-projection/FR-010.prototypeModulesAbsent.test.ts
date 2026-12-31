@@ -167,6 +167,13 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reason: J160/J162, the competency rule and invalidation screen (tvet-competency,
+      // J160-J162-SCREENS). It calls only the /tvet competency-rule, invalidation and their
+      // two choice reads; the id is the FR-009e duty of a school-named approver.
+      // Ledger BM-242.
+      // Review: docs/evidence/cloud-reports/b1231-tertiary-routes-j160-report.json.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/tvet/units/rule-publication', 'BP-TVET-RULE-PUBLICATION-001:APPROVE'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -11,11 +11,11 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 414,
+  "catalogue_entry_count": 420,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 3932,
-    "NOT-ENABLED": 764
+    "UNCATALOGUED": 3943,
+    "NOT-ENABLED": 753
   },
   "failures": 4696,
   "screens": [
@@ -579,7 +579,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 30
+      "call_sites": 28
     },
     {
       "route": "/students",
@@ -792,7 +792,7 @@
         "BP-GRADE-WITHDRAW-001"
       ],
       "reason": "List A rows 20,29-35: staff academic publication; no learner audience, appeals or report-card generation implied.",
-      "call_sites": 23
+      "call_sites": 22
     },
     {
       "route": "/academic/assessment-definitions",
@@ -8219,28 +8219,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:37",
-      "column": 26,
-      "source_path": "{*}",
-      "expression": "backendApi.get<CurrentPublicationPolicy>(",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:98",
-        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
-        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:36"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "AssessmentPolicyManager",
-      "route": "/academic/assessment-policies",
-      "operation": "(no generated operation)",
-      "binding": "GET :dynamic",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:43",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:36",
       "column": 26,
       "source_path": "{*}",
       "expression": "backendApi.get<PublicationPolicyBody>(",
@@ -8248,7 +8227,28 @@
         "apps/portal/src/routes/shared.routes.imports.ts:98",
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
         "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:42"
+        "apps/portal/src/lib/api/academic-publication/policy.ts:35"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AssessmentPolicyManager",
+      "route": "/academic/assessment-policies",
+      "operation": "(no generated operation)",
+      "binding": "POST :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:51",
+      "column": 26,
+      "source_path": "{*}",
+      "expression": "backendApi.post<PublicationPolicy>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:98",
+        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
+        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
+        "apps/portal/src/lib/api/academic-publication/policy.ts:50"
       ],
       "allowlist_reason": null
     },
@@ -8270,27 +8270,6 @@
         "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
         "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
         "apps/portal/src/lib/api/academic-publication/policy.ts:57"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "AssessmentPolicyManager",
-      "route": "/academic/assessment-policies",
-      "operation": "(no generated operation)",
-      "binding": "POST :dynamic",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-publication/policy.ts:65",
-      "column": 26,
-      "source_path": "{*}",
-      "expression": "backendApi.post<PublicationPolicy>(",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:98",
-        "apps/portal/src/pages/academic/AssessmentPolicyManager.tsx:290",
-        "apps/portal/src/components/academic-publication-policy/PublicationPolicySection.tsx:12",
-        "apps/portal/src/lib/api/academic-publication/policy.ts:64"
       ],
       "allowlist_reason": null
     },
@@ -11111,10 +11090,10 @@
       "route": "/academic/enrollments/:classId?",
       "operation": "ClassesController_findOne",
       "binding": "GET /api/v1/classes/:id",
-      "catalogue_id": "classes.class.read",
-      "requirement_id": "classes.class.read",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/lib/api/enrollments/batch.ts:19",
       "column": 26,
       "source_path": "/classes/{*}",
@@ -14763,7 +14742,7 @@
       "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:61",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -14786,7 +14765,7 @@
       "expression": "fetcher()",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:61",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -14809,7 +14788,7 @@
       "expression": "backendApi.get(url, config)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:61",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:96",
         "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
@@ -14832,7 +14811,7 @@
       "expression": "backendApi.get('/academic/assignments/staff-choices', after(cursor))",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:61",
         "apps/portal/src/lib/api/academic-choices.ts:30"
       ],
@@ -14853,7 +14832,7 @@
       "expression": "backendApi.get('/academic/cohorts', after(cursor))",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:68",
         "apps/portal/src/lib/api/academic-choices.ts:35"
       ],
@@ -14874,7 +14853,7 @@
       "expression": "backendApi.get('/academic/staff-choices', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:32",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:45",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:99",
@@ -14899,7 +14878,7 @@
       "expression": "backendApi.get('/academic/class-teachers', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:32",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:45",
         "apps/portal/src/lib/api/academic-setup.ts:50"
@@ -14921,7 +14900,7 @@
       "expression": "backendApi.put(`/academic/class-teachers/${encodeURIComponent(sectionId)}`, {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:32",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:45",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:99",
@@ -14944,7 +14923,7 @@
       "expression": "backendApi.delete(`/academic/class-teachers/${encodeURIComponent(sectionId)}`, {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:32",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:45",
         "apps/portal/src/pages/academic/versions/ClassTeachersPanel.tsx:99",
@@ -14967,7 +14946,7 @@
       "expression": "backendApi.get('/academic/assignments', {",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/lib/api/academic-versions.ts:129"
       ],
       "allowlist_reason": null
@@ -14987,7 +14966,7 @@
       "expression": "backendApi.post('/academic/assignments', body)",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/lib/api/academic-versions.ts:136"
       ],
       "allowlist_reason": null
@@ -15007,7 +14986,7 @@
       "expression": "backendApi.request({",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:43",
         "apps/portal/src/lib/api/academic-versions.ts:160"
       ],
@@ -15028,7 +15007,7 @@
       "expression": "backendApi.request({",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
+        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:47",
         "apps/portal/src/pages/academic/versions/AcademicTransitionActions.tsx:62",
         "apps/portal/src/lib/api/academic-versions.ts:172"
       ],
@@ -15085,54 +15064,6 @@
         "apps/portal/src/lib/web-session/bff-session-http.ts:49",
         "apps/portal/src/lib/api/auth/web-session-helpers.ts:111",
         "apps/portal/src/lib/api/auth/bff-mfa-http.ts:20"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "StaffAssignmentsPage",
-      "route": "/academic/staff-assignments",
-      "operation": "HireExistingMemberController_candidates",
-      "binding": "GET /api/v1/schools/:organizationId/staff-candidates",
-      "catalogue_id": "employment.existing_member.candidates.read",
-      "requirement_id": "BP-EMPLOYMENT-HIRE-001",
-      "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/staff/hire.ts:24",
-      "column": 26,
-      "source_path": "/schools/{*}/staff-candidates",
-      "expression": "backendApi.get<StaffCandidatePage>(`${school(schoolId)}/staff-candidates`, {",
-      "import_chain": [
-        "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
-        "apps/portal/src/pages/academic/versions/AddStaffRecord.tsx:15",
-        "apps/portal/src/pages/academic/versions/AddStaffRecord.tsx:23",
-        "apps/portal/src/pages/academic/versions/AddStaffRecord.tsx:27",
-        "apps/portal/src/components/staff/HireExistingMemberDialog.tsx:43",
-        "apps/portal/src/lib/api/staff/hire.ts:23"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "StaffAssignmentsPage",
-      "route": "/academic/staff-assignments",
-      "operation": "HireExistingMemberController_hire",
-      "binding": "POST /api/v1/schools/:organizationId/staff-records",
-      "catalogue_id": "employment.existing_member.hire",
-      "requirement_id": "BP-EMPLOYMENT-HIRE-001",
-      "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/staff/hire.ts:36",
-      "column": 26,
-      "source_path": "/schools/{*}/staff-records",
-      "expression": "backendApi.post<HiredStaffRecord>(",
-      "import_chain": [
-        "apps/portal/src/routes/academic-versions.routes.tsx:21",
-        "apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:49",
-        "apps/portal/src/pages/academic/versions/AddStaffRecord.tsx:15",
-        "apps/portal/src/pages/academic/versions/AddStaffRecord.tsx:23",
-        "apps/portal/src/pages/academic/versions/AddStaffRecord.tsx:27",
-        "apps/portal/src/components/staff/HireExistingMemberDialog.tsx:43",
-        "apps/portal/src/lib/api/staff/hire.ts:31"
       ],
       "allowlist_reason": null
     },
@@ -16872,10 +16803,10 @@
       "route": "/admin/academic-structure",
       "operation": "ClassesController_findOne",
       "binding": "GET /api/v1/classes/:id",
-      "catalogue_id": "classes.class.read",
-      "requirement_id": "classes.class.read",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/hooks/useClasses.ts:112",
       "column": 40,
       "source_path": "/classes/{*}",
@@ -19912,10 +19843,10 @@
       "route": "/admin/audit-logs",
       "operation": "SecurityWriteController_revokeAll",
       "binding": "POST /api/v1/security/sessions/:userId/revoke-all",
-      "catalogue_id": "identity.session.principal.revoke_all",
-      "requirement_id": "identity.session.principal.revoke_all",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/lib/api/sessions/extended.ts:293",
       "column": 9,
       "source_path": "/security/sessions/{*}/revoke-all",
@@ -21454,10 +21385,10 @@
       "route": "/admin/classes",
       "operation": "ClassesController_findOne",
       "binding": "GET /api/v1/classes/:id",
-      "catalogue_id": "classes.class.read",
-      "requirement_id": "classes.class.read",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/hooks/useClasses.ts:112",
       "column": 40,
       "source_path": "/classes/{*}",
@@ -29803,10 +29734,10 @@
       "route": "/admin/enrollments",
       "operation": "ClassesController_findOne",
       "binding": "GET /api/v1/classes/:id",
-      "catalogue_id": "classes.class.read",
-      "requirement_id": "classes.class.read",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/lib/api/enrollments/batch.ts:19",
       "column": 26,
       "source_path": "/classes/{*}",
@@ -32113,10 +32044,10 @@
       "route": "/admin/role-grants",
       "operation": "SecurityWriteController_revokeAll",
       "binding": "POST /api/v1/security/sessions/:userId/revoke-all",
-      "catalogue_id": "identity.session.principal.revoke_all",
-      "requirement_id": "identity.session.principal.revoke_all",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/pages/admin/role-grants/session-revoke-api.ts:23",
       "column": 26,
       "source_path": "/security/sessions/{*}/revoke-all",
@@ -34354,7 +34285,7 @@
       "requirement_id": "BP-ATTENDANCE-MARKABLE-CLASS-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:243",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:240",
       "column": 28,
       "source_path": "/attendance/markable-classes",
       "expression": "backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(",
@@ -34362,7 +34293,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:36",
-        "apps/portal/src/lib/api/attendance-configured.ts:239"
+        "apps/portal/src/lib/api/attendance-configured.ts:236"
       ],
       "allowlist_reason": null
     },
@@ -35814,7 +35745,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:274",
+        "apps/portal/src/lib/api/attendance-configured.ts:271",
         "apps/portal/src/lib/api/attendance-configured.ts:183"
       ],
       "allowlist_reason": null
@@ -35837,7 +35768,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:275",
+        "apps/portal/src/lib/api/attendance-configured.ts:272",
         "apps/portal/src/lib/api/attendance-configured.ts:198"
       ],
       "allowlist_reason": null
@@ -35873,7 +35804,7 @@
       "requirement_id": "BP-ATTENDANCE-POLICY-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:270",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:267",
       "column": 26,
       "source_path": "/attendance/policies/current",
       "expression": "backendApi.get<ConfiguredAttendancePolicy>('/attendance/policies/current')",
@@ -35882,7 +35813,7 @@
         "apps/portal/src/pages/MarkAttendance.tsx:261",
         "apps/portal/src/pages/MarkAttendance.tsx:27",
         "apps/portal/src/pages/useConfiguredAttendanceSession.ts:42",
-        "apps/portal/src/lib/api/attendance-configured.ts:269"
+        "apps/portal/src/lib/api/attendance-configured.ts:266"
       ],
       "allowlist_reason": null
     },
@@ -36123,10 +36054,10 @@
       "route": "/attendance/mark/:classId",
       "operation": "ClassesController_findOne",
       "binding": "GET /api/v1/classes/:id",
-      "catalogue_id": "classes.class.read",
-      "requirement_id": "classes.class.read",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/lib/api/enrollments/batch.ts:19",
       "column": 26,
       "source_path": "/classes/{*}",
@@ -43072,10 +43003,10 @@
       "route": "/classes",
       "operation": "ClassesController_findOne",
       "binding": "GET /api/v1/classes/:id",
-      "catalogue_id": "classes.class.read",
-      "requirement_id": "classes.class.read",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/hooks/useClasses.ts:112",
       "column": 40,
       "source_path": "/classes/{*}",
@@ -76851,14 +76782,14 @@
       "requirement_id": "BP-TENANT-CANCEL-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:63",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:65",
       "column": 30,
       "source_path": "/platform/tenants/{*}/lifecycle",
       "expression": "backendApi.get<TimelinePage>(`/platform/tenants/${tenantId}/lifecycle`, { params })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:55"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:57"
       ],
       "allowlist_reason": null
     },
@@ -76871,14 +76802,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:63",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:65",
       "column": 30,
       "source_path": "/platform/tenants/{*}/lifecycle",
       "expression": "backendApi.get<TimelinePage>(`/platform/tenants/${tenantId}/lifecycle`, { params })",
       "import_chain": [
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:55"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:57"
       ],
       "allowlist_reason": null
     },
@@ -78181,6 +78112,27 @@
     {
       "screen": "TenantProvisioningStatus",
       "route": "/platform-admin/tenants/provisioning",
+      "operation": "DomainClaimController_list",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/domain-claims",
+      "catalogue_id": "tenant.domain.read",
+      "requirement_id": "tenant.domain.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
+      "column": 26,
+      "source_path": "/platform/tenants/provision/{*}",
+      "expression": "backendApi.get<ProvisionResultView>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
+        "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "TenantProvisioningStatus",
+      "route": "/platform-admin/tenants/provisioning",
       "operation": "LifecycleTimelineController_list",
       "binding": "GET /api/v1/platform/tenants/:tenantId/lifecycle",
       "catalogue_id": "tenant.lifecycle.read",
@@ -78250,6 +78202,48 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
+      "column": 26,
+      "source_path": "/platform/tenants/provision/{*}",
+      "expression": "backendApi.get<ProvisionResultView>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
+        "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "TenantProvisioningStatus",
+      "route": "/platform-admin/tenants/provisioning",
+      "operation": "SlugClaimController_list",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/slug-claims",
+      "catalogue_id": "tenant.slug.read",
+      "requirement_id": "tenant.slug.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
+      "column": 26,
+      "source_path": "/platform/tenants/provision/{*}",
+      "expression": "backendApi.get<ProvisionResultView>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
+        "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "TenantProvisioningStatus",
+      "route": "/platform-admin/tenants/provisioning",
+      "operation": "TenantCancellationController_review",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/cancellations",
+      "catalogue_id": "tenant.cancellation.read",
+      "requirement_id": "tenant.cancellation.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
       "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
       "column": 26,
       "source_path": "/platform/tenants/provision/{*}",
@@ -91605,10 +91599,10 @@
       "route": "/security/sessions",
       "operation": "SecurityWriteController_revokeAll",
       "binding": "POST /api/v1/security/sessions/:userId/revoke-all",
-      "catalogue_id": "identity.session.principal.revoke_all",
-      "requirement_id": "identity.session.principal.revoke_all",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/lib/api/sessions/extended.ts:293",
       "column": 9,
       "source_path": "/security/sessions/{*}/revoke-all",
@@ -93435,10 +93429,10 @@
       "route": "/settings/sessions",
       "operation": "SecurityWriteController_revokeAll",
       "binding": "POST /api/v1/security/sessions/:userId/revoke-all",
-      "catalogue_id": "identity.session.principal.revoke_all",
-      "requirement_id": "identity.session.principal.revoke_all",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/lib/api/sessions/extended.ts:293",
       "column": 9,
       "source_path": "/security/sessions/{*}/revoke-all",
@@ -94939,10 +94933,10 @@
       "route": "/students",
       "operation": "ClassesController_findOne",
       "binding": "GET /api/v1/classes/:id",
-      "catalogue_id": "classes.class.read",
-      "requirement_id": "classes.class.read",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/lib/api/enrollments/batch.ts:19",
       "column": 26,
       "source_path": "/classes/{*}",
@@ -104410,7 +104404,7 @@
       "requirement_id": "BP-ATTENDANCE-MARKABLE-CLASS-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/attendance-configured.ts:243",
+      "location": "apps/portal/src/lib/api/attendance-configured.ts:240",
       "column": 28,
       "source_path": "/attendance/markable-classes",
       "expression": "backendApi.get<CursorPage<MarkableCohort> | MarkableCohort[]>(",
@@ -104418,7 +104412,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:41",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:36",
-        "apps/portal/src/lib/api/attendance-configured.ts:239"
+        "apps/portal/src/lib/api/attendance-configured.ts:236"
       ],
       "allowlist_reason": null
     },
@@ -109777,10 +109771,10 @@
       "route": "/teacher/grade-entry/:assessmentId",
       "operation": "ClassesController_findOne",
       "binding": "GET /api/v1/classes/:id",
-      "catalogue_id": "classes.class.read",
-      "requirement_id": "classes.class.read",
+      "catalogue_id": null,
+      "requirement_id": null,
       "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
+      "verdict": "UNCATALOGUED",
       "location": "apps/portal/src/pages/teacher/GradeEntryDetail.tsx:64",
       "column": 17,
       "source_path": "/classes/{*}",

@@ -7,7 +7,7 @@
  * profile carries yet.
  */
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { Logger, type INestApplication } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
@@ -40,6 +40,7 @@ import { setTenantSubscriptionFromTerms } from '../tenancy-lifecycle/subscriptio
 import { OwnerContractController } from './owner-contract.controller';
 import { PlanEntitlementController } from './plan-entitlement.controller';
 import { PlanEntitlementService } from './plan-entitlement.service';
+import { fetchQuotaBreaches } from './platform-quota-breaches.helper';
 
 jest.mock('../auth/bff-request-intake.guard', () => ({
   hasValidatedBffPrincipal: (req: { __bff?: boolean }) => req.__bff === true,
@@ -428,6 +429,47 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       expect(done.body).toMatchObject({ published_by: checker, version: 1 });
       expect(await counts()).toEqual({ drafts: 1, published: 1 });
     });
+
+    it('quota breaches read the version in force, as the database view does', async () => {
+      const tenant = await seedTenant(prisma);
+      const catalog = await prisma.plan_catalog.create({
+        data: { name: 'Screens', display_name: 'Screens' },
+      });
+      await prisma.tenant_subscription.create({
+        data: { tenant_id: tenant, plan_id: catalog.id, status: 'active' },
+      });
+      await prisma.$executeRaw(Prisma.sql`
+        INSERT INTO public.usage_counters (tenant_id, counter_key, current_value, period_start)
+        VALUES (${tenant}::uuid, 'screens.reports', 50, now() - interval '1 day')`);
+      const breaches = async () =>
+        (await fetchQuotaBreaches(prisma, new Logger('test')))
+          .filter((row) => row.tenant_id === tenant)
+          .map((row) => row.limit_value);
+      const view = async () =>
+        (
+          await rows<{ limit_value: number }>(Prisma.sql`
+            SELECT limit_value FROM public.current_plan_entitlements
+            WHERE plan_tier = 'screens' AND feature_key = 'screens.reports'`)
+        ).map((row) => row.limit_value);
+      const release = async (limit_value: number) => {
+        as(maker);
+        const made = await http()
+          .post('/platform/plan-entitlements')
+          .send({ ...draft(), limit_value, effective_at: after(2500) })
+          .expect(201);
+        as(checker);
+        await publish((made.body as { id: string }).id).expect(201);
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+      };
+
+      // Only a version that starts tomorrow exists: no limit is in force.
+      expect([await view(), await breaches()]).toEqual([[], []]);
+      await release(20);
+      expect([await view(), await breaches()]).toEqual([[20], [20]]);
+      // The later version raises the limit above the use: no breach is left.
+      await release(100);
+      expect([await view(), await breaches()]).toEqual([[100], []]);
+    }, 60_000);
 
     it('refuses a feature key the catalogue does not hold', async () => {
       const before = await counts();

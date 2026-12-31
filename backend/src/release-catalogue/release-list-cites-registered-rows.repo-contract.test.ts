@@ -33,42 +33,6 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
-  // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
-  // Ledger BM-242. Reason: no registered id covers these routes; the research
-  // blueprint rows are control prerequisites and must not grow a release list.
-  // Review: verifier report to be named at the join (this cloud build:
-  // docs/evidence/cloud-reports/b1229-thesis-draft-field-report.json)
-  // supervisor ruling 2026-12-23, owner confirms before main
-  {
-    operation: 'university.research_thesis.submit',
-    requirement: 'BP-THESIS-SUBMIT-001',
-    binding: 'POST /api/v1/university/research/:id/submissions',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'university.research_thesis.own_project_list',
-    requirement: 'BP-THESIS-OWN-PROJECT-LIST-001',
-    binding: 'GET /api/v1/university/research/own/projects',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'university.research_thesis.dvc_list',
-    requirement: 'BP-THESIS-DVC-LIST-001',
-    binding: 'GET /api/v1/university/dvc/thesis',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'university.research_thesis.dvc_stats',
-    requirement: 'BP-THESIS-DVC-STATS-001',
-    binding: 'GET /api/v1/university/dvc/stats',
-    ledger: 'BM-242',
-  },
-  {
-    operation: 'university.research_thesis.dvc_pending_list',
-    requirement: 'BP-THESIS-DVC-PENDING-LIST-001',
-    binding: 'GET /api/v1/university/dvc/pending/thesis',
-    ledger: 'BM-242',
-  },
   // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
   // contracted plan (J108). Ledger BM-041. Reason: no registered row names
   // these operations; each is on no release list.
@@ -107,6 +71,93 @@ const PENDING_REGISTRATION = [
     requirement: 'owner.billing.contract_read',
     binding: 'GET /api/v1/owner/billing/contract',
     ledger: 'BM-041',
+  },
+  // PENDING REGISTRATION: the school owner's own cancellation, web address and
+  // domain screens (feature 36 FR-017b). Each cites its own operation id; the
+  // register rows are the owner's act. Ledger BM-074.
+  {
+    operation: 'tenant.cancellation.read',
+    requirement: 'tenant.cancellation.read',
+    binding: 'GET /api/v1/platform/tenants/:tenantId/cancellations',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tenant.slug.read',
+    requirement: 'tenant.slug.read',
+    binding: 'GET /api/v1/platform/tenants/:tenantId/slug-claims',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tenant.domain.read',
+    requirement: 'tenant.domain.read',
+    binding: 'GET /api/v1/platform/tenants/:tenantId/domain-claims',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tenant.slug.confirm',
+    requirement: 'tenant.slug.confirm',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tenant.slug.release',
+    requirement: 'tenant.slug.release',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tenant.domain.verify',
+    requirement: 'tenant.domain.verify',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tenant.domain.rotate',
+    requirement: 'tenant.domain.rotate',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tenant.domain.remove',
+    requirement: 'tenant.domain.remove',
+    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+    ledger: 'BM-074',
+  },
+  // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
+  // Ledger BM-242. Reason: no registered id covers these routes; the research
+  // blueprint rows are control prerequisites and must not grow a release list.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-thesis-draft-field-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_thesis.submit',
+    requirement: 'BP-THESIS-SUBMIT-001',
+    binding: 'POST /api/v1/university/research/:id/submissions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.own_project_list',
+    requirement: 'BP-THESIS-OWN-PROJECT-LIST-001',
+    binding: 'GET /api/v1/university/research/own/projects',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_list',
+    requirement: 'BP-THESIS-DVC-LIST-001',
+    binding: 'GET /api/v1/university/dvc/thesis',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_stats',
+    requirement: 'BP-THESIS-DVC-STATS-001',
+    binding: 'GET /api/v1/university/dvc/stats',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_pending_list',
+    requirement: 'BP-THESIS-DVC-PENDING-LIST-001',
+    binding: 'GET /api/v1/university/dvc/pending/thesis',
+    ledger: 'BM-242',
   },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
@@ -449,6 +500,30 @@ const PENDING_REGISTRATION = [
   // docs/evidence/cloud-reports/b1229-b2-operator-and-release-authority-report.json;
   // verifier (FIX at 15a8b56ab5): docs/evidence/cloud-verify-b1229-q-operator-release-15a8b5-report.json
   // on branch feature/cloud-verify-b1229-q-operator-release-15a8b5. supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'saas.cancellation_terms.organizations',
+    requirement: 'BP-SAAS-CANCELLATION-TERMS-ORGANIZATIONS-001',
+    binding: 'GET /api/v1/platform/cancellation-terms/organizations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.cancellation_terms.list',
+    requirement: 'BP-SAAS-CANCELLATION-TERMS-LIST-001',
+    binding: 'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.cancellation_terms.draft',
+    requirement: 'BP-SAAS-CANCELLATION-TERMS-DRAFT-001',
+    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'saas.cancellation_terms.publish',
+    requirement: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
+    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    ledger: 'BM-242',
+  },
   {
     operation: 'saas.catalog.offer_list',
     requirement: 'BP-SAAS-OFFER-LIST-001',

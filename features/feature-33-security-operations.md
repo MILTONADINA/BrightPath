@@ -644,7 +644,8 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
   offered to a holder of the stored `security.visitor.record` grant, and
   "Security Retention Policies" (`/security/retention-policies`) to a holder of
   `security.visitor.record` or `security.round.record`; a person with neither is
-  offered no entry, and a release build offers none. A holder of
-  `security.incident.review` alone and a school-named approver open the screens
-  by address: no menu entry is bound to them yet. `/security/round-appointments`
+  offered no entry, and a release build offers none. A school-named approver is
+  offered no entry yet. The retention routes never admit a holder of
+  `security.incident.review` alone: the grant needs a second factor and
+  `SecurityGovernanceAccess.requireCapability` passes none (open defect). `/security/round-appointments`
   is admitted by the named approver alone and has no menu entry.

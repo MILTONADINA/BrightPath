@@ -1,0 +1,98 @@
+{
+  "verdict": "PARTIAL",
+  "head": "26532d33b8bd28e334ea515c04917625b24ebfaa (code head; the commit after it adds only this report)",
+  "base": "origin/feature/q-join-j103-20261231 61bdbff4f1 (dev b4c62eb839 does not contain J103; not lifted onto dev and dev not merged)",
+  "hand_written_lines": "about 2673 inserted, 213 deleted against the base, excluding openapi, operation catalogue, generated projection, fixtures and reports; almost all lifted from 0efc0be9b1",
+  "blocker": "courses has no department. course_offerings.course_id references courses (backend/prisma/schema.prisma model course_offerings, relation courses); academic_departments links only university_courses and programmes, and J103 writes university_courses, which an offering cannot reference. The ruling 'school from the course's department' has no stored path.",
+  "done": [
+    "J086 lifted: mapping routes and screen with menu entry and pickers, registered-slot projection, stored-grant admission of the version routes, offering picker, migration 20261229225700",
+    "Verifier F1 (HIGH): the 'Timetable drafts' menu entry and binding are not lifted; release flag untouched; FR-022-AC5 says so (PROVISIONAL)",
+    "FR-021.6: POST /university/course-offerings refuses every course with 409 COURSE_HAS_NO_DEPARTMENT, provenNoEffect, nothing written (backend/src/university/university-write.service.ts createCourseOffering). THIS CLOSES OFFERING CREATION until a course-department link exists; it is its own commit and can be dropped at the join",
+    "Six J086 rows are deny_only and named in US-39.3, G5.5 and the admission census (CTO default 19)"
+  ],
+  "not_done": [
+    "Ruling 1 derivation and the grant check at the derived school (no department column). The capability to require is TERTIARY_OFFERING_CREATE (school-capability.catalogue.ts, spec 88:81, second factor)",
+    "Ruling 2 backfill: migration 20261230020800 NOT written (unused); there is no join to fill from. Existing offerings stay without a school and out of the lists",
+    "Ruling 3 end-to-end test (course, offering, mapping, learner): impossible, the offering step is refused",
+    "No portal screen creates a course offering (apps/portal/src/lib/api/tertiary.ts createCourseOffering has no caller)",
+    "Verifier follow-up: the portal step-up dialog does not know SECURITY.STEP_UP.REQUIRED (apps/portal/src/lib/bff/bff-transport.ts), so the offering sections screen has no step-up, retry, done-once test",
+    "Dart SDKs not regenerated: dart is not installed. Run packages/dart-sdk/tool/regenerate_contract_apis.sh --write and scripts/mobile-dart-sdk.sh --write",
+    "Migration test supabase/migrations/tests/tertiary_offering_section_mappings.test.mjs not run (no database)",
+    "Publication and drafts tabs stay behind the release flag; catalogue rows for GET /timetables/options/{classes,subjects,teachers} still missing",
+    "20261229225700 sorts before dev's newest migration: rename at the final join"
+  ],
+  "who_writes_the_list": [
+    {
+      "list": "offerings (mapping screen picker, timetable offering picker)",
+      "table": "course_offerings",
+      "writer": "NONE that sets a school: POST /university/course-offerings now refuses. NOT FINISHED"
+    },
+    {
+      "list": "mappings",
+      "table": "tertiary_offering_section_mappings",
+      "writer": "POST /tertiary/offering-section-mappings/schools/:organizationId (Offering sections screen); empty in a real school because there is no offering"
+    },
+    {
+      "list": "class sections",
+      "table": "class_sections",
+      "writer": "class create (backend/src/classes/class-scoped-write.helper.ts) and academic-versions cohort class derivation; screens not re-checked"
+    },
+    {
+      "list": "named grants",
+      "table": "the school grant store",
+      "writer": "the school grant routes by the school administrator; not re-checked"
+    }
+  ],
+  "self_check": {
+    "1_menu": "Offering sections yes; no timetable drafts entry (unreleased tab)",
+    "2_picked_from_lists": "yes on the mapping screen",
+    "3_route_mounted": "offering sections yes; drafts tab not (release flag)",
+    "4_stored_grant": "mapping and timetable routes yes (academic.timetable.manage, timetable.*); offering create stays role-gated and refuses",
+    "5_catalogue_rows": "mapping and offering picker yes, pending ids, deny_only; three older slot pickers no. The unmapped baseline is unchanged",
+    "6_guard_chain_test": "lifted route specs admit and refuse (no grant, other school, support session): green",
+    "7_typechecks": "backend tsc exit 0; portal typecheck 0 errors",
+    "8_no_key_like_values": "gitleaks clean"
+  },
+  "two_person_and_step_up": "No draft-and-approve act in this piece. Mapping create and end need a second factor, refused in the guard before any write.",
+  "changed_assertions": [
+    "university-write.service.spec.ts: the year, lecturer and successful-create cases (403/404/created row) are replaced by one case: 409 COURSE_HAS_NO_DEPARTMENT, no create",
+    "FR-022.test.tsx: 'shows the authoring entry to a timetable.draft holder' is now 'shows no menu entry for the tab the release profile has not enabled'",
+    "separation-of-duty.census.spec.ts and G3.3.first-half-operations.spec.ts: five mapping ids added",
+    "release-catalogue-us-39.3.spec.ts, G5.5 spec and pins (3437 to 3443, 384 to 390), admission census inventories and fixtures: the six pending rows",
+    "FR-010.prototypeModulesAbsent.test.ts: the mapping binding line only"
+  ],
+  "tests": {
+    "backend_folders": "jest src/university timetable release-catalogue release-authority auth/role-grants common academic-publication: Tests 41 failed, 19505 passed, 19546 total; no failing name that the base run does not also fail",
+    "portal_folders": "vitest components/navigation, components/timetable-draft, hooks, pages/tertiary, lib/api, routes, tests/routes, tests/pages: Test Files 1126 passed, Tests 6229 passed. The rest of the portal suite not run",
+    "unbounded_queries": "PASS: 9135 backend files, 1942 findMany calls, zero unbounded",
+    "god_files": "PASS: 8567 source files scanned with four per-tree floors",
+    "gates_36_43_44": "PASS",
+    "restore_notes": "PASS: restore-note dependencies - 292 notes, 0 problems",
+    "gate_72": "FAIL, output identical to base",
+    "migration_rls": "FAIL, output identical to base",
+    "release_catalogue": "FAIL: failures=24 unmapped_new=23, same counts on base",
+    "wire_contract": "FAIL on head (stale inventory and floors, platform_school_offers, hr_staff_assignments); base fails earlier on this checker (tertiary_offering_section_mappings has no schema block), so the other lines could not be compared; none names a J086 field",
+    "openapi_freshness": "openapi.json exported with the gate's environment; the gate script itself fails to build here (jest types in common/testing/app-module-routes.spec-helper.ts, imported by non-spec helpers this piece does not touch), so freshness is not confirmed by the gate"
+  },
+  "questions": [
+    "QUESTION: how is a course tied to a department? Options: (a) a department_id on courses with a writer on POST/PATCH /academic/courses (today role-admitted, academic-courses.controller.ts, so it would also need a stored grant); (b) offerings reference university_courses. Default taken: add neither, refuse",
+    "QUESTION: confirm TERTIARY_OFFERING_CREATE is the grant for creating an offering"
+  ],
+  "owner_questions": [
+    "Should the timetable authoring tabs be released (PROFILE-R1)? Default: flag stays off, no menu entry"
+  ],
+  "migration_numbers_needed": "0 now; 1 when the course-department link is decided",
+  "design_choices": [
+    "Mapping grant door declared on each route, not the controller, so the tenancy census can read it",
+    "request-feedback.tsx lifted from the old branch because the screen imports it",
+    "J084, J094, J160 and J162 work on the old branch not lifted"
+  ],
+  "commits": [
+    "26532d33b8 Keep the J086 pending rows deny-only, bound the mapping page size, and refresh the censuses that name them",
+    "d4a4a4f9d0 Lift the tertiary request feedback component the offering sections screen imports",
+    "ccfcb411e8 Count the offering section mapping routes in the duty and tenancy censuses; declare their grant door per route",
+    "de06ac225c Regenerate openapi, operation catalogue and shared projection",
+    "2ec201fa18 Refuse a course offering whose course has no department, so no school is guessed (FR-021.6, PROVISIONAL)",
+    "2b753a3b27 Lift J086 onto the J103 join: offering section mappings, registered-slot projection and timetable grants, without the drafts menu entry (FR-021, FR-022)"
+  ]
+}

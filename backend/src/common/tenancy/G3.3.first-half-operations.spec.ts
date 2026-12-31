@@ -691,6 +691,9 @@ const STEP_UP: readonly string[] = [
   'access.named_approver.withdraw',
   'access.school_capability.issue',
   'access.school_capability.withdraw',
+  'access.duty_rules.school.draft',
+  'access.duty_rules.school.approve',
+  'access.duty_rules.school.publish',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
@@ -702,6 +705,8 @@ const MFA_PROOF: readonly string[] = [
   'platform.pricing.version.approve',
   'platform.pricing.school_offer.draft',
   'platform.pricing.school_offer.approve',
+  'profile.cells.draft',
+  'profile.cells.publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

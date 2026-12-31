@@ -164,7 +164,8 @@ describe('a tenant-wide grant after a school nomination (FR-038)', () => {
     const read = w.db.access_grants.findMany.mock.calls.findIndex(
       ([args]) => args.where?.principal_id === PERSON,
     );
-    expect(w.db.$executeRaw).toHaveBeenCalledTimes(1);
+    // Twice: the writer's lock, then the held-duty read's own (feature 82).
+    expect(w.db.$executeRaw).toHaveBeenCalledTimes(2);
     expect(w.db.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
       w.db.access_grants.findMany.mock.invocationCallOrder[read],
     );

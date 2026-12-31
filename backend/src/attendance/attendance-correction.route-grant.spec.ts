@@ -61,7 +61,7 @@ describe('POST attendance/commits/:id/corrections', () => {
   beforeEach(() => corrections.correct.mockClear());
 
   it('admits the stored school grant, scoped to that school only', async () => {
-    const response = await post(administrator());
+    const response = await post(holder());
     expect(response.status).toBe(201);
     const [, tenantId, grants] = corrections.correct.mock.calls[0];
     expect(tenantId).toBe(TENANT);
@@ -70,11 +70,11 @@ describe('POST attendance/commits/:id/corrections', () => {
 
   it.each([
     ['no grant', () => undefined],
-    ['a grant of another tenant', administrator({ tenant_id: OTHER_TENANT })],
-    ['an ended grant', administrator({ effective_to: PAST })],
+    ['a grant of another tenant', holder({ tenant_id: OTHER_TENANT })],
+    ['an ended grant', holder({ effective_to: PAST })],
     [
       'a revoked grant',
-      (world: GrantWorld) => world.revoke(administrator()(world)),
+      (world: GrantWorld) => world.revoke(holder()(world)),
     ],
   ])('refuses %s', async (_name, seed) => {
     const response = await post(seed);
@@ -83,7 +83,7 @@ describe('POST attendance/commits/:id/corrections', () => {
   });
 
   it('refuses a support session', async () => {
-    const response = await post(administrator(), {
+    const response = await post(holder(), {
       actorSub: 'operator-1',
       impersonationSessionId: 'session-1',
     });

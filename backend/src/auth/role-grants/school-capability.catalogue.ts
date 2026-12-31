@@ -398,6 +398,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'lms.forum.publish': { spec: '68:18', mfa: 'REQUIRED' },
   'lms.forum.read_drafts': { spec: '68:18', mfa: 'NONE' },
   'lms.forum.review': { spec: '68:18', mfa: 'NONE' },
+  'lms.measurement.evidence.record': { spec: '69:562', mfa: 'NONE' },
   'lms.offline.lease.renew': { spec: '69:18', mfa: 'NONE' },
   'lms.offline.lease.revoke': { spec: '69:18', mfa: 'NONE' },
   'lms.offline.preload.authorize': { spec: '69:18', mfa: 'NONE' },

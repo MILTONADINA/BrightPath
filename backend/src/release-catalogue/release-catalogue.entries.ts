@@ -1294,6 +1294,50 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
 ];
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  // J188: no release-list entry; activation requires actual device evidence.
+  ...(['GET', 'POST'] as const).map((method): CatalogueEntry => {
+    const write = method === 'POST';
+    const id = write
+      ? 'lms.measurement.evidence.record'
+      : 'lms.measurement.runs.list';
+    return {
+      catalogue_operation_id: id,
+      deny_only: true,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding: `${method} /api/v1/lms/measurement-evidence`,
+      client_versions: [],
+      requirement_id: 'BP-LMS-MEASUREMENT-REVIEW-001',
+      acceptance_ids: ['BP-LMS-MEASUREMENT-REVIEW-AC-001'],
+      scope_kind: 'CONTROL_PLANE',
+      authentication_class: 'CONTROL_PLANE',
+      dependencies: [],
+      data_class: 'retained-journey-measurement',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'measurement-assignment',
+        'stored-school-capability',
+        ...(write ? ['intent-idempotency'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: write
+        ? 'retry the same retained run and intent'
+        : 'repeat the read',
+      purpose: write
+        ? 'record a retained journey measurement'
+        : 'list assigned measurement runs',
+      resource_scope:
+        'release-tooling assignment bound to tenant, school, reviewer and retained run',
+      duty_separation: 'the reviewer cannot record a run they prepared',
+      projection: write ? 'append receipt only' : 'assigned run choices only',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  }),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

@@ -557,6 +557,13 @@ The spans are already consistent with PRODUCT_SPEC: span 1162 says the technique
 
 ---
 
+#### J188 — Review retained measurements (BP-LMS-MEASUREMENT-REVIEW-001, pending)
+
+* BP-LMS-MEASUREMENT-REVIEW-AC-001: In a non-release build, a holder of the stored `lms.measurement.evidence.record` school grant selects an assigned run from the menu and records a reason without typing identifiers. Retry an uncertain response with the identical intent.
+* GET and POST `/lms/measurement-evidence` require the live grant at the acting school and a release-tooling assignment for this tenant, school and reviewer. Refuse support, revoked grants, other scopes, self-review and browser-supplied measurements or verdicts. Recheck the grant when appending; corrections supersede, never replace.
+* PROVISIONAL: refuse without a trusted immutable run bundle. A receipt is not activation. No release until named-device, adverse-network, bytes, latency, memory, battery, accessibility and threshold evidence exists for the exact artifact and journey.
+* Proof: `lms-measurement.http.spec.ts`, `lms-measurement-evidence-lifecycle.spec.ts`, `MeasurementReview.test.tsx`.
+
 ## Test Coverage Map
 
 One row per `ac_map` entry of every graph task; the same rows are in `features/anchors/BPB-LMS-OFFLINE-EXPERIENCE.json`. A case named here that does not exist yet is the contract name the implementer creates (describe + test title); it is not a claim that the case exists today.

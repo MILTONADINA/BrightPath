@@ -33,6 +33,21 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // J188 / BM-242: no registered row covers delegated retained-run review.
+  // Review: merge-receipts/verifier-j188-b4c62eb839.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.measurement.runs.list',
+    requirement: 'BP-LMS-MEASUREMENT-REVIEW-001',
+    binding: 'GET /api/v1/lms/measurement-evidence',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'lms.measurement.evidence.record',
+    requirement: 'BP-LMS-MEASUREMENT-REVIEW-001',
+    binding: 'POST /api/v1/lms/measurement-evidence',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

@@ -16,6 +16,11 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // J188 / BM-242: retained measurement review, disabled pending registration.
+  // Review: merge-receipts/verifier-j188-b4c62eb839.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.measurement.runs.list': 'GET /api/v1/lms/measurement-evidence',
+  'lms.measurement.evidence.record': 'POST /api/v1/lms/measurement-evidence',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',

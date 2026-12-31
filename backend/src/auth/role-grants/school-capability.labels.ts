@@ -318,6 +318,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'lms.assignment.publish': 'Publish online assignments',
     'lms.attempt.extend': 'Give learners more time on a quiz attempt',
     'lms.attempt.reconcile': 'Reconcile quiz attempts',
+    'lms.measurement.evidence.record': 'Review retained device measurements',
     'lms.offline.lease.renew': 'Renew offline access on shared phones',
     'lms.offline.lease.revoke': 'Remove offline access on shared phones',
     'lms.offline.preload.authorize':

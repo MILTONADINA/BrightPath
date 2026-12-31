@@ -8,6 +8,7 @@ import { lazyWithRetry } from "@/utils/lazyWithRetry";
 
 // Dashboard & monitoring
 export const DashboardPage = lazyWithRetry(() => import("@/pages/Dashboard"), "DashboardPage");
+export const MeasurementReview = lazyWithRetry(() => import("@/pages/lms/MeasurementReview"), "MeasurementReview");
 export const MonitoringDashboardDirect = lazyWithRetry(
   () => import("@/pages/MonitoringDashboard"),
   "MonitoringDashboard"

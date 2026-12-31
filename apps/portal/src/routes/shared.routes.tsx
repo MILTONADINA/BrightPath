@@ -38,6 +38,7 @@ import {
   AssignmentsDashboard, DiscussionForums, ForumDetail, QuizExaminerKeyView, MarkAttendance,
   ModerationWorkspacePage, EmergencyConsolePage, DispatchStatusPage, CommunicationPreferencesPage,
   IntegrationsSettings, LearnerOnboardPage,
+  MeasurementReview,
 } from "./shared.routes.imports";
 
 // Universal route: RoleBasedLayout + Suspense, deliberately NO RBACRoute.
@@ -48,6 +49,7 @@ const universalRoute = (path: string, Page: typeof MFASettingsPage): RouteObject
 });
 
 export const sharedRoutes: RouteObject[] = [
+  rbacRoute("/lms/measurement-evidence", MeasurementReview),
   // Monitoring & Dashboard
   {
     path: "/monitoring",

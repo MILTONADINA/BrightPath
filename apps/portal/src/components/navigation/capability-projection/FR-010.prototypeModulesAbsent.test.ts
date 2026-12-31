@@ -174,6 +174,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // J188 / BM-242: assigned runs only, with the live school grant on both routes.
+      // Review: merge-receipts/verifier-j188-b4c62eb839.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/lms/measurement-evidence', 'lms.measurement.evidence.record'],
       // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
       // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
       ['/security/incidents', 'security.incident.review'],

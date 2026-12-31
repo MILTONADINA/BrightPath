@@ -75,6 +75,11 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // J188 / BM-242: no trusted device bundle or release execution definition.
+      // Review: merge-receipts/verifier-j188-b4c62eb839.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'lms.measurement.evidence.record',
+      'lms.measurement.runs.list',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

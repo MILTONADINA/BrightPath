@@ -22,7 +22,7 @@
 --   abuse_budget_counters, provider_callback_reconciliations, provider_callback_receipts,
 --   provider_callback_accounts, provider_operation_contracts.
 --   Revert first the later migrations that mention these objects
---   (20261230031024_governed_catalogue_sources, 20261230031023_governed_catalogue_publications,
+--   (20261230031034_governed_catalogue_sources, 20261230031033_governed_catalogue_publications,
 --   20261229224800_published_evidence_links_append_only,
 --   20261229224600_security_audit_append_only_lifecycles,
 --   20261127010100_gate73_guarded_history_payouts_provider_callbacks,

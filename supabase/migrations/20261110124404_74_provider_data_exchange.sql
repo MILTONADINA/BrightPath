@@ -13,7 +13,7 @@
 --   identifier_mappings, exchange_schema_versions, exchange_connections, then the function
 --   bp_provider_exchange_append_only_guard(). The extension stays.
 --   Revert first the later migrations that mention these objects
---   (20261230031024_governed_catalogue_sources, 20261230031023_governed_catalogue_publications,
+--   (20261230031034_governed_catalogue_sources, 20261230031033_governed_catalogue_publications,
 --   20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.

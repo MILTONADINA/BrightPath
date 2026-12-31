@@ -22,7 +22,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261230031023_governed_catalogue_publications,
+--   (20261230031033_governed_catalogue_publications,
 --   20261230013104_36_cancellation_terms_two_person, 20261209042939_bff_session_authority_snapshot,
 --   20261118160000_op_rls_close_classification).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only

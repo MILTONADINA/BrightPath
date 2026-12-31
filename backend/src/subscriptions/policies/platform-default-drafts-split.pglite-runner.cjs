@@ -6,7 +6,7 @@ const { readdirSync, readFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 
-const FILE = '20261230031022_split_platform_default_subscription_policy_drafts.sql';
+const FILE = '20261230031032_split_platform_default_subscription_policy_drafts.sql';
 const TENANT = '55555555-5555-4555-8555-555555555555';
 const PERSON = '11111111-1111-4111-8111-111111111111';
 const SECOND = '22222222-2222-4222-8222-222222222222';

@@ -6,8 +6,7 @@
  * modules bind them. Only the data store, SupabaseGuard (who is signed in) and
  * the session facts are stand-ins.
  */
-/* eslint-disable @typescript-eslint/require-await -- in-memory stand-ins for Prisma calls */
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, Provider } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
@@ -24,6 +23,7 @@ import {
   TENANT_A,
 } from '../auth/role-grants/role-grants.spec-helper';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
+import { RoleGrantsService } from '../auth/role-grants/role-grants.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
@@ -68,27 +68,28 @@ type Row = Record<string, unknown>;
 function offerTable() {
   const rows: Row[] = [];
   const found = (where: Row) => rows.filter((row) => matches(row, where));
+  const answer = <T>(value: T) => Promise.resolve(value);
   return {
     rows,
-    findUnique: async ({ where }: { where: Row }) => found(where)[0] ?? null,
-    findUniqueOrThrow: async ({ where }: { where: Row }) => found(where)[0],
-    findFirst: async ({ where }: { where: Row }) =>
-      found(where).sort((a, b) => Number(b.version) - Number(a.version))[0] ??
-      null,
-    create: async ({ data }: { data: Row }) => {
+    findUnique: ({ where }: { where: Row }) => answer(found(where)[0] ?? null),
+    findUniqueOrThrow: ({ where }: { where: Row }) => answer(found(where)[0]),
+    findFirst: ({ where }: { where: Row }) =>
+      answer(
+        found(where).sort((a, b) => Number(b.version) - Number(a.version))[0] ??
+          null,
+      ),
+    create: ({ data }: { data: Row }) => {
       const row = { id: randomUUID(), approved_by: null, ...data };
       rows.push(row);
-      return row;
+      return answer(row);
     },
-    updateMany: async ({ where, data }: { where: Row; data: Row }) => {
-      const { authored_by, ...rest } = where as Row & {
-        authored_by: { not: string };
-      };
-      const hits = found(rest).filter((r) => r.authored_by !== authored_by.not);
+    updateMany: ({ where, data }: { where: Row; data: Row }) => {
+      // `matches` reads `not`, so the author predicate is applied as sent.
+      const hits = found(where);
       hits.forEach((row) => Object.assign(row, data));
-      return { count: hits.length };
+      return answer({ count: hits.length });
     },
-    findMany: async (args: {
+    findMany: (args: {
       take: number;
       cursor?: { id: string };
       skip?: number;
@@ -99,7 +100,7 @@ function offerTable() {
       const from = args.cursor
         ? sorted.findIndex((r) => r.id === args.cursor?.id) + (args.skip ?? 0)
         : 0;
-      return sorted.slice(from, from + args.take);
+      return answer(sorted.slice(from, from + args.take));
     },
   };
 }
@@ -147,29 +148,30 @@ function store() {
     tenants: table([{ id: TENANT_A, status: 'active', is_active: true }], []),
     tenant_security_settings: table([], []),
   };
-  data.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>
-    fn(data),
-  ) as never;
+  data.$transaction = jest.fn((fn: (tx: unknown) => unknown) =>
+    Promise.resolve(fn(data)),
+  );
   return data;
 }
 
 /** The two modules' own providers, so a changed binding changes this test. */
-const providersOf = (module: unknown) =>
-  Reflect.getMetadata('providers', module as object) as Array<
-    { provide?: unknown; name?: string } & object
-  >;
-const authorityProviders = () => [
-  ...providersOf(RoleGrantsModule).filter(
-    (p) => p.name !== 'RoleGrantsService',
-  ),
-  ...providersOf(TenancyLifecycleModule).filter(
-    (p) =>
-      p.provide === TENANCY_LIFECYCLE_GRANTS ||
-      p.provide === TENANCY_LIFECYCLE_STEP_UP ||
-      (p as unknown) === TenancyLifecycleAuthority ||
-      (p as unknown) === CommercialOfferService,
-  ),
-];
+const providersOf = (module: object) =>
+  Reflect.getMetadata('providers', module) as Provider[];
+const tokenOf = (p: Provider): unknown => ('provide' in p ? p.provide : p);
+const authorityProviders = () => {
+  const lifecycle = new Set<unknown>([
+    TENANCY_LIFECYCLE_GRANTS,
+    TENANCY_LIFECYCLE_STEP_UP,
+    TenancyLifecycleAuthority,
+    CommercialOfferService,
+  ]);
+  return [
+    ...providersOf(RoleGrantsModule).filter((p) => p !== RoleGrantsService),
+    ...providersOf(TenancyLifecycleModule).filter((p) =>
+      lifecycle.has(tokenOf(p)),
+    ),
+  ];
+};
 
 let app: INestApplication;
 let db: ReturnType<typeof store>;
@@ -183,16 +185,17 @@ beforeEach(async () => {
     context: {
       policy: { sessionHandle: () => 'handle' },
       store: {
-        load: async () => ({
-          binding: {
-            tenantId: null,
-            userId: caller,
-            sessionId: 'session',
-            generation: 1,
-            role: 'authenticated',
-            handleDigest: 'digest',
-          },
-        }),
+        load: () =>
+          Promise.resolve({
+            binding: {
+              tenantId: null,
+              userId: caller,
+              sessionId: 'session',
+              generation: 1,
+              role: 'authenticated',
+              handleDigest: 'digest',
+            },
+          }),
       },
       crypto: { digestHandle: () => 'digest' },
     },
@@ -201,7 +204,8 @@ beforeEach(async () => {
       consumeInvitation: (ceremony, binding, nowMs) =>
         elevations.consumeInvitation(ceremony, binding, nowMs),
       bindings: {
-        active: async () => [{ providerFactorId: 'factor', factorVersion: 1 }],
+        active: () =>
+          Promise.resolve([{ providerFactorId: 'factor', factorVersion: 1 }]),
       } as never,
       platformOperator: (userId, nowMs) =>
         holdsLivePlatformOperator(asPrisma(db), userId, new Date(nowMs)),
@@ -211,7 +215,7 @@ beforeEach(async () => {
   const module = await Test.createTestingModule({
     controllers: [CommercialOfferController],
     providers: [
-      ...(authorityProviders() as never[]),
+      ...authorityProviders(),
       { provide: PrismaService, useValue: db },
       { provide: WEB_CEREMONIES_RUNTIME, useValue: runtime },
     ],

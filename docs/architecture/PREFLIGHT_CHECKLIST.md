@@ -274,7 +274,7 @@ Storage for the bound cohort-change and invitation step-ups is migration
 
 ### V1 row ledger (P1#16)
 
-Read at dev `44978dfb4c4b` on 2026-12-23. One entry per checkbox row, under this G1.6 and G3.3 were re-read at dev `76dd5762a5` on 2026-12-29.
+Read at dev `44978dfb4c4b` on 2026-12-23; G1.6 and G3.3 alone re-read at `76dd5762a5` on 2026-12-29. One entry per checkbox row, under this
 checklist's own rule that silence is `PENDING`. No row is `PASS`: no evidence for a
 whole row was produced at this commit. No row is `FAIL`: no whole-row check was run.
 This ledger moves no status in the dated record, the classification or the

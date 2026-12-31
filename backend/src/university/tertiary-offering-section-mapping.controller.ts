@@ -17,7 +17,8 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   requestGrantPrincipalId,
@@ -32,7 +33,6 @@ import {
   OfferingSectionMappingPageView,
   OfferingSectionMappingView,
 } from './dto/tertiary-offering-section-mapping.dto';
-import { OfferingSectionMappingGuard } from './tertiary-offering-section-mapping.guard';
 import {
   offeringChoices,
   sectionChoices,
@@ -44,14 +44,19 @@ const actorOf = (req: RoleScopedRequest) => ({
   userId: requestGrantPrincipalId(req),
 });
 
-/** Feature 89 FR-021: which class section a course offering is taught in. */
+/**
+ * Feature 89 FR-021: which class section a course offering is taught in. No
+ * route declares a role, so RolesGuard admits only through its school-grant
+ * door: a stored named grant at the school, never in a support session.
+ */
 @ApiTags('Tertiary Offerings')
 @ApiBearerAuth('supabase-jwt')
 @ApiResponse({ status: 401, description: 'Unauthorized' })
 @ApiResponse({ status: 403, description: 'No named grant, or support session' })
 @ApiResponse({ status: 404, description: 'Not found in this school' })
 @Controller('tertiary/offering-section-mappings')
-@UseGuards(SupabaseGuard, OfferingSectionMappingGuard)
+@UseGuards(SupabaseGuard, RolesGuard)
+@AdmitsSchoolGrant('TERTIARY_OFFERING_CREATE')
 export class TertiaryOfferingSectionMappingController {
   constructor(
     private readonly service: UniversityOfferingSectionMappingService,

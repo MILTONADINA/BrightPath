@@ -1,0 +1,41 @@
+alter table public.school_option_drafts enable row level security;
+revoke all on public.school_option_drafts from public, anon, authenticated;
+create policy backend_only on public.school_option_drafts for all to service_role using (true) with check (true);
+revoke update, delete, truncate on public.school_option_drafts from service_role;
+grant select, insert on public.school_option_drafts to service_role;
+alter table public.school_option_members enable row level security;
+revoke all on public.school_option_members from public, anon, authenticated;
+create policy backend_only on public.school_option_members for all to service_role using (true) with check (true);
+revoke update, delete, truncate on public.school_option_members from service_role;
+grant select, insert on public.school_option_members to service_role;
+alter table public.school_option_rules enable row level security;
+revoke all on public.school_option_rules from public, anon, authenticated;
+create policy backend_only on public.school_option_rules for all to service_role using (true) with check (true);
+revoke update, delete, truncate on public.school_option_rules from service_role;
+grant select, insert on public.school_option_rules to service_role;
+alter table public.school_option_publications enable row level security;
+revoke all on public.school_option_publications from public, anon, authenticated;
+create policy backend_only on public.school_option_publications for all to service_role using (true) with check (true);
+revoke update, delete, truncate on public.school_option_publications from service_role;
+grant select, insert on public.school_option_publications to service_role;
+alter table public.school_option_selections enable row level security;
+revoke all on public.school_option_selections from public, anon, authenticated;
+create policy backend_only on public.school_option_selections for all to service_role using (true) with check (true);
+revoke update, delete, truncate on public.school_option_selections from service_role;
+grant select, insert on public.school_option_selections to service_role;
+alter table public.school_option_choices enable row level security;
+revoke all on public.school_option_choices from public, anon, authenticated;
+create policy backend_only on public.school_option_choices for all to service_role using (true) with check (true);
+revoke update, delete, truncate on public.school_option_choices from service_role;
+grant select, insert on public.school_option_choices to service_role;
+grant update(confirmed_by,confirmed_at,withdrawn_by,withdrawn_at) on public.school_option_selections to service_role;
+grant update(enrollment_id) on public.school_option_choices to service_role;
+create function public.reject_sealed_option_insert() returns trigger language plpgsql set search_path = '' as $$
+begin
+ if exists (select 1 from public.school_option_publications where tenant_id=new.tenant_id and organization_id=new.organization_id and draft_id=new.draft_id) then
+   raise exception 'Published option group is sealed';
+ end if;
+ return new;
+end $$;
+create trigger sealed_members before insert on public.school_option_members for each row execute function public.reject_sealed_option_insert();
+create trigger sealed_rules before insert on public.school_option_rules for each row execute function public.reject_sealed_option_insert();

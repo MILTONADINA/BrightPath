@@ -139,6 +139,29 @@ export class AuthoritySourceResolver {
     return reason ? this.refuse(q.capability, reason) : { granted: true };
   }
 
+  /** Rostered with a live stored grant, for a list an operator screen reads. */
+  async holdsAsOperator(
+    personId: string,
+    capability: string,
+    tx: RoleGrantClient = this.prisma,
+  ): Promise<boolean> {
+    try {
+      const refusal = await operatorRefusal(
+        { roster: this.roster, marks: this.marks },
+        {
+          personId,
+          capability,
+          now: new Date(),
+          tx,
+          records: false,
+        },
+      );
+      return refusal === null;
+    } catch {
+      return false;
+    }
+  }
+
   /**
    * The path of the grant ports. The tenant is the one the route verified and
    * bound (FR-050); else the caller's own, and only for a capability whose

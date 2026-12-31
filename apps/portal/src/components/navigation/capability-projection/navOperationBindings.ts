@@ -127,6 +127,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/locale-policy/level-structures': 'BP-ACADEMIC-LEVEL-001',
   '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
   '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
+  '/academic/options': 'BP-ACADEMIC-SUBJECT-001',
+  '/academic/selections': 'BP-ENROLMENT-CREATE-001',
   '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
   // List A teacher entry: ConfiguredSessionMark -> useConfiguredMarking ->
   // openConfiguredSession calls POST /attendance/configured-sessions,
@@ -186,6 +188,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  '/platform-admin/cohort-members': 'release.cohort_membership.draft_list',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
@@ -199,7 +202,12 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
-  '/platform-admin/release-control': ['release.cohort.read', 'release.manifest.draft', 'release.manifest.admit'],
+  '/platform-admin/release-control': [
+    'release.cohort.read',
+    'release.manifest.draft',
+    'release.manifest.admit',
+    'release.manifest.transition',
+  ],
   '/platform-admin/operator-terms': ['saas.suspend.apply', 'saas.suspend.lift', 'identity.platform_administrator.invitation_list'],
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',

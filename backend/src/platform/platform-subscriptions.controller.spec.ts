@@ -3,6 +3,8 @@ import { PlatformSubscriptionsController } from './platform-subscriptions.contro
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { OperatorPickerGuard } from './operator-picker.guard';
+import { PlatformOperatorGrantGuard } from './platform-operator-grant.guard';
 
 // These three cases moved verbatim from platform-tenants.controller.spec.ts
 // when R101 split the subscription endpoints out of PlatformTenantsController
@@ -31,6 +33,10 @@ describe('PlatformSubscriptionsController', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(PlatformOperatorGrantGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(OperatorPickerGuard)
       .useValue({ canActivate: () => true })
       .compile();
     controller = module.get(PlatformSubscriptionsController);

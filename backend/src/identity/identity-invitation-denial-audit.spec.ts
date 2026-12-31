@@ -304,12 +304,16 @@ describe('catalogued invitation service denial auditing (onboarding-14)', () => 
     expectDenial(h, 'revoke', 403);
     expectNoEffects(h);
     expect(h.events).toEqual(['begin', 'rollback', 'denial-audit']);
-    expect(h.ports.withinInviterCeiling).toHaveBeenCalledWith({
-      tenantId: TENANT,
-      inviterId: ACTOR,
-      organizationId: SCHOOL,
-      capabilityCeilingRef: body.capability_ceiling_ref,
-    });
+    // Read through the transaction that would write the revocation.
+    expect(h.ports.withinInviterCeiling).toHaveBeenCalledWith(
+      {
+        tenantId: TENANT,
+        inviterId: ACTOR,
+        organizationId: SCHOOL,
+        capabilityCeilingRef: body.capability_ceiling_ref,
+      },
+      expect.objectContaining({ $executeRaw: expect.any(Function) }),
+    );
   });
 
   it('audits a stale revoke version outside the rolled-back transaction', async () => {

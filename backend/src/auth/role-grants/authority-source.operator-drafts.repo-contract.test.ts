@@ -5,6 +5,7 @@
  * resolver, roster mark, drafts service and approval services; only the
  * step-up (FR-061, proven elsewhere) and the profile read are stand-ins.
  */
+import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -58,6 +59,8 @@ jest.setTimeout(180_000);
 const DRAFTER = '11111111-1111-4111-8111-111111111111';
 const SECOND = '22222222-2222-4222-8222-222222222222';
 const THIRD = '33333333-3333-4333-8333-333333333333';
+/** On the roster and admitted at the door; their stored grant is gone by the write. */
+const ENDED = '44444444-4444-4444-8444-444444444444';
 const CAPABILITIES = [
   'profile.locale.submit',
   'profile.locale.admit',
@@ -87,10 +90,10 @@ async function world(client: PrismaService) {
   const roster = rosterFixture({
     issuedAt: new Date(now - 60_000),
     expiresAt: new Date(now + 3_600_000),
-    rawEntries: [entry(DRAFTER), entry(SECOND), entry(THIRD)],
+    rawEntries: [DRAFTER, SECOND, THIRD, ENDED].map(entry),
   }).current();
   const profile = { status: 'active', archived_at: null };
-  const stored = operatorGrantTables(() => [DRAFTER, SECOND, THIRD]); // FR-094
+  const stored = operatorGrantTables(() => [DRAFTER, SECOND, THIRD, ENDED]); // FR-094
   // Owner and nomination ports keep their refusing defaults.
   const resolver = await built(
     AuthoritySourceResolver,
@@ -204,6 +207,28 @@ const inventory = (
   ...over,
 });
 
+/** The write re-reads the grant in its own transaction, so the rows are real. */
+async function storedOperator(client: PrismaService, id: string) {
+  const email = `${id}@example.test`;
+  await client.$executeRaw`INSERT INTO auth.users (id) VALUES (${id}::uuid) ON CONFLICT (id) DO NOTHING`;
+  await client.$executeRaw`INSERT INTO public.profiles (id, status, email) VALUES (${id}::uuid, 'active', ${email}) ON CONFLICT (id) DO UPDATE SET status = 'active'`;
+  await client.access_grants.create({
+    data: {
+      principal_id: id,
+      scope_kind: 'PLATFORM',
+      role: 'platform_operator',
+      operations: ['platform.tenant.provision'],
+      mfa_condition: 'REQUIRED',
+      effective_from: new Date(Date.now() - 60_000),
+      status: 'ACTIVE',
+      granted_by: randomUUID(),
+      intent_id: randomUUID(),
+      request_digest: 'a'.repeat(64),
+      grant_key: id.replaceAll('-', '').padEnd(64, '0'),
+    },
+  });
+}
+
 beforeAll(async () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   process.env.MIGRATIONS_DIR = resolve(
@@ -216,6 +241,7 @@ beforeAll(async () => {
   );
   db = await startReleaseAuthorityDb('boot-sign-in');
   prisma = db.prisma;
+  for (const id of [DRAFTER, SECOND, THIRD]) await storedOperator(prisma, id);
   w = await world(prisma);
 });
 afterAll(async () => {
@@ -368,6 +394,17 @@ describe('AS-R4-AC3 the drafter record itself', () => {
       intent_id: 'replayed-1',
       manifest: '{"cohort_key":"replay"}',
     });
+
+  it('stores nothing for an operator whose stored grant ended before the write', async () => {
+    const before = await count('platform_operator_drafts');
+    await expect(
+      w.drafts.draftManifest(as(ENDED), {
+        intent_id: 'ended-1',
+        manifest: '{"cohort_key":"ended"}',
+      }),
+    ).rejects.toMatchObject({ message: 'Operator duty not available' });
+    await expect(count('platform_operator_drafts')).resolves.toBe(before);
+  });
 
   it('replays one intent of one person and refuses it to another', async () => {
     const first = await submit(DRAFTER);

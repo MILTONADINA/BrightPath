@@ -10,6 +10,7 @@ import type { PublishedOperation } from '../common/graph-ux-journeys-policy-help
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
 import {
   NO_OPERATOR_SCREENS,
+  OPERATOR_SCREEN_ALSO,
   OPERATOR_SCREEN_CAPABILITIES,
   operatorScreenWrites,
   type OperatorScreenAdmission,
@@ -53,13 +54,20 @@ export async function platformScopeOperations(
   const answered = new Set<string>();
   for (const id of held) {
     const capability = OPERATOR_SCREEN_CAPABILITIES[id];
+    const also = OPERATOR_SCREEN_ALSO[id];
     if (
       !capability ||
       (await screens.wouldAdmit(
         input.principalId,
         capability,
         operatorScreenWrites(id),
-      ))
+      )) ||
+      (also &&
+        (await screens.wouldAdmit(
+          input.principalId,
+          also,
+          operatorScreenWrites(id),
+        )))
     )
       answered.add(id);
   }
@@ -115,6 +123,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'saas.trial.start',
   'saas.suspend.apply',
   'saas.suspend.lift',
+  // feature 08 FR-011: the cohort membership screen.
+  'release.cohort_membership.draft_list',
 ]);
 
 /**

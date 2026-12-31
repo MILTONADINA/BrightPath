@@ -25,7 +25,7 @@ export default function OperatorTerms() {
       <Typography variant="h4" component="h1">
         Trials and entitlements
       </Typography>
-      <OperatorTenantPicker value={tenant?.id ?? ''} disabled={false} onChange={setTenant} />
+      <OperatorTenantPicker value={tenant} disabled={false} onChange={setTenant} />
       {tenant && invitations && <OperatorInvitations key={tenant.id} tenantId={tenant.id} />}
       {tenant && (
         <Actions key={tenant.id} tenant={tenant} trial={trial} suspend={suspend} lift={lift} />

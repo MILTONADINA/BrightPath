@@ -30,6 +30,8 @@ import {
 } from './identity-requirement-gate';
 import { IdentityModule } from './identity.module';
 import { IdentityAccountService } from './identity-account.service';
+import { PLATFORM_INVITED_CEILING_REF } from './platform-administrator-invitation.helper';
+import { PlatformInvitationListController } from './platform-invitation-list.controller';
 import { PAYER_ITEMS_MAX } from './learner-relationship-payer-items.helper';
 import { readPayerSelfObligations } from './learner-relationship-payer-self.helper';
 import { readGuardianSelfView } from './learner-relationship-self-view.helper';
@@ -287,11 +289,35 @@ const obligations: ListDriver = async (total, _limit, cursor) => {
   );
 };
 
+const administratorInvitations: ListDriver = async (total, limit, cursor) => {
+  const keyset = keysetTable(
+    Array.from({ length: total }, (_, i) => ({
+      id: seededId(i),
+      tenant_id: T,
+      purpose: 'staff',
+      capability_ceiling_ref: PLATFORM_INVITED_CEILING_REF,
+      version: 1,
+      state: 'pending',
+      created_at: PAST,
+    })),
+    'id',
+  );
+  const page = await new PlatformInvitationListController({
+    identity_invitations: { findMany: keyset.findMany },
+  } as never).list(T, { limit, after: asString(cursor) });
+  return pageView(
+    page.items.map((item) => item.id),
+    page,
+    keyset.takes,
+  );
+};
+
 const DRIVEN: Record<string, ListDriver> = {
   'IdentityAccountController.listContexts': contexts,
   'LearnerRelationshipsController.list': relationships,
   'LearnerRelationshipsSelfController.myLearners': selfView,
   'LearnerRelationshipsSelfController.myObligations': obligations,
+  'PlatformInvitationListController.list': administratorInvitations,
 };
 
 describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
@@ -302,9 +328,9 @@ describe('feature 21 BP-GLOBAL-AC-002 FR-002 identity endpoint inputs', () => {
       transform: true,
     });
     const controllers = moduleControllers(IdentityModule);
-    expect(controllers.length).toBe(9);
+    expect(controllers.length).toBe(11);
     const { findings, routes, dtos } = await featureDtoFindings(controllers);
-    expect(routes.length).toBe(24);
+    expect(routes.length).toBe(27);
     expect(dtos.size).toBeGreaterThanOrEqual(20);
     // The payer obligation page takes no limit: its size is server-fixed at
     // 100 (proved below by driving it), so the census can only name it.

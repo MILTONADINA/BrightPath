@@ -16,10 +16,13 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import { PrismaService } from '../prisma/prisma.service';
 
-type OperatorScreenCapability =
+/** A roster capability a screen can be offered for. */
+export type OperatorScreenCapability =
   | CohortProfileCapability
   | TenancyLifecycleCapability
-  | 'identity.platform_administrator.invitation_manage';
+  | 'identity.platform_administrator.invitation_manage'
+  | 'release.cohort_membership.draft'
+  | 'release.cohort_membership.publish';
 
 /** Each operator screen's operation id and the capability its route asks for. */
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
@@ -43,6 +46,16 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'saas.trial.start': 'saas.trial.start',
   'saas.suspend.apply': 'saas.suspend',
   'saas.suspend.lift': 'saas.suspend',
+  // FR-011: the drafter and the publisher both work on this screen.
+  'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
+});
+
+/** A second duty that works on the same screen. */
+export const OPERATOR_SCREEN_ALSO: Readonly<
+  Partial<Record<string, OperatorScreenCapability>>
+> = Object.freeze({
+  // FR-011: the publisher works on the screen the drafter drafts on.
+  'release.cohort_membership.draft_list': 'release.cohort_membership.publish',
 });
 
 /**

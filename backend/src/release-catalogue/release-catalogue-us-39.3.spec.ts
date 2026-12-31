@@ -75,6 +75,12 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'identity.platform_administrator.invitation_list',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'identity.platform_administrator.invitation_reissue',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'identity.platform_administrator.invitation_revoke',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
@@ -90,7 +96,11 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): described,
       // never enabled by a restricted runtime.
       'platform.tenant.cancel',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'platform.tenant.choices.read',
       'platform.tenant.delete',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'platform.tenant.subscription.read',
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',
       'profile.cells.draft',
@@ -105,11 +115,16 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'profile.locale.admit',
       'profile.locale.evidence_submit',
+      // Feature 08 FR-013 operator screen lists: no execution definition.
+      'profile.operator_choices.cohorts',
+      'profile.operator_choices.profiles',
+      'profile.operator_choices.schools',
       // Ledger BM-242, order O97; no verifier has run.
       'release.cohort.read',
       'release.cohort_membership.draft',
       'release.cohort_membership.draft_list',
       'release.cohort_membership.publish',
+      'release.cohort_membership.signed_change_list',
       'release.cohort_membership.version_list',
       'release.control.activate_manifest',
       'release.control.admit_manifest',
@@ -133,6 +148,16 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'saas.catalog.offer_draft',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_list',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'saas.suspend.apply',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'saas.suspend.lift',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'saas.suspend.list',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'saas.trial.offer_list',
+      // J032/J034 operator screens, ledger BM-242: refused by every release.
+      'saas.trial.start',
       'security.release_evidence.record',
       // J035/J041/J042: owner actions pending registration, not release-enabled.
       // merge-receipts/verifier-owner-claims-ee215018e4.json

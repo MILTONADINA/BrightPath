@@ -74,7 +74,9 @@ function fixture(
   };
   const denialAudit = jest.fn().mockResolvedValue({});
   const prisma = {
-    $transaction: (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+    // The ceiling is read through the transaction: it sees the same grants.
+    $transaction: (fn: (client: typeof tx) => Promise<unknown>) =>
+      fn({ ...prisma, ...tx }),
     ...auditFactsTableFake(),
     audit_logs: { create: denialAudit },
     access_grants: {
@@ -191,12 +193,15 @@ describe('W2-05a invitation revocation ceiling and opacity', () => {
       state: 'revoked',
       version: 2,
     });
-    expect(f.ceilingCheck).toHaveBeenCalledWith({
-      tenantId: ctx.tenantId,
-      inviterId: ctx.actorUserId,
-      organizationId: 'school-a',
-      capabilityCeilingRef: 'ceiling:teacher',
-    });
+    expect(f.ceilingCheck).toHaveBeenCalledWith(
+      {
+        tenantId: ctx.tenantId,
+        inviterId: ctx.actorUserId,
+        organizationId: 'school-a',
+        capabilityCeilingRef: 'ceiling:teacher',
+      },
+      expect.objectContaining({ $executeRaw: expect.any(Function) }),
+    );
     expect(f.audit).toHaveBeenCalledTimes(1);
     expect(f.denialAudit).not.toHaveBeenCalled();
   });

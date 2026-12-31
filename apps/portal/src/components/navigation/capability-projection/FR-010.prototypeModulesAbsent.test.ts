@@ -134,6 +134,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/settings/locale-policy/level-structures', 'BP-ACADEMIC-LEVEL-001'],
       ['/settings/locale-policy/subjects', 'BP-ACADEMIC-SUBJECT-001'],
       ['/academic/cohort-versions', 'BP-ACADEMIC-COHORT-001'],
+      // J081: OptionsController draft and registration grants, off release.
+      // Review: merge-receipts/verifier-j081-a5fcca4fb2.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/academic/options', 'BP-ACADEMIC-SUBJECT-001'],
+      ['/academic/selections', 'BP-ENROLMENT-CREATE-001'],
       ['/academic/staff-assignments', 'BP-ACADEMIC-ASSIGNMENT-001'],
       // Reviewed A3: ConfiguredSessionMark opens POST /attendance/configured-sessions,
       // attendance-configured-session.controller.ts:57 @SchoolCapability('BP-ATTENDANCE-SESSION-001').
@@ -206,6 +211,13 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
+      // Reason: J028 to J034, operator screens: every read and act behind them asks
+      // the signed roster duty beside the live operator grant; the operations are
+      // deny-only and on no release list. Ledger BM-242.
+      // supervisor ruling 2026-12-23, owner confirms before main
+      ['/platform-admin/release-control', 'release.manifest.read'],
+      ['/platform-admin/operator-terms', 'saas.trial.start'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

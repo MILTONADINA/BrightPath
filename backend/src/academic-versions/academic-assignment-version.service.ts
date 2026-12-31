@@ -45,8 +45,9 @@ export class AcademicAssignmentVersionService {
       tenantId,
       scope,
       dto,
-      async (_tx, org) => {
-        await assertInputs(this.prisma, tenantId, org, dto);
+      async (tx, org) => {
+        // On the transaction: a read on the pool waits for a second connection.
+        await assertInputs(tx, tenantId, org, dto);
         return { key: randomUUID(), versionNo: 1, fields: dto, baseId: null };
       },
     );
@@ -74,7 +75,7 @@ export class AcademicAssignmentVersionService {
           dto.base_version_no,
         );
         const fields = { ...dto, staff_id: current.staff_id };
-        await assertInputs(this.prisma, tenantId, org, fields);
+        await assertInputs(tx, tenantId, org, fields);
         return {
           key: assignmentKey,
           versionNo: current.version_no + 1,

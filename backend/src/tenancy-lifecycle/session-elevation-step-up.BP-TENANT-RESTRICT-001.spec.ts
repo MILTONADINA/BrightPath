@@ -357,6 +357,6 @@ describe('BP-SAAS-ACTIVATE-001 purpose-bound step-up of the acting session (LB-0
     ).toBe('PLATFORM_TENANT_LIFECYCLE');
     expect(
       elevationPurposeFor('TenantSubscriptionTermsController', 'startTrial'),
-    ).toBeNull();
+    ).toBe('PLATFORM_TENANT_LIFECYCLE');
   });
 });

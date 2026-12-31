@@ -9,6 +9,7 @@ import request from 'supertest';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
   ASSIGNMENT,
+  SCHOOL,
   bootLmsRoutes,
   intent,
   lmsWorld,
@@ -20,8 +21,18 @@ import {
   TENANT,
   denialsDuring,
 } from './lms-named-grant.spec-helper';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
+import {
+  idempotencyKeyStore,
+  sessionAssurance,
+} from '../common/testing/idempotency-key-store.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
+import { VALID_POLICY } from './lms-assignment-model-anchor-scenarios.spec-helper';
 
 const EXTEND = 'lms.assignment.extend';
+const PUBLISH = 'lms.assignment.publish';
+const SESSION = { sessionId: intent(9) } as { sessionId: string };
 
 describe('LMS assignment capabilities by named school grant (FR-008)', () => {
   let app: INestApplication;
@@ -108,6 +119,76 @@ describe('LMS assignment capabilities by named school grant (FR-008)', () => {
   });
 });
 
+describe('LMS assignment publish with the second factor of the session', () => {
+  let app: INestApplication;
+  afterEach(() => app.close());
+
+  async function draft(grants: Parameters<typeof lmsWorld>[0]) {
+    const world = lmsWorld(grants);
+    const session = sessionAssurance();
+    staffedAt(world.prisma, SCHOOL, SIBLING);
+    Object.assign(world.tables.lms_assignments.rows[0], {
+      lifecycle_state: 'draft',
+      is_published: false,
+      assignment_version: 1,
+      policy_version: null,
+      created_by: TEACHER,
+      creator_assignment_version: 'roles:',
+      submission_format: null,
+    });
+    const policies = world.tables.lms_assignment_policy_versions.rows;
+    policies.length = 0;
+    Object.assign(world.prisma, {
+      $queryRaw: session.read,
+      idempotency_keys: idempotencyKeyStore(),
+    });
+    app = await bootLmsRoutes(
+      world.prisma,
+      { sub: TEACHER, ...SESSION },
+      [],
+      [{ provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor }],
+    );
+    const publish = () =>
+      request(app.getHttpServer())
+        .post(`/lms/assignments/${ASSIGNMENT}/publish`)
+        .set('Idempotency-Key', intent(7))
+        .send({ intent_id: intent(7), base_version: 1, ...VALID_POLICY });
+    return { publish, session, policies };
+  }
+
+  it('FR-008 FR-003: refused without the factor, then published once and answered alike', async () => {
+    const w = await draft([staffGrant(), namedGrant(PUBLISH)]);
+    const asked = await w.publish();
+    expect([asked.status, asked.body.code]).toEqual([
+      403,
+      ErrorCode.SECURITY_STEP_UP_REQUIRED,
+    ]);
+    expect(w.policies).toHaveLength(0);
+
+    w.session.stepUp();
+    const done = await w.publish();
+    expect([done.status, done.body.code]).toEqual([200, undefined]);
+    const again = await w.publish();
+    expect(again.status).toBe(200);
+    expect(again.body).toEqual({ ...done.body, replayed: again.body.replayed });
+    expect(w.policies).toHaveLength(1);
+  });
+
+  it('FR-008: the factor does not carry a grant of the sibling school', async () => {
+    const w = await draft([
+      staffGrant(),
+      namedGrant(PUBLISH, { organization_id: SIBLING }),
+    ]);
+    w.session.stepUp();
+    const res = await w.publish();
+    expect([res.status, res.body.code]).toEqual([
+      403,
+      ErrorCode.LMS_CAPABILITY_DENIED,
+    ]);
+    expect(w.policies).toHaveLength(0);
+  });
+});
+
 /**
  * The capability guard runs before body validation, so an empty body still shows
  * both gates: the role gate (staff grant) and the capability check.
@@ -125,10 +206,11 @@ describe('LMS assignment staff routes on a staff role grant (FR-073)', () => {
   ])(
     'FR-073 AS-R9-AC1: %s admits its named holder and refuses without it',
     async (capability, path) => {
-      app = await bootLmsRoutes(
-        lmsWorld([staffGrant(), namedGrant(capability)]).prisma,
-        { sub: TEACHER },
-      );
+      const session = sessionAssurance();
+      session.stepUp();
+      const { prisma } = lmsWorld([staffGrant(), namedGrant(capability)]);
+      Object.assign(prisma, { $queryRaw: session.read });
+      app = await bootLmsRoutes(prisma, { sub: TEACHER, ...SESSION });
       const held = await request(app.getHttpServer())
         .post(path)
         .set('Idempotency-Key', 'held-1')

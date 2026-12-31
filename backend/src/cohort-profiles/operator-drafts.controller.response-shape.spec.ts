@@ -7,6 +7,7 @@ import { OperatorDraftsController } from './operator-drafts.controller';
 import { OperatorDraftsService } from './operator-drafts.service';
 import { releaseManifestDraft } from './operator-draft.helper';
 import { built } from '../auth/role-grants/authority-source.di.spec-helper';
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { PrismaService } from '../prisma/prisma.service';
 
 const stored = {
@@ -21,15 +22,22 @@ describe('INV-CONTRACT-023 operator draft response matches its published DTO', (
   it.each(['submitLocaleEvidence', 'draftSignalInventory', 'draftManifest'])(
     '%s',
     async (route) => {
-      const service = await built(OperatorDraftsService, {
-        provide: PrismaService,
-        useValue: {
-          platform_operator_drafts: {
-            findUnique: () => Promise.resolve(null),
-          },
-          $transaction: () => Promise.resolve(stored),
+      const service = await built(
+        OperatorDraftsService,
+        {
+          provide: AuthoritySourceResolver,
+          useValue: { requireOperatorAtEffect: () => Promise.resolve() },
         },
-      });
+        {
+          provide: PrismaService,
+          useValue: {
+            platform_operator_drafts: {
+              findUnique: () => Promise.resolve(null),
+            },
+            $transaction: () => Promise.resolve(stored),
+          },
+        },
+      );
       const body = await service.submit(
         'actor-1',
         releaseManifestDraft('{}'),

@@ -250,7 +250,10 @@ let db: ReturnType<typeof store>;
 let caller: string;
 let elevations: SessionElevationStore;
 
-async function start(release: unknown = ADMITTED) {
+async function start(
+  release: unknown = ADMITTED,
+  duty = 'identity.platform_administrator.invitation_manage',
+) {
   db = store();
   elevations = new SessionElevationStore(asPrisma(db));
   const runtime = {
@@ -288,7 +291,7 @@ async function start(release: unknown = ADMITTED) {
     issuedAt,
     expiresAt,
     personId: OPERATOR,
-    capabilities: ['identity.platform_administrator.invitation_manage'],
+    capabilities: [duty],
     entry: {
       effective_from: issuedAt.toISOString(),
       expires_at: expiresAt.toISOString(),
@@ -615,6 +618,13 @@ describe.each<Verb>(['revoke', 'reissue'])(
       ['a school administrator', ADMIN],
     ])('refuses %s with 403 and changes nothing', async (_name, as) => {
       await status(call(verb, { as }), 403);
+      untouched();
+    });
+
+    it('refuses a live operator whose signed roster entry lacks the duty', async () => {
+      await app.close();
+      await start(ADMITTED, 'saas.trial.start');
+      await status(call(verb), 403);
       untouched();
     });
 

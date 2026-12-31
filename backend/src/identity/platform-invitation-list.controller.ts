@@ -49,6 +49,7 @@ class PlatformInvitationPageDto {
   @ApiProperty({ type: [PlatformInvitationChoiceDto], maxItems: 100 })
   items!: PlatformInvitationChoiceDto[];
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ description: 'True on the last page' }) complete!: boolean;
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
 }
@@ -92,6 +93,7 @@ export class PlatformInvitationListController {
     return {
       items,
       pagination: 'LIVE_KEYSET' as const,
+      complete: rows.length <= limit,
       next_cursor: rows.length > limit ? items[items.length - 1].id : null,
     };
   }

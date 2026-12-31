@@ -57,6 +57,7 @@ import { PlatformInsightsController } from '../platform/platform-insights.contro
 import { PlatformPoliciesController } from '../platform/platform-policies.controller';
 import { PlatformRevenueController } from '../platform/platform-revenue.controller';
 import { PlatformSettingsItemsController } from '../platform/platform-settings-items.controller';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { PlatformSubscriptionsController } from '../platform/platform-subscriptions.controller';
 import { PlatformSystemController } from '../platform/platform-system.controller';
 import { PlatformTenantsController } from '../platform/platform-tenants.controller';
@@ -172,6 +173,11 @@ function routeGuards(controller: string): unknown[] {
   );
 }
 
+function handlerGuards(d: OperatorRouteDecision): unknown[] {
+  const { fn } = handlerOf(d.controller, d.handler);
+  return (Reflect.getMetadata('__guards__', fn) as unknown[] | undefined) ?? [];
+}
+
 function routeRoles(controller: string, handler: string): string[] {
   const { cls, fn } = handlerOf(controller, handler);
   return (
@@ -216,6 +222,9 @@ describe('FR-002 operator is denied every school-content operation', () => {
       // through a live PLATFORM operator grant (AuditSearchAuthorityGuard), not
       // through the platform_admin label; either admission keeps the route.
       if (routeGuards(d.controller).includes(AuditSearchAuthorityGuard)) return;
+      // J032: the same for a route whose own guard reads the live operator
+      // grant (OperatorPicker).
+      if (handlerGuards(d).includes(PlatformOperatorGrantGuard)) return;
       expect(routeRoles(d.controller, d.handler)).toContain(
         UserRole.PLATFORM_ADMIN,
       );

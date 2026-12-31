@@ -7,19 +7,24 @@ import { Prisma } from '@prisma/client';
 import { releaseManifestDraft } from './operator-draft.helper';
 import { OperatorDraftsService } from './operator-drafts.service';
 import { built } from '../auth/role-grants/authority-source.di.spec-helper';
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { PrismaService } from '../prisma/prisma.service';
 
 const ACTOR = 'actor-1';
 const draft = releaseManifestDraft('{"cohort_key":"pilot"}');
 type Row = Record<string, unknown>;
 
-const serviceOver = (delegates: object) =>
-  built(OperatorDraftsService, {
-    provide: PrismaService,
-    useValue: delegates,
-  });
+const serviceOver = (
+  delegates: object,
+  requireOperatorAtEffect: jest.Mock = jest.fn(() => Promise.resolve()),
+) =>
+  built(
+    OperatorDraftsService,
+    { provide: PrismaService, useValue: delegates },
+    { provide: AuthoritySourceResolver, useValue: { requireOperatorAtEffect } },
+  );
 
-async function world() {
+async function world(authority?: jest.Mock) {
   const rows: Row[] = [];
   const create = jest.fn(({ data }: { data: Row }) => {
     const row = { id: 'd1', created_at: new Date(0), ...data };
@@ -45,7 +50,8 @@ async function world() {
     create,
     audit,
     findUnique,
-    service: await serviceOver(prisma),
+    tx,
+    service: await serviceOver(prisma, authority),
   };
 }
 
@@ -56,6 +62,21 @@ const duplicate = () =>
   });
 
 describe('FR-062 operator drafts service', () => {
+  it('asks the signed duty inside the write, and stores nothing once it has ended', async () => {
+    const authority = jest.fn(() => Promise.reject(new Error('duty ended')));
+    const w = await world(authority);
+    await expect(w.service.submit(ACTOR, draft, 'intent-1')).rejects.toThrow(
+      'duty ended',
+    );
+    expect(authority).toHaveBeenCalledWith(
+      w.tx,
+      ACTOR,
+      'release.manifest.draft',
+    );
+    expect(w.create).not.toHaveBeenCalled();
+    expect(w.audit).not.toHaveBeenCalled();
+  });
+
   it('stores the drafter and the exact content, with one audit fact', async () => {
     const w = await world();
     const view = await w.service.submit(ACTOR, draft, 'intent-1');

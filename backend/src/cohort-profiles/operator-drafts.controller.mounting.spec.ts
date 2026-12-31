@@ -11,6 +11,7 @@ import {
   compiledRoutesOf,
   loadAppModule,
 } from '../common/testing/app-module-routes.spec-helper';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
 import { OperatorDraftsController } from './operator-drafts.controller';
 import { OperatorDraftsService } from './operator-drafts.service';
@@ -54,6 +55,9 @@ describe('operator draft routes mounted', () => {
     })
       .overrideGuard(SupabaseGuard)
       .useValue(signedIn)
+      // Its own refusals are proved in authority-source.operator-writes.spec.ts.
+      .overrideGuard(PlatformOperatorGrantGuard)
+      .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>();
     app.setGlobalPrefix('api/v1');

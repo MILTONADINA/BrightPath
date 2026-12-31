@@ -48,8 +48,9 @@ describe('feature 21 FR-008 applicability and projections', () => {
     const controllers = moduleControllers(IdentityModule);
     const paths = featureApiPaths(controllers);
     // 24 = 22 + item 20's staff recovery link issue and invitation reissue (BP-IDENTITY-RECOVERY-ASSIST-001,
-    // BP-INVITATION-REISSUE-001, batch 75).
-    expect(paths.length).toBe(24);
+    // BP-INVITATION-REISSUE-001, batch 75). 26 = the operator's revoke and
+    // reissue of an administrator invitation (J034); its list shares a path.
+    expect(paths.length).toBe(26);
     // Every operation of the feature is in the generated TypeScript table with
     // the method, path, tags and x-* vocabulary of backend/openapi.json.
     const operations = featureOperations(controllers);

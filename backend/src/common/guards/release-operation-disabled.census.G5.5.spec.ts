@@ -124,6 +124,8 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
+  // FR-013 AC5: the signed change picker, deny-only; ledger BM-296.
+  'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.version_list).
   'GET /api/v1/control/cohort-memberships/versions',
@@ -142,12 +144,22 @@ const DENY_ONLY_BINDINGS = [
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
   'GET /api/v1/platform/pricing/versions/in-force',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'GET /api/v1/platform/tenant-choices',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'GET /api/v1/platform/tenants/:tenantId/administrator-invitations',
   // J035/J041/J042 owner acts (feature 36 FR-017b): deny-only, no release identity.
   'GET /api/v1/platform/tenants/:tenantId/cancellations',
   'GET /api/v1/platform/tenants/:tenantId/domain-claims',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
   'GET /api/v1/platform/tenants/:tenantId/lifecycle',
   'GET /api/v1/platform/tenants/:tenantId/slug-claims',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'GET /api/v1/platform/tenants/:tenantId/subscription',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'GET /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'GET /api/v1/platform/tenants/:tenantId/trial-offers',
   // Control-plane row without an execution definition: refused in release
   // runtimes (profile.cells.draft_list).
   'GET /api/v1/profile/cells/drafts',
@@ -159,6 +171,11 @@ const DENY_ONLY_BINDINGS = [
   // supervisor ruling 2026-12-23, owner confirms before main; review
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
+  // Feature 08 FR-013: the operator screens' list reads, deny-only; ledger
+  // BM-296, PROVISIONAL.
+  'GET /api/v1/profile/operator-choices/cohorts',
+  'GET /api/v1/profile/operator-choices/profiles',
+  'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
@@ -204,6 +221,10 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/pricing/schools/:schoolId/offers',
   'POST /api/v1/platform/pricing/versions',
   'POST /api/v1/platform/pricing/versions/:draftId/approve',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'POST /api/v1/platform/tenants/:tenantId/administrator-invitations/:id/reissue',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'POST /api/v1/platform/tenants/:tenantId/administrator-invitations/:id/revoke',
   'POST /api/v1/platform/tenants/:tenantId/cancellations',
   'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
   'POST /api/v1/platform/tenants/:tenantId/domain-claims',
@@ -213,6 +234,12 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/tenants/:tenantId/slug-claims',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
+  // J032/J034 operator screens, ledger BM-242: refused by every release.
+  'POST /api/v1/platform/tenants/:tenantId/trials',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

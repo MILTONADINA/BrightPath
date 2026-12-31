@@ -149,3 +149,24 @@ it.each(['Revoke', 'Reissue'])('binds %s to the selected administrator invitatio
   expect(confirm.mock.calls[0]).toEqual(confirm.mock.calls[1]);
   expect(confirm).toHaveBeenCalledWith('PLATFORM_ROLE_GRANT', expect.objectContaining({ evidenceDigest: expect.stringMatching(/^sha256:/) }));
 });
+
+it('reads one page of tenants at a time, searches on the server and keeps the choice', async () => {
+  admitted.add('saas.trial.start');
+  const later = { id: '99999999-9999-4999-8999-999999999999', name: 'Later School', domain: null };
+  get.mockImplementation(async (_path: string, { params }: { params: { after?: string; search?: string } }) => {
+    if (params.after || params.search) return { data: { items: [later], next_cursor: null } };
+    return { data: { ...tenants.data, next_cursor: TENANT_ID } };
+  });
+  renderWithClient(<OperatorTerms />);
+  await chooseTenant();
+  expect(get).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: 'More tenants' }));
+  await screen.findByRole('button', { name: 'First tenants' });
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'More tenants' })).toBeNull());
+  expect(get.mock.calls[1][1].params).toEqual({ limit: 100, after: TENANT_ID });
+  expect(screen.getByRole('combobox', { name: /Tenant/ })).toHaveValue(TENANT_NAME);
+  fireEvent.change(screen.getByLabelText('Search by name'), { target: { value: ' later ' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(3));
+  expect(get.mock.calls[2][1].params).toEqual({ limit: 100, search: 'later' });
+});

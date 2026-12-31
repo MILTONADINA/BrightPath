@@ -56,6 +56,8 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
+import { RosterCohortProfileLifecycleAuthority } from '../cohort-profiles/cohort-membership-roster.authority';
+import { requireReader } from '../cohort-profiles/cohort-profile-lifecycle.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
@@ -113,6 +115,7 @@ const BOOTSTRAP_OPERATOR = [
   'profile.locale.evidence_submit',
   // operator release control (J028-J034): same two facts, roster and grant.
   'release.cohort.read',
+  'release.cohort_membership.draft_list',
   'release.manifest.admit',
   'release.manifest.draft',
   'release.manifest.read',
@@ -127,6 +130,7 @@ const READ_ONLY_SCREENS = [
   'identity.platform_administrator.invitation_list',
   'profile.claims.tenant_read',
   'release.cohort.read',
+  'release.cohort_membership.draft_list',
   'release.manifest.read',
 ];
 
@@ -562,6 +566,26 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     'saas.trial.start': offers('saas.trial.start', true),
     'saas.suspend.apply': offers('saas.suspend', true),
     'saas.suspend.lift': offers('saas.suspend', true),
+    // FR-011: this screen's own check, the roster drafter or approver.
+    'release.cohort_membership.draft_list': (who, world) =>
+      admits(() =>
+        requireReader(
+          new RosterCohortProfileLifecycleAuthority(
+            new AuthoritySourceResolver(
+              prisma(world),
+              undefined,
+              undefined,
+              undefined,
+              { current: () => Promise.resolve(roster) },
+              marks,
+            ),
+            prisma(world),
+            {} as never,
+          ),
+          'release.cohort_membership',
+          who.sub,
+        ),
+      ),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

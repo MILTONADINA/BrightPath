@@ -22,12 +22,12 @@ export const OperatorWriteDuty = (duty: WriteDuty) =>
   SetMetadata(WRITE_DUTY, duty);
 
 /** INV-AUTHZ-048's registered capability refusal, as RolesGuard answers it. */
-const refusal = () =>
+const refusal = (message = 'Platform operator authority required') =>
   new ForbiddenException({
     statusCode: 403,
     error: 'Forbidden',
     code: ErrorCode.OPERATION_NOT_PERMITTED,
-    message: 'Platform operator authority required',
+    message,
   });
 
 /**
@@ -45,8 +45,9 @@ export class PlatformOperatorGrantGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    if (!req.user?.sub || isImpersonatedRequest(req) || req.user.tenant_id)
-      throw refusal();
+    if (isImpersonatedRequest(req))
+      throw refusal('Not permitted while impersonating');
+    if (!req.user?.sub || req.user.tenant_id) throw refusal();
     const principalId = req.user.sub;
     if (!(await holdsLivePlatformOperator(this.prisma, principalId)))
       throw refusal();

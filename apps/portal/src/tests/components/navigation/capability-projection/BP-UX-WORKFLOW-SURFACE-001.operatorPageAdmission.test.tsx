@@ -90,6 +90,12 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
       'profile.locale.evidence_submit', 'profile.locale.admit',
       'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
+      // J028 to J034: release control, trials, suspensions and invitations.
+      'identity.platform_administrator.invitation_list',
+      'release.manifest.read', 'release.cohort.read', 'release.manifest.draft',
+      'release.manifest.admit', 'release.manifest.transition',
+      'saas.trial.start', 'saas.suspend.apply', 'saas.suspend.lift',
+      'release.cohort_membership.draft_list',
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

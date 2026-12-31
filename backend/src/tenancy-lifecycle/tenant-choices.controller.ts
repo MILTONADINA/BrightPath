@@ -13,7 +13,7 @@ import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TenancyLifecycleTenantChoicesDto,
-  TenancyLifecycleTenantChoicesQueryDto,
+  TenancyLifecycleTenantSearchQueryDto,
 } from './dto/tenant-choices.dto';
 
 /**
@@ -33,10 +33,16 @@ export class TenantChoicesController {
   @Get()
   @ApiOperation({ summary: 'Tenants an operator screen may choose from' })
   @ProjectedResponse(TenancyLifecycleTenantChoicesDto)
-  async list(@Query() query: TenancyLifecycleTenantChoicesQueryDto) {
+  async list(@Query() query: TenancyLifecycleTenantSearchQueryDto) {
     const take = query.limit ?? 100;
+    const search = query.search?.trim();
     const rows = await this.prisma.tenants.findMany({
-      where: query.after ? { id: { gt: query.after } } : {},
+      where: {
+        ...(query.after ? { id: { gt: query.after } } : {}),
+        ...(search
+          ? { name: { contains: search, mode: 'insensitive' as const } }
+          : {}),
+      },
       orderBy: { id: 'asc' },
       select: { id: true, name: true, domain: true },
       take: take + 1,

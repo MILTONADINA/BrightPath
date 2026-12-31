@@ -98,6 +98,9 @@ function studentRouteTable(): RouteObject[] {
           ),
         ]
       : []),
+    rbacRoute('/student/subject-options', lazyWithRetry(
+      () => import('@/pages/academic/options/SubjectOptions'), 'SubjectOptions'
+    )),
     rbacRoute('/student/stats', StudentStatsDashboard),
     rbacRoute('/student/guardians', GuardiansManager),
     rbacRoute('/student/disciplinary', DisciplinaryManager),

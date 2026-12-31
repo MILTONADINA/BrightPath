@@ -1,6 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class TenancyLifecycleTenantChoicesQueryDto {
   @ApiPropertyOptional({ default: 100, minimum: 1, maximum: 100 })
@@ -15,6 +23,14 @@ export class TenancyLifecycleTenantChoicesQueryDto {
   @IsOptional()
   @IsUUID()
   after?: string;
+}
+
+export class TenancyLifecycleTenantSearchQueryDto extends TenancyLifecycleTenantChoicesQueryDto {
+  @ApiPropertyOptional({ maxLength: 100, description: 'Part of the name' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
 }
 
 export class TenancyLifecycleTenantChoiceDto {

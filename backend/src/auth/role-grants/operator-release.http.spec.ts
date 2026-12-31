@@ -52,6 +52,8 @@ import {
 } from './operator-manifest.spec-helper';
 import { AncestryReleaseProvenance } from '../../cohort-profiles/release-ancestry.helper';
 const promoter = '88888888-8888-4888-8888-888888888888';
+/** Holds the live operator grant and one roster duty that serves no route here. */
+const onlooker = '99999999-9999-4999-8999-999999999999';
 import { ManifestTransitionAuthority } from './manifest-transition-authority';
 import {
   RoleGrantResolver,
@@ -117,20 +119,23 @@ function rosterRecord(): string {
     sequence: 1,
     issued_at: new Date(Date.now() - 60_000).toISOString(),
     expires_at: new Date(Date.now() + 3_600_000).toISOString(),
-    entries: [AUTHOR, APPROVER, promoter].map((person_id) => ({
+    entries: [AUTHOR, APPROVER, promoter, onlooker].map((person_id) => ({
       person_id,
-      capabilities: [
-        'saas.catalog.manage',
-        'saas.catalog.approve',
-        'release.manifest.draft',
-        'release.manifest.admit',
-        'release.manifest.read',
-        'release.cohort.read',
-        'release.manifest.transition',
-        'identity.platform_administrator.invitation_manage',
-        'saas.trial.start',
-        'saas.suspend',
-      ],
+      capabilities:
+        person_id === onlooker
+          ? ['saas.catalog.approve']
+          : [
+              'saas.catalog.manage',
+              'saas.catalog.approve',
+              'release.manifest.draft',
+              'release.manifest.admit',
+              'release.manifest.read',
+              'release.cohort.read',
+              'release.manifest.transition',
+              'identity.platform_administrator.invitation_manage',
+              'saas.trial.start',
+              'saas.suspend',
+            ],
       effective_from: new Date(Date.now() - 30000).toISOString(),
       expires_at: new Date(Date.now() + 30 * 60_000).toISOString(),
       revoked: false,
@@ -177,7 +182,7 @@ const events: Record<string, unknown>[] = [];
 type Data = { data: Record<string, unknown> };
 const match = ({ where }: { where: Record<string, unknown> }) =>
   records.find((r) => Object.entries(where).every(([k, v]) => r[k] === v));
-const grants = [AUTHOR, APPROVER, promoter].map((principal_id) => ({
+const grants = [AUTHOR, APPROVER, promoter, onlooker].map((principal_id) => ({
   id: principal_id,
   principal_id,
   scope_kind: 'PLATFORM',
@@ -321,7 +326,9 @@ const tables = {
   cohort_members: { findMany: async () => [] },
   tenants: {
     ...db.tx.tenants,
-    findMany: async () => [{ id: TENANT_A, name: 'School A', domain: null }],
+    findMany: jest.fn(async () => [
+      { id: TENANT_A, name: 'School A', domain: null },
+    ]),
   },
   control_plane_audit_facts: {
     ...db.tx.control_plane_audit_facts,
@@ -764,3 +771,37 @@ it.each([
     await call(path, body).expect(403);
   },
 );
+
+it.each([
+  ['/control/manifests', undefined],
+  ['/control/cohorts', undefined],
+  [draft, manifest],
+  ['/control/manifests', { ...manifest, signatures: [] }],
+  [trials, presented(trialOffer)],
+  [suspend, suspendBody],
+  [suspend, undefined],
+  [lift, liftBody],
+  [`/platform/tenants/${TENANT_A}/trial-offers`, undefined],
+  [`/platform/tenants/${TENANT_A}/administrator-invitations`, undefined],
+] as const)(
+  'refuses a live operator whose signed roster entry lacks the duty: %s',
+  async (path, body) => {
+    userId = onlooker;
+    await call(path, body).expect(403);
+  },
+);
+
+it('searches the tenant names on the server and bounds the term', async () => {
+  const path = '/platform/tenant-choices';
+  await call(`${path}?limit=5&search=%20scho%20&after=${sub}`).expect(200);
+  expect(tables.tenants.findMany).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      where: {
+        id: { gt: sub },
+        name: { contains: 'scho', mode: 'insensitive' },
+      },
+      take: 6,
+    }),
+  );
+  await call(`${path}?search=${'x'.repeat(101)}`).expect(400);
+});

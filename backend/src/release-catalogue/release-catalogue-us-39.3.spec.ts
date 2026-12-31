@@ -123,6 +123,12 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'release.manifest.read',
       // Ledger BM-242, order O97; no verifier has run.
       'release.manifest.transition',
+      // Report-card issue rows (US-31.7): on no release list; ledger BM-242,
+      // supervisor ruling 2026-12-23, owner confirms before main.
+      'reportcard.issue.create',
+      'reportcard.issue.list',
+      'reportcard.issue.read',
+      'reportcard.issue.reissue',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_approve',
       // Ledger BM-242, order O97; no verifier has run.

@@ -164,6 +164,7 @@ import {
   proveAssessmentListRead,
   proveTeacherGrantRead,
 } from './G3.3.teacher-grant-rows.spec-helper';
+import { proveStoredSchoolGrant } from './G3.3.stored-school-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
@@ -232,6 +233,7 @@ const PROVERS = {
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
   TEACHER_GRANT_READ: proveTeacherGrantRead,
+  STORED_SCHOOL_GRANT: proveStoredSchoolGrant,
   ASSESSMENT_LIST_READ: proveAssessmentListRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
@@ -272,6 +274,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.activation_list',
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
+  ],
+  // US-31.7: a stored named school grant alone admits (defaults 20 and 21).
+  STORED_SCHOOL_GRANT: [
+    'reportcard.issue.create',
+    'reportcard.issue.reissue',
+    'reportcard.issue.list',
+    'reportcard.issue.read',
   ],
   SCHOOL_GRANT_DOOR: [
     'transport.handover_authority.issue',
@@ -366,9 +375,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',

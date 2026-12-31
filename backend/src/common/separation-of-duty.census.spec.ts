@@ -790,6 +790,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'reportcard.delivery.policy.draft.read',
   'reportcard.delivery.policy.version.read',
   'reportcard.delivery.observation.read',
+  // US-31.7 issue records one actor's own issue; no second actor is named.
+  'reportcard.issue.create',
+  'reportcard.issue.list',
+  'reportcard.issue.read',
+  'reportcard.issue.reissue',
   'offline.boundary.manifest.publish',
   'sync.retained_report.create',
   // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).

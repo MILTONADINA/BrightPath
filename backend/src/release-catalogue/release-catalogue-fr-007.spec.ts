@@ -403,6 +403,11 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
   'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
+  // Feature 31 report-card issues, pending registration (ledger BM-242).
+  'reportcard.issue.create': 'POST /api/v1/report-cards/issues',
+  'reportcard.issue.reissue': 'POST /api/v1/report-cards/issues/:id/reissues',
+  'reportcard.issue.list': 'GET /api/v1/report-cards/issues',
+  'reportcard.issue.read': 'GET /api/v1/report-cards/issues/:id',
   'enrolment.prerequisite-policy.published-kinds':
     'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
   'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',

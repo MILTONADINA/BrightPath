@@ -637,6 +637,35 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic-publication/grades/review-queue',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION (feature 31 FR-030..FR-032). Reason: citing the
+  // list-B BP-REPORT-CARD-ISSUE-001 would let an owner packet enable routes no
+  // verifier has read. On no release list. Ledger BM-242. Verifier report:
+  // docs/evidence/cloud-reports/b1231-map-record-boundaries-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'reportcard.issue.create',
+    requirement: 'BP-REPORT-CARD-DOCUMENT-ISSUE-001',
+    binding: 'POST /api/v1/report-cards/issues',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'reportcard.issue.reissue',
+    requirement: 'BP-REPORT-CARD-DOCUMENT-REISSUE-001',
+    binding: 'POST /api/v1/report-cards/issues/:id/reissues',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'reportcard.issue.list',
+    requirement: 'BP-REPORT-CARD-DOCUMENT-LIST-001',
+    binding: 'GET /api/v1/report-cards/issues',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'reportcard.issue.read',
+    requirement: 'BP-REPORT-CARD-DOCUMENT-READ-001',
+    binding: 'GET /api/v1/report-cards/issues/:id',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

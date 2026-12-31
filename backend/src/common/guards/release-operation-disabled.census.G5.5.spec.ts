@@ -154,6 +154,10 @@ const DENY_ONLY_BINDINGS = [
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
   'GET /api/v1/release-control/receipts',
+  // Report-card issue (US-31.7, on no release list): ledger BM-242, supervisor
+  // ruling 2026-12-23, owner confirms before main.
+  'GET /api/v1/report-cards/issues',
+  'GET /api/v1/report-cards/issues/:id',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -222,6 +226,10 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',
   'POST /api/v1/release-control/rollbacks',
+  // Report-card issue (US-31.7, on no release list): ledger BM-242, supervisor
+  // ruling 2026-12-23, owner confirms before main.
+  'POST /api/v1/report-cards/issues',
+  'POST /api/v1/report-cards/issues/:id/reissues',
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/release-evidence',

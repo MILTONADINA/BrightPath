@@ -1293,6 +1293,92 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+const REPORT_CARD_ISSUE_ROWS: ReadonlyArray<
+  [string, string, string, 'read' | 'write', string, string]
+> = [
+  [
+    'reportcard.issue.create',
+    'POST /api/v1/report-cards/issues',
+    'BP-REPORT-CARD-DOCUMENT-ISSUE',
+    'write',
+    'issue one report card from published sources',
+    'the issued document with its content address',
+  ],
+  [
+    'reportcard.issue.reissue',
+    'POST /api/v1/report-cards/issues/:id/reissues',
+    'BP-REPORT-CARD-DOCUMENT-REISSUE',
+    'write',
+    'reissue a current report card after a correction',
+    'the linked reissued document',
+  ],
+  [
+    'reportcard.issue.list',
+    'GET /api/v1/report-cards/issues',
+    'BP-REPORT-CARD-DOCUMENT-LIST',
+    'read',
+    "list one learner's issued report cards",
+    'a bounded page of issues',
+  ],
+  [
+    'reportcard.issue.read',
+    'GET /api/v1/report-cards/issues/:id',
+    'BP-REPORT-CARD-DOCUMENT-READ',
+    'read',
+    'read one issued report card',
+    'one issue with its delivery observations',
+  ],
+];
+
+/**
+ * Feature 31 FR-030..FR-032, pending registration (ledger BM-242). Each row
+ * cites its own pending id, is on no release list and is deny-only.
+ */
+function reportCardIssueEntries(): CatalogueEntry[] {
+  return REPORT_CARD_ISSUE_ROWS.map(
+    ([id, binding, requirement, kind, purpose, projection]) => {
+      const writes = kind === 'write';
+      return {
+        catalogue_operation_id: id,
+        deny_only: true,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: BACKEND_ARTIFACT_MEMBER,
+        binding,
+        client_versions: [],
+        requirement_id: `${requirement}-001`,
+        acceptance_ids: [`${requirement}-AC-001`],
+        scope_kind: 'TENANT_SCHOOL_RESOURCE',
+        authentication_class: 'USER',
+        dependencies: [],
+        data_class: 'TENANT_ACADEMIC_RECORD',
+        effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+        idempotency: writes ? 'INTENT_ID' : 'NONE',
+        gates: [
+          'supabase-session',
+          'school-capability',
+          'tenant-school-predicate',
+          writes ? 'intent-idempotency' : 'read-only',
+          'manifest-admission',
+        ],
+        audit_policy: 'denial-audited-no-payload',
+        signals: [DENIAL_SIGNAL],
+        recovery_path: writes
+          ? 'repeat the same intent_id and content'
+          : 'stateless read; no effect to replay',
+        purpose,
+        resource_scope:
+          'one school of the caller school grant inside the session tenant',
+        duty_separation: writes
+          ? 'an issue copies published grades; nobody types a value into it'
+          : 'reading changes nothing',
+        projection,
+        effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+        semantic_digest: `sem.v1:${id}`,
+      };
+    },
+  );
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -8895,6 +8981,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   }),
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...waveBEntries(),
+  // Feature 31 report-card issues, pending registration (ledger BM-242).
+  ...reportCardIssueEntries(),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...waveDEntries(),
   ...hireExistingMemberEntries(),

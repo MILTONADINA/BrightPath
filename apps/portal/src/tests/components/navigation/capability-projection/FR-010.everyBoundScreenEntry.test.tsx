@@ -80,6 +80,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/admit-locale',
   '/platform-admin/draft-inventory',
   '/platform-admin/approve-inventory',
+  // J076 (ledger BM-242): its operations are on pending requirements, on no release list.
+  '/finance/payment-status',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

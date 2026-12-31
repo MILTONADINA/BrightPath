@@ -8,6 +8,8 @@ const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: api }));
 vi.mock('@/components/DashboardLayout', () => ({ DashboardLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }));
 import PaymentStatusPage from './PaymentStatusPage';
+import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 
 const row = {
   reference: 'ref-1', payment_id: 'p1', method: 'mpesa', status: 'pending',
@@ -42,5 +44,19 @@ describe('J076 payment status screen', () => {
     mount();
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load. Try again.');
     expect(screen.queryByText(/No mobile-money payments/)).not.toBeInTheDocument();
+  });
+});
+
+describe('J076 menu entry', () => {
+  const offered = (ids: string[]) =>
+    filterNavigation(
+      buildNavigationItems(() => true, 'development'),
+      { status: 'ready', admitted: new Set(ids), fetchedAtMs: Date.now() },
+      { mode: 'development' },
+    ).items.map((item) => item.href);
+
+  it('is shown to a holder of the stored grant and to nobody without it', () => {
+    expect(offered(['finance.payment_status.read'])).toContain('/finance/payment-status');
+    expect(offered(['BP-GRANT-REVOKE-001'])).not.toContain('/finance/payment-status');
   });
 });

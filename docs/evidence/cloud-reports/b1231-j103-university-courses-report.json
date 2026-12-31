@@ -1,0 +1,177 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 9f402f1494 (dev has moved since; not merged, per \"Verdict first\")",
+  "head": "the commit that adds this file; code head 75e312d42e9f4019134aa07b9ebfbd144b8d6cd1",
+  "branch": "feature/cloud-b1231-j103-university-courses",
+  "items": {
+    "done": [
+      "spec FR-025 (features/feature-88-tertiary-registration.md)",
+      "migration and schema",
+      "one writer service (draft, edit, publish, retire)",
+      "named grants university.course.draft / .publish with separation pair and MFA",
+      "routes and reads",
+      "one shared course count used by the dashboards",
+      "portal screen with menu entry",
+      "7 release catalogue rows, PENDING_REGISTRATION and PINNED lines"
+    ],
+    "missing": [
+      "join steps below",
+      "own test for the release-restricted refusal",
+      "six-point bar 4 and 6"
+    ]
+  },
+  "migration_version": "20261230090000_university_course_writer.sql (PROVISIONAL number, none given)",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "a grant-only drafter drafts and edits; refusals: no grant, role label, sibling holder, support session, no second factor",
+      "test": "backend/src/university/university-course-writer.FR-025.repo-contract.test.ts (two FR-025-AC1 cases)",
+      "red": "Tests: 7 failed, 7 total (controllers unregistered, after the code; see notes)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/university/university-course-catalogue.guard.ts; backend/src/university/university-course-writer.service.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "a second person publishes; the drafter and an editor cannot",
+      "test": "backend/src/university/university-course-writer.FR-025.repo-contract.test.ts FR-025-AC2",
+      "red": "Tests: 7 failed, 7 total (controllers unregistered, after the code; see notes)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/university/university-course-publication.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "a legacy course keeps its id and counts as version 1; a new version replaces it only when published",
+      "test": "backend/src/university/university-course-writer.FR-025.repo-contract.test.ts FR-025-AC3",
+      "red": "Tests: 7 failed, 7 total (controllers unregistered, after the code; see notes)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/university/university-course-draft-target.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "retiring keeps sections and enrolments and takes no new version",
+      "test": "backend/src/university/university-course-writer.FR-025.repo-contract.test.ts FR-025-AC4",
+      "red": "Tests: 7 failed, 7 total (controllers unregistered, after the code; see notes)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/university/university-course-publication.helper.ts (retireCourse)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "one code per tenant and school among live courses and drafts",
+      "test": "backend/src/university/university-course-writer.FR-025.repo-contract.test.ts FR-025-AC5",
+      "red": "Tests: 7 failed, 7 total (controllers unregistered, after the code; see notes)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/university/university-course-writer.helper.ts (assertCodeFree)"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "one figure: distinct published not retired courses; drafts and retired apart",
+      "test": "backend/src/university/university-course-writer.FR-025.repo-contract.test.ts FR-025-AC6",
+      "red": "Tests: 7 failed, 7 total (controllers unregistered, after the code; see notes)",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/university/university-course-count.helper.ts"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "portal: menu entry per grant, lists, no entry without grant, failed read, release copy",
+      "test": "apps/portal/src/tests/features/feature-88/FR-025.courseCatalogue.test.tsx",
+      "red": "1 failed file, no tests (page module absent)",
+      "green": "Tests: 9 passed (9)",
+      "code": "apps/portal/src/pages/university/course-catalogue/"
+    }
+  ],
+  "changed_assertions": [
+    "university.service.spec.ts, university-chair-page.helper.spec.ts, university-chair-sections.service.spec.ts, university-coverage-gaps.spec.ts, university-leader-dashboard.helper.spec.ts: expected where clauses now carry retired_at: null",
+    "apps/portal FR-010.everyBoundScreenEntry.test.tsx: /university/course-catalogue added to NOT_IN_RELEASE_BUILD",
+    "apps/portal FR-010.prototypeModulesAbsent.test.ts: the new binding added to the reviewed snapshot with reason and ledger BM-242 (NOT a list A operation; needs a reviewer to accept it)",
+    "release-catalogue-fr-007.spec.ts: 7 PINNED lines; release-list-cites-registered-rows: 7 pending rows"
+  ],
+  "commits": [
+    "087c454e3e3a6ed94c479b6d0ba21f7f7af7e45d spec(university): FR-025 university course writer (J103, provisional)",
+    "ff9633aee04bb5ff778369d06ca56ce43df33434 feat(db): course versions, retirement and per-school code for university courses",
+    "6e6fe207e11ebf5901bfd0c8ff75d461d4c42abf feat(university): one course writer behind named grants; one course count",
+    "16cd9d5c31f76f5fd601320362e9bf86e1938ae4 chore(release-catalogue): pending rows for the course catalogue operations",
+    "75e312d42e9f4019134aa07b9ebfbd144b8d6cd1 feat(portal): course catalogue screen for drafting, publishing and retiring"
+  ],
+  "tests": {
+    "backend whole folders university, release-catalogue, auth/role-grants, school-capability-grants, ux-journeys": "Test Suites: 8 failed, 415 passed; Tests: 20 failed, 4496 passed, 4516. Untouched base, the same 8 suites: 20 failed",
+    "backend repo-contract, same folders plus common/validation": "Tests: 4 failed, 219 passed. All 4 pre-existing: wire-contract round trip (enrolment ended_on) x3, staff-grant-admission x1",
+    "backend specs outside those folders that read the catalogue, schema or migrations (145 unit files)": "Tests: 17 failed, 3336 passed. Base fails 11 of the same names; 6 new: see reds_added_by_this_branch",
+    "backend repo-contract outside those folders (38 files)": "Tests: 31 failed, 366 passed; base fails the same 31 names",
+    "portal whole suite": "Tests: 16 failed, 30225 passed, 30241 (before the invalidation fix and snapshot line); re-run of the affected folders after: 4 failed, 361 passed",
+    "portal FR-025": "Tests: 9 passed (9)",
+    "typecheck": "backend tsc --noEmit: exit 0; portal typecheck: 0 errors (baseline 0)"
+  },
+  "reds_added_by_this_branch": [
+    "production-mode-admission-census (3): missing build operation university.course.department_list",
+    "release-operation-disabled.census.G5.5 (3): route pins 3322->3329 and 242->249",
+    "portal-capability-id-census (2) and FR-010.everyBoundScreenEntry (1): the generator does not emit SCHOOL_CAPABILITIES ids",
+    "already-red censuses gain the 7 new ids in their lists: G1.6 separation-of-duty, G3.3 enumeration",
+    "check-release-catalogue: 7 UNRECOGNIZED_BINDING (openapi.json not regenerated)",
+    "check-wire-contract-roundtrip: inventory stale only by handlersWithResponseDto 932->939"
+  ],
+  "checks_last_lines": {
+    "unbounded-queries": "PASS: 8844 backend files, 1849 findMany calls, zero unbounded",
+    "god-files": "PASS: 8418 source files scanned with four per-tree floors",
+    "[36] orphan tests": "PASS (selftest: 45 shapes classified correctly)",
+    "[43] applied schema": "PASS",
+    "[44] behavioural and cross-surface proofs": "PASS",
+    "[72] domain persistence, check-migration-rls, check-restore-note-dependencies": "exit 1 with output identical to base (pre-existing platform_* and restore notes); nothing added"
+  },
+  "owner_must_add": [
+    "join: regenerate backend/openapi.json, the operation catalogue, packages/shared, dart-sdk (both)",
+    "join: extend scripts/generate-portal-capability-ids.mjs to emit SCHOOL_CAPABILITIES ids, then --write",
+    "join: run wire-contract --write; re-pin G5.5; add the 7 operations to the G1.6 and G3.3 censuses",
+    "the portal calls paths not yet published in openapi.json: do not ship the screen before the first join step",
+    "requirement registration for BP-UNIVERSITY-COURSE-{LIST,DRAFTLIST,DEPARTMENT,DRAFT,EDIT,PUBLISH,RETIRE}-001"
+  ],
+  "not_done": [
+    "no test of my own that a release-restricted runtime refuses these routes (needs the generated operation catalogue)",
+    "bar point 4: grants are seeded directly in access_grants; product grant issue is not driven",
+    "bar point 6: no chain run",
+    "portal files are not prettier-formatted (eslint clean)",
+    "no browser run of the screen"
+  ],
+  "notes": [
+    "Order deviation: the backend code was written before its test. The red run was captured afterwards by unregistering the two controllers, so it proves the routes are needed, not each rule by mutation."
+  ],
+  "design_choices": [
+    "own guard admits only the stored grant; reads accept either duty, writes one; MFA required for both",
+    "university_courses holds the current published version; drafts and history are in university_course_versions; a course keeps its department",
+    "tenant-wide unique code index dropped; the writer enforces one code per school among live courses in a Serializable transaction",
+    "retiring removes an open draft of that course; chair course lists and new sections exclude retired courses",
+    "deleting a department removes its drafts",
+    "from feature/cloud-item-j103-20261222 only the school-scoped shared count idea was taken; its count from catalogue publications is replaced by the brief ruling; id FR-025 avoids its number"
+  ],
+  "owner_questions": [
+    {
+      "question": "Course drafting and publishing need a second factor?",
+      "default_taken": "university.course.draft and .publish require MFA",
+      "owner_decisions_row": "| J103 FR-025 | Course drafting and publishing need a second factor | PROVISIONAL default: university.course.draft and .publish require MFA | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, course drafting and publishing need a second factor: university.course.draft and .publish require MFA; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "question": "A publisher cannot publish a draft they wrote or edited?",
+      "default_taken": "refused as COURSE_PUBLISHER_IS_DRAFTER, on top of the capability pair",
+      "owner_decisions_row": "| J103 FR-025 | A publisher cannot publish a draft they wrote or edited | PROVISIONAL default: refused as COURSE_PUBLISHER_IS_DRAFTER, on top of the capability pair | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, a publisher cannot publish a draft they wrote or edited: refused as COURSE_PUBLISHER_IS_DRAFTER, on top of the capability pair; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "question": "Sections follow the current course version?",
+      "default_taken": "a new version updates name and credits seen by existing sections and enrolments; earlier versions are kept",
+      "owner_decisions_row": "| J103 FR-025 | Sections follow the current course version | PROVISIONAL default: a new version updates name and credits seen by existing sections and enrolments; earlier versions are kept | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, sections follow the current course version: a new version updates name and credits seen by existing sections and enrolments; earlier versions are kept; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "question": "Course codes are unique per school, not per tenant?",
+      "default_taken": "a retired code can be used again; the tenant-wide unique index is dropped",
+      "owner_decisions_row": "| J103 FR-025 | Course codes are unique per school, not per tenant | PROVISIONAL default: a retired code can be used again; the tenant-wide unique index is dropped | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, course codes are unique per school, not per tenant: a retired code can be used again; the tenant-wide unique index is dropped; supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
+      "question": "Retiring a course removes its open draft?",
+      "default_taken": "the audit row records the number removed",
+      "owner_decisions_row": "| J103 FR-025 | Retiring a course removes its open draft | PROVISIONAL default: the audit row records the number removed | open | owner confirms before main |",
+      "ledger_line": "BM-242 b1231-J103: PROVISIONAL, retiring a course removes its open draft: the audit row records the number removed; supervisor ruling 2026-12-23, owner confirms before main."
+    }
+  ]
+}

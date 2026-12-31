@@ -1,0 +1,99 @@
+{
+  "brief": "lead-b1229-b3-a1-research-exam-policies",
+  "verdict": "PARTIAL",
+  "head": "870de09edc6f5f2dd55e9386b4643a21aad6ad0a",
+  "head_note": "last code commit; this report is committed on top of it",
+  "built": [
+    "A1 research: research and examination policy publications (FR-030), with programme and draft lists and a portal screen",
+    "A1 research: research governance decisions, backend only (FR-029, FR-031)"
+  ],
+  "already_on_branch": {
+    "J018": "origin/feature/cloud-b1229-item-research-grants (built there; admits nobody until the capability is listed)",
+    "J019": "origin/feature/cloud-b1229-item-research-grants (same)"
+  },
+  "missing": {
+    "J150": "qualification half not ported (migrations 154000/154100, qualification services); on the wave branch the writer uses university_qualification_facts while readers still query tertiary_lecturer_qualifications",
+    "J151": "same; readers still query tertiary_delivery_providers",
+    "J155": "same; readers still query tertiary_achievement_evidence",
+    "J156": "same; readers still query tertiary_prerequisite_waivers",
+    "research governance decision screens": "none exist on the screens branch; not written"
+  },
+  "items": {
+    "A1 research": {
+      "verdict": "PARTIAL (build only; no test suite verdict claimed)",
+      "spec_map": [
+        {
+          "clause": "features/feature-77-research-supervision.md FR-029",
+          "code": "backend/src/university/panels/"
+        },
+        {
+          "clause": "FR-030",
+          "code": "backend/src/university/examination-policies/, research policy controllers, apps/portal/src/pages/university/governance/research/"
+        },
+        {
+          "clause": "FR-031",
+          "code": "findLivePanelRow skips rows with a recorded ending"
+        }
+      ],
+      "commits": [
+        "eeaaec271e",
+        "bb3dba805c",
+        "359dd4076b",
+        "870de09edc"
+      ],
+      "changed_assertions": [
+        "release-catalogue-fr-007.spec.ts PINNED: 13 operations appended",
+        "release-list-cites-registered-rows PENDING_REGISTRATION: 13 entries appended (BM-242)",
+        "separation-of-duty.census.spec.ts: 6 two-actor and 7 single-actor entries appended; the proof file named for the four decision operations (policy-validation.spec.ts) does not exercise decisions",
+        "research-controllers impersonation census FR-022: 13 routes appended",
+        "research test fakes: research_governance_decisions delegate added",
+        "authority-field-denylist.ts: one reviewed declaration added, LifecycleSchoolQueryDto.organization_id (SCHOOL_LEAF_SELECTOR)",
+        "ResearchDecisionView.organization_id: response-only field, input validator removed"
+      ],
+      "owner_must_add": [
+        "BP-RESEARCH-POLICY-DRAFT-001",
+        "BP-RESEARCH-POLICY-PUBLISH-001",
+        "BP-RESEARCH-POLICY-WITHDRAW-001",
+        "BP-RESEARCH-POLICY-PROGRAMME-READ-001",
+        "BP-RESEARCH-POLICY-DRAFT-READ-001",
+        "BP-RESEARCH-POLICY-CURRENT-READ-001",
+        "BP-RESEARCH-POLICY-VERSION-READ-001",
+        "BP-RESEARCH-PANEL-APPOINT-001",
+        "BP-RESEARCH-PANEL-END-001",
+        "BP-RESEARCH-CAPABILITY-ISSUE-001",
+        "BP-RESEARCH-CAPABILITY-REVOKE-001",
+        "BP-RESEARCH-DECISION-CURRENT-READ-001",
+        "BP-RESEARCH-DECISION-VERSION-READ-001"
+      ],
+      "not_done": [
+        "Dart SDK not regenerated (dart is not installed here): run packages/dart-sdk/tool/regenerate_contract_apis.sh --write and scripts/mobile-dart-sdk.sh --write",
+        "census pins not moved: G5.5 release-operation-disabled, G3.3 catalogue scope partition and enumeration rows; INV-AUTHZ-167 admission matrix not regenerated",
+        "availability and ending services of the wave not ported",
+        "wave specs other than policy-validation not ported",
+        "no school capability pairs added",
+        "portal tests not run",
+        "portal navigation tests that walk NAV_OPERATION_BINDINGS and the bound screen entries (tests/components/navigation, tests/release) were not run; they may need the new entry at join"
+      ]
+    }
+  },
+  "checks": {
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "portal typecheck: 0 errors; PASS",
+    "unbounded-queries": "PASS: 8781 backend files, 1814 findMany calls, zero unbounded",
+    "god-files": "PASS: 8385 source files scanned with four per-tree floors",
+    "jest_note": "run before merging the newer origin/dev, over common, release-catalogue, university and approver-grants: 10 failures of 13890. The G3.3 and G5.5 ones are the pins above; FR-008 projected schema names DTOs already absent from origin/dev's openapi.json (ProfileIdentityDto, PriceListPageDto); raw SQL allow-list and SEC-F18 are in files this branch does not change (not re-run on the base)"
+  },
+  "migrations": [
+    "20261222151000_research_governance_decisions.sql",
+    "20261222151100_research_governance_out_of_ledger_endings.sql",
+    "20261222152000_research_policy_publication_events.sql"
+  ],
+  "migration_numbers_needed": 0,
+  "questions": [
+    "QUESTION: policy publications are keyed on academic_programs.id (owner, 12-22) but existing research projects are keyed on programs.id, so existing research routes read none of them (fails closed). How should the two be mapped? Safest default: leave unmapped.",
+    "QUESTION: migration block needed: 0. 152000 keeps the wave's name and number with its programme foreign key changed to academic_programs; if the join wants new numbers, the order is 151000, 151100, 152000.",
+    "QUESTION: on origin/dev, nest build fails because auth/role-grants/guardian-routes.census.ts (not excluded by tsconfig.build.json) imports a spec helper that uses jest; openapi.json here was exported with that one file excluded in a scratch copy of the gate script. Who fixes dev? Default: the owner of that file renames or excludes it.",
+    "QUESTION: FR-029 to FR-031 may collide with FR ids on sibling branches (FR-026 to FR-028 are already claimed). Renumber at join if so.",
+    "QUESTION: the screen and its menu entry need university.research_policy.read, so a person who holds only the draft or publish capability cannot open it. Default: grant read with either."
+  ]
+}

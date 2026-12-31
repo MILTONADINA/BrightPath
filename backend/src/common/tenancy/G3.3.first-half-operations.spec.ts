@@ -451,7 +451,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_review.record',
     'university.research_review_feedback.read',
     'university.research_progress.record',
-    'university.research_decision.issue',
+    'university.research_project_decision.issue',
     'university.research_deadline_state.read',
   ],
   SECTION_LINK: [

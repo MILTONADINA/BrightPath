@@ -341,6 +341,7 @@ describe('research supervision row proof FR-016..FR-023', () => {
             },
           }),
         },
+        research_governance_decisions: { findFirst: jest.fn() },
         research_capability_grants: {
           findMany: jest.fn().mockResolvedValue([
             {

@@ -19,6 +19,7 @@ const CONTEXT = universityTestContext('tenant-1', 'user-1', 'admin', ORG);
 describe('FR-001 research capability catalogue (UniversityResearchCapabilityService)', () => {
   let service: UniversityResearchCapabilityService;
   const mockPrisma = {
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     ...auditFactsFake(),
     audit_logs: { create: jest.fn() },

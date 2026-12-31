@@ -400,7 +400,7 @@ Added 2026-12-30: the routes that assert a research capability had no release ca
 | `university.research_data_grant.issue` | `POST /university/research/:id/grants` | `research.grant.issue` |
 | `university.research_data_grant.revoke` | `POST /university/research/:id/grants/:grantId/revoke` | `research.grant.issue` |
 
-Added 2026-12-31 (not part of the FR-098 table): six other routes of the research supervision and examination screens are also listed as PENDING REGISTRATION, on no release list. They assert no research capability; a role list or a recorded relationship admits each one. They are `university.research_proposal_version.read`, `university.research_review.record`, `university.research_review_feedback.read`, `university.research_progress.record`, `university.research_decision.issue` and `university.research_deadline_state.read`.
+Added 2026-12-31 (not part of the FR-098 table): six other routes of the research supervision and examination screens are also listed as PENDING REGISTRATION, on no release list. They assert no research capability; a role list or a recorded relationship admits each one. They are `university.research_proposal_version.read`, `university.research_review.record`, `university.research_review_feedback.read`, `university.research_progress.record`, `university.research_project_decision.issue` and `university.research_deadline_state.read`.
 
 - **AS-R10-AC1**: Each route of the FR-098 table is bound by exactly one catalogue row with that operation id, and that row has no boot rule.
 - **AS-R10-AC2**: On each of those routes a person named at a sibling school only and a support session of a named holder are refused, and no row is written.

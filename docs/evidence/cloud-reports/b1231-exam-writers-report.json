@@ -1,0 +1,129 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-b1231-exam-writers",
+  "base": "dev at 9f402f1494 (dev moved to 7901315941 during the run; not merged)",
+  "head": "ec649fbd31a389630934ca0aa659bf7b407ec204 is the last code commit; this report is committed on top of it",
+  "reused": [
+    "feature/cloud-b1229-b3-research-exam-finish through 9a83942bc3 (J016, J017 routes, screen, menu entry). It was being written at the same time as this branch: its screen replaced the one built here.",
+    "feature/cloud-b1229-item-research-grants at 163dc950c7, verifier ACCEPT (J018, J019). The brief said no writer existed; one did.",
+    "The J016/J017 writer at 47d18b0f7c was not ported: the finish branch carries the same writer."
+  ],
+  "items": {
+    "J016": {
+      "status": "built; menu entry test red, see not_done",
+      "where": [
+        "backend/src/university/university-research-decisions.controller.ts",
+        "backend/src/university/university-research-decision-lists.controller.ts:25",
+        "apps/portal/src/pages/university/governance/research-decisions/ResearchDecisionsPage.tsx:55",
+        "backend/src/university/university-research-decisions.http.spec.ts (stored grant plus seeded school nomination; test world, not a nomination written through its product route)"
+      ]
+    },
+    "J017": {
+      "status": "as J016",
+      "where": ["the same files; capability-issues and capability-revocations routes"]
+    },
+    "J018": {
+      "status": "partial: writer and routes only, and they admit nobody",
+      "where": [
+        "backend/src/university/university-research-qualifications.controller.ts",
+        "backend/src/university/university-research-qualifications.service.ts",
+        "backend/src/university/research-staff-records.capabilities.ts:8"
+      ],
+      "missing": "capability listing (who may is unsettled), screen, list-choice routes, menu entry, admitting case against the real school capability catalogue (the spec stubs the listing)"
+    },
+    "J019": {
+      "status": "partial: as J018",
+      "where": [
+        "backend/src/university/university-research-conflicts.controller.ts",
+        "backend/src/university/university-research-conflicts.service.ts",
+        "backend/src/university/research-staff-records.capabilities.ts:10"
+      ],
+      "missing": "as J018, and no withdrawal (needs a migration)"
+    }
+  },
+  "fixed_here": [
+    "Verifier LOWs on 163dc950c7: case-insensitive self-pair, deleted_at predicates, invalid date answers 400. Red 4 failed/18 passed, green 22 passed.",
+    "Wave c2 verifier F9 (feature-30 FR-026), J016/J017: backdating refusal and current-authority read now use the database clock. Red 1 failed/7 passed; green inside the folder run below.",
+    "tsc error in research-governance-world.spec-helper.ts."
+  ],
+  "spec_map": [
+    {
+      "criterion": "J016, J017 screen lists by name and appoints from lists",
+      "clause": "feature-77 FR-031, FR-032",
+      "test": "apps/portal/src/tests/pages/ResearchDecisionsPage.test.tsx",
+      "red": "against a stub page: 5 failed (the test then held 5 cases, for the screen later replaced)",
+      "green": "2 passed, with 3 passed in the screen's own test",
+      "code": "apps/portal/src/pages/university/governance/research-decisions/"
+    },
+    {
+      "criterion": "database clock",
+      "clause": "feature-30 FR-026",
+      "test": "university-research-decisions.http.spec.ts::feature-30 FR-026: the database clock decides what is backdated and what is current",
+      "red": "Expected 409, received 200; 1 failed, 7 passed",
+      "green": "passes",
+      "code": "backend/src/university/panels/research-governance.service.ts, research-governance-query.service.ts"
+    }
+  ],
+  "tests": {
+    "backend jest src/university src/release-catalogue": "Test Suites: 3 failed, 338 passed, 341 total. Tests: 3 failed, 3250 passed, 3253 total",
+    "backend failures": [
+      "release-catalogue-fr-007 'catalogue_operation_id values are immutable': PINNED on dev lacks some of dev's own ids",
+      "'rows 15-22 entries form one contiguous block': ordering already on dev",
+      "research-catalogue 'no profile admits BP-TERTIARY': expects 404, gets 403; also fails on origin/dev"
+    ],
+    "base comparison": "whole-folder counts were not run on the base; only the third failure was rerun there",
+    "backend tsc": "0 errors",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) PASS",
+    "portal FR-010.everyBoundScreenEntry": "Tests 3 failed | 69 passed (72)",
+    "portal vitest src/pages/university src/tests/components/navigation src/tests/pages/ResearchDecisionsPage": "Test Files 1 failed, 42 passed (43). Tests 3 failed, 310 passed (313): the three FR-010.everyBoundScreenEntry cases",
+    "portal vitest src/components src/hooks src/routes (before the database clock commit, which is backend only)": "Test Files 144 passed (144). Tests 832 passed (832)",
+    "full portal suite": "not completed: stopped after more than 10 minutes; no result claimed"
+  },
+  "check_lines": {
+    "unbounded-queries": "PASS: 8866 backend files, 1857 findMany calls, zero unbounded",
+    "god-files": "PASS: 8433 source files scanned with four per-tree floors",
+    "[36] orphan tests selftest": "PASS: classifier selftest, 45 shapes classified correctly",
+    "[43] applied-schema deps": "0 RPC / 0 table / 0 column unapplied, PASS",
+    "[44]": "both PASS",
+    "release catalogue": "entries=269 failures=17 unmapped_new=17; origin/dev entries=249 failures=17 unmapped_new=17",
+    "restore notes": "292 notes, 25 problems; origin/dev 20. The 5 extra come with the merged research migrations",
+    "check-migration-rls": "red on dev's platform_* tables",
+    "persistence contract [72]": "new findings listed for platform_* tables only; none seen for research tables",
+    "wire contract": "FAIL (inventory and mapped floors, platform_school_offers.amount_minor); not compared with the base in this run",
+    "openapi": "the freshness script fails on dev (nest build reaches a spec helper that needs jest); a scratch copy excluding that one file reported the committed openapi.json exact"
+  },
+  "migration_numbers_needed": [
+    "1: supervisor_conflict_declarations withdrawal plus recorded_by and intent columns; its unique key has no school"
+  ],
+  "migrations_carried_by_merge": [
+    "20261222151000",
+    "20261222151100",
+    "20261222152000"
+  ],
+  "questions": [
+    "Who may record supervisor qualifications and conflicts? Safest default taken: capability unlisted, nobody holds it. PROVISIONAL.",
+    "May a recorded conflict be withdrawn? Default: no.",
+    "May a supervisor self-declare without a grant? Default: no.",
+    "Require a second factor when those capabilities are listed? Suggested: yes.",
+    "Should policy publications key on academic_programs.id or programs.id? (raised by the finish branch)"
+  ],
+  "changed_assertions": [
+    "release-catalogue-fr-007 PINNED: lines added for the new operation ids (merged branches)",
+    "PENDING_REGISTRATION rows added (merged branches)",
+    "impersonation census REFUSING and SoD census: rows added for the new routes (merged branches)",
+    "FR-010.prototypeModulesAbsent: reviewed rows for the two school-grant bindings",
+    "No assertion removed or weakened"
+  ],
+  "observations": [
+    "Examiner appointment reads only the supervisor's conflict declarations (feature-77 FR-013, predates this piece).",
+    "J018/J019 clauses renumbered to FR-033 and FR-034; FR-026/027 collided with the finish branch.",
+    "The finish branch is still moving; compare it again at join."
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "J018, J019 screens and admission, as listed under items",
+    "FR-010.everyBoundScreenEntry stays red for university.research_policy.read and university.research_decision.read and for the production-build case: scripts/generate-portal-capability-ids.mjs does not emit school capabilities, and a script change is outside this lane",
+    "Join steps: that generator; dev's openapi export; G5.5 and G3.3 pins; production-mode admission census ids; restore notes; dev's own red catalogue tests",
+    "Dart SDK not regenerated (Dart absent); it came from the merged branches"
+  ]
+}

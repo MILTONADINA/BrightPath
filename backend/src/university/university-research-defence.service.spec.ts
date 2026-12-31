@@ -125,6 +125,7 @@ describe('FR-014 / US-77.7 defence and decision', () => {
 
   const mockPrisma = {
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_defence_records: { findFirst: jest.fn() },
     research_examination_decisions: { findFirst: jest.fn() },

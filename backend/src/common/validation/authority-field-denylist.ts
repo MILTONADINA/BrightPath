@@ -1593,6 +1593,12 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'workflow-contract/workflow-admission-record.helper.ts workflowAdmissionSchool (workflow-admission.service.ts evaluateDeclaration)',
     },
+  'university/dto/university-research-lifecycle.dto.ts::LifecycleSchoolQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'university/examination-policies/policy-lifecycle.helper.ts assertPolicyScope and panels/research-governance-authority.helper.ts (the leaf must be the one the stored school grant names)',
+    },
 };
 
 export function isDeclaredAuthorityInput(propertyId: string): boolean {

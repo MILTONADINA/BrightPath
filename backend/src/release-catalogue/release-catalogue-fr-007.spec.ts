@@ -239,7 +239,7 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/university/research/:id/reviews/:reviewId/feedback',
   'university.research_progress.record':
     'POST /api/v1/university/research/:id/progress',
-  'university.research_decision.issue':
+  'university.research_project_decision.issue':
     'POST /api/v1/university/research/:id/decisions',
   'university.research_deadline_state.read':
     'GET /api/v1/university/research/:id/deadline-state',
@@ -556,6 +556,46 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  'university.research_policy.draft':
+    'POST /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policy.publish':
+    'POST /api/v1/university/governance/research-policies/:family/publications',
+  'university.research_policy.withdraw':
+    'POST /api/v1/university/governance/research-policies/:family/withdrawals',
+  'university.research_policy.read':
+    'GET /api/v1/university/governance/research-policies/programmes',
+  'university.research_policy.list_drafts':
+    'GET /api/v1/university/governance/research-policies/:family/drafts',
+  'university.research_policy.current':
+    'GET /api/v1/university/governance/research-policies/:family/current',
+  'university.research_policy.version':
+    'GET /api/v1/university/governance/research-policies/:family/versions/:id',
+  'university.research_decision.record':
+    'POST /api/v1/university/governance/research-decisions/appointments',
+  'university.research_decision.end':
+    'POST /api/v1/university/governance/research-decisions/endings',
+  'university.research_decision.issue':
+    'POST /api/v1/university/governance/research-decisions/capability-issues',
+  'university.research_decision.revoke':
+    'POST /api/v1/university/governance/research-decisions/capability-revocations',
+  'university.research_decision.read':
+    'GET /api/v1/university/governance/research-decisions/current',
+  'university.research_decision.version':
+    'GET /api/v1/university/governance/research-decisions/versions/:id',
+  'university.research_decision.list':
+    'GET /api/v1/university/governance/research-decisions',
+  'university.research_decision.list_choices':
+    'GET /api/v1/university/governance/research-decisions/choices',
+  'university.research_qualifications.record':
+    'POST /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_qualifications.end':
+    'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end',
+  'university.research_qualifications.list':
+    'GET /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_conflicts.record':
+    'POST /api/v1/university/research/staff/:staffId/conflicts',
+  'university.research_conflicts.list':
+    'GET /api/v1/university/research/staff/:staffId/conflicts',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

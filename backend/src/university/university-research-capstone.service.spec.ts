@@ -74,6 +74,7 @@ describe('FR-020 / FR-021 / US-77.12 capstone (status route and presentation wri
   const mockPrisma = {
     ...mockTx,
     research_projects: { findFirst: jest.fn() },
+    research_governance_decisions: { findFirst: jest.fn() },
     research_capability_grants: { findMany: jest.fn() },
     research_defence_records: {
       count: jest.fn(),

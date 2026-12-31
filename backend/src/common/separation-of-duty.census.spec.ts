@@ -71,6 +71,10 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const RESEARCH_POLICY_PROOF =
+  'src/university/examination-policies/policy-separation.http.spec.ts';
+const RESEARCH_DECISION_PROOF =
+  'src/university/university-research-decisions.http.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
 // AS-BA-AC9 and AS-HA-AC9: the assignee, a named approver too, through the route.
@@ -328,6 +332,38 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [
       'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
       'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
+    ],
+  },
+  // Feature 77 FR-029 / FR-031: nobody decides their own draft or appointment.
+  {
+    id: 'university.research_policy.publish',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  {
+    id: 'university.research_policy.withdraw',
+    proofs: [RESEARCH_POLICY_PROOF],
+  },
+  {
+    id: 'university.research_decision.record',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.end',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.issue',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  {
+    id: 'university.research_decision.revoke',
+    proofs: [RESEARCH_DECISION_PROOF],
+  },
+  // Feature 77 FR-033: nobody records their own supervisor qualification.
+  {
+    id: 'university.research_qualifications.record',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
     ],
   },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
@@ -678,7 +714,22 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.research_review_feedback.read',
   'university.research_deadline_state.read',
   'university.research_progress.record',
-  'university.research_decision.issue',
+  'university.research_project_decision.issue',
+  // Feature 77 FR-029..FR-031: drafting and reading name no second actor.
+  'university.research_policy.draft',
+  'university.research_policy.read',
+  'university.research_policy.list_drafts',
+  'university.research_policy.current',
+  'university.research_policy.version',
+  'university.research_decision.read',
+  'university.research_decision.version',
+  'university.research_decision.list',
+  'university.research_decision.list_choices',
+  // Feature 77 FR-033 / FR-034: ending, declaring and reading name no second actor.
+  'university.research_qualifications.end',
+  'university.research_qualifications.list',
+  'university.research_conflicts.record',
+  'university.research_conflicts.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

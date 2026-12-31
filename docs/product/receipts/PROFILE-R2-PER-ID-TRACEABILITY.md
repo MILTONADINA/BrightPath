@@ -17,7 +17,7 @@ its evidence-owed list; this file supersedes its tables as the current per-ID vi
 | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |
 | `docs/audit/RECLASS_COMPARISON_20261129.md` | `0dfc08324040c2b84acd37d19d655f2442967545b4b8c6add2bdcb7bf330db67` |
-| `backend/src/release-catalogue/release-catalogue.entries.ts` | `b8e8ae37c59bf422068c6fda0cb64a71a1526c936365c39d21946d27f8b903e6` |
+| `backend/src/release-catalogue/release-catalogue.entries.ts` | `111d08ff2eb07968308cc32c76f51a4d729818d203f2ab8069ed257335c953b7` |
 
 ## 1. The 19 compared classifications and their live register cells
 
@@ -72,8 +72,8 @@ operation enables nothing; a signed manifest must admit it.
 | 15 | `BP-ACADEMIC-CALENDAR-001` | 3 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `academic.calendar.draft`, `academic.calendar.list`, `academic.calendar.publish`, `academic.calendar.validation`, `academic.year.create` |
 | 16 | `BP-ACADEMIC-LEVEL-001` | 5 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 13 / 0 / 0 | `academic.level_structure.create`, `academic.level_structure.in_force`, `academic.level_structure.supersede` |
 | 17 | `BP-ACADEMIC-SUBJECT-001` | 6 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.subject.archive`, `academic.subject.create`, `academic.subject.in_force`, `academic.subject.supersede` |
-| 18 | `BP-ACADEMIC-COHORT-001` | 4 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.cohort.publish`, `academic.cohort.supersede` |
-| 19 | `BP-ACADEMIC-ASSIGNMENT-001` | 2 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.assignment.assign`, `academic.assignment.end`, `academic.assignment.staff_choices`, `academic.assignment.supersede`, `academic.class_teacher.assign`, `academic.class_teacher.clear`, `academic.class_teacher.list`, `timetable.assignable_teacher.list` |
+| 18 | `BP-ACADEMIC-COHORT-001` | 4 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.cohort.list`, `academic.cohort.publish`, `academic.cohort.supersede` |
+| 19 | `BP-ACADEMIC-ASSIGNMENT-001` | 2 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.assignment.assign`, `academic.assignment.end`, `academic.assignment.list`, `academic.assignment.staff_choices`, `academic.assignment.supersede`, `academic.class_teacher.assign`, `academic.class_teacher.clear`, `academic.class_teacher.list`, `timetable.assignable_teacher.list` |
 | 20 | `BP-ASSESSMENT-POLICY-001` | 21 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.policy.current.read` |
 | 21 | `BP-ENROLMENT-CREATE-001` | 40 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `enrolment.membership.create`, `enrolment.prerequisite-policy.draft`, `enrolment.prerequisite-policy.publish`, `enrolment.prerequisite.authorize` |
 | 22 | `BP-PROGRESSION-WITHDRAW-001` | 107 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `progression.enrolment.withdraw` |

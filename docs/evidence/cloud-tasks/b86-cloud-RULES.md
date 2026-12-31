@@ -1,3 +1,6 @@
+## FIRST PLACE TO LOOK: DEFAULTS (CTO, 12-31)
+Before anything you would ask: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/defaults-cloud-1231.md`. NO SESSION STOPS TO ASK. No default there: refuse by default in the code, write PROVISIONAL, go on, list it in the report. Never end a turn with a question.
+
 ## VERIFIERS: LISTS
 For every list on a screen name the PRODUCT ROUTE that writes its rows. None = the piece is not usable: say so.
 

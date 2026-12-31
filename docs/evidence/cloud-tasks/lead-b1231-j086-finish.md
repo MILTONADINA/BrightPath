@@ -12,6 +12,9 @@ No product writer sets course_offerings.organization_id (university-write.servic
 2. Migration 20261230020800 (yours): existing offerings with an empty school are filled from course and department where unambiguous; the rest stay empty and out of the lists.
 3. ONE test through the product routes all the way: course, offering, mapping list shows it, mapping saved, learner enrolled.
 Also fix HIGH and MEDIUM findings of docs/evidence/cloud-reports/b1231-verify-j086-report.json on origin/feature/cloud-verify-b1231-j086 if it is there.
+## Default 4 (CTO)
+> The timetable grant reads and drafts mappings; publishing and withdrawing need a SEPARATE publish grant and another person, with step-up. An offering without a published mapping shows "no section is mapped yet", never its tagged slots. The school of an offering comes from the course's department.
+
 For every list name the product route that writes its rows. No edit to gates, workflows, baselines (except shrinking), release profile, requirement register, enabled-screens list or receipts.
 
 ## SELF-CHECK BEFORE YOU REPORT DONE (CTO; answer every point, per item, in the report)

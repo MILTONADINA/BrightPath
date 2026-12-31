@@ -7,6 +7,9 @@
 
 ## The work (CTO)
 No new clause ids: take the FR-033 / FR-034 text of 1db2ed44e4 for feature 77. Three route rows, menu entries for J012 to J014, screens for J011 and J015. J016 to J019 belong to another builder: leave them.
+## Default 6 (CTO)
+> The holder of the school's supervision administration grant records qualifications and conflicts; another person approves a qualification, with step-up. A supervisor may declare an own conflict (counts at once) but never an own qualification. Withdrawal ends the row with a reason; history stays.
+
 No migration unless unavoidable (ask for a number). No edit to gates, workflows, baselines (except shrinking), release profile, requirement register, enabled-screens list or receipts.
 
 ## SELF-CHECK BEFORE YOU REPORT DONE (CTO; answer every point, per item, in the report)

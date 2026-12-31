@@ -110,6 +110,7 @@ beforeAll(async () => {
         useValue: {
           createDraft: reached,
           editDraft: reached,
+          discard: reached,
           publish: reached,
           retire: reached,
         },

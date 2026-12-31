@@ -231,6 +231,22 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  'university.research_supervision_assigned.list':
+    'GET /api/v1/university/research/supervision/assigned',
+  'university.research_proposal_versions.list':
+    'GET /api/v1/university/research/:id/proposal-versions',
+  'university.research_proposal_version.read':
+    'GET /api/v1/university/research/:id/proposal-versions/:version',
+  'university.research_review.record':
+    'POST /api/v1/university/research/:id/reviews',
+  'university.research_review_feedback.read':
+    'GET /api/v1/university/research/:id/reviews/:reviewId/feedback',
+  'university.research_progress.record':
+    'POST /api/v1/university/research/:id/progress',
+  'university.research_decision.issue':
+    'POST /api/v1/university/research/:id/decisions',
+  'university.research_deadline_state.read':
+    'GET /api/v1/university/research/:id/deadline-state',
   'university.research_ethics_approval.record':
     'POST /api/v1/university/research/:id/ethics-approvals',
   'university.research_ethics_approval.revoke':

@@ -316,6 +316,59 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: the other routes of the research supervision and
+  // examination screens (feature 77). Reason: no registered requirement names
+  // these acts and none is borrowed; every route stays disabled. Ledger BM-306;
+  // supervisor ruling 2026-12-23, owner confirms before main. No verifier
+  // report yet.
+  {
+    operation: 'university.research_supervision_assigned.list',
+    requirement: 'university.research_supervision_assigned.list',
+    binding: 'GET /api/v1/university/research/supervision/assigned',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_proposal_versions.list',
+    requirement: 'university.research_proposal_versions.list',
+    binding: 'GET /api/v1/university/research/:id/proposal-versions',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_proposal_version.read',
+    requirement: 'university.research_proposal_version.read',
+    binding: 'GET /api/v1/university/research/:id/proposal-versions/:version',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_review.record',
+    requirement: 'university.research_review.record',
+    binding: 'POST /api/v1/university/research/:id/reviews',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_review_feedback.read',
+    requirement: 'university.research_review_feedback.read',
+    binding: 'GET /api/v1/university/research/:id/reviews/:reviewId/feedback',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_progress.record',
+    requirement: 'university.research_progress.record',
+    binding: 'POST /api/v1/university/research/:id/progress',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_decision.issue',
+    requirement: 'university.research_decision.issue',
+    binding: 'POST /api/v1/university/research/:id/decisions',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_deadline_state.read',
+    requirement: 'university.research_deadline_state.read',
+    binding: 'GET /api/v1/university/research/:id/deadline-state',
+    ledger: 'BM-306',
+  },
   // PENDING REGISTRATION: the research capability routes (feature 30 FR-098).
   // Reason: no registered requirement names these acts and none is borrowed;
   // every route stays disabled. Ledger BM-306; supervisor ruling 2026-12-23,

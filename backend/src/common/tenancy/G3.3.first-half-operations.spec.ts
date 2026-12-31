@@ -122,6 +122,10 @@ import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
 import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveResearchCapability } from './G3.3.research-rows.spec-helper';
+import {
+  proveResearchAssigned,
+  proveResearchProjectScope,
+} from './G3.3.research-project-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
@@ -194,6 +198,8 @@ const PROVERS = {
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
   RESEARCH_CAPABILITY: proveResearchCapability,
+  RESEARCH_PROJECT: proveResearchProjectScope,
+  RESEARCH_ASSIGNED: proveResearchAssigned,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
@@ -444,6 +450,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_data_grant.issue',
     'university.research_data_grant.revoke',
   ],
+  RESEARCH_PROJECT: [
+    'university.research_proposal_versions.list',
+    'university.research_proposal_version.read',
+    'university.research_review.record',
+    'university.research_review_feedback.read',
+    'university.research_progress.record',
+    'university.research_decision.issue',
+    'university.research_deadline_state.read',
+  ],
+  RESEARCH_ASSIGNED: ['university.research_supervision_assigned.list'],
   SECTION_LINK: [
     'enrolment.cohort_section_link.publish',
     'enrolment.cohort_section_link.list',

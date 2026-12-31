@@ -57,6 +57,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Approve Corrections", href: "/finance/adjustments/corrections/approvals", icon: FactCheckIcon },
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
   { label: "Payment Status", href: "/finance/payment-status", icon: PointOfSaleIcon },
+  { label: "Employment Status", href: "/employment/current-transition", icon: FactCheckIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },

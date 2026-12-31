@@ -155,6 +155,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 19 (J076): PaymentStatusPage reads GET /payments/initiations and
   // /payments/status/:reference, @AdmitsSchoolGrant('finance.payment_status.read').
   '/finance/payment-status': 'finance.payment_status.read',
+  // Feature 16 (J082 way in): CurrentTransitionPage reads GET /employment-exit/staff
+  // and the current transition, both @AdmitsSchoolGrant('employment.exit.read').
+  '/employment/current-transition': 'employment.exit.read',
 });
 
 /**

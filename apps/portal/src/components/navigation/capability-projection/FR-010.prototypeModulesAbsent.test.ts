@@ -170,6 +170,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed J076: PaymentStatusPage reads stored payment status,
       // payment-status.controller.ts @AdmitsSchoolGrant('finance.payment_status.read').
       ['/finance/payment-status', 'finance.payment_status.read'],
+      // Reviewed J082: CurrentTransitionPage, @AdmitsSchoolGrant('employment.exit.read').
+      ['/employment/current-transition', 'employment.exit.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

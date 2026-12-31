@@ -3,8 +3,8 @@
   "piece": "b1231-map-alumni-outcomes",
   "branch": "feature/cloud-b1231-map-alumni-outcomes",
   "base": "origin/dev b4c62eb839",
-  "head": "e425abc0c624b7d0eca7a9faddb5785ef97edee7",
-  "head_note": "head is the last code commit; this report is the one commit after it",
+  "head": "36382a49e8682c1e3f454d43aac7302866bd7591",
+  "head_note": "head is the last code commit; the commits after it change only this report",
   "hand_written_lines": {
     "added": 1608,
     "deleted": 160,
@@ -64,22 +64,26 @@
     {
       "item": "J177",
       "state": "PARTIAL",
-      "what": "Routes mounted, held by stored capability, empty list read. Submit answers 503 ALUMNI.EVIDENCE.UNAVAILABLE: no receipt writer exists (UnavailableEvidenceReceipts in alumni-outcomes.module.ts)."
+      "what": "Routes mounted, held by stored capability, empty list read. Submit answers 503 ALUMNI.EVIDENCE.UNAVAILABLE: no receipt writer exists (UnavailableEvidenceReceipts in alumni-outcomes.module.ts).",
+      "at": "backend/src/alumni-outcomes/alumni-metric-values-evidence.controller.ts:43"
     },
     {
       "item": "J178",
       "state": "PARTIAL",
-      "what": "Submit/publish routes mounted; no receipt writer. Geography read/list refused (alumni.outcomes.geography.read is retired)."
+      "what": "Submit/publish routes mounted; no receipt writer. Geography read/list refused (alumni.outcomes.geography.read is retired).",
+      "at": "backend/src/alumni-outcomes/alumni-geography-evidence.controller.ts:43"
     },
     {
       "item": "J179",
       "state": "PARTIAL",
-      "what": "As J177, for journeys."
+      "what": "As J177, for journeys.",
+      "at": "backend/src/alumni-outcomes/alumni-journey-evidence.controller.ts:43"
     },
     {
       "item": "P5-41 (outcomes half)",
       "state": "PARTIAL",
-      "what": "Empty role map and role lock replaced by the stored school capability guard on the feature 49 controllers except wire prerequisites. API only: no portal screen."
+      "what": "Empty role map and role lock replaced by the stored school capability guard on the feature 49 controllers except wire prerequisites. API only: no portal screen.",
+      "at": "backend/src/alumni-outcomes/alumni-outcomes-activation.guard.ts; backend/src/auth/role-grants/school-capability.catalogue.ts:139"
     }
   ],
   "missing": [
@@ -101,14 +105,46 @@
     }
   ],
   "self_check": {
-    "1_menu_entry": "NO for every item: no portal screen calls the evidence or chapter routes.",
-    "2_picked_from_lists": "NO: evidence submit takes a receipt_id and there is no list of receipts (no writer).",
-    "3_route_mounted": "YES for J177, J178, J179 and the outcome routes (module and route census specs).",
-    "4_stored_grant": "YES for held operations; geography read/list, employment, regulator and wire stay refused.",
-    "5_catalogue_row": "12 evidence routes YES (pending ids, deny_only, no release list); other feature 49 routes owed.",
-    "6_real_guard_chain_test": "Chapters: admit, no grant, other school, support session. Evidence: admit and sibling-school refusal in the own test; support session, foreign tenant and revocation in the G3.3 rows.",
-    "7_type_checks": "backend npx tsc --noEmit -p tsconfig.json exit 0; pnpm --filter @brightpath/portal typecheck exit 0.",
-    "8_no_key_like_values": "YES; gitleaks 8 git --log-opts=origin/dev..HEAD: no leaks found."
+    "J177": {
+      "1_menu_entry": "NO: no portal screen calls these routes",
+      "2_picked_from_lists": "NO: receipt_id is a typed id and nothing lists receipts",
+      "3_route_mounted": "YES",
+      "4_stored_grant": "YES for the operations held; retired ids refused",
+      "5_catalogue_row": "YES: 4 rows, deny_only, on no release list",
+      "6_real_guard_chain_test": "alumni-outcomes-stored-holder.repo-contract.test.ts:450 (admit; sibling school refused); support session, other tenant, revocation: G3.3.alumni-evidence-rows.spec-helper.ts",
+      "7_type_checks": "YES: backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck exit 0",
+      "8_no_key_like_values": "YES: gitleaks no leaks found"
+    },
+    "J178": {
+      "1_menu_entry": "NO: no portal screen calls these routes",
+      "2_picked_from_lists": "NO: receipt_id is a typed id and nothing lists receipts",
+      "3_route_mounted": "YES",
+      "4_stored_grant": "submit/publish YES; read/list NO (retired id)",
+      "5_catalogue_row": "YES: 4 rows, deny_only, on no release list",
+      "6_real_guard_chain_test": "alumni-outcomes-stored-holder.repo-contract.test.ts:450 (admit; sibling school refused); support session, other tenant, revocation: G3.3.alumni-evidence-rows.spec-helper.ts",
+      "7_type_checks": "YES: backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck exit 0",
+      "8_no_key_like_values": "YES: gitleaks no leaks found"
+    },
+    "J179": {
+      "1_menu_entry": "NO: no portal screen calls these routes",
+      "2_picked_from_lists": "NO: receipt_id is a typed id and nothing lists receipts",
+      "3_route_mounted": "YES",
+      "4_stored_grant": "YES for the operations held; retired ids refused",
+      "5_catalogue_row": "YES: 4 rows, deny_only, on no release list",
+      "6_real_guard_chain_test": "alumni-outcomes-stored-holder.repo-contract.test.ts:450 (admit; sibling school refused); support session, other tenant, revocation: G3.3.alumni-evidence-rows.spec-helper.ts",
+      "7_type_checks": "YES: backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck exit 0",
+      "8_no_key_like_values": "YES: gitleaks no leaks found"
+    },
+    "P5-41 outcomes": {
+      "1_menu_entry": "NO: no portal screen calls these routes",
+      "2_picked_from_lists": "NO: no screen, so no pickers",
+      "3_route_mounted": "YES",
+      "4_stored_grant": "YES for the operations held; retired ids refused",
+      "5_catalogue_row": "NO: rows owed",
+      "6_real_guard_chain_test": "chapters: admit, no grant, other school, support session (own test :370-448); metric, cohort and journey writes have no own route test",
+      "7_type_checks": "YES: backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck exit 0",
+      "8_no_key_like_values": "YES: gitleaks no leaks found"
+    }
   },
   "who_writes": [
     {
@@ -153,10 +189,15 @@
     "unbounded_queries": "PASS: 9129 backend files, 1940 findMany calls, zero unbounded",
     "god_files": "PASS: 8571 source files scanned with four per-tree floors",
     "shared_projection_check": "PASS: packages/shared/src/api/generated/operations.ts matches backend/openapi.json",
-    "release_catalogue_check": "exit 1 on base and here; same failures=24"
+    "release_catalogue_check": "exit 1 on base and here; same failures=24",
+    "base_suites_note": "base counts include controller-contract-invariants.spec.ts killed for memory (not run), so not every one of its 32 failing suites is an assertion failure",
+    "repo_contract_other_folders": "16 repo-contract files reading the changed tables: 227 passed, 3 failed (BM-147 release root ids; identical diff on base)",
+    "script_tests": "census-pins, portal release calls and release-artifact scripts: only the release-artifact failures shared with base remain; portal-release-calls inventory rewritten (catalogue_entry_count 385 to 397)",
+    "projection": "alumni-outcomes-evidence-response.spec.ts: 1 passed"
   },
   "masked_by_red_tests": [
-    "FR-009e (ux-journeys/staging-route-admission.spec.ts), already red on base: 9 new published ids have no citing row (alumni.chapters.approve/create/read, alumni.journeys.read, alumni.outcomes.cohort.freeze, alumni.outcomes.metric.activate/kill_switch/read/withdraw). The rows owed above would cite them; the ledger file is shrink-only and was not edited."
+    "FR-009e (ux-journeys/staging-route-admission.spec.ts), already red on base: 8 new published ids have no citing row (alumni.chapters.approve/read, alumni.journeys.read, alumni.outcomes.cohort.freeze, alumni.outcomes.metric.activate/kill_switch/read/withdraw). The owed rows would cite them; the ledger file is shrink-only and was not edited.",
+    "release-artifact build and HTTP census script tests: same 4 subtests fail on base and here; the typed binding count is 339 on base and 351 here."
   ],
   "changed_assertions": [
     {
@@ -204,7 +245,8 @@
     "PROVISIONAL (defaults 20, 21): new school capabilities and lines 750-757 of the feature file.",
     "PROVISIONAL: the register lock opens only in a runtime that is not release-restricted; register cells stay PENDING.",
     "PROVISIONAL: submit and publish of all three families use alumni.outcomes.metric.activate.",
-    "PROVISIONAL: authority-field exception (SCHOOL_LEAF_SELECTOR) for AlumniEvidenceSchoolDto.organization_id in common/validation/authority-field-denylist.ts."
+    "PROVISIONAL: authority-field exception (SCHOOL_LEAF_SELECTOR) for AlumniEvidenceSchoolDto.organization_id in common/validation/authority-field-denylist.ts.",
+    "The evidence school guard narrows the scope; a named sibling school is refused by resolveAlumniOutcomesContext, so the G3.3 rows read ADMIT with the narrowed scope."
   ],
   "owner_questions": [
     "Confirm the holders above before main.",
@@ -214,7 +256,8 @@
     "A receipt writer for the three evidence families.",
     "Portal screens and menu entries.",
     "Catalogue rows for the remaining feature 49 routes.",
-    "INV clause id (clause id needed)."
+    "INV clause id (clause id needed).",
+    "Register rows (pending ids, not added): BP-ALUMNI-METRIC-EVIDENCE-001 with BP-ALUMNI-METRIC-EVIDENCE-AC-001, BP-ALUMNI-GEOGRAPHY-EVIDENCE-001 with BP-ALUMNI-GEOGRAPHY-EVIDENCE-AC-001, BP-ALUMNI-JOURNEY-EVIDENCE-001 with BP-ALUMNI-JOURNEY-EVIDENCE-AC-001."
   ],
   "join_steps": [
     "Run packages/dart-sdk/tool/regenerate_contract_apis.sh --write and scripts/mobile-dart-sdk.sh --write (dart is not installed here).",
@@ -227,7 +270,10 @@
     "6c480ef40c test(alumni): stored holder of the outcome operations from an empty school",
     "deb248eb3c feat(alumni): stored school capabilities for outcome operations; J177-J179 evidence routes",
     "a931681d57 feat(alumni): catalogue rows, projections and census lines for the evidence routes",
-    "e425abc0c6 chore(alumni): regenerate contracts and the admission census"
+    "e425abc0c6 chore(alumni): regenerate contracts and the admission census",
+    "ea9588ad60 docs(evidence): alumni outcomes cloud report",
+    "adef32a3f7 docs(evidence): record the join conflicts with newer dev",
+    "36382a49e8 test(alumni): evidence page projection; refresh the portal release call inventory"
   ],
   "not_done": [
     "J180",
@@ -236,5 +282,11 @@
     "portal screens",
     "catalogue rows for existing feature 49 routes",
     "dart SDK regeneration"
-  ]
+  ],
+  "six_point_bar": {
+    "me_capabilities_emits_new_ids": "not tested",
+    "grant_written_by_product_chain": "YES: the own test issues grants by POST /access/schools/{school}/capabilities",
+    "way_in_on_screen": "NO",
+    "record_producible": "chapters by API only; evidence NO (no receipt writer)"
+  }
 }

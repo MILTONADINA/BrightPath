@@ -36,13 +36,17 @@ async function orderMark(
   verified: RosterMark,
   records: boolean,
   tx: RoleGrantClient,
+  previews = false,
 ): Promise<RosterMark | null | 'OUT_OF_RANGE'> {
-  if (!records) return marks.read(tx);
-  const recorded = (await marks.read(tx))?.sequence ?? 0;
-  if (verified.sequence - recorded > ROSTER_SEQUENCE_MAX_STEP) {
+  if (!records && !previews) return marks.read(tx);
+  const recorded = await marks.read(tx);
+  const floor = recorded?.sequence ?? 0;
+  if (verified.sequence - floor > ROSTER_SEQUENCE_MAX_STEP) {
     return 'OUT_OF_RANGE';
   }
   const { sequence, digest } = verified;
+  // FR-094: what a write would leave recorded, without recording it.
+  if (!records) return sequence > floor ? { sequence, digest } : recorded;
   return marks.raise({ sequence, digest }, tx);
 }
 
@@ -55,6 +59,8 @@ export async function operatorRefusal(
     tx: RoleGrantClient;
     /** True only on a write path; anything else never records. */
     records: boolean;
+    /** The answer a write path would get, recording nothing. */
+    previews?: boolean;
   },
 ): Promise<AuthorityRefusal | null> {
   const verified = verifyOperatorRoster(
@@ -67,7 +73,13 @@ export async function operatorRefusal(
     return 'NOT_ON_ROSTER';
   }
   const { sequence, digest } = verified;
-  const mark = await orderMark(ports.marks, verified, q.records, q.tx);
+  const mark = await orderMark(
+    ports.marks,
+    verified,
+    q.records,
+    q.tx,
+    q.previews,
+  );
   if (mark === 'OUT_OF_RANGE') return 'ROSTER_SEQUENCE_OUT_OF_RANGE';
   if (!mark || mark.sequence < sequence) return 'ROSTER_SEQUENCE_UNKNOWN';
   if (mark.sequence !== sequence || mark.digest !== digest)

@@ -2,17 +2,24 @@
   "verdict": "PARTIAL",
   "brief": "lead-b1231-screens-school-admin",
   "base": "origin/dev df4e8c83041ab739d7cc1f084fce4cd8a7e59a1a",
-  "head": "the commit that adds this report; its parent bb50375c14 holds the last product change",
-  "commits": ["bfdcc87595", "bb50375c14"],
+  "head": "f5557252df1cf2ef628476118c6a8516209f174f (last product or test commit; only this report follows)",
+  "commits": [
+    "bfdcc87595",
+    "bb50375c14",
+    "f5557252df"
+  ],
   "screens": [
     {
       "route": "/principal/reports/projections/:projection",
-      "state": "done for the two measured calls",
-      "calls": {
-        "GET /api/v1/reports/:projection": "row already on dev (cites its own BP-REPORT-VIEW-001, unchanged); SchoolCapability door; admitted and refused in backend/src/auth/role-grants/school-access-screen.admission.spec.ts",
-        "GET /api/v1/reports/templates": "removed: it was reachable only by the hand-typed projection name 'templates', now refused in apps/portal/src/lib/api/tenant-isolation-reports.ts:101"
-      },
-      "menu_entry": "already on dev: apps/portal/src/hooks/useRoleNavigation/nav-academic.ts:68"
+      "state": "missing the catalogue row",
+      "done": [
+        "GET /api/v1/reports/templates is no longer reachable: the hand-typed projection name 'templates' is refused (apps/portal/src/lib/api/tenant-isolation-reports.ts:101)",
+        "the BP-REPORT-VIEW-001 grant door admits and refuses in school-access-screen.admission.spec.ts",
+        "menu entry already on dev: apps/portal/src/hooks/useRoleNavigation/nav-academic.ts:68"
+      ],
+      "missing": [
+        "GET /api/v1/reports/:projection has NO catalogue row (backend/release-catalogue-unmapped.baseline:1122). It takes limit and cursor and its response has no 'pagination' field, so INV-VERIFY-202 would refuse a row until backend/src/reports and backend/openapi.json change"
+      ]
     },
     {
       "route": "/admin/role-grants",
@@ -33,13 +40,24 @@
       "route": "/principal/access/grants",
       "state": "not done",
       "why": "no product route found that writes a person's FIRST access_grants row naming access.grant.* (PrincipalCapabilityGuard reads them; role grants write only BP-* ids; SCHOOL_CAPABILITIES holds no access.* id). Without a writer a seeded-grant test is not admission. Also shows raw person ids (apps/portal/src/pages/principal/AccessGrants.tsx:80,99) and has no menu binding",
-      "calls": ["GET access/grants", "GET access/grants/delegable", "POST access/grants", "POST access/grants/:id/narrowings", "POST access/grants/:id/revocations", "POST access/permissions/check"]
+      "calls": [
+        "GET access/grants",
+        "GET access/grants/delegable",
+        "POST access/grants",
+        "POST access/grants/:id/narrowings",
+        "POST access/grants/:id/revocations",
+        "POST access/permissions/check"
+      ]
     },
     {
       "route": "/principal/access/exits/:exitId",
       "state": "not done",
       "why": "same missing writer for access.exit.*; typed 'Person leaving (user id)' at apps/portal/src/pages/principal/ExitChecklist.tsx:125",
-      "calls": ["GET access/exits/:id", "POST access/exits", "POST access/permissions/check"]
+      "calls": [
+        "GET access/exits/:id",
+        "POST access/exits",
+        "POST access/permissions/check"
+      ]
     },
     {
       "route": "/admin/subjects and /curriculum/subjects",
@@ -59,7 +77,7 @@
     {
       "route": "/principal/dashboard",
       "state": "not looked at",
-      "why": "mostly shared finance and tenant imports; its grade and attendance calls are the Mac builders'"
+      "why": "not worked on. Shared imports, not mine: apps/portal/src/lib/api/financial/*, lib/api/tenant/*, lib/authorization/checkPermissions.ts:24, lib/audit/auditLogger.ts:60. Mac builders: its grade and attendance calls (grades/assessments/list, grades/stats, grades/assessments/publish, grades/assessments/:id/verify-hod, attendance/stats/school). The other calls in lib/api/principal-portal/* have not been checked"
     },
     {
       "route": "/principal/grade-release",
@@ -68,7 +86,7 @@
   ],
   "roadmap_items": {
     "note": "roadmap/ is not in the repository at this base; the brief's gap list was used as the unfinished set",
-    "J049": "the role-held list read (locale-policy-capability.guard.ts, LOCALE_LEVEL_STRUCTURE_READ) and the catalogue row academic.level_structure.list are already on this base; nothing changed",
+    "J049": "the role-held list read (locale-policy-capability.guard.ts, LOCALE_LEVEL_STRUCTURE_READ) and the catalogue row academic.level_structure.list are already on this base; nothing changed; locale-policy-role-grant route and subject-guard specs: Tests: 145 passed, 145 total",
     "J050": "the role-held subject list read and the row academic.subject.list are already on this base; the AC-005/AC-006 disposition is an owner act",
     "J115": "not done: subject core designation is off dev",
     "P1-13": "not done: needs Docker journeys",
@@ -79,9 +97,9 @@
     "picked_from_lists": "role-grants: yes after this change; reports: no id input",
     "route_mounted": "yes, both (unchanged)",
     "stored_grant": "yes: school_administrator role grant",
-    "catalogue_row_for_every_route": "reports yes; role-grants NO (two list reads, see missing)",
-    "real_chain_test": "admits; refuses no grant, another tenant's school, sibling school, support session",
-    "typecheck": "backend tsc -p tsconfig.json exit 0; portal typecheck PASS",
+    "catalogue_row_for_every_route": "NO: two role-grant list reads and the report projection read",
+    "real_chain_test": "admits; refuses no grant, another tenant's school, sibling school, support session; the sign-out sent twice with one key ends sessions once, through the real IdempotencyInterceptor",
+    "typecheck": "backend tsc -p tsconfig.json exit 0 on the head; portal typecheck PASS",
     "made_up_secrets": "none"
   },
   "spec_map": [
@@ -95,7 +113,7 @@
       "criterion": "stored grant admits and everyone else is refused",
       "test": "auth/role-grants/school-access-screen.admission.spec.ts",
       "red": "none: the doors were already on dev; this records them",
-      "green": "Tests: 5 passed, 5 total"
+      "green": "Tests: 6 passed, 6 total"
     },
     {
       "criterion": "person picked from the list; intent key on sign-out",
@@ -126,20 +144,29 @@
     "check-restore-note-dependencies": "PASS",
     "check-wire-contract-roundtrip": "FAILS on base and head (platform_school_offers.amount_minor, hr_staff_assignments)",
     "check-migration-rls": "FAILS on base and head (platform_trial_term_versions)",
-    "gate 72": "not run: no migration, route or money column added"
+    "gate 72": "not run: no migration, route or money column added",
+    "cross-surface source proofs (gate 44, second command)": "PASS",
+    "operatorJourney (opens /admin/role-grants)": "Tests 17 passed (17)",
+    "after the last test-only commit": "only school-access-screen.admission.spec.ts and the backend type check were rerun"
   },
   "design_choices": [
     "picker: pick the person from a row of the grant list, so no new read and no new authority",
     "sign-out row is ZERO_OR_ONE with INTENT_ID because it has an effect, so the portal sends the key"
   ],
-  "missing_bindings": ["a designed first grant of access.grant.* and access.exit.*"],
+  "missing_bindings": [
+    "a designed first grant of access.grant.* and access.exit.*"
+  ],
   "migration_numbers_needed": 0,
   "owner_questions": [
     "Who issues the first access.grant.* / access.exit.* grant of a school? Default taken: nobody; the two access screens were left as they are."
   ],
-  "owner_must_add": ["register or replace BP-PERSON-SESSION-END-001 before main"],
+  "owner_must_add": [
+    "register or replace BP-PERSON-SESSION-END-001 before main"
+  ],
   "notes": [
     "commit bfdcc87595 carries Co-Authored-By and Claude-Session lines, against the no-attribution rule; not amended because amend is forbidden"
   ],
-  "not_done": ["see screens with a state other than done, and roadmap_items"]
+  "not_done": [
+    "see screens with a state other than done, and roadmap_items"
+  ]
 }

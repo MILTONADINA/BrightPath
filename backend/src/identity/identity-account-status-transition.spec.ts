@@ -38,6 +38,7 @@ import {
   statusOf,
   statusWorld,
   type World,
+  makeActorOperator,
 } from './identity-account-status.spec-helper';
 import { IdentityModule } from './identity.module';
 
@@ -671,11 +672,8 @@ describe('AC9 the final tenant owner keeps access', () => {
 
   it('does not count an owner who cannot act as a remaining owner', async () => {
     const data = baseWorld();
-    data.user_roles.push(
-      role(ACTOR, 'platform_admin'),
-      role(SUBJECT, 'owner'),
-      role(BYSTANDER, 'owner'),
-    );
+    makeActorOperator(data);
+    data.user_roles.push(role(SUBJECT, 'owner'), role(BYSTANDER, 'owner'));
     data.profiles = data.profiles.map((p) =>
       p.id === BYSTANDER ? { ...p, status: 'suspended' } : p,
     );

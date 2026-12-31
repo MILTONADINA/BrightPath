@@ -21,6 +21,7 @@ import {
   baseWorld,
   body,
   grant,
+  makeActorOperator,
   request,
   role,
   service,
@@ -139,8 +140,7 @@ describe('AC14 canonical grants are judged by their own grantors', () => {
   };
   const headmaster = (d: World) =>
     d.access_grants.push(grant(ACTOR, 'school_administrator'));
-  const operator = (d: World) =>
-    d.access_grants.push(grant(ACTOR, 'platform_operator', null, null));
+  const operator = makeActorOperator;
 
   it.each(['teacher', 'finance_preparer', 'finance_approver'])(
     'a school administrator suspends a %s grant holder',
@@ -274,6 +274,108 @@ describe('AC14 canonical grants are judged by their own grantors', () => {
         w.tx.$queryRaw.mock.invocationCallOrder[0],
       );
     }
+  });
+});
+
+describe('AC19 a platform operator contains, and nothing else', () => {
+  const second = (actor: (d: World) => void) => {
+    const data = baseWorld();
+    data.access_grants.push(
+      grant(SUBJECT, 'school_administrator'),
+      grant(BYSTANDER, 'school_administrator'),
+    );
+    actor(data);
+    return statusWorld(data);
+  };
+  const refused = async (
+    w: ReturnType<typeof statusWorld>,
+    over = {},
+    to: 'suspended' | 'active' = 'suspended',
+  ) => {
+    const before = structuredClone(w.data);
+    await expect(
+      service(w, EVERY_EDGE).applyStatusTransition(
+        request(over),
+        SUBJECT,
+        body(to),
+      ),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(w.data).toEqual(before);
+  };
+
+  it.each(['compromised', 'closed'] as const)(
+    'contains a second school administrator as %s',
+    async (to) => {
+      const w = second(makeActorOperator);
+      await service(w, EVERY_EDGE).applyStatusTransition(
+        request(),
+        SUBJECT,
+        body(to),
+      );
+      expect(statusOf(w.data, SUBJECT)).toBe(to);
+    },
+  );
+
+  it.each<[string, (d: World) => void]>([
+    [
+      'an operator grant on an account of a tenant',
+      (d) => {
+        d.user_roles = d.user_roles.filter((r) => r.user_id !== ACTOR);
+        d.access_grants.push(grant(ACTOR, 'platform_operator', null, null));
+      },
+    ],
+    [
+      'a revoked operator grant',
+      (d) => {
+        makeActorOperator(d);
+        d.platform_grant_revocations.push({
+          grant_id: d.access_grants[d.access_grants.length - 1].id,
+        });
+      },
+    ],
+    [
+      'an expired operator grant',
+      (d) => {
+        makeActorOperator(d);
+        d.access_grants[d.access_grants.length - 1].effective_to = new Date(0);
+      },
+    ],
+    [
+      'a tenant-filed platform_admin label',
+      (d) => {
+        d.user_roles = d.user_roles.filter((r) => r.user_id !== ACTOR);
+        d.user_roles.push(role(ACTOR, 'platform_admin'));
+      },
+    ],
+  ])('refuses %s', async (_n, actor) => {
+    await refused(second(actor));
+  });
+
+  it('refuses an operator who is impersonating', async () => {
+    await refused(second(makeActorOperator), {
+      user: { tenant_id: T1, sub: ACTOR, actorSub: BYSTANDER },
+    });
+  });
+
+  it('gives no way to restore access', async () => {
+    const w = second(makeActorOperator);
+    for (const p of w.data.profiles)
+      if (p.id === SUBJECT) p.status = 'suspended';
+    await refused(w, {}, 'active');
+  });
+
+  it('gives nothing over an account that is no administrator', async () => {
+    const data = baseWorld();
+    makeActorOperator(data);
+    await refused(statusWorld(data));
+  });
+
+  it('does not find another operator', async () => {
+    const w = second((d) => {
+      makeActorOperator(d);
+      for (const p of d.profiles) if (p.id === SUBJECT) p.tenant_id = null;
+    });
+    await expect(suspend(w)).rejects.toMatchObject(NOT_FOUND);
   });
 });
 

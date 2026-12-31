@@ -7,6 +7,7 @@ import {
   lockSchoolGrants,
 } from '../auth/role-grants/role-grant-rules.helper';
 import {
+  holdsLivePlatformOperator,
   liveSchoolRoleGrants,
   liveTenantSchoolRoleGrantRead,
 } from '../auth/role-grants/role-grant.resolver';
@@ -20,6 +21,7 @@ import {
   type ActorRoleRow,
 } from '../common/organization-scope.helper';
 import { USER_ROLE_ADMINISTRATION_ROLES } from '../users/user-role-admin-authority.helper';
+import type { AccountStatusCaller } from './identity-account-status-check.helper';
 import {
   aboveOwnAuthority,
   accountNotFound,
@@ -54,11 +56,16 @@ const holdsStatusCapability = (role: string): boolean =>
  * such a row at its school, with the ceiling of the school `admin` role (the
  * table keeps every SCHOOL grant at exactly one school). An incomplete grant
  * read only narrows the authority.
+ *
+ * AC19: `operatorMayContain` adds the platform ceiling of a live platform
+ * operator. The operator read admits only a tenant-less principal with a live
+ * platform grant, never a tenant-filed label.
  */
 async function actorAuthorityRows(
   db: Prisma.TransactionClient,
   tenantId: string,
   actorId: string,
+  operatorMayContain = false,
 ): Promise<ActorRoleRow[]> {
   const legacy = roleRowsAuthorizingCapabilities(
     await resolveActorRoleRows(db, tenantId, actorId),
@@ -76,7 +83,13 @@ async function actorAuthorityRows(
         organization_id: g.organization_id,
       }))
     : [];
-  const rows = [...legacy, ...granted];
+  const operator =
+    operatorMayContain &&
+    holdsStatusCapability(APP_ROLES.PLATFORM_ADMIN) &&
+    (await holdsLivePlatformOperator(db, actorId))
+      ? [{ role: APP_ROLES.PLATFORM_ADMIN, organization_id: null }]
+      : [];
+  const rows = [...legacy, ...granted, ...operator];
   if (rows.length === 0) {
     throw new ForbiddenException('This action is not permitted.');
   }
@@ -105,6 +118,17 @@ function subjectGrantsHere(
        AND NOT EXISTS (SELECT 1 FROM public.access_grant_revocations r
          WHERE r.tenant_id = a.tenant_id AND r.grant_id = a.id)`);
 }
+
+/**
+ * AC19: the accounts an operator may contain are a school administrator's and,
+ * PROVISIONAL, a tenant owner's (the owner guard still keeps the last one).
+ */
+const isOperatorContainable = (grant: SubjectGrant): boolean =>
+  grant.source === 'grant'
+    ? grant.role === 'school_administrator'
+    : ['owner', 'school_owner'].includes(
+        grant.role?.trim().toLowerCase() ?? '',
+      );
 
 /** A school-scoped actor sees only an account wholly inside their schools. */
 function assertWhollyInScope(
@@ -177,17 +201,25 @@ async function assertMayMutate(
  * the uniform not-found), and nobody an account holding access above their own
  * authority. No row another tenant holds is read.
  *
+ * `removesAccess` says the change contains the account; only then, and never
+ * while impersonating, may a platform operator's grant count (AC19).
+ *
  * Returns the check that runs only for a new change: the last school
  * administrator.
  */
 export async function assertActorMayChangeStatus(
   tx: Prisma.TransactionClient,
-  tenantId: string,
-  actorId: string,
+  { tenantId, actorId, impersonated }: AccountStatusCaller,
   subjectId: string,
+  removesAccess: boolean,
 ) {
-  const actorRows = await actorAuthorityRows(tx, tenantId, actorId);
   const here = await subjectGrantsHere(tx, tenantId, subjectId);
+  const actorRows = await actorAuthorityRows(
+    tx,
+    tenantId,
+    actorId,
+    removesAccess && !impersonated && here.some(isOperatorContainable),
+  );
   assertWhollyInScope(actorRows, here);
   for (const grant of here) {
     await assertMayMutate(tx, tenantId, actorId, actorRows, grant);

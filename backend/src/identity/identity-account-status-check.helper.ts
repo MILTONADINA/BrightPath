@@ -23,6 +23,8 @@ import {
 export interface AccountStatusCaller {
   tenantId: string;
   actorId: string;
+  /** The session acts as somebody else; absent means it does not. */
+  impersonated?: boolean;
 }
 
 /** Release gate, capability, tenant and actor, in that order. */
@@ -43,6 +45,9 @@ export function resolveStatusCaller(
   return {
     tenantId: requireTenantId(req.user?.tenant_id),
     actorId: actorOf(),
+    impersonated: Boolean(
+      req.user?.actorSub || req.user?.impersonationSessionId,
+    ),
   };
 }
 

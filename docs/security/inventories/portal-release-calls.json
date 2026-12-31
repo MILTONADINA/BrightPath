@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 420,
+  "catalogue_entry_count": 428,
   "counts": {
     "OK": 109,
     "UNCATALOGUED": 4039,

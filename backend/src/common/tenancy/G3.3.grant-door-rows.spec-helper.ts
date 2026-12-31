@@ -21,6 +21,9 @@ import {
   type Prover,
 } from './G3.3.row-kit.spec-helper';
 
+/** Named explicitly: every other grant-door capability must step up. */
+const NO_STEP_UP = ['communication.message.send'];
+
 export const proveSchoolGrantDoor: Prover = async (route) => {
   requireGuard(route, RolesGuard);
   const capability = Reflect.getMetadata(
@@ -95,7 +98,9 @@ export const proveSchoolGrantDoor: Prover = async (route) => {
       foreignTenant: '403',
       suppliedTenant: '403',
       impersonated: '403',
-      noSecondFactor: '403 SECURITY.STEP_UP.REQUIRED',
+      noSecondFactor: NO_STEP_UP.includes(capability)
+        ? `ADMIT:${SCHOOL}`
+        : '403 SECURITY.STEP_UP.REQUIRED',
       afterRevocation: '403',
     },
   };

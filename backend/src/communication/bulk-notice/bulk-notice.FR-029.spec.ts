@@ -128,6 +128,7 @@ describe('governed bulk notice', () => {
       .get('/communication/bulk-notices/audiences')
       .expect(200);
     expect(audiences.body).toEqual({
+      pagination: 'LIVE_KEYSET',
       items: [{ class_id: CLASS, class_name: 'Form 1' }],
       next_cursor: null,
     });

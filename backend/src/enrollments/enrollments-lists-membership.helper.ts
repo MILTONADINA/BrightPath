@@ -26,6 +26,9 @@ import {
 
 export type RecordKind = 'membership' | 'enrolment';
 
+const MEMBERSHIP: RecordKind = 'membership';
+const ENROLMENT: RecordKind = 'enrolment';
+
 export interface MemberListQuery {
   tenantId: string;
   /** The reader's student predicate; a member outside it is never listed. */
@@ -108,7 +111,7 @@ async function memberRows(
       return [
         {
           id: m.membershipId,
-          record_kind: 'membership' as RecordKind,
+          record_kind: MEMBERSHIP,
           tenant_id: q.tenantId,
           student_id: m.learnerId,
           academic_year_id: m.academicYearId,
@@ -193,7 +196,7 @@ export async function membershipList(
  * A membership is ended by the withdrawal path; a stored row has its own.
  */
 export function asEnrolment<T>(stored: T[]) {
-  return stored.map((row) => ({ ...row, record_kind: 'enrolment' as RecordKind }));
+  return stored.map((row) => ({ ...row, record_kind: ENROLMENT }));
 }
 
 /** The stored-row predicate; absent when the store owns nothing here. */

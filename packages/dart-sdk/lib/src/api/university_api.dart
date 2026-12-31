@@ -65,6 +65,8 @@ import 'package:brightpath_api/src/model/record_report_policy_dto.dart';
 import 'package:brightpath_api/src/model/record_result_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_school_time_policy_dto.dart';
 import 'package:brightpath_api/src/model/record_sitting_attendance_dto.dart';
+import 'package:brightpath_api/src/model/record_supervisor_conflict_dto.dart';
+import 'package:brightpath_api/src/model/record_supervisor_qualification_dto.dart';
 import 'package:brightpath_api/src/model/record_venue_evidence_dto.dart';
 import 'package:brightpath_api/src/model/record_view_cache_policy_dto.dart';
 import 'package:brightpath_api/src/model/replace_invigilator_dto.dart';
@@ -131,6 +133,8 @@ import 'package:brightpath_api/src/model/university_research_calendar_controller
 import 'package:brightpath_api/src/model/university_research_calendar_controller_record_interval201_response.dart';
 import 'package:brightpath_api/src/model/university_research_calendar_controller_record_policy201_response.dart';
 import 'package:brightpath_api/src/model/university_research_capstone_controller_status200_response.dart';
+import 'package:brightpath_api/src/model/university_research_conflicts_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/university_research_conflicts_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/university_research_correction_controller_resubmit201_response.dart';
 import 'package:brightpath_api/src/model/university_research_defence_controller_issue_decision201_response.dart';
 import 'package:brightpath_api/src/model/university_research_defence_controller_record_defence201_response.dart';
@@ -145,6 +149,8 @@ import 'package:brightpath_api/src/model/university_research_progress_controller
 import 'package:brightpath_api/src/model/university_research_proposal_version_controller_create_version201_response.dart';
 import 'package:brightpath_api/src/model/university_research_proposal_version_controller_list_versions200_response.dart';
 import 'package:brightpath_api/src/model/university_research_publication_controller_create_publication201_response.dart';
+import 'package:brightpath_api/src/model/university_research_qualifications_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/university_research_qualifications_controller_record201_response.dart';
 import 'package:brightpath_api/src/model/university_research_reminder_controller_create_rule201_response.dart';
 import 'package:brightpath_api/src/model/university_research_reminder_controller_dispatch201_response.dart';
 import 'package:brightpath_api/src/model/university_research_reminder_controller_record_consent201_response.dart';
@@ -8830,6 +8836,204 @@ class UniversityApi {
     );
   }
 
+  /// Declarations of one staff record (at most 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [staffId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [UniversityResearchConflictsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<UniversityResearchConflictsControllerList200Response>>
+      universityResearchConflictsControllerList({
+    required String staffId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/university/research/staff/{staffId}/conflicts'
+        .replaceAll(
+            '{' r'staffId' '}',
+            encodeQueryParameter(_serializers, staffId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    UniversityResearchConflictsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  UniversityResearchConflictsControllerList200Response),
+            ) as UniversityResearchConflictsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<UniversityResearchConflictsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Declare a supervisor conflict of interest
+  ///
+  ///
+  /// Parameters:
+  /// * [staffId]
+  /// * [recordSupervisorConflictDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [UniversityResearchConflictsControllerRecord201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<UniversityResearchConflictsControllerRecord201Response>>
+      universityResearchConflictsControllerRecord({
+    required String staffId,
+    required RecordSupervisorConflictDto recordSupervisorConflictDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/university/research/staff/{staffId}/conflicts'
+        .replaceAll(
+            '{' r'staffId' '}',
+            encodeQueryParameter(_serializers, staffId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RecordSupervisorConflictDto);
+      _bodyData = _serializers.serialize(recordSupervisorConflictDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    UniversityResearchConflictsControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  UniversityResearchConflictsControllerRecord201Response),
+            ) as UniversityResearchConflictsControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<UniversityResearchConflictsControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Resubmit corrections against the examined version (enrolled student)
   ///
   ///
@@ -10779,6 +10983,303 @@ class UniversityApi {
 
     return Response<
         UniversityResearchPublicationControllerCreatePublication201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// End a supervisor qualification now
+  ///
+  ///
+  /// Parameters:
+  /// * [staffId]
+  /// * [qualificationId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [UniversityResearchQualificationsControllerRecord201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<UniversityResearchQualificationsControllerRecord201Response>>
+      universityResearchQualificationsControllerEnd({
+    required String staffId,
+    required String qualificationId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/university/research/staff/{staffId}/qualifications/{qualificationId}/end'
+            .replaceAll(
+                '{' r'staffId' '}',
+                encodeQueryParameter(
+                        _serializers, staffId, const FullType(String))
+                    .toString())
+            .replaceAll(
+                '{' r'qualificationId' '}',
+                encodeQueryParameter(
+                        _serializers, qualificationId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    UniversityResearchQualificationsControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  UniversityResearchQualificationsControllerRecord201Response),
+            ) as UniversityResearchQualificationsControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        UniversityResearchQualificationsControllerRecord201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Qualifications of one staff record (at most 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [staffId]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [UniversityResearchQualificationsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<UniversityResearchQualificationsControllerList200Response>>
+      universityResearchQualificationsControllerList({
+    required String staffId,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/university/research/staff/{staffId}/qualifications'
+        .replaceAll(
+            '{' r'staffId' '}',
+            encodeQueryParameter(_serializers, staffId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    UniversityResearchQualificationsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  UniversityResearchQualificationsControllerList200Response),
+            ) as UniversityResearchQualificationsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<UniversityResearchQualificationsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Record a supervisor qualification
+  ///
+  ///
+  /// Parameters:
+  /// * [staffId]
+  /// * [recordSupervisorQualificationDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [UniversityResearchQualificationsControllerRecord201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<UniversityResearchQualificationsControllerRecord201Response>>
+      universityResearchQualificationsControllerRecord({
+    required String staffId,
+    required RecordSupervisorQualificationDto recordSupervisorQualificationDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/university/research/staff/{staffId}/qualifications'
+        .replaceAll(
+            '{' r'staffId' '}',
+            encodeQueryParameter(_serializers, staffId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(RecordSupervisorQualificationDto);
+      _bodyData = _serializers.serialize(recordSupervisorQualificationDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    UniversityResearchQualificationsControllerRecord201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  UniversityResearchQualificationsControllerRecord201Response),
+            ) as UniversityResearchQualificationsControllerRecord201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+        UniversityResearchQualificationsControllerRecord201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

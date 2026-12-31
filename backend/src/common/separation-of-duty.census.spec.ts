@@ -317,6 +317,13 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
     ],
   },
+  // Feature 77 FR-026: nobody records their own supervisor qualification.
+  {
+    id: 'university.research_qualifications.record',
+    proofs: [
+      'src/university/university-research-supervisor-records.http.spec.ts',
+    ],
+  },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
@@ -686,6 +693,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // A person registers and confirms only their own identity.
   'signup.person.register',
   'signup.person.confirm',
+  // Feature 77 FR-026 / FR-027: ending, declaring and reading name no second actor.
+  'university.research_qualifications.end',
+  'university.research_qualifications.list',
+  'university.research_conflicts.record',
+  'university.research_conflicts.list',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

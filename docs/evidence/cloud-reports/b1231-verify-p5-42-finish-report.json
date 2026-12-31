@@ -8,16 +8,17 @@
     "Tenant and school boundary: HOLDS. The product delta adds no route, guard, query predicate or admission change; it is id casing (governed-records/lms-governed-projections.helper.ts:45-69, lms-governed-records-reads.service.ts:23) and a narrower guardian projection.",
     "Permission and sign-in not weaker than dev: HOLDS for the delta. No auth, guard or module-binding file changed since a73ba7ab82.",
     "Money: HOLDS. No money column, charge or payment-record path in the delta.",
-    "F1 governed-record routes: HOLDS for publish and read. governed-records/lms-governed-grant-holder.route.spec.ts:131-234 runs over HTTP with the real RolesGuard, only SupabaseGuard stubbed, a holder with access_grants rows and no user_roles row; refuses without the named grant, sibling school, other tenant, support session, revoked nomination and no staff role grant. 9 passed.",
-    "F1 drafting: ROLE-LABEL case, named as one (same spec, header and line 201). A grant-only person gets 403 DRAFTER_NOT_AUTHORISED (line 219). The grant-only drafting case waits for staff admission on dev.",
-    "F1 governance and evidence routes: real guard chain HOLDS, shipped wiring does NOT. lms-lifecycle-grant-holder-families.route.spec.ts:137-215 keeps RolesGuard but the shared helper fakes the admission ports; evidence writes stop at a spied lifecycle method and governance publish at PUBLISHED_SOURCE_REQUIRED. 12 passed. The builder spec_map says this; its one-line 'done' entry does not mention the faked ports.",
-    "One chain per record id in any letter case: HOLDS. The DTOs require UUIDs for contributionId and planKey; a quiz-proof chain id keeps its case on write and read. governed-records/lms-governed-chain-case.spec.ts covers retention plans only; holds are read, not run.",
+    "F1 governed-record routes: HOLDS for publish and read of the offline-quiz-proofs family. governed-records/lms-governed-grant-holder.route.spec.ts:131-234 runs over HTTP with the real RolesGuard, only SupabaseGuard stubbed, a holder with access_grants rows and no user_roles row; refuses without the named grant, sibling school, other tenant, support session, revoked nomination and no staff role grant. 9 passed. Discussion holds and retention plans share the handlers and are NOT run over HTTP.",
+    "F1 drafting: ROLE-LABEL case, named as one (same spec, header and line 201). Drafting reads user_roles only (governed-records/lms-governed-authority.ts:30-55, lms-staff-authority.helper.ts:41-51, common/organization-scope.helper.ts:73-80), so a person whose membership is a live staff role grant (the CTO 05:25 meaning of membership) still gets 403 DRAFTER_NOT_AUTHORISED (spec line 219). Unchanged by this delta. The grant-only drafting case waits for staff admission on dev.",
+    "F1 governance and evidence routes: real guard chain HOLDS, shipped wiring does NOT. lms-lifecycle-grant-holder-families.route.spec.ts:137-215 keeps RolesGuard, but lms-lifecycle-routes.spec-helper.ts:187 spies isOperationAdmitted and lines 200 and 223 replace the governance and access admission providers; evidence writes stop at a spied lifecycle method and governance publish at PUBLISHED_SOURCE_REQUIRED. 12 passed. The builder spec_map says this; its one-line 'done' entry does not mention the faked ports.",
+    "One chain per record id in any letter case: HOLDS. The DTOs require UUIDs for contributionId and planKey; a quiz-proof chain id keeps its case on write and read. governed-records/lms-governed-chain-case.spec.ts covers retention plans only; holds are read, not run. Its second-chain assertion does discriminate (read, not run): planDraft defaults baseVersion 0 (lms-governed-records.spec-helper.ts:171), so without the planKey change the upper-case key finds no head and cannot answer BASE_VERSION_STALE.",
     "A decision never widens a stored summary grant: HOLDS for the material read (lms-guardian-grant.helper.ts:114-116), spec 12 passed. The guardian-access verdict route differs, see follow_ups.",
     "Refusal of a named holder with no role grant (brief item 2): correct per the CTO 05:25 ruling; no finding. The builder's owner question on it is answered by that ruling.",
     "changed_assertions [] : HOLDS. The two edited existing specs add a case and a world parameter, and prefix test names with FR-009.c; no assertion changed.",
     "Can a user really do it, renumbering and test proofs: not a user act.",
     "Can a user really do it, governed records: API only and not on an operator-provisioned school. Publish and read admit stored grants, but drafting reads role labels only, which no operator product route writes. No screen, no menu entry (bar points 3, 4 for the draft step, and 5 fail).",
-    "Can a user really do it, governance, access decisions and evidence: NO. Shipped wiring refuses everyone: governance/lms-governance.module.ts:28-29, access-grants/lms-access-grants.module.ts:29, lms-lifecycle-approvers.ts:62-64. The builder does not claim otherwise."
+    "Can a user really do it, governance, access decisions and evidence: NO. Shipped wiring refuses everyone: governance/lms-governance.module.ts:28-29, access-grants/lms-access-grants.module.ts:29, lms-lifecycle-approvers.ts:62-64. The builder does not claim otherwise.",
+    "Spec edits: feature-66 FR-003 and FR-009.c carry PROVISIONAL sentences written with the code. The FR-009.c sentence that storing an access-decision draft checks only the requester matches access-grants/access-draft.service.ts:68-80 (plus the admission port), but it records the earlier verifier's open MEDIUM; this verdict does not approve it as the intended authority."
   ],
   "findings": [],
   "follow_ups": [
@@ -26,7 +27,9 @@
     "Before governed records are usable on an operator school, drafting needs a stored-grant source (governed-records/lms-governed-authority.ts).",
     "Access decisions: the only real-guard HTTP admit case is access-policy publish and read (lms-lifecycle-grant-holder.route.spec.ts); guardian, accommodation and channel routes have none.",
     "dev's own red, confirmed on merge base e2c85bb443: lms/lms-assignment.named-grant.route.spec.ts 'FR-073 AS-R9-AC1: lms.assignment.publish admits its named holder' (1 failed, 18 passed). Not caused by this branch.",
-    "The earlier verifier's open LOW and MEDIUM follow-ups (access draft needs no authority of its own; lms_access_decisions REVOKE and search_path; no organisation cascade) are unchanged."
+    "The earlier verifier's open LOW and MEDIUM follow-ups (access draft needs no authority of its own; lms_access_decisions REVOKE and search_path; no organisation cascade) are unchanged.",
+    "Governed routes have no 'another LMS family's grant' refusal over the real guard chain, which FR-009.c names.",
+    "JOIN: the builder's join steps stand. dev also edited scripts/migration-review-declarations.json since e2c85bb443 (17 lines changed; no LMS line seen), so that file needs a merge that keeps dev's bytes and re-adds the 0140xx references. dev did not edit the four older LMS migrations."
   ],
   "tests": {
     "lms-governed-grant-holder.route.spec": "Tests: 9 passed, 9 total",
@@ -46,6 +49,7 @@
     "No screens or menu entries exist for any P5-42 route (brief item 3 open).",
     "Grant-only holder with no staff role grant: refused, correct per CTO 05:25.",
     "Grant-only governed drafting waits for staff admission on dev.",
-    "Not run: ci-local-gates sections, gitleaks (not installed here; this branch adds only this report to the builder head), release-catalogue, wire-contract, restore-note, migration-review and persistence-contract checks, Docker verification. No mutants or probes."
+    "Not run: ci-local-gates sections, gitleaks (not installed here; this branch adds only this report to the builder head), release-catalogue, wire-contract, restore-note, migration-review and persistence-contract checks, Docker verification. No mutants or probes.",
+    "The G3.3 folder was not rerun, although it imports changed LMS code."
   ]
 }

@@ -229,6 +229,19 @@ describe('US-70.1 Publish dialog', () => {
     expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
   });
 
+  it('asks for the second factor when the sign-in policy refuses, then sends the same request again', async () => {
+    mockPost.mockRejectedValueOnce(envelopeError('MFA_REQUIRED', 403));
+    mockPost.mockResolvedValueOnce({ data: { data: { id: 'p', cohort_size: 28 } } });
+    mockStepUp.mockResolvedValue(true);
+    const { onPublished } = renderDialog();
+    fillWindow();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and publish' }));
+    await waitFor(() => expect(onPublished).toHaveBeenCalled());
+    expect(mockStepUp).toHaveBeenCalledWith('ROLE_GRANT');
+    expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
+  });
+
   it('sends nothing more when the second factor is not given', async () => {
     mockPost.mockRejectedValue(envelopeError('SECURITY.STEP_UP.REQUIRED', 403));
     mockStepUp.mockResolvedValue(false);

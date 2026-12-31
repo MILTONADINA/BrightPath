@@ -2,6 +2,7 @@
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import { courseCatalogueError } from '@/lib/api/university/course-catalogue';
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 const NOT_IN_RELEASE = new Set([
   'RELEASE.OPERATION.DISABLED',
@@ -28,8 +29,11 @@ export function ReadFailed({ error, retry }: { error: unknown; retry: () => void
 
 export function WriteRefused({ error }: { error: unknown }) {
   const { code, message } = courseCatalogueError(error);
+  // INV-VERIFY-191: a known release refusal first, then no answer, 408 or 5xx.
   const text = code && NOT_IN_RELEASE.has(code)
     ? RELEASE_TEXT
-    : message ?? 'The change was not confirmed. Check the list before you try again.';
+    : isSaveOutcomeUnknown(error)
+      ? 'The change was not confirmed. It may have been saved. Check the list before you try again.'
+      : message ?? 'The change was refused.';
   return <Alert severity="error" role="alert">{text}</Alert>;
 }

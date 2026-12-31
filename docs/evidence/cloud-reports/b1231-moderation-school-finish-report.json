@@ -1,0 +1,182 @@
+{
+ "brief": "lead-b1231-moderation-school-finish",
+ "verdict": "PARTIAL",
+ "head": "50b3e2ba3c5d23ddca82a5de7a603ed16100f0c6 (last product/test commit; this report is the one commit after it)",
+ "base": "origin/feature/cloud-b1229-b3-capability-projection-read b235462f06",
+ "branch": "feature/cloud-b1231-moderation-school",
+ "why_partial": [
+  "no release catalogue row for the case LIST route",
+  "census pins and the admission census matrix are generated files left for the join, so 6 tests are red on this head",
+  "restore remedy target is still a typed id",
+  "not lifted onto current dev"
+ ],
+ "spec_vs_ruling": "features/feature-09 stated no other rule; the CTO ruling is written into it as FR-024.b.",
+ "done": [
+  "Spec FR-024.b written first (features/feature-09-communication-moderation.md:101)",
+  "School derived by the server: backend/src/communication/moderation/comm-moderation-school.helper.ts",
+  "Grant required at exactly that school on list, detail and every grant-gated act, again at the effect for restrict and restore: backend/src/communication/moderation/comm-moderation-authority.helper.ts, comm-moderation-case-list.helper.ts, comm-moderation-case.helper.ts, comm-moderation-decision.helper.ts, comm-moderation-restrict.helper.ts, comm-moderation-restore.helper.ts",
+  "Reporter, author and current or former participants excluded: backend/src/communication/moderation/comm-moderation-rules.helper.ts, comm-moderation-case-scan.helper.ts",
+  "Second factor passed from the session; step-up refuses before any write: backend/src/communication/moderation/comm-moderation-caller.helper.ts",
+  "without_school_count in the list response for school_administrator grant holders admitted to the list: backend/src/communication/moderation/comm-moderation-case-list.helper.ts, comm-moderation-case-list.dto.ts",
+  "Release catalogue rows for 7 routes, pending requirement BP-COMMS-MODERATION-ACCESS-001 (on no release list): backend/src/release-catalogue/release-catalogue.entries.ts"
+ ],
+ "spec_map": [
+  {
+   "criterion": "(a) grant-only holder lists, opens and acts",
+   "clause": "features/feature-09-communication-moderation.md:101 (FR-024.b)",
+   "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts: 'admits a stored holder at the conversation school', 'a stale second factor ...' (decision)",
+   "red": "14 failed, 2 passed (16 tests, before the code); the 2 that passed are the no-grant and support-session refusals",
+   "green": "20 passed",
+   "code": "backend/src/communication/moderation/comm-moderation-authority.helper.ts"
+  },
+  {
+   "criterion": "(b) refused: no grant, other school, support session, each party",
+   "clause": "features/feature-09-communication-moderation.md:101 (FR-024.b)",
+   "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts: refusal tests and it.each over decision, appeal outcome, restriction, restoration",
+   "red": "14 failed, 2 passed (16 tests, before the code); the 2 that passed are the no-grant and support-session refusals. The 4 act-level refusal tests were added after the code: no red run",
+   "green": "20 passed",
+   "code": "backend/src/communication/moderation/comm-moderation-authority.helper.ts, comm-moderation-rules.helper.ts"
+  },
+  {
+   "criterion": "(c) no school: refused to all, counted for a grant approver",
+   "clause": "features/feature-09-communication-moderation.md:101 (FR-024.b)",
+   "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts: 'the author had no school' cases, 'counts the cases without a school ...'",
+   "red": "14 failed, 2 passed (16 tests, before the code); the 2 that passed are the no-grant and support-session refusals",
+   "green": "20 passed",
+   "code": "backend/src/communication/moderation/comm-moderation-school.helper.ts, comm-moderation-case-scan.helper.ts"
+  },
+  {
+   "criterion": "(d) stale second factor refuses, then done exactly once",
+   "clause": "features/feature-09-communication-moderation.md:101 (FR-024.b)",
+   "test": "backend/src/communication/moderation/fr-024b-case-school.spec.ts: 'a stale second factor refuses with the step-up ...'",
+   "red": "14 failed, 2 passed (16 tests, before the code); the 2 that passed are the no-grant and support-session refusals",
+   "green": "20 passed",
+   "code": "backend/src/communication/moderation/comm-moderation-caller.helper.ts"
+  }
+ ],
+ "changed_assertions": [
+  {
+   "file": "backend/src/common/keyset-cursor-raw-sql.spec.ts",
+   "change": "grants double adds schoolsGranted; asserts 'bp.user_id = ?::uuid'; ACTOR parameter count 4 -> 6"
+  },
+  {
+   "file": "backend/src/communication/moderation/comm-moderation.spec.ts, comm-moderation-restrict-restore.spec.ts, fr-016-report-rows.spec.ts, fr-011-case-list.spec.ts, the fr-019 moderation conflict spec",
+   "change": "fixtures now give the case a school (comm-moderation-school.spec-helper.ts) and a conversation_id"
+  },
+  {
+   "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts",
+   "change": "new decider ModerationCaseSchoolAuthority for the three moderation controllers"
+  },
+  {
+   "file": "backend/src/release-catalogue (fr-007 PINNED, PENDING_REGISTRATION, release-catalogue-unmapped.baseline)",
+   "change": "7 PINNED lines, 7 pending rows, 7 baseline lines removed"
+  }
+ ],
+ "commits": [
+  "5599d5cc44 spec",
+  "b1d541751b feature",
+  "9a46aef6cd catalogue rows",
+  "95f2666f9e G3.3 decider",
+  "50b3e2ba3c act refusal tests"
+ ],
+ "tests": {
+  "fr-024b": "Tests: 20 passed, 20 total",
+  "backend_full_jest_at_95f2666f9e": "Test Suites: 56 failed, 7382 passed, 7438 total; Tests: 200 failed, 81992 passed, 82192 total. 3 suites crashed out of memory there and pass alone (Tests: 49 passed, 49 total). The other failing suites rerun on the base: Tests: 194 failed, 1205 passed. The 6 extra failures are the admission census (1), G3.3 (2) and G5.5 (3): see join_steps.",
+  "brief_folders_before_the_4_last_tests": "head: Test Suites: 11 failed, 278 passed, 289 total; Tests: 67 failed, 3587 passed, 3654 total. base: 10 failed, 278 passed, 288 total; Tests: 65 failed, 3573 passed, 3638 total. The 2 extra are G3.3 pins.",
+  "repo_contract": "head: Tests: 40 failed, 1363 passed, 1403 total. base: 39 failed, 1357 passed, 1396 total. The extra one was a 429 rate limit under load in staff-grant-admission.app; that file alone: 8 passed, 8 total.",
+  "tsc_backend": "npx tsc --noEmit -p tsconfig.json: exit 0",
+  "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+  "unbounded_queries": "PASS: 8839 backend files, 1851 findMany calls, zero unbounded",
+  "god_files": "PASS: 8407 source files scanned with four per-tree floors",
+  "ratchet_36": "PASS: 673 Flutter test files — 0 orphans",
+  "ratchet_43": "dto column bounds PASS; applied schema deps PASS",
+  "ratchet_44": "behavioural proofs PASS; cross-surface source proofs PASS",
+  "ratchets_note": "run on this branch without merging dev",
+  "release_catalogue_check": "entries=256 failures=17 unmapped_new=17; base: entries=249, the same 17 failures",
+  "lint": "one prettier error in an untouched file in each of src/communication (communication-school-reach.helper.ts:137) and src/release-catalogue (fragments/enrolment-reads.entries.spec.ts:34)"
+ },
+ "verify_report": {
+  "ref": "origin/feature/cloud-verify-b1231-capability-close 5edfb30bb3",
+  "verdict": "ACCEPT",
+  "findings": "none, so no HIGH or MEDIUM to fix"
+ },
+ "self_check": {
+  "1_menu": "Yes, from the base: apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:68. Not on a release list, so a release-restricted build offers it to nobody.",
+  "2_picked_from_lists": "NO: apps/portal/src/pages/communication/moderation/ModerationRestoreForm.tsx:154-163 asks for a typed record id.",
+  "3_mounted": "Yes: CommunicationModule routes are exercised on the real module; portal route shared.routes.tsx:175.",
+  "4_stored_grant": "Yes for every moderator act. The appeal is the affected person's own act and asks no grant.",
+  "5_catalogue_rows": "7 of 8. Missing: GET /api/v1/communication/moderation/cases.",
+  "6_real_chain_test": {
+   "list, read, triage": "admit and all refusals",
+   "decision": "admit and refusals",
+   "appeal outcome, restriction, restoration": "refusals only on the real chain (no grant, other school, support session); admission is tested at service level",
+   "appeal": "not in the new real-chain spec"
+  },
+  "7_typechecks": "Yes (see tests).",
+  "8_no_key_like_values": "Yes."
+ },
+ "the_bar": {
+  "1_real_route_test": "backend yes; no new portal screen test",
+  "2_stored_holder_admitted": "yes (list, read, triage, decision)",
+  "3_capability_ids_emitted": "not verified this session",
+  "4_written_by_product_routes": "reports: communication/message-report.service.ts; group school: messages/conversation-write-concurrency.helper.ts; grant writing not re-verified",
+  "5_way_in": "menu entry exists, release list absent",
+  "6_producible": "not proven end to end"
+ },
+ "not_done": [
+  {
+   "item": "catalogue row for the case list",
+   "why": "the list-paging census needs a pagination mode in the response DTO and a regenerated backend/openapi.json",
+   "change": "add the pagination enum to comm-moderation-case-list.dto.ts, regenerate openapi, then add the row, PINNED line, PENDING row and drop the unmapped baseline line"
+  },
+  {
+   "item": "picker for the restore remedy target",
+   "where": "ModerationRestoreForm.tsx:154",
+   "change": "needs a server list of the case's remedy targets"
+  },
+  {
+   "item": "header count in the portal",
+   "change": "show without_school_count after openapi and the client are regenerated"
+  },
+  {
+   "item": "-on-dev lift",
+   "why": "the brief asks for one new branch. git merge-tree against origin/dev 1fb8975992 conflicts in 6 files, 2 of them touched here: release-catalogue.entries.ts and release-list-cites-registered-rows.repo-contract.test.ts (the other 4 are portal files of the base lane)"
+  }
+ ],
+ "join_steps": [
+  "node scripts/census-pins.mjs --write g33 g55 (G3.3 168 -> 175 with ModerationCaseSchoolAuthority 7; G5.5 typedCatalogueBindings 242 -> 249)",
+  "Admission census matrix: from backend, jest src/release-authority/production-mode-admission-census.spec.ts --maxWorkers=3 --updateSnapshot, then node scripts/vendor-backend-jest-inputs.mjs --write. A dry run to a scratch path gave exactly 14 new rows (7 routes, 2 channels), all CONFORMANT or DESIGNED.",
+  "Regenerate backend/openapi.json and the client packages (without_school_count)",
+  "The 7 pending rows cite this report; point them at the verifier's report once it exists"
+ ],
+ "owner_questions": [
+  {
+   "q": "Who is a named party?",
+   "default": "reporter, author and anyone ever a participant of the conversation"
+  },
+  {
+   "q": "What is the conversation's school? Conversations have no school column.",
+   "default": "the school on the earliest member-add audit record, which for a group is the creator's profile school; direct conversations have none and fall to the author's school"
+  },
+  {
+   "q": "Which school is an author's?",
+   "default": "one school staff grant or learner record in force at send time; guardians have neither, so their direct-message cases are without a school"
+  },
+  {
+   "q": "Who are grant approvers?",
+   "default": "holders of a live school_administrator role grant; one without a moderation grant at any school is refused the list and sees no count"
+  },
+  {
+   "q": "A moderator with triage but not view can list and not open a case.",
+   "default": "unchanged: the case read still asks view"
+  }
+ ],
+ "design_choices": [
+  "without_school_count is null when more than 5000 reports would have to be scanned",
+  "the list cursor can carry another school's report id when the 20-batch scan cap is reached",
+  "notices have no report route, so no case arises from one",
+  "the school derivation trusts conversation.member.add audit rows: POST /audit-logs takes a free action but no role holds it today (durable-process-audit.capabilities.ts:50). Whoever enables client telemetry must keep such rows out of this read."
+ ],
+ "migration_numbers_needed": 0,
+ "owner_must_add": []
+}

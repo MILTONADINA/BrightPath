@@ -1,0 +1,146 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "OUT-OF-LANE: scripts/migration-rls-control-plane-allowlist.json needs platform_operator_roster_marks (class PLATFORM_CONTROL_PLANE); ALLOWLIST_SIZE 123 to 124 and a new ALLOWLIST_SHA256 in scripts/check-migration-rls.mjs. Red today: check-migration-rls 'new violation platform_operator_roster_marks: unclassified-no-tenant-id'",
+    "OUT-OF-LANE: backend/src/common/domain-persistence-contract/scope-class.helper.ts needs a reviewed authorization contract for platform_operator_roster_marks. Red today: check-domain-persistence-contract FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED (555 findings, 554 recorded)",
+    "OUT-OF-LANE: backend/operation-catalogue.json is stale (round 2 removed RolesGuard on 5 routes); measured now sha256:7674c38a3185b45109d2d2f7ff8c64ed3225b86c19d135652688d1ba91a8860c count=3326 unclassified=67, the same digest round 2 reported",
+    "OUT-OF-LANE (from round 2, unchanged): backend/openapi.json and the TypeScript and Dart projections (GET /profile/claims tenant_id); portal screens in apps/portal/src/pages/tenancy-lifecycle/platform/ and apps/portal/src/hooks/cohort-profiles/useProfileClaims.ts"
+  ],
+  "items": {
+    "J005": "FULLY CODED (authority); admits nobody until OPERATOR_ROSTER_SOURCE is bound; PLATFORM_ADMIN label at commercial-offer.controller.ts:48 narrows; the author refusal on approve is in commercial-offer.service.ts:121, not in the source (see picks)",
+    "J011": "BLOCKED: research.ethics.approve now refuses through the source because nothing names a drafter. Needed: the ethics service passes the project researcher or protocol submitter to the capability check. A research_capability_grants row (no product writer) still holds it with no drafter check, as before",
+    "J012": "FULLY CODED; needs the SCHOOL_NOMINATION_SOURCE binder",
+    "J013": "FULLY CODED; needs the SCHOOL_NOMINATION_SOURCE binder",
+    "J014": "FULLY CODED; needs the SCHOOL_NOMINATION_SOURCE binder",
+    "J015": "FULLY CODED; needs the SCHOOL_NOMINATION_SOURCE binder",
+    "J023": "FULLY CODED; needs the roster binder; a read admits only a roster a write path has already recorded",
+    "J024": "FULLY CODED; needs the roster binder",
+    "J025": "FULLY CODED; needs the roster binder",
+    "J026": "BLOCKED: no drafter exists (cohort-profiles/profile-evidence.controller.ts:92; the DTO carries only evidence_ref strings, locale_admissions stores only recorded_by). Needed: a stored evidence submission with its submitter, made before admission by another person",
+    "J027": "BLOCKED: no drafter exists (cohort-profiles/ops-signals.controller.ts:76; signal_inventories stores only approved_by). Needed: a stored inventory draft with its author",
+    "J028": "BLOCKED: no drafter exists (cohort-profiles/release-control.controller.ts admit route; the signed manifest names key ids and an issuer string, no person). Needed: a record binding each release signing key or a manifest draft to a person",
+    "J029": "FULLY CODED; needs the roster binder; no manifest can be admitted through this source while J028 is blocked",
+    "J030": "FULLY CODED; needs the roster binder; a read admits only a recorded roster",
+    "J031": "FULLY CODED; needs the roster binder; a read admits only a recorded roster",
+    "J032": "FULLY CODED; needs the roster binder; PLATFORM_ADMIN label at tenant-subscription-terms.controller.ts:127 narrows",
+    "J033": "FULLY CODED; needs the TENANT_OWNER_RECORD_SOURCE binder; role label at school-rename.controller.ts:45 narrows",
+    "J034": "FULLY CODED; needs the roster binder; PLATFORM_ADMIN label at entitlement-suspension.controller.ts:54 narrows",
+    "J035": "FULLY CODED; needs the owner record binder",
+    "J036": "FULLY CODED; needs the owner record binder",
+    "J037": "FULLY CODED; needs the owner record binder; role label at school-move.controller.ts:57 narrows",
+    "J038": "FULLY CODED; needs the owner record binder; role labels at staff-transfer.controller.ts:43 and school-move.controller.ts:57 narrow",
+    "J039": "FULLY CODED; needs the owner record binder; role label at school-create.controller.ts:42 narrows",
+    "J040": "FULLY CODED; needs the owner record binder; role label at school-archive.controller.ts:50 narrows",
+    "J041": "FULLY CODED; needs the owner record binder; OWNER label at slug-claim.controller.ts:53 narrows",
+    "J042": "FULLY CODED; needs the owner record binder; OWNER label at domain-claim.controller.ts:58 narrows",
+    "J043": "FULLY CODED (authority only); execution still answers RELEASE.OPERATION.DISABLED; needs the owner record binder"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-055 / AS-R3-AC1, features/feature-30-principal-capabilities.md",
+      "test": "authority-source.owner-routes.spec.ts :: AS-R3-AC1 <route> admits the recorded owner after the owner step-up",
+      "red": "Rejected to value: [DomainException: This lifecycle operation is not granted] (12 failed, 29 passed, before code); one topology request removed: 1 failed, for each of the two",
+      "green": "Tests: 43 passed, 43 total",
+      "code": "school-rename, school-move, staff-transfer, slug-claim and domain-claim controllers"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-056 / AS-R3-AC2",
+      "test": "authority-source.roster-mark.repo-contract.test.ts (whole chain on PGlite), operator-roster-mark.store.spec.ts, authority-source.roster-sequence.spec.ts",
+      "red": "Cannot find module './operator-roster-mark.store' (before code); read path made to raise: 2 failed, 10 passed ('+ \"granted\": true')",
+      "green": "Tests: 12 passed (database); 9 passed (store); 12 passed (order)",
+      "code": "operator-roster-mark.store.ts, authority-source.operator.helper.ts, supabase/migrations/20261223230300_operator_roster_marks.sql"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-057 / AS-R3-AC3",
+      "test": "authority-source.transition-route.spec.ts :: AS-R3-AC3 manifest transition route",
+      "red": "Received promise resolved instead of rejected (6 failed, 3 passed)",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "cohort-profiles/release-control.controller.ts, manifest-transition-authority.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-058 / AS-R3-AC4",
+      "test": "authority-source.research.spec.ts :: AS-R3-AC4",
+      "red": "Expected: true, Received: false (6 failed, 10 passed)",
+      "green": "Tests: 16 passed, 16 total",
+      "code": "university/university-research-capability.service.ts, university/university.module.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-059 / AS-R3-AC5",
+      "test": "authority-source.no-drafter.spec.ts :: AS-R3-AC5",
+      "red": "- \"reason\": \"DRAFTER_UNKNOWN\", + \"granted\": true (11 failed, 7 passed)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "common/capabilities/authority-sources.capabilities.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "the brief's AC6 (no suppression)",
+      "test": "eslint --max-warnings=0 on the two spec helpers",
+      "red": "22 problems (@typescript-eslint/require-await) with the disable comments removed",
+      "green": "eslint exit 0, no output",
+      "code": "authority-source.world.spec-helper.ts, authority-source.route.spec-helper.ts"
+    }
+  ],
+  "commits": [
+    "c8e8e1aa5a (AC1 and the spec clauses FR-055 to FR-059)",
+    "9b7dc86ea5 (AC2)",
+    "aebc74f68a (AC3)",
+    "adfdb1ec58 (AC4)",
+    "357b8a7b8a (AC5)",
+    "eafc82e978 (AC6)",
+    "plus this report"
+  ],
+  "migrations": ["supabase/migrations/20261223230300_operator_roster_marks.sql"],
+  "migration_block_note": "The launch prompt said 202612230140, the brief file said 20261223215; both are in the lanes. 202612230140 was used.",
+  "ports": [
+    { "port": "SCHOOL_NOMINATION_SOURCE", "default": "refuses", "binder": "school approver nomination module" },
+    { "port": "TENANT_OWNER_RECORD_SOURCE", "default": "refuses", "binder": "sign-up owner" },
+    { "port": "TENANT_OWNER_STEP_UP_SOURCE", "default": "refuses", "binder": "bound to SessionElevationTenantOwnerStepUp" },
+    { "port": "OPERATOR_ROSTER_SOURCE", "default": "refuses", "binder": "release authority owner" },
+    { "port": "OPERATOR_ROSTER_MARK", "default": "NoOperatorRosterMark refuses (resolver default)", "binder": "bound in this round to PrismaOperatorRosterMark; the port gained read()" }
+  ],
+  "changed_existing_expectations": [
+    "claim-controllers.cov.spec.ts: the two toHaveBeenCalledWith expectations gain the request argument (FR-055)",
+    "tenancy-lifecycle-controllers.cov.spec.ts: school.rename, staff.school.transfer, school.move and the topology second call gain the request argument (FR-055)",
+    "US-08.5.release-manifest-trust.spec.ts: an addition, a fifth controller argument standing in for the drafter check over the same grant list (FR-057)",
+    "authority-source.capabilities.spec.ts: five owner rows NO_REQUEST to ADMITS (FR-055); research.ethics.approve, profile.locale.admit, ops.signal_inventory.approve and release.manifest.admit now NO_DRAFTER (FR-059); 'the research service does not ask this source' now expects true except ethics (FR-058, FR-059)",
+    "authority-source.world.spec-helper.ts: an operator grant also records the roster (as a write path did); the revoked roster is sequence 2 (FR-056)",
+    "authority-source.roster-sequence.spec.ts: the order cases ask a write capability (profile.budget.record) instead of release.manifest.read, because a read no longer records (FR-056)",
+    "authority-source.spec-helper.ts: memoryRosterMark gains read()"
+  ],
+  "picks_for_the_owner": [
+    "A read never records the roster, so after a new roster is issued the operator reads (claims, manifests, cohorts, offer list) refuse until any operator write under it. The alternative, admitting a newer unrecorded roster on reads, would let the older one return after a restart.",
+    "A write path records the roster once its signature verifies, even when the caller is then refused.",
+    "Ethics approval, locale admission, inventory approval and manifest admission refuse everyone until a drafter is recorded.",
+    "saas.catalog.approve still passes no drafter to the source: the offer service refuses the author atomically from the stored authored_by. Overrule if the source itself must hold the drafter.",
+    "Research: a recorded grant row and a school nomination are independent sources; revoking one does not revoke the other. The grant table has no product writer today.",
+    "An unknown manifest on the transition route answers PROFILE.CAPABILITY.NOT_GRANTED, not 404."
+  ],
+  "catalogue_entries_needed": "None added: no new route. These operations stay refused in a release runtime until catalogued.",
+  "module_registration_needed": "None. AC4's import of RoleGrantsModule into university.module.ts was made here.",
+  "pins_to_move": "Control-plane allowlist 123 to 124 with its hash; the FR-014 contract; operation-catalogue digest (above). G3.4 pin unchanged (operations=176 tables=316, 319 of 319 pass).",
+  "checks": {
+    "module_tests": "jest src/auth/role-grants src/university src/cohort-profiles src/tenancy-lifecycle src/platform/tenant-lifecycle with coverage: 444 suites, 3959 passed; statements 98.08% (16447/16768). Run before the last one-test addition. Changed statements uncovered in that run: authority-source.ports.ts:114, covered by that addition (order spec 12 passed after). Base-commit module coverage not measured",
+    "tsc": "NODE_OPTIONS=--max-old-space-size=16384 tsc --noEmit --incremental false: clean",
+    "shared_suites": "release-catalogue, G5.5 census, response projection, separation of duty: 38 suites, 459 passed; jest.repo-contract: 90 suites, 528 passed; preflight_g3_4: 319 of 319; check-release-catalogue: unmapped_new=0; mount scope PASS; security inventories current; tenancy invariants 114 current / 114 recorded; migration review PASS",
+    "red": "check-migration-rls and check-domain-persistence-contract (the two wiring items above); generate-operation-catalogue --check STALE",
+    "new_table_checklist": "check-new-table: 5 failures, the same two wiring items plus 'CHECKLIST STALE' naming four scripts this branch did not change (not checked on the base commit)",
+    "verify_skill": "Invoked; the canonical battery and the verification-gatekeeper were not run (no Docker, builder job). Nothing here closes a finding"
+  },
+  "not_done": [
+    "real-PostgreSQL regression: merge path (scripts/run-r124-finance-postgres-regression.sh).",
+    "Concurrent raises from two instances are not proven: PGlite serves one connection.",
+    "A restart is modelled as a new store and resolver over the same database, not a new database process.",
+    "The application was not booted end to end; the university module import is asserted by metadata.",
+    "Type assertions written in rounds 1 and 2 in production code (for example the request shape in the resolver and ownPathTenant) remain; no 'as any' or 'as unknown as' exists in the authority files, and specs use 'as never' as the repository does."
+  ],
+  "lessons": [
+    "PGlite socket server drops the connection on some errors | catch inside the database | release-authority-pglite.server.mjs | refusedBy helper | 6 of 9 failed, then 12 of 12",
+    "A hook refused an import edit and jest still passed | import added | transpile-only ts-jest | whole-backend tsc | clean",
+    "Two different reserved migration blocks in the prompt and the brief | prompt's block used, reported | brief and launch text written separately | none added | no collision found"
+  ]
+}

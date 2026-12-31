@@ -1,0 +1,193 @@
+{
+  "verdict": "PARTIAL",
+  "spec_map": [
+    {
+      "criterion": "AC1 unrelated relationship",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts \"an unrelated relationship is refused before any write\"; backend/src/messages/direct-message-proof.repo-contract.test.ts \"unrelated relationship: a teacher who teaches none of the sender's children\"",
+      "red": "unrelated removed, mock: Tests: 1 failed, 8 passed, 9 total; unrelated removed, pg: Tests: 71 failed, 27 passed, 98 total",
+      "green": "mock: Tests: 9 passed, 9 total; pg: Tests: 98 passed, 98 total",
+      "code": "backend/src/messages/conversation-send-policy.service.ts:142"
+    },
+    {
+      "criterion": "AC1 blocked participant",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts \"a blocked participant is refused\"; backend/src/messages/direct-message-proof.repo-contract.test.ts \"blocked participant: ...\" (2); backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts \"... blocked the ...\" (2)",
+      "red": "blocked removed, mock: Tests: 1 failed, 8 passed, 9 total; blocked removed, pg: Tests: 2 failed, 96 passed, 98 total; blocked removed, v1: Tests: 2 failed, 4 passed, 6 total",
+      "green": "mock: Tests: 9 passed, 9 total; pg: Tests: 98 passed, 98 total; v1: Tests: 6 passed, 6 total",
+      "code": "backend/src/communication/user-block-rules.helper.ts:70"
+    },
+    {
+      "criterion": "AC1 revoked participant: left the conversation",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts \"a revoked participant, whose membership of the conversation has ended\"; backend/src/messages/direct-message-proof.repo-contract.test.ts \"revoked participant: a sender who left\" and \"a participant who left gets no notification record\"",
+      "red": "revoked-sender removed, mock: Tests: 1 failed, 8 passed, 9 total; revoked-sender removed, pg: Tests: 1 failed, 97 passed, 98 total; revoked-recipient removed, pg: Tests: 1 failed, 97 passed, 98 total",
+      "green": "mock: Tests: 9 passed, 9 total; pg: Tests: 98 passed, 98 total",
+      "code": "backend/src/messages/messages-conversations.service.ts:142; backend/src/messages/messages-participant-read.helper.ts:20"
+    },
+    {
+      "criterion": "AC1 revoked participant: relationship ended",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts \"once the guardian is no longer linked to the child\" (both directions)",
+      "red": "unrelated removed, pg: Tests: 71 failed, 27 passed, 98 total",
+      "green": "pg: Tests: 98 passed, 98 total",
+      "code": "backend/src/messages/conversation-send-policy.service.ts:142; backend/src/messages/conversation-recipient-directory.helper.ts"
+    },
+    {
+      "criterion": "AC1 duplicate send",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts \"a duplicate send with the same clientMessageId returns the stored append\"",
+      "red": "duplicate-precheck removed, mock: Tests: 1 failed, 8 passed, 9 total",
+      "green": "mock: Tests: 9 passed, 9 total",
+      "code": "backend/src/messages/messages-send.service.ts:62"
+    },
+    {
+      "criterion": "AC1 lost response",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts \"a lost-response concurrent replay\"; backend/src/messages/direct-message-proof.repo-contract.test.ts \"two concurrent replays that both pass the pre-check\"",
+      "red": "lost-response-p2002 removed, mock: Tests: 1 failed, 8 passed, 9 total; lost-response-p2002 removed, pg: Tests: 1 failed, 97 passed, 98 total",
+      "green": "mock: Tests: 9 passed, 9 total; pg: Tests: 98 passed, 98 total",
+      "code": "backend/src/messages/messages-send.service.ts:137"
+    },
+    {
+      "criterion": "AC1 unsafe content",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts \"unsafe markup is stripped\"; backend/src/messages/direct-message-proof.repo-contract.test.ts \"unsafe content: only the allowlisted form\"; backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts \"unsafe markup is stored only in its allowlisted form\"",
+      "red": "unsafe-content removed, mock: Tests: 1 failed, 8 passed, 9 total; unsafe-content removed, pg: Tests: 1 failed, 97 passed, 98 total; v1-unsafe removed, v1: Tests: 1 failed, 5 passed, 6 total",
+      "green": "mock: Tests: 9 passed, 9 total; pg: Tests: 98 passed, 98 total; v1: Tests: 6 passed, 6 total",
+      "code": "backend/src/messages/messages-send.service.ts:82; backend/src/record-boundaries/messages/message-audience-snapshot.helper.ts:98"
+    },
+    {
+      "criterion": "AC1 attachment failure",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts \"an attachment that is not a confirmed upload\" and \"file id with no confirmed file record\"; backend/src/messages/direct-message-proof.repo-contract.test.ts \"attachment failure: ...\" (3)",
+      "red": "attachment-url removed, mock: Tests: 1 failed, 8 passed, 9 total; attachment-unaccepted removed, mock: Tests: 1 failed, 8 passed, 9 total; attachment-unaccepted removed, v1: Tests: 1 failed, 5 passed, 6 total; attachment-link removed, pg: Tests: 1 failed, 97 passed, 98 total",
+      "green": "mock: Tests: 9 passed, 9 total; pg: Tests: 98 passed, 98 total; v1: Tests: 6 passed, 6 total",
+      "code": "backend/src/messages/messages-attachment.helper.ts:45; backend/src/record-boundaries/messages/message-attachment-accept.helper.ts:34 and :74"
+    },
+    {
+      "criterion": "AC1 record-boundary path: relationship, and block read inside the writing transaction",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts \"a recipient outside the sender's current relationship\" and \"the block read is tenant scoped, active only, and runs inside the writing transaction\"",
+      "red": "v1-unrelated removed, v1: Tests: 1 failed, 5 passed, 6 total; v1-block-tenant removed, v1: Tests: 1 failed, 5 passed, 6 total; v1-block-outside-tx removed, v1: Tests: 1 failed, 5 passed, 6 total",
+      "green": "v1: Tests: 6 passed, 6 total",
+      "code": "backend/src/record-boundaries/messages/record-boundaries-message-direct.service.ts:89 and :103"
+    },
+    {
+      "criterion": "AC2 one message and one notification record on duplicate and concurrent replay; none on refusal",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts \"persistence: a retry after a lost response\", \"persistence: two concurrent replays\", and every \"a refused send leaves no message and no notification record\" test",
+      "red": "unique-key-removed, pg: Tests: 1 failed, 97 passed, 98 total; lost-response-p2002 removed, pg: Tests: 1 failed, 97 passed, 98 total; unrelated removed, pg: Tests: 71 failed, 27 passed, 98 total; blocked removed, pg: Tests: 2 failed, 96 passed, 98 total",
+      "green": "pg: Tests: 98 passed, 98 total",
+      "code": "backend/src/messages/messages-send.service.ts:91-159; unique index idx_conv_messages_client_msg_id"
+    },
+    {
+      "criterion": "AC3 tenant predicates of the send path",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts \"another tenant\" describe",
+      "red": "tenant-sender-membership removed, pg: Tests: 1 failed, 97 passed, 98 total; tenant-participants removed, pg: Tests: 1 failed, 97 passed, 98 total; tenant-recipient-roles removed, pg: Tests: 1 failed, 97 passed, 98 total; tenant-actor-roles removed, pg: Tests: 1 failed, 97 passed, 98 total; tenant-attachment removed, mock: Tests: 1 failed, 8 passed, 9 total",
+      "green": "pg: Tests: 98 passed, 98 total; mock: Tests: 9 passed, 9 total",
+      "code": "backend/src/messages/messages-conversations.service.ts; backend/src/messages/messages-participant-read.helper.ts; backend/src/messages/conversation-send-policy.service.ts:111; backend/src/common/organization-scope.helper.ts:76; backend/src/record-boundaries/messages/message-attachment-accept.helper.ts:83"
+    },
+    {
+      "criterion": "AC3 tenant and school predicates of the relationship query, each removed once",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts \"another tenant\", \"every teaching path stays inside the tenant\" and \"another school of the same tenant\" describes",
+      "red": "57 of 58 single-predicate removals each fail at least one test; line 127 survives (it re-joins by primary key the class_sections row line 109 already filtered by tenant, so no row can distinguish it)",
+      "green": "Tests: 98 passed, 98 total",
+      "code": "backend/src/messages/conversation-recipient-directory.helper.ts"
+    },
+    {
+      "criterion": "AC3 school predicate of an attachment",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "backend/src/messages/direct-message-proof.repo-contract.test.ts \"attachment failure: a file uploaded in a sibling school is refused\"",
+      "red": "school-attachment removed, mock: Tests: 1 failed, 8 passed, 9 total; school-attachment removed, pg: Tests: 1 failed, 97 passed, 98 total",
+      "green": "mock: Tests: 9 passed, 9 total; pg: Tests: 98 passed, 98 total",
+      "code": "backend/src/record-boundaries/messages/message-attachment-accept.helper.ts:84"
+    },
+    {
+      "criterion": "AC4 NOT_PROVEN removed only where proved",
+      "clause": "FR-027 (BP-MESSAGE-DIRECT-001)",
+      "test": "titles in backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts and backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts",
+      "red": "not a behaviour: titles only, see changed_assertions",
+      "green": "Tests: 9 passed, 9 total; Tests: 6 passed, 6 total",
+      "code": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts; backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "old": "describe title 'BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven) a direct message stays inside a server-derived two-party audience and never discloses, duplicates or fabricates delivery'",
+      "new": "describe title 'BP-MESSAGE-DIRECT-001 FR-027 (two-party audience NOT_PROVEN: a send with no related counterpart in this tenant is not refused; disabled in V1 per OWNER-COMMS-001) a direct message never duplicates or fabricates delivery'"
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "old": "8 test titles beginning 'BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (fixer reported unproven): '",
+      "new": "the same titles beginning 'BP-MESSAGE-DIRECT-001 FR-027: '; assertions unchanged"
+    },
+    {
+      "file": "backend/src/messages/FR-027.BP-MESSAGE-DIRECT-001.spec.ts",
+      "old": "conversation_participants.findFirst mock: mockResolvedValue({ id: 'p0' })",
+      "new": "returns null for an ended membership when the query asks left_at: null; one test added"
+    },
+    {
+      "file": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts",
+      "old": "TITLE 'BP-MESSAGE-DIRECT-001 FR-027 NOT_PROVEN (built and enabled; disabled in V1 per OWNER-COMMS-001, guard proved)'",
+      "new": "TITLE 'BP-MESSAGE-DIRECT-001 FR-027 (guard only; built and enabled is not proven, disabled in V1 per OWNER-COMMS-001)'"
+    },
+    {
+      "file": "backend/src/record-boundaries/messages/FR-027.v1-disabled-guards.spec.ts",
+      "old": "block-read test: tenant and state predicate, one snapshot created",
+      "new": "also asserts a SERIALIZABLE transaction and that the block read runs after it opens and before the write; one test added"
+    }
+  ],
+  "commits": [
+    "adb9da47 test(messages): FR-027 titles state only what is proven; cover an ended membership",
+    "b6d811ba test(record-boundaries): FR-027 guard proofs for relationship and block read inside the transaction",
+    "95bc91fc test(messages): FR-027 fixtures over the replayed migration chain in PGlite",
+    "a367f82d test(messages): FR-027 persistence, tenant and school proofs for direct messages"
+  ],
+  "owner_must_add": [
+    {
+      "finding": "F1: an account of another tenant, listed by a participant row stamped with the sender tenant, is accepted and notified when it holds no role row in the sender tenant. A probe on the replayed database accepted it.",
+      "file": "backend/src/messages/conversation-send-policy.service.ts",
+      "line": "assertCanAddressRecipients, after `const targets` (line 85)",
+      "change": "Refuse with ForbiddenException('MESSAGE_RECIPIENT_UNAVAILABLE') when a target has no profile in this tenant (filterParticipantsToTenant(this.prisma, targets, tenantId) returns fewer than targets). Whether a group send should suppress that target instead of refusing is the owner's call."
+    },
+    {
+      "finding": "F2: a recipient whose every role row is gone is not classified, so no relationship check runs: a parent's send to a teacher with all roles revoked is accepted and notified.",
+      "file": "backend/src/messages/conversation-send-policy.service.ts",
+      "line": "assertCanAddressRecipients, after `const recipientRows`",
+      "change": "Refuse the same way when a target of a direct conversation holds no role row in this tenant (no entry in recipientRows)."
+    },
+    {
+      "finding": "F3: a direct conversation whose only counterpart has left, or is a participant row of another tenant, accepts and stores the message and notifies nobody.",
+      "file": "backend/src/messages/conversation-send-policy.service.ts",
+      "line": "assertCanSend, after loadConversationRecipientIds (line 50)",
+      "change": "Refuse with ForbiddenException('MESSAGE_RECIPIENT_UNAVAILABLE') when recipientIds is empty."
+    },
+    {
+      "finding": "F4: a sender whose roles are not all relationship-bound has no school predicate: a school A admin messaging a school B parent is accepted and notified. Conversations carry no school id.",
+      "file": "backend/src/messages/conversation-send-policy.service.ts",
+      "line": "assertCanAddressRecipients, relationship classification",
+      "change": "Owner decision: state whether staff-wide reach across schools is intended. If not, compare the sender role rows' organization_id with each recipient's before any write."
+    },
+    {
+      "finding": "F5: the conversation timestamp update inside the send transaction has no tenant predicate (service_role bypasses RLS).",
+      "file": "backend/src/messages/messages-send.service.ts",
+      "line": "117-120",
+      "change": "where: { id: dto.conversationId } -> where: { id: dto.conversationId, tenant_id: tenantId }"
+    }
+  ],
+  "not_done": [
+    "AC1 and AC3 are open in part: F1 to F4 under owner_must_add are sends the send policy does not refuse once a capability grant exists (the probe stood one in). The product refuses them all today, because the messages module binds DenyAllCommCapabilityGrants and no grant source is decided. No test asserts the accepted behaviour; they were observed with a temporary probe that was not committed.",
+    "Built and enabled is not proven: the operation stays disabled in FIRST_SCHOOL_PORTAL_V1. Nothing was enabled or admitted.",
+    "Every guard already existed, so no test was red against unchanged code; each red line comes from removing the guard and restoring it.",
+    "attachment-unaccepted and tenant-attachment do not fail the PostgreSQL suite (a second guard refuses the same case there); the unit specs fail. duplicate-precheck was run on the unit spec only.",
+    "The unique key was removed by dropping the index in the throwaway test database, not by editing a migration.",
+    "Not swept: the identity.relationships fragment of the relationship query (flag off by default) and the tenant predicates of the replay lookups in messages-send.service.ts.",
+    "The record-boundary direct-message path has mocked guard proofs only: no persistence, concurrency or history proof on PostgreSQL.",
+    "The new suite reads supabase/migrations, so it is a repo-contract test (INV-VERIFY-010): run it with jest -c jest.repo-contract.config.js; the default jest command does not include it.",
+    "Not run: the full backend suite, the canonical Docker verification and the full local gate script. The .mjs test server is outside lint:ci, and eslint on it reports it is not in the TypeScript project."
+  ]
+}

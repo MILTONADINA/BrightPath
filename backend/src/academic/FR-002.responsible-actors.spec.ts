@@ -21,6 +21,7 @@ import {
 } from './dto/academic-structure.dto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * Prisma 7 trims the runtime DMMF to name/kind/type, so optionality, list and
@@ -88,18 +89,23 @@ function target(ids: string[]) {
 }
 
 function tx(liveTeachers: string[], periodFound = true) {
-  return {
-    terms: {
-      findFirst: jest
-        .fn()
-        .mockResolvedValue(periodFound ? { academic_year_id: YEAR } : null),
+  return staffedAt(
+    {
+      terms: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue(periodFound ? { academic_year_id: YEAR } : null),
+      },
+      class_subjects: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            liveTeachers.map((teacher_id) => ({ teacher_id })),
+          ),
+      },
     },
-    class_subjects: {
-      findMany: jest
-        .fn()
-        .mockResolvedValue(liveTeachers.map((teacher_id) => ({ teacher_id }))),
-    },
-  };
+    SCHOOL,
+  );
 }
 
 function baseDto(overrides: Record<string, unknown> = {}) {

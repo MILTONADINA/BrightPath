@@ -72,8 +72,16 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // docs/evidence/review-wave-a2-closed-classes-1739dcc14c.md) -> 125.
 // 2026-12-23 wiring wave a2 repair: +1 PLATFORM_CONTROL_PLANE locale_policy_control_intents (same migration; after
 // 358f7d1766 it holds platform-wide variant intents only, kept by a CHECK; same report, dated second look) -> 126.
-export const ALLOWLIST_SIZE = 126;
-export const ALLOWLIST_SHA256 = '242522e95448d2beed6af67da70322a2db3db1128e7647638b2ebc1fa2991c94';
+// 2026-12-23: +2 PLATFORM_CONTROL_PLANE entries platform_operator_drafts and platform_operator_roster_marks
+// (20261229203800_platform_operator_drafts.sql, 20261229203700_operator_roster_marks.sql; feature 30 FR-056, FR-062;
+// no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
+// Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
+// merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.
+// 2026-12-30 wave b: +4 PLATFORM_CONTROL_PLANE security_profile_version_{drafts,publications} and
+// redirect_allowlist_version_{drafts,publications} (20261229225300, 20261229225400; feature 33 FR-031, FR-032);
+// review merge-receipts/review-wave-b-tables-0f70f800a9.md -> 132.
+export const ALLOWLIST_SIZE = 132;
+export const ALLOWLIST_SHA256 = '9c1f92efc77829c08f880dcf9cc5c9964a01c362e7169b7ef4d15cdee6562367';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

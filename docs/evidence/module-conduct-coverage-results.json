@@ -1,0 +1,24 @@
+{
+  "base_statements": 97.76,
+  "current_statements": 99.55,
+  "changed_source_files": [
+    "backend/src/disciplinary/conduct/conduct-allegation-read.service.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-actor.helper.ts",
+    "backend/src/disciplinary/conduct/conduct-authority-ceremony.helper.ts",
+    "backend/src/disciplinary/conduct/conduct-authority.controller.ts",
+    "backend/src/disciplinary/conduct/conduct-authority.dto.ts",
+    "backend/src/disciplinary/conduct/conduct-case-list.service.ts",
+    "backend/src/disciplinary/conduct/conduct-evidence-disclosure.service.ts",
+    "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts",
+    "backend/src/disciplinary/conduct/conduct-outcome-obligation.service.ts",
+    "backend/src/disciplinary/conduct/conduct-purpose-access.helper.ts",
+    "backend/src/disciplinary/conduct/conduct-purpose-grant-write.helper.ts",
+    "backend/src/disciplinary/conduct/conduct-purpose-grant.service.ts",
+    "backend/src/disciplinary/conduct/conduct-safety-assignment.controller.ts",
+    "backend/src/disciplinary/conduct/conduct-safety-assignment.service.ts",
+    "backend/src/disciplinary/conduct/conduct-witness-statement.service.ts",
+    "backend/src/disciplinary/disciplinary-witness-disclosure.helper.ts",
+    "backend/src/disciplinary/disciplinary.module.ts"
+  ],
+  "uncovered_changed_lines": []
+}

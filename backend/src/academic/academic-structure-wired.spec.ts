@@ -10,6 +10,7 @@ import type {
   SupersedeAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
 import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * BPA-ACADEMIC-STRUCTURE (feature 02) wired behaviour specs. These run the real service
@@ -79,63 +80,67 @@ interface Seed {
 }
 
 function seedWorld(): Seed {
-  return {
-    classes: [
-      {
-        id: COHORT,
-        tenant_id: TENANT,
-        organization_id: ORG,
-        academic_year_id: YEAR,
-      },
-      {
-        id: SIBLING_COHORT,
-        tenant_id: TENANT,
-        organization_id: SIBLING_ORG,
-        academic_year_id: YEAR,
-      },
-    ],
-    terms: [{ id: PERIOD, tenant_id: TENANT, academic_year_id: YEAR }],
-    class_subjects: [
-      {
-        id: 'cs-1',
-        tenant_id: TENANT,
-        subject_id: SUBJECT,
-        teacher_id: USER,
-        class_sections: {
-          class_id: COHORT,
+  return staffedAt(
+    {
+      classes: [
+        {
+          id: COHORT,
           tenant_id: TENANT,
-          is_active: true,
-          classes: {
-            id: COHORT,
-            organization_id: ORG,
+          organization_id: ORG,
+          academic_year_id: YEAR,
+        },
+        {
+          id: SIBLING_COHORT,
+          tenant_id: TENANT,
+          organization_id: SIBLING_ORG,
+          academic_year_id: YEAR,
+        },
+      ],
+      terms: [{ id: PERIOD, tenant_id: TENANT, academic_year_id: YEAR }],
+      class_subjects: [
+        {
+          id: 'cs-1',
+          tenant_id: TENANT,
+          subject_id: SUBJECT,
+          teacher_id: USER,
+          class_sections: {
+            class_id: COHORT,
             tenant_id: TENANT,
-            academic_year_id: YEAR,
+            is_active: true,
+            classes: {
+              id: COHORT,
+              organization_id: ORG,
+              tenant_id: TENANT,
+              academic_year_id: YEAR,
+            },
           },
         },
-      },
-    ],
-    policies: [
-      {
-        id: POLICY,
-        tenant_id: TENANT,
-        organization_id: ORG,
-        version: 1,
-        effective_from: new Date('2026-01-01T00:00:00.000Z'),
-        effective_to: null,
-        rounding_policy: 'HALF_UP_2DP',
-        required_total: new Prisma.Decimal('100'),
-        weights: [
-          { component_key: 'test', weight: '30' },
-          { component_key: 'exam', weight: '70' },
-        ],
-        status_semantics: {},
-        descriptor_profile_key: null,
-      },
-    ],
-    definitions: [],
-    versions: [],
-    actors: [],
-  };
+      ],
+      policies: [
+        {
+          id: POLICY,
+          tenant_id: TENANT,
+          organization_id: ORG,
+          version: 1,
+          effective_from: new Date('2026-01-01T00:00:00.000Z'),
+          effective_to: null,
+          rounding_policy: 'HALF_UP_2DP',
+          required_total: new Prisma.Decimal('100'),
+          weights: [
+            { component_key: 'test', weight: '30' },
+            { component_key: 'exam', weight: '70' },
+          ],
+          status_semantics: {},
+          descriptor_profile_key: null,
+        },
+      ],
+      definitions: [],
+      versions: [],
+      actors: [],
+    },
+    ORG,
+    SIBLING_ORG,
+  );
 }
 
 /** A transaction stub over the seed. Writes land in the seed arrays and are returned. */
@@ -197,59 +202,65 @@ function makeTx(seed: Seed) {
       };
     }),
   };
-  return {
-    created,
-    $queryRaw: jest.fn(async () => [{ id: ORG }]),
-    terms: table(seed.terms),
-    classes: table(seed.classes),
-    class_subjects: table(seed.class_subjects),
-    assessment_policy_versions: {
-      ...table(seed.policies),
-      create: jest.fn(async ({ data }: { data: Row }) => {
-        const row = {
-          ...data,
-          required_total: new Prisma.Decimal(String(data.required_total)),
-          descriptor_profile_key: data.descriptor_profile_key ?? null,
-        };
-        seed.policies.push(row);
-        return row;
-      }),
-      update: jest.fn(async ({ where, data }: { where: Where; data: Row }) => {
-        const row = seed.policies.find((r) => matches(r, where));
-        if (!row) throw new Error('policy version not found in stub');
-        Object.assign(row, data);
-        return row;
-      }),
-    },
+  return staffedAt(
+    {
+      created,
+      $queryRaw: jest.fn(async () => [{ id: ORG }]),
+      terms: table(seed.terms),
+      classes: table(seed.classes),
+      class_subjects: table(seed.class_subjects),
+      assessment_policy_versions: {
+        ...table(seed.policies),
+        create: jest.fn(async ({ data }: { data: Row }) => {
+          const row = {
+            ...data,
+            required_total: new Prisma.Decimal(String(data.required_total)),
+            descriptor_profile_key: data.descriptor_profile_key ?? null,
+          };
+          seed.policies.push(row);
+          return row;
+        }),
+        update: jest.fn(
+          async ({ where, data }: { where: Where; data: Row }) => {
+            const row = seed.policies.find((r) => matches(r, where));
+            if (!row) throw new Error('policy version not found in stub');
+            Object.assign(row, data);
+            return row;
+          },
+        ),
+      },
 
-    assessment_definitions: definitionTable,
-    assessment_definition_versions: versionTable,
-    // FR-002: responsible-actor rows of each version (append-only).
-    assessment_definition_version_actors: {
-      ...table(seed.actors),
-      createMany: jest.fn(async ({ data }: { data: Row[] }) => {
-        seed.actors.push(...data);
-        return { count: data.length };
-      }),
+      assessment_definitions: definitionTable,
+      assessment_definition_versions: versionTable,
+      // FR-002: responsible-actor rows of each version (append-only).
+      assessment_definition_version_actors: {
+        ...table(seed.actors),
+        createMany: jest.fn(async ({ data }: { data: Row[] }) => {
+          seed.actors.push(...data);
+          return { count: data.length };
+        }),
+      },
+      academic_effect_intents: {
+        findUnique: jest.fn(
+          async ({ where }: { where: Where }) =>
+            created.intents.find((r) => matches(r, where)) ?? null,
+        ),
+        create: jest.fn(async ({ data }: { data: Row }) => {
+          created.intents.push(data);
+          return data;
+        }),
+      },
+      ...auditFactsFake(),
+      audit_logs: {
+        create: jest.fn(async ({ data }: { data: Row }) => {
+          created.audits.push(data);
+          return data;
+        }),
+      },
     },
-    academic_effect_intents: {
-      findUnique: jest.fn(
-        async ({ where }: { where: Where }) =>
-          created.intents.find((r) => matches(r, where)) ?? null,
-      ),
-      create: jest.fn(async ({ data }: { data: Row }) => {
-        created.intents.push(data);
-        return data;
-      }),
-    },
-    ...auditFactsFake(),
-    audit_logs: {
-      create: jest.fn(async ({ data }: { data: Row }) => {
-        created.audits.push(data);
-        return data;
-      }),
-    },
-  };
+    ORG,
+    SIBLING_ORG,
+  );
 }
 
 type Tx = ReturnType<typeof makeTx>;

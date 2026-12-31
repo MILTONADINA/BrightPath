@@ -1,0 +1,169 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "CTO review, tenancy gate: two new principal-keyed profile reads go through the one already-recorded query in role-grant.resolver.ts (new export liveProfiles), so the gate stays at 114/114 without having judged the new use",
+    "backend/src/university/university-research-capability.service.ts:32 reads research_capability_grants and never asks the new source; bind AuthoritySourceResolver.holdsResearchCapability (same signature)",
+    "backend/src/tenancy-lifecycle/session-elevation-step-up.adapter.ts:21-27 has no elevation purpose for school.create, school.archive, tenant.cancel, tenant.delete, saas.suspend, saas.trial.start, saas.catalog.manage, saas.catalog.approve",
+    "authority.assert is called without req: school-create.controller.ts:73, school-archive.controller.ts:83, tenant-cancellation.controller.ts:77, deletion-plan.controller.ts:81 and :120, entitlement-suspension.controller.ts:83 and :109, commercial-offer.controller.ts:90 and :111",
+    "platform/tenant-lifecycle/platform-tenant-lifecycle.module.ts:53-56 binds the Unverified step-up",
+    "tenant-cancellation.controller.ts:49, deletion-plan.controller.ts:55, lifecycle-timeline.controller.ts:96 require PLATFORM_ADMIN and take an arbitrary tenant from the path, while the brief gives these capabilities to the tenant owner; the grant port (tenancy-lifecycle-authority.port.ts:14-20) carries no tenant",
+    "release.manifest.admit/transition, profile.locale.admit and ops.signal_inventory.approve: the routes pass no drafter, so the source cannot refuse the drafter there"
+  ],
+  "items": {
+    "J011": "PARTIAL: source built; research service does not consult it (service.ts:32)",
+    "J012": "PARTIAL: same as J011",
+    "J013": "PARTIAL: same as J011",
+    "J014": "PARTIAL: same as J011",
+    "J015": "PARTIAL: same as J011",
+    "J023": "PARTIAL: mapped as briefed; the route needs a caller tenant (profile-claims.controller.ts:61), so a tenant-less operator is refused",
+    "J024": "FULLY CODED in lane: the route admits once the roster port is bound; nothing binds it or issues a roster yet",
+    "J025": "FULLY CODED in lane: the route admits once the roster port is bound; nothing binds it or issues a roster yet",
+    "J026": "PARTIAL: admits once the roster port is bound, but the route passes no drafter, so self-approval is not refused here",
+    "J027": "PARTIAL: admits once the roster port is bound, but the route passes no drafter, so self-approval is not refused here",
+    "J028": "PARTIAL: admits once the roster port is bound, but the route passes no drafter, so self-approval is not refused here",
+    "J029": "PARTIAL: admits once the roster port is bound, but the route passes no drafter, so self-approval is not refused here",
+    "J030": "FULLY CODED in lane: the route admits once the roster port is bound; nothing binds it or issues a roster yet",
+    "J031": "FULLY CODED in lane: the route admits once the roster port is bound; nothing binds it or issues a roster yet",
+    "J032": "PARTIAL: grant source admits; the route's step-up has no elevation purpose",
+    "J033": "PARTIAL: admits once ports are bound, but the step-up port carries no request, so a binder cannot yet tell which session is acting",
+    "J034": "PARTIAL: grant source admits; route step-up refuses (no req, no purpose)",
+    "J035": "PARTIAL: authority built; route refused (path tenant unbound, PLATFORM_ADMIN gate, step-up)",
+    "J036": "PARTIAL: authority built; routes refused (path tenant unbound, PLATFORM_ADMIN gate)",
+    "J037": "PARTIAL: same as J033",
+    "J038": "PARTIAL: same as J033",
+    "J039": "PARTIAL: grant source admits; route step-up refuses (no req, no purpose)",
+    "J040": "PARTIAL: same as J039",
+    "J041": "PARTIAL: same as J033",
+    "J042": "PARTIAL: same as J033",
+    "J043": "PARTIAL: authority only, as ordered; same route blockers as J035; the effect stays refused",
+    "J005": "PARTIAL: offer list admits a rostered operator; draft and approve are refused at step-up (no req, no purpose)"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-040 / AS-AC1, features/feature-30-principal-capabilities.md",
+      "test": "backend/src/auth/role-grants/authority-source.capabilities.spec.ts :: AS-AC1 closed map (FR-040)",
+      "red": "mutant catalogue-bytes: 1 failed, 138 passed (leaves the first-school grant list byte-for-byte unchanged)",
+      "green": "Tests: 151 passed, 151 total",
+      "code": "backend/src/common/capabilities/authority-sources.capabilities.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-041 / AS-AC2",
+      "test": "backend/src/auth/role-grants/authority-source.rules.spec.ts :: AS-AC2 school-named holder",
+      "red": "mutant self-named: 1 failed, 41 passed (refuses self-naming); namer-school, revoked, window, tenant, school, family and person mutants each failed their own test",
+      "green": "Tests: 44 passed, 44 total",
+      "code": "backend/src/auth/role-grants/authority-source.rules.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-042, FR-045 / AS-AC3",
+      "test": "authority-source.rules.spec.ts :: AS-AC3 tenant owner; authority-source.capabilities.spec.ts :: AS-AC3 / FR-045",
+      "red": "mutant owner-person: 1 failed, 41 passed (refuses another person as owner); caller-tenant-bound: 3 failed (tenant.cancel NO_TARGET_TENANT)",
+      "green": "Tests: 44 passed, 44 total; Tests: 151 passed, 151 total",
+      "code": "backend/src/auth/role-grants/authority-source.rules.helper.ts, authority-source.resolver.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-043, FR-044 / AS-AC4",
+      "test": "authority-source.rules.spec.ts :: AS-AC4 platform operator roster; authority-source.capabilities.spec.ts :: AS-AC4 / FR-044",
+      "red": "mutant signature: 5 failed, 37 passed (refuses a record altered after signing); drafter: 3 failed, 137 passed",
+      "green": "Tests: 44 passed, 44 total; Tests: 151 passed, 151 total",
+      "code": "backend/src/auth/role-grants/authority-operator-roster.helper.ts, authority-source.resolver.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-046 / AS-AC5",
+      "test": "authority-source.capabilities.spec.ts :: AS-AC5 <capability>; authority-source.wiring.spec.ts :: AS-AC5 module wiring; AS-AC5 current route blockers",
+      "red": "before the map entry: 'reason': 'CAPABILITY_NOT_MAPPED' (expected granted true); resolver removed from the module: 2 failed, 2 total; mutant route-blocker: 1 failed, 150 passed",
+      "green": "Tests: 151 passed, 151 total; Tests: 2 passed, 2 total",
+      "code": "role-grant-module-adapters.ts, role-grants.module.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-047 / AS-AC6",
+      "test": "authority-source.release.spec.ts",
+      "red": "mutant release-guard: 50 failed, 3 passed, 53 total; denial-log: 1 failed; port-failure: 1 failed",
+      "green": "Tests: 53 passed, 53 total (proves the guard with no release admitter or authority gate bound; the catalogue decision when one is bound is not proven here)",
+      "code": "backend/src/common/guards/release-admission.guard.ts (unchanged), authority-source.resolver.ts"
+    }
+  ],
+  "migrations": [],
+  "ports": [
+    {
+      "port": "SCHOOL_NOMINATION_SOURCE.nominationsFor(schoolId, family, personId, tx)",
+      "default": "NoSchoolNominations: no records",
+      "binder": "school approver nomination module"
+    },
+    {
+      "port": "TENANT_OWNER_RECORD_SOURCE.ownerOf(tenantId, tx)",
+      "default": "NoTenantOwnerRecords: null",
+      "binder": "sign-up owner, from the sign-up record"
+    },
+    {
+      "port": "TENANT_OWNER_STEP_UP_SOURCE.latestStepUp(personId, tenantId, capability, tx)",
+      "default": "NoTenantOwnerStepUp: null",
+      "binder": "session custody owner; needs the acting request, which the port does not carry"
+    },
+    {
+      "port": "OPERATOR_ROSTER_SOURCE.current(tx)",
+      "default": "NoOperatorRoster: null",
+      "binder": "release authority owner: signed roster bytes plus the installed, verified boot policy"
+    }
+  ],
+  "picks_for_the_owner": [
+    "One nomination family per research capability, so naming for one confers no other.",
+    "Ports return records and the resolver decides, in place of a yes/no isNamedHolder port.",
+    "The operator roster is signed by the OWNER_APPROVER key under the APPROVE_WIDENING quorum rule with its own schema. This widens what that key authorizes.",
+    "The roster has an expiry but no sequence number: revoking depends on the source serving the newest roster, and an older unexpired one would still verify.",
+    "A rostered operator must also have a live profile. A platform_operator role grant is neither needed nor enough.",
+    "The owner's step-up is TOTP, at most 15 minutes old.",
+    "A tenant owner is refused where the route names the tenant in the path without binding it to the caller.",
+    "tenant.delete: authority only; the effect stays refused.",
+    "profile.claims.read is given to the operator as briefed, although it is read in the caller's tenant; tenant owner may be the intended holder.",
+    "Seven owner capabilities are checked against the caller tenant: request.user.tenant_id is the live profiles.tenant_id (request-authorization-snapshot.helper.ts:214-224, supabase.strategy.ts:170); impersonation changes it (:297) and those routes refuse impersonation first (request-identity.ts:35-42). A tenant change between the two reads inside one request is not fenced."
+  ],
+  "catalogue_entries_needed": "No route or catalogue entry added. All these operations stay refused in a release runtime until the catalogue owner admits them.",
+  "module_registration_needed": "None outside the lane: role-grants.module.ts provides the resolver and the four ports.",
+  "pins_to_move": "None. check-tenancy-invariants: 114 current / 114 recorded identities. security-inventories --check: current.",
+  "proposed_invariant_clause": "A capability that no role in the closed grant list contains MUST resolve only through the closed holder-class map, from records read through ports whose default answers nothing. It MUST be refused where the enforcement point does not carry the target tenant or school, and a role label or rank MUST NOT supply it. Enforced by: backend/src/auth/role-grants/authority-source.capabilities.spec.ts.",
+  "commits": [
+    "ad6c7f5c88",
+    "f091eae998",
+    "97017a5622",
+    "76dd822b16",
+    "32a9bd7270",
+    "54f2592b2a",
+    "0654629222 (AS-AC1 was red at this commit; fixed in the next)",
+    "0777f6822f",
+    "310da6817e",
+    "41505bfca5",
+    "plus the commit of this report"
+  ],
+  "checks": {
+    "module_tests": "jest --maxWorkers=2 src/auth/role-grants src/cohort-profiles src/tenancy-lifecycle src/platform/tenant-lifecycle src/release-authority/first-school-platform-execution.spec.ts: Test Suites: 158 passed; Tests: 1370 passed",
+    "coverage": "Every statement in the new non-test files is covered. The uncovered lines listed for the two edited files are in code this change did not write. Base-commit module coverage was not measured.",
+    "eslint": "changed backend files, --max-warnings=0: exit 0, no output",
+    "tsc": "npx tsc --noEmit --incremental false: exit 0, run before the last test-only commit and not repeated (one run at the end, by instruction)",
+    "mount_scope": "PASS: 7075 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+    "feature_spec": "python3 features/check_specs.py <root> BPA-PRINCIPAL-CAPABILITIES: problems 0"
+  },
+  "not_done": [
+    "The out_of_lane changes above.",
+    "No port is bound, so every mapped capability is refused today.",
+    "Drafter refusal reaches a route only for commercial offers (commercial-offer.service.ts:121); the other approving routes pass no drafter to the source.",
+    "A retried effect being applied once rests on the existing services' own specs; this change proves only that the authority check is repeatable and writes nothing.",
+    "Backend repo-contract tests and the whole backend suite were not run.",
+    "Specs outside the folders run that import role-grant.resolver were not run: audit-search-authority.guard, release-control-elevation.helper, bootstrap-platform-operator, release-authority operator-session source, control-plane-prerequisites (and its repo-contract and postgres files).",
+    "FR-040..FR-048 carry no Blueprint requirement id: none was found for them.",
+    "Some commit messages were passed with -m instead of from a file."
+  ],
+  "lessons": [
+    "A test-table edit by script silently skipped a group after prettier reformatted the target line | rows added by hand | edit scripts did not assert the match | AS-AC1 compares the map with the table rows | it failed with the two missing rows, then passed",
+    "Two principal-keyed profile reads grew tenancy debt | reuse the reviewed query | the gate is not in the builder's per-commit checks | run check-tenancy-invariants after the first new Prisma call | grew 0 -> 2, then 114/114",
+    "Jest without --maxWorkers helped push machine load to 160 | --maxWorkers=2 and changed files only | brief and rules set no worker cap at launch | the rules file now carries MACHINE LOAD | later runs used the cap",
+    "The brief gives holder classes that three route role gates and grant ports cannot carry | refused fail-closed and listed | brief written without reading the route guards | a capability brief should cite each route's guard, tenant source and step-up | AS-AC5 NO_TARGET_TENANT rows",
+    "A commit went in while AS-AC1 was failing | fixed in the next commit | jest and git commit were issued in the same parallel batch, so the commit did not wait for the result | issue a commit only after reading the passing line | commit 0654629222 was red, the following spec run 132 passed"
+  ],
+  "fr_048_proof": "backend/src/platform/tenant-lifecycle/deletion-plan-disabled.FR-020.spec.ts (existing, passed in the module run)"
+}

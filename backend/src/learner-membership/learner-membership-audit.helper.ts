@@ -3,6 +3,9 @@ import type { LearnerMembershipScope } from './learner-membership-scope.service'
 
 /** Audit event names of feature 22 (Security, Privacy & Offline). */
 export const LEARNER_MEMBERSHIP_AUDIT_EVENTS = [
+  'progression.policy.drafted',
+  'progression.policy.approved',
+  'progression.policy.approver.issued',
   'progression.decision.recorded',
   'progression.decision.corrected',
   'progression.batch.item.applied',

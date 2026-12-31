@@ -1,0 +1,420 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "Every finding and item in this lane is coded and tested, N2 included. Left for the joiner: the pins keep gates red and the catalogue fragment is not connected (the checker refuses the import).",
+  "out_of_lane": [
+    "OUT-OF-LANE: scripts/migration-rls-control-plane-allowlist.json and scripts/check-migration-rls.mjs (two new control-plane tables)",
+    "OUT-OF-LANE: backend/src/common/domain-persistence-contract/scope-class.helper.ts (two reviewed contracts)",
+    "OUT-OF-LANE: supabase/migrations/tests/preflight-g3-4.helper.mjs:348 and :361 (census operations and tables)",
+    "OUT-OF-LANE: backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts, backend/src/common/separation-of-duty.census.spec.ts, backend/src/release-catalogue/release-catalogue-fr-007.spec.ts (census pins)",
+    "OUT-OF-LANE: backend/src/release-catalogue/release-catalogue.entries.ts and scripts/check-release-catalogue.mjs (fragment cannot be imported)",
+    "OUT-OF-LANE: portal screens that must send an elevation (see clients_that_must_send_an_elevation)"
+  ],
+  "findings": {
+    "F0": {
+      "status": "open by design (FR-050, FR-055): the recorded owner record is the authority on the owner routes once the owner port is bound"
+    },
+    "F1": {
+      "status": "coded and tested",
+      "commit": "db17dd5b4b",
+      "test": "lifecycle-timeline.owner-view.spec.ts, deletion-plan.owner-view.spec.ts (AS-R4-AC1)",
+      "red": "3 failed, 2 passed (other actor id and hold reference present)",
+      "green": "36 passed, 5 suites"
+    },
+    "F2": {
+      "status": "coded and tested",
+      "commit": "7ca50a9972",
+      "test": "authority-source.operator-writes.spec.ts (AS-R4-AC2)",
+      "red": "step-up call removed: 8 failed; removed on the transition route: 2 failed",
+      "green": "38 passed"
+    },
+    "F3": {
+      "status": "drafter records stored; round 3 had closed it by refusal",
+      "commit": "7ca50a9972",
+      "test": "authority-source.operator-drafts.repo-contract.test.ts (AS-R4-AC3)",
+      "red": "Cannot find module",
+      "green": "19 passed"
+    },
+    "F4": {
+      "status": "test added; code was correct",
+      "commit": "c08ac5e688",
+      "test": "authority-source.roster-sequence.spec.ts :: AS-R4-AC5 (forged roster of a higher order)",
+      "red": "verifier mutant: 2 failed, 12 passed",
+      "green": "14 passed"
+    },
+    "F5": {
+      "status": "test added; code was correct",
+      "commit": "c08ac5e688",
+      "test": "authority-source.capabilities.spec.ts :: AS-R4-AC5 does not take the caller tenant for tenant.cancel",
+      "red": "verifier mutant: Expected false, Received true",
+      "green": "146 passed"
+    },
+    "F6_wrong_deployment": {
+      "status": "coded and tested (FR-065)",
+      "commit": "002cc2c810",
+      "test": "authority-source.rules.spec.ts and roster-sequence.spec.ts (AS-R4-AC6)",
+      "red": "before code, rules spec: 13 failed, 46 passed (with F7); target comparison removed: 8 failed, 66 passed",
+      "green": "59 passed; 15 passed"
+    },
+    "F6_top_sequence": {
+      "status": "coded and tested (FR-067): a step is at most 1000 above the mark",
+      "commit": "3b8fbd6b23",
+      "test": "authority-source.roster-sequence.spec.ts :: AS-R4-AC7 records at most 1000 above; boundary 1000 recorded, 1001 refused",
+      "red": "4 failed, 15 passed (with F8)",
+      "green": "19 passed"
+    },
+    "F7": {
+      "status": "coded and tested (FR-066)",
+      "commit": "002cc2c810",
+      "test": "authority-source.rules.spec.ts :: AS-R4-AC6 namedBy",
+      "red": "in the 13 failed, 46 passed run",
+      "green": "59 passed"
+    },
+    "F8": {
+      "status": "coded and tested (FR-067)",
+      "commit": "3b8fbd6b23",
+      "test": "authority-source.roster-sequence.spec.ts :: AS-R4-AC7 a caller the roster does not name leaves the mark alone",
+      "red": "raise: Received number of calls: 1",
+      "green": "19 passed; 494 passed in 16 suites"
+    },
+    "N1": {
+      "status": "coded and tested (FR-068)",
+      "commit": "2f0e8255fb",
+      "test": "authority-source.research.spec.ts :: asks the port inside the tenant and the school",
+      "red": "Received \"s1\", \"research.grant.issue\", \"p1\" (no tenant)",
+      "green": "17 passed"
+    },
+    "N2": {
+      "status": "coded and tested (FR-069, AS-R4-AC8); awaits the re-check",
+      "commit": "9002092381",
+      "test": "university-research-examiner.service.spec.ts and university-research-supervisor.service.spec.ts, \"N2 nobody appoints themselves\"",
+      "red": "before the fix: examiner 7 failed, 9 passed; supervisor 3 failed, 15 passed",
+      "green": "examiner 16 passed; supervisor 18 passed; research-supervision-row-proof-fr016-023.spec.ts 8 passed",
+      "mutants": "examiner staff comparison removed: 3 failed, 13 passed; examiner id not lower-cased: 2 failed, 14 passed; supervisor comparison removed: 3 failed, 15 passed",
+      "also_found": "the supervisor staff id written in capitals passed \"the supervisor cannot be the examiner\" (a plain string comparison, older than this branch) and was then stored as the examiner; the service now lower-cases the id once"
+    },
+    "N3": {
+      "status": "coded and tested; decided by FR-059 (it names approval only) with feature 77 FR-007, written as feature 30 FR-064",
+      "commit": "2f0e8255fb",
+      "test": "university-research-ethics.drafter.spec.ts :: AS-R4-AC7 school-named ethics officer revokes",
+      "red": "3 failed, 45 passed; guard removed: 4 failed",
+      "green": "541 passed in 22 suites"
+    },
+    "N4": {
+      "status": "assertion restored",
+      "commit": "f5684dc9db",
+      "test": "session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts :: a trial start on another purpose is refused and never starts",
+      "red": "adapter made to answer true: 1 failed",
+      "green": "15 passed"
+    },
+    "G1": {
+      "status": "joiner; exact entries in what_the_wiring_owner_must_add"
+    },
+    "G2": {
+      "status": "joiner; reviewed facts in what_the_wiring_owner_must_add"
+    },
+    "G3": {
+      "status": "joiner; files in what_the_wiring_owner_must_add"
+    }
+  },
+  "changed_existing_expectations": [
+    "authority-source.roster-sequence.spec.ts: 'raises the mark even when the newer roster does not name the caller' is replaced by 'a caller the roster does not name leaves the mark alone' (FR-067, F8): the expectation is inverted on purpose",
+    "authority-source.no-drafter.spec.ts: the three route tests with no drafter are one table over no draft, own draft and another's draft; refusal and no effect are still asserted",
+    "cohort-profiles.module.spec.ts: four controllers to five",
+    "deletion-plan.controller.spec.ts: doubles answer items: [] because the owner view maps them; the expected bodies gain items: []",
+    "university-research-ethics.intent.spec.ts: requireCapability to requireIndependentApproval, with the researcher account as drafter",
+    "other specs: doubles for the step-up, the drafter store and the researcher lookup; no assertion removed",
+    "repair: admitted cases over doubled services now assert that the effect was reached (rejects with a marker) where they asserted an empty result",
+    "repair: university-research-supervisor.service.spec.ts and research-supervision-row-proof-fr016-023.spec.ts staff doubles gain user_id (the second file is beyond the two spec files named; the new comparison reads that column)",
+    "repair: authority-source.capabilities.spec.ts \"first-school grant list unchanged\" hashes the exported lists and the grant functions answers instead of the source bytes (gate 44); a comment-only edit no longer fails it; one extra grant on a list does"
+  ],
+  "items": {
+    "J005": "FULLY CODED; needs the roster binder",
+    "J011": "FULLY CODED; needs the school nomination binder",
+    "J012": "FULLY CODED; needs the school nomination binder",
+    "J013": "FULLY CODED; needs the school nomination binder",
+    "J014": "FULLY CODED; needs the school nomination binder",
+    "J015": "FULLY CODED; needs the school nomination binder",
+    "J023": "FULLY CODED; needs the roster binder; a read admits only a roster a write path has recorded",
+    "J024": "FULLY CODED; needs the roster binder",
+    "J025": "FULLY CODED; needs the roster binder",
+    "J026": "FULLY CODED; needs the roster binder; a second operator submits the evidence first",
+    "J027": "FULLY CODED; needs the roster binder; a second operator drafts the inventory first",
+    "J028": "FULLY CODED; needs the roster binder; a second operator submits the manifest draft first. Admission itself still refuses on the empty pinned trust registry and unavailable provenance (unchanged, owner acts)",
+    "J029": "FULLY CODED; needs the roster binder; an operator who neither drafted nor admitted the manifest",
+    "J030": "FULLY CODED; needs the roster binder",
+    "J031": "FULLY CODED; needs the roster binder",
+    "J032": "FULLY CODED; needs the roster binder",
+    "J033": "FULLY CODED; needs the tenant owner record binder",
+    "J034": "FULLY CODED; needs the roster binder",
+    "J035": "FULLY CODED; needs the tenant owner record binder",
+    "J036": "FULLY CODED; needs the tenant owner record binder; the owner gets the filtered view",
+    "J037": "FULLY CODED; needs the tenant owner record binder",
+    "J038": "FULLY CODED; needs the tenant owner record binder",
+    "J039": "FULLY CODED; needs the tenant owner record binder",
+    "J040": "FULLY CODED; needs the tenant owner record binder",
+    "J041": "FULLY CODED; needs the tenant owner record binder",
+    "J042": "FULLY CODED; needs the tenant owner record binder",
+    "J043": "FULLY CODED (authority); execution still answers RELEASE.OPERATION.DISABLED; needs the tenant owner record binder"
+  },
+  "ports": [
+    {
+      "port": "OPERATOR_ROSTER_MARK",
+      "state": "bound to PrismaOperatorRosterMark (unchanged)"
+    },
+    {
+      "port": "TENANT_OWNER_STEP_UP_SOURCE",
+      "state": "bound to SessionElevationTenantOwnerStepUp (unchanged); admits nothing without an owner record"
+    },
+    {
+      "port": "TENANT_OWNER_RECORD_SOURCE",
+      "state": "unbound, refuses; F1 is closed"
+    },
+    {
+      "port": "OPERATOR_ROSTER_SOURCE",
+      "state": "unbound, refuses; F2 and F6 are closed; a roster body must now name `target`"
+    },
+    {
+      "port": "SCHOOL_NOMINATION_SOURCE",
+      "state": "unbound, refuses; N1, N2 and F7 are coded (N2 awaits the re-check); signature is nominationsFor(tenantId, schoolId, family, personId, tx)"
+    },
+    {
+      "port": "COHORT_PROFILE_STEP_UP",
+      "state": "new, inside cohort-profiles: bound to SessionElevationTenancyLifecycleStepUp; default refuses"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1 (F1)",
+      "clause": "FR-060 / AS-R4-AC1, features/feature-30-principal-capabilities.md",
+      "test": "lifecycle-timeline.owner-view.spec.ts :: gives the owner no other actor's id and no operator reason; deletion-plan.owner-view.spec.ts :: shows the owner that an item is held, never the reference; keeps the reference in the stored plan and in the operator view",
+      "red": "before code: Expected substring: not \"33333333-3333-4333-8333-333333333333\"; not \"court-order-7\" (3 failed, 2 passed)",
+      "green": "Tests: 36 passed, 36 total (5 suites)",
+      "code": "tenancy-lifecycle/lifecycle-timeline-owner-view.helper.ts, lifecycle-timeline.controller.ts; platform/tenant-lifecycle/deletion-plan-owner-view.helper.ts, deletion-plan.controller.ts"
+    },
+    {
+      "criterion": "AC2 (F2)",
+      "clause": "FR-061 / AS-R4-AC2",
+      "test": "authority-source.operator-writes.spec.ts :: AS-R4-AC2 <operation> (nine operator writes)",
+      "red": "step-up call removed from requireOperatorWrite: Received promise resolved instead of rejected (8 failed); removed from the transition route: 2 failed. Before code: Cannot find module operator-drafts.controller",
+      "green": "Tests: 38 passed, 38 total",
+      "code": "cohort-profiles/cohort-profiles-access.service.ts, the five cohort controllers, tenancy-lifecycle/session-elevation-step-up.adapter.ts"
+    },
+    {
+      "criterion": "AC3 (F3, J026, J027, J028)",
+      "clause": "FR-062, FR-063 / AS-R4-AC3",
+      "test": "authority-source.operator-drafts.repo-contract.test.ts (whole chain on PGlite); operator-approval.FR-063.spec.ts; authority-source.no-drafter.spec.ts :: AS-R4-AC3",
+      "red": "before code: Cannot find module; transition draft lookup removed: Expected: false, Received: true; own-draft check removed: Received promise resolved instead of rejected; access drafter check removed: 4 failed, 4 passed",
+      "green": "Tests: 19 passed, 19 total (chain); 8 passed, 8 total (access rule)",
+      "code": "cohort-profiles/operator-draft.helper.ts, operator-drafts.service.ts, operator-drafts.controller.ts, auth/role-grants/manifest-transition-authority.ts, supabase/migrations/20261223230400_platform_operator_drafts.sql"
+    },
+    {
+      "criterion": "AC4 (J011)",
+      "clause": "FR-064 / AS-R4-AC4; stored fields students.profile_id and research_proposal_versions.actor_id (transition 'submitted', as staff.user_id)",
+      "test": "university-research-ethics.drafter.spec.ts :: AS-R4-AC4",
+      "red": "Received promise resolved instead of rejected (researcher and submitter admitted with a grant row)",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "university/university-research-ethics-drafter.helper.ts, university-research-ethics.service.ts, university-research-capability.service.ts"
+    },
+    {
+      "criterion": "AC5 (F4, F5)",
+      "clause": "FR-053, FR-045 / AS-R4-AC5",
+      "test": "authority-source.roster-sequence.spec.ts :: AS-R4-AC5; authority-source.capabilities.spec.ts :: AS-R4-AC5 does not take the caller tenant for tenant.cancel",
+      "red": "verifier mutants: ROSTER_SUPERSEDED where granted was expected (2 failed, 12 passed); Expected: false, Received: true",
+      "green": "Tests: 14 passed, 14 total; 146 passed, 146 total",
+      "code": "no change (behaviour was correct)"
+    },
+    {
+      "criterion": "AC6 (F6 deployment target, F7)",
+      "clause": "FR-065, FR-066 / AS-R4-AC6",
+      "test": "authority-source.rules.spec.ts :: AS-R4-AC6; authority-source.roster-sequence.spec.ts :: signed for another deployment",
+      "red": "before code: 13 failed, 46 passed; target comparison removed: 8 failed, 66 passed",
+      "green": "Tests: 59 passed, 59 total; 15 passed, 15 total",
+      "code": "auth/role-grants/authority-operator-roster.helper.ts, authority-source.rules.helper.ts"
+    },
+    {
+      "criterion": "F6 (top sequence), F8",
+      "clause": "FR-067 / AS-R4-AC7",
+      "test": "authority-source.roster-sequence.spec.ts :: AS-R4-AC7",
+      "red": "4 failed, 15 passed (stranger raised the mark: Received number of calls: 1; 1001 above was recorded)",
+      "green": "Tests: 494 passed, 494 total (16 authority suites)",
+      "code": "auth/role-grants/authority-source.operator.helper.ts"
+    },
+    {
+      "criterion": "N1",
+      "clause": "FR-068 / AS-R4-AC7",
+      "test": "authority-source.research.spec.ts :: asks the port inside the tenant and the school of the question",
+      "red": "Received: \"s1\", \"research.grant.issue\", \"p1\", {}",
+      "green": "Tests: 17 passed, 17 total",
+      "code": "authority-source.ports.ts, authority-source.resolver.ts"
+    },
+    {
+      "criterion": "N2",
+      "clause": "FR-069 / AS-R4-AC8",
+      "test": "examiner and supervisor service specs, \"N2 nobody appoints themselves\"",
+      "red": "7 failed, 9 passed; 3 failed, 15 passed",
+      "green": "16 passed; 18 passed",
+      "code": "university-research-examiner.service.ts, university-research-supervisor.service.ts"
+    },
+    {
+      "criterion": "N3",
+      "clause": "FR-064 (revocation), from FR-059 and feature 77 FR-007",
+      "test": "university-research-ethics.drafter.spec.ts :: AS-R4-AC7 lets a school-named ethics officer revoke; authority-source.no-drafter.spec.ts :: treats a withdrawal as one only where the capability allows it",
+      "red": "3 failed, 45 passed; guard removed: 4 failed",
+      "green": "Tests: 541 passed, 541 total (22 suites)",
+      "code": "authority-sources.capabilities.ts (withdrawable), authority-source.resolver.ts, university-research-ethics.service.ts"
+    },
+    {
+      "criterion": "N4",
+      "clause": "round 3 verifier N4",
+      "test": "session-elevation-step-up.BP-TENANT-RESTRICT-001.spec.ts :: a trial start on another purpose is refused and never starts",
+      "red": "step-up adapter made to answer true: 1 failed",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "spec only"
+    },
+    {
+      "criterion": "catalogue fragment",
+      "clause": "owner rule 19:16 (each group wires its own modules)",
+      "test": "release-catalogue/fragments/authority-sources.entries.spec.ts",
+      "red": "Cannot find module './authority-sources.entries'",
+      "green": "Tests: 2 passed, 2 total",
+      "code": "release-catalogue/fragments/authority-sources.entries.ts"
+    }
+  ],
+  "migrations": [
+    "supabase/migrations/20261223230300_operator_roster_marks.sql (round 3)",
+    "supabase/migrations/20261223230400_platform_operator_drafts.sql"
+  ],
+  "picks_for_the_owner": [
+    "The tenant owner sees a filtered timeline and plan: no other person's id or reason, no hold reference. No operator HTTP route reads these records today, so the operator view exists at service level only.",
+    "Operator writes need a platform-purpose elevation: PLATFORM_TENANT_LIFECYCLE, for all nine cohort writes including the manifest transition. PLATFORM_RELEASE_CONTROL also exists and could be required for release writes instead.",
+    "A drafter is a stored record made before the approval by another person.",
+    "A release manifest (J028) takes a stored draft submitted by one rostered operator and admitted by another.",
+    "F0 is as specified (FR-050); the earlier F8 needed no code, and the round 3 F8 is fixed.",
+    "Whoever drafted a manifest also cannot transition it, so activating, suspending or revoking needs a third rostered operator (emergency disable is a separate authority). Overrule if the drafter may transition.",
+    "Submitting a draft is its own roster capability (profile.locale.submit, ops.signal_inventory.draft, release.manifest.draft).",
+    "A roster order may move at most 1000 at a time (engineering bound, not a school policy).",
+    "Only a caller the roster names records a newer roster. Until one of them writes, an older unexpired roster would still be accepted if the source served it.",
+    "Ethics revocation needs no drafter, and the researcher may revoke their own project's approval (it only narrows).",
+    "saas.catalog.approve still passes no drafter to the source: the offer service refuses the author from the stored authored_by.",
+    "A recorded research grant row and a school nomination stay independent sources.",
+    "The owner view hides the legal-hold reference, not the fact of a hold: retain_legal_hold, held and the holds status are still shown to the owner.",
+    "The ethics drafter lookups predicate the tenant and a stored row or user id, not the school: a school predicate would miss a transferred submitter or a student recorded elsewhere and so admit a self-approval (reason recorded in the helper)."
+  ],
+  "what_the_wiring_owner_must_add": [
+    "G1: two entries {table: platform_operator_drafts | platform_operator_roster_marks, class: PLATFORM_CONTROL_PLANE, reason} in scripts/migration-rls-control-plane-allowlist.json; ALLOWLIST_SIZE 123 to 125 and the new ALLOWLIST_SHA256 in scripts/check-migration-rls.mjs",
+    "G2: two independently reviewed contracts in backend/src/common/domain-persistence-contract/scope-class.helper.ts. Facts for drafts: written only by OperatorDraftsService after a roster grant and a platform step-up; SELECT and INSERT for service_role only; no tenant; no update, delete or truncate. Roster marks: written only by PrismaOperatorRosterMark.raise after signature verification; same grants",
+    "G3.4 census: supabase/migrations/tests/preflight-g3-4.helper.mjs:361 tables 316 to 317",
+    "Catalogue, one step with the regeneration: put the three literals of backend/src/release-catalogue/fragments/authority-sources.entries.ts into RELEASE_CATALOGUE_ENTRIES, or first teach scripts/check-release-catalogue.mjs to resolve ./fragments/* (it refuses the import: 'catalogue entries file must not import runtime code'). No wiring commit was made for this reason; app.module.ts needs no line",
+    "With the entries connected: preflight-g3-4.helper.mjs:348 operations 176 to 179",
+    "With the entries connected: release-operation-disabled.census.G5.5.spec.ts TYPED_CATALOGUE_BINDINGS 169 to 172",
+    "With the entries connected: release-catalogue-fr-007.spec.ts PINNED gains the three id to route pairs",
+    "With the entries connected: separation-of-duty.census.spec.ts must classify the three ids; proposed TWO_ACTOR_ENTRIES with proof src/cohort-profiles/operator-approval.FR-063.spec.ts (first-actor half, as finance.correction.prepare is listed)",
+    "G3: regenerate backend/operation-catalogue.json (the census reads it, so before the census), backend/openapi.json, the TypeScript projection and both Dart SDKs (three new POST routes, CohortProfilesDraftManifestDto, CohortProfilesOperatorDraftView, LIFECYCLE.STEP_UP.REQUIRED descriptions). Regenerating without connecting the entries leaves check-release-catalogue red with unmapped_new=3",
+    "The profile-claims tenant_id parameter and the round 2 RolesGuard removal are still not regenerated"
+  ],
+  "clients_that_must_send_an_elevation": [
+    "PLATFORM_TENANT_LIFECYCLE: apps/portal/src/pages/tenancy-lifecycle/platform/ CommercialOffersPage, OfferCreateDialog, OfferApprovalDialog, EntitlementSuspensionDialog, TrialStartDialog",
+    "TENANT_LIFECYCLE (owner): platform/TenantCancellationDialog, platform/DeletionPlanViewer; organization/SchoolCreateDialog, SchoolArchiveDialog, SchoolRenameDialog, SlugClaimPanel, DomainClaimPanel; ../SchoolMoveDialog, ../StaffTransferForm",
+    "Cohort writes (claims check, budgets, locales, signal inventories, manifests and the three draft routes): no portal, seed, e2e or Flutter client sends any of them today (searched by path and by generated operation id; only packages/shared/src/api/generated/operations.ts lists them); deploy/selfhost/seed/e2e-principals.mjs names the inventory route in a comment only",
+    "The platform ceremony that issues PLATFORM_TENANT_LIFECYCLE in the product is on feature/operator-platform-elevation-20261222, not this branch"
+  ],
+  "join_owner_must_reconcile": [
+    "backend/src/cohort-profiles/**: access service (two new constructor arguments), module (controller, two providers), five controllers, release-control-docs.helper.ts",
+    "backend/src/auth/role-grants/role-grant-module-adapters.ts: platformGranted takes drafterId",
+    "backend/prisma/schema.prisma: one new model block at the end",
+    "Elevation branch: its brief names four consumers of PLATFORM_TENANT_LIFECYCLE; this branch adds the nine cohort writes",
+    "Nomination binder: the port is now nominationsFor(tenantId, schoolId, family, personId, tx); an implementation written with fewer parameters still compiles and would then answer for the wrong arguments, which refuses silently",
+    "Approver grants: this branch calls nominationsFor with all five arguments (authority-source.resolver.ts, the only caller); the only implementation here is the refusing default",
+    "Approver grants: no caller of the source passes a transaction, and the examiner and supervisor capability checks run before their transaction opens, so no school lock follows a check",
+    "Approver grants: an id that is not a UUID will answer \"not named\"; specs here use short ids only against their own port doubles"
+  ],
+  "lessons": [
+    "A mutation edit in a tracked file is visible to a concurrent scanner | restored by file tool and grep before every commit | no scratch-copy path for jest | grep for the mutant marker before commit | grep empty before each commit",
+    "zsh expands unquoted jest coverage globs and nothing runs | quoted the arguments | command written without quotes | the brief already says quote every glob | 'no matches found' then a clean rerun",
+    "The catalogue fragment convention cannot pass the catalogue checker | left unconnected and reported | loadCatalogueEntries refuses any require (scripts/check-release-catalogue.mjs:107) | the joiner adds fragment resolution | probe import: 'must not import runtime code'",
+    "A .test.ts that imports a role-grant adapter outside auth/role-grants fails the rebinding ratchet | moved the chain test | the ratchet counts .test.ts | role-grant-rebinding.spec.ts already catches it | 1 failed then 0",
+    "My cast search looked only for 'as any' and 'as unknown as' and reported none | searched ' as ' on added lines; removed the product cast | search pattern narrower than the limit | the job's cast check should grep added lines for ' as ' | found 35 spec lines and 1 product cast",
+    "A fragment spec that unions the catalogue with the fragment fails as soon as the fragment is connected | filter identical entries | written only for the unconnected state | rehearse the connection before reporting | 26-line duplicate failure then 2 passed",
+    "Module wiring had no failing test | asserted both providers | specs built the access service by hand | a module spec per new binding | 1 failed with the bindings removed",
+    "Spec files are outside the type check (tsconfig excludes them, jest only transpiles), so two wrong request bodies passed | type-checked the changed specs with a scratch config | nothing compiles specs | a spec type check in the gates | 2 errors found, then none",
+    "An N2 fix verified only against ids without letters would have missed the capitals form | ids with letters and a case-blind fake | digit-only fixture ids | letter ids in any case test | the capitals test failed before the fix"
+  ],
+  "commits": [
+    "cb9d24dbab spec (FR-060 to FR-066)",
+    "c08ac5e688 AC5 (F4, F5)",
+    "002cc2c810 AC6 (deployment target, F7)",
+    "db17dd5b4b AC1 (F1)",
+    "e107e0f7ca AC4 (J011)",
+    "7ca50a9972 AC2 and AC3 (F2, F3, J026 to J028)",
+    "3b8fbd6b23 F6 top sequence, F8",
+    "2f0e8255fb N1, N3",
+    "f5684dc9db N4",
+    "edacdb41df N2 patch",
+    "a2e51054c5 catalogue fragment",
+    "838909c663 crypto inventory",
+    "8299cd0268 response projection",
+    "0ded67d20e drafts service spec",
+    "3a6672fd7f spec order",
+    "7df6db551b first report",
+    "8d8c98479c product cast removed, module bindings pinned, lookup reason",
+    "d5f5f309bd fragment collision check holds once connected",
+    "471aea9ca7 report before the repair round",
+    "9002092381 N2 (FR-069)",
+    "692b6ae42c typed doubles for this round casts",
+    "3815fde744 gate 44 source-only assertion",
+    "plus the repair report and criteria map, with the applied N2 patch file removed"
+  ],
+  "catalogue_fragment": "backend/src/release-catalogue/fragments/authority-sources.entries.ts (profile.locale.evidence_submit, operations.signal_inventory.draft, release.manifest.draft; nothing admitted or enabled)",
+  "criteria_map": "docs/evidence/auth-authority-sources-criteria-map.json",
+  "what_the_joiner_must_measure": {
+    "release_route_census": "release-operation-disabled.census.G5.5.spec.ts:59 COMPILED_BINDINGS 3241 to 3244 (needed with or without the entries; with that one change 6 of 6 pass)",
+    "g3_4_census": "tables 316 to 317 and the two allowlist classes (needed with or without the entries); operations 176 to 179 once connected",
+    "control_plane_allowlist": "ALLOWLIST_SIZE 123 to 125 and its SHA-256",
+    "openapi_and_clients": "operation-catalogue.json, openapi.json, TypeScript and Dart projections",
+    "rehearsal": "all of the catalogue changes applied temporarily and then restored: check-release-catalogue with a regenerated inventory entries=179 failures=0 unmapped_new=0; jest src/release-catalogue, src/common/release-operation, separation-of-duty census and G5.5 39 suites, 492 tests passed; three G3.4 census proofs 320 of 320"
+  },
+  "checks": {
+    "combined_run": "jest over role-grants, cohort-profiles, tenancy-lifecycle, platform/tenant-lifecycle, university research, capabilities, release-catalogue and three censuses, with coverage, at 0ded67d20e: first run 2901 passed, 5 failed (a controller mock, the projection ratchet, three route counts); rerun after the fixes 2914 passed, 3 failed, the three G5.5 counts left for the joiner",
+    "after_the_review_fixes": "jest src/auth/role-grants and the cohort module spec: 58 suites, 875 passed",
+    "repo_contract": "whole jest.repo-contract suite: 547 passed, 0 failed",
+    "changed_line_coverage": "at 0ded67d20e: changed product files since 6224309197: 48, measured 47, with an uncovered changed statement or function: 0; not measured: university.module.ts. Module statements: role-grants 1176/1204, cohort-profiles 916/920, tenancy-lifecycle 1890/1943, platform/tenant-lifecycle 534/547. The later source edits are one type guard on the roster path and a comment; coverage was not measured again. Base-commit coverage not measured",
+    "typecheck": "NODE_OPTIONS=--max-old-space-size=16384 npx tsc --noEmit --incremental false: exit 0 at d5f5f309bd",
+    "green_gates": "tenancy invariants 114 current / 114 recorded; security inventories current; spec traceability PASS; jest mount scope PASS; eslint on changed backend files exit 0",
+    "red_gates": "check-migration-rls (2 tables), check-domain-persistence-contract FR-014 (2 tables), check-new-table (the same, plus CHECKLIST STALE naming four scripts this branch does not change), generate-operation-catalogue --check STALE, G3.4 census, G5.5 route counts",
+    "module_binding_mutation": "both providers removed from cohort-profiles.module.ts: cohort-profiles.module.spec.ts 1 failed, 3 passed; restored: 4 passed"
+  },
+  "deviations_from_the_brief": [
+    "Casts that remain are from rounds 1-3 of this branch: 41 added \"as never\" lines in specs (counted against 6224309197) and 3 narrowing casts in product code (authority-source.resolver.ts twice, tenancy-lifecycle-authority.port.ts). Not changed in this repair",
+    "The doubles enter Nest useValue, which does not check their shape. Service doubles are checked against the class through double(); Prisma delegate doubles are not checked",
+    "No wiring(authority-sources) commit: the only connecting line would be the catalogue import, which the checker refuses"
+  ],
+  "backup_question_from_the_coordinator": {
+    "grep_mutant_in_backend_src_backup": "git -C <checkout> grep -n -i \"mutant\" -- backend/src/backup: no output (at d5f5f309bd)",
+    "status": "git -C <checkout> status --porcelain: empty after the last source commit",
+    "origin": "that mutant was not from this checkout; this folder was never edited here",
+    "no_tenant_id": "absent tenantId is refused by the DTO (backend/src/backup/dto/restore-backup.dto.ts:78-81, pipe at backend/src/app-setup.ts:155); tenantId \"\" passes it and the falsy check at backend/src/backup/backup-restore.service.ts:163 then skips the cross-tenant comparison. Outside this lane; not changed; no test written. For the backup owner"
+  },
+  "not_done": [
+    "No wiring commit (see deviations_from_the_brief)",
+    "real-PostgreSQL regression: merge path (scripts/run-r124-finance-postgres-regression.sh)",
+    "Base-commit module coverage not measured",
+    "The application was not booted end to end; no HTTP request or real elevation ceremony",
+    "Concurrent raises and concurrent draft writes are not proven on PGlite (one connection); the round 3 verifier proved concurrent raises on real PostgreSQL",
+    "No operator route reads the timeline or deletion plans; adding one needs a new operator read capability",
+    "/verify and the canonical Docker battery not run (builder job, no Docker); nothing here closes a register finding",
+    "The agent-lessons.jsonl line was not appended: changes were allowed only in this checkout. The lessons are in this report",
+    "Repair round: only the changed test files were run, as instructed; other specs that construct the examiner and supervisor services (response shape, delegation) take the replay path or a double and were checked by reading, not run",
+    "Repair round: check-migration-rls, domain persistence, new-table, operation catalogue, G3.4 and G5.5 were not rerun; their red state is the joiner list above",
+    "Changed-line coverage was not measured again after the repair"
+  ],
+  "other_notes": [
+    "Temporary edits for mutation proofs and the joiner rehearsal were made in tracked files and restored with the file tool (the inventory with cp from a saved copy); the tree was clean afterwards and none is committed"
+  ],
+  "repair_round": {
+    "added_cast_lines_since_4868f00032": "before: 35 \"as never\" lines and 4 other casts (1 \"as unknown\", 3 \"as object/number/string\"); after: 0 (the 4 remaining search matches are 3 \"as const\" assertions and the word \"as\" in a description string)",
+    "spec_typecheck": "the changed test files compile under a scratch tsconfig that includes them: exit 0",
+    "whole_backend_typecheck": "exit 0 after the last product change",
+    "changed_test_files": "each run on its own and green; the chain test 19 passed; six converted specs still fail when the guard they cover is removed (writes 16, no-drafter 6, transition 6, ethics 7, plan view 1, timeline view 1)",
+    "gates": "check-portal-orphan-tests PASS; check-applied-schema-deps PASS (0/0/0); check-behavioural-proofs PASS; check-cross-surface-source-proofs FAIL once (authority-source.capabilities.spec.ts:139 from an earlier round), PASS after 3815fde744"
+  }
+}

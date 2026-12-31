@@ -65,6 +65,22 @@ function allocationTransaction(capacity: number, occupied: number) {
   return { prisma, tx };
 }
 
+/** A live BOARDING_PLACE holder, so the real gate admits the end. */
+const ENDER_SCOPE = { tenantWide: true, organizationIds: [] };
+function withPlacer<T extends object>(tables: T) {
+  const db = {
+    ...tables,
+    boarding_placement_assignments: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }),
+    },
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([{ dormitory_id: 'd1', organization_id: 'o1' }]),
+    $transaction: (work: (tx: unknown) => unknown) => work(db),
+  };
+  return db;
+}
+
 describe('W011 boarding allocation invariants', () => {
   it('locks and re-reads the room before enforcing its current capacity', async () => {
     const { prisma, tx } = allocationTransaction(2, 2);
@@ -105,13 +121,15 @@ describe('W011 boarding allocation invariants', () => {
         }),
       },
     };
-    const service = new BoardingAllocationsService(prisma as never);
+    const service = new BoardingAllocationsService(withPlacer(prisma) as never);
 
     await expect(
       service.endBedAllocation(
         'allocation-W011',
         input.tenantId,
         new Date('2026-02-09T00:00:00.000Z'),
+        ENDER_SCOPE,
+        'actor-1',
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(prisma.bed_allocations.updateMany).toHaveBeenCalledWith(
@@ -132,11 +150,17 @@ describe('W011 boarding allocation invariants', () => {
         findFirst: jest.fn().mockResolvedValue(persisted),
       },
     };
-    const service = new BoardingAllocationsService(prisma as never);
+    const service = new BoardingAllocationsService(withPlacer(prisma) as never);
     const end = new Date('2026-02-10T00:00:00.000Z');
 
     await expect(
-      service.endBedAllocation('allocation-W011', input.tenantId, end),
+      service.endBedAllocation(
+        'allocation-W011',
+        input.tenantId,
+        end,
+        ENDER_SCOPE,
+        'actor-1',
+      ),
     ).resolves.toEqual(persisted);
     expect(prisma.bed_allocations.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({

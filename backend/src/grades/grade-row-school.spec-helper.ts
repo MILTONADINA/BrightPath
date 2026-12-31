@@ -112,6 +112,7 @@ export function seedGradeSchools() {
     subject_id: ID.subject,
     term_id: ID.term,
     class_section_id: ID.classA,
+    classes: { id: ID.classA, organization_id: ID.schoolA },
     max_marks: 100,
     is_published: false,
     created_by: ID.teacher,

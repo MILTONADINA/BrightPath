@@ -71,6 +71,7 @@ import {
 // The school capability grant issue and withdraw routes: 3244 -> 3246 (measured).
 // Wiring wave a2 adds eight routes on top: 3246 -> 3254 (measured).
 // Wave c1 adds its sixteen on top: 3254 -> 3270 (measured).
+
 // asset.alert.list adds one typed read binding, not a compiled route or admission.
 // Amendment 6: drain, payment-cleanup, subscription-lifecycle, event-feed-retention,
 // comm-outbox, principal-exit-fence, cohort-export-generate, comm-evidence-expiry,
@@ -100,9 +101,27 @@ import {
 const PINS = readCensusPins<ReleaseDisabledCensus>(
   join(__dirname, 'release-operation-disabled.census.G5.5.pins.json'),
 );
-/** Amendment 4 OD-RUNTIME-4 retains these typed receipts as deny-only. */
+/**
+ * Amendment 4 OD-RUNTIME-4 retains the release-control receipts as deny-only.
+ * The two mounted operator draft routes (feature 30 FR-062) are deny-only, like
+ * their uncatalogued approval routes, until execution definitions exist: each
+ * line below is approved by "supervisor ruling 2026-12-23, owner confirms
+ * before main" (ledger BM-043), review
+ * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
+ */
 const DENY_ONLY_BINDINGS = [
+  // The operator's named-tenant claims read (FR-052), refused in release
+  // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
+  // supervisor ruling 2026-12-23, owner confirms before main; review
+  // merge-receipts/verifier-983-reds-fix.json.
+  'GET /api/v1/profile/claims/tenants/:tenantId',
   'GET /api/v1/release-control/receipts',
+  // Draft of a release manifest for another operator to admit; supervisor
+  // ruling 2026-12-23, owner confirms before main; verifier-integration-2.
+  'POST /api/v1/control/manifest-drafts',
+  // Locale evidence for another operator to admit; supervisor ruling
+  // 2026-12-23, owner confirms before main; verifier-integration-2.
+  'POST /api/v1/profile/locales/:locale/evidence-submissions',
   'POST /api/v1/release-control/activations',
   'POST /api/v1/release-control/admissions',
   'POST /api/v1/release-control/emergency-disable',

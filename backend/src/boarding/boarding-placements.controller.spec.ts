@@ -5,6 +5,7 @@ import { BoardingPlacementsController } from './boarding-placements.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PlacementRoomSchoolGuard } from './placement-room-school.guard';
 import { ROLES_KEY } from '../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 import { Request } from 'express';
@@ -40,6 +41,8 @@ describe('US-06.2 placements contract (BP-BOARDING-PLACE-001)', () => {
       providers: [{ provide: BoardingService, useValue: mockBoardingService }],
     })
       .overrideGuard(SupabaseGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(PlacementRoomSchoolGuard)
       .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
@@ -98,6 +101,7 @@ describe('US-06.2 placements contract (BP-BOARDING-PLACE-001)', () => {
       'tenant-1',
       new Date('2026-06-30'),
       schoolAScope,
+      'user-1',
     );
   });
 });

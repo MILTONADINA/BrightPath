@@ -1,0 +1,562 @@
+[
+  {
+    "item": "J118",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025, FR-026 (with FR-018)",
+    "criterion": "Evidence-criteria and offer-terms versions in admission_policy_versions are published only by the school-named approver of that family, never by their recorded author, and the evidence request and offer issue read the published version.",
+    "test": [
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the dependent operation with a stable code while nothing is published"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "publishes through the container for the named approver and the dependent operation reads it"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the author, even when the author is named too"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person who is not named, including the administrator"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses recording and publication only, with a stable code, when nobody is named"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person named for a different family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a sibling school and another tenant"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a command actor that is not the authenticated person, and an impersonated session"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses values with no recorded author, or values changed after they were recorded"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "records the authenticated author once, replays the same intent and refuses changed values"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a member whose only role at the school is %s"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "compiles with its real providers and resolves them for a request"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "composes the publisher operations into the shared grant metadata registry"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "mounts only the policy set-up routes, each refused by the catalogue"
+      },
+      {
+        "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+        "name": "publishes an immutable version and its fact in one transaction with an explicit grant"
+      },
+      {
+        "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+        "name": "refuses a stale base and changed intent content"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a member the school has not named, although the role label is %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "accepts a school-named author whatever the role label says"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a named person who is no longer active"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a person named for another family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "records nothing when the school row lock finds no school"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "locks exactly the school of the authenticated tenant to record and to publish"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not count a record %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses the publisher who recorded the values after a colleague did"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not replay an intent recorded for %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses when %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not take the caller"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "accepts an identical second row, so each refusal below is its own"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses one that %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "treats the evidence purposes as a set when looking for own work"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "publishes purposes a colleague recorded in another order"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "drives nothing when the only version %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "does not revive an earlier version when the highest has ended"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "drives the operation when the version is %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "refuses a publication that %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "still replays a publication whose window has since ended"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "refuses an evidence response when the criteria version %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "calls a decision basis stale when its %s version has ended"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "records as the named author, reads the nomination and value set, and publishes it for the dependent operation"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "refuses the administrator, who holds a role and no nomination"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "is refused in a release-restricted runtime before anything is read or written"
+      }
+    ],
+    "code": [
+      "backend/src/admissions/admissions-policy-publication.module.ts",
+      "backend/src/admissions/admissions-policy-publication.service.ts",
+      "backend/src/admissions/admissions-publication-grant.helper.ts",
+      "backend/src/admissions/admissions-publication-authorship.service.ts",
+      "backend/src/admissions/admissions-publication-authorship.helper.ts",
+      "backend/src/admissions/admissions-publication-preconditions.helper.ts",
+      "backend/src/admissions/admissions-effective-window.helper.ts",
+      "backend/src/wiring/wave-j.wiring.module.ts",
+      "backend/src/wiring/wave-j.grant-metadata.ts",
+      "supabase/migrations/20261222104000_admission_policy_publication.sql",
+      "supabase/migrations/20261223060300_admission_publication_authorship.sql",
+      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql",
+      "backend/src/admissions-publication-http/admissions-publication-http.module.ts",
+      "backend/src/admissions-publication-http/evidence-criteria-publication.controller.ts",
+      "backend/src/admissions-publication-http/offer-terms-publication.controller.ts",
+      "backend/src/admissions-publication-http/publication-records.service.ts"
+    ],
+    "missing": [
+      "Routes exist (feature 04 FR-026); no portal screen, because backend/openapi.json does not publish them yet; no school names its approvers on this base (the naming route is on dev).",
+      "Release catalogue: no entry (catalogue changes are a join step), so a release-restricted runtime refuses the wave (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it.",
+      "The effective window (FR-025) is read on the service path only; no database guard repeats it.",
+      "The re-authentication publication demands is the shared guard's session proof, which today is a password re-entry; no second factor exists to demand."
+    ]
+  },
+  {
+    "item": "J119",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025, FR-026 (with FR-010)",
+    "criterion": "Expiry policy versions in admission_expiry_policy_versions are published only by the school-named admissions.expiry approver, and offer expiry evaluates under the latest published version or refuses as not configured.",
+    "test": [
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the dependent operation with a stable code while nothing is published"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "publishes through the container for the named approver and the dependent operation reads it"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the author, even when the author is named too"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person who is not named, including the administrator"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses recording and publication only, with a stable code, when nobody is named"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person named for a different family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a sibling school and another tenant"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a command actor that is not the authenticated person, and an impersonated session"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses values with no recorded author, or values changed after they were recorded"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "records the authenticated author once, replays the same intent and refuses changed values"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a member whose only role at the school is %s"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "compiles with its real providers and resolves them for a request"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "composes the publisher operations into the shared grant metadata registry"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "mounts only the policy set-up routes, each refused by the catalogue"
+      },
+      {
+        "file": "backend/src/admissions/fr-010-application-expiry.spec.ts",
+        "name": "a replacement policy affects later evaluations, never issued dates or earlier expiry facts"
+      },
+      {
+        "file": "backend/src/admissions/fr-010-application-expiry.spec.ts",
+        "name": "refuses with ADMISSIONS.POLICY.NOT_CONFIGURED and expires nothing when no expiry policy is published"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a member the school has not named, although the role label is %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "accepts a school-named author whatever the role label says"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a named person who is no longer active"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a person named for another family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "records nothing when the school row lock finds no school"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "locks exactly the school of the authenticated tenant to record and to publish"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not count a record %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses the publisher who recorded the values after a colleague did"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not replay an intent recorded for %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses when %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not take the caller"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "accepts an identical second row, so each refusal below is its own"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses one that %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "drives nothing when the only version %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "does not revive an earlier version when the highest has ended"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "drives the operation when the version is %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "refuses a publication that %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "still replays a publication whose window has since ended"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "records as the named author, reads the nomination and value set, and publishes it for the dependent operation"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "refuses the administrator, who holds a role and no nomination"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "is refused in a release-restricted runtime before anything is read or written"
+      }
+    ],
+    "code": [
+      "backend/src/admissions/admissions-policy-publication.module.ts",
+      "backend/src/admissions/admissions-policy-publication.service.ts",
+      "backend/src/admissions/admissions-publication-grant.helper.ts",
+      "backend/src/admissions/admissions-publication-authorship.service.ts",
+      "backend/src/admissions/admissions-publication-authorship.helper.ts",
+      "backend/src/admissions/admissions-publication-preconditions.helper.ts",
+      "backend/src/admissions/admissions-effective-window.helper.ts",
+      "backend/src/wiring/wave-j.wiring.module.ts",
+      "backend/src/wiring/wave-j.grant-metadata.ts",
+      "supabase/migrations/20261222104000_admission_policy_publication.sql",
+      "supabase/migrations/20261223060300_admission_publication_authorship.sql",
+      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql",
+      "backend/src/admissions-publication-http/expiry-policy-publication.controller.ts",
+      "backend/src/admissions-publication-http/publication-records.service.ts"
+    ],
+    "missing": [
+      "Routes exist (feature 04 FR-026); no portal screen, because backend/openapi.json does not publish them yet; no school names its approvers on this base (the naming route is on dev).",
+      "Release catalogue: no entry (catalogue changes are a join step), so a release-restricted runtime refuses the wave (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it.",
+      "The effective window (FR-025) is read on the service path only; no database guard repeats it.",
+      "The re-authentication publication demands is the shared guard's session proof, which today is a password re-entry; no second factor exists to demand."
+    ]
+  },
+  {
+    "item": "J120",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025, FR-026 (with FR-005)",
+    "criterion": "Capacity versions in admission_capacity_versions are published only by the school-named admissions.capacity approver, never below the places already reserved, and a reservation reads the published limit.",
+    "test": [
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the dependent operation with a stable code while nothing is published"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "publishes through the container for the named approver and the dependent operation reads it"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses the author, even when the author is named too"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person who is not named, including the administrator"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses recording and publication only, with a stable code, when nobody is named"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a person named for a different family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a sibling school and another tenant"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a command actor that is not the authenticated person, and an impersonated session"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses values with no recorded author, or values changed after they were recorded"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "records the authenticated author once, replays the same intent and refuses changed values"
+      },
+      {
+        "file": "backend/src/admissions/admissions-named-publication.spec.ts",
+        "name": "refuses a member whose only role at the school is %s"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "compiles with its real providers and resolves them for a request"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "composes the publisher operations into the shared grant metadata registry"
+      },
+      {
+        "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+        "name": "mounts only the policy set-up routes, each refused by the catalogue"
+      },
+      {
+        "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
+        "name": "refuses a capacity below either active count or highest held slot without cancellations"
+      },
+      {
+        "file": "backend/src/admissions/admissions-capacity-publication-boundary.spec.ts",
+        "name": "selects the capacity committed while reservation waits to enter its transaction"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a member the school has not named, although the role label is %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "accepts a school-named author whatever the role label says"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a named person who is no longer active"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses a person named for another family"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "records nothing when the school row lock finds no school"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "locks exactly the school of the authenticated tenant to record and to publish"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not count a record %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses the publisher who recorded the values after a colleague did"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not replay an intent recorded for %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses when %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "does not take the caller"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "accepts an identical second row, so each refusal below is its own"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-authority.spec.ts",
+        "name": "refuses one that %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "drives nothing when the only version %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "does not revive an earlier version when the highest has ended"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "drives the operation when the version is %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "refuses a publication that %s"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "still replays a publication whose window has since ended"
+      },
+      {
+        "file": "backend/src/admissions/admissions-publication-window.spec.ts",
+        "name": "calls a decision basis stale when its %s version has ended"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "records as the named author, reads the nomination and value set, and publishes it for the dependent operation"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "refuses the administrator, who holds a role and no nomination"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "is refused in a release-restricted runtime before anything is read or written"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/capacity.http.spec.ts",
+        "name": "answers the latest version of the place a value set names"
+      }
+    ],
+    "code": [
+      "backend/src/admissions/admissions-policy-publication.module.ts",
+      "backend/src/admissions/admissions-policy-publication.service.ts",
+      "backend/src/admissions/admissions-publication-grant.helper.ts",
+      "backend/src/admissions/admissions-publication-authorship.service.ts",
+      "backend/src/admissions/admissions-publication-authorship.helper.ts",
+      "backend/src/admissions/admissions-publication-preconditions.helper.ts",
+      "backend/src/admissions/admissions-effective-window.helper.ts",
+      "backend/src/wiring/wave-j.wiring.module.ts",
+      "backend/src/wiring/wave-j.grant-metadata.ts",
+      "supabase/migrations/20261222104000_admission_policy_publication.sql",
+      "supabase/migrations/20261223060300_admission_publication_authorship.sql",
+      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql",
+      "backend/src/admissions-publication-http/capacity-publication.controller.ts",
+      "backend/src/admissions-publication-http/publication-records.service.ts"
+    ],
+    "missing": [
+      "Routes exist (feature 04 FR-026); no portal screen, because backend/openapi.json does not publish them yet; no school names its approvers on this base (the naming route is on dev).",
+      "Release catalogue: no entry (catalogue changes are a join step), so a release-restricted runtime refuses the wave (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it.",
+      "The effective window (FR-025) is read on the service path only; no database guard repeats it.",
+      "The re-authentication publication demands is the shared guard's session proof, which today is a password re-entry; no second factor exists to demand."
+    ]
+  }
+]

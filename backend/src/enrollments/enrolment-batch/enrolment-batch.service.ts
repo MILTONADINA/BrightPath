@@ -32,6 +32,7 @@ import {
   ENROLMENT_BATCH_POLICY_VERSION,
   type EnrolmentBatchContext,
 } from './enrolment-batch-item.helper';
+import { assertEnrolmentAuthority } from './enrolment-batch-existing-record.helper';
 
 @Injectable()
 export class EnrolmentBatchService {
@@ -49,6 +50,14 @@ export class EnrolmentBatchService {
       dto.organization_id,
       'the enrolment school',
     );
+    if (dto.items.some((item) => !item.prerequisite_record_id)) {
+      await assertEnrolmentAuthority(
+        this.prisma,
+        actor.tenantId,
+        actor.actorId,
+        dto.organization_id,
+      );
+    }
     const fingerprint = idempotencyFingerprint('enrolment-batch:v1', {
       organization_id: dto.organization_id,
       cohort_version_id: dto.cohort_version_id,

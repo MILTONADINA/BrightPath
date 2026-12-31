@@ -107,6 +107,49 @@ export const RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS: readonly ReviewedClose
   ];
 
 /**
+ * Platform operator authority records (feature 30 FR-056 and FR-062). Contract texts from the independent review
+ * docs/evidence/review-staff-permission-control-plane-d3929685c8.json.
+ *
+ * platform_operator_roster_marks: control plane, owner platform operator authority. Holds only the order and digest
+ * of verified signed platform-operator rosters; no tenant, school, person or secret. Written only by
+ * PrismaOperatorRosterMark.raise, reached only through operatorRefusal after the roster signature, deployment target
+ * and validity window verify and the roster names the caller, on a write path, at most 1000 above the mark. Read only
+ * by the same check. Append-only for every role. Backend service_role SELECT and INSERT; anon and authenticated have
+ * no grant and a deny-all policy. No route serves a row. No caller, header or body supplies either value.
+ *
+ * platform_operator_drafts: control plane, owner platform operator authority. Holds the separation-of-duty evidence
+ * of who drafted the exact locale evidence, signal inventory or release manifest a platform approval takes; platform
+ * artefacts only, no tenant-owned record; drafted_by is the operator's person id. Written only by
+ * OperatorDraftsService.submit, after the signed-roster operator capability and a platform step-up backed by a live
+ * platform-operator grant, never while impersonating. Read by OperatorDraftsService (intent replay, drafter lookup)
+ * and ManifestTransitionAuthority (drafter of a manifest). The drafter lookup may run before the grant check; it
+ * returns nothing to the caller and the refusal is identical whether a row exists. Append-only for every role.
+ * Backend service_role SELECT and INSERT; anon and authenticated have no grant and a deny-all policy. No route
+ * returns content. drafted_by, kind and digest are server-derived.
+ */
+export const PLATFORM_OPERATOR_AUTHORITY_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    {
+      table: 'platform_operator_roster_marks',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'features/feature-30-principal-capabilities.md#call-sites-durable-roster-order-and-drafters-fr-055-to-fr-059',
+      reviewedBy:
+        'Ledger BM-166; supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/verifier-integration-2-d1ca5a48ad.json',
+      reviewedOn: '2026-12-23',
+    },
+    {
+      table: 'platform_operator_drafts',
+      scopeClass: 'CONTROL_PLANE',
+      contract:
+        'features/feature-30-principal-capabilities.md#owner-view-operator-step-up-drafter-records-and-roster-rules-fr-060-to-fr-068',
+      reviewedBy:
+        'Ledger BM-166; supervisor ruling 2026-12-23, owner confirms before main; review merge-receipts/verifier-integration-2-d1ca5a48ad.json',
+      reviewedOn: '2026-12-23',
+    },
+  ];
+
+/**
  * Feature 24 schema-variant lifecycle (wiring wave a2): the drafts and publication record of the global variant
  * catalogue, and its platform-wide intent table. An independent reviewer that wrote none of the code judged class,
  * server-derived scope and grants, while no caller can pass the authority check; review again when a real
@@ -139,6 +182,34 @@ export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueCo
       reviewedOn: '2026-12-23',
     },
   ];
+
+/**
+ * Feature 33 FR-031 / FR-032 security profile and redirect allowlist versions. An independent reviewer agent that
+ * wrote none of the code read the writers, readers, server-derived scope and grants at ed5f5cb057; recorded in
+ * docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md. REVIEWED-OK on one condition, carried by every entry.
+ */
+const SECURITY_CONTENT_REVIEW =
+  'independent reviewer agent, not the author (docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md); condition: holds while the platform operator check in front of the writers keeps refusing everyone; when a real operator check is added, this table is reviewed again';
+
+export const SECURITY_CONTENT_VERSION_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  (
+    [
+      ['security_profile_version_drafts', 'FR-031'],
+      ['security_profile_version_publications', 'FR-031'],
+      ['redirect_allowlist_version_drafts', 'FR-032'],
+      ['redirect_allowlist_version_publications', 'FR-032'],
+    ] as const
+  ).map(([table, clause]) => ({
+    table,
+    scopeClass: 'CONTROL_PLANE',
+    contract: `features/feature-33-security-operations.md (${clause})`,
+    // The drafts columns changed after the first review; the same reviewer read them again.
+    reviewedBy:
+      table === 'security_profile_version_drafts'
+        ? `${SECURITY_CONTENT_REVIEW}; re-reviewed with typed columns at e940a3cfce (docs/evidence/review-wave-b-security-profile-drafts-e940a3cfce.md)`
+        : SECURITY_CONTENT_REVIEW,
+    reviewedOn: '2026-12-23',
+  }));
 
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
@@ -201,7 +272,9 @@ export function reviewModelScope(
       ...NATIVE_CUSTODY_UNSCOPED_CONTRACTS,
       ...LEAF_SCOPE_LEGACY_ARCHIVE_CONTRACTS,
       ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
+      ...PLATFORM_OPERATOR_AUTHORITY_CONTRACTS,
       ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
+      ...SECURITY_CONTENT_VERSION_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

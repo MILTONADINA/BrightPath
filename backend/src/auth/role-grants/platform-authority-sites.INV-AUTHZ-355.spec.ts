@@ -28,6 +28,7 @@ import { GrantListPostgresFixture } from './role-grants-list.spec-helper';
 import {
   liveOperatorGrants,
   liveReleaseOwnerGrantRead,
+  platformOperatorAuthorityRead,
   principalHoldsMfaRequiredRole,
   RoleGrantResolver,
 } from './role-grant.resolver';
@@ -52,6 +53,8 @@ import {
 
 /** A school account holding the same live PLATFORM grant as the operator. */
 const BOUND = '3b000000-0000-4000-8000-00000000003b';
+/** An account with the same grants and no profile row at all. */
+const ROWLESS = '3d000000-0000-4000-8000-00000000003d';
 
 function world() {
   const store = grantStoreFake();
@@ -75,6 +78,8 @@ function world() {
   platform(BOUND, 'platform_operator');
   platform(OPERATOR, 'platform_release_owner');
   platform(BOUND, 'platform_release_owner');
+  platform(ROWLESS, 'platform_operator');
+  platform(ROWLESS, 'platform_release_owner');
   return store;
 }
 
@@ -296,12 +301,28 @@ function sources(dir: string): string[] {
 
 describe('INV-AUTHZ-355 every site of platform authority', () => {
   it.each(DECISIONS)(
-    '%s: a tenant-less holder passes, a school account does not',
+    '%s: a tenant-less holder passes, a school or row-less account does not',
     async (_name, decide) => {
       expect(await decide(OPERATOR, world())).toBe(true);
       expect(await decide(BOUND, world())).toBe(false);
+      expect(await decide(ROWLESS, world())).toBe(false);
     },
   );
+
+  it('refuses a row-less account in the one function itself', async () => {
+    const db = world();
+    // The second filter answers "live", so only the function's own read refuses.
+    jest
+      .spyOn(db.profiles, 'findMany')
+      .mockResolvedValue([
+        { id: ROWLESS, status: 'active', archived_at: null },
+      ]);
+    const held = await platformOperatorAuthorityRead(asRoot(db), {
+      principalId: ROWLESS,
+      now: NOW,
+    });
+    expect(held.rows).toEqual([]);
+  });
 
   it('counts only a holder with authority as a live operator', async () => {
     const rows = await liveOperatorGrants(asRoot(world()), NOW);
@@ -355,5 +376,115 @@ describe('INV-AUTHZ-355 every site of platform authority', () => {
       (file) => !listed.has(file) && code(file).match(OWN),
     );
     expect(unlisted).toEqual([]);
+  });
+});
+
+/**
+ * INV-AUTHZ-355: every writer of a profile row in backend/src, backend/scripts
+ * and backend/prisma, with the property that keeps it from leaving an account
+ * tenant-less with a live platform grant. A new writer turns this red until its
+ * property is decided. Edge functions are pinned in
+ * profile-row-writers-edge.INV-AUTHZ-355.repo-contract.test.ts (it may read
+ * outside backend/) and SQL functions in
+ * users/platform-departure.INV-AUTHZ-355.repo-contract.test.ts. The repository root's scripts/ and seed files are not
+ * censused.
+ */
+const BACKEND = join(SOURCE, '..');
+const PROFILE_WRITE =
+  /\bprofiles\s*\??\.\s*(create|createMany|createManyAndReturn|upsert)\b|from\(\s*['"]profiles['"]\s*\)\s*\.\s*(insert|upsert)\b|INSERT\s+INTO\s+(public\.)?"?profiles\b/gi;
+
+/** [file, writes, the tenant it writes and why no grant comes alive]. */
+const PROFILE_WRITERS: Array<[string, number, string]> = [
+  [
+    'src/auth/role-grants/local-operator-profile.helper.ts',
+    1,
+    'tenant-less: refuses an account an operator grant names',
+  ],
+  [
+    'src/auth/web-ceremonies/invitation-setup.helper.ts',
+    1,
+    'tenant-less: makes no row for an account an operator grant names',
+  ],
+  ['src/guardians/guardian-import.helper.ts', 1, "tenant: the caller's"],
+  ['src/misc/misc-staff-import-identity.helper.ts', 1, "tenant: the caller's"],
+  [
+    'src/onboarding/onboarding-invitation-profile.helper.ts',
+    1,
+    "tenant: the invitation's",
+  ],
+  ['src/organization/organization-init.steps.ts', 1, 'tenant: the new one'],
+  ['src/staff/staff-identity-attachment.helper.ts', 1, "tenant: the caller's"],
+  ['src/users/users-create-school.helper.ts', 1, "tenant: the caller's"],
+  [
+    'scripts/bootstrap-hosted-operator.mjs',
+    1,
+    'tenant-less: refuses while any platform grant exists',
+  ],
+  [
+    'scripts/verify_roles.ts',
+    1,
+    'developer script, run by hand: writes a tenant on create and update',
+  ],
+  [
+    'prisma/fix.ts',
+    1,
+    'developer script that nothing runs: its update sets status active and no tenant, so it would revive a suspended operator',
+  ],
+];
+
+function writerFiles(dir: string): string[] {
+  return readdirSync(join(BACKEND, dir), { withFileTypes: true }).flatMap(
+    (entry) => {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory())
+        return /^(testing|node_modules)$/.test(entry.name)
+          ? []
+          : writerFiles(path);
+      return /\.(ts|mjs|cjs|js)$/.test(entry.name) &&
+        !/\.spec\.|\.test\.|spec-helper|fixtures|pglite|^zz-/.test(entry.name)
+        ? [path]
+        : [];
+    },
+  );
+}
+
+const written = (file: string) =>
+  readFileSync(join(BACKEND, file), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
+
+describe('INV-AUTHZ-355 every writer of a profile row', () => {
+  const trees = ['src', 'scripts', 'prisma'];
+
+  it('is in the closed list, the stated number of times', () => {
+    const found = trees
+      .flatMap(writerFiles)
+      .map((file) => [file, written(file).match(PROFILE_WRITE)?.length ?? 0])
+      .filter(([, writes]) => writes !== 0);
+    expect(found.sort()).toEqual(
+      PROFILE_WRITERS.map(([file, writes]) => [file, writes]).sort(),
+    );
+  });
+
+  it('has the hosted bootstrap refuse any platform grant before its write', () => {
+    const script = written('scripts/bootstrap-hosted-operator.mjs');
+    const read = script.indexOf(
+      "FROM public.access_grants WHERE scope_kind = 'PLATFORM' OR role = 'platform_operator'",
+    );
+    const refusal = script.indexOf(
+      'if (prior.rows[0]?.present !== false) refuse();',
+    );
+    const write = script.indexOf('INSERT INTO public.profiles');
+    expect(read).toBeGreaterThan(-1);
+    expect(refusal).toBeGreaterThan(read);
+    expect(write).toBeGreaterThan(refusal);
+  });
+
+  it('has no product caller of the SQL helper that can write a tenant-less row', () => {
+    expect(
+      sources(SOURCE).filter((file) =>
+        code(file).includes('create_profile_for_signup'),
+      ),
+    ).toEqual([]);
   });
 });

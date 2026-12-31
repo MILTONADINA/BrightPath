@@ -14,6 +14,7 @@ import {
   timedQuizWorld,
   type LmsAttemptJourneyApi,
 } from './lms-quiz-journey-0658.spec-helper';
+import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 describe('assessment authorization snapshot races', () => {
   const authorized = {
@@ -49,10 +50,12 @@ describe('assessment authorization snapshot races', () => {
         })),
       },
     };
+    staffedAt(db, 'school-1');
     const prisma = {
       ...db,
       $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(db)),
     } as unknown as PrismaService;
+    staffedAt(prisma, 'school-1');
 
     await expect(
       transitionAssessmentStatus(
@@ -80,6 +83,7 @@ describe('assessment authorization snapshot races', () => {
       grades: { count: jest.fn() },
       assessments: { deleteMany: jest.fn() },
     } as unknown as PrismaService;
+    staffedAt(prisma, 'school-1');
 
     await expect(
       deleteAssessmentWithoutGrades(

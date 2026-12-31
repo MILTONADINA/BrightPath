@@ -119,6 +119,18 @@ export function admissionsShapePrisma(tables: Record<string, Row[]>) {
     {},
     {
       get: (_target, name: string) => {
+        if (name === '$queryRaw') {
+          return (
+            _sql: TemplateStringsArray,
+            tenantId: string,
+            schoolId: string,
+          ) =>
+            Promise.resolve(
+              rows('organizations').filter(
+                (row) => row.tenant_id === tenantId && row.id === schoolId,
+              ),
+            );
+        }
         if (name === '$transaction') {
           return (work: (tx: unknown) => unknown) => work(client);
         }

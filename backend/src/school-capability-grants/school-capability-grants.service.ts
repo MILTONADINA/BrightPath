@@ -1,11 +1,20 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  Logger,
+  Optional,
+} from '@nestjs/common';
+import type { Request } from 'express';
 import { readingTime } from '../approver-grants/approver-nominations-read.helper';
 import { requireId } from '../approver-grants/approver-grants-ids.helper';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { canonicalSchoolId } from '../auth/canonical-ids.helper';
 import type { PrincipalActor } from '../auth/principal-capabilities.guard';
-import { findRecentSessionReauthProof } from '../auth/session-reauth-proof.helper';
+import { resolveCeremonyContext } from '../auth/web-ceremonies/ceremony-context.helper';
+import { WEB_CEREMONIES_RUNTIME } from '../auth/web-ceremonies/web-ceremonies.token';
 import { deriveCredentialChannel } from '../auth/web-credentials/credential-channel';
+import type { PurposeElevationRuntime } from '../auth/web-credentials/purpose-elevation.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
   GrantSchoolCapabilityDto,
@@ -17,20 +26,44 @@ import {
   withdrawCapability,
 } from './school-capability-grants.lifecycle.helper';
 
+/** The express request the guards have placed a principal on. */
+type SignedInRequest = Request & AuthenticatedRequest;
+
 /**
  * HTTP adapter of the capability grant: who is calling, and what the school
  * sees back. Authority is decided inside the grant transaction (FR-082).
  */
 @Injectable()
 export class SchoolCapabilityGrantsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional()
+    @Inject(WEB_CEREMONIES_RUNTIME)
+    private readonly ceremonies: PurposeElevationRuntime | null = null,
+  ) {}
 
   /**
-   * Identity and second factor from the session, never a role claim. A browser
-   * session reaches these writes only through the role-grant elevation that
-   * RecentReauthGuard requires; the session reauth proof is the other channel's.
+   * The id this request's step-up is held under, from the one function the
+   * step-up route writes it with and RecentReauthGuard reads it with
+   * (resolveCeremonyContext): the web session's id, which is not the
+   * provider's. Empty for a caller with no browser session, who has no step-up.
    */
-  private async actorOf(req: AuthenticatedRequest): Promise<PrincipalActor> {
+  private async stepUpSessionId(req: SignedInRequest): Promise<string> {
+    if (!this.ceremonies || deriveCredentialChannel(req) !== 'BFF_SESSION')
+      return '';
+    const context = await resolveCeremonyContext(this.ceremonies.context, req);
+    return context.sessionId;
+  }
+
+  /**
+   * Identity and second factor from the session, never a role claim. Only the
+   * browser session carries a second factor here: RecentReauthGuard admits it
+   * with a role-grant step-up of password and code. A Bearer re-auth proof is a
+   * password alone, so that channel is refused (FR-086).
+   */
+  private async actorOf(
+    req: SignedInRequest,
+  ): Promise<PrincipalActor & { sessionId: string }> {
     const user = req.user;
     const tenantId = user?.tenant_id;
     const principalId = user?.sub;
@@ -42,31 +75,25 @@ export class SchoolCapabilityGrantsService {
         code: 'CAPABILITY_GRANT_ISSUER_REQUIRED',
       });
     }
-    const proof = user.sessionId
-      ? await findRecentSessionReauthProof(this.prisma, {
-          tenantId,
-          userId: principalId,
-          sessionId: user.sessionId,
-        })
-      : null;
     return {
       tenantId,
       principalId,
+      sessionId: await this.stepUpSessionId(req),
       impersonated: Boolean(user.actorSub || user.impersonationSessionId),
-      mfaVerified:
-        deriveCredentialChannel(req) === 'BFF_SESSION' || proof !== null,
+      mfaVerified: deriveCredentialChannel(req) === 'BFF_SESSION',
     };
   }
 
   async grant(
-    req: AuthenticatedRequest,
+    req: SignedInRequest,
     school: string,
     dto: GrantSchoolCapabilityDto,
   ): Promise<SchoolCapabilityGrantDto> {
-    const actor = await this.actorOf(req);
+    const { sessionId, ...actor } = await this.actorOf(req);
     const organizationId = requireId(school, canonicalSchoolId);
     const grant = await grantCapability(this.prisma, actor, {
       organizationId,
+      sessionId,
       capability: dto.capability,
       personId: dto.person_id,
       intentId: dto.intent_id,
@@ -80,15 +107,16 @@ export class SchoolCapabilityGrantsService {
   }
 
   async withdraw(
-    req: AuthenticatedRequest,
+    req: SignedInRequest,
     school: string,
     grantId: string,
     dto: WithdrawSchoolCapabilityDto,
   ): Promise<SchoolCapabilityGrantDto> {
-    const actor = await this.actorOf(req);
+    const { sessionId, ...actor } = await this.actorOf(req);
     const organizationId = requireId(school, canonicalSchoolId);
     const grant = await withdrawCapability(this.prisma, actor, {
       organizationId,
+      sessionId,
       grantId,
       intentId: dto.intent_id,
       reason: dto.reason,

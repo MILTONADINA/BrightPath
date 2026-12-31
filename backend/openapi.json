@@ -53884,82 +53884,59 @@
         "operationId": "ClassFormChoicesController_classes",
         "parameters": [
           {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Next page cursor",
+            "schema": {
+              "maxLength": 512,
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
-            "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
-              "type": "string"
-            }
-          },
-          {
-            "name": "academic_year_id",
-            "required": false,
-            "in": "query",
-            "description": "Filter by academic year",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "name": "class_teacher_id",
-            "required": false,
-            "in": "query",
-            "description": "Filter by class teacher",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
+              "default": 100,
+              "type": "number"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "One page of classes"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClassFormClassPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -53976,7 +53953,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Classes of the granted school",
+        "summary": "Classes of the granted school (max 100 per page)",
         "tags": [
           "Classes"
         ]
@@ -53988,7 +53965,36 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Grade levels in level order"
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ClassFormGradeLevelDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -262472,6 +262478,236 @@
           "userId",
           "organizationId",
           "accessGranted"
+        ]
+      },
+      "ClassFormGradeLevelRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "level"
+        ]
+      },
+      "ClassFormYearRefDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "ClassFormTeacherProfileDto": {
+        "type": "object",
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "full_name"
+        ]
+      },
+      "ClassFormTeacherDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profiles": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormTeacherProfileDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "profiles"
+        ]
+      },
+      "ClassFormCountDto": {
+        "type": "object",
+        "properties": {
+          "student_enrollments": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "student_enrollments"
+        ]
+      },
+      "ClassFormClassDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "class_teacher_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "capacity": {
+            "type": "number",
+            "nullable": true
+          },
+          "room_number": {
+            "type": "string",
+            "nullable": true
+          },
+          "grade_levels": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormGradeLevelRefDto"
+              }
+            ]
+          },
+          "academic_years": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormYearRefDto"
+              }
+            ]
+          },
+          "staff": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ClassFormTeacherDto"
+              }
+            ]
+          },
+          "_count": {
+            "$ref": "#/components/schemas/ClassFormCountDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "organization_id",
+          "grade_level_id",
+          "academic_year_id",
+          "class_teacher_id",
+          "capacity",
+          "room_number",
+          "grade_levels",
+          "academic_years",
+          "staff",
+          "_count"
+        ]
+      },
+      "ClassFormPageMetaDto": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "number"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "limit",
+          "hasMore",
+          "nextCursor"
+        ]
+      },
+      "ClassFormClassPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClassFormClassDto"
+            }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ClassFormPageMetaDto"
+          }
+        },
+        "required": [
+          "data",
+          "pagination",
+          "meta"
+        ]
+      },
+      "ClassFormGradeLevelDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "level"
         ]
       },
       "CreateGradeLevelDto": {

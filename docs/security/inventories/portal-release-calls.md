@@ -682,13 +682,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AcademicStructure / /admin/academic-structure | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
 | AcademicStructure / /admin/academic-structure | AcademicTermsController_createTerm | POST /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:44 |
 | AcademicStructure / /admin/academic-structure | AcademicTermsController_updateTerm | PATCH /api/v1/academic/terms/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:77 |
-| AcademicStructure / /admin/academic-structure | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:139 |
-| AcademicStructure / /admin/academic-structure | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:167 |
-| AcademicStructure / /admin/academic-structure | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:63 |
-| AcademicStructure / /admin/academic-structure | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:63 |
-| AcademicStructure / /admin/academic-structure | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
-| AcademicStructure / /admin/academic-structure | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
-| AcademicStructure / /admin/academic-structure | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
+| AcademicStructure / /admin/academic-structure | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| AcademicStructure / /admin/academic-structure | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| AcademicStructure / /admin/academic-structure | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| AcademicStructure / /admin/academic-structure | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:154 |
+| AcademicStructure / /admin/academic-structure | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:182 |
+| AcademicStructure / /admin/academic-structure | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:67 |
+| AcademicStructure / /admin/academic-structure | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:78 |
 | AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:100 |
 | AcademicStructure / /admin/academic-structure | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:128 |
 | AcademicStructure / /admin/academic-structure | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:44 |
@@ -882,13 +882,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /admin/classes | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | ClassesManagement / /admin/classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
-| ClassesManagement / /admin/classes | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:139 |
-| ClassesManagement / /admin/classes | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:167 |
-| ClassesManagement / /admin/classes | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:63 |
-| ClassesManagement / /admin/classes | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:63 |
-| ClassesManagement / /admin/classes | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
-| ClassesManagement / /admin/classes | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
-| ClassesManagement / /admin/classes | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
+| ClassesManagement / /admin/classes | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| ClassesManagement / /admin/classes | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| ClassesManagement / /admin/classes | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| ClassesManagement / /admin/classes | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:154 |
+| ClassesManagement / /admin/classes | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:182 |
+| ClassesManagement / /admin/classes | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:67 |
+| ClassesManagement / /admin/classes | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:78 |
 | ClassesManagement / /admin/classes | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:100 |
 | ClassesManagement / /admin/classes | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:128 |
 | ClassesManagement / /admin/classes | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:44 |
@@ -1802,13 +1802,13 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ClassesManagement / /classes | UxJourneysCapabilitiesController_project | GET /api/v1/me/capabilities | identity.self.capabilities.read | no | NOT-ENABLED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81 |
 | ClassesManagement / /classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111 |
 | ClassesManagement / /classes | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48 |
-| ClassesManagement / /classes | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:139 |
-| ClassesManagement / /classes | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:167 |
-| ClassesManagement / /classes | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:63 |
-| ClassesManagement / /classes | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:63 |
-| ClassesManagement / /classes | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
-| ClassesManagement / /classes | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
-| ClassesManagement / /classes | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:97 |
+| ClassesManagement / /classes | ClassesController_findOne | GET /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| ClassesManagement / /classes | ClassesGradeLevelsController_findAllGradeLevels | GET /api/v1/classes/grade-levels | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| ClassesManagement / /classes | ClassesGradeLevelsController_findAllSections | GET /api/v1/classes/sections | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:112 |
+| ClassesManagement / /classes | ClassesController_update | PATCH /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:154 |
+| ClassesManagement / /classes | ClassesController_remove | DELETE /api/v1/classes/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:182 |
+| ClassesManagement / /classes | ClassFormChoicesController_classes | GET /api/v1/classes/form/classes | classes.class_form.class_list | no | NOT-ENABLED | apps/portal/src/hooks/useClasses.ts:67 |
+| ClassesManagement / /classes | ClassesController_findAll | GET /api/v1/classes | — | no | UNCATALOGUED | apps/portal/src/hooks/useClasses.ts:78 |
 | ClassesManagement / /classes | AcademicGradeLevelsController_updateGradeLevel | PATCH /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:100 |
 | ClassesManagement / /classes | AcademicGradeLevelsController_removeGradeLevel | DELETE /api/v1/academic/grade-levels/:id | — | no | UNCATALOGUED | apps/portal/src/hooks/useGradeLevels.ts:128 |
 | ClassesManagement / /classes | ClassFormChoicesController_gradeLevels | GET /api/v1/classes/form/grade-levels | classes.class_form.grade_level_list | no | NOT-ENABLED | apps/portal/src/hooks/useGradeLevels.ts:44 |

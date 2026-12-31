@@ -1180,6 +1180,44 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
     ),
   ];
 
+// Literal copy of fragments/facility-work-order-list.entries.ts (the build
+// check refuses a runtime import here); its spec holds the two equal.
+// PENDING REGISTRATION (ledger BM-242, PROVISIONAL): the list's own id.
+/** J133 pickers. Listing is not admission: nothing below is enabled. */
+const FACILITY_WORK_ORDER_LIST_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'facility.workorder.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/security-ops/work-orders',
+    client_versions: [],
+    requirement_id: 'BP-FACILITY-WORKORDER-LIST-READ-001',
+    acceptance_ids: ['BP-FACILITY-WORKORDER-LIST-READ-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_SECURITY_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'list the work orders of the school',
+    resource_scope: 'one leaf school inside the session tenant',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection: 'a keyset page of at most 100 work orders',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:facility.workorder.read',
+  },
+];
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -7813,6 +7851,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveBEntries(),
   ...hireExistingMemberEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...FACILITY_WORK_ORDER_LIST_CATALOGUE_ENTRIES,
 ];
 
 /**

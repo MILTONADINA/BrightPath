@@ -33,6 +33,18 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the work-order list the site-safety screen picks from
+  // (feature 33 AC-J133-3). Ledger BM-242. Reason: the list had no catalogue
+  // row and a list A id would grow a release list. Review: verifier report to
+  // be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-screens-facilities-evidence-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'facility.workorder.read',
+    requirement: 'BP-FACILITY-WORKORDER-LIST-READ-001',
+    binding: 'GET /api/v1/security-ops/work-orders',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

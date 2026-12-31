@@ -1154,7 +1154,6 @@ GET /api/v1/security-ops/rounds
 GET /api/v1/security-ops/rounds/:roundId
 GET /api/v1/security-ops/rounds/today
 GET /api/v1/security-ops/visitor-entries
-GET /api/v1/security-ops/work-orders
 GET /api/v1/security-ops/work-orders/:id
 GET /api/v1/security/2fa/status
 GET /api/v1/security/api-keys

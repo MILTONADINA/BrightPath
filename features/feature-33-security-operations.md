@@ -645,3 +645,13 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 ## PROVISIONAL: the school of invited staff (feature 30 FR-073)
 
 A security route takes the school from the caller's profile. When the profile names none, as for invited staff, it takes the one school where the caller's own live grants hold a security capability, as a staff member of that school. No such school, or two or more, refuses with `SECURITY.SCOPE.SCHOOL_REQUIRED` or `SECURITY.CAPABILITY.REQUIRED`. The school is never read from the request and an impersonated session is refused. A named approver who holds no security capability is not covered. Owner confirms before main.
+
+## Portal screens: work-order types (J132) and site-safety decisions (J133), PROVISIONAL
+
+No appointment source for FR-016 is named by this feature, so both writes stay refused (`SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE`) and the screens say they are not available. Missing decision: which record is the school appointment for publishing a work-order type and for recording a safety decision (who issues it, the delegation ceiling, the validity window). A named-approver grant states no ceiling and may have no end date, so it is not used.
+
+- **AC-J132-1**: a person whose only authority is a stored `facility.workorder.manage` grant at their school lists that school's work-order type versions; no grant, a grant at another school or tenant, an ended or revoked grant and a support session are refused. Publication by the holder is refused and writes nothing.
+- **AC-J132-2**: the portal screen `/security/work-order-types` lists the versions, says publishing is not available and names the missing decision; a failed read is never shown as empty; its menu entry is shown to a holder of the grant only.
+- **AC-J133-1**: a holder of a stored `facility.workorder.manage` or `facility.workorder.complete` grant lists the school's work orders and reads one order's safety history; the same refusals as AC-J132-1 apply and an order of another school is not found. Recording by the holder is refused and writes nothing.
+- **AC-J133-2**: the portal screen `/security/site-safety` picks an order from a list, shows its decision history, says recording is not available and names the missing decision; its menu entry is shown to a holder of either grant only.
+- **AC-J133-3**: listing work orders is catalogued under the pending requirement `BP-FACILITY-WORKORDER-LIST-READ-001` (criterion `BP-FACILITY-WORKORDER-LIST-READ-AC-001`), on no release list, and is refused in a release-restricted runtime (ledger BM-242).

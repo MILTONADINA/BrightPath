@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import { assertPolicyScope } from './policy-lifecycle.helper';
-import { policyValues, type PolicyFamily } from './policy-values.helper';
+import type { PolicyFamily } from './policy-values.helper';
+import { storedPolicyValues } from './policy-columns.helper';
 
 /** FR-030: the lists a screen needs so that no id is typed. */
 @Injectable()
@@ -83,7 +84,7 @@ export class ExaminationPolicyReadsService {
         family: row.family,
         version: row.revision,
         state: row.transition,
-        values: policyValues(input.family, row.payload),
+        values: storedPolicyValues(input.family, row),
         expected_head_id: row.previous_id,
         valid_from: row.valid_from,
         valid_to: row.valid_to,

@@ -16,13 +16,45 @@ CREATE TABLE public.research_policy_events (
   draft_id uuid,
   actor_id uuid NOT NULL,
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 4000),
-  evidence jsonb NOT NULL CHECK (jsonb_typeof(evidence) = 'array' AND jsonb_array_length(evidence) BETWEEN 1 AND 100),
-  payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
-  request jsonb NOT NULL CHECK (jsonb_typeof(request) = 'object'),
+  -- One reference and its provenance per position.
+  evidence_references text[] NOT NULL CHECK (cardinality(evidence_references) BETWEEN 1 AND 100),
+  evidence_provenances text[] NOT NULL,
+  -- The policy values, typed per family.
+  labels text[] NOT NULL DEFAULT '{}',
+  external_examiner_required boolean,
+  viva_required boolean,
+  qualifications text[] NOT NULL DEFAULT '{}',
+  capacity integer CHECK (capacity >= 0),
+  co_supervisor_allowed boolean,
+  requires_proposal_review boolean,
+  composition text,
+  conflict_rule text,
+  continuity text,
+  appeal text,
+  classification text CHECK (classification IN ('capstone','non_capstone')),
+  rationale text,
+  duration_days integer CHECK (duration_days >= 1),
+  examiner_requirement text CHECK (examiner_requirement IN ('external','internal','none')),
+  required_authorities text[] NOT NULL DEFAULT '{}',
+  award_includes_assessment boolean,
+  -- SHA-256 of the canonical request; a replayed intent must match it.
+  request_digest text NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
   valid_from timestamptz NOT NULL,
   valid_to timestamptz,
   intent_id uuid NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT research_policy_events_evidence CHECK (cardinality(evidence_provenances) = cardinality(evidence_references)),
+  CONSTRAINT research_policy_events_values CHECK (
+    (family = 'decision_vocabularies' AND cardinality(labels) >= 1)
+    OR (family = 'examiner_rules' AND external_examiner_required IS NOT NULL AND viva_required IS NOT NULL)
+    OR (family = 'supervision_rules' AND cardinality(qualifications) >= 1 AND capacity IS NOT NULL
+      AND co_supervisor_allowed IS NOT NULL AND requires_proposal_review IS NOT NULL
+      AND composition IS NOT NULL AND conflict_rule IS NOT NULL AND continuity IS NOT NULL AND appeal IS NOT NULL)
+    OR (family = 'capstone_rules' AND classification IS NOT NULL AND (
+      (classification = 'non_capstone' AND rationale IS NOT NULL)
+      OR (classification = 'capstone' AND duration_days IS NOT NULL
+        AND examiner_requirement IS NOT NULL AND award_includes_assessment IS NOT NULL)))
+  ),
   CONSTRAINT research_policy_events_window CHECK (valid_to IS NULL OR valid_to > valid_from),
   CONSTRAINT research_policy_events_draft CHECK ((transition = 'publish') = (draft_id IS NOT NULL)),
   CONSTRAINT research_policy_events_withdraw CHECK (transition <> 'withdraw' OR previous_id IS NOT NULL),
@@ -61,7 +93,16 @@ BEGIN
   IF NEW.transition = 'publish' THEN
     SELECT * INTO source FROM public.research_policy_events WHERE id = NEW.draft_id;
     IF source.transition IS DISTINCT FROM 'draft' OR source.actor_id = NEW.actor_id
-      OR source.payload IS DISTINCT FROM NEW.payload
+      OR ROW(source.labels, source.external_examiner_required, source.viva_required, source.qualifications,
+          source.capacity, source.co_supervisor_allowed, source.requires_proposal_review, source.composition,
+          source.conflict_rule, source.continuity, source.appeal, source.classification, source.rationale,
+          source.duration_days, source.examiner_requirement, source.required_authorities,
+          source.award_includes_assessment)
+        IS DISTINCT FROM ROW(NEW.labels, NEW.external_examiner_required, NEW.viva_required, NEW.qualifications,
+          NEW.capacity, NEW.co_supervisor_allowed, NEW.requires_proposal_review, NEW.composition,
+          NEW.conflict_rule, NEW.continuity, NEW.appeal, NEW.classification, NEW.rationale,
+          NEW.duration_days, NEW.examiner_requirement, NEW.required_authorities,
+          NEW.award_includes_assessment)
       OR source.previous_id IS DISTINCT FROM NEW.previous_id
       OR source.valid_from IS DISTINCT FROM NEW.valid_from
       OR source.valid_to IS DISTINCT FROM NEW.valid_to THEN
@@ -73,4 +114,6 @@ END;
 $$;
 CREATE TRIGGER research_policy_events_guard BEFORE INSERT OR UPDATE OR DELETE
   ON public.research_policy_events FOR EACH ROW EXECUTE FUNCTION public.guard_research_policy_event();
+CREATE TRIGGER research_policy_events_no_truncate BEFORE TRUNCATE
+  ON public.research_policy_events FOR EACH STATEMENT EXECUTE FUNCTION public.guard_research_policy_event();
 COMMIT;

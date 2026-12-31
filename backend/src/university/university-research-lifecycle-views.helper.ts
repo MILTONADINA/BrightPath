@@ -2,10 +2,8 @@ import type {
   research_governance_decisions,
   research_policy_events,
 } from '@prisma/client';
-import {
-  policyValues,
-  POLICY_FAMILIES,
-} from './examination-policies/policy-values.helper';
+import { POLICY_FAMILIES } from './examination-policies/policy-values.helper';
+import { storedPolicyValues } from './examination-policies/policy-columns.helper';
 import type { ResearchGovernanceCommand } from './panels/research-governance-command';
 import type {
   ResearchDecisionView,
@@ -48,7 +46,7 @@ export function researchPolicyView(
     family: row.family,
     version: row.revision,
     state: row.transition,
-    values: policyValues(family, row.payload),
+    values: storedPolicyValues(family, row),
   };
 }
 

@@ -4,7 +4,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ExaminationPoliciesService } from './examination-policies.service';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import type { PolicyCommand } from './policy-command.helper';
-import type { PolicyFamily } from './policy-values.helper';
+import { policyValues, type PolicyFamily } from './policy-values.helper';
+import { policyColumns } from './policy-columns.helper';
 
 export const ids = {
   tenant: '10000000-0000-4000-8000-000000000001',
@@ -43,6 +44,26 @@ export const values = {
     award_includes_assessment: true,
   },
 };
+/** Every value column empty, as a row of another family stores it. */
+const noValues = {
+  labels: [],
+  external_examiner_required: null,
+  viva_required: null,
+  qualifications: [],
+  capacity: null,
+  co_supervisor_allowed: null,
+  requires_proposal_review: null,
+  composition: null,
+  conflict_rule: null,
+  continuity: null,
+  appeal: null,
+  classification: null,
+  rationale: null,
+  duration_days: null,
+  examiner_requirement: null,
+  required_authorities: [],
+  award_includes_assessment: null,
+};
 export function command(
   family: PolicyFamily = 'decision_vocabularies',
 ): PolicyCommand {
@@ -77,9 +98,11 @@ export function row(
     draft_id: null,
     actor_id: ids.author,
     reason: 'institution review',
-    evidence: [],
-    payload: values[family],
-    request: {},
+    evidence_references: ['minutes-1'],
+    evidence_provenances: ['institution committee'],
+    ...noValues,
+    ...policyColumns(policyValues(family, values[family])),
+    request_digest: '0'.repeat(64),
     valid_from: command().validFrom,
     valid_to: command().validTo,
     intent_id: ids.intent,

@@ -30678,9 +30678,26 @@ model research_policy_events {
   draft_id        String?   @db.Uuid
   actor_id        String    @db.Uuid
   reason          String
-  evidence        Json
-  payload         Json
-  request         Json
+  evidence_references        String[]
+  evidence_provenances       String[]
+  labels                     String[]  @default([])
+  external_examiner_required Boolean?
+  viva_required              Boolean?
+  qualifications             String[]  @default([])
+  capacity                   Int?
+  co_supervisor_allowed      Boolean?
+  requires_proposal_review   Boolean?
+  composition                String?
+  conflict_rule              String?
+  continuity                 String?
+  appeal                     String?
+  classification             String?
+  rationale                  String?
+  duration_days              Int?
+  examiner_requirement       String?
+  required_authorities       String[]  @default([])
+  award_includes_assessment  Boolean?
+  request_digest             String
   valid_from      DateTime  @db.Timestamptz(6)
   valid_to        DateTime? @db.Timestamptz(6)
   intent_id       String    @db.Uuid

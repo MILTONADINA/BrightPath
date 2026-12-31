@@ -4,7 +4,12 @@ import { assertScopeCoversOrganization } from '../../common/organization-scope.h
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import type { PolicyCommand } from './policy-command.helper';
-import { policyRefusal, policyValues } from './policy-values.helper';
+import {
+  policyRefusal,
+  policyValues,
+  type PolicyValues,
+} from './policy-values.helper';
+import { storedPolicyValues } from './policy-columns.helper';
 
 export function assertPolicyScope(
   context: UniversityAuthorizationContext,
@@ -28,7 +33,7 @@ export function policyTransitionPayload(
   command: PolicyCommand,
   head: research_policy_events | null,
   draft: research_policy_events | null,
-): Prisma.InputJsonObject {
+): PolicyValues {
   if ((head?.id ?? null) !== command.expectedHeadId)
     policyRefusal(
       'RESEARCH.POLICY.VERSION_CONFLICT',
@@ -43,7 +48,7 @@ export function policyTransitionPayload(
       'A new decision cannot apply retroactively',
     );
   if (command.transition === 'draft')
-    return { ...policyValues(command.family, command.values) };
+    return policyValues(command.family, command.values);
   if (command.transition === 'withdraw') {
     if (!head || head.transition !== 'publish')
       policyRefusal(
@@ -55,7 +60,7 @@ export function policyTransitionPayload(
         'RESEARCH.POLICY.SELF_APPROVAL',
         'An independent approver must withdraw the publication',
       );
-    return { ...policyValues(command.family, head.payload) };
+    return storedPolicyValues(command.family, head);
   }
   if (!draft || draft.previous_id !== command.expectedHeadId)
     policyRefusal(
@@ -75,7 +80,7 @@ export function policyTransitionPayload(
       'RESEARCH.POLICY.WINDOW_CONFLICT',
       'Publication must retain the reviewed draft window',
     );
-  return { ...policyValues(command.family, draft.payload) };
+  return storedPolicyValues(command.family, draft);
 }
 
 export async function writePolicyAudit(

@@ -1,15 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { isDeepStrictEqual } from 'node:util';
+import { createHash } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { UniversityAuthorizationContext } from '../university-authorization-context.helper';
 import { requireResearchApprover } from '../university-research-named-approver.helper';
 import { canonicalCommand, type PolicyCommand } from './policy-command.helper';
-import {
-  policyRefusal,
-  policyValues,
-  type PolicyFamily,
-} from './policy-values.helper';
+import { policyRefusal, type PolicyFamily } from './policy-values.helper';
+import { policyColumns, storedPolicyValues } from './policy-columns.helper';
 import { appendPolicyProjection } from './policy-projection.helper';
 import {
   assertPolicyScope,
@@ -43,7 +40,9 @@ export class ExaminationPoliciesService {
     context: UniversityAuthorizationContext,
     command: PolicyCommand,
   ) {
-    const request = canonicalCommand(command);
+    const digest = createHash('sha256')
+      .update(JSON.stringify(canonicalCommand(command)))
+      .digest('hex');
     assertPolicyScope(context, command.organizationId);
     const write = this.prisma.$transaction(async (tx) => {
       // All families for one programme share its row lock, including simultaneous first publications.
@@ -81,7 +80,7 @@ export class ExaminationPoliciesService {
       if (replay) {
         if (
           replay.actor_id !== context.userId ||
-          !isDeepStrictEqual(replay.request, request)
+          replay.request_digest !== digest
         )
           policyRefusal(
             'RESEARCH.POLICY.INTENT_CONFLICT',
@@ -103,7 +102,7 @@ export class ExaminationPoliciesService {
           : await tx.research_policy_events.findFirst({
               where: { ...scope, id: command.draftId, transition: 'draft' },
             });
-      const payload = policyTransitionPayload(
+      const values = policyTransitionPayload(
         context.userId,
         command,
         head,
@@ -118,16 +117,17 @@ export class ExaminationPoliciesService {
           draft_id: command.draftId,
           actor_id: context.userId,
           reason: command.reason,
-          evidence: command.evidence.map((item) => ({ ...item })),
-          payload,
+          evidence_references: command.evidence.map((item) => item.reference),
+          evidence_provenances: command.evidence.map((item) => item.provenance),
+          ...policyColumns(values),
           valid_from: command.validFrom,
           valid_to: command.validTo,
           intent_id: command.intentId,
-          request,
+          request_digest: digest,
         },
       });
       if (command.transition === 'publish')
-        await appendPolicyProjection(tx, row, command.family, payload);
+        await appendPolicyProjection(tx, row, command.family, values);
       await writePolicyAudit(tx, row);
       return row;
     });
@@ -158,7 +158,7 @@ export class ExaminationPoliciesService {
         'RESEARCH.POLICY.NOT_AVAILABLE',
         'Not available until the institution publishes its policy',
       );
-    return { ...row, values: policyValues(family, row.payload) };
+    return { ...row, values: storedPolicyValues(family, row) };
   }
 
   /** In-flight evaluations retain their exact immutable publication, even after withdrawal. */
@@ -185,6 +185,6 @@ export class ExaminationPoliciesService {
         'RESEARCH.POLICY.NOT_FOUND',
         'Published policy not available',
       );
-    return { ...row, values: policyValues(family, row.payload) };
+    return { ...row, values: storedPolicyValues(family, row) };
   }
 }

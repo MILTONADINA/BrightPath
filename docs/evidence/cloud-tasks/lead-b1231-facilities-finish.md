@@ -23,3 +23,6 @@ No migration unless unavoidable: report `migration_numbers_needed`. No edit to g
 7. Whole-project `npx tsc --noEmit -p tsconfig.json` (backend) and the portal type check pass on the final commit.
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
+
+## CTO (05:25)
+Incident summaries belong to the school where the incident happened, for ever: a reporter who moves takes nothing along, and a reviewer sees only their own school. HIGH.

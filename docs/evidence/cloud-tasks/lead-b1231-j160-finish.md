@@ -19,3 +19,6 @@ No migration unless unavoidable: report `migration_numbers_needed`. No edit to g
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
 WHO WRITES THE LIST: for every list and picker, name in the report who writes the table it reads and by which screen or signed act. No writer means not finished.
+
+## CTO (05:25)
+The approver sees BEFORE deciding which results an invalidation voids: the number and the list by name, paged. The certification rule versions get their writer screen in THIS piece (draft, second named approver), otherwise J160 stays open.

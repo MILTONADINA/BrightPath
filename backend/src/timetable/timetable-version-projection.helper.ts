@@ -46,15 +46,18 @@ export async function learnerRegistrations(
 
 /**
  * FR-022: which slots a personal timetable shows. A slot must name a registered
- * id; a registered offering with a mapping in force is shown only in its mapped
- * class sections, so a slot of the same section for another subject never is.
+ * id; a registered offering is shown only in the class sections it is mapped to,
+ * and one with no mapping in force shows none of its slots.
  */
 export async function registeredSlotsWhere(
   prisma: PrismaService,
   tenantId: string,
   org: string,
   owned: { ids: string[]; offerings: string[] },
-): Promise<Prisma.timetable_version_slotsWhereInput> {
+): Promise<{
+  where: Prisma.timetable_version_slotsWhereInput;
+  unmapped: boolean;
+}> {
   const mappings =
     owned.offerings.length === 0
       ? []
@@ -82,17 +85,25 @@ export async function registeredSlotsWhere(
       row.class_section_id,
     ]);
   }
-  if (sections.size === 0) return { offering_version_id: { in: owned.ids } };
+  const offered = new Set(owned.offerings);
+  // Section registrations are not offerings and need no mapping.
+  const sectionRegistrations = {
+    offering_version_id: { in: owned.ids.filter((v) => !offered.has(v)) },
+  };
   return {
-    OR: [
-      {
-        offering_version_id: { in: owned.ids.filter((v) => !sections.has(v)) },
-      },
-      ...[...sections].map(([offering, ids]) => ({
-        offering_version_id: offering,
-        class_section_id: { in: ids },
-      })),
-    ],
+    unmapped: owned.offerings.some((id) => !sections.has(id)),
+    where:
+      sections.size === 0
+        ? sectionRegistrations
+        : {
+            OR: [
+              sectionRegistrations,
+              ...[...sections].map(([offering, ids]) => ({
+                offering_version_id: offering,
+                class_section_id: { in: ids },
+              })),
+            ],
+          },
   };
 }
 

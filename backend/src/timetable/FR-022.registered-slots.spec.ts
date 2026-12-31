@@ -100,21 +100,29 @@ const shown = async (mappings: Record<string, unknown>[]) => {
   return result.slots.map((s) => s.slot_no);
 };
 
+const notice = async (mappings: Record<string, unknown>[]) => {
+  const service = await build(mappings);
+  const result = await service.project(ACTOR, TENANT, SCOPE, STUDENT, PERIOD);
+  return result.section_notice;
+};
+
 describe('FR-022 a learner sees only the slots of what they are registered for', () => {
   it('FR-022-AC1 a mapped offering shows its own slots in its mapped section only', async () => {
     expect(await shown([{ class_section_id: MAPPED }])).toEqual([1]);
   });
 
-  it('FR-022-AC1 an offering with no mapping in force keeps its named slots, never a subject slot', async () => {
+  it('FR-022-AC1 an offering with no mapping in force shows no slot and says so', async () => {
     const ended = { class_section_id: MAPPED, ended_at: new Date() };
-    expect(await shown([ended])).toEqual([1, 4]);
+    expect(await shown([ended])).toEqual([]);
+    expect(await notice([ended])).toBe('No section is mapped yet.');
+    expect(await notice([{ class_section_id: MAPPED }])).toBeUndefined();
   });
 
-  it('FR-022-AC1 a mapping of another school restricts nothing here', async () => {
+  it('FR-022-AC1 a mapping of another school maps nothing here', async () => {
     const foreign = {
       class_section_id: MAPPED,
       organization_id: '00000000-0000-4000-8000-0000000000ff',
     };
-    expect(await shown([foreign])).toEqual([1, 4]);
+    expect(await shown([foreign])).toEqual([]);
   });
 });

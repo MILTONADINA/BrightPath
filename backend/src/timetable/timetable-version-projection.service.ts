@@ -100,6 +100,9 @@ export class TimetableVersionProjectionService {
           ? await learnerRegistrations(this.prisma, tenantId, org, studentId)
           : await learnerCohorts(this.prisma, tenantId, org, studentId);
         const conflicts = projectionConflicts(version, policy, owned.updatedAt);
+        const registered = personal
+          ? await registeredSlotsWhere(this.prisma, tenantId, org, owned)
+          : null;
         const slots =
           owned.ids.length === 0
             ? []
@@ -108,13 +111,8 @@ export class TimetableVersionProjectionService {
                   tenant_id: tenantId,
                   organization_id: org,
                   version_id: version.id,
-                  ...(personal
-                    ? await registeredSlotsWhere(
-                        this.prisma,
-                        tenantId,
-                        org,
-                        owned,
-                      )
+                  ...(registered
+                    ? registered.where
                     : { cohort_ids: { hasSome: owned.ids } }),
                 },
                 orderBy: { slot_no: 'asc' },
@@ -130,6 +128,9 @@ export class TimetableVersionProjectionService {
             school_timezone: version.school_timezone,
           },
           retained: conflicts.length > 0,
+          ...(registered?.unmapped
+            ? { section_notice: 'No section is mapped yet.' }
+            : {}),
           version_conflicts: conflicts,
           slots: personal
             ? flagClashes(

@@ -761,7 +761,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.create',
   'timetable.policy.current_read',
   'timetable.slot_choice_offering.list',
-  // Feature 89 FR-021: one holder of the named grant maps and ends; no second person.
+  // Feature 89 FR-021 as built: one holder maps and ends. CTO default 4 asks for a
+  // separate publish grant and another person; not built (j086-finish report).
   'tertiary.offering_section_mapping.list',
   'tertiary.offering_section_mapping_offering.list',
   'tertiary.offering_section_mapping_section.list',

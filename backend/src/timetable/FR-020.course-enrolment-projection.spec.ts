@@ -40,6 +40,13 @@ async function build(absent?: string) {
       offering_id: offering,
     });
   }
+  // FR-022.1: an offering shows its slots only in a section it is mapped to.
+  db.seed('tertiary_offering_section_mappings', {
+    ...school,
+    offering_id: KEPT,
+    class_section_id: SLOT.class_section_id,
+    ended_at: null,
+  });
   db.seed('tertiary_course_enrolment_ends', {
     ...school,
     enrolment_id: `enrolment-${ENDED}`,
@@ -59,6 +66,7 @@ async function build(absent?: string) {
     'course_enrollments',
     'tertiary_course_enrolments',
     'tertiary_course_enrolment_ends',
+    'tertiary_offering_section_mappings',
     'timetable_version_slots',
   ]) {
     Object.assign(prisma, { [table]: db.delegate(table) });

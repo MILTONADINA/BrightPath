@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TimetableVersionListPageMetaDto } from './timetable-version-list.dto';
 
 /**
@@ -98,6 +98,11 @@ export class TimetableStudentProjectionDto {
   @ApiProperty({ type: TimetableProjectionVersionDto })
   version!: TimetableProjectionVersionDto;
   @ApiProperty({ type: Boolean }) retained!: boolean;
+  @ApiPropertyOptional({
+    type: String,
+    description: 'Set when a registered offering has no section mapped',
+  })
+  section_notice?: string;
   @ApiProperty({ type: [TimetableProjectionConflictDto] })
   version_conflicts!: TimetableProjectionConflictDto[];
   @ApiProperty({ type: [TimetableProjectionSlotDto] })

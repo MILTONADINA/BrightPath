@@ -620,8 +620,8 @@ class CommunicationApi {
   /// Parameters:
   /// * [id]
   /// * [organizationId]
-  /// * [limit] - Number of items per page
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
+  /// * [cursor]
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -635,8 +635,8 @@ class CommunicationApi {
       commAudienceControllerListDraftMembers({
     required String id,
     required String organizationId,
+    String? cursor,
     int? limit = 25,
-    int? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -668,11 +668,12 @@ class CommunicationApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(int)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       r'organization_id': encodeQueryParameter(
           _serializers, organizationId, const FullType(String)),
     };
@@ -724,8 +725,8 @@ class CommunicationApi {
   ///
   /// Parameters:
   /// * [organizationId]
-  /// * [limit] - Number of items per page
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
+  /// * [cursor]
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -738,8 +739,8 @@ class CommunicationApi {
   Future<Response<CommAudienceControllerListDrafts200Response>>
       commAudienceControllerListDrafts({
     required String organizationId,
+    String? cursor,
     int? limit = 25,
-    int? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -767,11 +768,12 @@ class CommunicationApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(int)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       r'organization_id': encodeQueryParameter(
           _serializers, organizationId, const FullType(String)),
     };
@@ -823,8 +825,8 @@ class CommunicationApi {
   ///
   /// Parameters:
   /// * [organizationId]
-  /// * [limit] - Number of items per page
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
+  /// * [cursor]
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -837,8 +839,8 @@ class CommunicationApi {
   Future<Response<CommAudienceControllerListPublished200Response>>
       commAudienceControllerListPublished({
     required String organizationId,
+    String? cursor,
     int? limit = 25,
-    int? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -866,11 +868,12 @@ class CommunicationApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(int)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       r'organization_id': encodeQueryParameter(
           _serializers, organizationId, const FullType(String)),
     };
@@ -3359,8 +3362,8 @@ class CommunicationApi {
   ///
   /// Parameters:
   /// * [organizationId]
-  /// * [limit] - Number of items per page
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
+  /// * [cursor]
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -3373,8 +3376,8 @@ class CommunicationApi {
   Future<Response<CommQuietHoursPolicyControllerListDrafts200Response>>
       commQuietHoursPolicyControllerListDrafts({
     required String organizationId,
+    String? cursor,
     int? limit = 25,
-    int? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3402,11 +3405,12 @@ class CommunicationApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(int)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       r'organization_id': encodeQueryParameter(
           _serializers, organizationId, const FullType(String)),
     };
@@ -3458,8 +3462,8 @@ class CommunicationApi {
   ///
   /// Parameters:
   /// * [organizationId]
-  /// * [limit] - Number of items per page
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
+  /// * [cursor]
+  /// * [limit]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -3472,8 +3476,8 @@ class CommunicationApi {
   Future<Response<CommQuietHoursPolicyControllerListSigned200Response>>
       commQuietHoursPolicyControllerListSigned({
     required String organizationId,
+    String? cursor,
     int? limit = 25,
-    int? page,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3501,11 +3505,12 @@ class CommunicationApi {
     );
 
     final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
       if (limit != null)
         r'limit':
             encodeQueryParameter(_serializers, limit, const FullType(int)),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(int)),
       r'organization_id': encodeQueryParameter(
           _serializers, organizationId, const FullType(String)),
     };

@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/duty_rule_draft_item_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -17,6 +16,7 @@ part 'duty_rule_draft_page_dto.g.dart';
 /// * [currentVersion] - The newest published version of this scope
 /// * [items]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class DutyRuleDraftPageDto
     implements Built<DutyRuleDraftPageDto, DutyRuleDraftPageDtoBuilder> {
@@ -28,7 +28,11 @@ abstract class DutyRuleDraftPageDto
   BuiltList<DutyRuleDraftItemDto> get items;
 
   @BuiltValueField(wireName: r'next_cursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  DutyRuleDraftPageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   DutyRuleDraftPageDto._();
 
@@ -75,8 +79,13 @@ class _$DutyRuleDraftPageDtoSerializer
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(DutyRuleDraftPageDtoPaginationEnum),
+    );
   }
 
   @override
@@ -120,10 +129,17 @@ class _$DutyRuleDraftPageDtoSerializer
         case r'next_cursor':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+            specifiedType: const FullType.nullable(String),
+          ) as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
+          break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(DutyRuleDraftPageDtoPaginationEnum),
+          ) as DutyRuleDraftPageDtoPaginationEnum;
+          result.pagination = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -152,4 +168,20 @@ class _$DutyRuleDraftPageDtoSerializer
     );
     return result.build();
   }
+}
+
+class DutyRuleDraftPageDtoPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const DutyRuleDraftPageDtoPaginationEnum LIVE_KEYSET =
+      _$dutyRuleDraftPageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<DutyRuleDraftPageDtoPaginationEnum> get serializer =>
+      _$dutyRuleDraftPageDtoPaginationEnumSerializer;
+
+  const DutyRuleDraftPageDtoPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<DutyRuleDraftPageDtoPaginationEnum> get values =>
+      _$dutyRuleDraftPageDtoPaginationEnumValues;
+  static DutyRuleDraftPageDtoPaginationEnum valueOf(String name) =>
+      _$dutyRuleDraftPageDtoPaginationEnumValueOf(name);
 }

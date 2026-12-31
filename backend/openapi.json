@@ -381407,7 +381407,7 @@
             }
           },
           "next_cursor": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },

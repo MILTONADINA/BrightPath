@@ -15,6 +15,7 @@ part 'profile_cell_publication_page_view.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class ProfileCellPublicationPageView
     implements
@@ -25,6 +26,10 @@ abstract class ProfileCellPublicationPageView
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  ProfileCellPublicationPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   ProfileCellPublicationPageView._();
 
@@ -69,6 +74,12 @@ class _$ProfileCellPublicationPageViewSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(ProfileCellPublicationPageViewPaginationEnum),
+    );
   }
 
   @override
@@ -110,6 +121,14 @@ class _$ProfileCellPublicationPageViewSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ProfileCellPublicationPageViewPaginationEnum),
+          ) as ProfileCellPublicationPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -137,4 +156,22 @@ class _$ProfileCellPublicationPageViewSerializer
     );
     return result.build();
   }
+}
+
+class ProfileCellPublicationPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ProfileCellPublicationPageViewPaginationEnum LIVE_KEYSET =
+      _$profileCellPublicationPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ProfileCellPublicationPageViewPaginationEnum>
+      get serializer =>
+          _$profileCellPublicationPageViewPaginationEnumSerializer;
+
+  const ProfileCellPublicationPageViewPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<ProfileCellPublicationPageViewPaginationEnum> get values =>
+      _$profileCellPublicationPageViewPaginationEnumValues;
+  static ProfileCellPublicationPageViewPaginationEnum valueOf(String name) =>
+      _$profileCellPublicationPageViewPaginationEnumValueOf(name);
 }

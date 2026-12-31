@@ -15,6 +15,7 @@ part 'profile_cell_draft_page_view.g.dart';
 /// Properties:
 /// * [items]
 /// * [nextCursor]
+/// * [pagination]
 @BuiltValue()
 abstract class ProfileCellDraftPageView
     implements
@@ -24,6 +25,10 @@ abstract class ProfileCellDraftPageView
 
   @BuiltValueField(wireName: r'next_cursor')
   String? get nextCursor;
+
+  @BuiltValueField(wireName: r'pagination')
+  ProfileCellDraftPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
 
   ProfileCellDraftPageView._();
 
@@ -68,6 +73,11 @@ class _$ProfileCellDraftPageViewSerializer
             object.nextCursor,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(ProfileCellDraftPageViewPaginationEnum),
+    );
   }
 
   @override
@@ -109,6 +119,14 @@ class _$ProfileCellDraftPageViewSerializer
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ProfileCellDraftPageViewPaginationEnum),
+          ) as ProfileCellDraftPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -136,4 +154,20 @@ class _$ProfileCellDraftPageViewSerializer
     );
     return result.build();
   }
+}
+
+class ProfileCellDraftPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ProfileCellDraftPageViewPaginationEnum LIVE_KEYSET =
+      _$profileCellDraftPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ProfileCellDraftPageViewPaginationEnum> get serializer =>
+      _$profileCellDraftPageViewPaginationEnumSerializer;
+
+  const ProfileCellDraftPageViewPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<ProfileCellDraftPageViewPaginationEnum> get values =>
+      _$profileCellDraftPageViewPaginationEnumValues;
+  static ProfileCellDraftPageViewPaginationEnum valueOf(String name) =>
+      _$profileCellDraftPageViewPaginationEnumValueOf(name);
 }

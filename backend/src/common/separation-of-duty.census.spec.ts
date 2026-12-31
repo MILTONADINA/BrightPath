@@ -879,6 +879,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.domain.verify',
   'tenant.domain.rotate',
   'tenant.domain.remove',
+  // Feature 30 AS-GL1 (brief b1231): one school's grade-level reads and
+  // upkeep; no text names a second actor (default 22: not a publication).
+  'academic.grade_level.add',
+  'academic.grade_level.delete',
+  'academic.grade_level.list',
+  'academic.grade_level.read',
+  'academic.grade_level.update',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

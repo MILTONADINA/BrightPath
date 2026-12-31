@@ -15,6 +15,9 @@ import { FinanceAdjustmentsAdmissionGuard } from '../../finance-adjustments/fina
 import { LocalePolicyCapabilityGuard } from '../../locale-policy/locale-policy-capability.guard';
 import { TimetableCapabilityGuard } from '../../timetable/timetable-capability.guard';
 import { AcademicPublicationReadsController } from '../../academic-publication/academic-publication-reads.controller';
+import { CommModerationCasesController } from '../../communication/moderation/comm-moderation-cases.controller';
+import { CommModerationDecisionsController } from '../../communication/moderation/comm-moderation-decisions.controller';
+import { CommModerationController } from '../../communication/moderation/comm-moderation.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
@@ -60,6 +63,7 @@ export interface CatalogueScopeCensus {
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
   | 'SchoolCapabilityGuard'
+  | 'ModerationCaseSchoolAuthority' // service: stored grant at the case's school (FR-024.b)
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'FinanceCollectionCapabilityGuard'
@@ -169,6 +173,11 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
       r.handler === Reflect.get(controller.prototype, method),
   )?.[2];
 }
+const MODERATION_CONTROLLERS: readonly unknown[] = [
+  CommModerationController,
+  CommModerationCasesController,
+  CommModerationDecisionsController,
+];
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
@@ -188,6 +197,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  // FR-024.b: the school is the case's, so no guard can name it before the row
+  // is read; fr-024b-case-school.spec proves the refusals on the real chain.
+  if (MODERATION_CONTROLLERS.includes(r.controller))
+    return 'ModerationCaseSchoolAuthority';
   if (
     r.controller === ApproverNominationsController &&
     guards.includes(ApproverPathSchoolGuard)

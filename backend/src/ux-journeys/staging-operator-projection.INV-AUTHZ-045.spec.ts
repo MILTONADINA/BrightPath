@@ -44,6 +44,18 @@ import { UxJourneysModule } from './ux-journeys.module';
 
 jest.setTimeout(300_000);
 
+import {
+  memoryRosterMark,
+  rosterFixture,
+} from '../auth/role-grants/authority-source.spec-helper';
+import { verifyOperatorRoster } from '../auth/role-grants/authority-operator-roster.helper';
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
+import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
 const OPERATOR = '30000000-0000-4000-8000-000000000001';
@@ -89,6 +101,14 @@ const BOOTSTRAP_OPERATOR = [
   'BP-SAAS-ACTIVATE-001',
   'BP-TENANT-PROVISION-001',
   INVITE,
+  // operator claims and signals: J023–J027, rostered operator with a live grant.
+  'ops.signal_inventory.approve',
+  'ops.signal_inventory.draft',
+  'profile.budget.record',
+  'profile.claims.check',
+  'profile.claims.tenant_read',
+  'profile.locale.admit',
+  'profile.locale.evidence_submit',
 ];
 
 type Row = Record<string, unknown>;
@@ -209,6 +229,8 @@ function database({ grants, userRoles = [] }: World = {}) {
       { id: NOBODY, tenant_id: null, status: 'active', deleted_at: null },
     ]),
     user_sessions: table(),
+    // FR-009b: the owner record the projection asks for an own session.
+    tenant_owner_records: table(),
     user_mfa: table(),
     $queryRaw: () => Promise.resolve([]),
   };
@@ -232,6 +254,30 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     app = undefined;
   });
   afterAll(() => jest.restoreAllMocks());
+
+  /** FR-094: a signed roster naming the operator for each screen's capability. */
+  const now = Date.now();
+  const roster = rosterFixture({
+    issuedAt: new Date(now - 60_000),
+    expiresAt: new Date(now + 3_600_000),
+    rawEntries: [
+      {
+        person_id: OPERATOR,
+        capabilities: Object.values(OPERATOR_SCREEN_CAPABILITIES),
+        effective_from: new Date(now - 60_000).toISOString(),
+        expires_at: new Date(now + 3_600_000).toISOString(),
+        revoked: false,
+      },
+    ],
+  }).current();
+  let marks = memoryRosterMark();
+  // As an earlier write left it: a read admits only the recorded roster.
+  beforeAll(async () => {
+    const verified = verifyOperatorRoster(roster, new Date());
+    if (!verified) throw new Error('the fixture roster must verify');
+    await marks.raise(verified, {} as never);
+  });
+  let installed: typeof roster | null = roster;
 
   async function answered(
     who: Who,
@@ -263,6 +309,10 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       })
       .overrideProvider(RELEASE_ADMISSION_SET)
       .useValue(release)
+      .overrideProvider(OPERATOR_ROSTER_SOURCE)
+      .useValue({ current: () => Promise.resolve(installed) })
+      .overrideProvider(OPERATOR_ROSTER_MARK)
+      .useValue(marks)
       .overrideGuard(SupabaseGuard)
       .useValue({
         canActivate: (context: ExecutionContext) => {
@@ -281,6 +331,37 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       .map((item) => item.operation_id)
       .sort();
   }
+
+  it('FR-094 AS-R10-AC2: a live grant with no roster entry is answered no operator screen', async () => {
+    installed = null;
+    try {
+      await expect(answered(operator)).resolves.toEqual(
+        BOOTSTRAP_OPERATOR.filter(
+          (id) => !(id in OPERATOR_SCREEN_CAPABILITIES),
+        ),
+      );
+    } finally {
+      installed = roster;
+    }
+  });
+
+  it('FR-094 AS-R10-AC2: before any write records the roster, the write screens are answered, the read screen is not, and nothing is recorded', async () => {
+    const recorded = marks;
+    marks = memoryRosterMark();
+    try {
+      await expect(answered(operator)).resolves.toEqual(
+        BOOTSTRAP_OPERATOR.filter((id) => id !== 'profile.claims.tenant_read'),
+      );
+      await expect(marks.read({} as never)).resolves.toBeNull();
+    } finally {
+      marks = recorded;
+    }
+  });
+
+  it('FR-094 AS-R10-AC2: a support session of the rostered operator is answered no operator screen', async () => {
+    const ids = await answered({ ...operator, actorSub: ADMIN });
+    expect(ids.filter((id) => id in OPERATOR_SCREEN_CAPABILITIES)).toEqual([]);
+  });
 
   it('INV-AUTHZ-045 FR-009b: a bootstrap operator is answered its own screens', async () => {
     await expect(answered(operator)).resolves.toEqual(BOOTSTRAP_OPERATOR);
@@ -393,7 +474,35 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       now: new Date(),
     })) !== null;
 
+  // FR-094: each operator screen is walked through its route's own check.
+  const screen =
+    (capability: CohortProfileCapability) => (who: Who, world?: World) =>
+      admits(() => {
+        const sources = new AuthoritySourceResolver(
+          prisma(world),
+          undefined,
+          undefined,
+          undefined,
+          { current: () => Promise.resolve(roster) },
+          marks,
+        );
+        const access = new CohortProfilesAccessService(
+          new RoleGrantCohortProfilesGrants(
+            new RoleGrantResolver(prisma(world)),
+            sources,
+          ),
+        );
+        return capability === 'profile.claims.read'
+          ? access.requireTenant(TENANT, who.sub, capability)
+          : access.requirePlatform(who.sub, capability, 'another-drafter');
+      });
   const WALK: Record<string, (who: Who, world?: World) => Promise<boolean>> = {
+    ...Object.fromEntries(
+      Object.entries(OPERATOR_SCREEN_CAPABILITIES).map(([id, capability]) => [
+        id,
+        screen(capability as CohortProfileCapability),
+      ]),
+    ),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

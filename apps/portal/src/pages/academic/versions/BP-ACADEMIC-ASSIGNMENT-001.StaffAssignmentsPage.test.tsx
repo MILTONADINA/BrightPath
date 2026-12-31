@@ -9,14 +9,27 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: (...args: unknown[]) => mockGet(...args),
+    get: (url: string, ...args: unknown[]) => url === '/academic/class-teachers'
+      ? Promise.resolve(envelope({ data: [], meta: { limit: 100, hasMore: false, nextCursor: null } }))
+      : url === '/academic/assignments/staff-choices'
+      ? Promise.resolve(envelope({ data: [{ id: STAFF, staff_number: 'S-1', name: 'Amina Otieno' }], meta: { limit: 100, hasMore: false } }))
+      : url === '/academic/cohorts'
+      ? Promise.resolve(envelope({ data: [{ id: COHORT, name: 'Grade 7 East', level_code: 'G7', version_no: 1, status: 'published' }], meta: { limit: 100, hasMore: false } }))
+      : mockGet(url, ...args),
     post: (...args: unknown[]) => mockPost(...args),
   },
+}));
+// The pickers ask for a list only while the projection admits its capability.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({}) }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (operation: string) =>
+    emittable(['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001']).has(operation),
 }));
 
 import StaffAssignmentsPage from './StaffAssignmentsPage';
@@ -50,8 +63,10 @@ function renderPage() {
 }
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, lastDay = '') {
-  await user.type(screen.getByLabelText('Staff member (UUID)'), STAFF);
-  await user.type(screen.getByLabelText('Published cohort version (UUID)'), COHORT);
+  await user.click(await screen.findByRole('combobox', { name: 'Staff member' }));
+  await user.click(await screen.findByRole('option', { name: 'Amina Otieno (S-1)' }));
+  await user.click(await screen.findByRole('combobox', { name: 'Published cohort version' }));
+  await user.click(await screen.findByRole('option', { name: /^Grade 7 East/ }));
   await user.type(screen.getByLabelText('Subject code'), 'MATH');
   await user.type(screen.getByLabelText('First day (YYYY-MM-DD)'), '2026-11-26');
   if (lastDay) await user.type(screen.getByLabelText('Last day (YYYY-MM-DD, optional)'), lastDay);

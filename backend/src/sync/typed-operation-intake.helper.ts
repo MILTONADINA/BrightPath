@@ -12,6 +12,7 @@ import {
   validateCatalogueEntry,
 } from '../common/release-operation-catalogue.helper';
 import type { TypedOfflineOperationIntakeDto } from './dto/typed-operation.dto';
+import { containsSignedAddress } from './sync-signed-address.helper';
 
 /**
  * Feature 39 FR-003 / FR-009: typed-operation intake building blocks.
@@ -168,6 +169,8 @@ export function boundRefusals(
   ) {
     out.push('PAYLOAD_NOT_MINIMAL');
   }
+  // FR-033 (feature 57): a signed file address is a bearer credential.
+  if (containsSignedAddress(record.payload)) out.push('CREDENTIAL_IN_PAYLOAD');
   return out;
 }
 

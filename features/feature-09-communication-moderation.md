@@ -99,8 +99,9 @@
 - **FR-024**: Every send, block, report, moderation step, preference change and emergency action MUST be authorized by an explicit capability plus current relationship, resource and purpose (never a role label); the legacy `communication_role_permissions` role matrix MUST NOT be the authority.
 - **FR-025** (`BP-COMMS-MESSAGE-LIFECYCLE-001`, `BP-FILE-ATTACH-001`): Rich content MUST pass an allowlisted versioned sanitizer; attachments MUST use the file lifecycle of [Feature 15](feature-15-durable-process.md), never a public or provider URL.
 - **FR-026** (all 21 rows; `BP-GLOBAL-AC-013`): Register applicability differs per row and MUST be honoured: the six atomic rows `BP-COMMS-BLOCK-001`, `BP-COMMS-EMERGENCY-001`, `BP-COMMS-PREFERENCE-001`, `BP-COMMS-PROVIDER-CHANNEL-001`, `BP-COMMS-READ-ACK-001` and `BP-COMMS-REPORT-001` have `BP_GLOBAL_AC_005` (offline/degraded states) and `BP_GLOBAL_AC_006` (school timezone, exact money for channel cost) `PENDING` and every other cell `APPLIES`; the remaining fifteen rows have `BP_GLOBAL_AC_001` to `012` `PENDING` and `013` `APPLIES`. A `PENDING` cell blocks activation of its row; the implementation MUST still meet AC-001 to AC-012 (notably AC-004 one `intent_id` per send/dispatch/moderation step, AC-006 quiet hours evaluated in the school timezone and cost as exact minor units with currency, AC-007 minimised previews, AC-011 signals with owner, threshold and runbook, AC-012 mutation proof) so the LB-06 review can mark them `APPLIES` or `N/A:<decision-receipt-ref>` without rework.
-- **FR-027** (`BP-COMMS-PROVIDER-CHANNEL-001`): The browser MUST NOT create recipient notification rows: no published operation accepts a browser-built recipient list, so the portal MUST refuse that action as not available, send no request and report no recipient as notified; a send goes only through the governed server dispatch. *Verified by:* `apps/portal/src/tests/bindings-1/`.
-- **FR-028** (`BP-COMMS-PROVIDER-CHANNEL-001`): Until a message composed in the browser has an approved governed server dispatch (SMS waits for the owner; FR-027), the portal composer MUST say that sending from it is not available before any send is attempted, MUST NOT claim that no send operation is published, and MUST NOT read recipients, reserve or record quota, or call a provider. *Verified by:* `apps/portal/src/tests/bindings-1/`.
+- **FR-027** (communication safety capability projection, roadmap item J063; applies FR-024 to one read): `GET /communication/capabilities` MUST tell the signed-in caller which of the sixteen communication safety capabilities the server would currently grant that caller (`communication.block`, `communication.report`, `communication.preference.set`, `communication.outbox.read`, `communication.moderation.view`, `.triage`, `.decide`, `.appeal.resolve`, `.restrict`, `.restore`, `communication.emergency.initiate`, `.confirm`, `.exception`, `.escalate`, `.cancel`, `.close`) as two lists, `{capabilities, undetermined}`. A capability MUST be in `capabilities` only when the caller-level authority its operation asks passes for that caller in the session's tenant and at the same scope the operation asks it: tenant-wide for block, report, preference and moderation; the named leaf school (`organization_id`) for outbox read and emergency; emergency MUST also pass that operation's release admission first. A role name or rank MUST NOT create a capability. A capability whose authority source errors, and a school-scoped capability when no school is named or the school cannot be checked, MUST be listed in `undetermined` and never in `capabilities`; only two empty lists mean "none". A named school that is not one of the tenant's schools MUST be refused with `RESOURCE.NOT_FOUND`, unknown and other-tenant ids alike. The projection is not authority: every operation decides again, including its participation, conflict and own-record checks and the global request gates, none of which the projection reflects. The response names no person, school or tenant, is not cached, is limited to 60 reads per minute, and the read stays refused in a release runtime until the release catalogue admits it.
+- **FR-028** (`BP-COMMS-PROVIDER-CHANNEL-001`): Until a message composed in the browser has an approved governed server dispatch (SMS waits for the owner; FR-029), the portal composer MUST say that sending from it is not available before any send is attempted, MUST NOT claim that no send operation is published, and MUST NOT read recipients, reserve or record quota, or call a provider. *Verified by:* `apps/portal/src/tests/bindings-1/`.
+- **FR-029** (`BP-COMMS-PROVIDER-CHANNEL-001`): The browser MUST NOT create recipient notification rows: no published operation accepts a browser-built recipient list, so the portal MUST refuse that action as not available, send no request and report no recipient as notified; a send goes only through the governed server dispatch. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 - **FR-029** (`BP-COMMS-PROVIDER-CHANNEL-001`, governed bulk notice): A holder of a live stored grant of `communication.message.send` MUST be able to draft a bulk notice (title and body) for one stored class of a school that grant covers. The request names the class only: recipients, school and tenant are resolved by the server from stored enrolments and guardian links, never taken from the request. The draft is stored `pending` and reaches nobody. A repeated `intent_id` with the same content returns the same draft; with other content it is refused. A class of a sibling school or another tenant is not found. A role label admits nobody to these operations. Lists are pages of at most 100. *Verified by:* `backend/src/communication/bulk-notice/bulk-notice.FR-029.spec.ts`.
 - **FR-030** (`BP-COMMS-PROVIDER-CHANNEL-001`, second person): A `pending` bulk notice MUST be approved or rejected only by a second person holding a live stored grant of `communication.dispatch` (second factor) for the notice's school. The author's own decision is refused and changes nothing; the database refuses a row whose decider is its author. Approval resolves the audience again from current records and records one recipient row per reachable guardian account through the TEST transport only: nothing leaves the platform and no in-app, SMS, email or push notification is created. An audience with no reachable recipient refuses approval. In the deciding transaction approval MUST drop, by the dispatch audience rules, every guardian account that has SMS opt-in off, or a current `guardian_messaging` SMS preference of `opted_out`, on any guardian record of that account in the tenant (these two are decided per account, not per record), every guardian who has withdrawn SMS consent (consent ledger or channel switch), who blocks or is blocked by the author, or whose stored `guardian_messaging` relationships for that learner of the school are all disputed, revoked or outside their effective interval; a guardian with no such stored relationship is not dropped for that reason. Approval MUST also drop the guardian and learner pair without a standing granted parental `communication` consent: a refused one, and one never answered (not consented; PROVISIONAL, cloud default 11 of 12-31). Consent is per child: the account still receives the notice through another child whose pair is consented. The number of guardian accounts dropped is recorded with the decision's audit entry. The same rules MUST be read again at sending, immediately before every hand-off to the transport, a repeated hand-off included, against the records at that moment: a guardian who opted out, was blocked or withdrew consent after approval receives nothing, their row ends as "not sent, consent" (never a retry), and `recipient_count` counts only those handed to the transport. Before deciding, the approval queue MUST state how many guardian accounts would receive the notice and, when 5 or more would be left out, how many are left out and a number per kind of reason (opted out, blocked, consent withdrawn or never given, no current relationship), never a name or account with its reason. When fewer than 5 are left out only the number that would receive it is given: no left-out number, and no drafting-time estimate it could be subtracted from, in the queue or the decision answer (PROVISIONAL, cloud default 11). The decision answer states the same for what was sent. Only a safety or emergency class that this specification names and that is admitted may be sent despite a refusal, with an audit row (cloud default 11). None is admitted: FR-003 keeps emergency communication unavailable, so no bulk notice or queued dispatch is sent despite a refusal (PROVISIONAL). Publication and dispatch are one act for a bulk notice: the second person's approval sends it, the author never does, and a notice not approved is never dispatched (cloud default 13). A decision is taken once; the same person repeating the same decision gets the stored result. *Verified by:* `backend/src/communication/bulk-notice/bulk-notice.FR-029.spec.ts`.
 - **FR-031** (`BP-COMMS-PROVIDER-CHANNEL-001`, screen): The portal screen at `/communication/bulk-notices`, reached from the menu, MUST offer drafting only to a person whose live capability projection holds `communication.message.send` and the approval queue only to one holding `communication.dispatch`; a role label shows neither. The class is picked from the server list and no identifier is typed. It states that the test transport sends nothing. For each notice the approver can decide, it shows before the decision how many guardians will receive it and, when the server gives them, how many are left out and per kind of reason. A failed read is shown as "Could not load. Try again.", never as an empty list. *Verified by:* `apps/portal/src/pages/communication/BulkNoticesPage.FR-031.test.tsx`.
@@ -481,7 +482,8 @@ boundary now accepts `message_ref` and `audience_ref` as the API table requires.
 An immutable backend-held `comm_dispatch_audiences` definition binds its sender,
 tenant, leaf school, conversation, purpose and reviewed locale;
 `comm_dispatch_audience_members` names stored purpose-specific relationships.
-No public definition writer or automatic prototype import is introduced.
+No automatic prototype import is introduced; the only definition writer is the
+two-person publication of "Audience and quiet-hours policy lifecycles" below.
 Acceptance reads the canonical `conversation_messages` source, checks current
 sender/recipient participation, derives current recipients and commits its
 sanitized `comm_messages` snapshot, recipient operations, audit and outbox in one
@@ -547,6 +549,72 @@ separate-process worker-death cases in
 doubles and isolated migration fixture are not canonical backend, live-provider,
 graph-convergence or release evidence. Whole-feature FR-022/FR-024 coverage is
 not claimed by this bounded FR-023 change.
+
+### Audience and quiet-hours policy lifecycles (FR-023, FR-024, FR-026 AC-006)
+
+Both records are versioned and append-only: a correction is a new version that
+supersedes. A draft, a published audience and a signed policy are never updated or
+deleted, and no window or audience is seeded or imported. Drafts are held apart
+from the records the readers use, so no reader can take a draft. Every list is
+paginated (100 at most), every write carries `intent_id` (a replay returns the
+first result; the same `intent_id` with another body is refused
+`COMM_INTENT_REUSED`), and every route stays refused in a release runtime until
+the catalogue admits it. An impersonation session can neither draft nor approve.
+Role names grant nothing.
+
+Acceptance criteria of this section:
+
+1. An audience is drafted for one purpose and published by a different,
+   school-named person; a published version is superseded, never edited.
+2. A quiet-hours version is drafted and signed by a different, school-named
+   person; the worker applies only the signed version in force and otherwise
+   suppresses.
+3. Dispatch uses only the published audience version in force, never one
+   published for another purpose, and otherwise refuses.
+4. No record, member or policy of another tenant or school is returned or
+   accepted.
+5. Routes are validated and paginated, a replay is applied once, every operation
+   is refused in a release runtime, and the database keeps both records
+   append-only and closed to client roles.
+
+**Audience.**
+
+- Draft: a staff member who holds `communication.dispatch` for the school drafts
+  one audience for exactly one purpose, one conversation they are a current
+  participant of, one reviewed locale, and its members. The drafter is the only
+  person who may later dispatch with it (`sender_principal_id`).
+- Member: a recipient relationship the drafter can already see under the FR-015
+  recipient-link read rule (a school role scope that covers the learner's school),
+  of the same tenant and purpose, current and dispatchable, of a learner of that
+  school, naming a guardian of that tenant. Anything else is refused
+  `COMM_AUDIENCE_MEMBER_NOT_AVAILABLE` with one answer for every reason.
+- Publish: a person the school named for family `communication.audience`, never
+  the drafter. Members are checked again. With no such person named the publish
+  step only is refused `COMM_APPROVER_REQUIRED_INVITE_AND_NAME`; the drafter is
+  refused `COMM_SELF_APPROVAL_REFUSED`.
+- Supersede: a new draft names the published audience it replaces; it keeps that
+  series and purpose and takes the next version. Only the version in force can be
+  superseded (`COMM_AUDIENCE_NOT_IN_FORCE`), and a version has one successor.
+- Dispatch reads only the published version in force: an unpublished or superseded
+  `audience_ref` is refused with the same uniform `OPERATION_NOT_PERMITTED` as an
+  unknown one. A message takes its purpose from the audience; only relationships
+  of that purpose receive it. A dispatch accepted under version N stays on N.
+
+**Quiet-hours policy.**
+
+- Draft: a staff member who holds `communication.dispatch` for the school enters
+  channel, window (`none`, or `daily` start and end minute), IANA time zone,
+  effective interval and reason. All values are the school's data.
+- Sign: a person the school named for family `communication.quiet_hours`, never
+  the drafter, with the same two refusal codes as above. A draft whose version is
+  not newer than the latest signed one is refused `COMM_QUIET_HOURS_STALE_VERSION`.
+- The worker reads only the signed version in force: the highest signed version
+  whose `effective_from` has passed. When that version has ended, an older
+  superseded version does not come back and the worker suppresses
+  (`QUIET_HOURS_POLICY_NOT_SIGNED`), as it does when none was ever signed.
+
+The grant of the two approver families is not issued here: the port's default
+refuses until the school-named approver grant binds it.
 
 ## Testing Strategy & Quality Gates
 

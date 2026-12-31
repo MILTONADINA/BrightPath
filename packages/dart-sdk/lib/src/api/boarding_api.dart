@@ -11,6 +11,8 @@ import 'package:dio/dio.dart';
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/appeal_leave_dto.dart';
 import 'package:brightpath_api/src/model/boarding_dashboard_controller_dashboard200_response.dart';
+import 'package:brightpath_api/src/model/boarding_diet_limits_controller_declare201_response.dart';
+import 'package:brightpath_api/src/model/boarding_diet_limits_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/boarding_exeat_custody_controller_record_departure201_response.dart';
 import 'package:brightpath_api/src/model/boarding_exeat_mess_controller_create_exeat201_response.dart';
 import 'package:brightpath_api/src/model/boarding_exeat_review_controller_read_custody_snapshot200_response.dart';
@@ -32,6 +34,8 @@ import 'package:brightpath_api/src/model/boarding_return_reconciliation_controll
 import 'package:brightpath_api/src/model/boarding_roll_call_controller_open201_response.dart';
 import 'package:brightpath_api/src/model/boarding_roll_call_controller_read200_response.dart';
 import 'package:brightpath_api/src/model/boarding_roll_call_controller_submit200_response.dart';
+import 'package:brightpath_api/src/model/boarding_welfare_assignments_controller_decide201_response.dart';
+import 'package:brightpath_api/src/model/boarding_welfare_assignments_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/boarding_welfare_event_controller_record_welfare_event201_response.dart';
 import 'package:brightpath_api/src/model/boarding_welfare_event_page_view.dart';
 import 'package:brightpath_api/src/model/configure_leave_policy_dto.dart';
@@ -45,12 +49,16 @@ import 'package:brightpath_api/src/model/create_mess_bill_dto.dart';
 import 'package:brightpath_api/src/model/create_recipient_authorization_dto.dart';
 import 'package:brightpath_api/src/model/create_room_dto.dart';
 import 'package:brightpath_api/src/model/decide_leave_dto.dart';
+import 'package:brightpath_api/src/model/declare_diet_limit_dto.dart';
 import 'package:brightpath_api/src/model/dispute_recipient_authorization_dto.dart';
 import 'package:brightpath_api/src/model/end_allocation_dto.dart';
 import 'package:brightpath_api/src/model/end_placement_dto.dart';
 import 'package:brightpath_api/src/model/exeat_reason_dto.dart';
+import 'package:brightpath_api/src/model/hr_assignment_decision_dto.dart';
+import 'package:brightpath_api/src/model/hr_staff_assignments_controller_decide201_response.dart';
 import 'package:brightpath_api/src/model/open_roll_call_dto.dart';
 import 'package:brightpath_api/src/model/place_learner_dto.dart';
+import 'package:brightpath_api/src/model/placement_assignment_decision_dto.dart';
 import 'package:brightpath_api/src/model/record_departure_dto.dart';
 import 'package:brightpath_api/src/model/record_handover_dto.dart';
 import 'package:brightpath_api/src/model/record_occupancy_dto.dart';
@@ -62,6 +70,8 @@ import 'package:brightpath_api/src/model/update_boarding_allocation_status_dto.d
 import 'package:brightpath_api/src/model/update_dormitory_dto.dart';
 import 'package:brightpath_api/src/model/update_mess_bill_dto.dart';
 import 'package:brightpath_api/src/model/update_room_dto.dart';
+import 'package:brightpath_api/src/model/welfare_assignment_decision_dto.dart';
+import 'package:brightpath_api/src/model/withdraw_diet_limit_dto.dart';
 
 class BoardingApi {
   final Dio _dio;
@@ -70,7 +80,7 @@ class BoardingApi {
 
   const BoardingApi(this._dio, this._serializers);
 
-  /// End a bed allocation
+  /// End a bed allocation; requires BOARDING_PLACE for the dormitory
   ///
   ///
   /// Parameters:
@@ -435,7 +445,7 @@ class BoardingApi {
     return _response;
   }
 
-  /// Aggregate per-student dietary requirements
+  /// Count learners per diet limit declared by guardians
   ///
   ///
   /// Parameters:
@@ -1011,6 +1021,319 @@ class BoardingApi {
     }
 
     return Response<BoardingDashboardControllerDashboard200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Declare a diet limit for your own learner (guardian link required; idempotent by intent_id)
+  ///
+  ///
+  /// Parameters:
+  /// * [declareDietLimitDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingDietLimitsControllerDeclare201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingDietLimitsControllerDeclare201Response>>
+      boardingDietLimitsControllerDeclare({
+    required DeclareDietLimitDto declareDietLimitDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/diet-limits';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(DeclareDietLimitDto);
+      _bodyData =
+          _serializers.serialize(declareDietLimitDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingDietLimitsControllerDeclare201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingDietLimitsControllerDeclare201Response),
+            ) as BoardingDietLimitsControllerDeclare201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingDietLimitsControllerDeclare201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Read your own learner&#39;s declared diet limits; keyset cursor, at most 100 per page
+  ///
+  ///
+  /// Parameters:
+  /// * [learnerId] - Learner whose declared diet limits are read
+  /// * [limit] - Page size (1-100, default 100)
+  /// * [after] - Opaque keyset cursor from the previous page
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingDietLimitsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingDietLimitsControllerList200Response>>
+      boardingDietLimitsControllerList({
+    required String learnerId,
+    num? limit,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/diet-limits';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      r'learner_id':
+          encodeQueryParameter(_serializers, learnerId, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingDietLimitsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(BoardingDietLimitsControllerList200Response),
+            ) as BoardingDietLimitsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingDietLimitsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Withdraw a declared diet limit (idempotent by intent_id); the row is kept
+  ///
+  ///
+  /// Parameters:
+  /// * [id]
+  /// * [withdrawDietLimitDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingDietLimitsControllerDeclare201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingDietLimitsControllerDeclare201Response>>
+      boardingDietLimitsControllerWithdraw({
+    required String id,
+    required WithdrawDietLimitDto withdrawDietLimitDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/diet-limits/{id}/withdraw'.replaceAll(
+        '{' r'id' '}',
+        encodeQueryParameter(_serializers, id, const FullType(String))
+            .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WithdrawDietLimitDto);
+      _bodyData =
+          _serializers.serialize(withdrawDietLimitDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingDietLimitsControllerDeclare201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingDietLimitsControllerDeclare201Response),
+            ) as BoardingDietLimitsControllerDeclare201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingDietLimitsControllerDeclare201Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -2947,6 +3270,220 @@ class BoardingApi {
     );
   }
 
+  /// Append a placement assignment issue, correction or revocation; ZERO_OR_ONE by intent_id
+  ///
+  ///
+  /// Parameters:
+  /// * [schoolId]
+  /// * [placementAssignmentDecisionDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingWelfareAssignmentsControllerDecide201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingWelfareAssignmentsControllerDecide201Response>>
+      boardingPlacementAssignmentsControllerDecide({
+    required String schoolId,
+    required PlacementAssignmentDecisionDto placementAssignmentDecisionDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/boarding/schools/{schoolId}/placement-assignments/decisions'
+            .replaceAll(
+                '{' r'schoolId' '}',
+                encodeQueryParameter(
+                        _serializers, schoolId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(PlacementAssignmentDecisionDto);
+      _bodyData = _serializers.serialize(placementAssignmentDecisionDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingWelfareAssignmentsControllerDecide201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingWelfareAssignmentsControllerDecide201Response),
+            ) as BoardingWelfareAssignmentsControllerDecide201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingWelfareAssignmentsControllerDecide201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List minimized placement assignment history; named approver only; LIVE_KEYSET, at most 100
+  ///
+  ///
+  /// Parameters:
+  /// * [schoolId]
+  /// * [limit]
+  /// * [after] - Last id from the previous page; LIVE_KEYSET, not a snapshot
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingWelfareAssignmentsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingWelfareAssignmentsControllerList200Response>>
+      boardingPlacementAssignmentsControllerList({
+    required String schoolId,
+    JsonObject? limit,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/schools/{schoolId}/placement-assignments'
+        .replaceAll(
+            '{' r'schoolId' '}',
+            encodeQueryParameter(_serializers, schoolId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+            _serializers, limit, const FullType(JsonObject)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingWelfareAssignmentsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingWelfareAssignmentsControllerList200Response),
+            ) as BoardingWelfareAssignmentsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingWelfareAssignmentsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// List placements (history included) for the dormitories the caller holds a placement or occupancy grant for; minimized fields; physical_state is always NOT_RECORDED
   ///
   ///
@@ -3162,7 +3699,7 @@ class BoardingApi {
     );
   }
 
-  /// End a placement; its history is retained
+  /// End a placement; its history is retained; requires BOARDING_PLACE for the dormitory
   ///
   ///
   /// Parameters:
@@ -4767,6 +5304,220 @@ class BoardingApi {
     return _response;
   }
 
+  /// Append a welfare assignment issue, correction or revocation; ZERO_OR_ONE by intent_id
+  ///
+  ///
+  /// Parameters:
+  /// * [schoolId]
+  /// * [welfareAssignmentDecisionDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingWelfareAssignmentsControllerDecide201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingWelfareAssignmentsControllerDecide201Response>>
+      boardingWelfareAssignmentsControllerDecide({
+    required String schoolId,
+    required WelfareAssignmentDecisionDto welfareAssignmentDecisionDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/boarding/schools/{schoolId}/welfare-assignments/decisions'
+            .replaceAll(
+                '{' r'schoolId' '}',
+                encodeQueryParameter(
+                        _serializers, schoolId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(WelfareAssignmentDecisionDto);
+      _bodyData = _serializers.serialize(welfareAssignmentDecisionDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingWelfareAssignmentsControllerDecide201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingWelfareAssignmentsControllerDecide201Response),
+            ) as BoardingWelfareAssignmentsControllerDecide201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingWelfareAssignmentsControllerDecide201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List minimized welfare assignment history; named approver only; LIVE_KEYSET, at most 100
+  ///
+  ///
+  /// Parameters:
+  /// * [schoolId]
+  /// * [limit]
+  /// * [after] - Last id from the previous page; LIVE_KEYSET, not a snapshot
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingWelfareAssignmentsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingWelfareAssignmentsControllerList200Response>>
+      boardingWelfareAssignmentsControllerList({
+    required String schoolId,
+    JsonObject? limit,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/boarding/schools/{schoolId}/welfare-assignments'
+        .replaceAll(
+            '{' r'schoolId' '}',
+            encodeQueryParameter(_serializers, schoolId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+            _serializers, limit, const FullType(JsonObject)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingWelfareAssignmentsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingWelfareAssignmentsControllerList200Response),
+            ) as BoardingWelfareAssignmentsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingWelfareAssignmentsControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
   /// Read welfare support events for one learner; requires the WELFARE_READ capability; every read is audited; keyset cursor, at most 100 per page
   ///
   ///
@@ -4960,6 +5711,217 @@ class BoardingApi {
 
     return Response<
         BoardingWelfareEventControllerRecordWelfareEvent201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Append a hr assignment issue, correction or revocation; ZERO_OR_ONE by intent_id
+  ///
+  ///
+  /// Parameters:
+  /// * [schoolId]
+  /// * [hrAssignmentDecisionDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [HrStaffAssignmentsControllerDecide201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<HrStaffAssignmentsControllerDecide201Response>>
+      hrStaffAssignmentsControllerDecide({
+    required String schoolId,
+    required HrAssignmentDecisionDto hrAssignmentDecisionDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/staff/schools/{schoolId}/hr-assignments/decisions'
+        .replaceAll(
+            '{' r'schoolId' '}',
+            encodeQueryParameter(_serializers, schoolId, const FullType(String))
+                .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(HrAssignmentDecisionDto);
+      _bodyData =
+          _serializers.serialize(hrAssignmentDecisionDto, specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    HrStaffAssignmentsControllerDecide201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(HrStaffAssignmentsControllerDecide201Response),
+            ) as HrStaffAssignmentsControllerDecide201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<HrStaffAssignmentsControllerDecide201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// List minimized hr assignment history; named approver only; LIVE_KEYSET, at most 100
+  ///
+  ///
+  /// Parameters:
+  /// * [schoolId]
+  /// * [limit]
+  /// * [after] - Last id from the previous page; LIVE_KEYSET, not a snapshot
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [BoardingWelfareAssignmentsControllerList200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<BoardingWelfareAssignmentsControllerList200Response>>
+      hrStaffAssignmentsControllerList({
+    required String schoolId,
+    JsonObject? limit,
+    String? after,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/staff/schools/{schoolId}/hr-assignments'.replaceAll(
+        '{' r'schoolId' '}',
+        encodeQueryParameter(_serializers, schoolId, const FullType(String))
+            .toString());
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (limit != null)
+        r'limit': encodeQueryParameter(
+            _serializers, limit, const FullType(JsonObject)),
+      if (after != null)
+        r'after':
+            encodeQueryParameter(_serializers, after, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    BoardingWelfareAssignmentsControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  BoardingWelfareAssignmentsControllerList200Response),
+            ) as BoardingWelfareAssignmentsControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<BoardingWelfareAssignmentsControllerList200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

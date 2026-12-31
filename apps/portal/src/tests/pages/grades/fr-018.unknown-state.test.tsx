@@ -11,10 +11,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { GradeVersionView } from '@/lib/api/academic-publication/grade-drafts';
 import { saveGradeDraft } from '@/lib/api/academic-publication/grade-drafts';
 import { GradeLifecycleEntry } from '@/components/grades/lifecycle-entry/GradeLifecycleEntry';
-// No current school: the assigned-assessment picker is absent; these cases use the typed id.
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ getCurrentOrganizationId: () => null }),
-}));
 import GradeEntry from '@/pages/grades/GradeEntry';
 import {
   compareDecimalStrings,
@@ -27,6 +23,19 @@ import {
 
 const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: api }));
+// The teacher's own list (FR-022) is proven by its route test; here it only
+// chooses the assessment the entry under test then opens.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: () => true,
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set(['BP-GRADE-DRAFT-001']), fetchedAtMs: 0 }),
+}));
+vi.mock('@/components/grades/lifecycle-entry/DraftAssessmentList', () => ({
+  DraftAssessmentList: ({ onOpen }: { onOpen: (chosen: object) => void }) => (
+    <>
+      <button type="button" onClick={() => onOpen({ id: '11111111-1111-4111-8111-111111111111', name: 'Term 1 Maths', subject_name: '', class_name: '', max_value: null })}>Open assessment</button>
+    </>
+  ),
+}));
 vi.mock('@/lib/api/grades/assessments', () => ({
   fetchAssessmentById: () =>
     Promise.resolve({ id: '11111111-1111-4111-8111-111111111111', name: 'Term 1 Maths' }),
@@ -116,7 +125,6 @@ describe('FR-018 unknown state is never zero or published', () => {
         <MemoryRouter><GradeEntry /></MemoryRouter>
       </QueryClientProvider>,
     );
-    await user.type(screen.getByLabelText('Assessment ID'), A);
     await user.click(screen.getByRole('button', { name: 'Open assessment' }));
     expect(await screen.findByTestId('read-error')).toBeInTheDocument();
     expect(screen.queryByText('Not entered')).not.toBeInTheDocument();

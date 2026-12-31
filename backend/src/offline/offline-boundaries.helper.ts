@@ -116,6 +116,18 @@ export function assertOfflinePacksAdmitted(
 export class OfflineBoundariesHelper {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** J166/A5: no caller can supply retention or lawful-basis values to bypass counsel. */
+  publish(): never {
+    throw new DomainException(
+      ErrorCode.RELEASE_OPERATION_DISABLED,
+      'Not available: offline-boundary retention and lawful basis await counsel.',
+      {
+        operation: 'offline.boundary.publish',
+        reason: 'COUNSEL_POLICY_REQUIRED',
+      },
+    );
+  }
+
   async manifest(
     surface: OfflineSurface,
     now: Date,

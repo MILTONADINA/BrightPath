@@ -47,7 +47,7 @@ import { AppSidebar } from '@/components/layout/AppSidebar';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 import generated from '@/tests/support/capability-ids.generated.json';
-import { EMITTABLE_CAPABILITY_IDS, emittable, pendingId } from '@/tests/support/capability-stand-in';
+import { EMITTABLE_CAPABILITY_IDS, NAMED_ONLY_CAPABILITY_IDS, emittable, pendingId } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
 import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
@@ -71,6 +71,17 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/domain',
   // Feature 09 FR-031: its routes are disabled rows on no release list.
   '/communication/bulk-notices',
+  '/owner/settings/custom-domain',
+  '/owner/settings/lifecycle',
+  '/owner/settings/cancellation',
+  // Operator claims and signals (J023-J027): no release requirement names them.
+  '/platform-admin/tenant-claims',
+  '/platform-admin/check-claims',
+  '/platform-admin/record-budget',
+  '/platform-admin/submit-locale',
+  '/platform-admin/admit-locale',
+  '/platform-admin/draft-inventory',
+  '/platform-admin/approve-inventory',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
@@ -82,8 +93,10 @@ const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
 const PENDING_IDS: ReadonlySet<string> = new Set(
   Object.values(generated.pending_admissions).map((row) => row.id),
 );
-const LISTED = SCREENS.filter(({ id }) => !PENDING_IDS.has(id));
+const LISTED = SCREENS.filter(({ id }) => !PENDING_IDS.has(id) && !NAMED_ONLY_CAPABILITY_IDS.has(id));
 const PENDING = SCREENS.filter(({ id }) => PENDING_IDS.has(id));
+/** FR-009a: screens of a named grant. No release runtime answers one. */
+const NAMED = SCREENS.filter(({ id }) => !PENDING_IDS.has(id) && NAMED_ONLY_CAPABILITY_IDS.has(id));
 
 /** The addresses the menu of a build of this mode offers a holder of `ids`. */
 function offered(
@@ -159,7 +172,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
   });
 
   it('keeps every listed entry in a production build', () => {
-    expect(LISTED.length + PENDING.length).toBe(SCREENS.length);
+    expect(LISTED.length + PENDING.length + NAMED.length).toBe(SCREENS.length);
     // An address may demand its opener's requirement besides the screen's own (the route gate), so
     // the holder has both. Computed from the declarations. Ledger BM-207; supervisor ruling
     // 2026-12-23, owner confirms before main.
@@ -178,6 +191,14 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
   it('offers no pending screen in a production build', () => {
     const hrefs = offered(emittable(PENDING.map(({ id }) => id)), 'production');
     for (const { href } of PENDING) expect(hrefs).not.toContain(href);
+  });
+
+  it('offers no named-grant screen in a production build', () => {
+    const hrefs = offered(emittable(NAMED.map(({ id }) => id)), 'production');
+    for (const { href } of NAMED) {
+      expect(hrefs).not.toContain(href);
+      expect(portalRouteInBuild(href, 'production')).toBe(false);
+    }
   });
 
   // The portal cannot tell a pending id from a listed one: it sees an address
@@ -209,7 +230,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it.each(SCREENS)('$href: a person holding everything but $id does not see the entry', async ({ href, id }) => {
     signIn(href);
-    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && held !== NAV_ALSO_ADMITS[href]));
+    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && ![NAV_ALSO_ADMITS[href] ?? []].flat().includes(held)));
     app();
     await waitFor(() => expect(linked().length).toBeGreaterThan(5));
     expect(linked()).not.toContain(href);

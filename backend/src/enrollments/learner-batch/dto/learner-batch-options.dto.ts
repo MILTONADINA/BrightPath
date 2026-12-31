@@ -1,20 +1,24 @@
+import { CanonicalUuid } from '../../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsUUID } from 'class-validator';
 
 export class LearnerBatchOptionsQueryDto {
   @ApiProperty({ format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   organization_id!: string;
 
   /** Narrows class sections to one period, so a school's history never crowds out its current classes. */
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   academic_year_id?: string;
 
   /** Keyset cursor: the last section id of the previous page (sections ordered by name, id). */
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   sections_after?: string;
 }

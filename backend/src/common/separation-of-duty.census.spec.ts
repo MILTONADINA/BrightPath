@@ -73,6 +73,10 @@ const ROLE_GRANT_PROOFS = [
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
+// AS-BA-AC9 and AS-HA-AC9: the assignee, a named approver too, through the route.
+const ASSIGNMENT_PROOFS = [
+  'src/boarding/assignment-routes.repo-contract.test.ts',
+] as const;
 const CAPABILITY_PROOF =
   'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
@@ -167,6 +171,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts',
     ],
   },
+  {
+    id: 'platform.pricing.version.approve',
+    proofs: ['src/platform-pricing/price-list.service.spec.ts'],
+  },
+  {
+    id: 'platform.pricing.school_offer.approve',
+    proofs: ['src/platform-pricing/price-list.service.spec.ts'],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -236,10 +248,86 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
+  // Wiring wave b: each named rule is refused in the listed specs.
+  {
+    id: 'security.entry_procedure.draft.create',
+    proofs: [
+      'src/security-ops/security-entry-procedures.service.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'security.entry_procedure.publish',
+    proofs: [
+      'src/security-ops/security-entry-procedures.service.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'security.retention_policy.draft.create',
+    proofs: [
+      'src/security-ops/security-retention-policies.service.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'security.retention_policy.publish',
+    proofs: [
+      'src/security-ops/security-retention-policies.service.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'security.round.assignment.issue',
+    proofs: ['src/security-ops/security-round-assignment-lifecycle.spec.ts'],
+  },
+  {
+    id: 'security.round.assignment.revoke',
+    proofs: ['src/security-ops/security-round-assignment-lifecycle.spec.ts'],
+  },
+  {
+    id: 'security.round.assignment.reassign',
+    proofs: ['src/security-ops/security-round-assignment-lifecycle.spec.ts'],
+  },
+  {
+    id: 'audit.operation_evidence.publish',
+    proofs: [
+      'src/audit/operation-evidence-lifecycle.spec.ts',
+      'src/security-ops/security-approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'reportcard.delivery.policy.draft.create',
+    proofs: [
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
+    ],
+  },
+  {
+    id: 'reportcard.delivery.policy.publish',
+    proofs: [
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
+    ],
+  },
+  {
+    id: 'reportcard.delivery.observation.record',
+    proofs: [
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
+    ],
+  },
   // Feature 30 FR-021: nobody names, or withdraws, their own nomination
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  // Feature 30 FR-028: the assigned person cannot decide their own assignment
+  // (ASSIGNMENT_SELF_APPROVAL_REFUSED, under any spelling of their id).
+  { id: 'boarding.welfare_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  { id: 'boarding.placement_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  { id: 'staff.hr_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
+  // as finance.correction.prepare is; the drafter never admits or approves.
   {
     id: 'progression.policy.version.approve',
     proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
@@ -277,6 +365,104 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'communication.bulk_notice.decide',
     proofs: ['src/communication/bulk-notice/bulk-notice.FR-029.spec.ts'],
   },
+  // Feature 04 FR-023: nobody publishes values they wrote.
+  {
+    id: 'admissions.evidence_criteria.version.publish',
+    proofs: [
+      'src/admissions-publication-http/evidence-criteria-offer-terms.http.spec.ts',
+    ],
+  },
+  {
+    id: 'admissions.offer_terms.version.publish',
+    proofs: [
+      'src/admissions-publication-http/evidence-criteria-offer-terms.http.spec.ts',
+    ],
+  },
+  {
+    id: 'admissions.expiry_policy.version.publish',
+    proofs: ['src/admissions-publication-http/expiry-policy.http.spec.ts'],
+  },
+  {
+    id: 'admissions.capacity.version.publish',
+    proofs: ['src/admissions-publication-http/capacity.http.spec.ts'],
+  },
+  // Lanes 4 join: each entry's text names a second actor who must differ.
+  {
+    id: 'access.duty_rules.platform.approve',
+    proofs: ['src/auth/duty-conflicts/duty-rules.service.spec.ts'],
+  },
+  {
+    id: 'access.duty_rules.platform.publish',
+    proofs: ['src/auth/duty-conflicts/duty-rules.service.spec.ts'],
+  },
+  {
+    id: 'access.duty_rules.school.approve',
+    proofs: [
+      'src/auth/duty-conflicts/duty-rules.service.spec.ts',
+      'src/auth/duty-conflicts/duty-rules.approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'access.duty_rules.school.publish',
+    proofs: [
+      'src/auth/duty-conflicts/duty-rules.service.spec.ts',
+      'src/auth/duty-conflicts/duty-rules.approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'profile.cells.publish',
+    proofs: ['src/cohort-profiles/profile-cell-lifecycle.spec.ts'],
+  },
+  {
+    id: 'release.cohort_membership.publish',
+    proofs: ['src/cohort-profiles/cohort-membership-lifecycle.spec.ts'],
+  },
+  {
+    id: 'communication.audience.publish',
+    proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
+  },
+  {
+    id: 'communication.quiet_hours.sign',
+    proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_draft',
+    proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_approve',
+    proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
+  },
+  {
+    id: 'profile.locale.admit',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'ops.signal_inventory.approve',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'ops.signal_inventory.draft',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'release.manifest.admit',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'release.manifest.transition',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -292,6 +478,10 @@ const FINDINGS: readonly FindingRow[] = [
   { id: 'timetable.draft.create', note: TIMETABLE_PRINCIPAL_GAP },
   { id: 'timetable.draft.publish', note: TIMETABLE_PRINCIPAL_GAP },
   { id: 'timetable.version.exception_record', note: TIMETABLE_PRINCIPAL_GAP },
+  {
+    id: 'facility.workorder.safety.record',
+    note: 'FINDING the assignee and the completer are refused (src/security-ops/security-governed-lifecycle.spec.ts), but the creator of a work order can still certify it; SECURITY_LIFECYCLE_AUTHORITY is unbound, so the write refuses today',
+  },
 ];
 
 /** Entries whose duty-separation text does not name two distinct actors. */
@@ -301,6 +491,41 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'communication.bulk_notice.audience_list',
   'communication.bulk_notice.own_list',
   'communication.bulk_notice.approval_queue',
+  // Feature 77 FR-032: the enrolled student alone; no second actor.
+  'university.research_thesis.submit',
+  // Supporting reads of the thesis screens: read-only; no second actor.
+  'university.research_thesis.own_project_list',
+  'university.research_thesis.dvc_list',
+  'university.research_thesis.dvc_stats',
+  'university.research_thesis.dvc_pending_list',
+  // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
+  // one actor writes or reads; the routes name no second actor.
+  'academic.grade_level.create',
+  // Creates one class; updating and archiving are separate operations.
+  'classes.class.create',
+  'academic.institution_level.set',
+  'conduct.safety_assignment.list',
+  // Feature 38 FR-015: a holder of the stored named grant
+  // transport.handover_authority.manage, with a second factor, issues, revokes
+  // or lists alone; no role admits and the controller names no second actor.
+  'transport.handover_authority.issue',
+  'transport.handover_authority.revoke',
+  'transport.handover_authority.list',
+  // Feature 31 FR-041/FR-042/FR-021: reads under the enrolment capability of
+  // one school; they write nothing and name no second actor.
+  'enrolment.prerequisite-policy.read',
+  'enrolment.prerequisite-policy.published-kinds',
+  'enrolment.prerequisite.list',
+  'enrolment.membership.list',
+  // Feature 31 register correction: one actor appends a correction; an approver
+  // reopens alone, recording no approval. The routes name no second actor.
+  'attendance.register.mark.correct',
+  'attendance.register.reopen',
+  // Feature 77 FR-025 to FR-028: the school-named research catalogue approver
+  // alone lists, activates and revokes; the text names no second actor.
+  'university.research_catalogue.activation_list',
+  'university.research_catalogue.activate',
+  'university.research_catalogue.revoke',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
   'tvet.placement_record_request.list',
@@ -308,6 +533,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.cost_owner_approval.list',
   'alumni.cost_owner_approval.revoke',
   'alumni.wire_prerequisite.list',
+  // FR-026 reads and authoring: the text names no second person.
+  'admissions.evidence_criteria.record.list',
+  'admissions.evidence_criteria.record.create',
+  'admissions.offer_terms.record.list',
+  'admissions.offer_terms.record.create',
+  'admissions.expiry_policy.record.list',
+  'admissions.expiry_policy.record.create',
+  'admissions.capacity.record.list',
+  'admissions.capacity.record.create',
+  // FR-014: one guardian acts on their own learner; no second actor is required.
+  'boarding.diet_limit.declare',
+  'boarding.diet_limit.list',
+  'boarding.diet_limit.withdraw',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
   'scheduler.jobs.drain',
   'scheduler.payments.cleanup',
@@ -327,6 +565,23 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'notification.inbox.list',
   'notification.inbox.unread-count',
   'notification.inbox.mark-read',
+  // Supporting read of a screen: read-only; no second actor.
+  // Class form supporting reads: read-only; no second actor.
+  'classes.class_form.class_list',
+  'classes.class_form.grade_level_list',
+  // Learner batches: one school administrator's own intake run.
+  'enrolment.batch.create',
+  'enrolment.batch.commit',
+  'enrolment.batch.cancel',
+  'enrolment.batch.item.supersede',
+  'enrolment.batch.read',
+  'enrolment.batch.item.list',
+  // Supporting reads of screens: read-only; no second actor.
+  'academic.assessment_definition.list',
+  'academic.assessment_assignment.list_mine',
+  'assessments.assessment.list',
+  // Supporting read of a screen: read-only; no second actor.
+  'publication.grade.review_queue.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',
@@ -376,6 +631,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'release.authority.recover',
   'release.authority.lookup',
   'auth.oauth.provider_callback',
+  'communication.capability.self.read',
   'communication.dispatch.accept',
   'release.control.activate_manifest',
   'release.control.rollback_manifest',
@@ -406,9 +662,14 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.due_policy.record',
   'finance.provider.callback',
   'publication.grade.published.read',
+  // Reason: the draft.assessments read below, of the grade chain
+  // member (76c8b93981), one actor. Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
   'publication.grade.awaiting.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
+  'publication.grade.draft.assessments.read',
   // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153
   // names the school administrator's policy reads; :485-488 separates policy
   // publication from grade effects, not from a second read actor. This current
@@ -422,8 +683,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'access.role_grant.revoke',
   // The school's own list of its named approvers; a read, no second actor.
   'access.named_approver.read',
+  // Feature 30 FR-095 to FR-097: the named grant screen only reads.
+  // Reason: the rows of the named grant reads member (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'access.school_capability.catalogue.read',
+  'access.school_capability.grant.read',
+  'access.school_capability.grantee.read',
   'academic.calendar.draft',
   'academic.year.create',
+  // FR-005.b choice lists: reads, no second actor.
+  'academic.year.choices_read',
+  'academic.assignment.staff_choices_read',
   'academic.calendar.publish',
   'academic.level_structure.create',
   'academic.level_structure.supersede',
@@ -449,6 +720,20 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
   // supervisor ruling 2026-12-23, owner confirms before main
   'timetable.assignable_teacher.list',
+  // Feature 31 FR-001: the reads behind the academic setup screens, and the
+  // class teacher of a section (one administrator act, no second actor).
+  // Reason: rows of members reads 2b (87a23b6c71) and class teacher
+  // (edb1da921a). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.assignment.staff_choices',
+  'academic.calendar.list',
+  'academic.calendar.validation',
+  'academic.cohort.list',
+  'academic.assignment.list',
+  'academic.class_teacher.list',
+  'academic.class_teacher.assign',
+  'academic.class_teacher.clear',
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
@@ -471,7 +756,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'attendance.policy.list',
   'attendance.policy.current',
   'attendance.commit.read',
-  // A read with no approver of its own (feature 31 FR-039). Ledger BM-128;
+  // A read with no approver of its own (feature 31 FR-047). Ledger BM-128;
   // review merge-receipts/verifier-class-list-b1381a0371.json; supervisor
   // ruling 2026-12-23, owner confirms before main.
   'attendance.class.markable_list',
@@ -520,11 +805,73 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // Wave c2 assignment history: reads by the school-named approver.
+  'boarding.welfare_assignments.history',
+  'boarding.placement_assignments.history',
+  'staff.hr_assignments.history',
+  // Wiring wave b: reads, one appointed publication and the two refusal-only routes.
+  'security.entry_procedure.draft.read',
+  'security.entry_procedure.version.read',
+  'security.entry_procedure.in_force.read',
+  'security.retention_policy.draft.read',
+  'security.retention_policy.version.read',
+  'security.retention_policy.in_force.read',
+  'facility.workorder_type.publish',
+  'facility.workorder_type.read',
+  'facility.workorder.safety.read',
+  'security.round.assignment.read',
+  'audit.operation_evidence.read',
+  'reportcard.delivery.policy.draft.read',
+  'reportcard.delivery.policy.version.read',
+  'reportcard.delivery.observation.read',
+  'offline.boundary.manifest.publish',
+  'sync.retained_report.create',
   // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Platform pricing: one operator drafts or reads; the approvals are above.
+  'platform.pricing.version.list',
+  'platform.pricing.version.in_force_read',
+  'platform.pricing.version.draft',
+  'platform.pricing.school_offer.draft',
+  // Lanes 4 join: one actor. Owner-only, one roster entry or one named capability; no second actor in the text.
+  'organization.school.create',
+  'organization.school.rename',
+  'organization.school.archive',
+  'organization.school.move',
+  'organization.school.topology_read',
+  'organization.staff.transfer',
+  'organization.staff.transfer_candidates_read',
+  'access.duty_rules.platform.draft_list',
+  'access.duty_rules.platform.draft',
+  'access.duty_rules.school.draft_list',
+  'access.duty_rules.school.draft',
+  'security.release_evidence.record',
+  'profile.cells.draft',
+  'profile.cells.draft_list',
+  'profile.cells.publication_list',
+  'release.cohort_membership.draft',
+  'release.cohort_membership.draft_list',
+  'release.cohort_membership.version_list',
+  'communication.audience.draft',
+  'communication.audience.draft_list',
+  'communication.audience.draft_member_list',
+  'communication.audience.list',
+  'communication.quiet_hours.draft',
+  'communication.quiet_hours.draft_list',
+  'communication.quiet_hours.list',
+  'saas.catalog.offer_list',
+  'profile.claims.check',
+  'profile.budget.record',
+  'release.manifest.read',
+  'release.cohort.read',
+  'platform.tenant.cancel',
+  'tenant.lifecycle.read',
+  'tenant.slug.claim',
+  'tenant.domain.claim',
+  'platform.tenant.delete',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

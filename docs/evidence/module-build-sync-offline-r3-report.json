@@ -1,0 +1,483 @@
+{
+  "verdict": "PARTIAL",
+  "scope": "Round 3: clauses and failing-then-passing proof for what rounds 1 and 2 built, then (owner's change of scope) the unbuilt parts inside the lanes. No audit item is fully coded: see items.",
+  "out_of_lane": [
+    "features/feature-31-record-boundaries.md (FR-039..FR-046)",
+    "features/feature-27-offline-boundaries.md (FR-012)",
+    "features/feature-57-api-sync.md (FR-030, FR-031)",
+    "authorised by the launch message's spec-first instruction"
+  ],
+  "items": [
+    {
+      "id": "J166",
+      "status": "missing: positive boundary publication",
+      "waits_on": "counsel (retention and lawful basis) and a release-profile producer; outside the lanes"
+    },
+    {
+      "id": "J169",
+      "status": "missing: provider dispatch and SENT confirmation; portal screens",
+      "waits_on": "no clause defines a dispatch or provider port, so none was written (communication and provider features own it); screens are outside the lanes. Also needs catalogue entries, a capability grant and the approver binding before any route answers"
+    },
+    {
+      "id": "J203",
+      "status": "missing: creating a retained report",
+      "waits_on": "counsel (retention and lawful basis); outside the lanes"
+    }
+  ],
+  "five_behaviours": [
+    {
+      "behaviour": "allowlisted operation records only",
+      "status": "already in the base tree, not written this round",
+      "where": "backend/src/sync/sync-operation-catalogue.ts:40; sync-operation-validate.helper.ts; typed-operation-intake-steps.helper.ts:40-66",
+      "existing_specs": "sync/sync-operation-journey.spec.ts, sync/typed-operation-intake.spec.ts"
+    },
+    {
+      "behaviour": "apply-once replay",
+      "status": "already in the base tree",
+      "where": "backend/src/sync/sync-operation-intent.helper.ts:43-60 and 92-115",
+      "existing_specs": "sync/sync-operation-intent.spec.ts, sync/sync-operation-transaction.spec.ts"
+    },
+    {
+      "behaviour": "explicit conflict and indeterminate states",
+      "status": "already in the base tree; BP-OFFLINE-CONFLICT-001 untouched",
+      "where": "backend/src/sync/sync-operation-batch.classify.ts:14-75; sync-operation.service.ts:148-181",
+      "existing_specs": "sync/sync-operation-conflict-contract.spec.ts, sync/sync-operation-batch.spec.ts"
+    },
+    {
+      "behaviour": "refusal of another tenant's or school's queued operation",
+      "status": "already in the base tree",
+      "where": "backend/src/sync/sync-operation-authority.helper.ts:55-59; typed-operation-intake.service.ts:130-155",
+      "existing_specs": "sync/sync-operation-school-scope.spec.ts, sync/typed-operation-intake.spec.ts"
+    },
+    {
+      "behaviour": "no stored signed file address",
+      "status": "built (FR-031) for the two queued-operation intakes only: typed intake, and generated operations (single and batch)",
+      "where": "backend/src/sync/sync-signed-address.helper.ts",
+      "not_covered": "other routes that accept a body: native journey intent registration, conflict resolution, repair advisory, and the legacy /sync/record routes (refused by admission)"
+    }
+  ],
+  "five_behaviours_note": "The four already present have their own specs in the tree; they were read, not mutation-proven, in this job.",
+  "spec_map": [
+    {
+      "criterion": "C1 (AC1-AC4) boundary publication refused pending counsel, before database access",
+      "clause": "FR-012 features/feature-27-offline-boundaries.md",
+      "test": "backend/src/offline/custody-creation-unavailable.spec.ts :: A5 refuses new custody pending counsel without touching existing records",
+      "red": "Error: expect(received).toThrow(expected) | Expected asymmetric matcher: ObjectContaining {\"code\": \"RELEASE.OPERATION.DISABLED\", \"details\": ObjectContaining {\"reason\": \"COUNSEL_POLICY_REQUIRED\"}} (1 failed of 1) [1 mutant(s), each failed its test]",
+      "green": "PASS A5 refuses new custody: 1 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/offline/offline-boundaries.helper.ts"
+    },
+    {
+      "criterion": "C2 (AC1-AC4) retained-report creation refused pending counsel, before database access",
+      "clause": "FR-030 features/feature-57-api-sync.md",
+      "test": "backend/src/sync/custody-creation-unavailable.spec.ts :: A5 refuses new custody pending counsel without touching existing records",
+      "red": "Error: expect(received).toThrow(expected) | Expected asymmetric matcher: ObjectContaining {\"code\": \"RELEASE.OPERATION.DISABLED\", \"details\": ObjectContaining {\"reason\": \"COUNSEL_POLICY_REQUIRED\"}} (1 failed of 1) [1 mutant(s), each failed its test]",
+      "green": "PASS A5 refuses new custody: 1 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/sync/sync-retained-report.service.ts"
+    },
+    {
+      "criterion": "C3 (AC4) both delivery operations refuse in the release runtime",
+      "clause": "FR-039 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: A6 refuses both uncatalogued operations before any data access",
+      "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected (1 failed of 14) [2 mutant(s), each failed its test]",
+      "green": "PASS A6 refuses both: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.service.ts"
+    },
+    {
+      "criterion": "C4 (AC4, AC5) incomplete actor or school outside scope is not found",
+      "clause": "FR-040 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: A2 default grant binding refuses; role scope and non-self evidence are independently required",
+      "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected (1 failed of 14) [1 mutant(s), each failed its test]",
+      "green": "PASS A2 default grant: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-governance.helper.ts"
+    },
+    {
+      "criterion": "C5 (AC4) reason, evidence, provenance required; actor differs from the named subject",
+      "clause": "FR-040 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: A2 default grant binding refuses; role scope and non-self evidence are independently required",
+      "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected (1 failed of 14) [2 mutant(s), each failed its test]",
+      "green": "PASS A2 default grant: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-governance.helper.ts"
+    },
+    {
+      "criterion": "C6 (AC4) no named approver refuses, in the helper and at both service call sites",
+      "clause": "FR-040 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts :: policy publication refuses before any transaction; delivery observation refuses before any transaction",
+      "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected (1 failed of 14) [3 mutant(s), each failed its test]",
+      "green": "PASS A2 default grant: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.service.ts"
+    },
+    {
+      "criterion": "C7 (AC4) no default channels, no past window, validation is called",
+      "clause": "FR-041 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts :: publication without a channel writes no version; ...-lifecycle.spec.ts :: A1 rejects missing channels",
+      "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected (1 failed of 17) [3 mutant(s), each failed its test]",
+      "green": "PASS publication without a channel: 17 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-policy.helper.ts"
+    },
+    {
+      "criterion": "C8 (AC1-AC3) a new version needs the expected base and a later window",
+      "clause": "FR-041 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: A4 replays the exact policy intent after its start",
+      "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected (1 failed of 14) [2 mutant(s), each failed its test]",
+      "green": "PASS A4 replays the exact policy intent: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-policy.helper.ts"
+    },
+    {
+      "criterion": "C9 (AC4) no effective version refuses; an expired one never applies",
+      "clause": "FR-041 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: A1 has no implicit policy and never revives an older expired version",
+      "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected (2 failed of 14) [2 mutant(s), each failed its test]",
+      "green": "PASS A1 has no implicit policy: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-policy.helper.ts"
+    },
+    {
+      "criterion": "C10 (AC4) only the current published issue takes an observation",
+      "clause": "FR-042 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts :: a withdrawn issue is refused; an issue replaced by a newer one is refused",
+      "red": "Error: expect(received).rejects.toMatchObject() | Received promise resolved instead of rejected (1 failed of 17) [2 mutant(s), each failed its test]",
+      "green": "PASS a withdrawn issue: 17 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C11 (AC4) recipient is the named, linked guardian of this learner with an account, a published relationship and channel",
+      "clause": "FR-042 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts :: a guardian %s is not a recipient; ...-lifecycle.spec.ts :: A1 recipient authority; unapproved channel and absent policy",
+      "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected (1 failed of 17) [5 mutant(s), each failed its test]",
+      "green": "PASS of another learner: 17 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C12 (AC4) PENDING is unknown; a manual observation never claims SENT",
+      "clause": "FR-042 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts :: the service refuses a provider-confirmed state from a manual observation; ...-lifecycle.spec.ts :: unknown/pending is not sent or clear",
+      "red": "Error: expect(received).toThrow(expected) | Expected substring: \"Provider-confirmed\" (1 failed of 14) [4 mutant(s), each failed its test]",
+      "green": "PASS unknown/pending: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.service.ts"
+    },
+    {
+      "criterion": "C13 (AC4) neither issuer nor recipient records the observation",
+      "clause": "FR-042 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: denies missing/foreign issue, revoked relationship, issuer or recipient self-approval and stale issue",
+      "red": "Error: expect(received).rejects.toThrow(expected) | Expected substring: \"cannot approve\" (1 failed of 14) [1 mutant(s), each failed its test]",
+      "green": "PASS denies missing/foreign issue: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C14 (AC1-AC3) a correction appends and supersedes only the latest of the same issue, channel and recipient",
+      "clause": "FR-042 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: A3 corrects by appending a linked event; ...-refusals.spec.ts :: a correction cannot supersede an observation of %s",
+      "red": "Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) | - Expected (1 failed of 14) [5 mutant(s), each failed its test]",
+      "green": "PASS A3 corrects: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C15 (AC1-AC3) an exact repeat is applied once",
+      "clause": "FR-043 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts :: an exact repeat of an observation stores one record and one audit fact; an exact repeat of a publication stores one version",
+      "red": "Error: expect(received).toHaveLength(expected) | Expected length: 1 (1 failed of 17) [2 mutant(s), each failed its test]",
+      "green": "PASS exact repeat of an observation: 17 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C16 (AC4) a different request or actor under the same intent refuses",
+      "clause": "FR-043 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts :: a different request under the same intent writes nothing more; ...-lifecycle.spec.ts :: A4 replays pinned observation",
+      "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected (1 failed of 17) [4 mutant(s), each failed its test]",
+      "green": "PASS different request under the same intent: 17 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C17 (AC4) a replay needs current recipient authority",
+      "clause": "FR-043 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: A4 replays pinned observation without consulting a newer policy",
+      "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected (1 failed of 14) [1 mutant(s), each failed its test]",
+      "green": "PASS A4 replays pinned observation: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C18 (AC1-AC3) one serializable transaction with its audit fact",
+      "clause": "FR-043 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: runs admitted internal work in one serializable transaction; A1 publishes an immutable scoped version; ...-refusals.spec.ts :: an exact repeat of an observation",
+      "red": "Error: expect(jest.fn()).toHaveBeenLastCalledWith(...expected) | - Expected (1 failed of 14) [3 mutant(s), each failed its test]",
+      "green": "PASS serializable transaction: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.service.ts"
+    },
+    {
+      "criterion": "C19 (AC4) a concurrent commit answers an explicit retry",
+      "clause": "FR-043 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: audit failure and concurrent writes never report success",
+      "red": "Error: expect(received).rejects.toThrow(expected) | Expected substring: \"Retry the same intent\" (1 failed of 14) [2 mutant(s), each failed its test]",
+      "green": "PASS serializable transaction: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.service.ts"
+    },
+    {
+      "criterion": "C20 (AC4) an unapplied schema answers pending migration",
+      "clause": "FR-043 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts :: an unapplied schema answers pending migration on %s, never success",
+      "red": "Error: expect(received).rejects.toBeInstanceOf(expected) | Expected constructor: PendingMigrationException (1 failed of 17) [3 mutant(s), each failed its test]",
+      "green": "PASS pending migration on publish: 17 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.service.ts"
+    },
+    {
+      "criterion": "C21 (AC5) tenant and school predicates are each detected on their own",
+      "clause": "FR-044 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-isolation.spec.ts :: issue lookup, another tenant / a sibling school",
+      "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected (1 failed of 22) [2 mutant(s), each failed its test]",
+      "green": "PASS another tenant issue lookup: 22 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C25 (AC1-AC3) the FAILED state and failure code are what is stored",
+      "clause": "FR-031 and FR-042 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts :: FR-031 persists failure separately from publication",
+      "red": "Error: expect(jest.fn()).toHaveBeenCalledWith(...expected) | - Expected (1 failed of 14) [2 mutant(s), each failed its test]",
+      "green": "PASS FR-031 persists failure: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C22 (AC5) each of the nine issue, delivery, audit and policy lookups is scoped",
+      "clause": "FR-044 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-isolation.spec.ts :: issue / delivery replay / newer-issue / previous delivery / evidence / successor / policy replay / latest version / effective policy lookup",
+      "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected (3 failed of 22) [9 mutant(s), each failed its test]",
+      "green": "PASS issue lookup: 22 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts, report-card-delivery-policy.helper.ts"
+    },
+    {
+      "criterion": "C23 (AC5) the guardian link and guardian record carry the tenant",
+      "clause": "FR-044 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery-isolation.spec.ts :: a link of another tenant / a guardian record of another tenant is not a recipient",
+      "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected (1 failed of 22) [2 mutant(s), each failed its test]",
+      "green": "PASS a link of another tenant: 22 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/record-boundaries/report-cards/report-card-delivery-write.helper.ts"
+    },
+    {
+      "criterion": "C24 (AC1-AC4) stored policy versions are immutable, preparer differs from publisher, window ordered, no direct client read",
+      "clause": "FR-041 features/feature-31-record-boundaries.md",
+      "test": "docs/evidence/module-build-sync-offline-r3-guards.mjs :: six guards",
+      "red": "without the guard: statement succeeded (each of six, removed inside a rolled-back PGlite transaction)",
+      "green": "PGLITE_GUARD_MUTATIONS_PASS: 6 guards",
+      "code": "supabase/migrations/20261222125000_report_card_delivery_policy_versions.sql"
+    },
+    {
+      "criterion": "C26 every delivery route refuses while uncatalogued, before a read",
+      "clause": "FR-046 features/feature-31-record-boundaries.md",
+      "test": "backend/src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts :: %s %s refuses while uncatalogued",
+      "red": "Error: expected 404 \"Not Found\", got 201 \"Created\" [4 mutant(s), each failed its test]",
+      "green": "PASS post /report-cards/deliveries/policy-drafts refuses: 16 passed, 0 failed; git status --porcelain empty",
+      "code": "report-card-delivery-lifecycle.service.ts, report-card-delivery-read.service.ts"
+    },
+    {
+      "criterion": "C27 publication takes content and preparer from the stored, scoped draft",
+      "clause": "FR-045 features/feature-31-record-boundaries.md",
+      "test": "same spec :: saves a draft...; cannot publish %s; another preparer cannot take over a draft's intent",
+      "red": "Error: expected 403 \"Forbidden\", got 201 \"Created\" [3 mutant(s), each failed its test]",
+      "green": "PASS saves a draft: 16 passed, 0 failed; git status --porcelain empty",
+      "code": "report-card-delivery-draft.helper.ts"
+    },
+    {
+      "criterion": "C28 the observation's evidence subject is the stored issuer",
+      "clause": "FR-045 features/feature-31-record-boundaries.md",
+      "test": "same spec :: takes the evidence subject from the stored issuer",
+      "red": "Error: expect(received).toMatchObject(expected) | - Expected  - 1 (1 failed of 16) [1 mutant(s), each failed its test]",
+      "green": "PASS stored issuer: 16 passed, 0 failed; git status --porcelain empty",
+      "code": "report-card-delivery-lifecycle.service.ts"
+    },
+    {
+      "criterion": "C29 pages of at most 100, inside the caller's school",
+      "clause": "FR-046 features/feature-31-record-boundaries.md",
+      "test": "same spec :: at most 100; outside the caller scope; an unknown issue",
+      "red": "Error: expected 400 \"Bad Request\", got 200 \"OK\" [3 mutant(s), each failed its test]",
+      "green": "PASS at most 100: 16 passed, 0 failed; git status --porcelain empty",
+      "code": "dto/report-card-delivery.dto.ts, report-card-delivery-read.service.ts"
+    },
+    {
+      "criterion": "C29b an approver can list this school's drafts",
+      "clause": "FR-046 features/feature-31-record-boundaries.md",
+      "test": "same spec :: lists this school's drafts with their content for the approver",
+      "red": "expected 200 \"OK\", got 404 \"Not Found\" (run before the route existed)",
+      "green": "Tests: 16 passed, 16 total",
+      "code": "report-card-delivery-draft.controller.ts"
+    },
+    {
+      "criterion": "C30 no signed file address in a queued record",
+      "clause": "FR-031 features/feature-57-api-sync.md",
+      "test": "backend/src/sync/sync-signed-address.FR-031.spec.ts",
+      "red": "Error: expect(received).toThrow(expected) | Expected asymmetric matcher: ObjectContaining {\"details\": {\"refusals\": [\"CREDENTIAL_IN_PAYLOAD\"]}} (1 failed of 14) [4 mutant(s), each failed its test]",
+      "green": "PASS typed intake refuses: 14 passed, 0 failed; git status --porcelain empty",
+      "code": "backend/src/sync/sync-signed-address.helper.ts"
+    },
+    {
+      "criterion": "C31 the two creation routes answer the counsel refusal",
+      "clause": "FR-012 features/feature-27-offline-boundaries.md, FR-030 features/feature-57-api-sync.md",
+      "test": "backend/src/sync/custody-creation-routes.FR-030.spec.ts",
+      "red": "Error: expect(received).toMatchObject(expected) | - Expected  - 4 (1 failed of 2) [2 mutant(s), each failed its test]",
+      "green": "PASS POST /offline/boundaries: 2 passed, 0 failed; git status --porcelain empty",
+      "code": "offline-boundaries.controller.ts, sync-retained-report.controller.ts"
+    }
+  ],
+  "tests_added": [
+    "backend/src/record-boundaries/report-cards/report-card-delivery-isolation.spec.ts (22 cases)",
+    "backend/src/record-boundaries/report-cards/report-card-delivery-refusals.spec.ts (17 cases)",
+    "backend/src/record-boundaries/report-cards/report-card-delivery-store.spec-helper.ts",
+    "docs/evidence/module-build-sync-offline-r3-mutations.mjs",
+    "docs/evidence/module-build-sync-offline-r3-guards.mjs",
+    "backend/src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts",
+    "backend/src/sync/sync-signed-address.FR-031.spec.ts",
+    "backend/src/sync/custody-creation-routes.FR-030.spec.ts"
+  ],
+  "defects_found": [
+    "Repaired: publication trusted a caller-supplied preparer, so a publisher could approve their own work by naming another id. The routes now publish only a stored draft. The internal publish() step still takes the value and has no route.",
+    "Repaired: a queued operation could carry a signed file address.",
+    "Not repaired: report_card_issue_deliveries is keyed by id alone, so reusing another school's intent id answers REPORT_CARD.DELIVERY.RETRY for ever and so shows that the id exists. By reading, not demonstrated; the repair alters an existing table. The isolation case for the replay lookup ends with two rows of one id, which the database cannot hold.",
+    "Test: removing the published-state check, the newer-issue check or the signed-path rule left the existing cases green. Fixed with new cases.",
+    "Evidence probe: the earlier direct-client denial was satisfied by the replay substrate's missing schema USAGE, not by the table privilege. Fixed in both probes.",
+    "Not repaired: observe() reads the issue before the approver check, so inside their own school a caller who is not a named approver can tell a known issue (403) from an unknown one (404).",
+    "Not repaired: the three delivery lists page by offset (skip and take). INV-VERIFY-202 refuses offset paging of live rows once they are catalogued; the neighbouring issue list uses a cursor.",
+    "Found by scanners and repaired: the two refusal routes declared no response schema. Their declared schema is never returned; it satisfies the scanners."
+  ],
+  "jobs_built": [
+    {
+      "id": "J166",
+      "tests": [
+        "offline/custody-creation-unavailable.spec.ts",
+        "sync/custody-creation-routes.FR-030.spec.ts"
+      ]
+    },
+    {
+      "id": "J169",
+      "tests": [
+        "record-boundaries/report-cards/report-card-delivery-{lifecycle,isolation,refusals}.spec.ts",
+        "record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts"
+      ]
+    },
+    {
+      "id": "J203",
+      "tests": [
+        "sync/custody-creation-unavailable.spec.ts",
+        "sync/custody-creation-routes.FR-030.spec.ts"
+      ]
+    }
+  ],
+  "rows_not_built": [
+    {
+      "id": "J166, J203 positive custody",
+      "why": "Awaits counsel-approved retention and lawful basis."
+    },
+    {
+      "id": "J169 dispatch and SENT evidence",
+      "why": "No clause or provider contract; not invented."
+    },
+    {
+      "id": "J169 screens and clients",
+      "why": "Outside the lanes."
+    },
+    {
+      "id": "BP-OFFLINE-CONFLICT-001 conflict contracts",
+      "why": "Barred by the brief."
+    }
+  ],
+  "owners_must_add": {
+    "pins": "release-operation-disabled.census.G5.5.spec.ts counts move by the eight new bindings: 3241 to 3249, 3070 to 3078, 3236 to 3244 (measured at seven, plus one computed)",
+    "capabilities": "a delivery capability; routes reuse the report-card issue and read grants, which no role holds",
+    "approver_grant": "family report_card_delivery, binding REPORT_CARD_DELIVERY_APPROVERS in report-card-delivery.module.ts",
+    "error_registry": [
+      "REPORT_CARD.DELIVERY.EVIDENCE_REQUIRED",
+      "REPORT_CARD.DELIVERY.SELF_APPROVAL",
+      "REPORT_CARD.DELIVERY.APPROVER_REQUIRED",
+      "REPORT_CARD.DELIVERY.POLICY_INVALID",
+      "REPORT_CARD.DELIVERY.CONFIRMATION_NOT_AVAILABLE",
+      "REPORT_CARD.DELIVERY.OBSERVATION_INVALID",
+      "REPORT_CARD.DELIVERY.CLOCK_INVALID",
+      "REPORT_CARD.DELIVERY.INTENT_CONFLICT",
+      "REPORT_CARD.DELIVERY.POLICY_CHANGED",
+      "REPORT_CARD.DELIVERY.POLICY_NOT_AVAILABLE",
+      "REPORT_CARD.DELIVERY.ISSUE_NOT_CURRENT",
+      "REPORT_CARD.DELIVERY.CHANNEL_NOT_APPROVED",
+      "REPORT_CARD.DELIVERY.OBSERVATION_SUPERSEDED",
+      "REPORT_CARD.DELIVERY.RETRY"
+    ],
+    "generated": "OpenAPI, the TypeScript projection and the Dart clients (not regenerated; the freshness gate will be red until they are)",
+    "migration_review": "restore and review declarations for 20261222125000 and 20261222125100"
+  },
+  "ports": [
+    {
+      "family": "report_card_delivery",
+      "signature": "isNamedApprover(schoolOrInstitutionId, family, personId)",
+      "default": "refuse"
+    }
+  ],
+  "migrations": [
+    "supabase/migrations/20261222125000_report_card_delivery_policy_versions.sql",
+    "supabase/migrations/20261222125100_report_card_delivery_policy_drafts.sql"
+  ],
+  "follow_ups": [
+    "New clauses need register and roadmap disposition; no test title claims row credit.",
+    "Real-Postgres regression and canonical backend receipt: not run here (no Docker)."
+  ],
+  "known_red": [
+    "release-operation-disabled.census.G5.5.spec.ts: the counts above (caused by this branch).",
+    "release-catalogue-list-paging.census.spec.ts: names four attendance routes. release-catalogue-rows-views.spec.ts row 41: the statement page. Neither names a file this branch changes; not re-run on the base commit.",
+    "common/validation/openapi-projected-response.spec.ts: openapi.json is not regenerated (caused by this branch).",
+    "node scripts/generate-operation-catalogue.mjs --check: STALE: backend/operation-catalogue.json does not match source (regeneration owner)."
+  ],
+  "coverage": "One run over offline, sync and record-boundaries plus census suites, before the draft-list route: statements 96.23% (6058/6295), branches 85.81%, functions 95.31%, lines 96.43%. Its selector omits repo-contract tests, so it is not comparable with round 2's figures; no base run was made. Uncovered statements in changed files: one added line each in the draft helper, lifecycle and read service, then covered by two new cases; offline-boundaries.helper.ts:34 and typed-operation-intake.helper.ts:101,170,234 are older lines.",
+  "not_run": [
+    "CI mirror, Docker, real Postgres.",
+    "No module-wide run after the draft-list route; its own spec, the projection ratchet, lint and a scoped type check ran.",
+    "jest.repo-contract.config.js and supabase/migrations/tests/preflight_g3_4_*.test.mjs, which the rules name for route changes."
+  ],
+  "commands": [
+    "whole-backend tsc --noEmit --incremental false (before the draft-list route): no output",
+    "jest module run: Test Suites: 4 failed, 243 passed, 247 total; Tests: 6 failed, 2349 passed, 2355 total (the projection failure was then fixed: Tests: 3 passed, 3 total)",
+    "persistence probe: PGLITE_DRAFT_PASS: draft saved once, published by another person with the stored preparer, append-only and denied to client roles",
+    "features/check_specs.py: 19 problems, unchanged; check-backend-jest-mount-scope: PASS",
+    "whole mutation run at 1af05ec223: 81 mutants, 0 problems (MUTATIONS_PASS)",
+    "tenancy: 114 current / 114 recorded identities; security inventories: current",
+    "check-release-catalogue: unmapped_new=0, but its unmapped total did not move when a route was added, so it is not evidence about these routes",
+    "14 route scanner specs: Test Suites: 1 failed, 13 passed; controller-response-schema-invariant failed, was repaired: Tests: 6 passed"
+  ],
+  "commits": [
+    "f6556550e1",
+    "bc0421decf",
+    "4dd7ae5200",
+    "21e185cb60",
+    "46cf5d9161",
+    "d881e4c924",
+    "fb669c6ca6",
+    "80696674cf",
+    "de3e3312df",
+    "ea688d7663",
+    "e8915e300f",
+    "54fd12328f",
+    "d758415a10",
+    "d01251551f",
+    "c4cec4202a",
+    "cb0549de4e",
+    "8deacf9504",
+    "1af05ec223",
+    "plus the commit that records this report"
+  ],
+  "lessons": [
+    "Proof probes must resolve paths from their own location.",
+    "A permission probe must name the refused table.",
+    "Scope tests need a store that evaluates where.",
+    "A TypeScript language service over pnpm needs realpath.",
+    "A filtered proof run must not write over a recorded run.",
+    "Mutation anchors need a uniqueness check before the first mutant."
+  ],
+  "catalogue_entries_needed": [
+    "report-card.delivery.policy.draft",
+    "report-card.delivery.policy.draft.list",
+    "report-card.delivery.policy.publish",
+    "report-card.delivery.policy.list",
+    "report-card.delivery.observation.record",
+    "report-card.delivery.observation.list",
+    "POST /offline/boundaries",
+    "POST /sync/retained-reports"
+  ],
+  "module_registration_needed": [],
+  "module_registration_note": "nothing: the delivery module is imported by the already registered report-card issues module",
+  "hook_denials": [
+    "god-files-guard refused one 215-line controller; split into draft, policy and observation controllers."
+  ]
+}

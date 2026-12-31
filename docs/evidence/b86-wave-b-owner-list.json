@@ -1,0 +1,96 @@
+{
+  "note": "Updated by round 2. Since the owner order of 2026-12-22 19:16 CST this wave wires its own modules; what is left here is for the joiner. Names only. Nothing enables, admits or activates an operation.",
+  "wired_by_the_wave": {
+    "aggregate_module": "backend/src/wiring/wave-b.wiring.module.ts (imports every module the wave added or changed)",
+    "catalogue_fragment": "backend/src/release-catalogue/fragments/wave-b.entries.ts (38 entries, none admitted)",
+    "connecting_lines": [
+      "backend/src/app.module.ts: one import and one array element (WaveBWiringModule)",
+      "backend/src/release-catalogue/release-catalogue.entries.ts: one spread ...waveBEntries() and the waveBEntries function, identical in data to the fragment; the build check reads this file as text and refuses any import"
+    ],
+    "error_codes": "added by round 1 in backend/src/common/errors; round 2 adds none",
+    "bindings": [
+      "security.entry_procedures, security.retention_policy (SECURITY_SCHOOL_APPROVERS)",
+      "security.round_assignments (SECURITY_ROUND_APPROVERS)",
+      "operation_evidence_collection (OPERATION_EVIDENCE_COLLECTORS)"
+    ]
+  },
+  "blocks_merging_alone_beyond_regeneration": [
+    "release-artifact/FR-003 versus the route-mapping rule for the 18 security-family entries (see the round 2 report, decision_needed)",
+    "release-authority/production-boot-probe.helper.ts: add '../common/errors/error-contract-wave-b-rows' to the measured module list (round 1 import; tcb-import-closure is red)"
+  ],
+  "regenerate_after_joining": [
+    "backend/operation-catalogue.json (until then check-release-catalogue reports 38 UNRECOGNIZED_BINDING)",
+    "backend/openapi.json and the TypeScript and Dart client projections (38 new routes; the delivery request DTOs have no school_id)",
+    "docs/security/inventories/crypto-inventory.json and the other security inventories"
+  ],
+  "measure_after_joining": [
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts PINNED: 38 added ids, nothing removed; each id and its binding are in the fragment",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: compiled 3241 -> 3279, typed 164 -> 202, emergency-disable 3236 -> 3274",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts: the half is floor(N/2) by position, so 19 existing operations move into it (N 176 -> 214); it needs per-operation scenarios, not a number. Its failing cases: finance.provider.callback, publication.grade.published.read, publication.grade.history.read, publication.grade.draft.cohort.read, enrolment.batch.options.read, platform.tenant.subscription_activate, platform.tenant.activation_offers_read, identity.platform_administrator.invitation_issue, auth.bff.setup_complete, identity.invitation.issue, identity.invitation.revoke, identity.invitation.reissue, identity.recovery_link.issue, access.role_grant.issue, access.role_grant.revoke, academic.level_structure.in_force, academic.subject.in_force, learner.onboard.create, and the enumeration case",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs (operation and table census) and scripts/run-preflight-g3-4-postgres.mjs"
+  ],
+  "reviewed_classifications_for_the_census_owner": {
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts": "tenant routes 119 -> 133 and the 14 new ones need decider kinds the census does not know: facility work-order types and safety decisions (SecurityOperationsCapabilityGuard; the safety write and type publish also the school appointment authority, unbound), round assignments (school-named approver in the handler), report-card delivery (record-boundary roles, then the named approver in the service)",
+    "backend/src/common/separation-of-duty.census.spec.ts TWO_ACTOR_ENTRIES": [
+      { "ids": ["security.entry_procedure.draft.create", "security.entry_procedure.publish"], "proofs": ["src/security-ops/security-entry-procedures.service.spec.ts", "src/security-ops/security-approver-binding.spec.ts"] },
+      { "ids": ["security.retention_policy.draft.create", "security.retention_policy.publish"], "proofs": ["src/security-ops/security-retention-policies.service.spec.ts", "src/security-ops/security-approver-binding.spec.ts"] },
+      { "ids": ["platform.security_profile.draft.create", "platform.security_profile.publish"], "proofs": ["src/common/session-custody/security-profile-lifecycle.service.spec.ts"] },
+      { "ids": ["platform.redirect_allowlist.draft.create", "platform.redirect_allowlist.publish"], "proofs": ["src/common/security-content/redirect-allowlist-lifecycle.service.spec.ts"] },
+      { "ids": ["security.round.assignment.issue", "security.round.assignment.revoke", "security.round.assignment.reassign"], "proofs": ["src/security-ops/security-round-assignment-lifecycle.spec.ts"] },
+      { "ids": ["audit.operation_evidence.publish"], "proofs": ["src/audit/operation-evidence-lifecycle.spec.ts", "src/security-ops/security-approver-binding.spec.ts"] },
+      { "ids": ["reportcard.delivery.policy.draft.create", "reportcard.delivery.policy.publish", "reportcard.delivery.observation.record"], "proofs": ["src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts", "src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts"] }
+    ],
+    "backend/src/common/separation-of-duty.census.spec.ts FINDINGS": [
+      { "id": "facility.workorder.safety.record", "note": "the assignee and completer are refused (security-governed-lifecycle.spec.ts), but the creator of a work order can still certify it" }
+    ],
+    "backend/src/common/separation-of-duty.census.spec.ts SINGLE_ACTOR_ENTRIES": "the other 22 wave ids (reads, work-order type publication, the two refusal-only routes)"
+  },
+  "injection_scope_changes": [
+    "SecurityGovernanceModule, SecurityOpsModule and now AuditModule import ApproverGrantsModule",
+    "Entry-procedure, retention-policy and round-assignment services and controllers are request scoped, and since round 2 so are the operation evidence writer, reader and controller"
+  ],
+  "error_code_names": "The dotted names given to the underscore codes (SECURITY.LIFECYCLE.*, SECURITY.ROUND_APPROVER.*, OPERATION_EVIDENCE.*) are working labels; the emitted codes are unchanged and reach the registry through LEGACY_CODE_ALIASES",
+  "other_migration_review_and_registry_notes": "check-migration-review passes since round 2; the catalogue withdraws nothing (the two refusing routes removed in round 1 never had entries)",
+  "open_findings_not_fixed": [
+    "a work-order creator can still certify the order",
+    "report_card_issue_deliveries is keyed by id alone",
+    "delivery observe reads the issue before checking the approver",
+    "three delivery lists page by offset"
+  ],
+  "allowlists_and_registrations": {
+    "scripts/migration-rls-control-plane-allowlist.json and the pin in scripts/check-migration-rls.mjs": [
+      "redirect_allowlist_version_drafts",
+      "redirect_allowlist_version_publications",
+      "security_profile_version_drafts",
+      "security_profile_version_publications"
+    ],
+    "persistence_contract_closed_classes_needing_independent_review": [
+      "redirect_allowlist_version_drafts",
+      "redirect_allowlist_version_publications",
+      "security_profile_version_drafts",
+      "security_profile_version_publications"
+    ],
+    "json_column_registrations": ["security_profile_version_drafts.parameters"]
+  },
+  "delete_at_the_approver_grants_join": [
+    "the jest.mock of approver-families in backend/src/security-ops/security-approver-binding.spec.ts",
+    "keep the jest.mock in backend/src/security-ops/security-approver-unlisted.spec.ts: it excludes the two names on purpose"
+  ],
+  "until_approver_grants_round_4_is_joined": "security.retention_policy and operation_evidence_collection are not on the closed list: both ports refuse and never ask the adapter",
+  "ports_left_refusing": [
+    { "port": "REPORT_CARD_DELIVERY_APPROVERS", "owner": "delivery brief", "effect": "delivery policy publication and observations refuse" },
+    { "port": "OPERATION_EVIDENCE_PIPELINE", "owner": "no owner: a server pipeline that binds the running artifact and checks a retained result", "effect": "evidence publication refuses OPERATION_EVIDENCE_PUBLICATION_NOT_AVAILABLE; a named collector can list" },
+    { "port": "SECURITY_CAPABILITY_GRANTS", "owner": "OWNER-GRANT-001", "effect": "drafting entry procedures and retention policies refuses" },
+    { "port": "SECURITY_LIFECYCLE_AUTHORITY", "owner": "school appointment authority (needs a decision)", "effect": "work-order type publication and safety decisions refuse" },
+    { "port": "SECURITY_PLATFORM_OPERATORS", "owner": "platform operator authority", "effect": "security profile and redirect allowlist writes refuse" }
+  ],
+  "spec_clauses_needed": [
+    "features/feature-31-record-boundaries.md (read only this round): state after FR-046 that a route with no record (prepare a draft, list drafts, list versions) takes the one school of the caller scope and refuses when the scope names several"
+  ],
+  "owed_by_the_adapter_owner": [
+    "No HTTP route issues or revokes a nomination, so in a running system nobody can be named yet",
+    "APPROVER_* refusal codes are not in the shared error registry"
+  ],
+  "capability_ids": "safety decisions, round appointment and a delivery capability (common/capabilities)",
+  "audit_fact_ids_that_differ_from_the_catalogue": "operation_evidence.publish and operation_evidence.read are written by the code; the catalogue ids are audit.operation_evidence.publish and .read because an id cannot start with an underscored segment"
+}

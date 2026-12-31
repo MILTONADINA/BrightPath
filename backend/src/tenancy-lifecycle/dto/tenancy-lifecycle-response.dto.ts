@@ -55,6 +55,8 @@ export class CommercialOfferView {
 
 /** `CommercialOfferService.listForOperator`. */
 export class CommercialOfferPageView {
+  @ApiProperty({ type: String, enum: ['LIVE_KEYSET'] })
+  pagination!: string;
   @ApiProperty({ type: [CommercialOfferView] }) items!: CommercialOfferView[];
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;

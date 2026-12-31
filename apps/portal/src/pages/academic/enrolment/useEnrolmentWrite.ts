@@ -18,8 +18,8 @@ export function useEnrolmentWrite<T>() {
   const sending = useRef(false);
   const [state, setState] = useState<WriteState>('idle');
 
-  /** Null when a send is already in flight. */
-  async function send(path: string, body: Record<string, unknown>): Promise<WriteResult<T> | null> {
+  /** Null when a send is already in flight. `keyed` routes require the intent as their Idempotency-Key. */
+  async function send(path: string, body: Record<string, unknown>, keyed = false): Promise<WriteResult<T> | null> {
     if (sending.current) return null;
     sending.current = true;
     const request = JSON.stringify([path, body]);
@@ -27,7 +27,10 @@ export function useEnrolmentWrite<T>() {
     kept.current = { request, intent };
     setState('busy');
     try {
-      const response = await backendApi.post<T>(path, { ...body, intent_id: intent });
+      const payload = { ...body, intent_id: intent };
+      const response = keyed
+        ? await backendApi.post<T>(path, payload, { headers: { 'Idempotency-Key': intent } })
+        : await backendApi.post<T>(path, payload);
       kept.current = null;
       setState('idle');
       return { saved: true, data: response.data };

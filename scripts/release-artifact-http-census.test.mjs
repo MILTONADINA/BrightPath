@@ -145,7 +145,8 @@ assert.ok(
 const NON_CATALOGUED_BINDINGS = 2748;
 const GENERIC_SYNC_BINDINGS = 5;
 // Integration 7 joined with integration 6 again, measured on the built artifact: typed 206 -> 212.
-const TYPED_CATALOGUE_BINDINGS = 212;
+// J063 FR-027 mounts communication.capability.self.read: typed 212 -> 213 (join, not measured).
+const TYPED_CATALOGUE_BINDINGS = 213;
 const PROBE_BINDINGS = 2;
 
 /** Placeholder environment (scripts/check-openapi-freshness.mjs), production. */

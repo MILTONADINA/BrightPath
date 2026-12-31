@@ -1,0 +1,361 @@
+{
+  "wave": "d",
+  "rows": [
+    {
+      "item": "J168",
+      "criterion": "a rule version is drafted, approved and published by different people",
+      "file": "backend/src/auth/duty-conflicts/duty-rules.service.spec.ts",
+      "title": "J168 AC2 duty-rule lifecycle J168 AC2 drafts, approves and publishes version 1 (platform scope)",
+      "matching_tests": 25,
+      "last_passing_line": "25 of 25 matching passed; file 25 of 25 in the final folder run"
+    },
+    {
+      "item": "J168",
+      "criterion": "a published rule refuses a grant that pairs both duties",
+      "file": "backend/src/auth/duty-conflicts/duty-rules.grant-store.spec.ts",
+      "title": "J168 AC3 the grant store applies the version in force J168 AC3 refuses a grant giving one person both duties of a platform rule",
+      "matching_tests": 8,
+      "last_passing_line": "8 of 8 matching passed; file 13 of 13 in the final folder run"
+    },
+    {
+      "item": "J168",
+      "criterion": "a school rule is read only for its tenant and school",
+      "file": "backend/src/auth/duty-conflicts/duty-rules.grant-store.spec.ts",
+      "title": "J168 AC4 school rules only add, and never cross a tenant or school J168 AC4 a school version that omits a platform pair does not weaken it",
+      "matching_tests": 5,
+      "last_passing_line": "5 of 5 matching passed; file 13 of 13 in the final folder run"
+    },
+    {
+      "item": "J168",
+      "criterion": "the routes enforce their guards and projections",
+      "file": "backend/src/auth/duty-conflicts/duty-rules.controller.spec.ts",
+      "title": "J168 AC5 duty-rule operations in a release runtime J168 AC5 covers all eight routes",
+      "matching_tests": 9,
+      "last_passing_line": "9 of 9 matching passed; file 25 of 25 in the final folder run"
+    },
+    {
+      "item": "J168",
+      "criterion": "a conflicting pair is refused in either order",
+      "file": "backend/src/auth/duty-conflicts/duty-held.issue.spec.ts",
+      "title": "J168 r2 AC1 a conflicting pair is refused in either order (FR-019) under a platform rule J168 r2 AC1 refuses tenant-wide first, then school",
+      "matching_tests": 10,
+      "last_passing_line": "10 of 10 matching passed; file 10 of 10 in the final folder run"
+    },
+    {
+      "item": "J168",
+      "criterion": "reinstatement checks the rules in force",
+      "file": "backend/src/auth/duty-conflicts/duty-held.reinstate.spec.ts",
+      "title": "J168 r2 AC2 reinstatement checks the rules in force (FR-019) J168 r2 AC2 refuses to reinstate a school grant against a tenant-wide one (platform rule)",
+      "matching_tests": 7,
+      "last_passing_line": "7 of 7 matching passed; file 7 of 7 in the final folder run"
+    },
+    {
+      "item": "J168",
+      "criterion": "the role path check refuses a published pair",
+      "file": "backend/src/auth/duty-conflicts/duty-held.role-path.spec.ts",
+      "title": "J168 r2 AC3 the check the role path must call (FR-019) J168 r2 AC3 a store that cannot read the whole set refuses",
+      "matching_tests": 4,
+      "last_passing_line": "4 of 4 matching passed; file 4 of 4 in the final folder run"
+    },
+    {
+      "item": "J168",
+      "criterion": "every read stays in its tenant, person and school",
+      "file": "backend/src/auth/duty-conflicts/duty-held.scope.spec.ts",
+      "title": "J168 r2 AC4 every read stays in its tenant, person and school J168 r2 AC4 never counts a grant of another tenant",
+      "matching_tests": 7,
+      "last_passing_line": "7 of 7 matching passed; file 7 of 7 in the final folder run"
+    },
+    {
+      "item": "J200",
+      "criterion": "only an authorised producer appends a record",
+      "file": "backend/src/security/release-evidence/release-evidence-record.service.spec.ts",
+      "title": "release evidence recording (FR-023) AC2 an authorised producer appends one record bound to the release",
+      "matching_tests": 21,
+      "last_passing_line": "21 of 21 matching passed; file 28 of 28 in the final folder run"
+    },
+    {
+      "item": "J200",
+      "criterion": "records are append-only and superseded, not edited",
+      "file": "backend/src/security/release-evidence/release-evidence-record.service.spec.ts",
+      "title": "release evidence corrections (FR-024) AC3 a correction appends a successor and keeps the superseded record",
+      "matching_tests": 7,
+      "last_passing_line": "7 of 7 matching passed; file 28 of 28 in the final folder run"
+    },
+    {
+      "item": "J200",
+      "criterion": "readers use only evidence in force",
+      "file": "backend/src/security/release-evidence/release-evidence-in-force.spec.ts",
+      "title": "posture shows only evidence in force (FR-025) AC4 no record is NOT_AVAILABLE for every control, never a pass",
+      "matching_tests": 12,
+      "last_passing_line": "12 of 12 matching passed; file 12 of 12 in the final folder run"
+    },
+    {
+      "item": "J124",
+      "criterion": "profile cell lifecycle refusals",
+      "file": "backend/src/cohort-profiles/profile-cell-lifecycle.spec.ts",
+      "title": "FR-010 profile cell lifecycle refusals refuses everyone by default, before any read",
+      "matching_tests": 21,
+      "last_passing_line": "21 of 21 matching passed; file 32 of 32 in the final folder run"
+    },
+    {
+      "item": "J125",
+      "criterion": "cohort membership lifecycle refusals",
+      "file": "backend/src/cohort-profiles/cohort-membership-lifecycle.spec.ts",
+      "title": "FR-011 membership lifecycle refusals refuses everyone by default, before any read",
+      "matching_tests": 20,
+      "last_passing_line": "20 of 20 matching passed; file 28 of 28 in the final folder run"
+    },
+    {
+      "item": "J009",
+      "criterion": "audience draft and two-person publication",
+      "file": "backend/src/communication/audiences/comm-audience.service.spec.ts",
+      "title": "AC2 audience draft stores one purpose, its members and the drafter, and nothing dispatchable",
+      "matching_tests": 35,
+      "last_passing_line": "35 of 35 matching passed; file 41 of 41 in the final folder run"
+    },
+    {
+      "item": "J010",
+      "criterion": "quiet-hours draft and two-person signature",
+      "file": "backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.service.spec.ts",
+      "title": "AC3 quiet-hours draft stores the school values and leaves the worker suppressing",
+      "matching_tests": 19,
+      "last_passing_line": "19 of 19 matching passed; file 24 of 24 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "the invitation and provisioning suites pass and a duty conflict still refuses",
+      "file": "backend/src/identity/identity-invitation-accept.confirmed-email.spec.ts",
+      "title": "AUTH-004 invitation acceptance needs the provider-confirmed address FR-019: a published duty rule still refuses the grant of a confirmed invitee",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 10 of 10 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "same",
+      "file": "backend/src/identity/identity-invitation-accept.tenant-binding.spec.ts",
+      "title": "G6.3 invitation acceptance binds the grant to the invitation tenant (e) FR-019: a duty pair recorded for the tenant still refuses the grant",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 9 of 9 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "same",
+      "file": "backend/src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts",
+      "title": "BP-INVITATION-ISSUE-001 FR-020 operator issues the first school administrator invitation (INV-AUTHZ-044) BP-INVITATION-ACCEPT-001 FR-019 (feature 82): a published duty rule still refuses the first administrator grant and the invitation stays pending",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 12 of 12 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "same",
+      "file": "backend/src/identity/identity-feature-21-invitation-rows.spec.ts",
+      "title": "BP-INVITATION-ACCEPT-001 FR-019 bind one identity ceremony to one current invitation BP-INVITATION-ACCEPT-001 FR-019 (feature 82): a published duty rule still refuses the invited grant",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 9 of 9 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "same",
+      "file": "backend/src/identity/identity-BP-INVITATION-US-21.2-US-21.3-proof.spec.ts",
+      "title": "BP-INVITATION-ACCEPT-001 US-21.3 accept once, atomically BP-INVITATION-ACCEPT-001 US-21.3 (feature 82 FR-019): a duty pair recorded for the school still refuses the invited grant",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 11 of 11 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "same",
+      "file": "backend/src/identity/identity-US-21.2-US-21.3-invitation-flow.spec.ts",
+      "title": "US-21.2 / FR-020 issue unconfigured ceiling and separation-of-duty ports refuse before any row",
+      "matching_tests": 2,
+      "last_passing_line": "2 of 2 matching passed; file 25 of 25 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "same",
+      "file": "backend/src/common/tenancy/G6.3.two-tenant-sibling-school.spec.ts",
+      "title": "G6.3 two tenants and two sibling schools (INV-TENANCY-001/002/013) grant issue: POST /access/role-grants G6.3 grant issue (feature 82 FR-019): tenant A's recorded duty pair refuses the grant with no write, tenant B's does not",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 42 of 42 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "same",
+      "file": "backend/src/domain-persistence/tenant-provisioning.bp-tenant-provision-001.spec.ts",
+      "title": "BP-TENANT-PROVISION-001 provisioning with a pending bootstrap-owner invitation BP-TENANT-PROVISION-001 BP-INVITATION-ACCEPT-001 (feature 82 FR-019): a published duty rule still refuses the bootstrap owner grant and binds nothing",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 21 of 21 in the final folder run"
+    },
+    {
+      "item": "AC1",
+      "criterion": "the shared fake drives the refusal",
+      "file": "backend/src/auth/duty-conflicts/duty-role-path.shared-fake.spec.ts",
+      "title": "feature 82 FR-019: the shared tenancy fake refuses a duty conflict refuses under the tenant's recorded pair and writes no grant",
+      "matching_tests": 2,
+      "last_passing_line": "2 of 2 matching passed; file 2 of 2 in the final folder run"
+    },
+    {
+      "item": "AC2",
+      "criterion": "every authority field is declared",
+      "file": "backend/src/common/validation/dto-invariants.spec.ts",
+      "title": "FR-004 DTOs do not declare caller-supplied authority fields BP-BLUEPRINT-0387-001 FR-004 keeps a closed, versioned denylist that matches case and separator variants",
+      "matching_tests": 3,
+      "last_passing_line": "3 of 3 matching passed; file 7 of 7 in the final folder run"
+    },
+    {
+      "item": "AC2",
+      "criterion": "another school or tenant is refused (audiences)",
+      "file": "backend/src/communication/audiences/comm-audience.service.spec.ts",
+      "title": "AC2 audience draft refuses a school of another tenant",
+      "matching_tests": 16,
+      "last_passing_line": "16 of 16 matching passed; file 41 of 41 in the final folder run"
+    },
+    {
+      "item": "AC2",
+      "criterion": "another school or tenant is refused (quiet hours)",
+      "file": "backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.service.spec.ts",
+      "title": "AC3 quiet-hours draft refuses a school of another tenant",
+      "matching_tests": 6,
+      "last_passing_line": "6 of 6 matching passed; file 24 of 24 in the final folder run"
+    },
+    {
+      "item": "AC2",
+      "criterion": "the tenant named by a platform person is checked",
+      "file": "backend/src/cohort-profiles/cohort-membership-lifecycle.spec.ts",
+      "title": "FR-004 the tenant named in a membership request is checked refuses a person with no platform name for every tenant, before any read",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 28 of 28 in the final folder run"
+    },
+    {
+      "item": "AC3/F4",
+      "criterion": "duty approver checks run on the writing transaction",
+      "file": "backend/src/auth/duty-conflicts/duty-rules.approver-binding.spec.ts",
+      "title": "wave d: duty-rule approver binding (FR-015) AC3 approve: a nomination withdrawn before the write refuses it",
+      "matching_tests": 3,
+      "last_passing_line": "3 of 3 matching passed; file 9 of 9 in the final folder run"
+    },
+    {
+      "item": "AC3/F4",
+      "criterion": "communication approver checks run on the writing transaction",
+      "file": "backend/src/communication/audiences/comm-approver.binding.spec.ts",
+      "title": "wave d: communication approver binding AC3 audience: a nomination withdrawn before the write refuses it",
+      "matching_tests": 2,
+      "last_passing_line": "2 of 2 matching passed; file 5 of 5 in the final folder run"
+    },
+    {
+      "item": "F2",
+      "criterion": "one person has one duty lock whatever the id case",
+      "file": "backend/src/auth/duty-conflicts/duty-held-grants.lock.spec.ts",
+      "title": "feature 82 FR-019: one person has one duty lock takes the same lock for either letter case of the tenant and person ids",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 1 of 1 in the final folder run"
+    },
+    {
+      "item": "F5/F6",
+      "criterion": "an unmigrated or broken rule source refuses",
+      "file": "backend/src/auth/duty-conflicts/duty-rules-in-force.spec.ts",
+      "title": "feature 82 FR-017: an unreadable rule source refuses answers the registered unavailable refusal before the duty migration",
+      "matching_tests": 4,
+      "last_passing_line": "4 of 4 matching passed; file 4 of 4 in the final folder run"
+    },
+    {
+      "item": "F7",
+      "criterion": "the standing check behind the guard is exercised",
+      "file": "backend/src/auth/duty-conflicts/duty-rules.service.spec.ts",
+      "title": "J168 AC2 duty-rule lifecycle J168 AC2 standing alone, asked before the step-up, refuses and admits like a write",
+      "matching_tests": 1,
+      "last_passing_line": "1 of 1 matching passed; file 25 of 25 in the final folder run"
+    },
+    {
+      "item": "WIRING",
+      "criterion": "the aggregate module boots and resolves every provider",
+      "file": "backend/src/wiring/wave-d.wiring.module.spec.ts",
+      "title": "WaveDWiringModule imports every module of wave d and nothing else",
+      "matching_tests": 2,
+      "last_passing_line": "2 of 2 matching passed; file 2 of 2 in the final folder run"
+    },
+    {
+      "item": "J200",
+      "criterion": "the recording route is refused in a release runtime",
+      "file": "backend/src/security/release-evidence/release-evidence-release-gate.spec.ts",
+      "title": "AC5 is catalogued and refused while no manifest admits it",
+      "last_passing_line": "Tests: 3 passed, 3 total (run alone)"
+    },
+    {
+      "item": "WIRING",
+      "criterion": "all 26 routes are catalogued disabled and refused",
+      "file": "backend/src/release-catalogue/fragments/wave-d.entries.spec.ts",
+      "title": "refuses every row while no manifest admits its id",
+      "last_passing_line": "Tests: 9 passed, 9 total (run alone)"
+    },
+    {
+      "item": "WIRING",
+      "criterion": "the release authority gate refuses every row until a signed manifest lists it",
+      "file": "backend/src/release-catalogue/fragments/wave-d.authority-gate.spec.ts",
+      "title": "is refused at ingress, every row, while no manifest lists it",
+      "last_passing_line": "Tests: 3 passed, 3 total (run alone)"
+    },
+    {
+      "item": "AC1/wiring",
+      "criterion": "audience routes stay refused once catalogued",
+      "file": "backend/src/communication/audiences/comm-audience.controller.spec.ts",
+      "title": "refuses %s in a release runtime while no manifest admits it",
+      "last_passing_line": "Tests: 13 passed, 13 total (run alone)"
+    },
+    {
+      "item": "AC1/wiring",
+      "criterion": "quiet-hours routes stay refused once catalogued",
+      "file": "backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.controller.spec.ts",
+      "title": "refuses %s in a release runtime while no manifest admits it",
+      "last_passing_line": "Tests: 8 passed, 8 total (run alone)"
+    },
+    {
+      "item": "J124",
+      "criterion": "publish, supersede and append-only on the migrated database",
+      "file": "backend/src/cohort-profiles/profile-cell-lifecycle.repo-contract.test.ts",
+      "title": "(whole file)",
+      "last_passing_line": "Tests: 15 passed, 15 total (jest.repo-contract.config.js)"
+    },
+    {
+      "item": "J125",
+      "criterion": "publish, supersede and append-only on the migrated database",
+      "file": "backend/src/cohort-profiles/cohort-membership-lifecycle.repo-contract.test.ts",
+      "title": "(whole file)",
+      "last_passing_line": "Tests: 14 passed, 14 total (jest.repo-contract.config.js)"
+    },
+    {
+      "item": "F3",
+      "criterion": "the absent-table case no longer depends on a dropped connection",
+      "file": "backend/src/cohort-profiles/cohort-membership-lifecycle.repo-contract.test.ts",
+      "title": "(whole file)",
+      "last_passing_line": "Tests: 14 passed, 14 total (run alone twice) (jest.repo-contract.config.js)"
+    },
+    {
+      "item": "F5/F6",
+      "criterion": "before the duty migration a role grant answers the stable refusal",
+      "file": "backend/src/auth/duty-conflicts/duty-rules-pending-migration.repo-contract.test.ts",
+      "title": "(whole file)",
+      "last_passing_line": "Tests: 1 passed, 1 total (jest.repo-contract.config.js)"
+    },
+    {
+      "item": "J168",
+      "criterion": "rule versions against the migration schema",
+      "file": "backend/src/auth/duty-conflicts/duty-rules.pglite.repo-contract.test.ts",
+      "title": "(whole file)",
+      "last_passing_line": "Tests: 6 passed, 6 total (jest.repo-contract.config.js)"
+    },
+    {
+      "item": "J009/J010",
+      "criterion": "lifecycle against the migration schema",
+      "file": "backend/src/communication/audiences/comm-lifecycle-db.repo-contract.test.ts",
+      "title": "(whole file)",
+      "last_passing_line": "Tests: 6 passed, 6 total (jest.repo-contract.config.js)"
+    },
+    {
+      "item": "AC4",
+      "criterion": "no cast funnel or suppression in added lines",
+      "file": "(search, not a test)",
+      "title": "git diff 7a0113f30a -- backend/src, searched for the forbidden strings",
+      "last_passing_line": "only hits outside this lane: 3 lines in approver-grants/approver-grants.spec-helper.ts"
+    }
+  ]
+}

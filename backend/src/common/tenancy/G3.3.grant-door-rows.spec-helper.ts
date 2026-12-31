@@ -8,6 +8,7 @@ import {
   TENANT,
 } from '../../auth/role-grants/named-grant-route.spec-helper';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
+import { SCHOOL_GRANT_ROUTE } from '../../auth/role-grants/school-grant-route';
 import { RolesGuard } from '../../auth/roles.guard';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { routeContext } from '../testing/app-module-routes.spec-helper';
@@ -102,6 +103,87 @@ export const proveSchoolGrantDoor: Prover = async (route) => {
         ? `ADMIT:${SCHOOL}`
         : '403 SECURITY.STEP_UP.REQUIRED',
       afterRevocation: '403',
+    },
+  };
+};
+
+/** A label gate with a second door: the school the body names (FR-095). */
+export const proveBodySchoolGrant: Prover = async (route) => {
+  requireGuard(route, RolesGuard);
+  const { capability } = Reflect.getMetadata(
+    SCHOOL_GRANT_ROUTE,
+    route.handler,
+  ) as { capability: string };
+  const world = (tenant_id: string = TENANT) => {
+    const w = grantWorld();
+    w.db.$queryRaw = () =>
+      Promise.resolve([
+        {
+          factor_id: 'f',
+          elevated_at: new Date(),
+          principal_epoch: 0,
+          has_verified_factor: true,
+        },
+      ]);
+    const named = w.grant({
+      role: 'school_administrator',
+      operations: [capability],
+      tenant_id,
+    });
+    return { w, named };
+  };
+  const decide = (
+    { w }: ReturnType<typeof world>,
+    extra: Extra = { body: { organization_id: SCHOOL } },
+    user: object = {},
+  ) => {
+    const req = {
+      method: route.binding.split(' ')[0],
+      user: {
+        sub: PERSON,
+        tenant_id: TENANT,
+        sessionId: SESSION_ID,
+        ...user,
+      },
+      headers: {},
+      params: {},
+      query: {},
+      body: {},
+      ...extra,
+    } as { organizationScope?: { organizationIds: string[] } };
+    const guard = new RolesGuard(reflector, w.db as unknown as PrismaService);
+    return outcome(
+      () => guard.canActivate(routeContext(route, req)),
+      () => `ADMIT:${req.organizationScope?.organizationIds.join(',')}`,
+    );
+  };
+  const held = world();
+  const actual: Record<string, string> = { positive: await decide(held) };
+  actual.siblingSchool = await decide(held, {
+    body: { organization_id: SIBLING },
+  });
+  actual.noSchool = await decide(held, {});
+  actual.foreignTenant = await decide(world(OTHER_TENANT));
+  actual.impersonated = await decide(held, undefined, {
+    actorSub: 'support-1',
+    impersonationSessionId: 'imp-1',
+  });
+  held.w.revoke(held.named);
+  actual.afterRevocation = await decide(held);
+  return {
+    actual,
+    expected: {
+      positive: `ADMIT:${SCHOOL}`,
+      ...same(
+        [
+          'siblingSchool',
+          'noSchool',
+          'foreignTenant',
+          'impersonated',
+          'afterRevocation',
+        ],
+        '403',
+      ),
     },
   };
 };

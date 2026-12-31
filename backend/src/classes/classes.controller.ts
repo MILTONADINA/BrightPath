@@ -2,21 +2,20 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 // prettier-ignore
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags,
-  ApiUnauthorizedResponse,
-  ApiForbiddenResponse,
-} from '@nestjs/swagger';
+  ApiUnauthorizedResponse, ApiForbiddenResponse } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ClassesService } from './classes.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateClassDto } from './dto/create-class.dto';
+import { AdmitsBySchoolGrant } from '../auth/role-grants/school-grant-route';
+// prettier-ignore
+import { classFields, CreateClassRequestDto } from './dto/create-class-request.dto';
+import { DurableMutation } from '../common/durable-process/durable-mutation.decorator';
 import { UpdateClassDto } from './dto/update-class.dto';
 import { ListClassesQueryDto } from './dto/list-classes-query.dto';
-import {
-  CLASSES_READ_ROLES,
-  CLASSES_WRITE_ROLES,
-} from './classes-policy.roles';
+// prettier-ignore
+import { CLASSES_READ_ROLES, CLASSES_WRITE_ROLES } from './classes-policy.roles';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
 const tenantOf = (req: RoleScopedRequest) =>
@@ -32,13 +31,15 @@ const requestScope = (req: RoleScopedRequest) =>
 export class ClassesController {
   constructor(private readonly classesService: ClassesService) {}
   @Post()
+  @DurableMutation('classes.class.create')
   @Roles(...CLASSES_WRITE_ROLES)
+  @AdmitsBySchoolGrant('BP-ACADEMIC-COHORT-001')
   @ApiOperation({ summary: 'Create a new class' })
   @ApiResponse({ status: 201, description: 'Class created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
-  create(@Req() req: RoleScopedRequest, @Body() data: CreateClassDto) {
+  create(@Req() req: RoleScopedRequest, @Body() data: CreateClassRequestDto) {
     return this.classesService.create(
-      { ...data, tenant_id: requireTenantId(req.user.tenant_id) },
+      { ...classFields(data), tenant_id: tenantOf(req) },
       requestScope(req),
     );
   }
@@ -63,7 +64,6 @@ export class ClassesController {
     // grade-entry class pickers use a single-level unwrap and else get [].
     return { success: true, data: result.data, meta: result.meta };
   }
-
   @Get(':id')
   @Roles(...CLASSES_READ_ROLES)
   @ApiOperation({ summary: 'Get a single class by ID' })

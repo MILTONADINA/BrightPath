@@ -80,7 +80,7 @@ import {
 // asset.alert.list adds one service-authorized, admission-guarded stores read.
 // asset.stock.lot.quarantine_expired: resolveAssetCapability('asset.stock.movement.append').
 // Wiring wave a2 adds eight school-scoped routes, decided as named below.
-// The three approver naming routes (feature-30 FR-039).
+// The three approver naming routes (feature-30 FR-047).
 // School capability grant and withdrawal (feature-30 FR-086).
 // asset.alert.list adds one TENANT_SCHOOL_RESOURCE read to the catalogue census.
 // Draft #872 rebuild adds twelve SchoolCapabilityGuard TENANT_SCHOOL_RESOURCE
@@ -92,7 +92,7 @@ import {
 // Wiring wave a2 adds eight on top: 124 -> 132. Wave c1's five named-approver
 // routes on top of that: 132 -> 137 (measured).
 // Wiring wave a2 adds eight on top: 124 -> 132.
-// FR-039 catalogues the markable-classes read: 124 -> 125 (measured). That
+// FR-047 catalogues the markable-classes read: 124 -> 125 (measured). That
 // read is also the one added SchoolCapabilityGuard decision above. Ledger
 // BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
 // supervisor ruling 2026-12-23, owner confirms before main.

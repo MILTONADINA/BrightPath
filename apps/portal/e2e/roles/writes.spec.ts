@@ -47,6 +47,11 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
   const classBody = (name: string) => ({
     name, organization_id: s1().orgId, academic_year_id: tenant().academicYearId, grade_level_id: s1().gradeLevelId, capacity: 40,
   });
+  // POST /classes carries one intent per request (feature 31 AS-CI).
+  const postClassAs = (request: Parameters<typeof call>[0], token: string, name: string) => {
+    const intent = crypto.randomUUID();
+    return call(request, token, 'POST', '/classes', { ...classBody(name), intent_id: intent }, { 'Idempotency-Key': intent });
+  };
   const guardianBody = () => ({
     first_name: 'Write', last_name: 'Guardian', phone_primary: `+2547${Math.floor(Math.random() * 1e8).toString().padStart(8, '0')}`,
     email: `e2e.guardian.${unique()}@e2e.brightpath.test`,
@@ -103,7 +108,7 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
   test('[allowed] admin POST /classes creates a class that can be read, and DELETE /classes/:id deactivates it', async () => {
     await withCleanup(async (defer) => {
       const name = `W${unique()}`;
-      const id = createdId(await call(api, admin, 'POST', '/classes', classBody(name)), 'create class');
+      const id = createdId(await postClassAs(api, admin, name), 'create class');
       defer('delete class', () => removeClass(admin, id));
       const read = await call(api, admin, 'GET', `/classes/${id}`);
       expect(read.status, read.text.slice(0, 200)).toBe(200);
@@ -181,7 +186,7 @@ test.describe('write paths succeed with a valid body; the cleanup undoes what th
   test('[allowed] principal POST /classes creates a class that can be read, and DELETE /classes/:id deactivates it', async () => {
     await withCleanup(async (defer) => {
       const name = `P${unique()}`;
-      const id = createdId(await call(api, principal, 'POST', '/classes', classBody(name)), 'principal create class');
+      const id = createdId(await postClassAs(api, principal, name), 'principal create class');
       defer('delete class', () => removeClass(principal, id));
       const read = await call(api, principal, 'GET', `/classes/${id}`);
       expect(read.status, read.text.slice(0, 200)).toBe(200);

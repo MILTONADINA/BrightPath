@@ -10,8 +10,8 @@ import { grantedCohortWhere } from './attendance-grant-cohort.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
 
 /**
- * Feature 31 FR-039: the class ids the caller may mark, which are the cohorts a
- * configured commit would admit. Tenant and school come from the grants the
+ * Feature 31 FR-047: the classes (id and name) the caller may mark, which are
+ * the cohorts a configured commit would admit. Tenant and school come from the grants the
  * route guard read from the grant store; no role label row is read. The answer
  * is a LIVE_KEYSET (class id) page of the current academic year, at most
  * `limit` ids; its cursor is bound to the caller, tenant and granted schools.
@@ -26,7 +26,7 @@ export class AttendanceMarkableClassesService {
     grants: readonly SchoolCapabilityGrant[],
     limit: number,
     cursor?: string,
-  ): Promise<CursorPage<{ id: string }>> {
+  ): Promise<CursorPage<{ id: string; name: string }>> {
     const size = Math.max(1, limit);
     const binding: ListCursorBinding & { keyKind: 'id' } = {
       endpoint: 'GET /attendance/markable-classes',
@@ -49,7 +49,7 @@ export class AttendanceMarkableClassesService {
         academic_years: { tenant_id: tenantId, is_current: true },
         ...(after ? { id: { gt: after } } : {}),
       },
-      select: { id: true },
+      select: { id: true, name: true },
       orderBy: { id: 'asc' },
       take: size + 1,
     });

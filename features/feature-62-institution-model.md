@@ -422,6 +422,23 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 | `GET /institution/secondary/subject-combinations` | `institution.secondary.read` | NONE |
 
 
+### Named grants for the organization-module authorities (PROVISIONAL 2026-12-30, roadmap item 44)
+
+- **ITEM44-ORG-AUTHORITIES** (PROVISIONAL, owner to confirm). The authorities of FR-009, FR-010, FR-011, FR-013 and FR-014 are each held through a named school grant of the same id as the operation, issued by the school administrator under feature 30 FR-080 to FR-086 and decided by the one reader of feature 30 FR-072. A role label MUST NOT admit and an impersonated request MUST be refused. A capability marked REQUIRED is answered only after the current session proved a second factor. Composing and dispatching also need the current staff assignment of FR-010, and the dispatch recheck of the author MUST use the author's own grant. A network report or merchant-binding list MUST cover only the leaf schools where the caller holds the read capability. No provider operation is admitted by this clause, none of these is a role default, and listing one admits no operation to a release.
+
+| Route | Capability | Second factor |
+|-------|------------|---------------|
+| `GET /organization/network/reports` | `institution-model.network-report.read` | NONE |
+| `POST /organization/staff-assignments` | `institution-model.staff-assignment.create` | REQUIRED |
+| `GET /organization/staff-assignments` | `institution-model.staff-assignment.read` | NONE |
+| `POST /organization/staff-assignments/{id}/revocation` | `institution-model.staff-assignment.revoke` | REQUIRED |
+| `POST /organization/communication-compositions` and `GET .../{id}/audience` | `institution-model.communication.compose` | NONE |
+| `POST /organization/communication-compositions/{id}/dispatches` | `institution-model.communication.dispatch` | REQUIRED |
+| `POST /organization/merchant-bindings` | `institution-model.merchant-binding.propose` | REQUIRED |
+| `POST /organization/merchant-bindings/{id}/approval` | `institution-model.merchant-binding.approve` | REQUIRED |
+| `POST /organization/merchant-bindings/{id}/revocation` | `institution-model.merchant-binding.revoke` | REQUIRED |
+| `GET /organization/merchant-bindings` | `institution-model.merchant-binding.read` | NONE |
+
 ---
 
 ## Testing Strategy & Quality Gates

@@ -40,8 +40,7 @@ import {
 
 /**
  * FR-011 communication composition and per-recipient dispatch: two distinct
- * capabilities, both exact-leaf grants plus a current staff assignment, both
- * deny-by-default until OWNER-GRANT-001.
+ * capabilities, each a named school grant plus a current staff assignment.
  */
 @ApiTags('Organization authority')
 @ApiBearerAuth('supabase-jwt')

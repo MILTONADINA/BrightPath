@@ -314,6 +314,15 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/enrolment-prerequisite-policies/:id/publish',
   'enrolment.prerequisite.authorize': 'POST /api/v1/enrolment-prerequisites',
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
+  'enrolment.prerequisite-policy.published-kinds':
+    'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+  'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',
+  'university.research_catalogue.activation_list':
+    'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.activate':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.revoke':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/:activationId/revoke',
   'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
   'enrolment.prerequisite-policy.read':
     'GET /api/v1/enrolment-prerequisite-policies/published',

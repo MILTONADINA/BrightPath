@@ -392,6 +392,27 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 38 FR-015: a holder of the stored named grant
+  // transport.handover_authority.manage, with a second factor, issues, revokes
+  // or lists alone; no role admits and the controller names no second actor.
+  'transport.handover_authority.issue',
+  'transport.handover_authority.revoke',
+  'transport.handover_authority.list',
+  // Feature 31 FR-041/FR-042/FR-021: reads under the enrolment capability of
+  // one school; they write nothing and name no second actor.
+  'enrolment.prerequisite-policy.read',
+  'enrolment.prerequisite-policy.published-kinds',
+  'enrolment.prerequisite.list',
+  'enrolment.membership.list',
+  // Feature 31 register correction: one actor appends a correction; an approver
+  // reopens alone, recording no approval. The routes name no second actor.
+  'attendance.register.mark.correct',
+  'attendance.register.reopen',
+  // Feature 77 FR-025 to FR-028: the school-named research catalogue approver
+  // alone lists, activates and revokes; the text names no second actor.
+  'university.research_catalogue.activation_list',
+  'university.research_catalogue.activate',
+  'university.research_catalogue.revoke',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
   'tvet.placement_record_request.list',

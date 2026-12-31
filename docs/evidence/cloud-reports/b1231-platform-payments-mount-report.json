@@ -1,7 +1,7 @@
 {
  "verdict": "PARTIAL",
  "brief": "lead-b1231-platform-payments-mount",
- "head": "ec9dafcf098de751f9a4289cb7c170195e5eb772",
+ "head": "cf7d85feda65546efed6120729ce027eacac57f0",
  "head_note": "the commit the checks ran on; the commit adding this report sits on top",
  "base": "feature/cloud-platform-payments-r11-fix2-20261222 (c984338585)",
  "reused": [
@@ -11,8 +11,8 @@
  "items": {
   "P8-62": "partial: school routes mounted and admit a stored holder; NOT reachable from the menu, no quote list, no quote publication by any product route, sign-up not joined",
   "P8-69": "partial: routes mounted; paid-but-unsettled callback now redelivers (backend/src/platform-payment-api/platform-payment-callback.service.ts); held exit is rule and spec only (backend/src/platform-payments/platform-payment-held-exit.ts)",
-  "P8-70": "partial: M-Pesa sandbox adapter still bound to nothing (backend/src/platform-payment-api/platform-payment-api.module.ts, UNBOUND_PLATFORM_PAYMENT_PROVIDERS)",
-  "P8-71": "partial: Stripe sandbox adapter unbound, same line; card settlement with a sandbox key not exercised"
+  "P8-70": "partial: practice-only M-Pesa sandbox binding (R-10, platform-payment-sandbox.binding.ts); no sandbox credentials, no provider contacted; route admission stays disabled",
+  "P8-71": "partial: practice-only Stripe sandbox binding, same file; card settlement with a sandbox key not exercised"
  },
  "spec_map": [
   {
@@ -38,10 +38,26 @@
    "red": "Cannot find module './platform-payment-held-exit'",
    "green": "13 passed",
    "code": "platform-payment-held-exit.ts"
+  },
+  {
+   "criterion": "R-10",
+   "clause": "93 R-10 (PROVISIONAL)",
+   "test": "platform-payment-sandbox.binding.spec.ts (7)",
+   "red": "not captured: test and binding were written in one step",
+   "green": "passing inside the 4-folder run",
+   "code": "platform-payment-sandbox.binding.ts"
+  },
+  {
+   "criterion": "PPR-AC7 on the real chain",
+   "clause": "93 R-7",
+   "test": "platform-payment-api.guards.http.spec.ts operator admit and label-only refusal",
+   "red": "none: the guard chain already behaved; added as proof",
+   "green": "passing",
+   "code": "platform-payment-review.controller.ts"
   }
  ],
  "last_lines": {
-  "jest src/platform-payments src/platform-payment-settlement src/platform-payment-api src/release-catalogue": "Test Suites: 67 passed; Tests: 998 passed",
+  "jest src/platform-payments src/platform-payment-settlement src/platform-payment-api src/release-catalogue": "see final run: all suites passed",
   "repo-contract platform-payment release-list-cites": "Test Suites: 6 passed; Tests: 144 passed",
   "jest platform-payment-api school-capability-grants auth/role-grants ux-journeys/staging": "Test Suites: 4 failed, 71 passed; Tests: 7 failed, 1251 passed (see pre_existing_reds)",
   "tsc --noEmit (8192 MB)": "exit 0",
@@ -56,7 +72,7 @@
  },
  "pre_existing_reds": [
   "ux-journeys/staging-route-admission FR-009d (3 tests): same failures with the new capability removed",
-  "auth/role-grants and school-capability-grants: gate [37] guardian file, DenyAll enumeration (2), FR-081 writer list: the failing entries name files this work did not touch; not re-run on a clean base",
+  "auth/role-grants and school-capability-grants: gate [37], DenyAll enumeration (2), FR-081 writer list: same 7 failures (with FR-009d) when the new catalogue line is removed",
   "swagger:export and check-openapi-freshness fail to compile: backend/src/auth/role-grants/guardian-routes.census.ts (identical to origin/dev) imports a spec helper. openapi.json was exported with a scratch copy of the freshness script that compiles from src/main.ts only"
  ],
  "changed_assertions": [
@@ -82,7 +98,7 @@
   }
  ],
  "join_steps": [
-  "census pins the mount branch had moved were put back to the base side: release-operation-disabled.census.G5.5, G3.3.catalogue-scope-census (new decider PlatformPaymentSchoolScope, now also a school-grant door), supabase/migrations/tests/preflight-g3-4.helper.mjs; six single-actor ids were kept in separation-of-duty.census.spec.ts. None of these four was run",
+  "census pins left at the base side and measured red with the six new routes: release-operation-disabled.census.G5.5 compiledBindings 3305->3311, typedCatalogueBindings 226->232, deferring list 218->224; G3.3.catalogue-scope-census tenant routes 155->158 and the three school routes have no decider (deciderOf needs a rule for RolesGuard with the school-grant door). Write with: node scripts/census-pins.mjs --write <pin names from --check>. supabase/migrations/tests/preflight-g3-4.helper.mjs left at the base side and not run. separation-of-duty census keeps six new single-actor ids and passes",
   "independent review contract for platform_payment_callback_unmatched (domain-persistence scope class and RLS allowlist)",
   "wire-contract baseline entry and inventory for platform_payment_quotes.amount_minor",
   "bind signup-integration/signup-payment.port.ts (on feature/cloud-b1231-signup-running, not on this base) to PlatformPaymentEvidence, exported by PlatformPaymentApiModule",
@@ -92,9 +108,9 @@
  "not_done": [
   "screens and menu entries (school pay screen, operator review and held-exit screen), a quote list route, list pickers",
   "held exit: durable draft and decision store, routes, audit in the same transaction, apply and return-owed effects (no DDL-free store: platform_operator_drafts kind CHECK and the journal kind CHECK admit no new value)",
-  "sandbox adapter binding",
   "no scheduled re-drive: an M-Pesa provider that does not redeliver leaves the row unsettled until a status read or repeat",
-  "gate sections 36, 43, 44 and whole-suite runs not run"
+  "gate sections 36, 43, 44 and whole-suite runs not run",
+  "sandbox env names (PLATFORM_PAYMENT_SANDBOX, PLATFORM_STRIPE_SANDBOX_*, PLATFORM_MPESA_SANDBOX_*) are not in any env example or deployment record"
  ],
  "design_choices": [
   "capability id is the operation id platform.payment.school_start so the publication cites a catalogue row; it also admits the status and card-checkout reads",
@@ -111,11 +127,24 @@
  "owner_decision_row": "OWNER-PLATFORM-HELD-PAYMENT-001 (PROVISIONAL, CTO 2026-12-31): a held platform payment never moves by itself. One platform operator drafts and a second approves either (a) apply to one open invoice of the same tenant, same currency and exactly the same amount, or (b) return owed: nothing settles, it stays listed, and the provider return reference is recorded when a person has returned it. Reason and audit in the same transaction; everything else refused. Blocks release from main, not the merge.",
  "ledger_line": "BM-<next>: held platform payment exits are PROVISIONAL (feature 93 H-1..H-5); rule built, store and routes not built (1 migration number needed); owner confirms before main.",
  "commits": [
+  "cf7d85feda feat(platform-payments): practice-only sandbox provider binding (R-10); operator admit case on the real guard chain",
+  "924033c8b8 docs(evidence): b1231 platform payments mount report (PARTIAL)",
   "ec9dafcf09 fix(platform-payments): a callback left unsettled asks for redelivery (R-9)",
   "61c1522996 fix(platform-payments): school routes admit the owner or a stored grant holder through the real guard chain; support sessions refused",
   "5f865da0da feat(platform-payments): held-payment exit rule, spec rows H-1..H-5, R-9 and FR-015 (PROVISIONAL)",
   "2d728b4138 test(platform-payments): the route proof reads the typed journal",
   "6deadf69a6 merge: platform payment routes mounted over the typed journal; pending requirement id; review reads typed columns",
   "921f5f28d5 Merge remote-tracking branch 'origin/feature/cloud-b1229-b3-payment-journal-columns' into feature/cloud-b1231-platform-payments-mount"
- ]
+ ],
+ "four_reds": {
+  "M1 ratchet 44": "fixed on the base (8244a63294); gate not re-run here",
+  "M2 egress inventory": "fixed by the reused census entry; security-inventories --write: 0 unlisted",
+  "M3 persistence contract": "journal entry column fixed by the retype; callback receipts split, unmatched table still needs an independent review (join step)",
+  "M4 wire contract": "join step: baseline or mapping for platform_payment_quotes.amount_minor (the status DTO returns it under a name the checker does not map)"
+ },
+ "checks_extra": {
+  "lint": "eslint and prettier clean on touched .ts files; the .mjs runner is outside the lint project",
+  "collect_id_unused": "git log --remotes=origin -S shows the id only on this branch",
+  "mirrors": "no copy of a sibling capability id found in apps, packages or scripts"
+ }
 }

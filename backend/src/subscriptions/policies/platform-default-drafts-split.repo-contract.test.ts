@@ -10,7 +10,10 @@ jest.setTimeout(600_000);
 const run = (mode: 'empty' | 'filled') => {
   const output = execFileSync(
     process.execPath,
-    [resolve(__dirname, 'platform-default-drafts-split.pglite-runner.cjs'), mode],
+    [
+      resolve(__dirname, 'platform-default-drafts-split.pglite-runner.cjs'),
+      mode,
+    ],
     { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
   return JSON.parse(output.trim().split('\n').pop() as string) as unknown;

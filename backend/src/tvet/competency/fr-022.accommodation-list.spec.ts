@@ -1,6 +1,7 @@
 /**
  * BP-TVET-ACCOMMODATION-READ-001 (feature 91 FR-022): the accommodation list,
- * over HTTP through the real RolesGuard. Only authentication is stood in.
+ * over HTTP through the real grant guard and reader (FR-023). Only
+ * authentication is stood in.
  */
 import {
   ExecutionContext,
@@ -10,10 +11,11 @@ import {
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import * as capabilities from '../../common/capabilities/tvet-competency.capabilities';
-import { requestSnapshotPrisma } from '../../common/testing/request-snapshot-prisma.spec-helper';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
+import { matches } from '../../auth/role-grants/role-grants.spec-helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TvetCompetencyAccommodationsController } from '../tvet-competency-accommodations.controller';
+import { TvetAccommodationGrantGuard } from './tvet-accommodation-grant.guard';
 import { TvetCompetencyAccommodationsService } from './tvet-competency-accommodations.service';
 
 const id = (n: number) =>
@@ -25,6 +27,31 @@ const LEARNER = id(4);
 const UNIT = id(5);
 const ADMIN = id(6);
 const GRANT_ONLY = id(7);
+const HOLDER = id(12);
+const grantRow = (user: string, over: Record<string, unknown>) => ({
+  id: `${user}-${String(over.role)}`,
+  tenant_id: TENANT,
+  organization_id: SCHOOL,
+  scope_kind: 'SCHOOL',
+  principal_id: user,
+  status: 'ACTIVE',
+  effective_from: new Date(0),
+  effective_to: null,
+  ...over,
+});
+const named = (user: string, operation: string) =>
+  grantRow(user, {
+    role: null,
+    delegable: false,
+    operations: [operation],
+    mfa_condition: 'REQUIRED',
+  });
+const GRANTS = [
+  ...[GRANT_ONLY, HOLDER].map((user) => grantRow(user, { role: 'teacher' })),
+  // An unrelated named grant, and the read grant.
+  named(GRANT_ONLY, 'tvet.certification_rule.read'),
+  named(HOLDER, 'tvet.accommodation.read'),
+];
 const QUERY = {
   organization_id: SCHOOL,
   student_id: LEARNER,
@@ -40,52 +67,35 @@ describe('FR-022 accommodation list', () => {
   const findStudent = jest.fn();
 
   beforeAll(async () => {
-    const prisma = requestSnapshotPrisma(TENANT, {
-      user_roles: {
-        findMany: ({ where }: { where: { user_id: string } }) =>
-          Promise.resolve(
-            where.user_id === ADMIN
-              ? [{ role: 'admin', organization_id: SCHOOL }]
-              : [],
-          ),
-      },
-      access_grant_deliveries: { findMany: () => Promise.resolve([]) },
-      platform_grant_revocations: { findMany: () => Promise.resolve([]) },
-      // One live, unrelated school grant for GRANT_ONLY; nobody else holds any.
+    const prisma = {
       access_grants: {
-        findMany: ({
-          where,
-        }: {
-          where: { user_id?: string; tenant_id?: string };
-        }) =>
-          Promise.resolve(
-            where.user_id === GRANT_ONLY && where.tenant_id === TENANT
-              ? [
-                  {
-                    id: id(9),
-                    user_id: GRANT_ONLY,
-                    tenant_id: TENANT,
-                    organization_id: SCHOOL,
-                    capability: 'BP-ENROLMENT-CREATE-001',
-                    valid_from: new Date(0),
-                    valid_until: null,
-                  },
-                ]
-              : [],
-          ),
+        findMany: ({ where }: { where: Record<string, unknown> }) => {
+          const has = /"has":"([^"]+)"/.exec(JSON.stringify(where))?.[1];
+          return Promise.resolve(
+            GRANTS.filter(
+              (row) =>
+                matches(row, where) &&
+                (!has ||
+                  !('operations' in row) ||
+                  (row.operations as string[]).includes(has)),
+            ),
+          );
+        },
       },
+      access_grant_revocations: { findMany: () => Promise.resolve([]) },
       organizations: {
-        findFirst: () => Promise.resolve({ id: SCHOOL }),
-        findMany: () => Promise.resolve([{ id: SCHOOL }]),
+        findFirst: ({ where }: { where: { AND: [{ id: string }] } }) =>
+          Promise.resolve(where.AND[0].id === SCHOOL ? { id: SCHOOL } : null),
       },
-      schools: { findMany: () => Promise.resolve([]) },
+      profiles: { findFirst: () => Promise.resolve({ archived_at: null }) },
       students: { findFirst: findStudent },
       competency_accommodations: { findMany, findFirst: findAnchor },
-    });
+    };
     const moduleRef = await Test.createTestingModule({
       controllers: [TvetCompetencyAccommodationsController],
       providers: [
         TvetCompetencyAccommodationsService,
+        TvetAccommodationGrantGuard,
         { provide: PrismaService, useValue: prisma },
       ],
     })
@@ -96,7 +106,13 @@ describe('FR-022 accommodation list', () => {
             headers: Record<string, string>;
             user?: object;
           }>();
-          req.user = { sub: req.headers['x-actor'], tenant_id: TENANT };
+          const sub = req.headers['x-actor'];
+          req.user = { sub, tenant_id: TENANT };
+          attachSnapshot(req, {
+            kind: 'request',
+            subjectId: sub,
+            mfa: { sessionProven: true },
+          } as never);
           return true;
         },
       })
@@ -130,25 +146,17 @@ describe('FR-022 accommodation list', () => {
     expect(findMany).not.toHaveBeenCalled();
   });
 
-  it('BP-TVET-ACCOMMODATION-READ-AC-001 refuses a role-label holder: no approver grant exists', async () => {
+  it('BP-TVET-ACCOMMODATION-READ-AC-001 refuses a person with no grant of this pair', async () => {
     const res = await get(ADMIN).expect(403);
-    expect(JSON.stringify(res.body)).toContain('CAPABILITY_NOT_GRANTED');
+    expect(res.body.code).toBe('OPERATION.NOT_PERMITTED');
     expect(findMany).not.toHaveBeenCalled();
   });
 
-  describe('read behaviour, with the undecided approver grant stood in (not an admission proof)', () => {
-    let grant: jest.SpyInstance;
-    beforeEach(() => {
-      grant = jest
-        .spyOn(capabilities, 'assertTvetCompetencyCapability')
-        .mockImplementation(() => undefined);
-    });
-    afterEach(() => grant.mockRestore());
-
+  describe('read behaviour for a holder of the read grant', () => {
     it('reads one learner and unit version of one school as a keyset page', async () => {
       const second = { ...row, id: id(10) };
       findMany.mockResolvedValueOnce([row, second]);
-      const res = await get(ADMIN, { ...QUERY, limit: 1 }).expect(200);
+      const res = await get(HOLDER, { ...QUERY, limit: 1 }).expect(200);
       expect(res.body).toEqual({
         data: [row],
         pagination: 'LIVE_KEYSET',
@@ -165,14 +173,10 @@ describe('FR-022 accommodation list', () => {
         expect.objectContaining({ where, take: 2 }),
       );
       expect(findMany.mock.calls[0][0].select.request_digest).toBeUndefined();
-      expect(grant).toHaveBeenCalledWith(
-        'tvet.competency.accommodation.approve',
-        expect.anything(),
-      );
     });
 
     it('a cursor outside the learner, unit version and school is not found', async () => {
-      await get(ADMIN, { ...QUERY, cursor: id(11) }).expect(404);
+      await get(HOLDER, { ...QUERY, cursor: id(11) }).expect(404);
       expect(findAnchor).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
@@ -188,28 +192,27 @@ describe('FR-022 accommodation list', () => {
     });
 
     it('a school the caller does not cover is not found', async () => {
-      const res = await get(ADMIN, {
+      await get(HOLDER, {
         ...QUERY,
         organization_id: SIBLING,
-      }).expect(404);
-      expect(res.body.message).toBe('School not found');
+      }).expect(403);
       expect(findMany).not.toHaveBeenCalled();
     });
 
     it('a learner outside the school is not found', async () => {
       findStudent.mockResolvedValue(null);
-      const res = await get(ADMIN).expect(404);
+      const res = await get(HOLDER).expect(404);
       expect(res.body.message).toBe('Not found');
       expect(findMany).not.toHaveBeenCalled();
     });
 
     it('refuses a missing learner, a page above 100 and an offset', async () => {
-      await get(ADMIN, {
+      await get(HOLDER, {
         organization_id: SCHOOL,
         unit_version_id: UNIT,
       }).expect(400);
-      await get(ADMIN, { ...QUERY, limit: 101 }).expect(400);
-      await get(ADMIN, { ...QUERY, page: 2 }).expect(400);
+      await get(HOLDER, { ...QUERY, limit: 101 }).expect(400);
+      await get(HOLDER, { ...QUERY, page: 2 }).expect(400);
       expect(findMany).not.toHaveBeenCalled();
     });
   });

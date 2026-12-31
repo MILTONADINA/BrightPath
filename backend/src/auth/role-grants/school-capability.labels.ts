@@ -31,6 +31,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   'Curriculum and certification': {
     CURRICULUM_EDIT: 'Edit and publish the curriculum',
+    'tvet.accommodation.approve': 'Enter and approve accommodation requests',
+    'tvet.accommodation.read': 'View accommodation requests and reasons',
     'tvet.certification_decision.record': 'Record certification decisions',
     'tvet.certification_rule.read': 'View certification rules',
     'tvet.certification_rule.version':

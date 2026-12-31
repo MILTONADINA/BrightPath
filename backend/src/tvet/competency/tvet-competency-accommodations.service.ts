@@ -24,6 +24,7 @@ import {
   requireTvetCompetencyStaff,
   resolveTvetCompetencySchool,
   type TvetCompetencyActor,
+  type TvetCompetencySchool,
 } from './tvet-competency-scope';
 
 /** FR-006: approved accommodation records (append-only, superseding). */
@@ -32,24 +33,13 @@ export class TvetCompetencyAccommodationsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * FR-022: the approval records of one learner and unit version. Behind the
-   * same deny-by-default capability as the approval itself.
+   * FR-022: the approval records of one learner and unit version, at the school
+   * the grant guard admitted.
    */
   async listAccommodations(
-    tenantId: string,
+    school: TvetCompetencySchool,
     query: TvetCompetencyAccommodationListQueryDto,
-    actor: TvetCompetencyActor,
   ) {
-    assertTvetCompetencyCapability(
-      'tvet.competency.accommodation.approve',
-      actor.roles,
-    );
-    const school = await resolveTvetCompetencySchool(
-      this.prisma,
-      tenantId,
-      query.organization_id,
-      actor,
-    );
     await assertTvetCompetencyStudent(this.prisma, school, query.student_id);
     return listTvetAccommodationPage(this.prisma, school, query);
   }

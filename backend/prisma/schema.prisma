@@ -19670,6 +19670,27 @@ model competency_attempts {
 }
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model competency_accommodation_requests {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id         String   @db.Uuid
+  organization_id   String   @db.Uuid
+  student_id        String   @db.Uuid
+  unit_version_id   String   @db.Uuid
+  rule_version_id   String   @db.Uuid
+  accommodation_key String   @db.VarChar(100)
+  reason            String   @db.VarChar(2000)
+  requested_by      String   @db.Uuid
+  intent_id         String   @db.Uuid
+  request_digest    String   @db.VarChar(64)
+  created_at        DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "competency_accommodation_requests_intent")
+  @@unique([tenant_id, organization_id, id], map: "competency_accommodation_requests_scope_key")
+  @@index([tenant_id, organization_id, id], map: "idx_competency_accommodation_requests_school")
+  @@schema("public")
+}
+
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model competency_accommodations {
   id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String   @db.Uuid
@@ -19685,9 +19706,11 @@ model competency_accommodations {
   intent_id          String   @db.Uuid
   request_digest     String   @db.VarChar(64)
   created_at         DateTime @default(now()) @db.Timestamptz(6)
+  request_id         String?  @db.Uuid
 
   @@unique([tenant_id, intent_id], map: "competency_accommodations_intent")
   @@unique([tenant_id, supersedes], map: "competency_accommodations_supersedes")
+  @@unique([tenant_id, request_id], map: "competency_accommodations_request")
   @@unique([tenant_id, organization_id, id], map: "competency_accommodations_scope_key")
   @@schema("public")
 }

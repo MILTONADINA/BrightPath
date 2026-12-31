@@ -1042,6 +1042,123 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+const TVET_ACCOMMODATION_ROWS: ReadonlyArray<
+  [string, string, string, 'read' | 'write', string, string]
+> = [
+  [
+    'tvet.accommodation.list',
+    'GET /api/v1/tvet/accommodations',
+    'BP-TVET-ACCOMMODATION-READ',
+    'read',
+    'list the accommodation records of one learner and unit version',
+    'at most 100 approval records without the request digest',
+  ],
+  [
+    'tvet.accommodation_request.list',
+    'GET /api/v1/tvet/accommodation-requests',
+    'BP-TVET-ACCOMMODATION-REQUEST-LIST',
+    'read',
+    'list the accommodation requests of one school',
+    'at most 100 requests without the reason',
+  ],
+  [
+    'tvet.accommodation_request.read',
+    'GET /api/v1/tvet/accommodation-requests/:id',
+    'BP-TVET-ACCOMMODATION-REQUEST-READ',
+    'read',
+    'read one accommodation request with its reason',
+    'one request with its reason, which is health data',
+  ],
+  [
+    'tvet.accommodation_request.create',
+    'POST /api/v1/tvet/accommodation-requests',
+    'BP-TVET-ACCOMMODATION-REQUEST-CREATE',
+    'write',
+    'enter an accommodation request',
+    'the request id and adjustment key, never the reason',
+  ],
+  [
+    'tvet.accommodation_request.approve',
+    'POST /api/v1/tvet/accommodation-requests/:id/approval',
+    'BP-TVET-ACCOMMODATION-REQUEST-APPROVE',
+    'write',
+    'approve a request another person entered',
+    'the approval record without the reason',
+  ],
+  [
+    'tvet.accommodation_choice.learners',
+    'GET /api/v1/tvet/accommodation-choices/learners',
+    'BP-TVET-ACCOMMODATION-LEARNER-CHOICE',
+    'read',
+    'list the learners a request can name',
+    'at most 100 learners as id, admission number and name',
+  ],
+  [
+    'tvet.accommodation_choice.unit_versions',
+    'GET /api/v1/tvet/accommodation-choices/unit-versions',
+    'BP-TVET-ACCOMMODATION-UNIT-CHOICE',
+    'read',
+    'list the unit versions and adjustments a request can name',
+    'at most 100 published unit versions with their rule adjustments',
+  ],
+  [
+    'tvet.accommodation_assigned.list',
+    'GET /api/v1/tvet/accommodation-assigned',
+    'BP-TVET-ACCOMMODATION-ASSIGNED-READ',
+    'read',
+    'list the approved adjustments of an attempt the caller assesses',
+    'at most 100 approved adjustments without reason, requester or reference',
+  ],
+];
+
+/**
+ * Feature 91 FR-022 and FR-023 (J059), pending registration (ledger BM-242).
+ * Listing is not admission: nothing below is enabled. Each row cites its own
+ * pending id and is on no release list.
+ */
+function tvetAccommodationEntries(): CatalogueEntry[] {
+  return TVET_ACCOMMODATION_ROWS.map(
+    ([id, binding, requirement, kind, purpose, projection]) => {
+      const writes = kind === 'write';
+      return {
+        catalogue_operation_id: id,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: BACKEND_ARTIFACT_MEMBER,
+        binding,
+        client_versions: [],
+        requirement_id: `${requirement}-001`,
+        acceptance_ids: [`${requirement}-AC-001`],
+        scope_kind: 'TENANT_SCHOOL_RESOURCE',
+        authentication_class: 'USER',
+        dependencies: [],
+        data_class: 'TENANT_LEARNER_RECORD',
+        effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+        idempotency: writes ? 'INTENT_ID' : 'NONE',
+        gates: [
+          'supabase-session',
+          'tenant-school-predicate',
+          writes ? 'intent-idempotency' : 'read-only',
+          'manifest-admission',
+        ],
+        audit_policy: 'denial-audited-no-payload',
+        signals: [DENIAL_SIGNAL],
+        recovery_path: writes
+          ? 'repeat the same intent_id and content'
+          : 'stateless read; no effect to replay',
+        purpose,
+        resource_scope:
+          'one school the caller is admitted at, inside the session tenant',
+        duty_separation: writes
+          ? 'the person who enters a request never approves it'
+          : 'reading changes nothing',
+        projection,
+        effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+        semantic_digest: `sem.v1:${id}`,
+      };
+    },
+  );
+}
+
 /** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
 function handoverAuthorityEntry(
   id: string,
@@ -8245,38 +8362,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'resume the same intent_id and content; revocation is appended once and never rewritten',
   }),
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
-  // Feature 91 FR-022, pending registration (ledger BM-242): listed, never enabled.
-  {
-    catalogue_operation_id: 'tvet.accommodation.list',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'GET /api/v1/tvet/accommodations',
-    client_versions: [],
-    requirement_id: 'BP-TVET-ACCOMMODATION-READ-001',
-    acceptance_ids: ['BP-TVET-ACCOMMODATION-READ-AC-001'],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
-    authentication_class: 'USER',
-    dependencies: [],
-    data_class: 'TENANT_LEARNER_RECORD',
-    effect_class: 'NONE',
-    idempotency: 'NONE',
-    gates: [
-      'supabase-session',
-      'tenant-school-predicate',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'stateless read; no effect to replay',
-    purpose: 'list the accommodation records of one learner and unit version',
-    resource_scope:
-      'one learner and unit version of a school the caller covers, inside the session tenant',
-    duty_separation:
-      'the accommodation approver only (undecided, so nobody); reading changes nothing',
-    projection: 'at most 100 approval records without the request digest',
-    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-    semantic_digest: 'sem.v1:tvet.accommodation.list',
-  },
+  // Feature 91 FR-022/FR-023, pending registration (ledger BM-242): never enabled.
+  ...tvetAccommodationEntries(),
   ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   ...waveBEntries(),
   ...hireExistingMemberEntries(),

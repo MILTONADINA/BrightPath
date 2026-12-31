@@ -30,7 +30,8 @@ vi.mock('@/hooks/useUniversity', () => ({
   useDVCStats: () => dvcQuery({ faculties: 5, departments: 20, researchProjects: 0, thesisSubmissions: 0, pendingResearch: dvcState.pendingResearch, pendingTheses: dvcState.pendingTheses }),
   useDVCFaculties: () => dvcQuery([]),
   useResearchProjects: () => dvcQuery(dvcState.research),
-  useThesisSubmissions: () => dvcQuery(dvcState.theses),
+  useThesisSubmissions: () => dvcQuery({ pages: [{ items: dvcState.theses, next_cursor: null }] }),
+  usePendingTheses: () => dvcQuery({ pages: [{ items: [], next_cursor: null }] }),
   useDVCPending: () => dvcQuery(dvcState.pendingPage),
 }));
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));

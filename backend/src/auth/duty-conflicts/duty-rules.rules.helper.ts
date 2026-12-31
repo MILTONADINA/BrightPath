@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { StepUpRefusal } from '../../common/errors/step-up-refusal.exception';
 import { type DutyPair } from './duty-rules.types';
 
 const logger = new Logger('DutyRules');
@@ -10,7 +11,10 @@ const logger = new Logger('DutyRules');
 export function denied(reason: string): never {
   // Fixed reason words only: no person, school or draft id (INV-SEC-005).
   logger.warn(`duty rule change refused: ${reason}`);
-  throw new DomainException(
+  // The second-factor answer is read before the first write of every step.
+  const Refusal =
+    reason === 'STEP_UP_REQUIRED' ? StepUpRefusal : DomainException;
+  throw new Refusal(
     ErrorCode.ACCESS_AUTHORITY_DENIED,
     'You may not change these duty rules',
     { reason },

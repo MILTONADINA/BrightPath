@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 701,
+    "files": 702,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -29,7 +29,7 @@
       "mac": 27,
       "random": 516,
       "signature": 17,
-      "webcrypto": 49
+      "webcrypto": 50
     },
     "findings": 35,
     "unreviewed_findings": 0
@@ -1558,7 +1558,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            36
+            40
           ]
         }
       ],
@@ -10447,6 +10447,22 @@
             159,
             163,
             167
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/lib/api/university/thesis-submission.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "webcrypto",
+          "operation": "subtle",
+          "algorithm": "SHA-256",
+          "count": 1,
+          "lines": [
+            35
           ]
         }
       ],

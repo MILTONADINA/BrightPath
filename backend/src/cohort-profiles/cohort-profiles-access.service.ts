@@ -6,6 +6,7 @@ import {
 } from '../common/capabilities/cohort-profiles.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
 import {
   COHORT_PROFILE_CAPABILITY_GRANTS,
   COHORT_PROFILE_STEP_UP,
@@ -96,7 +97,7 @@ export class CohortProfilesAccessService {
       isHttpRequest(request) ? request : undefined,
     );
     if (fresh !== true) {
-      throw new DomainException(
+      throw new StepUpRefusal(
         ErrorCode.LIFECYCLE_STEP_UP_REQUIRED,
         'A fresh step-up for this operation is required',
         { capability },

@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
@@ -25,6 +26,7 @@ export class AcademicCreateEnrollmentDto {
     description: 'Class id the student is placed into',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   class_id!: string;
 
@@ -52,6 +54,7 @@ export class AcademicCreateEnrollmentDto {
     format: 'uuid',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   transfer_from_class_id?: string;
 

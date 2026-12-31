@@ -3,10 +3,10 @@
     "fields": 493,
     "decimal": 201,
     "date": 292,
-    "mappedFields": 44,
-    "mappings": 47,
-    "unmapped": 449,
-    "handlersWithResponseDto": 986
+    "mappedFields": 45,
+    "mappings": 48,
+    "unmapped": 448,
+    "handlersWithResponseDto": 989
   },
   "mapped": [
     {
@@ -101,6 +101,16 @@
       "dtoFile": "backend/src/record-boundaries/attendance-exports/dto/attendance-export.dto.ts",
       "projected": false,
       "handler": "backend/src/record-boundaries/attendance-exports/attendance-exports.controller.ts:64"
+    },
+    {
+      "model": "clinic_visits",
+      "field": "visit_date",
+      "kind": "Date",
+      "dto": "ClinicalEncounterCreateResultDto",
+      "property": "visit_date",
+      "dtoFile": "backend/src/clinic-visits/dto/clinical.dto.ts",
+      "projected": false,
+      "handler": "backend/src/clinic-visits/clinical.controller.ts:75"
     },
     {
       "model": "comm_recipient_operations",
@@ -719,21 +729,21 @@
       "table": "assessment_definition_versions",
       "field": "assessment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessments",
@@ -1062,13 +1072,6 @@
       "table": "clinic_visits",
       "field": "temperature",
       "kind": "Decimal",
-      "serializer": "backend/src/clinic-visits/clinic-visit-intent.helper.ts:182"
-    },
-    {
-      "model": "clinic_visits",
-      "table": "clinic_visits",
-      "field": "visit_date",
-      "kind": "Date",
       "serializer": "backend/src/clinic-visits/clinic-visit-intent.helper.ts:182"
     },
     {

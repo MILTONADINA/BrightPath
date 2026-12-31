@@ -135,8 +135,13 @@ export class ClassesService {
   createGradeLevel(
     userId: string,
     data: Prisma.grade_levelsUncheckedCreateInput,
+    grantedSchool?: string,
   ) {
-    return this.gradeLevelsService.createGradeLevel(userId, data);
+    return this.gradeLevelsService.createGradeLevel(
+      userId,
+      data,
+      grantedSchool,
+    );
   }
 
   updateGradeLevel(

@@ -59,11 +59,19 @@ describe('BP-ENROLMENT-CREATE-001 enrolment reads', () => {
   }
 
   /** A signed-in person of `tenantId` with a live grant in each named school. */
-  async function person(name: string, tenantId: string, ...schools: SeededSchool[]) {
+  async function person(
+    name: string,
+    tenantId: string,
+    ...schools: SeededSchool[]
+  ) {
     // The publication's audit row names a user, so the person has an account.
     const sub = await seedUser(prisma, tenantId);
     for (const s of schools) await grant(sub, s);
-    sessions.set(name, { sub, tenant_id: tenantId, email: `${name}@example.test` });
+    sessions.set(name, {
+      sub,
+      tenant_id: tenantId,
+      email: `${name}@example.test`,
+    });
   }
 
   beforeAll(async () => {
@@ -87,7 +95,10 @@ describe('BP-ENROLMENT-CREATE-001 enrolment reads', () => {
     });
 
     const module = await Test.createTestingModule({
-      controllers: [EnrolmentPolicyController, EnrolmentMembershipListController],
+      controllers: [
+        EnrolmentPolicyController,
+        EnrolmentMembershipListController,
+      ],
       providers: [
         EnrolmentPolicyService,
         EnrolmentMembershipListService,
@@ -118,7 +129,10 @@ describe('BP-ENROLMENT-CREATE-001 enrolment reads', () => {
   const get = (who: string, path: string) =>
     request(app.getHttpServer()).get(path).set('x-test-session', who);
   const post = (who: string, path: string, body: object) =>
-    request(app.getHttpServer()).post(path).set('x-test-session', who).send(body);
+    request(app.getHttpServer())
+      .post(path)
+      .set('x-test-session', who)
+      .send(body);
   const PUBLISHED = '/enrolment-prerequisite-policies/published';
 
   async function publish(who: string, s: SeededSchool, kinds: string[]) {
@@ -128,10 +142,14 @@ describe('BP-ENROLMENT-CREATE-001 enrolment reads', () => {
       intent_id: randomUUID(),
     });
     expect(draft.status).toBe(201);
-    const published = await post(who, `/enrolment-prerequisite-policies/${draft.body.id}/publish`, {
-      organization_id: s.schoolId,
-      intent_id: randomUUID(),
-    });
+    const published = await post(
+      who,
+      `/enrolment-prerequisite-policies/${draft.body.id}/publish`,
+      {
+        organization_id: s.schoolId,
+        intent_id: randomUUID(),
+      },
+    );
     expect(published.body.status).toBe('published');
   }
 
@@ -159,17 +177,25 @@ describe('BP-ENROLMENT-CREATE-001 enrolment reads', () => {
 
   it('BP-ENROLMENT-CREATE-001 FR-041: no grant, another tenant, a named foreign school and impersonation are refused; a sibling reads only its own', async () => {
     for (const who of ['nobody', 'elsewhere', 'impersonated']) {
-      await expect(get(who, PUBLISHED).then((r) => r.status)).resolves.toBe(403);
+      await expect(get(who, PUBLISHED).then((r) => r.status)).resolves.toBe(
+        403,
+      );
     }
     for (const who of ['sibling', 'foreign']) {
       // The guard does not confirm a school the caller holds no grant in.
-      const named = await get(who, `${PUBLISHED}?organization_id=${school.schoolId}`);
+      const named = await get(
+        who,
+        `${PUBLISHED}?organization_id=${school.schoolId}`,
+      );
       expect([named.status, named.body.policy]).toEqual([404, undefined]);
       const own = await get(who, PUBLISHED);
       expect([own.status, own.body]).toEqual([200, { policy: null }]);
     }
     const both = await get('both', PUBLISHED);
-    expect([both.status, both.body.code]).toEqual([409, 'ENROLMENT_SCHOOL_NOT_SINGLE']);
+    expect([both.status, both.body.code]).toEqual([
+      409,
+      'ENROLMENT_SCHOOL_NOT_SINGLE',
+    ]);
   });
 
   const members = (cohortVersionId: string, more = '') =>
@@ -177,13 +203,21 @@ describe('BP-ENROLMENT-CREATE-001 enrolment reads', () => {
 
   it('BP-ENROLMENT-CREATE-001 FR-042: a cohort lists its members across versions, with ends marked and a removed learner unnamed', async () => {
     const first = await seedCohort(prisma, school);
-    const current = await prisma.academic_cohort_versions.findFirstOrThrow({ where: { id: first } });
+    const current = await prisma.academic_cohort_versions.findFirstOrThrow({
+      where: { id: first },
+    });
     const staying = await seedStudent(prisma, school);
     const stayingId = await seedMembership(prisma, school, staying, first);
     const removed = await seedStudent(prisma, school);
     const removedId = await seedMembership(prisma, school, removed, first);
-    await prisma.students.update({ where: { id: removed }, data: { deleted_at: new Date() } });
-    await prisma.academic_cohort_versions.update({ where: { id: first }, data: { status: 'superseded' } });
+    await prisma.students.update({
+      where: { id: removed },
+      data: { deleted_at: new Date() },
+    });
+    await prisma.academic_cohort_versions.update({
+      where: { id: first },
+      data: { status: 'superseded' },
+    });
     const { id: _id, created_at: _created, ...copied } = current;
     const second = await prisma.academic_cohort_versions.create({
       data: { ...copied, version_no: 2 },
@@ -208,11 +242,17 @@ describe('BP-ENROLMENT-CREATE-001 enrolment reads', () => {
     const listed = await get('admin', members(second.id));
     expect(listed.status).toBe(200);
     expect(listed.body.pagination).toBe('LIVE_KEYSET');
-    expect(listed.body.meta).toEqual({ limit: 50, hasMore: false, nextCursor: null });
+    expect(listed.body.meta).toEqual({
+      limit: 50,
+      hasMore: false,
+      nextCursor: null,
+    });
     const byId = new Map(
       (listed.body.data as { id: string }[]).map((row) => [row.id, row]),
     );
-    expect([...byId.keys()].sort()).toEqual([stayingId, removedId, leavingId].sort());
+    expect([...byId.keys()].sort()).toEqual(
+      [stayingId, removedId, leavingId].sort(),
+    );
     expect(byId.get(stayingId)).toMatchObject({
       learner_id: staying,
       first_name: 'Learner',
@@ -230,30 +270,60 @@ describe('BP-ENROLMENT-CREATE-001 enrolment reads', () => {
     const one = await get('admin', members(second.id, '&limit=2'));
     expect(one.body.data).toHaveLength(2);
     expect(one.body.meta.hasMore).toBe(true);
-    const rest = await get('admin', members(second.id, `&limit=2&cursor=${one.body.meta.nextCursor}`));
+    const rest = await get(
+      'admin',
+      members(second.id, `&limit=2&cursor=${one.body.meta.nextCursor}`),
+    );
     expect(rest.body.meta.hasMore).toBe(false);
     expect(
-      [...one.body.data, ...rest.body.data].map((row: { id: string }) => row.id),
+      [...one.body.data, ...rest.body.data].map(
+        (row: { id: string }) => row.id,
+      ),
     ).toEqual([stayingId, removedId, leavingId].sort());
-    for (const bad of ['&limit=101', '&limit=0', '&cursor=nope', '&organization_id=x']) {
-      await expect(get('admin', members(second.id, bad)).then((r) => r.status)).resolves.toBeGreaterThanOrEqual(400);
+    for (const bad of [
+      '&limit=101',
+      '&limit=0',
+      '&cursor=nope',
+      '&organization_id=x',
+    ]) {
+      await expect(
+        get('admin', members(second.id, bad)).then((r) => r.status),
+      ).resolves.toBeGreaterThanOrEqual(400);
     }
-    await expect(get('admin', '/enrolment-memberships').then((r) => r.status)).resolves.toBe(400);
+    await expect(
+      get('admin', '/enrolment-memberships').then((r) => r.status),
+    ).resolves.toBe(400);
   });
 
   it('BP-ENROLMENT-CREATE-001 FR-042: a sibling or foreign cohort is not found; no grant, another tenant and impersonation are refused', async () => {
     const mine = await seedCohort(prisma, school);
-    await seedMembership(prisma, school, await seedStudent(prisma, school), mine);
+    await seedMembership(
+      prisma,
+      school,
+      await seedStudent(prisma, school),
+      mine,
+    );
     for (const other of [sibling, foreign]) {
       const theirs = await seedCohort(prisma, other);
-      await seedMembership(prisma, other, await seedStudent(prisma, other), theirs);
-      await expect(get('admin', members(theirs)).then((r) => r.status)).resolves.toBe(404);
+      await seedMembership(
+        prisma,
+        other,
+        await seedStudent(prisma, other),
+        theirs,
+      );
+      await expect(
+        get('admin', members(theirs)).then((r) => r.status),
+      ).resolves.toBe(404);
     }
     for (const who of ['sibling', 'foreign']) {
-      await expect(get(who, members(mine)).then((r) => r.status)).resolves.toBe(404);
+      await expect(get(who, members(mine)).then((r) => r.status)).resolves.toBe(
+        404,
+      );
     }
     for (const who of ['nobody', 'elsewhere', 'impersonated']) {
-      await expect(get(who, members(mine)).then((r) => r.status)).resolves.toBe(403);
+      await expect(get(who, members(mine)).then((r) => r.status)).resolves.toBe(
+        403,
+      );
     }
     const held = await get('both', members(mine));
     expect(held.body.data).toHaveLength(1);

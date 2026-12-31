@@ -118,6 +118,11 @@ describe('BP-ENROLMENT-CREATE-AC-001 existing-roster HTTP/controller boundary', 
     // The real resolver expands this legitimate school-administrator grant.
     const prisma = {
       $transaction: transaction,
+      // A refused create re-reads its intent outside the transaction (FR-023).
+      enrolment_memberships: {
+        findFirst: (args: { where?: Row }) =>
+          store.tx.enrolment_memberships.findFirst(args),
+      },
       access_grants: {
         findMany: jest.fn(({ where }: { where: Row }) => {
           expect(where).toMatchObject({

@@ -115,13 +115,6 @@ export function approverWorld(families: string[]): GrantWorld {
     operations: ['school.member'],
   });
   for (const person of [PERSON, SECOND]) {
-    built.rows('user_roles').push({
-      user_id: person,
-      tenant_id: TENANT,
-      organization_id: SCHOOL,
-      role: 'teacher',
-      deleted_at: null,
-    });
     for (const family of families)
       built.named(`school.named_approver.${family}`, { principal_id: person });
   }

@@ -6,6 +6,9 @@
         "components/academic-publication-policy/PublicationPolicySection.test.tsx"
       ]
     },
+    "pages/academic/enrolment-memberships/useEnrolmentWrite.ts": {
+      "suites": ["tests/pages/academic/g52-enrolment-receipt.test.tsx"]
+    },
     "pages/identity/AdministratorInvitationPage.tsx": {
       "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
     },
@@ -433,8 +436,8 @@
     "pages/academic/AssessmentPolicyManager.tsx": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
-    "pages/academic/EnrolmentPolicyPanel.tsx": {
-      "unreachable": "Not imported by any module reachable from main.tsx, so no portal screen performs this save today; it must be censused again if it is wired in."
+    "pages/academic/enrolment/useEnrolmentWrite.ts": {
+      "suites": ["tests/receipts/enrolment-act.g52.test.tsx"]
     },
     "pages/activities/ActivityPanelStates.helpers.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."

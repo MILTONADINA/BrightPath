@@ -59,7 +59,10 @@ function prismaWith(
   return {
     class_sections: { findFirst: jest.fn().mockResolvedValue(section()) },
     student_enrollments: { findMany: jest.fn().mockResolvedValue(enrollments) },
-    attendance_entries: { groupBy: jest.fn().mockResolvedValue(grouped) },
+    attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
+      groupBy: jest.fn().mockResolvedValue(grouped),
+    },
   };
 }
 

@@ -15,6 +15,7 @@ import {
   ENROLMENT_BATCH_POLICY_VERSION,
 } from './enrolment-batch-item.helper';
 import { EnrolmentBatchCreateDto } from './enrolment-batch.dto';
+import { assertExistingRecordBasis } from './enrolment-batch-existing-record.helper';
 
 type Finding = {
   outcome: string;
@@ -84,14 +85,23 @@ export async function validateEnrolmentBatch(
         dto.organization_id,
         dto.cohort_version_id,
       );
-      await assertPrerequisiteAuthorized(
-        tx,
-        tenantId,
-        dto.organization_id,
-        item.learner_id,
-        item.prerequisite_record_id,
-        policy.prerequisiteKinds,
-      );
+      if (item.prerequisite_record_id) {
+        await assertPrerequisiteAuthorized(
+          tx,
+          tenantId,
+          dto.organization_id,
+          item.learner_id,
+          item.prerequisite_record_id,
+          policy.prerequisiteKinds,
+        );
+      } else {
+        await assertExistingRecordBasis(tx, policy, {
+          tenantId,
+          organizationId: dto.organization_id,
+          cohortVersionId: dto.cohort_version_id,
+          learnerId: item.learner_id,
+        });
+      }
       findings.push({
         outcome: 'pending',
         code: null,
@@ -158,7 +168,7 @@ export async function persistEnrolmentBatch(
       last_name: '',
       requested_status: 'enrolled',
       student_id: item.learner_id,
-      prerequisite_record_id: item.prerequisite_record_id,
+      prerequisite_record_id: item.prerequisite_record_id ?? null,
       outcome: findings[index].outcome,
       error_code: findings[index].code,
       validation_code: findings[index].code,

@@ -19,6 +19,8 @@ import {
 } from './sync-upsert.helpers';
 import { SyncGradeAuthority } from './sync-grade-authority.helper';
 import {
+  readSyncRegister,
+  returnsCommittedRegisterToDraft,
   rewritesCommittedMark,
   upsertSyncedAttendanceEntries,
 } from './sync-attendance-entries';
@@ -152,29 +154,16 @@ export async function upsertAttendance(
     return await withJoinedTransaction(
       prisma,
       async (tx) => {
-        const attendanceEntries = {
-          attendance_entries: {
-            select: {
-              student_id: true,
-              status: true,
-              notes: true,
-              updated_at: true,
-            },
-          },
-        } as const;
-        const existingById = await tx.attendance_records.findFirst({
-          where: { id: dto.id, tenant_id: tenantId },
-          include: attendanceEntries,
+        const existingById = await readSyncRegister(tx, tenantId, {
+          id: dto.id,
+          tenant_id: tenantId,
         });
         const existing =
           existingById ??
-          (await tx.attendance_records.findFirst({
-            where: {
-              tenant_id: tenantId,
-              class_id: dto.class_id,
-              date: new Date(dto.date),
-            },
-            include: attendanceEntries,
+          (await readSyncRegister(tx, tenantId, {
+            tenant_id: tenantId,
+            class_id: dto.class_id,
+            date: new Date(dto.date),
           }));
         const authorizedClassId = existing?.class_id ?? dto.class_id;
         await assertOwnedInTenant(
@@ -255,6 +244,9 @@ export async function upsertAttendance(
           if (rewritesCommittedMark(existing, dto.entries ?? [])) {
             throwSyncConflict(existing);
           }
+          if (returnsCommittedRegisterToDraft(existing.status, dto.status)) {
+            throwSyncConflict(existing);
+          }
           await writeEntries(existing.id);
           // An approved register is the official record: the status predicate
           // sits in the UPDATE, so an approval committed after the read (or an
@@ -276,13 +268,10 @@ export async function upsertAttendance(
             },
           });
           if (!u) {
-            const latest = await tx.attendance_records.findFirst({
-              where: {
-                id: existing.id,
-                tenant_id: tenantId,
-                organization_id: organizationId,
-              },
-              include: attendanceEntries,
+            const latest = await readSyncRegister(tx, tenantId, {
+              id: existing.id,
+              tenant_id: tenantId,
+              organization_id: organizationId,
             });
             throwSyncConflict(latest ?? existing);
           }
@@ -335,22 +324,10 @@ export async function upsertAttendance(
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2002'
     ) {
-      const winner = await prisma.attendance_records.findFirst({
-        where: {
-          tenant_id: tenantId,
-          class_id: dto.class_id,
-          date: new Date(dto.date),
-        },
-        include: {
-          attendance_entries: {
-            select: {
-              student_id: true,
-              status: true,
-              notes: true,
-              updated_at: true,
-            },
-          },
-        },
+      const winner = await readSyncRegister(prisma, tenantId, {
+        tenant_id: tenantId,
+        class_id: dto.class_id,
+        date: new Date(dto.date),
       });
       if (winner) throwSyncConflict(winner);
       // No same-tenant winner: the client id belongs to another tenant (or a

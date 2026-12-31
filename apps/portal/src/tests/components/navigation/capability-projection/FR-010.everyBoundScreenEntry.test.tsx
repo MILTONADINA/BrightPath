@@ -71,6 +71,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/schools/topology',
   '/owner/settings/domain',
   '/platform-admin/plan-features',
+  '/platform-admin/entitlement-maps',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

@@ -59,6 +59,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
+  { label: "Operation maps", href: "/platform-admin/entitlement-maps", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.

@@ -122,6 +122,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // Feature 36 J091: pages/platform/PlanFeatures.tsx; every route it calls is
       // behind PlatformOperatorGrantGuard (a live platform grant).
       ['/platform-admin/plan-features', 'platform.plan_entitlements.list'],
+      // Feature 36 J135: pages/platform/EntitlementOperationMaps.tsx, same guard.
+      ['/platform-admin/entitlement-maps', 'platform.entitlement_maps.list'],
       ['/platform-admin/tenants/:id/restriction', 'BP-TENANT-RESTRICT-001'],
       ['/platform-admin/tenants/:id/lifecycle', 'BP-SAAS-ACTIVATE-001'],
       ['/platform-admin/signals', 'BP-OPS-SIGNAL-001'],

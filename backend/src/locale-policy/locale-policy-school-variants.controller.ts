@@ -31,8 +31,11 @@ class SchoolSchemaVariantDto {
 }
 
 class SchoolSchemaVariantPageDto {
-  @ApiProperty({ type: [SchoolSchemaVariantDto] }) data!: SchoolSchemaVariantDto[];
-  @ApiProperty({ type: LocalePolicyPageMetaDto }) meta!: LocalePolicyPageMetaDto;
+  @ApiProperty({ type: [SchoolSchemaVariantDto] })
+  data!: SchoolSchemaVariantDto[];
+  @ApiProperty({ type: LocalePolicyPageMetaDto })
+  meta!: LocalePolicyPageMetaDto;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 @Controller('academic/institution-schema-variants')
@@ -43,7 +46,10 @@ export class LocalePolicySchoolVariantsController {
   // Same named academic.level.read grant as the level setup list (not
   // the role-held level structure inForce handler). No control-plane access.
   @Get('in-force')
-  @LocalePolicyRead('LOCALE_LEVEL_STRUCTURE_READ', 'List published schema choices for school setup (max 100)')
+  @LocalePolicyRead(
+    'LOCALE_LEVEL_STRUCTURE_READ',
+    'List published schema choices for school setup (max 100)',
+  )
   @ProjectedResponse(SchoolSchemaVariantPageDto)
   list(
     @Request() req: LocalePolicyRequest,
@@ -52,27 +58,36 @@ export class LocalePolicySchoolVariantsController {
     const { tenantId, scope } = localePolicyActor(req);
     const { organization_id, after, limit = DEFAULT_PAGE_SIZE } = query;
     assertSchoolInScope(scope, organization_id);
-    return this.prisma.$transaction(async (tx) => {
-      const school = await tx.schools.findFirst({
-        where: {
-          tenant_id: tenantId, organization_id, is_active: true, archived_at: null,
-          organizations: {
-            id: organization_id, tenant_id: tenantId, type: 'school',
-            is_active: true, archived_at: null,
+    return this.prisma.$transaction(
+      async (tx) => {
+        const school = await tx.schools.findFirst({
+          where: {
+            tenant_id: tenantId,
+            organization_id,
+            is_active: true,
+            archived_at: null,
+            organizations: {
+              id: organization_id,
+              tenant_id: tenantId,
+              type: 'school',
+              is_active: true,
+              archived_at: null,
+            },
           },
-        },
-        select: { id: true },
-      });
-      if (!school) throw localePolicyNotFound();
-      const taxonomy = await tx.institution_taxonomy_versions.findFirst({
-        where: { tenant_id: tenantId, organization_id },
-        orderBy: { version_no: 'desc' },
-        select: { institution_type: true },
-      });
-      if (!taxonomy) throw localePolicyNotFound();
+          select: { id: true },
+        });
+        if (!school) throw localePolicyNotFound();
+        const taxonomy = await tx.institution_taxonomy_versions.findFirst({
+          where: { tenant_id: tenantId, organization_id },
+          orderBy: { version_no: 'desc' },
+          select: { institution_type: true },
+        });
+        if (!taxonomy) throw localePolicyNotFound();
 
-      return publishedChoices(tx, taxonomy.institution_type, limit, after);
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+        return publishedChoices(tx, taxonomy.institution_type, limit, after);
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
   }
 }
 
@@ -85,7 +100,9 @@ export async function publishedChoices(
   const limit = Math.min(requested, 100);
   // Global reference tables. Apply the publication window BEFORE paging;
   // even a withdrawal or a change of audience supersedes the old version.
-  type Row = Omit<SchoolSchemaVariantDto, 'effective_from'> & { effective_from: Date };
+  type Row = Omit<SchoolSchemaVariantDto, 'effective_from'> & {
+    effective_from: Date;
+  };
   const rows = await tx.$queryRaw<Row[]>`
     SELECT v.id, v.kind, v.name, v.code, v.version, p.effective_from
     FROM public.institution_schema_variants v
@@ -103,7 +120,11 @@ export async function publishedChoices(
     ORDER BY v.id ASC LIMIT ${limit + 1}`;
   const page = toPage(rows, limit);
   return {
-    data: page.data.map((row) => ({ ...row, effective_from: row.effective_from.toISOString() })),
+    data: page.data.map((row) => ({
+      ...row,
+      effective_from: row.effective_from.toISOString(),
+    })),
     meta: page.meta,
+    pagination: 'LIVE_KEYSET',
   };
 }

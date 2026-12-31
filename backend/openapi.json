@@ -337159,11 +337159,18 @@
           },
           "meta": {
             "$ref": "#/components/schemas/LocalePolicyPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "meta"
+          "meta",
+          "pagination"
         ]
       },
       "LocalePolicyLevelInputDto": {

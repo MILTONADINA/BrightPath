@@ -361,6 +361,18 @@ Follow-up rows (b1229 P4 35, ledger BM-203 to BM-205), proved in `apps/flutter/t
 - BM-204: a sealed request opens only under its own principal, tenant and school: a key context lacking any one of the three does not open it, nor does another account on the same phone.
 - BM-205: the sealer reads the local-store key once per database open (ADR-011 "Use"), in addition to the read the open itself makes. It keeps the HKDF extract output, not the store key, for that open. A refused read is not remembered; a key erased while the database is open is noticed at the next open.
 
+### PROVISIONAL (2026-12-31, b1229 b3 P4-35): the native typed-intent journey
+
+The journey a staff member walks for one offline-captured record, and what each step may claim. Nothing here admits an operation: the native release gate stays disabled and `sync.replay` stays unadmitted, so in the shipped build the journey stops at step 1 with a refusal. Catalogue row ids: the existing `BP-OFFLINE-*` rows; no new id is minted.
+
+1. **Capture** (patrol round, or a grade). Production gate: refused before anything is retained or reported as saved. Under an admitting gate (test override only) one sealed intent is retained before the screen says "saved on this device".
+2. **Way in.** The home of each role that captures a catalogued record (teacher, security, management) shows the Offline entry. The management home keeps it when its dashboard read fails, which is what happens without a connection (BP-OFFLINE-STATUS-UX-001).
+3. **See it.** Home, Offline, "Needs attention": the retained intent of the signed-in principal, tenant and school is named with its state; another principal's intent is not (BP-OFFLINE-INTENT-001, FR-007, FR-023). No id is typed at any step.
+4. **Send.** On reconnect the dispatcher sends it under its `intent_id` and applies the typed result; a committed intent leaves the waiting list (BP-OFFLINE-SEND-001).
+5. **Server.** While `sync.replay` is unadmitted, `POST /sync/intents`, `POST /sync/intents/batch` and `GET /sync/intents/:intentId/status` answer `RELEASE.OPERATION.DISABLED` to an otherwise authorised teacher and write nothing; a person without a write role is refused `403`. Under them, the intent service on the replayed migration chain commits one attendance record once, answers a replay alike, and refuses a teacher without the stored capture grant and a caller of another tenant.
+
+Proved in `apps/flutter/test/features/offline_attention/native_intent_journey_test.dart` (steps 1 to 4) and `backend/src/sync/sync-native-intent-journey.postgres.repo-contract.test.ts` (step 5). The server commit in step 5 is a service-level proof with a role-label teacher, not admission through the route.
+
 ### Decisions applied 2026-10-09
 
 On 2026-10-09 the owner delegated every open decision raised by these specs ("for all decisions, i let you make them all using the advisor."). The decisions below are recorded in `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`, section "Decisions 2026-10-09 (owner delegation via advisor)", on branch `feature/owner-decisions-2026-10-07`, with the full text, rationale and authorities of each. Every item this file labels open, every "recommended default" and every open question in this file that one of these decisions answers is closed by it: the decision id and value below govern over any older wording in this file. DECIDED-PENDING-EVIDENCE values bind as the provisional target until the named evidence exists. OWNER-ONLY items stay open and are the owner's act. None of this enables an operation: enablement still needs the signed receipts (PROFILE-R1, PROFILE-R2, TRUST-R1, TRUST-R2).

@@ -585,6 +585,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assessment_assignment.list_mine',
   // Supporting read of a screen: read-only; no second actor.
   'students.picker.list',
+  // Calls of the academic set-up and role-grant screens: each names one actor
+  // (PROVISIONAL: a policy signer may be its drafter; no spec asks for two).
+  'publication.policy.template.read',
+  'publication.policy.draft.create',
+  'publication.policy.sign',
+  'classes.class.read',
+  'identity.session.principal.revoke_all',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',

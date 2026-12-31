@@ -312,6 +312,15 @@ const PINNED: Record<string, string> = {
   'academic.assessment_assignment.list_mine':
     'GET /api/v1/academic/assessment-assignments',
   'students.picker.list': 'GET /api/v1/students/picker',
+  'publication.policy.template.read':
+    'GET /api/v1/academic-publication/policy/template',
+  'publication.policy.draft.create':
+    'POST /api/v1/academic-publication/policy/drafts',
+  'publication.policy.sign':
+    'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+  'classes.class.read': 'GET /api/v1/classes/:id',
+  'identity.session.principal.revoke_all':
+    'POST /api/v1/security/sessions/:userId/revoke-all',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
   'academic.assessment_assignment.list_mine':

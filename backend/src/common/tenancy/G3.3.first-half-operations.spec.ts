@@ -194,6 +194,8 @@ import {
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 
+import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
+
 const reflector = new Reflector();
 const PROVERS = {
   SCHOOL: proveSchoolCapability,
@@ -214,6 +216,7 @@ const PROVERS = {
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   OWN_RESEARCH: proveOwnResearch,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
+  COHORT_HOLDER_READ: proveCohortHolderRead,
   STUDENTS_LIST_READ: proveStudentsListRead,
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
@@ -282,6 +285,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
+  COHORT_HOLDER_READ: ['classes.class.read'],
   // Feature 77 FR-032: the student's own thesis routes.
   OWN_RESEARCH: [
     'university.research_thesis.submit',
@@ -388,6 +392,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
+    'academic.cohort.list',
+    'publication.policy.template.read',
+            'publication.policy.draft.create',
+    'publication.policy.sign',
+    'identity.session.principal.revoke_all',
     'academic.assessment_assignment.list_mine',
     'academic.assessment_assignment.list_school',
     'academic.assessment_definition.list',

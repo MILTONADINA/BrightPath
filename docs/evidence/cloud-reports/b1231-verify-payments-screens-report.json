@@ -1,73 +1,83 @@
 {
-  "verdict": "FIX",
-  "brief": "lead-b1231-verify-payments-screens",
-  "head": "1e7346df0601f500abb69517b1c95be0e08f034b",
-  "head_note": "The brief pins 8587cea553. The branch is two commits past it (d796e9ec9d, 1e7346df06). Product code moved in two files: platform-payment-reads.ts (the re-drive also skips released attempts) and platform-payment-redrive.ts (one failing row no longer stops the batch). The rules file says to record a moved product head and stop; the brief says to name the head judged, so the newer head was judged and the move is recorded here. The HIGH finding also holds at 8587cea553: neither file is part of it.",
-  "findings": [
-    {
-      "id": "H1",
-      "severity": "HIGH",
-      "title": "Applying a held payment marks a plan checkout invoice paid and never activates the plan; the school can then be billed for the same upgrade again",
-      "where": [
-        "supabase/migrations/20261230010900_platform_payment_held_exits.sql:163-204 (approve: adds the completed payment and sets the invoice 'paid' at 193, nothing else)",
-        "backend/src/platform-payment-api/platform-payment-exit.service.ts approve (after the SQL it only drops the subscription cache)",
-        "backend/src/finance/mobile-money-settlement.queries.ts:908 and backend/src/finance/stripe-settlement.queries.ts:1207 (every normal settlement that pays an invoice calls activatePaidPlanCheckoutInTransaction)",
-        "backend/src/finance/paid-plan-checkout-activation.helper.ts:66 (the only writer of the paid plan onto tenant_subscription for a plan_upgrade_v1 invoice; no migration does it)",
-        "backend/src/organization/organization-plan-checkout.service.ts (the open-checkout lookup reads only open statuses, so a paid but unactivated checkout does not block a new one)"
-      ],
-      "scenario": "A school starts a plan upgrade (invoice with line item plan_upgrade_v1) and pays it on 'Pay BrightPath'. The payment is held, for example a late success after release. Two operators apply it to that invoice. The invoice reads paid and the money is recorded, but tenant_subscription keeps the old plan. Nothing later activates it, because activation happens only inside settlement and the held row is now 'failed'. The next upgrade attempt creates a new checkout invoice for the same plan, so the school is charged twice.",
-      "evidence": "Static trace of the paths above. Not reproduced at runtime (no test campaign for a verifier). No test in the branch applies a held payment to a plan checkout invoice.",
-      "fix_wanted": "On apply, run the same plan activation as settlement, in the approval's transaction, when the chosen invoice becomes paid (or refuse 'apply' for a plan checkout invoice and offer return owed only). One test over the real database with a plan_upgrade_v1 invoice. H-7 in the feature 93 spec names no activation: add it there."
-    }
-  ],
-  "criteria": [
-    "Quote publication (R-11, PPR-AC12): HOLDS. Tenant from the session and school from the authorizing rows (platform-school-reach.helper.ts, platform-payment-bills.ts:66-101); amount and currency from the reserved row; reserve runs under the tenant finance lock; a request naming an amount is 400.",
-    "School admission: HOLDS on the tested cases. platform-payment-api.guards.http.spec.ts:227-272 over the real RolesGuard with stored grants: admits the grant holder, refuses no grant, a bursar label and a support session, another school gets an empty list and 404 with no publish. Stores are in memory there; the SQL predicate is exercised by the repo-contract runner.",
-    "Held exit effects (H-7, PPR-AC13): DOES NOT HOLD for plan checkout invoices (H1). Otherwise the store entry, money effect and audit row share one transaction under the tenant finance lock (migration 20261230010900:163-204).",
-    "Never recorded twice (H-5, H-6): HOLDS. One approved decision per payment (migration:37); apply fails the still pending held row and settlement and re-drive take only 'pending' dispatched rows (platform-payment-settlement.queries.ts lockPaidAttempt, platform-payment-reads.ts unsettledPaid).",
-    "Two-operator rule: HOLDS. Actor is the session principal, never the body (platform-payment-exit.controller.ts); the database refuses the drafter and any draft that is not the newest (migration:131). Recording the provider return is one operator and moves no money.",
-    "Exit route admission (PPR-AC14): HOLDS. Live platform grant AND platform_admin role on all three routes; label alone, grant alone, support session and school people refused (guards.http.spec.ts:275 on). The admit case is a role-label case.",
-    "Step-up retry rule: no new act asks for a purpose step-up. The school capability platform.payment.school_start is mfa REQUIRED (school-capability.catalogue.ts:336) and is refused in the guard, before the idempotency interceptor, so no key is left INDETERMINATE. The pages drop the intent on any failure.",
-    "Tenant and school boundary: HOLDS. No crossing found; the exit SQL names tenant and school from the stored quote, and the operator routes are control-plane by design. The new table has tenant_id not null, row security, a client deny policy and no execute grant to anon or authenticated on its functions.",
-    "No sign-in or permission check weaker than the mount base: HOLDS. platform-payment.controller.ts guards unchanged (reachOf moved only); cron guards unchanged; no new holder or role.",
-    "Re-drive (R-12, PPR-AC15): HOLDS. platform-payment-redrive.ts, payment-cleanup-cron.controller.ts:37-48; it calls no provider and its failure does not fail the fee cleanup.",
-    "Money exactness: HOLDS. Minor units as numeric text; apply requires the same currency and outstanding exactly equal to the quoted amount."
-  ],
-  "can_a_user_do_it": {
-    "1_school_pay_screen": "Partly. A person with a stored platform.payment.school_start grant and a second factor gets the menu entry 'Pay BrightPath', picks a bill and starts. An owner without the grant is admitted by the route but shown no entry. In a release-restricted runtime every route is disabled. Without practice sandbox credentials start answers 'not set up'; no provider has been exercised. Builder says partial: agreed.",
-    "2_publish_a_quote": "Yes, from the bill row, outside a release-restricted runtime. Claimed done: agreed, with follow-up F2.",
-    "3_operator_review_and_held_exit": "Only for an operator who holds both the platform_admin role row and a live grant. A grant-only operator waits for staff admission. Claimed done, but apply is wrong for plan checkout invoices (H1).",
-    "4_sandbox_binding_and_redrive": "Binding exists and is off unless PLATFORM_PAYMENT_SANDBOX is true in a non-restricted runtime; never exercised against a sandbox. The re-drive runs inside the existing cron. Builder says partial: agreed."
-  },
-  "follow_ups": [
-    "F1. platform_payment_exit_invoices (migration:66-86) offers an invoice that already has another pending platform payment in flight; applying to it makes that second success land as over outstanding (charged twice, then held). Exclude it or warn.",
-    "F2. PlatformPaymentsPage.tsx pick(): a bill with a payment_id never calls publish again, so an unclaimed reservation whose amount due has changed is not replaced by platform_payment_reserve and start keeps refusing. Always publish (it is idempotent).",
-    "F3. Join: the new operator rows (held_draft, held_approve, held_return) carry no deny_only: true (release-catalogue/fragments/platform-payments.entries.ts). The rules file says the merge stops at the production-mode admission census; the builder's report lists that census as red on base too, which can hide it.",
-    "F4. After an apply exit a redelivered provider callback keeps answering 503 (builder's own note; not tested).",
-    "F5. The bill list is capped at 100 with no cursor.",
-    "F6. PPR-AC13 and the portal page tests had no failing run before the code (builder's own spec_map)."
-  ],
-  "tests_run": {
-    "jest platform-payment-api.guards.http.spec.ts": "Tests: 17 passed, 17 total",
-    "jest platform-payment-api.http.spec.ts": "Tests: 30 passed, 30 total",
-    "jest platform-payment-sandbox.binding.spec.ts": "Tests: 7 passed, 7 total",
-    "jest payment-cleanup-cron.controller.spec.ts": "Tests: 2 passed, 2 total",
-    "jest platform-payments.entries.spec.ts": "Tests: 5 passed, 5 total",
-    "repo-contract platform-payment-api": "Tests: 10 passed, 10 total",
-    "repo-contract release-list-cites-registered-rows": "Tests: 52 passed, 52 total",
-    "vitest PlatformPaymentsPage.test.tsx": "Tests 3 passed (3)",
-    "vitest PlatformPaymentReviewPage.test.tsx": "Tests 3 passed (3)",
-    "backend tsc --noEmit -p tsconfig.json": "exit 0",
-    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
-    "unbounded-queries": "PASS: 8817 backend files, 1812 findMany calls, zero unbounded",
-    "god-files": "PASS: 8383 source files scanned with four per-tree floors"
-  },
-  "not_done": [
-    "H1 was not reproduced at runtime.",
-    "Whole jest, vitest and repo-contract folders were not run (spec tests only, per the verifier order).",
-    "No lift onto newest dev exists (origin/dev is df4e8c8304, merge base 78531b332b); this verdict is on the branch head, not on an -on-dev head.",
-    "The script checks the builder reports red on base and head (migration RLS, restore notes, persistence contract, release catalogue, wire contract) were not rerun.",
-    "No browser run and no boot of the full application.",
-    "gitleaks is not installed in this container, so it was not run; the commit adds only this report."
-  ]
+ "verdict": "FIX",
+ "brief": "lead-b1231-verify-payments-screens",
+ "head": "1e7346df0601f500abb69517b1c95be0e08f034b",
+ "head_note": "The brief pins 8587cea553. The branch is two commits past it (d796e9ec9d, 1e7346df06). Product code moved in two files: platform-payment-reads.ts (the re-drive also skips released attempts) and platform-payment-redrive.ts (one failing row no longer stops the batch). The rules file says to record a moved product head and stop; the brief says to name the head judged, so the newer head was judged and the move is recorded here. The HIGH finding also holds at 8587cea553: neither file is part of it.",
+ "findings": [
+  {
+   "id": "H1",
+   "severity": "HIGH",
+   "title": "Applying a held payment marks a plan checkout invoice paid and never activates the plan; the school can then be billed for the same upgrade again",
+   "where": [
+    "supabase/migrations/20261230010900_platform_payment_held_exits.sql:163-204 (approve: adds the completed payment and sets the invoice 'paid' at 193, nothing else)",
+    "backend/src/platform-payment-api/platform-payment-exit.service.ts approve (after the SQL it only drops the subscription cache)",
+    "backend/src/finance/mobile-money-settlement.queries.ts:908 and backend/src/finance/stripe-settlement.queries.ts:1207 (every normal settlement that pays an invoice calls activatePaidPlanCheckoutInTransaction)",
+    "backend/src/finance/paid-plan-checkout-activation.helper.ts:66 (the only writer of the paid plan onto tenant_subscription for a plan_upgrade_v1 invoice; no migration does it)",
+    "backend/src/organization/organization-plan-checkout.service.ts (the open-checkout lookup reads only open statuses, so a paid but unactivated checkout does not block a new one)"
+   ],
+   "scenario": "A school starts a plan upgrade (invoice with line item plan_upgrade_v1) and pays it on 'Pay BrightPath'. The payment is held, for example a late success after release. Two operators apply it to that invoice. The invoice reads paid and the money is recorded, but tenant_subscription keeps the old plan. Nothing later activates it, because activation happens only inside settlement and the held row is now 'failed'. The next upgrade attempt creates a new checkout invoice for the same plan, so the school is charged twice.",
+   "evidence": "Static trace of the paths above. Not reproduced at runtime (no test campaign for a verifier). No test in the branch applies a held payment to a plan checkout invoice.",
+   "fix_wanted": "On apply, run the same plan activation as settlement, in the approval's transaction, when the chosen invoice becomes paid (or refuse 'apply' for a plan checkout invoice and offer return owed only). One test over the real database with a plan_upgrade_v1 invoice. H-7 in the feature 93 spec names no activation: add it there.",
+   "reach": "Main path: the writers of a 'pending' subscription invoice are plan checkout (POST organization/plan/upgrade, organization-billing.controller.ts:53-57) and the platform finance create (subscription-invoice-create.helper.ts:86). The owner generator writes 'draft' (owner-invoice.helper.ts:340), which the bill list does not show."
+  }
+ ],
+ "criteria": [
+  "Quote publication (R-11, PPR-AC12): HOLDS. Tenant from the session and school from the authorizing rows (platform-school-reach.helper.ts, platform-payment-bills.ts:66-101); amount and currency from the reserved row; reserve runs under the tenant finance lock; a request naming an amount is 400.",
+  "School admission: HOLDS. platform-payment-api.guards.http.spec.ts:227-272 over the real RolesGuard; HOLDER is admitted on grant rows only (no user_roles row; only the owner, bursar and operator cases carry labels). Refuses no grant, a bursar label and a support session; another school gets an empty list and 404 with no publish. Stores are in memory there; over SQL the runner proves publish refuses another school (platform-payment-api.pglite-runner.mjs:310-323); I saw no SQL case for the bill list of another school.",
+  "Held exit effects (H-7, PPR-AC13): DOES NOT HOLD for plan checkout invoices (H1). Otherwise the store entry, money effect and audit row share one transaction under the tenant finance lock (migration 20261230010900:163-204).",
+  "Never recorded twice (H-5, H-6): HOLDS. One approved decision per payment (migration:37); apply fails the still pending held row and settlement and re-drive take only 'pending' dispatched rows (platform-payment-settlement.queries.ts lockPaidAttempt, platform-payment-reads.ts unsettledPaid).",
+  "Two-operator rule: HOLDS. Actor is the session principal, never the body (platform-payment-exit.controller.ts); the database refuses the drafter and any draft that is not the newest (migration:131). Recording the provider return is one operator and moves no money.",
+  "Exit route admission (PPR-AC14): HOLDS. Live platform grant AND platform_admin role on all three routes; label alone, grant alone, support session and school people refused (guards.http.spec.ts:275 on). The admit case is a role-label case. Second factor: the global MfaPolicyGuard (app.module.ts:508) requires it of platform_admin (mfa-required-principal.helper.ts).",
+  "Step-up retry rule: REQUIRED TEST MISSING (R2). platform.payment.school_start is mfa REQUIRED (school-capability.catalogue.ts:336), so the pay screen meets a second-factor refusal. It comes from the guard, before any interceptor, so no key is left INDETERMINATE. But no test does refused, step up, retry, done once over the real interceptor: the spec app mounts no idempotency interceptor (spec-helper.ts TestGlobals) and the only stale case is a status read (guards.http.spec.ts:193-196).",
+  "Tenant and school boundary: HOLDS. No crossing found; the exit SQL names tenant and school from the stored quote, and the operator routes are control-plane by design. The new table has tenant_id not null, row security, a client deny policy and no execute grant to anon or authenticated on its functions.",
+  "No sign-in or permission check weaker than the mount base: HOLDS. platform-payment.controller.ts guards unchanged (reachOf moved only); cron guards unchanged. staging-operator-publication.helper.ts routeGateAdmits now answers true for review_list by its id; the publication returns [] in a release-restricted runtime, and the route keeps its own guards.",
+  "Re-drive (R-12, PPR-AC15): HOLDS. platform-payment-redrive.ts, payment-cleanup-cron.controller.ts:37-48; it calls no provider and its failure does not fail the fee cleanup.",
+  "Money exactness: HOLDS. Minor units as numeric text; apply requires the same currency and outstanding exactly equal to the quoted amount.",
+  "Who writes the list: bill list and exit invoice picker read subscription_invoices, written by POST organization/plan/upgrade and the platform finance create; review list reads the payment journal, written by the school start route, provider callbacks and settlement; quotes by the new publish route.",
+  "Menu entries: HOLDS for the pay screen (PlatformPaymentsPage.test.tsx:79-85, grant holder sees it, another capability does not); the review entry is pinned in FR-010.prototypeModulesAbsent.test.ts:177.",
+  "Catalogue rows: own pending ids on PENDING_REGISTRATION (release-list-cites test 52 passed). No test I found pins the not-enabled refusal of the five new routes in a release-restricted runtime (F7)."
+ ],
+ "can_a_user_do_it": {
+  "1_school_pay_screen": "Partly. A person with a stored platform.payment.school_start grant and a second factor gets the menu entry 'Pay BrightPath', picks a bill and starts. An owner without the grant is admitted by the route but shown no entry. In a release-restricted runtime every route is disabled. Without practice sandbox credentials start answers 'not set up'; no provider has been exercised. Builder says partial: agreed.",
+  "2_publish_a_quote": "Yes, from the bill row, outside a release-restricted runtime. Claimed done: agreed, with follow-up F2.",
+  "3_operator_review_and_held_exit": "Only for an operator who holds both the platform_admin role row and a live grant. A grant-only operator waits for staff admission. Claimed done, but apply is wrong for plan checkout invoices (H1).",
+  "4_sandbox_binding_and_redrive": "Binding exists and is off unless PLATFORM_PAYMENT_SANDBOX is true in a non-restricted runtime; never exercised against a sandbox. The re-drive runs inside the existing cron. Builder says partial: agreed."
+ },
+ "follow_ups": [
+  "F1. platform_payment_exit_invoices (migration:66-86) offers an invoice that already has another pending platform payment in flight; applying to it makes that second success land as over outstanding (charged twice, then held). Exclude it or warn.",
+  "F2. PlatformPaymentsPage.tsx pick(): a bill with a payment_id never calls publish again, so an unclaimed reservation whose amount due has changed is not replaced by platform_payment_reserve and start keeps refusing. Always publish (it is idempotent).",
+  "F4. After an apply exit a redelivered provider callback keeps answering 503 (builder's own note; not tested).",
+  "F5. The bill list is capped at 100 with no cursor.",
+  "F6. PPR-AC13 and the portal page tests had no failing run before the code (builder's own spec_map).",
+  "F7. Pin the not-enabled refusal of the five new routes in a release-restricted runtime (rules file, catalogue rows)."
+ ],
+ "tests_run": {
+  "jest platform-payment-api.guards.http.spec.ts": "Tests: 17 passed, 17 total",
+  "jest platform-payment-api.http.spec.ts": "Tests: 30 passed, 30 total",
+  "jest platform-payment-sandbox.binding.spec.ts": "Tests: 7 passed, 7 total",
+  "jest payment-cleanup-cron.controller.spec.ts": "Tests: 2 passed, 2 total",
+  "jest platform-payments.entries.spec.ts": "Tests: 5 passed, 5 total",
+  "repo-contract platform-payment-api": "Tests: 10 passed, 10 total",
+  "repo-contract release-list-cites-registered-rows": "Tests: 52 passed, 52 total",
+  "vitest PlatformPaymentsPage.test.tsx": "Tests 3 passed (3)",
+  "vitest PlatformPaymentReviewPage.test.tsx": "Tests 3 passed (3)",
+  "backend tsc --noEmit -p tsconfig.json": "exit 0",
+  "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); PASS",
+  "unbounded-queries": "PASS: 8817 backend files, 1812 findMany calls, zero unbounded",
+  "god-files": "PASS: 8383 source files scanned with four per-tree floors"
+ },
+ "not_done": [
+  "H1 was not reproduced at runtime.",
+  "Whole jest, vitest and repo-contract folders were not run (spec tests only, per the verifier order).",
+  "No lift onto newest dev exists (origin/dev is df4e8c8304, merge base 78531b332b); this verdict is on the branch head, not on an -on-dev head.",
+  "The script checks the builder reports red on base and head (migration RLS, restore notes, persistence contract, release catalogue, wire contract) were not rerun.",
+  "No browser run and no boot of the full application.",
+  "gitleaks is not installed in this container, so it was not run; the commit adds only this report."
+ ],
+ "required_repairs": [
+  "R1. Fix H1.",
+  "R2. Rules file, step-up: one test for the pay screen over the real interceptor and global guards (stale second factor refused, step up, retry, quote and start done exactly once), and show the page handles MFA_REQUIRED.",
+  "R3. Rules file, new platform operator rows: held_draft, held_approve and held_return need deny_only: true, or the merge stops at the production-mode admission census. That census is also red on base, which can hide it."
+ ],
+ "flagged_history": "012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5: none is an ancestor of the head (checked after unshallowing the clone)."
 }

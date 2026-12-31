@@ -257188,7 +257188,14 @@
           },
           "provider": {
             "type": "string",
-            "maxLength": 60
+            "enum": [
+              "mpesa",
+              "mtn",
+              "airtel",
+              "stripe",
+              "paystack",
+              "flutterwave"
+            ]
           },
           "product_version": {
             "type": "string",

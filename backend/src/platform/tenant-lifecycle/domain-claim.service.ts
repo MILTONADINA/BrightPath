@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { lifecycleRequestDigest } from '../../tenancy-lifecycle/tenancy-lifecycle-intent.helper';
 import { TENANT_DOMAIN_PROOF, type DomainProofPort } from './domain-proof.port';
 import {
+  expiredBefore,
   domainOperationDisabled,
   domainProofInvalid,
   projectDomainClaim,
@@ -46,7 +47,10 @@ export class DomainClaimService {
       where: {
         tenant_id: tenantId,
         ...(cursor ? { id: { gt: cursor } } : {}),
-        state: { in: ['pending', 'verified'] },
+        OR: [
+          { state: 'verified' },
+          { state: 'pending', created_at: { gt: expiredBefore() } },
+        ],
       },
       orderBy: { id: 'asc' },
       take: 21, // 20 claims and one lookahead, never silently truncate.

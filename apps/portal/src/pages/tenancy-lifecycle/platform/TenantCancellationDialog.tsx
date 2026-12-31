@@ -21,6 +21,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
 import { OFFLINE_COPY, isOnline, literalMatches, localInputToIso, newIntentId } from '../lifecycle-screen-shared';
+import { useStepUpLapse } from '../organization/step-up-lapse';
 import { UUID_PATTERN, mutationErrorMessage, nowLocalInput, postIntent } from './platform-lifecycle-shared';
 
 export interface CancellationResult {
@@ -66,6 +67,7 @@ export default function TenantCancellationDialog({
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const lapsed = useStepUpLapse();
   const draft = { subscriptionId, policyVersion, effective, reason, confirmation };
   const markSaved = useUnsavedDraft(draft, saving);
   const leave = useGuardedLeave();
@@ -114,7 +116,8 @@ export default function TenantCancellationDialog({
       markSaved(draft);
       onDone(result);
     } catch (err) {
-      setError(mutationErrorMessage(err));
+      // A lapsed factor returns the owner to the confirmation; nothing was written.
+      if (!lapsed(err)) setError(mutationErrorMessage(err));
     } finally {
       setSaving(false);
     }

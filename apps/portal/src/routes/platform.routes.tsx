@@ -86,6 +86,14 @@ const CancellationTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
+  // operator claims and signals
+  rbacRoute("/platform-admin/tenant-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "TenantClaims")),
+  rbacRoute("/platform-admin/check-claims", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "CheckClaims")),
+  rbacRoute("/platform-admin/record-budget", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "RecordBudget")),
+  rbacRoute("/platform-admin/submit-locale", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "SubmitLocale")),
+  rbacRoute("/platform-admin/admit-locale", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "AdmitLocale")),
+  rbacRoute("/platform-admin/draft-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "DraftInventory")),
+  rbacRoute("/platform-admin/approve-inventory", lazyWithRetry(() => import("@/pages/platform/cohort-profiles/OperatorEvidence"), "ApproveInventory")),
   rbacRoute("/platform-admin", PlatformAdminDashboard),
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
   rbacRoute("/platform-admin/tenants", Tenants),

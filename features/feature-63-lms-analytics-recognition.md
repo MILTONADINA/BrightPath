@@ -667,3 +667,15 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---
+
+## Addendum 2026-12-29: the way in to the participation indicator definitions screen
+
+PROVISIONAL (owner decides before main). Nothing here enables an operation in a release runtime.
+
+- **FR-021** (way in): The navigation projection MUST answer `analytics.participation_definition.version_list` to a person the acting school named as approver for the family `analytics.participation_definition`, and to nobody for a role, a label or a support session. FR-013 already requires that nomination to draft and to publish.
+- **FR-022** (screen): `/records/participation-indicators` shows drafts and approved versions of the acting school, drafting, correction and publication by a second named approver, and the server's typed refusal.
+- **Known limit:** a person whose school grants or role rows name more than one school has no single acting school (`backend/src/auth/leaf-school-resolution.helper.ts`), so the menu entry is not answered to them (FR-021).
+
+Acceptance:
+
+- A named approver at the acting school sees the menu entry; a person without the nomination does not, and each operation refuses them as FR-018 states.

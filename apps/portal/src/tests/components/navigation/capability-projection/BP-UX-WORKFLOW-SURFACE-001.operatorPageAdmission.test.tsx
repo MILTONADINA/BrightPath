@@ -84,7 +84,12 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
   });
 
   it('binds the invitation page to the operation the backend publishes for it', () => {
-    expect(routeOperations()).toEqual([INVITE_OPERATION]);
+    // operator claims and signals: J023–J027 exact publication vocabulary.
+    expect(routeOperations()).toEqual([INVITE_OPERATION,
+      'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
+      'profile.locale.evidence_submit', 'profile.locale.admit',
+      'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
+    ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });
 

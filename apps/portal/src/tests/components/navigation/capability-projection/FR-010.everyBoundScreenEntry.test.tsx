@@ -72,6 +72,14 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/custom-domain',
   '/owner/settings/lifecycle',
   '/owner/settings/cancellation',
+  // Operator claims and signals (J023-J027): no release requirement names them.
+  '/platform-admin/tenant-claims',
+  '/platform-admin/check-claims',
+  '/platform-admin/record-budget',
+  '/platform-admin/submit-locale',
+  '/platform-admin/admit-locale',
+  '/platform-admin/draft-inventory',
+  '/platform-admin/approve-inventory',
   '/platform-admin/cancellation-terms',
 ];
 
@@ -221,7 +229,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it.each(SCREENS)('$href: a person holding everything but $id does not see the entry', async ({ href, id }) => {
     signIn(href);
-    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && held !== NAV_ALSO_ADMITS[href]));
+    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && ![NAV_ALSO_ADMITS[href] ?? []].flat().includes(held)));
     app();
     await waitFor(() => expect(linked().length).toBeGreaterThan(5));
     expect(linked()).not.toContain(href);

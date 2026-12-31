@@ -23,6 +23,7 @@ export interface TenantDomainClaimRow {
   verified_at: Date | null;
   removed_at: Date | null;
   version: number;
+  created_at?: Date;
 }
 
 /**
@@ -43,6 +44,42 @@ export function domainOperationDisabled(): DomainException {
     ErrorCode.RELEASE_OPERATION_DISABLED,
     'This operation is not enabled',
   );
+}
+
+/** FR-021b, PROVISIONAL (ledger BM-340). */
+export const PENDING_CLAIM_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const MAX_PENDING_CLAIMS = 5;
+
+export const expiredBefore = (now = new Date()): Date =>
+  new Date(now.getTime() - PENDING_CLAIM_TTL_MS);
+
+/** The platform's own names: the fixed ones and those this runtime serves. */
+export function assertNotPlatformHost(domain: string): void {
+  const own = ['brightpath.app', 'brightpath.africa', 'vercel.app', 'supabase.co'];
+  for (const url of [
+    process.env.FRONTEND_URL,
+    process.env.API_PUBLIC_URL,
+    process.env.MARKETING_URL,
+  ]) {
+    if (url && URL.canParse(url)) own.push(new URL(url).hostname);
+  }
+  if (own.some((host) => domain === host || domain.endsWith(`.${host}`)))
+    throw new DomainException(
+      ErrorCode.DOMAIN_PROOF_INVALID,
+      'This address belongs to the platform',
+    );
+}
+
+export function assertPendingNotExpired(
+  claim: TenantDomainClaimRow,
+  now = new Date(),
+): void {
+  if (
+    claim.state === 'pending' &&
+    claim.created_at !== undefined &&
+    claim.created_at <= expiredBefore(now)
+  )
+    throw domainProofInvalid();
 }
 
 export async function readOwnDomainClaim(
@@ -112,6 +149,7 @@ export function assertChallengeOutstanding(
   presentedChallengeRef: string,
   now: Date,
 ): void {
+  assertPendingNotExpired(claim);
   const expires = claim.challenge_expires_at?.getTime();
   if (
     claim.state !== 'pending' ||

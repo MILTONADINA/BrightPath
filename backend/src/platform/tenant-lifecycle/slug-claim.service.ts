@@ -10,6 +10,7 @@ import { readClaimReplay, recordClaimTransition } from './claim-event.helper';
 import { isReservedSlug } from './slug-reserved-words.catalogue';
 import { transitionSlugClaimInTx } from './slug-claim-transition.helper';
 import {
+  assertSlugNotHeldElsewhere,
   expireStaleSlugReservations,
   lockClaimKey,
   projectSlugClaim,
@@ -103,6 +104,7 @@ export class SlugClaimService {
       select: { id: true },
     });
     if (live) throw slugConflict();
+    await assertSlugNotHeldElsewhere(tx, tenantId, dto.slug);
     const row = await tx.tenant_slug_claims.create({
       data: {
         tenant_id: tenantId,

@@ -15,6 +15,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import ExactLiteralConfirm from '../ExactLiteralConfirm';
+import { useStepUpLapse } from './step-up-lapse';
 import { useStoredClaims } from './useStoredClaims';
 import { DENIED_COPY, OFFLINE_COPY, isDenied, isOnline, literalMatches, saveFailureMessage } from '../lifecycle-screen-shared';
 import { organizationRefusalMessage, postLifecycleMutation, useActionIntents } from './organization-screen-shared';
@@ -48,6 +49,7 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [denied, setDenied] = useState(false);
   const { intentFor, settle } = useActionIntents();
+  const lapsed = useStepUpLapse();
   const base = `/platform/tenants/${tenantId}/domain-claims`;
 
   const { claim, setClaim, status, choices } = useStoredClaims<DomainClaim>(tenantId, base);
@@ -65,6 +67,7 @@ export default function DomainClaimPanel({ tenantId }: { tenantId: string }) {
       setReason('');
       setRemoveText('');
     } catch (err) {
+      if (lapsed(err)) return;
       if (isDenied(err)) setDenied(true);
       else setError(saveFailureMessage(err, organizationRefusalMessage));
     } finally {

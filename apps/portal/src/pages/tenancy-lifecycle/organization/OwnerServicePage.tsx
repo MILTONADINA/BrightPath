@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -14,6 +14,7 @@ import { timelineQueryKey } from '../platform/LifecycleTimelineList.helpers';
 import TenantCancellationDialog, { type CancellationResult } from '../platform/TenantCancellationDialog';
 import { formatInstant, platformRefusalMessage, UUID_PATTERN } from '../platform/platform-lifecycle-shared';
 import OwnerStepUpGate from './OwnerStepUpGate';
+import { useStepUpLapse } from './step-up-lapse';
 import { useOnline } from './organization-screen-shared';
 
 export function ServiceHistoryPage() {
@@ -53,6 +54,7 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<CancellationResult | null>(null);
   const client = useQueryClient();
+  const lapsed = useStepUpLapse();
   const details = useQuery({
     queryKey: ['owner-cancellation', tenantId],
     retry: false,
@@ -74,6 +76,13 @@ function OwnerCancellation({ tenantId, online }: { tenantId: string; online: boo
         appealEnds: data.appeal_ends_at as string, retained: data.retained_paths };
     },
   });
+
+  const readError = details.error;
+  useEffect(() => {
+    if (readError) lapsed(readError);
+    // One report per refused read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readError]);
 
   if (result) return (
     <Alert severity="success" role="status">

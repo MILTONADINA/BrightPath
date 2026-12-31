@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=96 UNCATALOGUED=3992 NOT-ENABLED=655; unsuppressed failures=4647. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=96 UNCATALOGUED=3991 NOT-ENABLED=656; unsuppressed failures=4647. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -3203,7 +3203,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | DeletionPlanController_read | GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:82 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | LifecycleTimelineController_list | GET /api/v1/platform/tenants/:tenantId/lifecycle | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:63 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantPlatformLifecycleController_status | GET /api/v1/platform/tenants/provision/:intentId | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/LifecycleTimelineList.tsx:63 |
-| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | CommercialOfferController_list | GET /api/v1/platform/commercial-offers | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:229 |
+| PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | CommercialOfferController_list | GET /api/v1/platform/commercial-offers | saas.catalog.offer_list | no | NOT-ENABLED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:229 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantPlatformLifecycleController_status | GET /api/v1/platform/tenants/provision/:intentId | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | TenantSubscriptionTermsController_activationChoices | GET /api/v1/platform/tenants/:tenantId/activation-offers | platform.tenant.activation_offers_read | yes | OK | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247 |
 | PlatformTenantLifecycle / /platform-admin/tenants/:id/lifecycle | DeletionPlanController_create | POST /api/v1/platform/tenants/:tenantId/deletion-plans | — | no | UNCATALOGUED | apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83 |

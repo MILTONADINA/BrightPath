@@ -118,6 +118,10 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/commercial-offers',
+  // J201 policy route, ledger BM-242: no platform execution identity exists.
+  'GET /api/v1/platform/subscription-policies',
+  // J201 policy route, ledger BM-242: no platform execution identity exists.
+  'GET /api/v1/platform/subscription-policies/drafts',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review
@@ -145,6 +149,10 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // J201 policy route, ledger BM-242: no platform execution identity exists.
+  'POST /api/v1/platform/subscription-policies/drafts',
+  // J201 policy route, ledger BM-242: no platform execution identity exists.
+  'POST /api/v1/platform/subscription-policies/drafts/:draftId/publication',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

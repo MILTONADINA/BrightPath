@@ -226,3 +226,41 @@ describe('FR-009f the screens of a school-named approver', () => {
     await expect(menu({})).resolves.not.toContain('security.incident.review');
   });
 });
+
+/** Feature 33 AC-SCHOOL-MENU: the stored drafting grant publishes the list. */
+const ENTRY = 'security.entry_procedure.draft.read';
+const RETENTION = 'security.retention_policy.draft.read';
+const HOLDERS: readonly [string, string[], string[]][] = [
+  ['security.visitor.record', [ENTRY, RETENTION], []],
+  ['security.incident.review', [RETENTION], [ENTRY]],
+  ['security.round.record', [RETENTION], [ENTRY]],
+];
+
+describe('AC-SCHOOL-MENU the screens of a stored security grant holder', () => {
+  it.each(HOLDERS)(
+    'the holder of %s is answered its screens and no other',
+    async (capability, held, absent) => {
+      const answered = await menu({ grants: [{ operations: [capability] }] });
+      expect(answered).toEqual(expect.arrayContaining(held));
+      for (const id of absent) expect(answered).not.toContain(id);
+    },
+  );
+
+  it('answers neither without the grant, after it ends, elsewhere or to support', async () => {
+    const grant = { operations: ['security.visitor.record'] };
+    const refused: Caller[] = [
+      {},
+      { grants: [{ ...grant, effective_to: at(-0.5) }] },
+      { grants: [grant], revoked: true },
+      { grants: [grant], actingAt: SIBLING },
+      { grants: [{ ...grant, tenant_id: FOREIGN }] },
+      { grants: [grant], user: { actorSub: 'support' } },
+    ];
+    const answered: number[] = [];
+    for (const [index, caller] of refused.entries()) {
+      const ids = await menu(caller);
+      if (ids.includes(ENTRY) || ids.includes(RETENTION)) answered.push(index);
+    }
+    expect(answered).toEqual([]);
+  });
+});

@@ -189,6 +189,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // hours holds the stored grant; the named signer's entry is NAV_ALSO_ADMITS.
   '/communication/audiences': 'communication.dispatch',
   '/communication/quiet-hours': 'communication.dispatch',
+  // Feature 33 AC-SCHOOL-MENU (PROVISIONAL): each specialist security screen is
+  // bound to its own list operation. No release runtime answers these ids.
+  '/security/entry-procedures': 'security.entry_procedure.draft.read',
+  '/security/retention-policies': 'security.retention_policy.draft.read',
+  '/security/round-appointments': 'security.round.assignment.read',
 });
 
 /**

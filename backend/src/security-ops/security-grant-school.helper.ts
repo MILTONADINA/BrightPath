@@ -46,7 +46,7 @@ async function capabilitySchools(
  * finds where to ask: NamedApproverService decides each school and family.
  */
 async function nominationSchools(
-  tx: CapabilityHoldingClient,
+  tx: PrismaService,
   tenantId: string,
   userId: string,
 ): Promise<string[]> {
@@ -66,7 +66,7 @@ async function nominationSchools(
     take: SCHOOL_BOUND + 1,
   });
   if (rows.length > SCHOOL_BOUND) return [];
-  const named = new NamedApproverService(tx as unknown as PrismaService, {
+  const named = new NamedApproverService(tx, {
     user: { tenant_id: tenantId },
   });
   const schools = new Set<string>();
@@ -86,7 +86,7 @@ async function nominationSchools(
 
 /** Feature 33 AC-SCHOOL-LIST: the only schools a request may name. */
 export async function securitySchools(
-  tx: CapabilityHoldingClient,
+  tx: PrismaService,
   tenantId: string,
   userId: string,
 ): Promise<string[]> {
@@ -106,7 +106,7 @@ export async function securitySchools(
  * capability, nomination and second factor is still decided by its own reader.
  */
 export async function securityGrantSchool(
-  tx: CapabilityHoldingClient,
+  tx: PrismaService,
   tenantId: string,
   userId: string,
   chosen?: string,

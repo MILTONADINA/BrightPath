@@ -10,6 +10,7 @@ import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-hol
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
+  recordScreensOfHolder,
   recordScreensPublishedTo,
   recordScreenVocabulary,
 } from './record-screen-publication.helper';
@@ -175,6 +176,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       ...named,
       ...pending,
       ...records,
+      ...recordScreensOfHolder(named),
       ...owned,
       ...duties,
       ...communication,

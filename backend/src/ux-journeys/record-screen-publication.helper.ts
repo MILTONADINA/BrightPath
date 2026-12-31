@@ -34,7 +34,28 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'institution.programme': 'university.programme.draft_list',
 });
 
+/**
+ * Feature 33 AC-SCHOOL-MENU (PROVISIONAL): the stored drafting grant that the
+ * list route admits publishes that list too. Every id is already in the table
+ * above, so the generated holder vocabulary does not change.
+ */
+const HOLDER_LISTS: Readonly<Record<string, readonly string[]>> = Object.freeze(
+  {
+    'security.visitor.record': [
+      'security.entry_procedure.draft.read',
+      'security.retention_policy.draft.read',
+    ],
+    'security.incident.review': ['security.retention_policy.draft.read'],
+    'security.round.record': ['security.retention_policy.draft.read'],
+  },
+);
+
 const restricted = () => isReleaseRestrictedRuntime(process.env);
+
+/** The list ids the capabilities held at the acting school open. */
+export function recordScreensOfHolder(held: readonly string[]): string[] {
+  return restricted() ? [] : held.flatMap((id) => HOLDER_LISTS[id] ?? []);
+}
 
 /** The ids this table can publish; none in a release-restricted runtime. */
 export function recordScreenVocabulary(): string[] {

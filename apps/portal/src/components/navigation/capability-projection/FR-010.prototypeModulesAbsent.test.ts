@@ -209,6 +209,11 @@ describe('FR-010 prototype modules stay absent', () => {
       // quiet-hours screens, bound to the drafter's stored named school grant.
       ['/communication/audiences', 'communication.dispatch'],
       ['/communication/quiet-hours', 'communication.dispatch'],
+      // Feature 33 AC-SCHOOL-MENU, PROVISIONAL (owner confirms): the specialist
+      // security screens, each bound to its own list operation.
+      ['/security/entry-procedures', 'security.entry_procedure.draft.read'],
+      ['/security/retention-policies', 'security.retention_policy.draft.read'],
+      ['/security/round-appointments', 'security.round.assignment.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

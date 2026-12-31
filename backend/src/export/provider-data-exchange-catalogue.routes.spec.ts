@@ -261,7 +261,7 @@ describe('feature 74 exchange catalogue lifecycles', () => {
     return key;
   }
 
-  it('AC-013-1 two named approvers write a mapping in the session tenant and path school', async () => {
+  it('AC-013-1 two named approvers write a mapping in the session tenant and path school (role-label case)', async () => {
     await publishedMapping();
     expect(t.mappings).toEqual([
       expect.objectContaining({
@@ -286,7 +286,7 @@ describe('feature 74 exchange catalogue lifecycles', () => {
     expect(t.sources).toHaveLength(0);
   });
 
-  it('AC-013-3 ends a mapping only with its last day, and never extends it', async () => {
+  it('AC-013-3 ends a mapping only with its last day, and never extends it (role-label case)', async () => {
     const key = await publishedMapping();
     const without = await post(
       OTHER,
@@ -314,7 +314,7 @@ describe('feature 74 exchange catalogue lifecycles', () => {
     expect(t.mappings[0].effective_to).toEqual(new Date('2026-03-31'));
   });
 
-  it('AC-013-3 a replayed revocation returns the decision and moves no end day', async () => {
+  it('AC-013-3 a replayed revocation returns the decision and moves no end day (role-label case)', async () => {
     const key = await publishedMapping();
     const end = (effective_to: string) =>
       ok(
@@ -331,7 +331,7 @@ describe('feature 74 exchange catalogue lifecycles', () => {
     expect(t.decisions.filter((d) => d.decision === 'revoked')).toHaveLength(1);
   });
 
-  it('AC-014-1 reads a source with its decision and publication, one school only', async () => {
+  it('AC-014-1 reads a source with its decision and publication, one school only (role-label case)', async () => {
     await publishedMapping();
     const found = await read(OTHER, `${school}/sources/map-1/1`, TENANT);
     expect(found.status).toBe(200);

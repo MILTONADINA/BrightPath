@@ -2,7 +2,7 @@
  "brief": "lead-b1231-founder-grade-levels-rows (defaults 19 and 22)",
  "verdict": "PARTIAL",
  "verdict_reason": "The item is built and its tests pass on this branch. Self-check 5 is not met for one route (POST /security/events), and the merged head carries failing gates and specs that belong to the base lane or need a join step. The founder path does not exist on dev.",
- "head": "feature/cloud-b1231-founder-grade-levels-rows: the commit holding this report revision (code head 8cf05b7951). On dev: 1627031c54.",
+ "head": "feature/cloud-b1231-founder-grade-levels-rows: the commit holding this report revision (last code commit c20ac1e434). On dev: 29b8daec29.",
  "hand_written_lines": 735,
  "spec_map": [
   {
@@ -52,7 +52,7 @@
  "label_admin_add_button": "GradeLevelManagement still shows Add Grade Level to anyone who reaches /admin/grade-levels (no capability check on the button). POST /academic/grade-levels admits only the named grant, so a label admin gets 403, the hook toasts 'Failed to create grade level', the dialog stays open and nothing is written (refusal covered by AS-YG3).",
  "self_check": {
   "1_menu_entry": "Met: 'Grade Levels' (AS-GL4). The two reads are not screens.",
-  "2_picked_from_lists": "Met: the Add dialog types a new level's name, code and number; no existing id is typed or pasted.",
+  "2_picked_from_lists": "Partly met: nothing is typed or pasted as an id, but the add dialog (apps/portal/src/pages/admin/GradeLevelManagement.tsx:140-175) has no school picker and sends no organization_id. A holder of the grant at two schools therefore gets 400 'Name the school the grade level belongs to' (AS-YG3 covers the server answer).",
   "3_route_mounted": "Met: admin.routes.tsx:199.",
   "4_admitted_by_stored_grant": "Met for create and the two reads (BP-ACADEMIC-LEVEL-001). The list also admits the grant in the base lane.",
   "5_row_for_every_route": "NOT MET for one call: after a create the hook calls logAuditEvent (apps/portal/src/hooks/useGradeLevels.ts:74, apps/portal/src/lib/audit/auditLogger.ts:60), POST /api/v1/security/events, which has no row (backend/release-catalogue-unmapped.baseline:2604 before this merge). Not added: the brief says nothing else. The five grade-level routes have rows.",
@@ -62,7 +62,7 @@
  },
  "who_writes_the_list": {
   "grade_levels": "POST /academic/grade-levels (Grade Levels screen) and POST /classes/grade-levels, both by a named grant holder; level-structure publication also writes levels.",
-  "academic_years": "Read only here; written by the academic calendar year creation routes."
+  "academic_years": "academic_years is written by POST /academic/calendar-years (backend/src/academic-versions/academic-year-create.controller.ts:41, grant BP-ACADEMIC-CALENDAR-001), called from apps/portal/src/hooks/useAcademicData/academic-years.ts:64 and apps/portal/src/lib/api/academic-setup.ts:31; POST /academic/years also writes it under role labels. Whether a new founder can reach those screens was not verified."
  },
  "tests": {
   "note": "Counts are per head. Folders: academic, classes, release-catalogue, school-signup, common/guards, tenancy, separation-of-duty, validation, domain-persistence-contract, school-capability-grants, auth/role-grants, ux-journeys, root specs, academic-*.",
@@ -79,7 +79,14 @@
   "release_catalogue_grade_level_and_AS_FS_on_9791d1942c": "78 suites, 866 passed",
   "portal_vitest_admin_capability_navigation": "622 passed, 2 failed of 624 on 9791d1942c; the same two tests (FR-010 exact binding list, capability-id census passed-through list) fail on dev e8dfb020fb",
   "not_rerun_after_last_merge": "Whole folders, full portal vitest folders and the gates [36], [43], [72], migration-rls, restore-note and wire-contract were not re-run after merging dev fbcd9cab08.",
-  "final_head": "release-catalogue, grade-level, AS-FS, classes.controller, communication nav and G5.5: 907 passed, 4 failed (G5.5 pins) of 911. AS-GL4 1 of 1. unbounded-queries: 'PASS: 9294 backend files, 1960 findMany calls, zero unbounded'. god-files: 'PASS: 8664 source files scanned with four per-tree floors'. cross-surface proofs: PASS. release catalogue check names no grade-level route."
+  "final_head": "release-catalogue, grade-level, AS-FS, classes.controller, communication nav and G5.5: 907 passed, 4 failed (G5.5 pins) of 911. AS-GL4 1 of 1. unbounded-queries: 'PASS: 9294 backend files, 1960 findMany calls, zero unbounded'. god-files: 'PASS: 8664 source files scanned with four per-tree floors'. cross-surface proofs: PASS. release catalogue check names no grade-level route.",
+  "final": {
+   "note": "compared with dev fbcd9cab08",
+   "separation_of_duty_release_catalogue_G3.3_validation": "be1d7cecf2 tree: 12 failed of 1514 (dev 9 of 1468); head-only were 3 G3.3 tests (the cataloguedTenantRoutes and SchoolGrantDoor pins and the create prover)",
+   "repo_contract_suite": "the only failure not on dev was the pending list, fixed in c20ac1e434 (release-list-cites 139 of 139)",
+   "portal_navigation_capability_admin": "862 passed, 2 failed of 864 on the be1d7cecf2 tree; the same two test names failed on dev e8dfb020fb and were not re-run on dev fbcd9cab08",
+   "ratchets_36_43_44_with_selftests": "all rc 0 on the deliver tree and on the -on-dev tree"
+  }
  },
  "gates_before_last_merge": {
   "[36] orphan tests": "PASS",
@@ -94,15 +101,6 @@
   "check-release-catalogue-unmapped": "crashes on the head and on dev",
   "check-wire-contract-roundtrip": "FAIL: platform_school_offers.amount_minor and school_trial_payments.amount unmapped (base lane); inventory stale"
  },
- "join_steps_owner_must_add": [
-  "Re-pin G5.5: the final head measures compiledBindings 3472 and typedCatalogueBindings 434 (dev fbcd9cab08 pins 3442 and 405); 4 G5.5 tests fail until then",
-  "Re-pin G3.3 and give academic.grade_level.create the prover for AdmitsSchoolGrant; add G3.3 enumeration rows for the five new ids (that test already fails on dev)",
-  "Regenerate the Dart SDK (no dart here), crypto inventory and scripts/masterpiece/reachable_files.json",
-  "The base lane's ALLOWLIST_SIZE and TRIAGE_SIZE pins in check-migration-rls.mjs and check-tenancy-invariants.mjs were dropped for dev's bytes in the merge; re-pin after review",
-  "Restore notes, persistence-contract review and wire-contract inventory for the sign-up and billing migrations",
-  "Fix the FR-021 route spec (UUID key and a second signer)",
-  "Verifier report for the five BM-242 rows; an INV clause id for AS-GL1 to AS-GL4"
- ],
  "provisional": [
   "'The stored grant' for both reads means BP-ACADEMIC-LEVEL-001. BP-ACADEMIC-CALENDAR-001 is stored by sign-up but is not in the school capability catalogue.",
   "The list request shape and default page size above",
@@ -120,10 +118,11 @@
   "name": "feature/cloud-b1231-founder-grade-levels-rows-on-dev",
   "carries": "AS-GL1 rows and the LIVE_KEYSET list",
   "not_done": "AS-GL2, AS-GL3 and AS-GL4: dev has no school sign-up or founder grants, no portal menu bindings, POST /academic/grade-levels is ADMIN-label only there, and dev uses a different grant decorator",
-  "head": "1627031c54bd04c958f9a5929d7394341fbb6b2d",
+  "head": "29b8daec29",
   "base": "dev fbcd9cab08",
   "tests": "release-catalogue, grade-level, classes and G5.5: 1065 passed, 3 failed (G5.5 pins) of 1068; backend tsc exit 0; god-files and unbounded-queries PASS; release catalogue check unmapped_new=23, the same as dev; its one grade-level line (STALE POST /api/v1/classes/grade-levels) is dev's",
-  "g55_repin": "typedCatalogueBindings 410 (dev 405), compiledBindings unchanged at 3442"
+  "g55_repin": "typedCatalogueBindings 410 (dev 405), compiledBindings unchanged at 3442",
+  "more_tests": "src/academic, src/common/validation, root specs and separation-of-duty: 10 failed of 2921 on both the branch and dev, no failure of its own; portal typecheck 0 errors; repo-contract: one failure not on dev (a 429 under load in staff-grant-admission, 8 of 8 alone)"
  },
  "migration_numbers_needed": [],
  "commits": [
@@ -135,6 +134,36 @@
   "b203862f02 generated",
   "9791d1942c AS-GL4 and baseline",
   "be1d7cecf2 merge",
-  "8cf05b7951 generated and report"
- ]
+  "8cf05b7951 generated and report",
+  "75aba0b2f2 separation-of-duty",
+  "c20ac1e434 pending list repair"
+ ],
+ "owner_must_add": [
+  "Re-pin G5.5: the final head measures compiledBindings 3472 and typedCatalogueBindings 434 (dev fbcd9cab08 pins 3442 and 405); 4 G5.5 tests fail until then",
+  "Re-pin G3.3 and give academic.grade_level.create the prover for AdmitsSchoolGrant; add G3.3 enumeration rows for the five new ids (that test already fails on dev)",
+  "Regenerate the Dart SDK (no dart here), crypto inventory and scripts/masterpiece/reachable_files.json",
+  "The base lane's ALLOWLIST_SIZE and TRIAGE_SIZE pins in check-migration-rls.mjs and check-tenancy-invariants.mjs were dropped for dev's bytes in the merge; re-pin after review",
+  "Restore notes, persistence-contract review and wire-contract inventory for the sign-up and billing migrations",
+  "Fix the FR-021 route spec (UUID key and a second signer)",
+  "Verifier report for the five BM-242 rows; an INV clause id for AS-GL1 to AS-GL4",
+  "Dart SDK regeneration is owed on both branches (openapi.json changes on each)",
+  "G3.3 enumeration: rows and provers for the five new ids"
+ ],
+ "not_done": [
+  "POST /api/v1/security/events has no catalogue row (self-check 5)",
+  "On dev: AS-GL2, AS-GL3 and AS-GL4 are not lifted",
+  "The Grade Levels add dialog has no school picker",
+  "FR-021 route spec, G3.3 and G5.5 pins, Dart SDK, gate failures listed under gates",
+  "Whole backend folder runs were not repeated after the last dev merge; only the suites under tests.final"
+ ],
+ "merge_decisions": [
+  "The base lane's communication catalogue rows (commLifecycleEntries) were dropped for dev's rows for the same ids, with their six FR-007 pins and ten PENDING_REGISTRATION lines",
+  "scripts/generate-portal-capability-ids.mjs and .d.mts: the base lane's COMM_NAV, commSignerIdsFrom and comm_named_approver re-added beside dev's approvers",
+  "The first merge dropped two entry ends in release-list-cites-registered-rows.repo-contract.test.ts, so that suite did not parse until c20ac1e434; a parse check of all 663 files that differ from dev is now clean",
+  "The five new ids are classified single-actor in separation-of-duty.census.spec.ts"
+ ],
+ "catalogue_checks": {
+  "five_ids_on_dev_fbcd9cab08": "none of BP-SCHOOL-GRADE-{LIST,ADD,READ,AMEND,REMOVE}-001 occurs",
+  "release_root_selected_ids": "the test fails on dev; its differences are identical on the deliver head and on dev"
+ }
 }

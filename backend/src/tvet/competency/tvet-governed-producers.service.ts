@@ -11,6 +11,10 @@ import {
   type InvalidationReview,
 } from './tvet-invalidation-review.helper';
 import {
+  competencyRuleChoices,
+  outcomeInvalidationChoices,
+} from './tvet-producer-choices.helper';
+import {
   refusingProducerApprovers,
   type NamedProducerApprovers,
 } from './tvet-producer-governance.helper';
@@ -125,6 +129,27 @@ export class TvetGovernedProducersService {
   ) {
     const ctx = await this.context(tenantId, organizationId, actor);
     return recordInvalidationReview(this.prisma, ctx, input, this.approvers);
+  }
+
+  /** J160/J162 form lists; the guard has already asked the nomination. */
+  async ruleChoices(
+    tenantId: string,
+    organizationId: string,
+    actor: TvetCompetencyActor,
+    programmeId?: string,
+  ) {
+    const ctx = await this.context(tenantId, organizationId, actor);
+    return competencyRuleChoices(this.prisma, ctx, programmeId);
+  }
+
+  async invalidationChoices(
+    tenantId: string,
+    organizationId: string,
+    actor: TvetCompetencyActor,
+    query: { search?: string; studentId?: string },
+  ) {
+    const ctx = await this.context(tenantId, organizationId, actor);
+    return outcomeInvalidationChoices(this.prisma, ctx, query);
   }
 
   private async context(

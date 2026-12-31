@@ -86,4 +86,15 @@ export const APPROVER_DUTY_FAMILIES = {
     id: 'BP-ENROLMENT-SECTION-LINK-001',
     operation: 'enrolment.cohort_section_link.publish',
   },
+  // Reason: the rows cite pending ids no release list carries (J160, J162).
+  // Ledger BM-242. Report: docs/evidence/cloud-reports/b1231-tertiary-routes-j160-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tvet.competency_rules': {
+    id: 'BP-TVET-RULE-PUBLICATION-001',
+    operation: 'tvet.competency_rule_request.review',
+  },
+  'tvet.evidence_invalidation': {
+    id: 'BP-TVET-EVIDENCE-INVALIDATION-001',
+    operation: 'tvet.outcome_invalidation_request.review',
+  },
 } as const;

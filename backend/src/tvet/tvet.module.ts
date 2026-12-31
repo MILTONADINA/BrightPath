@@ -77,6 +77,7 @@ import { TvetAssessorQualificationController } from './tvet-assessor-qualificati
 import { TvetPlacementRecordController } from './tvet-placement-record.controller';
 import { TvetCompetencyRuleController } from './tvet-competency-rule.controller';
 import { TvetOutcomeInvalidationController } from './tvet-outcome-invalidation.controller';
+import { TvetProducerChoicesController } from './tvet-producer-choices.controller';
 import {
   TVET_PRODUCER_APPROVERS,
   TvetGovernedProducersService,
@@ -116,6 +117,7 @@ const TVET_CONTROLLERS = [
   TvetPlacementRecordController,
   TvetCompetencyRuleController,
   TvetOutcomeInvalidationController,
+  TvetProducerChoicesController,
 ];
 
 @Module({

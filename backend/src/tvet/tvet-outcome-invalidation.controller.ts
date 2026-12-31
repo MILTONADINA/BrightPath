@@ -36,6 +36,10 @@ import {
   listGovernedRequests,
   reviewGovernedRequest,
 } from './competency/tvet-governed-records-controller.helper';
+import {
+  AdmitsNamedProducer,
+  TvetProducerNamedGuard,
+} from './competency/tvet-producer-named.guard';
 import { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
 import {
   TvetInvalidationReadQueryDto,
@@ -59,13 +63,14 @@ import {
 @ApiForbiddenResponse({ description: 'Refused with a stable code' })
 @ApiNotFoundResponse({ description: 'Not found in this tenant and school' })
 @Controller('tvet')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, TvetProducerNamedGuard)
 export class TvetOutcomeInvalidationController {
   constructor(private readonly service: TvetGovernedProducersService) {}
 
   @Post('outcome-invalidation-requests')
   @HttpCode(HttpStatus.CREATED)
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_outcome_invalidations')
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Draft an outcome invalidation' })
   @ProjectedResponse(TvetGovernedRequestView, { created: true })
@@ -78,6 +83,7 @@ export class TvetOutcomeInvalidationController {
 
   @Get('outcome-invalidation-requests')
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_outcome_invalidations')
   @ApiOperation({ summary: 'List requests to publish an outcome invalidation' })
   @ProjectedResponse(TvetGovernedRequestPageView)
   list(@Query() query: TvetGovernedQueryDto, @Req() req: AuthenticatedRequest) {
@@ -92,6 +98,7 @@ export class TvetOutcomeInvalidationController {
   @Post('outcome-invalidation-requests/:requestId/review')
   @HttpCode(HttpStatus.OK)
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_outcome_invalidations')
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Publish or reject an outcome invalidation' })
   @ApiParam({ name: 'requestId', format: 'uuid' })
@@ -112,6 +119,7 @@ export class TvetOutcomeInvalidationController {
 
   @Get('outcome-invalidations/:invalidationId')
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_outcome_invalidations')
   @ApiOperation({ summary: 'Read one invalidation and its reviews' })
   @ApiParam({ name: 'invalidationId', format: 'uuid' })
   @ProjectedResponse(TvetInvalidationView)
@@ -126,6 +134,7 @@ export class TvetOutcomeInvalidationController {
   @Post('outcome-invalidations/:invalidationId/reviews')
   @HttpCode(HttpStatus.CREATED)
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_outcome_invalidations')
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Record the follow-up review of an invalidation' })
   @ApiParam({ name: 'invalidationId', format: 'uuid' })

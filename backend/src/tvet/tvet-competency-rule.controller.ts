@@ -35,6 +35,10 @@ import {
   listGovernedRequests,
   reviewGovernedRequest,
 } from './competency/tvet-governed-records-controller.helper';
+import {
+  AdmitsNamedProducer,
+  TvetProducerNamedGuard,
+} from './competency/tvet-producer-named.guard';
 import { TvetGovernedProducersService } from './competency/tvet-governed-producers.service';
 import {
   TvetCompetencyRuleRequestDto,
@@ -56,13 +60,14 @@ import {
 @ApiForbiddenResponse({ description: 'Refused with a stable code' })
 @ApiNotFoundResponse({ description: 'Not found in this tenant and school' })
 @Controller('tvet')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, RolesGuard, TvetProducerNamedGuard)
 export class TvetCompetencyRuleController {
   constructor(private readonly service: TvetGovernedProducersService) {}
 
   @Post('competency-rule-requests')
   @HttpCode(HttpStatus.CREATED)
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_rule_versions')
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Draft a competency rule version' })
   @ProjectedResponse(TvetGovernedRequestView, { created: true })
@@ -75,6 +80,7 @@ export class TvetCompetencyRuleController {
 
   @Get('competency-rule-requests')
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_rule_versions')
   @ApiOperation({
     summary: 'List requests to publish a competency rule version',
   })
@@ -91,6 +97,7 @@ export class TvetCompetencyRuleController {
   @Post('competency-rule-requests/:requestId/review')
   @HttpCode(HttpStatus.OK)
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_rule_versions')
   @Throttle({ short: { limit: 30, ttl: 60000 } })
   @ApiOperation({ summary: 'Publish or reject a competency rule version' })
   @ApiParam({ name: 'requestId', format: 'uuid' })
@@ -111,6 +118,7 @@ export class TvetCompetencyRuleController {
 
   @Get('competency-rule-publications')
   @Roles(...TVET_COMPETENCY_ROUTE_ROLES)
+  @AdmitsNamedProducer('competency_rule_versions')
   @ApiOperation({ summary: 'List published versions of one competency rule' })
   @ProjectedResponse(TvetRulePublicationPageView)
   publications(

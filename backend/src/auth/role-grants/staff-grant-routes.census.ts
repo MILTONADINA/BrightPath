@@ -6,6 +6,7 @@ import {
 } from '../../assessments/lms-quiz-model.helper';
 import { schoolNotFound } from '../authorization-snapshot.helper';
 import { assignmentCapabilityDenied } from '../../lms/lms-assignment-model-capability.guard';
+import { refuseProducer } from '../../tvet/competency/tvet-producer-named.guard';
 import type { StaffGrantDeclaration } from './staff-grant-route';
 import type { PathSchool } from './staff-route-schools';
 
@@ -22,6 +23,8 @@ export type StaffGrantRouteCheck = {
   | { capability: string; checkedBy: 'service' }
   /** No capability: membership of the path school admits, the service checks the nomination. */
   | { checkedBy: 'membership' }
+  /** No capability: the school's nomination for this family, asked by the nomination guard. */
+  | { family: string; checkedBy: 'nomination' }
   /** No capability: the spec row rests on a relationship, named here. */
   | { relationship: string; checkedBy: 'relationship' }
 );
@@ -132,6 +135,61 @@ export const STAFF_GRANT_ROUTES: Readonly<
   'GET /api/v1/staff/schools/:schoolId/hr-assignments': {
     checkedBy: 'membership',
     refuse: schoolNotFound,
+  },
+  'POST /api/v1/tvet/competency-rule-requests': {
+    family: 'competency_rule_versions',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'GET /api/v1/tvet/competency-rule-requests': {
+    family: 'competency_rule_versions',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'POST /api/v1/tvet/competency-rule-requests/:requestId/review': {
+    family: 'competency_rule_versions',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'GET /api/v1/tvet/competency-rule-publications': {
+    family: 'competency_rule_versions',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'GET /api/v1/tvet/competency-rule-choices': {
+    family: 'competency_rule_versions',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'POST /api/v1/tvet/outcome-invalidation-requests': {
+    family: 'competency_outcome_invalidations',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'GET /api/v1/tvet/outcome-invalidation-requests': {
+    family: 'competency_outcome_invalidations',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review': {
+    family: 'competency_outcome_invalidations',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'GET /api/v1/tvet/outcome-invalidations/:invalidationId': {
+    family: 'competency_outcome_invalidations',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'POST /api/v1/tvet/outcome-invalidations/:invalidationId/reviews': {
+    family: 'competency_outcome_invalidations',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
+  },
+  'GET /api/v1/tvet/outcome-invalidation-choices': {
+    family: 'competency_outcome_invalidations',
+    checkedBy: 'nomination',
+    refuse: refuseProducer,
   },
 };
 

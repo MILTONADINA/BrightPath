@@ -522,6 +522,33 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // J094, J160, J162 (pending registration, on no release list).
+  'tertiary.academic_period_draft.create':
+    'POST /api/v1/tertiary/academic-periods/drafts',
+  'tertiary.academic_period_draft.list':
+    'GET /api/v1/tertiary/academic-periods/drafts',
+  'tvet.competency_rule_publication.list':
+    'GET /api/v1/tvet/competency-rule-publications',
+  'tvet.competency_rule_request.choices':
+    'GET /api/v1/tvet/competency-rule-choices',
+  'tvet.competency_rule_request.create':
+    'POST /api/v1/tvet/competency-rule-requests',
+  'tvet.competency_rule_request.list':
+    'GET /api/v1/tvet/competency-rule-requests',
+  'tvet.competency_rule_request.review':
+    'POST /api/v1/tvet/competency-rule-requests/:requestId/review',
+  'tvet.outcome_invalidation.read':
+    'GET /api/v1/tvet/outcome-invalidations/:invalidationId',
+  'tvet.outcome_invalidation_request.choices':
+    'GET /api/v1/tvet/outcome-invalidation-choices',
+  'tvet.outcome_invalidation_request.create':
+    'POST /api/v1/tvet/outcome-invalidation-requests',
+  'tvet.outcome_invalidation_request.list':
+    'GET /api/v1/tvet/outcome-invalidation-requests',
+  'tvet.outcome_invalidation_request.review':
+    'POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review',
+  'tvet.outcome_invalidation_review.create':
+    'POST /api/v1/tvet/outcome-invalidations/:invalidationId/reviews',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

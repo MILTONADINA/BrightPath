@@ -388,6 +388,23 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // PENDING REGISTRATION: the choice lists of the two TVET request forms (J160,
+  // J162). Ledger BM-242. Reason: new reads with no row in the product
+  // requirement register, and no registered id is borrowed; the routes stay
+  // disabled. Report: docs/evidence/cloud-reports/b1231-tertiary-routes-j160-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.competency_rule_request.choices',
+    requirement: 'BP-TVET-RULE-CHOICES-001',
+    binding: 'GET /api/v1/tvet/competency-rule-choices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.outcome_invalidation_request.choices',
+    requirement: 'BP-TVET-INVALIDATION-CHOICES-001',
+    binding: 'GET /api/v1/tvet/outcome-invalidation-choices',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: competency rule publication, outcome invalidation and
   // academic period drafting (J160, J162, J094). Ledger BM-242. Reason: no row
   // of the product requirement register names these operations, and no

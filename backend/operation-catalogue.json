@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:3b20af8b8044d853b84e246f5d2a87af3024c71f0e2f93e9c3e26720deec0150",
-  "count": 3478,
+  "digest": "sha256:cee8eb233db01dc58726ecabb388fcb0396d11b3e52143cf9c8d5b017ba9e878",
+  "count": 3480,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21056,6 +21056,21 @@
       "source": "backend/src/tvet/tvet-placement-result.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/competency-rule-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/competency-rule-choices",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-producer-choices.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/competency-rule-publications",
       "surface": "backend-http",
       "method": "GET",
@@ -21064,7 +21079,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-rule.controller.ts"
@@ -21078,7 +21094,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-rule.controller.ts"
@@ -21238,6 +21255,21 @@
       "source": "backend/src/tvet/tvet-logbook.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/outcome-invalidation-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/outcome-invalidation-choices",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-producer-choices.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/outcome-invalidation-requests",
       "surface": "backend-http",
       "method": "GET",
@@ -21246,7 +21278,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
@@ -21260,7 +21293,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
@@ -45360,7 +45394,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-rule.controller.ts"
@@ -45374,7 +45409,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-competency-rule.controller.ts"
@@ -45570,7 +45606,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
@@ -45584,7 +45621,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"
@@ -45598,7 +45636,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetProducerNamedGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-outcome-invalidation.controller.ts"

@@ -10,6 +10,10 @@ import {
   STAFF_ROUTE_SCHOOLS,
   type PathSchool,
 } from './staff-route-schools';
+import {
+  TVET_PRODUCER_NOMINATION,
+  TvetProducerNamedGuard,
+} from '../../tvet/competency/tvet-producer-named.guard';
 import { schoolNotFound } from '../authorization-snapshot.helper';
 import { RolesGuard } from '../roles.guard';
 import {
@@ -93,6 +97,17 @@ describe('FR-073 the staff grant admission census', () => {
         table,
       ),
     ).toEqual([]);
+  });
+
+  it('a nomination route runs the nomination guard and names that family', () => {
+    for (const route of declared) {
+      const listed = STAFF_GRANT_ROUTES[route.binding];
+      if (listed.checkedBy !== 'nomination') continue;
+      expect(guardsOf(route)).toContain(TvetProducerNamedGuard);
+      expect(
+        Reflect.getMetadata(TVET_PRODUCER_NOMINATION, route.handler),
+      ).toMatchObject({ family: listed.family });
+    }
   });
 
   it('only the quiz list rests on a relationship in place of a capability', () => {

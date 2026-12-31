@@ -28,6 +28,7 @@ import { staffExitArguments } from './staff-offboarding.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AdmitsBySchoolGrant } from '../auth/role-grants/school-grant-route';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { StaffQueryDto, StaffStatsQueryDto } from './dto/staff-query.dto';
@@ -50,6 +51,7 @@ export class StaffController {
 
   @Post()
   @Roles(UserRole.ADMIN)
+  @AdmitsBySchoolGrant('BP-INVITATION-ISSUE-001', 'organizationId')
   @Contract.ApiStaffCreatedContract()
   async create(
     @Body() data: CreateStaffDto,
@@ -60,6 +62,7 @@ export class StaffController {
       requireActorId(req.user?.sub),
       req.user?.tenant_id,
       Contract.staffMutationIntent(req),
+      ...Contract.staffGrantArguments(req),
     );
     return Contract.withNoAccessGranted(created, data.role);
   }

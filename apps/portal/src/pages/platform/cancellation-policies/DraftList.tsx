@@ -12,6 +12,7 @@ import ListItem from '@mui/material/ListItem';
 import Typography from '@mui/material/Typography';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import EditNoteIcon from '@mui/icons-material/EditNote';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import { mutationErrorMessage, formatInstant } from '@/pages/tenancy-lifecycle/platform/platform-lifecycle-shared';
 import { newIntentId } from '@/pages/tenancy-lifecycle/lifecycle-screen-shared';
 import { RETAINED_PATHS, publishDraft, type PolicyDraft } from './cancellation-policies-api';
@@ -26,13 +27,16 @@ export default function DraftList({ drafts, userId, onPublished }: DraftListProp
   const [confirming, setConfirming] = useState<{ id: string; intentId: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // FR-049: the write needs a fresh PLATFORM_TENANT_LIFECYCLE step-up.
+  const { runWithStepUp } = useStepUp();
 
   const publish = async () => {
     if (!confirming || saving) return;
     setSaving(true);
     setError(null);
     try {
-      const published = await publishDraft(confirming.id, confirming.intentId);
+      const { id, intentId } = confirming;
+      const published = await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => publishDraft(id, intentId));
       setConfirming(null);
       onPublished(`Published as version ${published.version}.`);
     } catch (err) {

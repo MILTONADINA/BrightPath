@@ -15,6 +15,9 @@ vi.mock('@/lib/backend-api', () => ({
   backendApi: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a) },
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+// Both writes need a fresh FR-049 step-up; the double runs the write.
+const stepUp = vi.fn((_purpose: string, operation: () => Promise<unknown>) => operation());
+vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ runWithStepUp: stepUp }) }));
 
 import CancellationPoliciesPage from './CancellationPoliciesPage';
 
@@ -72,6 +75,7 @@ describe('J136 AC4 cancellation policies page', () => {
   beforeEach(() => {
     mockGet.mockReset();
     mockPost.mockReset();
+    stepUp.mockClear();
   });
 
   it('offers publication of another person\'s draft and never of your own', async () => {
@@ -94,6 +98,7 @@ describe('J136 AC4 cancellation policies page', () => {
     const [path, body] = mockPost.mock.calls[0] as [string, { intent_id: string }];
     expect(path).toBe(`${BASE}/drafts/d-other/publication`);
     expect(body.intent_id).toBeTruthy();
+    expect(stepUp).toHaveBeenCalledWith('PLATFORM_TENANT_LIFECYCLE', expect.any(Function));
   });
 
   it('drafts what the operator typed, with no default term, and no id field', async () => {
@@ -131,6 +136,7 @@ describe('J136 AC4 cancellation policies page', () => {
       source_ref: 'board-minute-4',
       reason: 'First policy',
     });
+    expect(stepUp).toHaveBeenCalledWith('PLATFORM_TENANT_LIFECYCLE', expect.any(Function));
   });
 
   it('keeps a failed draft read distinct from an empty list and offers a retry', async () => {

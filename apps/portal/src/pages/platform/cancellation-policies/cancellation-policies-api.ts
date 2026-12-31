@@ -1,8 +1,7 @@
 /**
  * J136: the four platform cancellation-policy routes
- * (backend/src/commercial-policies/commercial-policy.controller.ts).
- * REPLACE ON REGENERATION: local mirrors of the response DTOs; these paths are
- * not in backend/openapi.json until the next export.
+ * (backend/src/commercial-policies/commercial-policy.controller.ts). The
+ * response shapes are local mirrors of the DTOs.
  */
 import { backendApi } from '@/lib/backend-api';
 import { postIntent } from '@/pages/tenancy-lifecycle/platform/platform-lifecycle-shared';

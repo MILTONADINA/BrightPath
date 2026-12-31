@@ -9,6 +9,7 @@ import FormGroup from '@mui/material/FormGroup';
 import FormLabel from '@mui/material/FormLabel';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import { mutationErrorMessage } from '@/pages/tenancy-lifecycle/platform/platform-lifecycle-shared';
 import { newIntentId } from '@/pages/tenancy-lifecycle/lifecycle-screen-shared';
 import { RETAINED_PATHS, saveDraft } from './cancellation-policies-api';
@@ -28,6 +29,8 @@ export default function DraftForm({ tenantId, onSaved }: { tenantId: string; onS
   const [intentId, setIntentId] = useState(newIntentId);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // FR-049: the write needs a fresh PLATFORM_TENANT_LIFECYCLE step-up.
+  const { runWithStepUp } = useStepUp();
 
   const set = (name: keyof typeof EMPTY, value: string) => {
     setValues((prev) => ({ ...prev, [name]: value }));
@@ -49,20 +52,17 @@ export default function DraftForm({ tenantId, onSaved }: { tenantId: string; onS
     setSaving(true);
     setError(null);
     try {
-      await saveDraft(
-        tenantId,
-        {
-          notice_period_days: Number(values.notice),
-          appeal_period_days: Number(values.appeal),
-          reactivation_window_days: Number(values.reactivation),
-          retained_paths: paths,
-          source_ref: values.source.trim(),
-          reason: values.reason.trim(),
-          ...(values.from ? { effective_from: new Date(values.from).toISOString() } : {}),
-          ...(values.to ? { valid_to: new Date(values.to).toISOString() } : {}),
-        },
-        intentId,
-      );
+      const body = {
+        notice_period_days: Number(values.notice),
+        appeal_period_days: Number(values.appeal),
+        reactivation_window_days: Number(values.reactivation),
+        retained_paths: paths,
+        source_ref: values.source.trim(),
+        reason: values.reason.trim(),
+        ...(values.from ? { effective_from: new Date(values.from).toISOString() } : {}),
+        ...(values.to ? { valid_to: new Date(values.to).toISOString() } : {}),
+      };
+      await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () => saveDraft(tenantId, body, intentId));
       setValues(EMPTY);
       setPaths([]);
       setIntentId(newIntentId());

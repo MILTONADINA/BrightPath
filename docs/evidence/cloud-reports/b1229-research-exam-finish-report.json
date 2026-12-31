@@ -1,0 +1,57 @@
+{
+  "brief": "lead-b1229-b3-research-exam-finish",
+  "verdict": "PARTIAL",
+  "head": "0d810f8b5e0f339d8b2754e594df4225a0920e56",
+  "head_note": "last code commit; this report is committed on top of it. origin/dev 9f402f1494 was merged first; dev has moved since and was not merged again",
+  "built": [
+    "M1: the six two-actor census rows name specs that drive the real routes, RolesGuard, school grant and named-approver check: policy-separation.http.spec.ts (publish, withdraw) and university-research-decisions.http.spec.ts (four decision acts)",
+    "M2: a recorded ending or revocation is terminal when recorded (no date filter); the ending is stored with the server clock. Red first: research-governance-ending.spec.ts 4 failed, 4 total; green: 4 passed",
+    "persistence bar: research_policy_events holds typed columns and text arrays instead of three JSON columns; the three research migrations applied to a scratch local PostgreSQL 16 with stand-in parent tables (value check, review trigger and append-only refusals seen)",
+    "L3: TRUNCATE is refused on research_policy_events",
+    "FR-032: GET research-decisions and GET research-decisions/choices (two new catalogue rows, pending ids, on no release list)",
+    "portal screen /university/governance/research-decisions with menu entry: appoint, end, issue, revoke; project, person and capability chosen from lists"
+  ],
+  "missing": [
+    "J150 J151 J155 J156 qualification half: not ported here; origin/feature/cloud-b1229-b3-tertiary-qualification-rest (a66c89947f) is a separate build of it",
+    "the wave's availability and ending services: not ported (design choice: the screen shows the write's own refusal; the ending read helper already covers the ending service)",
+    "panel or grant rows recorded outside the ledger are not listed on the screen, so ending one still needs resource_id through the route",
+    "L1, L2, L4 not changed",
+    "Dart clients not regenerated (forbidden by the brief)"
+  ],
+  "questions": [
+    "PROVISIONAL (M2): an ending takes effect when recorded, whatever date the request names, and can no longer be scheduled for later. Also: the backdate refusal no longer applies to end or revoke, since the stored time is the server's. Confirm.",
+    "apps/portal FR-010.everyBoundScreenEntry fails 3 tests: scripts/generate-portal-capability-ids.mjs does not read SCHOOL_CAPABILITIES, so the stand-in drops university.research_policy.read and university.research_decision.read (the first of these entries came from the base branch). Who changes the generator? Default: a join step; the test is unchanged.",
+    "Policy publications are keyed on academic_programs.id while research projects are keyed on programs.id (open from the base report). Default: leave unmapped.",
+    "No new migration file; the three unmerged research migrations were edited in place (152000 only). Confirm numbers at the join."
+  ],
+  "join_steps": [
+    "pins: G3.3 catalogue scope census and G5.5 release-operation-disabled census",
+    "regenerate docs/security/inventories/production-mode-admission-census.json",
+    "node scripts/check-wire-contract-roundtrip.mjs --write (inventory stale; its other three FAIL lines are also on dev)",
+    "restore notes: 25 problems here against 20 on dev; the five new ones name 20261222151000 and 20261222152000 (scripts/migration-review-declarations.json)",
+    "Dart SDK regeneration"
+  ],
+  "tests": {
+    "backend": "jest src/release-catalogue, admission census, src/common, src/university, src/auth/role-grants, src/approver-grants. Base 9f402f1494: 20 suites and 32 tests failed of 15122. Branch: 6 tests more than base fail (admission census 1, G3.3 2, G5.5 3, all join steps); a seventh (FR-005 strict pipe) was found and fixed and its spec rerun",
+    "portal": "vitest src/pages/university/governance, navigation, release folders: 3 failed, 243 passed of 246 (see questions); routes and useRoleNavigation: 185 passed. Not run on the base",
+    "typecheck": "backend tsc exit 0; portal typecheck PASS, 0 errors",
+    "lint": "eslint on changed files clean; full portal lint:ci shows 3 warnings in an untouched file; full backend lint:ci was killed for memory (exit 137)"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 8859 backend files, 1855 findMany calls, zero unbounded",
+    "god-files": "PASS: 8429 source files scanned with four per-tree floors",
+    "persistence": "no finding on a research table; remaining findings are dev's platform_* tables",
+    "gate36": "PASS: 673 Flutter test files, 0 orphans (backend 7614 suites, 0 orphans)",
+    "gate43": "PASS",
+    "gate44": "PASS",
+    "release_catalogue": "entries=264 failures=17 unmapped_new=17 (the same 17 failures as dev)",
+    "openapi": "regenerated with a scratch copy of check-openapi-freshness.mjs that also excludes auth/role-grants/guardian-routes.census.ts (nest build fails on dev without it); the gate itself stays red for that reason",
+    "dev_reds_inherited": "release-catalogue fr-007, rows15-22 and the separation-of-duty census list dev operations only"
+  },
+  "changed_assertions": [
+    "separation-of-duty census: proof files of six rows repointed; two single-actor entries appended",
+    "release-catalogue-fr-007 PINNED, PENDING_REGISTRATION and impersonation census FR-022: two operations or routes appended",
+    "FR-010.prototypeModulesAbsent reviewed bindings: two entries appended",
+    "policy-validation.spec.ts and policy-test.spec-helper.ts: rows carry typed columns instead of payload"
+  ]
+}

@@ -23,7 +23,7 @@ export default function VariantList<T extends { id: string }>({ title, empty, lo
       <Typography variant="h5" component="h2">{title}</Typography>
       {!connection.online ? <Alert severity="warning">Connect to the internet to see this list.</Alert>
         : query.isError ? <Alert severity="error" action={<Button onClick={() => void query.refetch()}>Try again</Button>}>
-          {variantError(query.error, `We could not load ${title.toLowerCase()}.`)}
+          {variantError(query.error, 'Could not load. Try again.')}
         </Alert>
         : !page ? <Typography role="status">Loading {title.toLowerCase()}…</Typography>
         : !page.data.length ? <Typography role="status">{after ? 'No more entries.' : empty}</Typography>

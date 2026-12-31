@@ -76,7 +76,7 @@ export function variantError(error: unknown, fallback: string) {
     if (code && Object.prototype.hasOwnProperty.call(reasons, code)) return reasons[code];
   }
   switch (localePolicyErrorKind(error)) {
-    case 'disabled': return 'Schema variants are not available in this release.';
+    case 'disabled': return "This is not available in your school's release.";
     case 'denied': return 'You do not have permission for this action.';
     default: return fallback;
   }

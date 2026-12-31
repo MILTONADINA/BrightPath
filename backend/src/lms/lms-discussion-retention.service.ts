@@ -1,4 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { lockSchoolGrants } from '../auth/role-grants/role-grant-rules.helper';
+import { retentionPlanSuperseded } from './governed-records/lms-governed-in-force.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import type { LmsDiscussionRetentionExecuteDto } from './dto/lms-discussion-unlocking.dto';
@@ -53,16 +55,34 @@ export class LmsDiscussionRetentionService {
     dto: LmsDiscussionRetentionExecuteDto,
   ): Promise<LmsRetentionRunView> {
     return this.engine.run(async (tx) => {
+      const where = {
+        id: planId,
+        tenant_id: actor.tenantId,
+        organization_id: { in: [...actor.organizationIds] },
+      };
+      const found = await tx.lms_discussion_retention_plans.findFirst({
+        where,
+      });
+      if (!found) lmsNotFound();
+      // Holds and plan versions are published under this lock: take it, then
+      // read them, so one committed during the wait is honoured.
+      await lockSchoolGrants(tx, actor.tenantId, found.organization_id);
       const plan = await tx.lms_discussion_retention_plans.findFirst({
-        where: {
-          id: planId,
-          tenant_id: actor.tenantId,
-          organization_id: { in: [...actor.organizationIds] },
-        },
+        where,
       });
       if (!plan) lmsNotFound();
       if (plan.purpose !== PURPOSE) lmsInvalidTarget();
-      if (plan.status === 'draft' || !plan.approved_at || !plan.policy_ref) {
+      if (
+        plan.status === 'draft' ||
+        !plan.approved_at ||
+        !plan.policy_ref ||
+        (await retentionPlanSuperseded(
+          tx,
+          actor.tenantId,
+          plan.organization_id,
+          plan.id,
+        ))
+      ) {
         throw new DomainException(
           ErrorCode.LMS_RETENTION_PLAN_NOT_APPROVED,
           'The retention plan is not approved.',

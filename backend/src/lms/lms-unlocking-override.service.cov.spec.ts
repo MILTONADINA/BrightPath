@@ -1,6 +1,8 @@
 import { DomainException } from '../common/errors/domain.exception';
+import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { LmsUnlockingOverrideService } from './lms-unlocking-override.service';
 import { lmsRequestDigest } from './lms-discussion-unlocking.helper';
+import { holdsCapability } from './lms-discussion.spec-helper';
 
 const actor = {
   tenantId: 't1',
@@ -18,15 +20,20 @@ const base = {
 
 function setup() {
   const tx = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date() }]),
     lms_unlock_overrides: { findFirst: jest.fn(), create: jest.fn() },
     lms_prerequisite_graph_versions: { findFirst: jest.fn() },
     lms_completion_evidence: { findFirst: jest.fn() },
     courses: { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) },
     course_units: { count: jest.fn().mockResolvedValue(1) },
   };
-  const svc = new LmsUnlockingOverrideService({
-    $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
-  } as never);
+  const svc = new LmsUnlockingOverrideService(
+    asPrisma({
+      $transaction: (fn: (t: typeof tx) => unknown) => fn(tx),
+    }),
+    holdsCapability,
+  );
   return { svc, tx };
 }
 
@@ -36,6 +43,20 @@ describe('LmsUnlockingOverrideService.override', () => {
     await expect(
       svc.override(actor, 'c1', { ...base, organization_id: 'o9' } as never),
     ).rejects.toBeInstanceOf(DomainException);
+  });
+
+  it("refuses a learner's own id spelled in capitals (feature-30 FR-034)", async () => {
+    const { svc, tx } = setup();
+    await expect(
+      svc.override(actor, 'c1', {
+        ...base,
+        kind: 'completion',
+        learner_id: 'U1',
+      } as never),
+    ).rejects.toMatchObject({
+      code: expect.stringContaining('SEPARATION_OF_DUTIES'),
+    });
+    expect(tx.lms_unlock_overrides.create).not.toHaveBeenCalled();
   });
 
   it('replays an identical prior intent', async () => {

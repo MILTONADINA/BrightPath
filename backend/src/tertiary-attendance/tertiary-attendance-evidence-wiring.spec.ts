@@ -54,6 +54,8 @@ function stores() {
     nfcContext: jest.fn(),
     appendNfcBatch: jest.fn(),
     appendSignal: jest.fn(),
+    // The caller is the assigned lecturer unless a case says otherwise.
+    isAssignedLecturer: jest.fn().mockResolvedValue(true),
   };
   const evidence = {
     qrIssueContext: jest.fn(),
@@ -399,6 +401,11 @@ describe('FR-012 / US-85.7 NFC evidence wiring', () => {
           v.evidence_retained,
       ),
     ).toBe(true);
+    expect(s.store.nfcContext).toHaveBeenCalledWith(
+      expect.anything(),
+      SESSION,
+      ['CARD1', 'CARD1'],
+    );
     expect(s.evidence.appendNfcReconciliation).toHaveBeenCalledTimes(1);
     expect(s.store.appendSignal).not.toHaveBeenCalled();
   });

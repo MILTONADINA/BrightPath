@@ -1,0 +1,99 @@
+{
+  "verdict": "DONE",
+  "base": "6224309197",
+  "branch": "feature/nb-platform-ops-20261222",
+  "restored_files": {
+    "files": ["scripts/check-tenancy-invariants.mjs", "scripts/tenancy-blindspot-triage.md"],
+    "diff_against_base": "git diff 6224309197 -- <both files>: no output",
+    "checker": "tenancy invariants: 436 findings; 114 current / 114 recorded identities; selftest OK: 38 probe and ratchet cases hold"
+  },
+  "casts": {
+    "before": "25 added lines with `as unknown as` in backend/src (production and specs)",
+    "after": "0 added lines with as unknown as, as any, as never, eslint-disable, @ts-ignore or @ts-expect-error",
+    "note": "ordinary narrowing assertions (for example `as { code: string }`, `as const`) remain; they are not double casts"
+  },
+  "items": {
+    "J139": "FULLY CODED (not wired)",
+    "J163": "FULLY CODED (not wired); residual hold limits are listed under not_done",
+    "J170": "FULLY CODED (not wired); owner pick: keep, or retire the table",
+    "J198": "FULLY CODED (not wired)",
+    "J202": "FULLY CODED (not wired)",
+    "J116": "FULLY CODED (not wired)"
+  },
+  "spec_map": [
+    { "criterion": "AC1", "clause": "brief round 2 AC1", "test": "scripts/check-tenancy-invariants.mjs with the base pin", "red": "mutant citing :38 again: `triage citation does not name the query: backend/src/analytics/kcse-analytics.service.ts:38 does not hold profiles.findUnique`", "green": "114 current / 114 recorded identities", "code": "backend/src/integrations/governed-callback-routing.helper.ts, backend/src/analytics/governed-kcse-analytics.service.ts" },
+    { "criterion": "AC2", "clause": "brief round 2 AC2", "test": "grep of added lines in git diff 6224309197 -- backend/src", "red": "25 added `as unknown as` lines at ccc96c5743", "green": "0", "code": "backend/src/release-control/governed/governed.content.ts and testing/governed-memory.spec-helper.ts (asPrisma)" },
+    { "criterion": "AC3", "clause": "GR-11 / GR-AC9, features/feature-55-api-provider-observability.md", "test": "files/files-storage-gc.helper.spec.ts :: GR-11 evidence hold; files/files-storage.service.spec.ts :: rejected upload under an evidence hold", "red": "check removed from purgeStoredObject: Expected \"held\" Received \"purged\"; removed from the sweep transaction: purged 0 expected, 1 received; removed from the confirm path: objectRemoved false expected, true received", "green": "Test Suites: 128 passed; Tests: 1175 passed (src/files, src/messages, two custody suites, governed)", "code": "backend/src/files/usage/files-legacy-hold.helper.ts, files-storage-gc.helper.ts, files-storage.service.ts" },
+    { "criterion": "AC4", "clause": "GR-12 / GR-AC10", "test": "messages/message-versions/fr-014-message-retract.spec.ts :: does not miss a hold published between its read and its write", "red": "expect(heldAtWrite).toBe(result.evidence_held): Expected: false Received: true", "green": "Tests: 9 passed, 9 total", "code": "backend/src/messages/message-versions/message-retract.helper.ts, governed-evidence-hold-apply.helper.ts lockNamedRow" },
+    { "criterion": "AC5", "clause": "GR-13 / GR-AC11", "test": "files/usage/governed-evidence-hold-safety.spec.ts :: GR-13", "red": "Expected: \"EVIDENCE_HOLD_CLEANUP_INDETERMINATE\" Received: \"NO_REFUSAL\"", "green": "passed; also on the migrated schema, governed-records.repo-contract.test.ts Tests: 8 passed", "code": "backend/src/files/usage/governed-evidence-hold-apply.helper.ts assertBytesKnown" },
+    { "criterion": "AC6", "clause": "brief round 2 AC6", "test": "this report", "red": "not a code criterion", "green": "recorded", "code": "docs/evidence/nb-platform-ops-r2-report.json" }
+  ],
+  "owning_specs": "features/feature-55-api-provider-observability.md (GR-07 extended to file records; GR-11, GR-12, GR-13 added). Cleanup claim and lease stay with feature 15 FR-008; retraction with FR-014.",
+  "commits": [
+    "968889cba3 refactor(governed): keep the tenancy pin and remove every cast (AC1, AC2)",
+    "5dfabd3aaf fix(files): delete nothing under an evidence hold (AC3, AC5)",
+    "f22064e208 fix(messages): a retraction locks the message before reading holds (AC4)",
+    "b83b4e5f5d test(governed): cover the failed hold check and the skipped routing rows",
+    "9621640839 test(messages): build the retraction lock doubles without a cast"
+  ],
+  "migrations": "none added this round",
+  "checks": [
+    "npx tsc --noEmit --incremental false (16 GB heap), after the last commit: exit 0, no diagnostics",
+    "eslint on changed files: no output (governed-pglite.server.mjs, unchanged, is outside the lint project)",
+    "module run with coverage: 431 suites, 3729 tests passed; changed files 99.39% statements (1147/1154). The uncovered purge catch and routing skip lines got tests afterwards (30 passed); left uncovered are pre-existing lines in provider-callback.service.ts (139, 186) and message-retract.helper.ts (173)",
+    "security-inventories --check: current",
+    "check-backend-jest-mount-scope: PASS: 7088 backend jest specs"
+  ],
+  "behaviour_changes_to_review": [
+    "Retraction isolation moved from Serializable to ReadCommitted behind a row lock; a serializable snapshot would hide a hold committed during the lock wait",
+    "The legacy purge and the rejected-upload delete now hold a database transaction (timeout 60 s) across the provider delete",
+    "KCSE published results are read by GovernedKcseAnalyticsService; KcseAnalyticsService is as at the base apart from `protected` on prisma and rows",
+    "New hold target type file_record (DTO enum)",
+    "Fakes in files.service.spec, files-storage-gc.cov.spec and two src/common custody suites gained the lock query and transaction; no expectation changed"
+  ],
+  "picks_for_the_owner": [
+    "J170: keep the operation catalogue lifecycle, or retire the table (ADR-007 has its own manifest tables)",
+    "AC5 as ordered refuses even a legal hold after an indeterminate cleanup; the next cleanup attempt may then delete bytes that were still present"
+  ],
+  "catalogue_entries_needed": "18 routes (GET, POST drafts, POST drafts/:draftId/publication) under provider-callback-accounts, evidence-holds, operation-catalogue-entries, webhook-retention-policies, job-retention-policies, kcse-results",
+  "module_registration_needed": [
+    "ProviderCallbackAccountsModule",
+    "EvidenceHoldsModule",
+    "OperationCatalogueEntriesModule",
+    "WebhookRetentionPoliciesModule",
+    "JobRetentionPoliciesModule",
+    "KcseResultsModule",
+    "IntegrationsModule: GOVERNED_CALLBACK_ROUTES useFactory governedCallbackRoutes, inject PrismaService",
+    "KcseAnalyticsModule: { provide: KcseAnalyticsService, useClass: GovernedKcseAnalyticsService } and GOVERNED_KCSE_ROWS useFactory governedKcseRows, inject PrismaService"
+  ],
+  "ports": [
+    "PLATFORM_OPERATOR_AUTHORITY (default refuses)",
+    "SCHOOL_RECORD_AUTHORITY (default refuses; bld-approver-grants-1222)",
+    "COMPILED_OPERATION_SOURCE (default refuses)"
+  ],
+  "error_codes_needed": ["GOVERNED_OPERATOR_NOT_NAMED", "GOVERNED_DRAFTER_NOT_AUTHORIZED", "GOVERNED_APPROVER_NOT_NAMED", "GOVERNED_SELF_APPROVAL_REFUSED", "GOVERNED_RECORD_NOT_FOUND", "GOVERNED_VERSION_CONFLICT", "GOVERNED_VERSION_STALE", "GOVERNED_ALREADY_PUBLISHED", "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST", "EVIDENCE_HOLD_TARGET_UNKNOWN", "EVIDENCE_HOLD_EXPIRY_PAST", "EVIDENCE_HOLD_NOTHING_TO_RELEASE", "EVIDENCE_HOLD_LEGAL_NOT_RELEASABLE", "EVIDENCE_HOLD_TARGET_PURGED", "EVIDENCE_HOLD_CLEANUP_RUNNING", "EVIDENCE_HOLD_CLEANUP_INDETERMINATE", "CALLBACK_OPERATION_UNKNOWN", "CALLBACK_ACCOUNT_SCOPE_UNKNOWN", "CALLBACK_ROUTE_BOUND_TO_ANOTHER_TENANT", "CATALOGUE_OPERATION_NOT_COMPILED", "CATALOGUE_ENTRY_IMMUTABLE", "CATALOGUE_ARTIFACT_CHANGED", "EXAM_RESULT_LEARNER_UNKNOWN", "EXAM_RESULT_SUBJECT_UNKNOWN"],
+  "pins_to_move": [
+    "Carried from round 1, not re-run this round: migration RLS control-plane allowlist (platform_record_drafts, platform_record_publications)",
+    "domain-persistence registry (two content columns, two tenantless platform tables)",
+    "migration review STATE registry (webhook_retention_policies entry)",
+    "restore notes of 20261110124412 and 20261110124433 (add 20261229221700)",
+    "backend/operation-catalogue.json regeneration"
+  ],
+  "not_done": [
+    "Nothing is wired into the application.",
+    "A conversation_message hold does not protect the files attached to that message.",
+    "Assignment attachment, LMS material and insert-compensation deletes (assignments/assignment-file-object-delete.helper.ts:87, lms/lms-material-object-delete.helper.ts:163, common/storage-object.ts:90) consult no hold: no hold target type names their records.",
+    "Durable cleanup keeps feature 15's design: hold check under the row lock, then the provider delete under a claim and lease, not in one transaction.",
+    "A provider delete that outlives the 60 s purge transaction runs on after the row locks are released.",
+    "A cleanup claim that lapses before its delete starts is also recorded INDETERMINATE, so GR-13 refuses a hold there although no bytes were touched. A later BLOCKED or FAILED attempt lifts the refusal without proving the bytes exist.",
+    "message-edit.helper.ts does not take the message lock first: a concurrent edit and retraction by one sender can now deadlock and one request fails. Fix (outside lanes): lock the row first there too.",
+    "A conversation-wide hold has no publisher and no lock.",
+    "Tenant-wide file records (no school) cannot be held through the school routes.",
+    "No truly concurrent run: the schema proof uses one PGlite connection.",
+    "real-PostgreSQL regression: merge path"
+  ],
+  "lessons": [
+    "platform ops r2 | casts and a pin moved unflagged | removed and restored | eslint passes as-unknown-as; no pin diff check | named for the wiring owner, not added | diff empty, cast count 0",
+    "platform ops r2 | new PrismaService() as a test double hit the soft-delete proxy | asPrisma on the prototype | prisma.service.ts:54 | one shared builder | 88 governed tests pass"
+  ]
+}

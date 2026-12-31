@@ -131,6 +131,11 @@ describe('purgeExpiredFileObjects promoted copy', () => {
         update: jest.fn(),
         updateMany: jest.fn(),
       },
+      // GR-11: the hold check locks no rows here, so nothing is held.
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction(run: (tx: unknown) => unknown) {
+        return run(this);
+      },
     };
     const out = await purgeExpiredFileObjects({
       prisma,

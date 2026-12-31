@@ -33,6 +33,23 @@ export async function loadRoutingCandidates(
     orderBy: { id: 'asc' },
     take: MAX_ROUTING_CANDIDATES,
   });
+  return resolveRoutingCandidates(keys, contract, rows);
+}
+
+export interface RoutingAccountRow {
+  tenant_id: string;
+  organization_id: string | null;
+  provider_account_ref: string;
+  environment: string;
+  key_refs: string[];
+}
+
+/** A row becomes a candidate only when at least one of its keys resolves. */
+export async function resolveRoutingCandidates(
+  keys: ProviderCallbackKeyPort,
+  contract: ProviderOperationContract,
+  rows: RoutingAccountRow[],
+): Promise<ProviderRoutingCandidate[]> {
   const out: ProviderRoutingCandidate[] = [];
   for (const row of rows) {
     if (row.environment !== 'sandbox' && row.environment !== 'production')

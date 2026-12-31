@@ -7,6 +7,7 @@ import {
   PURGE_FAILED_MARKER,
 } from './files-storage-gc.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../release-control/governed/testing/governed-memory.spec-helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
@@ -42,6 +43,11 @@ describe('files-storage-gc.helper', () => {
         findMany: jest
           .fn()
           .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      // GR-11: the hold check locks no rows here, so nothing is held.
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction(run: (tx: unknown) => unknown) {
+        return run(this);
       },
     }) as unknown as PrismaService;
 
@@ -248,6 +254,11 @@ describe('files-storage-gc.helper', () => {
         update: jest.fn().mockResolvedValue({}),
         ...over,
       },
+      // GR-11: the hold check locks no rows here, so nothing is held.
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction(run: (tx: unknown) => unknown) {
+        return run(this);
+      },
     }) as unknown as PrismaService;
 
   it('destroys the bytes of records deleted before the retention cutoff', async () => {
@@ -365,6 +376,107 @@ describe('files-storage-gc.helper', () => {
     expect(res.purged).toBe(1);
     expect(del).toHaveBeenCalledWith({
       where: { id: 'f1', tenant_id: 'tenant-1' },
+    });
+  });
+
+  // ── Feature 55 GR-11: nothing under a hold in force is deleted ───────────
+
+  describe('GR-11 evidence hold', () => {
+    /** `holds` answers each hold check in turn; only `tx` can see holds. */
+    const holdPrisma = (holds: boolean[], rows = [dueRow]) => {
+      const seen = { inside: false, removedInside: [] as boolean[] };
+      const answers = [...holds];
+      const tx = {
+        $queryRaw: (sql: TemplateStringsArray) =>
+          Promise.resolve(
+            sql.join('?').includes('file_records')
+              ? [{ id: 'f1', organization_id: 'school-1' }]
+              : [],
+          ),
+        evidence_holds: {
+          findFirst: () =>
+            Promise.resolve(answers.shift() ? { id: 'hold-1' } : null),
+        },
+        file_records: {
+          findFirst: jest.fn().mockResolvedValue(null),
+          delete: jest.fn().mockResolvedValue({}),
+        },
+      };
+      remove.mockImplementation(() => {
+        seen.removedInside.push(seen.inside);
+        return Promise.resolve({ data: [], error: null });
+      });
+      const prisma = asPrisma({
+        file_records: {
+          findMany: jest.fn().mockResolvedValueOnce(rows).mockResolvedValue([]),
+        },
+        $transaction: async (run: (client: object) => Promise<unknown>) => {
+          seen.inside = true;
+          try {
+            return await run(tx);
+          } finally {
+            seen.inside = false;
+          }
+        },
+      });
+      return { prisma, tx, seen };
+    };
+    const purgeOne = (prisma: PrismaService) =>
+      purgeStoredObject({
+        prisma,
+        client,
+        logger,
+        bucket: BUCKET,
+        tenantId: TENANT,
+        path: PATH,
+      });
+    const sweep = (prisma: PrismaService) =>
+      purgeExpiredFileObjects({ prisma, client, logger, bucket: BUCKET });
+
+    it('purgeStoredObject keeps the bytes of a held file', async () => {
+      const s = holdPrisma([true]);
+      expect(await purgeOne(s.prisma)).toBe('held');
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('purgeStoredObject removes unheld bytes inside the checking transaction', async () => {
+      const s = holdPrisma([false]);
+      expect(await purgeOne(s.prisma)).toBe('purged');
+      expect(s.seen.removedInside).toEqual([true]);
+    });
+
+    it('the sweep removes neither the bytes nor the row of a held record', async () => {
+      const s = holdPrisma([true]);
+      expect(await sweep(s.prisma)).toEqual({
+        scanned: 0,
+        purged: 0,
+        failed: 0,
+      });
+      expect(remove).not.toHaveBeenCalled();
+      expect(s.tx.file_records.delete).not.toHaveBeenCalled();
+    });
+
+    it('purgeStoredObject removes nothing when the hold check cannot run', async () => {
+      const prisma = asPrisma({
+        $transaction: () => Promise.reject(new Error('lock timeout')),
+      });
+      expect(await purgeOne(prisma)).toBe('failed');
+      expect(remove).not.toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining('lock timeout'),
+      );
+    });
+
+    it('the sweep checks again in the transaction that deletes', async () => {
+      // Unheld when scanned, held by the time the row is purged.
+      const s = holdPrisma([false, true]);
+      expect(await sweep(s.prisma)).toEqual({
+        scanned: 1,
+        purged: 0,
+        failed: 0,
+      });
+      expect(remove).not.toHaveBeenCalled();
+      expect(s.tx.file_records.delete).not.toHaveBeenCalled();
     });
   });
 });

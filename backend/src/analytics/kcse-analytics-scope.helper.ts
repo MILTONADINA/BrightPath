@@ -3,6 +3,11 @@ import {
   type AnalyticsAccessContext,
   analyticsOrganizationWhere,
 } from './analytics-access-scope.helper';
+import {
+  type GovernedKcseRows,
+  NO_GOVERNED_KCSE,
+  examResultKey,
+} from './governed-kcse-rows.helper';
 
 export type KcseRow = {
   student_id: string | null;
@@ -19,8 +24,9 @@ export async function scopedKcseRows(
   tenantId: string,
   year: number,
   context?: AnalyticsAccessContext,
+  governed: GovernedKcseRows = NO_GOVERNED_KCSE,
 ): Promise<KcseRow[]> {
-  const rows = await prisma.kcse_results.findMany({
+  const legacy = await prisma.kcse_results.findMany({
     // prisma-scan-allow-unbounded: full-cohort aggregation — means, grade
     // distribution and stream stats are only correct over every result row.
     where: { tenant_id: tenantId, year },
@@ -33,6 +39,17 @@ export async function scopedKcseRows(
       stream: true,
     },
   });
+  // Feature 55 GR-09: a published version replaces the legacy row it names.
+  const published = await governed(tenantId, year);
+  const rows: KcseRow[] = [
+    ...legacy.filter(
+      (row) =>
+        !published.decided.has(
+          examResultKey(year, row.student_id ?? '', row.subject_id ?? ''),
+        ),
+    ),
+    ...published.rows,
+  ];
   if (!context || context.organizationScope.tenantWide) {
     return rows;
   }

@@ -1,0 +1,293 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "The refusals are built and their tests pass, but none is proven through a real route or with a real grant holder (nobody holds a tertiary capability, and admission does not read the shared grant reader). origin/dev is not merged, so the three ratchets were not run on a merged head. This head is not to be called built.",
+  "base_branch": "feature/cloud-wave-f-fix1-20261222",
+  "base_head": "ce16a0c2696d18dc2ff7dbead4e9320d91af6e70",
+  "code_head": "768bf646a6",
+  "items": [
+    {
+      "item": "F5: ending nominations refuses over 10,000 unended rows",
+      "status": "done",
+      "proof": "node scripts/scan-unbounded-materialization.mjs: OK: unbounded=0 trim=0 (baseline matched)",
+      "note": "Superseded on origin/dev, which pages without accumulating and sets no ceiling. See join_steps."
+    },
+    {
+      "item": "F6: two test doubles carry the row lock",
+      "status": "done",
+      "proof": "messages-sanitized-send.spec.ts 6 passed; fr-016-report-rows.spec.ts 6 passed"
+    },
+    {
+      "item": "session draft, publish, correct and NFC batch refuse a caller who is not the assigned lecturer",
+      "status": "done at service level",
+      "six_points": {
+        "1_real_route": false,
+        "2_stored_holder_admitted": false,
+        "3_screen_capability_ids": "no screen in this piece",
+        "4_record_written_by_product_chain": false,
+        "5_way_in": "no screen in this piece",
+        "6_record_producible_in_product": "not verified"
+      }
+    },
+    {
+      "item": "the two biometric routes refuse a caller who is not the assigned lecturer",
+      "status": "done behind the FR-009 prerequisite denial; unreachable until every prerequisite is approved",
+      "six_points": {
+        "1_real_route": false,
+        "2_stored_holder_admitted": false,
+        "3_screen_capability_ids": "no screen in this piece",
+        "4_record_written_by_product_chain": false,
+        "5_way_in": "no screen in this piece",
+        "6_record_producible_in_product": "not verified"
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "draft",
+      "clause": "features/feature-85, Assigned-lecturer binding",
+      "test": "tertiary-attendance-lecturer-binding.spec.ts, draft",
+      "red": "expected TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED, received TERTIARY_ATTENDANCE_VERSION_CONFLICT",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "tertiary-attendance-sessions-flow.helper.ts draftBatchFlow"
+    },
+    {
+      "criterion": "publish",
+      "clause": "same",
+      "test": "same spec, publish",
+      "red": "received TERTIARY_ATTENDANCE_VERSION_CONFLICT",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "tertiary-attendance-sessions-flow.helper.ts publishBatchFlow"
+    },
+    {
+      "criterion": "correct",
+      "clause": "same",
+      "test": "same spec, correct",
+      "red": "received RESOURCE.NOT_FOUND",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "tertiary-attendance-sessions.service.ts correctSession"
+    },
+    {
+      "criterion": "NFC batch",
+      "clause": "same",
+      "test": "same spec, NFC batch",
+      "red": "received RESOURCE.NOT_FOUND",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "tertiary-attendance-evidence-write.helper.ts submitNfcBatchEvidence"
+    },
+    {
+      "criterion": "biometric match and enrolment",
+      "clause": "same",
+      "test": "same spec, biometric",
+      "red": "received TERTIARY_ATTENDANCE_BIOMETRIC_PREREQUISITE_MISSING (first form of the test, real prerequisite check, before the rule existed)",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "tertiary-attendance-evidence-biometric.helper.ts",
+      "note": "The final tests mock the prerequisite check to reach the rule; that final form was not run against the code before the rule."
+    },
+    {
+      "criterion": "assignment read is scoped",
+      "clause": "CLAUDE.md rule 8",
+      "test": "same spec, assignment read",
+      "red": "holdsStaffAssignments is not a function",
+      "green": "Tests: 9 passed, 9 total",
+      "code": "tertiary-attendance-prisma-access.helper.ts holdsStaffAssignments",
+      "note": "Fake database client. The new SQL has never run against a database."
+    },
+    {
+      "criterion": "controls (passed without a red)",
+      "clause": "same",
+      "test": "assigned lecturer passes the biometric match; publish of a missing batch answers 404",
+      "red": "none: controls",
+      "green": "Tests: 9 passed, 9 total",
+      "code": ""
+    }
+  ],
+  "design_choices": [
+    "Refusal is TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED (403), the code card revocation already uses.",
+    "The check sits in the service, before replay, so a replay does not hand a result to a non-lecturer.",
+    "Publish of a batch that does not exist keeps its 404, which an existing test pins.",
+    "Biometric routes answer the FR-009 prerequisite denial first, so its named missing list is unchanged."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: draft and publish need the caller to hold every staff assignment named. An admin, registrar or dean cannot publish, and a batch with two lecturers is refused to everyone. Should a named publisher be able to (FR-004 keeps publisher separate from staff)?",
+    "PROVISIONAL: a biometric enrolment names no session, so no lecturer is assigned and every caller is refused, while the route's role list admits only card administrators. Who may enrol, and against what record?",
+    "PROVISIONAL: no delegates, because no delegate record exists (the spec's permissions table names one).",
+    "PROVISIONAL: once the assignment ends, the former lecturer's replay is refused."
+  ],
+  "missing_bindings": [
+    "origin/feature/shared-capability-grant-reader-20261223 is in origin/dev but not in this head. Tertiary admission reads the empty TERTIARY_ATTENDANCE_GRANTS role map and a deny-all flag source, so no stored grant can admit anyone."
+  ],
+  "changed_assertions": [
+    {
+      "file": "tertiary-attendance-evidence.service.spec.ts",
+      "old": "biometric match called with { matched: true }",
+      "new": "called with organization_id and session_id too; the double answers isAssignedLecturer true. Assertions unchanged. The enrolment assertion (TERTIARY_ATTENDANCE_DISABLED) became TERTIARY_ATTENDANCE.CAPABILITY.REQUIRED: that file mocks the prerequisite check, so the rule is reached."
+    },
+    {
+      "file": "tertiary-attendance-prisma-store.helper.spec.ts",
+      "old": "exactly 25 port methods",
+      "new": "exactly 27"
+    },
+    {
+      "file": "tertiary-attendance-store.port.spec.ts",
+      "old": "METHODS listed 25 names",
+      "new": "adds isAssignedLecturer and holdsStaffAssignments"
+    },
+    {
+      "file": "tertiary-attendance-sessions-wiring.spec.ts",
+      "old": "mock store had no assignment methods",
+      "new": "both answer true; assertions unchanged"
+    },
+    {
+      "file": "tertiary-attendance-evidence-wiring.spec.ts",
+      "old": "store double had no isAssignedLecturer",
+      "new": "answers true; assertions unchanged"
+    },
+    {
+      "file": "tertiary-attendance-requirement-row-proof.spec.ts",
+      "old": "RowProofStore had no assignment methods",
+      "new": "both answer true; assertions unchanged"
+    },
+    {
+      "file": "messages-sanitized-send.spec.ts, fr-016-report-rows.spec.ts",
+      "old": "no $queryRaw on the double",
+      "new": "added (F6)"
+    }
+  ],
+  "join_steps": [
+    "Merge origin/dev. Three conflicts previewed at 76dd5762a5: approver-grants-ending.helper.ts (take dev's file whole; it replaces F5), release-catalogue.entries.ts (keep both added lines), backend/operation-catalogue.json (regenerate).",
+    "After the merge run ci-local-gates sections [36], [43], [44], both subgates, the catalogue check and the openapi freshness check.",
+    "Regenerate packages/** and scripts/wire-contract-inventory.json.",
+    "The fix1 report's other owner_must_add entries stand: the dto-authority-fields baseline, the G3.3 census cases, the duplicate check before migration 20261229221900, and the route to read a pending access draft."
+  ],
+  "gates_on_head": {
+    "unbounded_queries": "PASS: 8435 backend files, 1726 findMany calls, zero unbounded",
+    "god_files": "PASS: 8281 source files scanned with four per-tree floors",
+    "catalogue_check": "sha256:92d91424062e5029297abb42e52ddb72c84fb824e1f51f042bc2d4f5d92afc6b count=3387 unclassified=67 check",
+    "openapi_freshness": "PASS: backend/openapi.json exactly matches a fresh deterministic export (run at e83d632cfd; no controller or DTO changed since)",
+    "tsc_backend": "exit 0",
+    "decider_check": "PASS: 64 undecided routes, 64 named, 0 problems"
+  },
+  "test_last_lines": {
+    "lecturer-binding": "Tests: 9 passed, 9 total",
+    "evidence-wiring": "Tests: 16 passed, 16 total",
+    "evidence.service": "Tests: 5 passed, 5 total",
+    "requirement-row-proof": "Tests: 20 passed, 20 total",
+    "sessions-wiring": "Tests: 28 passed, 28 total",
+    "store.port": "Tests: 29 passed, 29 total",
+    "prisma-store.helper": "Tests: 38 passed, 38 total"
+  },
+  "lane": "Backend tertiary-attendance, the approver-grants F5 site, the two F6 specs, feature-85 (one added clause), and the generated openapi.json and operation catalogue. No migration. Nothing admitted or enabled.",
+  "commits": [
+    "84c5e76630 fix(approver-grants): ending refuses over a ceiling of unended nominations",
+    "13c8861692 test(messages): the test doubles carry the row lock an edit takes first",
+    "f2609b9ee9 docs(attendance): write the assigned-lecturer binding before its code",
+    "3ac5d68e95 fix(attendance): only the assigned lecturer drafts, publishes, corrects, submits NFC batches and matches biometrics",
+    "e83d632cfd chore: regenerate openapi.json and the operation catalogue",
+    "768bf646a6 fix(attendance): the FR-009 prerequisite denial stays first on the biometric routes"
+  ],
+  "not_done": [
+    "origin/dev not merged; ratchets [36], [43], [44] not run.",
+    "No test through the real route, and no run of the new SQL against a database.",
+    "The correction and NFC writes do not recheck the assignment inside their own transaction, so an assignment ending between the check and the write is not caught. Publication rechecks staff sources in its transaction, but not who the caller is.",
+    "Binding tertiary admission to the shared grant reader (the Mac's piece)."
+  ],
+  "repair_20261229": {
+    "verdict": "PARTIAL",
+    "answers": "docs/evidence/cloud-verify-auto-fold-wave-f-report.json on feature/cloud-verify-auto-fold-wave-f-20261222 (FIX; three MEDIUM, no HIGH)",
+    "findings": [
+      {
+        "finding": "1: no real-route or grant-only holder proof",
+        "status": "OPEN",
+        "why": "dev's FR-072c binds tertiary offering, academic-structure and TVET grant sources to the stored reader, not feature-85 attendance. Admission still reads the empty TERTIARY_ATTENDANCE_GRANTS and the deny-all flag source. Binding it needs grantable tertiary.attendance.* capabilities and would admit new holders, which a repair must not do."
+      },
+      {
+        "finding": "2: two lecturers cannot publish; a publication hides another lecturer's sessions; a timetabler cannot publish",
+        "status": "PARTLY REPAIRED",
+        "done": "A publication that would supersede another lecturer's current sessions is refused inside the transaction.",
+        "open": "A batch or offering shared by two lecturers still cannot publish a complete timetable and a timetabler cannot draft or publish. Both need a wider admission: see owner_questions."
+      },
+      {
+        "finding": "3: assignment checked outside the write",
+        "status": "REPAIRED for correction, NFC batch and publication",
+        "done": "Each rechecks the caller inside its transaction with FOR SHARE on the assignment and staff record, before any write or replay."
+      }
+    ],
+    "spec_map": [
+      {
+        "criterion": "correction rechecks in its transaction",
+        "clause": "feature-85, Assigned-lecturer binding inside the write",
+        "test": "tertiary-attendance-lecturer-in-transaction.spec.ts, correction",
+        "red": "failed: Expected/Received mismatch on the refusal",
+        "green": "Tests: 5 passed, 5 total",
+        "code": "tertiary-attendance-prisma-history.helper.ts appendSessionVersion"
+      },
+      {
+        "criterion": "NFC batch rechecks in its transaction",
+        "clause": "same",
+        "test": "same spec, NFC batch",
+        "red": "received code P1001 (went on to the database) instead of the refusal",
+        "green": "Tests: 5 passed, 5 total",
+        "code": "tertiary-attendance-prisma-nfc.helper.ts appendNfcBatch"
+      },
+      {
+        "criterion": "publication rechecks in its transaction",
+        "clause": "same",
+        "test": "same spec, publication",
+        "red": "received code P1001 instead of the refusal",
+        "green": "Tests: 5 passed, 5 total",
+        "code": "tertiary-attendance-prisma-publication.helper.ts commitPublication"
+      },
+      {
+        "criterion": "never supersede another lecturer's sessions",
+        "clause": "same",
+        "test": "same spec, superseding",
+        "red": "received code P1001 instead of the refusal",
+        "green": "Tests: 5 passed, 5 total",
+        "code": "tertiary-attendance-prisma-lecturer.helper.ts assertSupersedesOnlyOwn"
+      }
+    ],
+    "changed_assertions": [
+      {
+        "file": "tertiary-attendance-prisma-history.spec.ts",
+        "old": "transaction double had no $queryRaw",
+        "new": "answers that the caller holds the assignment; assertions unchanged"
+      },
+      {
+        "file": "tertiary-attendance-prisma-publication.helper.spec.ts",
+        "old": "a replay by 'someone-else' is a version conflict",
+        "new": "it is CAPABILITY.REQUIRED; a second case keeps the version conflict with a changed intent id. Double answers the locked lecturer read."
+      },
+      {
+        "file": "tertiary-attendance-prisma-authority.spec.ts",
+        "old": "2 FOR SHARE statements",
+        "new": "3; double answers the locked lecturer read"
+      },
+      {
+        "file": "backend/src/common/errors/error-contract-wave-f.spec.ts",
+        "old": "no marker; gate [44] red",
+        "new": "INV-VERIFY-024-CLASS marker; assertions unchanged"
+      }
+    ],
+    "owner_questions": [
+      "PROVISIONAL (default taken: refuse): who may publish a timetable whose sessions belong to several lecturers, and may a timetabler who teaches none draft and publish?"
+    ],
+    "merge": "origin/dev merged twice; schema.prisma conflicts resolved as a union of both sides' models, the operation catalogue regenerated, approver-grants-ending taken from dev (replaces F5).",
+    "not_done": [
+      "Real-route and grant-only holder cases (finding 1).",
+      "The new SQL has not run against a database.",
+      "The draft write does not recheck in its transaction (not listed; publication rechecks).",
+      "LOW findings not addressed."
+    ],
+    "checks": {
+      "tsc_backend": "exit 0",
+      "openapi_freshness": "PASS",
+      "catalogue_check": "count=3422 unclassified=67 check",
+      "gate_36": "PASS: 673 Flutter test files — 0 orphans",
+      "gate_43": "PASS",
+      "gate_44": "PASS (both checks)",
+      "unbounded_queries": "PASS: 8663 backend files, 1776 findMany calls, zero unbounded",
+      "god_files": "PASS: 8374 source files scanned with four per-tree floors",
+      "tests": "lecturer-in-transaction 5, lecturer-binding 9, prisma-history 24, prisma-nfc 10, prisma-authority 30, prisma-publication 9, evidence-wiring 16, evidence.service 5, sessions-wiring 28, store.port 29, prisma-store 38, requirement-row-proof 20: all passed; error-contract-wave-f 159 passed"
+    }
+  }
+}

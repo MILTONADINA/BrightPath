@@ -1,0 +1,94 @@
+{
+  "verdict": "DONE",
+  "first_line": "OUT-OF-LANE: backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts (7 new routes: COMPILED_BINDINGS 3240 -> 3247; the spec is red until the pin owner moves it) and backend/operation-catalogue.json (regeneration)",
+  "base": "a752274b47",
+  "parts": [
+    {"id": "J147", "result": "FULLY CODED", "trace": "no production writer: tertiary_attendance_capability_grants is only read (backend/src/attendance/tertiary-attendance-decisions.helper.ts:86) and created in supabase/migrations/20261110124406:27", "not_live_until": "an approver binding for family tertiary_attendance_capability_grant exists (the bound default refuses everyone) and the three routes are catalogued"},
+    {"id": "J148", "result": "FULLY CODED", "trace": "no production writer: read at backend/src/attendance/tertiary-policy-rules.helper.ts:45; the course store's tertiary_policy_versions hold other families (tertiary-attendance-policy.helper.ts:9) and do not serve these five rule kinds", "already_built": "'a published session keeps its version' is served by the course store (tertiary-attendance-prisma-policy.helper.ts sessionTransitionPolicy and the publication pins of round 9)", "not_live_until": "an approver binding for family tertiary_attendance_rule exists and the three routes are catalogued"},
+    {"id": "J149", "result": "FULLY CODED", "trace": "no production writer: read at backend/src/attendance/tertiary-engagement.service.ts", "not_live_until": "the compute route is catalogued and a model and grant exist through J148 and J147"}
+  ],
+  "commits": [
+    "feat(tertiary-attendance): governed capability grant lifecycle",
+    "feat(tertiary-attendance): governed policy rule lifecycle",
+    "feat(tertiary-attendance): compute engagement indicators from recorded attendance",
+    "plus the commit that carries this report"
+  ],
+  "new_migrations": [
+    "supabase/migrations/20261229222000_tertiary_attendance_grant_lifecycle.sql",
+    "supabase/migrations/20261229222100_tertiary_attendance_rule_lifecycle.sql",
+    "supabase/migrations/20261229222200_tertiary_engagement_indicator_computation.sql"
+  ],
+  "clauses_written": "features/feature-85: subsection 'Supporting record lifecycles of the attendance decision tables' (SL-GRANT, SL-RULE, SL-ENGAGE); no new requirement or invariant id. feature-86 is outside the lane",
+  "spec_map": [
+    {"criterion": "AC1", "clause": "SL-GRANT, features/feature-85", "test": "tertiary-grant-lifecycle.service.spec.ts :: J147 nobody grants themselves (and 11 more); tertiary-grant-dependent-writes.spec.ts (2); probe J147 checks (self, expired, revoked, other school, other tenant, append-only)", "red": "self-grant check removed: 'J147 nobody grants themselves ... Received promise resolved instead of rejected'; before wiring: dependent-writes 'Tests: 2 failed, 2 total' (10 writer files listed)", "green": "PASS J147 ... (7 probe lines); Tests: 1940 passed, 1940 total", "code": "backend/src/attendance/tertiary-grant-lifecycle.service.ts, tertiary-grant-revoke.helper.ts, tertiary-grant-recheck.helper.ts"},
+    {"criterion": "AC2", "clause": "SL-RULE, features/feature-85 (and FR-002)", "test": "tertiary-rule-lifecycle.service.spec.ts (13); probe J148 checks; tertiary-attendance-prisma-policy.spec.ts :: reads only an exact pinned policy", "red": "two-person check removed: 'J148 the drafter does not publish their own rule ... Received promise resolved instead of rejected'; version pin removed: the pinned-policy test fails (version_no: 1 missing)", "green": "Tests: 13 passed, 13 total; PASS J148 ... (4 probe lines)", "code": "backend/src/attendance/tertiary-rule-lifecycle.service.ts, tertiary-rule-publish.helper.ts, tertiary-rule-shape.helper.ts"},
+    {"criterion": "AC3", "clause": "SL-ENGAGE, features/feature-85", "test": "tertiary-engagement-compute.service.spec.ts (11); probe J149 checks", "red": "floor removed: 'J149 below the floor of five ... Expected NOT_AVAILABLE GROUP_TOO_SMALL, Received AVAILABLE'", "green": "Tests: 16 passed, 16 total (engagement specs); PASS J149 ... (6 probe lines)", "code": "backend/src/attendance/tertiary-engagement-compute.service.ts, tertiary-engagement-source.helper.ts, tertiary-engagement.service.ts"},
+    {"criterion": "AC6 (coordinator security finding: small state cells were published; confirmed at tertiary-engagement-compute.service.ts, by_state stored whole)", "clause": "SL-ENGAGE (floor on every figure inside an indicator), features/feature-85", "test": "tertiary-engagement-compute.service.spec.ts :: one learner in a state; two states, one small; small states alone; sessions below the floor are left out; probe 'suppression counts distinct learners'", "red": "before the fix: 'Tests: 5 failed, 10 passed, 15 total' (by_state absent 12, late 9 and recorded_marks 108 published); raw-cell mutant and marks mutant both fail 'one learner in a state' (Received absent: 12, late: 9); SQL COUNT(*) mutant: 'FAIL J149 suppression counts distinct learners'", "green": "Tests: 15 passed, 15 total; PASS J149 suppression counts distinct learners, not marks, and leaves small sessions out", "code": "backend/src/attendance/tertiary-engagement-suppression.helper.ts, tertiary-engagement-source.helper.ts, tertiary-engagement-compute.service.ts"},
+    {"criterion": "AC4", "clause": "brief AC4; features/feature-85 (refused until catalogued)", "test": "tertiary-capability-grants.controller.spec.ts :: release runtime and DTOs; tertiary-policy-rules.controller.spec.ts; response-projection-route-wide.spec.ts; probe AC4", "red": "runtime guard allowing all: 'Expected substring: \"not authorized\" Received function did not throw'; before projection: 'Expected: <= 3151 Received: 3158'", "green": "Tests: 3 passed, 3 total (projection); PASS AC4 the projected response DTOs keep every field a route returns", "code": "backend/src/attendance/tertiary-lifecycle-runtime.guard.ts and the three new controllers"},
+    {"criterion": "AC5", "clause": "brief AC5", "test": "this report", "red": "not applicable (a report criterion)", "green": "not applicable", "code": "docs/evidence/tertiary-attendance-store-r10-report.json"}
+  ],
+  "tests": [
+    {"command": "after AC6: jest src/attendance/tertiary- src/attendance/feature-86 src/common/graph-tertiary-attendance (coverage of attendance/tertiary-engagement*)", "last_line": "Tests: 428 passed, 428 total; Statements 100% (114/114), Functions 100%, Lines 100%"},
+    {"command": "after AC6: persistence probe; tsc --noEmit; eslint on the four files; check-tenancy-invariants", "last_line": "PASS r10 persistence: all checks; no diagnostics; no output; 436 findings unchanged. The 1940-test module run below predates AC6"},
+    {"command": "jest src/attendance src/common/graph-tertiary-attendance src/tertiary-attendance src/tertiary/tertiary-modules.spec.ts --maxWorkers=2 (with coverage of attendance/tertiary-*)", "last_line": "Tests: 1940 passed, 1940 total", "coverage": "Statements 99.41% (1878/1889), Branches 85.32%, Functions 100%, Lines 99.6%; no changed statement uncovered (the two left, late-policy.service:86 and notices-issue.helper:187, are pre-existing). Base percentage NOT measured"},
+    {"command": "jest src/attendance/tertiary- (after the projection decorators)", "last_line": "Tests: 332 passed, 332 total"},
+    {"command": "node docs/evidence/tertiary-attendance-store-r10-persistence.mjs", "last_line": "PASS r10 persistence: all checks (742 migrations replayed)"},
+    {"command": "tsc --noEmit --incremental false -p tsconfig.json", "last_line": "no diagnostics"},
+    {"command": "eslint --max-warnings=0 src/attendance/tertiary-*.ts src/attendance/dto/tertiary-*.ts", "last_line": "no output"},
+    {"command": "node scripts/check-migration-review.mjs", "last_line": "PASS: migration review - 970 reviewed tables, 0 baselined findings"},
+    {"command": "node scripts/check-tenancy-invariants.mjs", "last_line": "436 findings, unchanged"},
+    {"command": "node scripts/check-backend-jest-mount-scope.mjs", "last_line": "PASS: 7076 backend jest specs read only inside backend/"},
+    {"command": "jest separation-of-duty.census; response-projection-route-wide", "last_line": "6 passed; 3 passed"},
+    {"command": "jest release-operation-disabled.census.G5.5", "last_line": "Tests: 3 failed, 3 passed: counts only (+7); its per-binding refusal list ('wrong') is empty"},
+    {"command": "jest -c jest.repo-contract.config.js", "last_line": "Tests: 1 failed, 513 passed (inherited: dart reviewed digest)"},
+    {"command": "node scripts/check-release-catalogue.mjs; node --test preflight_g3_4_*", "last_line": "unmapped_new=0; inherited UNRECOGNIZED_BINDING asset.stock.lot.quarantine_expired fails all three G3.4 proofs, so they did not complete for this branch"},
+    {"command": "node scripts/security-inventories.mjs --check; generate-operation-catalogue --check", "last_line": "crypto inventory stale (inherited); operation catalogue STALE (inherited, now also 7 new routes)"}
+  ],
+  "catalogue_entries_needed": [
+    {"route": "GET /api/v1/tertiary/attendance/capability-grants", "operation_id": "TertiaryCapabilityGrantsController_list", "reason": "read grants"},
+    {"route": "POST /api/v1/tertiary/attendance/capability-grants", "operation_id": "TertiaryCapabilityGrantsController_grant", "reason": "grant"},
+    {"route": "POST /api/v1/tertiary/attendance/capability-grants/:grantId/revocation", "operation_id": "TertiaryCapabilityGrantsController_revoke", "reason": "revoke"},
+    {"route": "GET /api/v1/tertiary/attendance/policy-rules", "operation_id": "TertiaryPolicyRulesController_list", "reason": "read rule versions"},
+    {"route": "POST /api/v1/tertiary/attendance/policy-rules", "operation_id": "TertiaryPolicyRulesController_draft", "reason": "draft"},
+    {"route": "POST /api/v1/tertiary/attendance/policy-rules/:ruleId/publication", "operation_id": "TertiaryPolicyRulesController_publish", "reason": "publish"},
+    {"route": "POST /api/v1/tertiary/analytics/engagement/computations", "operation_id": "TertiaryEngagementComputeController_compute", "reason": "compute an indicator"}
+  ],
+  "owners_must_add": [
+    "Approver-grants builder: families tertiary_attendance_capability_grant and tertiary_attendance_rule (added to AttendanceApproverFamily), and replace RefusingAttendanceApprovers in tertiary-attendance-decisions.module.ts.",
+    "Census pin owner: COMPILED_BINDINGS 3240 -> 3247.",
+    "Regeneration owner: openapi.json, TypeScript and Dart projections, operation catalogue (7 routes, the engagement page gains 'availability').",
+    "Purpose-key list: nothing from this round (ATTENDANCE_RECEIPT from round 9 is still owed)."
+  ],
+  "regen_needed": ["backend/openapi.json", "packages/shared and packages/dart-sdk projections", "backend/operation-catalogue.json", "apps/portal/src/integrations/supabase/types.ts (new columns)"],
+  "baseline_changes_needed": [{"file": "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts", "direction": "up 3240 -> 3247", "reason": "seven new routes, all refused in an enforcing runtime"}],
+  "choices_for_the_owner_to_overrule": [
+    "Engagement floor: max(model minimum_cohort, 5). Feature 86 itself states no number; 5 is LB-08-SUPPRESSION (features/feature-31) for staff-internal participation indicators. Without it a model could set 1.",
+    "Engagement source: the tertiary course_attendance aggregate (published, completed or corrected sessions that ended). The cohort is learners with at least one recorded mark.",
+    "Computing an indicator needs the existing tertiary.analytics.engagement.read capability; the closed list has no compute capability.",
+    "The drafter of a rule must also be a named approver, not only the publisher."
+  ],
+  "follow_ups": [
+    "feature 86's eligibility projection (tertiary-projection.helper.ts) still counts the SCHOOL attendance_commit_marks, not course_attendance, although course attendance now has its own aggregate: owner or CTO to decide.",
+    "Indicators are computed on request only; after a later correction the stored figure stays until recomputed.",
+    "No route contests an indicator (contestation_state stays NONE), and no screen exists for any of the three lifecycles.",
+    "After AC6: a count that rests on enough learners can still move between two recomputations and be differenced; where source_complete is true the sum of the withheld marks can be estimated from cohort_size and sessions, never one withheld count exactly unless the other withheld cell's size is known. The complement rule follows the alumni helper.",
+    "After AC6 a course with few states often publishes no state count at all (two states, one small).",
+    "Existing feature-86 capability and rule reads outside write transactions still use the application clock; a rule superseded between its read and the write can still be used."
+  ],
+  "limits": [
+    "Concurrency was not exercised: PGlite is single-connection, so lock blocking is not observed.",
+    "Grant and rule guards also refuse cascading deletes from a tenant or organization, as the existing append-only decision tables do."
+  ],
+  "unrun": [
+    {"command": "bash scripts/run-r124-finance-postgres-regression.sh", "reason": "Docker prohibited; migrations and schema.prisma changed."},
+    {"command": "node scripts/canonical-backend-verification.mjs run (/verify)", "reason": "Docker and whole suite prohibited, so /verify was not run before committing."},
+    {"command": "jest src/release-catalogue", "reason": "no catalogue entry changed."}
+  ],
+  "LESSONS": [
+    "Not appended to agent-lessons.jsonl: this launch makes the checkout the only place to change files. The lines follow.",
+    "anomaly: two ls calls failed on flag order and one zsh glob was unquoted | instance: used git ls-files and quoted | cause: BSD ls and zsh | check: the COMMANDS section could name git ls-files for listing",
+    "anomaly: god-files hook refused a 229-line service | instance: split into a helper before writing | cause: brief names 200 lines but the draft was not planned to it | check: the hook (worked)",
+    "anomaly: seven new routes failed the projection ratchet only at the end | instance: ProjectedResponse | cause: the brief asks for Swagger decorators, not projection | check: brief rule 'new routes declare ProjectedResponse'; response-projection-route-wide.spec.ts catches it",
+    "anomaly: rules file read once with cat | instance: file tools afterwards | cause: habit | check: the COMMANDS rule already states it"
+  ]
+}

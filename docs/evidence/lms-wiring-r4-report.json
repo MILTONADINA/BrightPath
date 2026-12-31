@@ -1,0 +1,138 @@
+{
+  "verdict": "DONE",
+  "first_line": "OUT-OF-LANE: features/feature-67-lms-discussion-unlocking.md (FR-014.a rewritten, as AC2 asks); red checks left that other owners hold are under red_checks_left",
+  "rule": [
+    "A known revocation is not undone by an override made before it (or at the same moment): with no override in force the latest completion-evidence version decides, so a revoked latest version stays locked.",
+    "An override made after a revocation unlocks only the unrevoked version it names, and only when a holder of the override capability (read again under the school lock), who is not the learner, records it; it is stamped with the database clock."
+  ],
+  "approved_text": {
+    "source": "git show a8ab815ae7:features/feature-67-lms-discussion-unlocking.md",
+    "FR-014": "- **FR-014** (BP-BLUEPRINT-0662-001; control prerequisite; BP-BLUEPRINT-0662-AC-001): Sequential unlocking MUST be separately enabled and use a versioned acyclic prerequisite graph with authoritative completion evidence. A cycle, a stale offline completion proof or a known revocation MUST NOT unlock content; changing layout order MUST NOT bypass those checks or create a migration instruction; an erroneous prerequisite or completion version MUST be correctable through the authorized accessible override path with history retained.",
+    "BP-BLUEPRINT-0662-AC-001": [
+      "Scenario: Create a prerequisite cycle or stale completion proof and reorder modules (BP-BLUEPRINT-0662-AC-001; BP-BLUEPRINT-0662-001)",
+      "Given module A requires B and module B requires A, and a learner has a cached completion proof for A that is stale or revoked",
+      "When the teacher saves the graph, reorders the modules in the layout, and the learner opens A",
+      "Then the cycle is rejected at save with the offending edge named, and neither layout order nor cached completion grants access",
+      "And a known revocation or stale offline completion does not unlock",
+      "And an authorized override corrects an erroneous prerequisite or completion version through an accessible path and the history is retained"
+    ],
+    "anchor_assertion": "graph-lms-discussion-unlocking-policy-helper.spec.ts, BP-BLUEPRINT-0662-AC-001: version 1 complete and version 2 revoked; B is locked with no override and unlocked when version 1 is the accepted version.",
+    "what_they_say": {
+      "override": "An erroneous prerequisite or completion version is correctable through the authorized accessible override path, history retained. Neither text names the capability holder, the time of authority or an ordering.",
+      "revocation": "A known revocation does not unlock. Neither text says in words whether a later override may correct an erroneous revocation; the anchor assertion, and the two base service specs (override to version 1 after version 2 was revoked, expecting unlocked), require that it can.",
+      "stale_completion_evidence": "A stale offline completion proof does not unlock and layout order does not bypass that. No route accepts a client proof."
+    },
+    "disagreement": "None found. The revocation sentence stops a revoked version from counting; the correction sentence lets an authorized override correct an erroneous version. No approved sentence forbids what the anchor requires, so the criterion was not stopped. The owner should know this reading.",
+    "readings_where_the_text_is_silent": [
+      "'names the version it corrects' is the existing corrected_version field, the version whose completion stands (the anchor selects version 1 while version 2 is revoked). No column was added for naming the revoked version.",
+      "Authority 'at that time' is when the record is written; a later loss of authority does not void an override already recorded.",
+      "The learner concerned is refused (standing answer A2: nobody waives their own completion)."
+    ]
+  },
+  "events": [
+    {"order": "override then revocation, and the same intent replayed", "outcome": "locked", "decided_by": "'a known revocation MUST NOT unlock content'", "test": "override then revocation: the revocation wins and a replayed intent does not revive the override"},
+    {"order": "revocation recorded after the override, in effect before", "outcome": "locked", "decided_by": "silent on times: locked", "test": "a revocation recorded after it but in effect before is not undone by the override"},
+    {"order": "revocation recorded before the override, in effect after", "outcome": "locked", "decided_by": "silent on times: locked", "test": "a revocation recorded before it but in effect after is not undone by the override"},
+    {"order": "same instant, or revocation with no record time", "outcome": "locked", "decided_by": "silent: locked", "test": "a revocation stamped at the same instant as the override, or carrying no record time, is not undone"},
+    {"order": "revocation then override by an authorised person naming version 1", "outcome": "unlocked, history kept", "decided_by": "anchor assertion, and 'MUST be correctable through the authorized accessible override path'", "test": "revocation then override by an authorised person: unlocked, naming the version, with history kept"},
+    {"order": "revocation then override without the capability", "outcome": "route refuses", "decided_by": "'the authorized accessible override path'", "test": "revocation then override without the authority: the route refuses the caller"},
+    {"order": "capability gone by the time of the write", "outcome": "nothing written, locked", "decided_by": "silent on the moment: refused", "test": "authority lost by the time the record is written: nothing is written"},
+    {"order": "capability in another school only", "outcome": "nothing written", "decided_by": "'authorized'", "test": "authority in another school only: nothing is written"},
+    {"order": "learner overrides their own revocation", "outcome": "refused", "decided_by": "silent: refused (standing answer A2)", "test": "the learner cannot override their own revocation"},
+    {"order": "override naming a missing version, then a revoked version", "outcome": "refused, then locked", "decided_by": "'a known revocation MUST NOT unlock content'", "test": "override naming a different version: a missing one is refused and a revoked one stays locked"},
+    {"order": "two revocations, override between them", "outcome": "locked", "decided_by": "'a known revocation MUST NOT unlock content'", "test": "two revocations: an override between them is spent by the second, one after both applies"},
+    {"order": "two revocations, override after both", "outcome": "unlocked", "decided_by": "the FR-014 correction sentence; the anchor has one revocation only", "test": "two revocations: an override between them is spent by the second, one after both applies"},
+    {"order": "two overrides, then a revocation that spends only the later one", "outcome": "locked (the earlier one does not come back)", "decided_by": "silent: locked", "test": "only the latest override decides: a later one spent by a revocation leaves nothing in force"},
+    {"order": "stale completion proof after a layout and graph reorder", "outcome": "locked", "decided_by": "'neither layout order nor cached completion grants access'", "test": "a stale completion proof after a layout and graph reorder stays locked"},
+    {"order": "prerequisite override naming a graph version without the edge", "outcome": "unlocked", "decided_by": "'an erroneous prerequisite ... version MUST be correctable'", "test": "a prerequisite override corrects an erroneous edge set and is not read as a completion"}
+  ],
+  "event_test_file": "backend/src/lms/lms-completion-override-order.spec.ts",
+  "owner_decisions": [
+    "A revocation committed just before an override, which its author never saw, is undone by that override; the approved text is silent. Closing it needs the request to carry the latest evidence version the author saw (DTO and migration)."
+  ],
+  "ordering_lock": "The override capability is read again after the lock but not on the transaction; the capability source has no grant store today, and the grant owner must make that read take the transaction. Completion writer:evidence/lms-evidence.module.ts:31-36 binds LmsLifecycleEvidenceAuthority; lms-lifecycle-approvers.ts:63-78 calls requireNamedApproverInTransaction; approver-grants/named-approver.service.ts:73 takes lockSchoolGrants. Override writer takes the same lockSchoolGrants. Both then read clock_timestamp() (lms-database-clock.helper.ts).",
+  "spec_map": [
+    {"criterion": "AC1", "clause": "FR-014, features/feature-67-lms-discussion-unlocking.md", "test": "backend/src/common/graph-lms-discussion-unlocking-policy-helper.spec.ts :: BP-BLUEPRINT-0662-AC-001", "red": "mutant (overrides ignored): Expected: true Received: false; Tests: 1 failed, 15 passed, 16 total", "green": "Tests: 16 passed, 16 total; git diff a8ab815ae7 on the file prints nothing", "code": "unchanged"},
+    {"criterion": "AC2", "clause": "FR-014.a (derived), features/feature-67-lms-discussion-unlocking.md", "test": "lms-completion-override-order.spec.ts; evidence/lms-completion-evidence-lifecycle.spec.ts; evidence/lms-evidence-persistence.repo-contract.test.ts", "red": "before the code: Tests: 5 failed, 9 passed, 14 total; before the database clock: expected ['lock','clock'], received ['lock'] in both writers", "green": "Tests: 17 passed, 17 total; 18 passed, 18 total; LMS_UNLOCK_OVERRIDE_PERSISTENCE revoked=locked override=unlocked later_revocation=locked", "code": "lms-completion-override.helper.ts, lms-database-clock.helper.ts, lms-unlocking-override.service.ts, lms-unlocking-state.service.ts, evidence/lms-completion-evidence-lifecycle.service.ts"},
+    {"criterion": "AC3", "clause": "FR-014.a", "test": "lms-completion-override-order.spec.ts", "red": "mutants one at a time, each killed (failing tests): revocation veto off (5); record time ignored (2); effective time ignored (1); ties allowed (1); revoked version counts (9); authority re-read ignored (1); route capability removed (1); self override allowed (1); school scope off (1); override stamp removed (1); school lock removed (1); named version unchecked (1); replay writes again (1); override cap removed (1); no override ever corrects (4); earlier override revived (1); instance clock in the override writer (1) and in the completion writer (1); edge contents unchecked (1); prerequisite override ignored (1); completion stamp removed (1)", "green": "Tests: 17 passed, 17 total", "code": "as AC2"},
+    {"criterion": "AC4", "clause": "brief: 'No cast and no suppression in any file this branch added or changed'; launch message: 'anywhere in what this branch added'. The second reading was applied (the CTO may reverse it; base-line casts in edited files are listed in casts_left)", "test": "the governed records, evidence and override specs; whole-backend tsc", "red": "as unknown as and as never lines added by the branch in 4 files", "green": "Tests passed: governed records 17, routes 12, policy lifecycle 23, override coverage 6; no added line of the branch diff matches as unknown as, as any, as never, eslint-disable, ts-ignore or ts-expect-error", "code": "test support; the one in lms-unlocking-state.service.ts is now a type guard"},
+    {"criterion": "AC5", "clause": "gate 73 (check-migration-review.mjs, FR-007)", "test": "node scripts/check-migration-review.mjs", "red": "FAIL: ... RESTORE_PATH_MISSING for 4 tables of 20261229220800 and 20261229220900", "green": "PASS: migration review - 959 reviewed tables, 0 baselined findings", "code": "comment lines in the two migrations"},
+    {"criterion": "AC6", "clause": "this report", "test": "python3 -m json.tool on the report", "red": "not applicable", "green": "parses with exit 0", "code": "docs/evidence/lms-wiring-r4-report.json"}
+  ],
+  "casts_left": {
+    "scope": "No line the branch added carries an escape cast. These are unchanged base lines in files the branch edited (path under backend/src/lms: lines).",
+    "lines": {
+      "lms-discussion-requirement-proofs.spec.ts": "73, 91, 99, 612",
+      "lms-discussion-retention.service.cov.spec.ts": "26, 28",
+      "lms-discussion.spec-helper.ts": "175, 188",
+      "lms-offline-content.controller.response-shape.spec.ts": "37, 38, 39, 43, 50, 51",
+      "lms-offline-experience-rows.spec.ts": "144, 145, 146, 181, 182, 183, 201, 202, 271, 272, 273, 305, 306, 307, 332, 352, 657, 674, 788, 789, 790, 797",
+      "lms-offline-quiz.service.spec.ts": "54, 55, 56",
+      "lms-unlocking-override.service.cov.spec.ts": "11, 44, 56, 73, 81, 85, 100, 127, 132, 140",
+      "material-progress.controller.spec.ts": "60, 130"
+    },
+    "not_counted": "Ordinary narrowing assertions (as T) added by earlier rounds remain, including in production governed-records code."
+  },
+  "changes_beyond_the_criteria": [
+    "The two base specs round 1 had rewritten to fit its veto assert version 1 again; their revocation rows carry an explicit earlier record time.",
+    "LmsUnlockingOverrideService takes the capability service (already a provider of the LMS module).",
+    "Override reads capped at 5000 now refuse with LMS_COMPLETION_READ_INCOMPLETE.",
+    "An unreadable stored edge set refuses with LMS_PREREQUISITE_GRAPH_INVALID (replaces a cast).",
+    "New spec added to the gate 28 list in scripts/ci-local-gates.sh (no new gate number)."
+  ],
+  "open_risks": [
+    "No two-session lock contention was run (no Docker); the in-process PostgreSQL probe is one session."
+  ],
+  "coverage": "jest src/lms: 175 suites, 1803 tests passed; statements 97.98% (8346/8518) against round 3's 98.57% (8360/8481); branches 87.62%, functions 98.04%, lines 98.36%. Cause of the difference unverified (the selectors differ; no base run with the same selector was made). Lines this round changed and left uncovered in that run were the prerequisite branch; its test was added afterwards and the two rule files measure 100% statements under the new spec.",
+  "tests": [
+    "one spec file per command, --maxWorkers=2, all passing: completion-override-order 17, fr-014-unlocking 5, requirement-proofs 13, unlocking response-shape 1, material-progress service 8 and controller 3, override cov 6, completion-reader-wiring 8, fr-014-reads 13, unlocking acceptance 15, anchor 16, completion lifecycle 18, separation-of-duty census 6, lifecycle-wiring 15, governed records 17, governed routes 12, policy lifecycle 23, measurement 21, media 23, offline quiz service 5",
+    "jest.repo-contract evidence persistence: 1 passed (740 migrations replayed)",
+    "node --test on 22 .test.mjs files that name ci-local-gates.sh: 416 tests, 414 pass, 2 fail (k14)",
+    "test-branch-graph-recurrence.py and test_brightpath_semgrep_rules.py: PASS",
+    "test-verification-workflow-guards.py: FAIL on two files the branch does not change (see red_checks_left)",
+    "masterpiece test_convergence_decision, test_loop_learning, test_control_plane: Ran 165 tests, OK",
+    "NODE_OPTIONS=--max-old-space-size=16384 tsc --noEmit --incremental false: first run failed (TS2322 in lms-unlocking-state.service.ts, the new type guard); fixed, rerun printed no error; order, reader-wiring, fr-014 and acceptance specs and the persistence probe rerun afterwards",
+    "check-tenancy-invariants.mjs: 114 current / 114 recorded identities (final code)",
+    "check-backend-jest-mount-scope.mjs: PASS; check-migration-review.mjs --selftest and run: PASS"
+  ],
+  "red_checks_left": [
+    "k14-reconciliation-freshness, 2 tests (CHECK DRIFT): the test, the tool, its inputs and outputs (scripts/k14-reconciliation-freshness.test.mjs, docs/product, docs/architecture) are byte-identical to the base.",
+    "semgrep-invariants-ratchet.sh: 2 new fingerprints in apps/portal/src/pages/platform/BackupRestoreConfirmation.test.tsx:23 and BackupRestoreTransport.test.tsx:20; those files, the rules and the baseline are byte-identical to the base.",
+    "test-verification-workflow-guards.py: stdin-read-encoding flags scripts/lib/node-test-count.mjs:81 and :86 (file unchanged by the branch), and security-inventories reports crypto-inventory.json stale (generated; wiring owner).",
+    "release-operation-disabled census G5.5 (round 3): uncatalogued routes; not rerun."
+  ],
+  "wiring_owner_must_add": {
+    "approver_families": ["lms.discussion_holds", "lms.discussion_retention", "lms.offline_quiz_proofs"],
+    "catalogue_ids": [
+      "lms.discussion.hold.draft", "lms.discussion.hold.publish", "lms.discussion.hold.read",
+      "lms.discussion.retention_plan.draft", "lms.discussion.retention_plan.publish", "lms.discussion.retention_plan.read",
+      "lms.offline.quiz.proof.draft", "lms.offline.quiz.proof.publish", "lms.offline.quiz.proof.read",
+      "lms.governance.lms_capability_profile.read", "lms.governance.lms_external_resource_registry.publish", "lms.governance.lms_external_resource_registry.read",
+      "lms.governance.lms_transfer_limits.publish", "lms.governance.lms_transfer_limits.read",
+      "lms.access.policy.publish", "lms.access.policy.read", "lms.access.guardian.decide", "lms.access.guardian.read", "lms.access.guardian.history.read",
+      "lms.access.accommodation.decide", "lms.access.accommodation.read", "lms.access.accommodation.history.read",
+      "lms.discussion.policy.publish", "lms.discussion.policy.read", "lms.completion.evidence.record", "lms.completion.evidence.read",
+      "lms.media.representation.record", "lms.media.representation.read"
+    ],
+    "census_pins": "G5.5 release-operation-disabled census pins move with the catalogue entries",
+    "regeneration": ["operation catalogue", "backend/openapi.json", "shared TypeScript projection", "Dart contract and mobile projections", "crypto inventory"],
+    "this_round": "no new route, DTO, module registration or catalogue id"
+  },
+  "not_done": [
+    "real-PostgreSQL regression: merge path",
+    "independent verification-gatekeeper review (the /verify skill asks for it before closing a finding; this job closes none)",
+    "scripts/masterpiece/run-round.test.mjs (over 600 s in round 1), G5.5 census",
+    "coverage of the base with the same selector"
+  ],
+  "commits": ["7b6a728d84", "ffc746b16c", "cd5cb0f56f", "fa027b2f0e", "8bbcb533bb", "cfcfcaa659", "c463f459bf", "0a1270cfd5", "7fdb8c6117", "8d669151fd", "fed102823b", "and the commit that finalises this report"],
+  "final_head_checks": [
+    "anchor spec: Tests: 16 passed, 16 total",
+    "check-migration-order.mjs --base a8ab815ae7: PASS (5 added); check-migration-rls.mjs: PASS; check-migration-only-ddl.mjs: PASS"
+  ],
+  "LESSONS": [
+    "A type guard passed jest and failed the whole-backend type check | narrowed through unknown[] | ts-jest does not type-check here, and tsc ran only at the end | run tsc again after any late production edit (the merge path's tsc gate covers the class) | first run TS2322, rerun clean",
+    "A failed Edit left a mutant's removed line in the state service | restored, spec rerun | restore matched surrounding text | git diff after each mutation series | diff stat showed 1 deletion, then clean",
+    "Round 1 rewrote two base specs so its stricter rule passed | base assertions restored | nothing compares old assertions with the base | proposed: review step diffing pre-existing specs | not proven",
+    "Heavy commands ran without the mem-guard step | run before the module run | the rule sits in the brief only | proposed: hook refusing jest and tsc without it | not proven"
+  ]
+}

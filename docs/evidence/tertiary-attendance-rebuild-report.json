@@ -1,0 +1,145 @@
+{
+  "verdict": "PARTIAL",
+  "first_line": "OUT-OF-LANE: docs/architecture/ADR/ADR-DRAFT-TERTIARY-ATTENDANCE-AGGREGATE.md (added by own commit 5e29659520 and read by the decision test; kept); backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts (pin 3241 -> 3248, RED on this branch until moved); docs/security/inventories/crypto-inventory.json (stale on this branch, which adds the receipt digest crypto call); backend/openapi.json, backend/operation-catalogue.json and the TypeScript and Dart projections (regeneration). PARTIAL because two older persistence proofs (rounds 4 and 8) are red as committed, with the same failures on the old head.",
+  "small_cell_suppression": "Present: backend/src/attendance/tertiary-engagement-suppression.helper.ts, identical to the old head. tertiary-engagement-compute.service.spec.ts 15 of 15; round 10 probe 'PASS J149 suppression counts distinct learners, not marks, and leaves small sessions out'.",
+  "base": "7a0113f30a",
+  "old_head": "d2f381d5c8",
+  "head": "af62e589f6 (last cherry-pick; the evidence commit that adds this file follows it)",
+  "method": "git cherry-pick 63fd42fbbc..d2f381d5c8: one range command, git applied the 24 commits one at a time, oldest first, one new commit each, no squash. The range is linear (no merge commits). The old branch was only fetched from (refs/tips/old-tertiary-attendance).",
+  "own_commits": [
+    {"old": "5e29659520", "new": "31c832f78f", "subject": "docs(tertiary-attendance): reconcile stale aggregate decision; regression and draft-status mutation prove fix"},
+    {"old": "5f23d9b480", "new": "03644488ac", "subject": "fix(tertiary-attendance): reject sealed decision overwrite; regressions and mutation prove refusal"},
+    {"old": "d93a084c2e", "new": "7d00b245a1", "subject": "feat(tertiary-attendance): add missing scoped store schema; whole-chain and seal/scope mutations prove constraints"},
+    {"old": "9fac15a698", "new": "9ec263261b", "subject": "feat(tertiary-attendance): persist missing lifecycle history; Prisma scope/CAS/audit mutations prove fix"},
+    {"old": "61f76c7407", "new": "8794d07f29", "subject": "feat(tertiary-attendance): persist missing batch and evidence methods; scope/replay probes prove fix"},
+    {"old": "879da0ba19", "new": "5d5458e17d", "subject": "feat(tertiary-attendance): replace missing policy/source reads; scoped persistence and guard mutations prove fix"},
+    {"old": "199d24d726", "new": "5c142f56e4", "subject": "feat(tertiary-attendance): persist publication, roster and published-session reads"},
+    {"old": "9b0e9a51d3", "new": "37c15a8d8b", "subject": "feat(tertiary-attendance): complete the adapter and bind it in development and test"},
+    {"old": "54abf77d24", "new": "c57569360b", "subject": "style(tertiary-attendance): format the three controller delegation specs"},
+    {"old": "f52535367b", "new": "7fc0b42e08", "subject": "fix(tertiary-attendance): state default-deny policies for the pin tables"},
+    {"old": "cc89f29f16", "new": "5687448998", "subject": "docs(tertiary-attendance): record the round 8 probes, red lines and report"},
+    {"old": "defd12fed4", "new": "b4a105b77d", "subject": "Revert \"style(tertiary-attendance): format the three controller delegation specs\""},
+    {"old": "140c61b5b3", "new": "c6ddf2e9d9", "subject": "test(tertiary-attendance): prove the module binding and the approver prompt in jest"},
+    {"old": "82d4a36ff2", "new": "d35ea990d3", "subject": "docs(tertiary-attendance): record the round 8 probes, red lines and report"},
+    {"old": "7a04eaae9b", "new": "d95b85745b", "subject": "docs(tertiary-attendance): specify publication recheck, policy refusal, card revocation authority and remark intent"},
+    {"old": "4182eb0d21", "new": "89e14b5a22", "subject": "fix(tertiary-attendance): recheck publication sources, require a policy, authorise card revocation, apply a remark once"},
+    {"old": "7b03beb8df", "new": "fac8ed5e4b", "subject": "fix(tertiary-attendance): keep only a keyed digest of remark and correction content in replay receipts"},
+    {"old": "cbdfc8336b", "new": "b266bb5a47", "subject": "docs(tertiary-attendance): record the round 9 report"},
+    {"old": "a752274b47", "new": "571d27e52c", "subject": "docs(tertiary-attendance): quote the AC4 mutation red line"},
+    {"old": "16088f7d28", "new": "97deeaff2c", "subject": "feat(tertiary-attendance): governed capability grant lifecycle"},
+    {"old": "2aefe6851f", "new": "8176538c89", "subject": "feat(tertiary-attendance): governed policy rule lifecycle"},
+    {"old": "9fc8c14db7", "new": "cc50501a61", "subject": "feat(tertiary-attendance): compute engagement indicators from recorded attendance"},
+    {"old": "69e4b3da75", "new": "5fbd3cac76", "subject": "docs(tertiary-attendance): record the round 10 report"},
+    {"old": "d2f381d5c8", "new": "af62e589f6", "subject": "fix(tertiary-attendance): suppress small state counts inside an engagement indicator"}
+  ],
+  "left_out": [
+    {"commit": "5b873f9e28", "subject": "test(graph): bind counseling, library, boarding, ICT support, asset journeys and conduct anchors to real-code cases", "reason": "marked + but not this work: graph tests for features 06, 10, 20, 23, 58 and 60; touches no tertiary file"},
+    {"commit": "e14b625468", "subject": "test(portal): wave-2 list 4 replaces render-only tautologies with real assertions", "reason": "marked + but not this work: portal test rewrite; touches no tertiary file"}
+  ],
+  "conflicts": [],
+  "migrations": "The eight migrations (20261229220700 to 20261229222200) all sort after the batch's last one (20261222091000). None renamed.",
+  "files_outside": [
+    {"file": "docs/architecture/ADR/ADR-DRAFT-TERTIARY-ATTENDANCE-AGGREGATE.md", "reason": "outside the brief's lane list but part of this work (status DRAFT); not on the batch before; the decision test reads it"}
+  ],
+  "diff_check": "git diff --name-status 7a0113f30a HEAD lists only this work's files. Against d2f381d5c8, the own paths differ only by two files the batch added (ADR-007 amendment 8 draft and 20261222091000 migration). No forbidden file, pin, baseline, generated file, script, workflow or agent file changed. tertiary-engagement-suppression.helper.ts is present.",
+  "spec_map": [
+    {"criterion": "AC1", "clause": "brief AC1", "test": "this file :: own_commits and left_out, from git cherry -v 7a0113f30a refs/tips/old-tertiary-attendance", "red": "not applicable: no behaviour change", "green": "24 own commits listed, 2 + commits explained", "code": "docs/evidence/tertiary-attendance-rebuild-report.json"},
+    {"criterion": "AC2", "clause": "brief AC2", "test": "git cherry-pick output", "red": "not applicable: no behaviour change", "green": "24 commits created, 31c832f78f to af62e589f6, no conflict", "code": "git history"},
+    {"criterion": "AC3", "clause": "brief AC3", "test": "git diff --name-status 7a0113f30a HEAD", "red": "not applicable: no behaviour change", "green": "only this work's files; one file outside the lane list, above", "code": "git history"},
+    {"criterion": "AC4", "clause": "written by the picks in features/feature-85-tertiary-attendance-capture.md: new SL-GRANT, SL-RULE, SL-ENGAGE; extended FR-002, FR-007, FR-008, FR-012; aggregate decision O-85-1 (BP-BLUEPRINT-0520-001). Round reports also exercise FR-004, FR-005, FR-006, FR-011", "test": "24 spec files and the decision test, each run alone; 9 persistence proofs", "red": "not applicable: no behaviour change. NOT MET for the round 4 and round 8 proofs (see superseded_proofs)", "green": "24 of 24 spec files pass; decision test pass 1; 7 of 9 persistence proofs pass", "code": "backend/src/attendance, backend/src/tertiary-attendance"},
+    {"criterion": "AC5", "clause": "brief AC5", "test": "tsc --noEmit --incremental false -p tsconfig.json (16 GB heap); node scripts/check-tenancy-invariants.mjs", "red": "not applicable: no behaviour change", "green": "tsc: no output, exit 0; tenancy invariants: 436 findings, 114 current / 114 recorded identities, exit 0", "code": "no cast or suppression added by the rebuild (no hand edit of any source file)"},
+    {"criterion": "AC6", "clause": "brief AC6", "test": "this file :: what_the_wiring_owner_must_add", "red": "not applicable: no behaviour change", "green": "written from the round 10 report and carried items of rounds 8 and 9", "code": "docs/evidence/tertiary-attendance-rebuild-report.json"}
+  ],
+  "tests": {
+    "spec_files_each_run_alone": {
+      "src/attendance/tertiary-capability-grants.controller.spec.ts": "Tests: 4 passed, 4 total",
+      "src/attendance/tertiary-engagement-compute.service.spec.ts": "Tests: 15 passed, 15 total",
+      "src/attendance/tertiary-grant-dependent-writes.spec.ts": "Tests: 2 passed, 2 total",
+      "src/attendance/tertiary-grant-lifecycle.service.spec.ts": "Tests: 12 passed, 12 total",
+      "src/attendance/tertiary-lifecycle-refusals.spec.ts": "Tests: 11 passed, 11 total",
+      "src/attendance/tertiary-policy-rules.controller.spec.ts": "Tests: 2 passed, 2 total",
+      "src/attendance/tertiary-rule-lifecycle.service.spec.ts": "Tests: 13 passed, 13 total",
+      "src/tertiary-attendance/tertiary-attendance-capture-wiring.spec.ts": "Tests: 37 passed, 37 total",
+      "src/tertiary-attendance/tertiary-attendance-evidence-flow.helper.spec.ts": "Tests: 29 passed, 29 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-authority.spec.ts": "Tests: 30 passed, 30 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-components.spec.ts": "Tests: 8 passed, 8 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-decisions.helper.spec.ts": "Tests: 20 passed, 20 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-history.spec.ts": "Tests: 23 passed, 23 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-nfc.helper.spec.ts": "Tests: 9 passed, 9 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-policy.spec.ts": "Tests: 8 passed, 8 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-publication.helper.spec.ts": "Tests: 8 passed, 8 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-roster.helper.spec.ts": "Tests: 25 passed, 25 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-signals.spec.ts": "Tests: 5 passed, 5 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-sources.spec.ts": "Tests: 2 passed, 2 total",
+      "src/tertiary-attendance/tertiary-attendance-prisma-store.helper.spec.ts": "Tests: 36 passed, 36 total",
+      "src/tertiary-attendance/tertiary-attendance-runtime.helper.spec.ts": "Tests: 10 passed, 10 total",
+      "src/tertiary-attendance/tertiary-attendance-sealed-record.spec.ts": "Tests: 6 passed, 6 total",
+      "src/tertiary-attendance/tertiary-attendance-store.port.spec.ts": "Tests: 27 passed, 27 total",
+      "src/tertiary/tertiary-modules.spec.ts": "Tests: 2 passed, 2 total"
+    },
+    "existing_specs_over_modified_files": "one final run, jest src/attendance/tertiary- src/attendance/feature-86 src/common/graph-tertiary-attendance src/tertiary-attendance src/tertiary/ --maxWorkers=2 --silent: Test Suites: 140 passed, 140 total; Tests: 1346 passed, 1346 total",
+    "decision_test":"node --test docs/evidence/tertiary-attendance-store-decision.test.mjs: pass 1, fail 0",
+    "persistence_proofs_in_process_postgresql": {
+      "tertiary-attendance-store-persistence.mjs (round 4)": "FAIL exit 1: new row for relation \"attendance_remarks\" violates check constraint \"attendance_remarks_intent_required\" (4 PASS lines before it)",
+      "tertiary-attendance-store-history-persistence.mjs": "PASS tertiary attendance history persistence",
+      "tertiary-attendance-store-batches-persistence.mjs": "PASS tertiary attendance batches persistence",
+      "tertiary-attendance-store-evidence-persistence.mjs": "PASS tertiary attendance evidence and reads persistence",
+      "tertiary-attendance-store-policy-persistence.mjs": "PASS tertiary attendance policy persistence",
+      "tertiary-attendance-store-sources-persistence.mjs": "PASS tertiary attendance source persistence",
+      "tertiary-attendance-store-r8-persistence.mjs": "FAIL r8 persistence: 5 failing checks",
+      "tertiary-attendance-store-r9-persistence.mjs": "PASS r9 persistence: all checks",
+      "tertiary-attendance-store-r10-persistence.mjs": "PASS r10 persistence: all checks"
+    },
+    "other_checks": {
+      "response-projection-route-wide.spec.ts": "Tests: 3 passed, 3 total",
+      "separation-of-duty.census.spec.ts": "Tests: 6 passed, 6 total",
+      "release-operation-disabled.census.G5.5.spec.ts": "Tests: 3 failed, 3 passed, 6 total (counts only: bindings 3248 against pin 3241; the per-binding 'wrong' list passed)",
+      "check-backend-jest-mount-scope.mjs": "PASS: 7092 backend jest specs read only inside backend/ (INV-VERIFY-097)",
+      "check-migration-review.mjs": "PASS: migration review - 970 reviewed tables, 0 baselined findings",
+      "security-inventories.mjs --check": "FAIL: docs/security/inventories/crypto-inventory.json is stale (this work adds a crypto call; whether the batch base is also stale was not checked)"
+    }
+  },
+  "superseded_proofs": {
+    "cause": "Round 9 (4182eb0d21, 7b03beb8df) added the remark intent constraint, the receipt-key requirement and the card revocation authority rule after these two proof scripts were written. The round 9 report states that the round 8 probe no longer passes and that the round 9 probe replaces it. No report says this about the round 4 script.",
+    "same_on_old_head": "Both were run on an export of d2f381d5c8 in the job's scratch folder (dependencies linked from this checkout; 742 migrations there, 743 here): the same constraint violation, and the same five FAIL lines (appendCaptureCorrection, writeRemark, qrLearnerContext, revokeNfcCard, committed facts are append-only).",
+    "round_8_covered": "All five names that fail in round 8 print PASS in the round 9 probe on this head (appendCaptureCorrection, writeRemark, qrLearnerContext, revokeNfcCard, committed facts are append-only).",
+    "round_4_covered": "The committed round 4 script stops at the remark insert. A scratch copy (not committed) with only intent_id added to that insert, run on the old-head export (same schema.prisma and own migrations), passed every remaining check: schema insert compatibility, service-role UPDATE and DELETE refusal, owner TRUNCATE refusal, cross-school and cross-tenant signal refusal, authenticated refusal, no service_role TRUNCATE, RLS zero rows; last line 'PASS tertiary attendance schema persistence'.",
+    "effect": "Neither script was repaired in the branch: the brief allows no change beyond the old commits."
+  },
+  "what_the_wiring_owner_must_add": {
+    "module_registration": "Nothing in app.module.ts: the census counts the seven new routes through the existing tertiary modules.",
+    "approver_families": ["attendance_session", "attendance_unit", "attendance_qr", "attendance_remark", "attendance_capture", "attendance_card_revocation", "tertiary_attendance_capability_grant", "tertiary_attendance_rule"],
+    "approver_binding": "Replace RefusingAttendanceApprovers (tertiary-attendance-decisions.module.ts and the tertiary-attendance bindings) with the shared school-named approver grant. Until then every named-approver step refuses.",
+    "error_codes": "None new: nothing under backend/src/common/errors is in the diff and the type check is clean.",
+    "catalogue_routes_new_in_round_10": [
+      "GET /api/v1/tertiary/attendance/capability-grants",
+      "POST /api/v1/tertiary/attendance/capability-grants",
+      "POST /api/v1/tertiary/attendance/capability-grants/:grantId/revocation",
+      "GET /api/v1/tertiary/attendance/policy-rules",
+      "POST /api/v1/tertiary/attendance/policy-rules",
+      "POST /api/v1/tertiary/attendance/policy-rules/:ruleId/publication",
+      "POST /api/v1/tertiary/analytics/engagement/computations"
+    ],
+    "catalogue_routes_owed_from_round_8": "The 15 session, capture and evidence routes listed in docs/evidence/tertiary-attendance-store-r8-report.json (catalogue_entries_needed); do not admit them now.",
+    "census_pin": "COMPILED_BINDINGS 3241 -> 3248 in release-operation-disabled.census.G5.5.spec.ts (the round 10 report's 3240 -> 3247 was against the old base).",
+    "regeneration": ["backend/openapi.json", "packages/shared and packages/dart-sdk projections", "backend/operation-catalogue.json", "docs/security/inventories/crypto-inventory.json", "apps/portal/src/integrations/supabase/types.ts"],
+    "purpose_key": "Add ATTENDANCE_RECEIPT to the closed purpose-key catalogue and have tertiary-attendance-receipt-digest.helper.ts use purposeDigest."
+  },
+  "rows_not_built": [],
+  "not_done": [
+    "AC4 for the round 4 and round 8 persistence scripts (superseded; red on the old head too)",
+    "real-PostgreSQL regression: merge path",
+    "canonical backend verification (/verify): needs Docker; not run before the commits",
+    "module coverage comparison: not run (no source change beyond the old commits)",
+    "preflight_g3_4 whole-chain row-security proofs: still unrun for this work (rounds 9 and 10 record that they never completed, on an inherited unrecognised asset binding); not run on this head either",
+    "check-release-catalogue, operation catalogue --check and repo-contract jest: not run on this head",
+    "eslint: not re-run (no hand edit of source); tenancy --selftest: not run",
+    "mutation runners and coverage scripts under docs/evidence: not run (not persistence proofs)"
+  ],
+  "LESSONS": [
+    "Not appended to agent-lessons.jsonl: the launch message makes the checkout the only place to change files.",
+    "anomaly: two unquoted globs failed in zsh | instance: quoted the pathspecs | cause: habit; zsh expands before git | class check: rules already say quote globs",
+    "anomaly: two earlier persistence proofs are red at the old head itself | instance: proved on an export and reported | cause: a later round added constraints without re-running or retiring earlier proofs | class check: a round that adds a constraint runs every docs/evidence/*-persistence.mjs of its work, or deletes or marks the superseded one (not proved: needs a change outside this rebuild)",
+    "anomaly: the brief's lane omits a file the own commits add (ADR draft) | instance: kept and listed | cause: lanes written by hand | class check: the existing CTO rule of 2026-12-21 (compute lanes from git diff of the cited head)"
+  ]
+}

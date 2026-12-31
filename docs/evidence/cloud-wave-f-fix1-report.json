@@ -1,0 +1,262 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "F5 (medium) has one site in approver-grants, which the lane forbids changing, and F6 (low) needs two test files outside the lane. Each has its exact change under owner_must_add, and each change was applied temporarily, proven, and removed.",
+  "base": "bc99b1d90c884e9cab7771653e154f7c08e761d1",
+  "branch": "feature/cloud-wave-f-fix1-20261222",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "status": "closed",
+      "test": "backend/src/lms/access-grants/lms-access-drafts.spec.ts (16 tests), \"requester sentinel: one approver naming another person publishes nothing\"",
+      "failing_line": "Expected: 400, Received: 201",
+      "passing_line": "Tests: 16 passed, 16 total",
+      "commit": "dd2c46420",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "status": "closed",
+      "test": "backend/src/lms/lms-lifecycle-release.spec.ts, \"release sentinel <controller>.<handler> is admitted only by a signed manifest listing it\" (36 routes, both global guards, the real ReleaseAuthorityGate)",
+      "failing_line": "gate removed from ReleaseAdmissionGuard: \"36 failed, 37 passed\"; enabled_operations ignored: 36 failed; stored bytes not verified: 36 failed (each mutation restored)",
+      "passing_line": "Tests: 73 passed, 73 total",
+      "commit": "9472caa5e",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "status": "closed",
+      "test": "node scripts/check-applied-schema-deps.mjs; tertiary-engagement-compute.service.spec.ts \"J149 counts and totals read one identical source chain\"",
+      "failing_line": "gate reported tables counted, held, marks and qualifying in no migration; drift mutation of one SQL copy: 1 failed, 15 passed (restored)",
+      "passing_line": "0 RPC / 0 table / 0 column unapplied ... PASS; docs/evidence/tertiary-attendance-store-r10-persistence.mjs: PASS r10 persistence: all checks",
+      "commit": "ee79388b7",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "status": "closed",
+      "test": "python3 scripts/code-quality-subgates.py unbounded-queries; 13 new refusal and card-filter tests in the tertiary-attendance specs",
+      "failing_line": "FAIL: unbounded findMany queries (no top-level `take`); Tests: 13 failed, 108 passed, 121 total",
+      "passing_line": "PASS: 8434 backend files, 1726 findMany calls, zero unbounded",
+      "commit": "97235556d",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "severity": "medium",
+      "status": "left",
+      "test": "backend/src/release-control/governed/governed-records.service.spec.ts \"refuses more keys than the ceiling instead of holding them all\"; node scripts/scan-unbounded-materialization.mjs",
+      "failing_line": "Received promise resolved instead of rejected; FAIL: unbounded materialisation sites 2 > baseline 0",
+      "passing_line": "Tests: 784 passed, 784 total (release-control and integrations); the scanner now reports 1 site, the approver-grants one",
+      "commit": "1e2989db1",
+      "why_left": "governed.stores.ts is closed. approver-grants-ending.helper.ts:104 is outside the lane (the wave must show no change to backend/src/approver-grants since 97bfc55314). With the owner_must_add change the scanner reports UNBOUNDED=0 and exits 0, and the 108 approver-grants tests pass."
+    },
+    {
+      "id": "F6",
+      "severity": "low",
+      "status": "left",
+      "test": "backend/src/messages/messages-sanitized-send.spec.ts; backend/src/communication/fr-016-report-rows.spec.ts",
+      "failing_line": "TypeError: tx.$queryRaw is not a function (1 of 6 and 3 of 6 fail)",
+      "passing_line": "with the owner_must_add change applied: 6 passed, 6 total in each; then removed",
+      "commit": "",
+      "why_left": "Both files are outside the lane. The rules file would let a builder update an importing test that fails because it asserted old behaviour; these fail because a test double lacks a method, and the repair brief sends out-of-lane files to owner_must_add, so the narrower rule was followed. The row lock was not made optional to satisfy a double."
+    },
+    {
+      "id": "F7",
+      "severity": "low",
+      "status": "closed",
+      "test": "node docs/evidence/b86-wave-f-decider-check.mjs (route set taken from a census run; every cited source line must exist)",
+      "failing_line": "FAIL: 64 undecided routes, 0 named, 64 problems",
+      "passing_line": "PASS: 64 undecided routes, 64 named, 0 problems",
+      "commit": "c1df0747e, 906c57131",
+      "why_left": ""
+    }
+  ],
+  "criteria_closed_beyond_findings": [
+    {
+      "criterion": "1.AC8 (list paging)",
+      "what": "The eight LMS version histories are now LIVE_KEYSET pages (limit, after, nextAfter) instead of offset-paged bare arrays.",
+      "commit": "2350daee7, cc89a24c8",
+      "red": "29 failed, 68 passed on the rewritten expectations",
+      "green": "src/lms 1877 passed; with a freshly exported openapi.json the census reports no BARE_ARRAY and no NO_MODE, only NO_SOURCE (operation catalogue not regenerated)",
+      "still_red": "release-catalogue-list-paging census stays red on the committed openapi.json (two tertiary reads whose DTOs already declare the mode) until the generated files are regenerated."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "two-person access decisions",
+      "clause": "features/feature-66 FR-009.c (added)",
+      "test": "lms-access-drafts.spec.ts",
+      "red": "16 failed",
+      "green": "16 passed",
+      "code": "lms/access-grants/lms-access-drafts.service.ts, supabase/migrations/20261229221800_lms_access_drafts.sql"
+    },
+    {
+      "criterion": "release admission of the 36 lifecycle routes",
+      "clause": "ADR-007",
+      "test": "lms-lifecycle-release.spec.ts",
+      "red": "36 failed under each mutation",
+      "green": "73 passed",
+      "code": "test only"
+    },
+    {
+      "criterion": "bounded reads",
+      "clause": "API_DESIGN_SPEC 1; INV-TRUTH-006",
+      "test": "tertiary-attendance-prisma-*.spec.ts, governed-records.service.spec.ts",
+      "red": "13 failed; 1 failed",
+      "green": "2757 passed; 784 passed",
+      "code": "tertiary-attendance-ceiling.helper.ts, governed.stores.ts"
+    },
+    {
+      "criterion": "keyset history paging",
+      "clause": "INV-VERIFY-202",
+      "test": "lms-lifecycle-routes.spec.ts, lms-governed-records.spec.ts",
+      "red": "29 failed",
+      "green": "1877 passed",
+      "code": "lms/lms-history-page.ts and the eight readers"
+    },
+    {
+      "criterion": "keyset paging is complete (unique cursor)",
+      "clause": "INV-VERIFY-202",
+      "test": "docs/evidence/lms-media-version-key-persistence.mjs",
+      "red": "Missing expected rejection",
+      "green": "PASS: a second row of one chain version is refused",
+      "code": "supabase/migrations/20261229221900_lms_media_version_key.sql, schema.prisma"
+    }
+  ],
+  "design_choices": [
+    "F1: drafting uses the same three POST routes (no draftId drafts, draftId publishes), so no new route or catalogue entry. A drafter needs current staff authority, as for governed records. The draft is immutable and read in its own school-locked transaction before the decision transaction.",
+    "F1: a new append-only table lms_access_drafts (additive migration 20261229221800; no existing row changes).",
+    "F3: two full copies of the source chain rather than one combined statement, because the existing test expects two statements; a test refuses any difference between them.",
+    "F4: reads that decide something refuse over a ceiling with the existing VALIDATION.COLLECTION.TOO_LARGE (session rows 10,000; versions 1,000; reader batches per session 1,000; sessions per batch 100, the DTO cap). Nothing truncates. QR signals are capped per session, so a session with more than 10,000 QR signals refuses further QR reads.",
+    "F4: an NFC batch loads only the cards it tapped (at most 100) instead of every card of the school.",
+    "F5: 10,000 keys per prefix, answering the existing PROVIDER.CALLBACK.UNAVAILABLE (503) so a provider retries.",
+    "Paging: the cursor is the version number, descending.",
+    "Media history: an additive unique index on (tenant, school, material, profile, version_no). The other seven histories were already unique on their filters. No row changes. The index cannot be created if duplicate versions already exist."
+  ],
+  "needs_decision": [
+    "LMS governance reads (4 routes) check school scope and release admission for author roles, with no named-person or capability check. Is that enough?",
+    "Tertiary session draft, publish and correct check the capability only, not that the caller is assigned; NFC batch and the two biometric routes check no lecturer assignment. All are refused today (no role holds a capability)."
+  ],
+  "changed_assertions": [
+    {
+      "file": "lms-lifecycle-routes.spec.ts",
+      "old": "decision body carried requestedBy: ADMIN; one approver request published",
+      "new": "no requester field; ADMIN (teacher) drafts, the approver publishes; guardian writes use guardianUserId: OTHER so ADMIN may draft"
+    },
+    {
+      "file": "lms-lifecycle-routes.spec.ts",
+      "old": "drafter sentinel: a requestedBy who is not a live person answers 404",
+      "new": "drafter sentinel: a request body cannot name the requester (400)"
+    },
+    {
+      "file": "lms-lifecycle-release.spec.ts",
+      "old": "per route: new ReleaseAdmissionGuard(new Reflector()) refuses",
+      "new": "per route: both guards with the real gate; refused with no manifest, an unlisted route or a stranger key; admitted only by a signed manifest listing it"
+    },
+    {
+      "file": "tertiary-attendance-prisma-history.spec.ts",
+      "old": "two exact findMany argument objects without take",
+      "new": "the same objects with take: 1001"
+    },
+    {
+      "file": "lms-lifecycle-routes.spec.ts",
+      "old": "histories answered a bare array; page: \"2\" returned the second row",
+      "new": "histories answer {pagination, items, nextAfter}; after: \"2\" returns the next row; page is refused (400)"
+    },
+    {
+      "file": "governed-records/lms-governed-records.spec.ts",
+      "old": "history resolves [] for another school, and [{version: 2}] with limit 1",
+      "new": "resolves the exact empty page, and {items: [{version: 2}], nextAfter: 2}"
+    },
+    {
+      "file": "test doubles (no assertion)",
+      "old": "no lms_access_drafts table; no lt operator; findMany passthrough",
+      "new": "table added; lt added; passthrough states take"
+    }
+  ],
+  "owner_must_add": [
+    {
+      "finding": "F5",
+      "diff": "--- a/backend/src/approver-grants/approver-grants-ending.helper.ts\n+++ b/backend/src/approver-grants/approver-grants-ending.helper.ts\n@@ -91,6 +91,8 @@\n }\n \n const PAGE = 200;\n+/** One person's unended nominations; past this the ending refuses. */\n+const UNENDED_CEILING = 10_000;\n \n /** Unended nominations of the person, scheduled and expired ones included.\n  * Without a school this is the erasure read: every school of the one tenant.\n@@ -135,6 +137,8 @@\n     });\n     const gone = new Set(ended.map((row) => row.grant_id));\n     found.push(...grants.filter((grant) => !gone.has(grant.id)));\n+    if (found.length > UNENDED_CEILING)\n+      throw new ConflictException({ code: 'APPROVER_ENDING_INCOMPLETE' });\n     after = rows[rows.length - 1].id;\n     if (rows.length < PAGE) return found;\n   }\n"
+    },
+    {
+      "finding": "F6",
+      "diff": "--- a/backend/src/messages/messages-sanitized-send.spec.ts\n+++ b/backend/src/messages/messages-sanitized-send.spec.ts\n@@ -104,6 +104,8 @@\n   const versions: Record<string, unknown>[] = [];\n   const prisma = {\n     versions,\n+    // The row lock an edit takes first.\n+    $queryRaw: jest.fn(async () => []),\n     conversation_messages: {\n       findFirst: jest.fn(async () => ({ ...message })),\n       update: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({\n--- a/backend/src/communication/fr-016-report-rows.spec.ts\n+++ b/backend/src/communication/fr-016-report-rows.spec.ts\n@@ -211,6 +211,8 @@\n     },\n     audit_logs: table([], 'audit'),\n   };\n+  // The row lock an edit or a retraction takes first.\n+  prisma.$queryRaw = jest.fn(async () => []);\n   prisma.$transaction = jest.fn(async (fn: (tx: unknown) => unknown) =>\n     fn(prisma),\n   );\n"
+    },
+    {
+      "for": "1.AC8 dto-invariants FR-004",
+      "file": "backend/src/common/validation/dto-authority-fields-baseline.json",
+      "change": "add these entries after review (the school selectors are checked against the signed-in scope by schoolActor or LmsLifecycleScope.resolve; the callback account fields are record content on an operator route), or move the selector out of the DTOs",
+      "entries": [
+        "analytics/dto/governed-kcse-results.dto.ts::DraftKcseResultDto.organizationId",
+        "files/usage/dto/governed-evidence-holds.dto.ts::DraftEvidenceHoldDto.organizationId",
+        "integrations/dto/governed-callback-accounts.dto.ts::DraftCallbackAccountDto.organizationId",
+        "integrations/dto/governed-callback-accounts.dto.ts::DraftCallbackAccountDto.tenantId",
+        "lms/access-grants/lms-access.dto.ts::LmsGuardianReadQueryDto.schoolId",
+        "lms/governance/lms-governance.dto.ts::LmsGovernancePublishDto.schoolId",
+        "lms/lms-lifecycle.dto.ts::LmsSchoolQueryDto.schoolId",
+        "release-control/governed/governed-http.ts::SchoolPageQueryDto.organizationId",
+        "release-control/governed/governed-http.ts::SchoolPublishDto.organizationId"
+      ]
+    },
+    {
+      "for": "generated files",
+      "change": "regenerate backend/openapi.json, the operation catalogue, packages/** and scripts/wire-contract-inventory.json. The changes here add draftId and receipt fields, the history page schemas and limit/after parameters."
+    },
+    {
+      "for": "F1 follow-up",
+      "change": "there is no route for an approver to read a pending access draft; adding one needs a catalogue entry"
+    },
+    {
+      "for": "F7 follow-up",
+      "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts",
+      "change": "add a decider case (or a guard) per controller named in census_undecided_deciders; CATALOGUED_TENANT_ROUTES 119 to 183"
+    },
+    {
+      "for": "before applying migration 20261229221900",
+      "change": "confirm no duplicates: SELECT tenant_id, organization_id, material_id, profile_id, version_no FROM public.lms_media_representations GROUP BY 1,2,3,4,5 HAVING count(*) > 1"
+    }
+  ],
+  "sweep": [
+    "F1: no other request DTO in the lane takes the second person of a two-person rule (drafterId, publisherId and requested_by matches are response fields).",
+    "F2: release-control/governed/testing/governed-http.spec-helper.ts servedInRelease also proves only refusal with no gate (six governed specs use it). Not changed.",
+    "F3: the schema-dependency gate reports 0 after the change.",
+    "F4: the unbounded-queries gate reports 0 for the whole backend.",
+    "F5: the scanner finds no third site.",
+    "F6: the full lane run has no further failure caused by the row locks."
+  ],
+  "piece_tests_last_lines": {
+    "named specs (9 files)": "Test Suites: 9 passed, 9 total / Tests: 355 passed, 355 total",
+    "lane directories plus communication": "Test Suites: 3 failed, 1080 passed, 1083 total / Tests: 5 failed, 10208 passed, 10213 total (4 are F6; SEC-019 passes 4 of 4 alone on head and base)",
+    "repo-contract (LMS evidence, source custody, governed records)": "Test Suites: 3 passed / Tests: 10 passed",
+    "persistence proofs": "all PASS except tertiary r8, which fails with the same FAIL lines on the base (superseded)",
+    "tsc": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "eslint and prettier on changed files": "exit 0",
+    "tenancy": "436 findings; 114 current / 114 recorded identities",
+    "final HEAD, src/lms and src/approver-grants": "Test Suites: 184 passed, 184 total / Tests: 1985 passed, 1985 total"
+  },
+  "commits": [
+    "dd2c46420 fix(lms): the requester of an access decision is the author of a stored draft",
+    "9472caa5e test(lms): prove lifecycle release admission with the real authority gate",
+    "ee79388b7 fix(attendance): each engagement query declares its own source chain",
+    "97235556d fix(tertiary,lms): every list read is bounded, and complete reads refuse over a ceiling",
+    "1e2989db1 fix(release-control): the in-force governed read has a ceiling",
+    "c1df0747e docs(wave-f): name the in-service decider of each census-undecided route",
+    "906c57131 docs(wave-f): state who the session list returns rows to",
+    "2350daee7 fix(lms): the eight version histories are keyset pages, not offset arrays",
+    "13e94a0e1 docs(wave-f): repair round 1 report",
+    "755388ec6 docs(wave-f): quote the re-run figures in the repair report",
+    "cc89a24c8 fix(lms): one media version of a chain is one row"
+  ],
+  "not_done": [
+    "F5 approver-grants site and F6, as above.",
+    "Broad run of src/lms, src/common and src/release-catalogue: 51 failures on base and 51 on head, no new ones (censuses and generated-file checks, plus one SEC-F18 test).",
+    "Static gates red on base and still red on head, with no new violation: container-iac-scan, cross-surface-source-proofs (error-contract-wave-f.spec.ts 1 > 0; in the lane, not a listed finding), domain-persistence-contract, edge-control-plane-rows, flutter-release-calls, migration-order, migration-review, migration-rls, mutation-score, release-catalogue, supply-chain-exceptions, wire-contract-roundtrip (committed inventory is stale; run on the base with this branch's schema.prisma, it regenerates the same counts, including handlersWithResponseDto 910, and the differing serializer files are none of this repair's).",
+    "The full ci-local-gates.sh and the canonical Docker verification were not run (no Docker in this session). Coverage was not measured.",
+    "No independent verification of this repair. An in-session advisor review was used near the end; it is not the re-verify."
+  ]
+}

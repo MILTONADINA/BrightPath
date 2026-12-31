@@ -19,14 +19,14 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 699,
+    "files": 701,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 273,
-      "kdf": 9,
+      "hash": 274,
+      "kdf": 10,
       "key-storage": 3,
-      "mac": 27,
+      "mac": 28,
       "random": 513,
       "signature": 17,
       "webcrypto": 49
@@ -4092,7 +4092,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            121
+            132
           ]
         }
       ],
@@ -5739,7 +5739,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            13
+            14
           ]
         }
       ],
@@ -6559,6 +6559,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/release-control/governed/governed-records.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            60
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/release-control/release-control-runtime.helper.ts",
       "surface": "backend",
       "uses": [
@@ -7172,7 +7188,32 @@
           "count": 2,
           "lines": [
             142,
-            284
+            281
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/tertiary-attendance/tertiary-attendance-receipt-digest.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "kdf",
+          "operation": "hkdf",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            26
+          ]
+        },
+        {
+          "category": "mac",
+          "operation": "createHmac",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            27
           ]
         }
       ],

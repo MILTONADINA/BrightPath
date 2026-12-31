@@ -23,6 +23,11 @@ import { IntegrationsWebhooksKeysService } from './integrations-webhooks-keys.se
 import { WebhookAdmissionGuard } from './webhook-admission.guard';
 import { WebhookCapabilityGuard } from './webhook-capability.guard';
 import { PrismaModule } from '../prisma/prisma.module';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  GOVERNED_CALLBACK_ROUTES,
+  governedCallbackRoutes,
+} from './governed-callback-routes.helper';
 import { ProviderCallbackService } from './provider-callback.service';
 import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
 import { ProviderCallbackController } from './provider-callback.controller';
@@ -63,6 +68,12 @@ import { ConfigModule } from '@nestjs/config';
     IntegrationsWebhooksKeysService,
     WebhookAdmissionGuard,
     WebhookCapabilityGuard,
+    // Feature 55 GR-05: published callback account routes, never drafts.
+    {
+      provide: GOVERNED_CALLBACK_ROUTES,
+      useFactory: governedCallbackRoutes,
+      inject: [PrismaService],
+    },
   ],
   exports: [IntegrationsService, ProviderDecisionsService],
 })

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PostgresThrottlerStorage } from '../cache/postgres-throttler.storage';
 import { PrismaModule } from '../prisma/prisma.module';
+import { LmsEvidenceModule } from './evidence/lms-evidence.module';
 import { LmsOfflineCapabilityService } from './lms-offline-capability.service';
 import { LmsOfflineChannelService } from './lms-offline-channel.service';
 import {
@@ -37,7 +38,7 @@ import {
  * "nothing available", and the capability source grants nothing.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, LmsEvidenceModule],
   controllers: [
     LmsOfflineExperienceController,
     LmsOfflineContentController,

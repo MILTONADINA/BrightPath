@@ -15,7 +15,8 @@ import type { TertiaryActor } from './tertiary-attendance-decisions.helper';
  * exists only when an institution policy supplies it; this code never supplies
  * a threshold, grace, cohort size or wording. A rule whose stored shape does
  * not parse is treated as ABSENT (fail closed), never repaired with a default.
- * Authoring rules is an open owner/institution decision (no route here).
+ * Rules are written only by the SL-RULE lifecycle (features/feature-85): a
+ * school-named drafter and a different school-named publisher.
  */
 export const TERTIARY_RULE_KINDS = [
   'ELIGIBILITY',

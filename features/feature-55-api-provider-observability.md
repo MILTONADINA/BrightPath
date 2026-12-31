@@ -85,6 +85,83 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+## Governed operational records
+
+Product creators for tables that product code reads and nothing wrote. The behaviour of each
+reader stays owned by its feature (webhook retention: feature 76 FR-008; job retention:
+feature 95 FR-012; evidence holds: feature 15 and feature 02; operation catalogue: feature 39;
+provider callback routing: this file, FR-001). This section owns only who may write a record
+and which version a reader may use. It enables, admits and activates nothing.
+
+- **GR-01 Versions.** A record is a lineage (family, record key, and for school data tenant and
+  school). Each change is a new draft with the next version number. Drafts and publications are
+  append-only: the database refuses UPDATE, DELETE and TRUNCATE. A concurrent draft of the same
+  version is refused `GOVERNED_VERSION_CONFLICT`.
+- **GR-02 Two people.** A draft is published by a different person: otherwise
+  `GOVERNED_SELF_APPROVAL_REFUSED`, refused by the server and by the database. Platform records:
+  drafting and publishing each need a named platform operator (`GOVERNED_OPERATOR_NOT_NAMED`).
+  School records: drafting needs the module's authority for that school
+  (`GOVERNED_DRAFTER_NOT_AUTHORIZED`), publishing needs a person that school named for the family
+  (`GOVERNED_APPROVER_NOT_NAMED`, with the invite-and-name-an-approver prompt). The default
+  binding of every authority port refuses; a role name or rank grants nothing.
+- **GR-03 Replay.** Every write carries an `Idempotency-Key` (UUID) and is applied once. The same
+  key with other content, actor or target is refused `IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST`.
+  A draft older than or equal to the version already published is refused `GOVERNED_VERSION_STALE`.
+- **GR-04 In force.** A reader uses only the highest published version whose publication time and
+  effective time are not after the transaction time. A draft is never read. With none in force a
+  reader behaves as before this section.
+- **GR-05 Callback accounts** are platform control-plane records keyed by provider operation,
+  environment and provider account reference. They hold key references only, never a secret. A
+  draft is refused unless the tenant (and school, when given) exists, a provider operation contract
+  exists, and no other tenant already holds that route. A published retirement removes the route,
+  including a legacy row for it. No record is made from a callback or from a callback body.
+- **GR-06 Retention periods** (webhooks, jobs) are platform records. No period is seeded or
+  defaulted. Publishing writes the next version of the existing policy table that the purge reads.
+  With none published the webhook purge answers `no_retention_policy` and the job purge refuses
+  the queue, exactly as before.
+- **GR-07 Evidence holds** are school records over a file object, a legacy file record or a
+  message of that school. Publishing writes the `evidence_holds` row the purge and retraction paths already
+  read. A tenant-wide hold cannot be drafted through the school routes. A release is its own
+  drafted and published version and is applied through the table's one permitted change (expiry);
+  a legal hold is not released (`EVIDENCE_HOLD_LEGAL_NOT_RELEASABLE`). A placement is checked
+  again inside the publication, before any hold in force is touched: an expiry not after the
+  database time is refused (`EVIDENCE_HOLD_EXPIRY_PAST`); a file is locked with the cleanup row
+  lock, a purged file is refused (`EVIDENCE_HOLD_TARGET_PURGED`) and a file with a live cleanup
+  claim is refused for retry (`EVIDENCE_HOLD_CLEANUP_RUNNING`). Cleanup starts no provider delete
+  once half of its claim lease has passed.
+- **GR-08 Operation catalogue entries** are platform records. The request names only the operation
+  id; every other column comes from the compiled release artifact through a port whose default
+  refuses (`CATALOGUE_OPERATION_NOT_COMPILED`). An entry is immutable and admits nothing by
+  itself: manifest signature, admission and activation are unchanged.
+- **GR-09 National exam results** are school records about one learner, subject and year. The
+  learner must be a current learner of that school. A published version supersedes the earlier
+  one for that learner, subject and year; a published withdrawal removes it. Reads keep the
+  existing student scope rules. No grade or points vocabulary is defined here.
+- **GR-10 Routes.** Every route has a validated DTO, lists are keyset-paginated at 100 at most,
+  and every route is refused in a release runtime until the operation catalogue admits it.
+- **GR-11 No delete under a hold.** The legacy purge and the rejected-upload delete remove no
+  stored bytes, and drop no file record, while a hold is in force on any record that names those
+  bytes: a file record (by path or promoted path) or a file object (by server path, its
+  `legal_hold` flag included). The check and the delete run in one database transaction that
+  locks those rows; a hold publication locks the same row. A legal hold never lapses; any other
+  hold is in force until its expiry. A held record does not use up the purge's batch.
+- **GR-12 Holds and retraction.** A retraction locks the message row before it reads anything,
+  reads holds after that lock, and publishing a message hold takes the same lock. So a hold is
+  either seen by the retraction or published after it.
+- **GR-13 Unknown bytes.** A file object whose latest cleanup attempt ended `INDETERMINATE` may
+  no longer have its bytes, so a placement on it is refused
+  (`EVIDENCE_HOLD_CLEANUP_INDETERMINATE`) until a later attempt ends otherwise.
+
+Acceptance criteria: **GR-AC1** every reference to each table is traced in
+`docs/evidence/nb-platform-ops-report.json`; **GR-AC2** draft, publish, supersede with each refusal
+of GR-02 and the database refusals of GR-01; **GR-AC3** GR-04 per reader; **GR-AC4** another tenant
+or school reads and writes nothing; **GR-AC5** GR-03 and GR-10; **GR-AC6** persistence proven on an
+in-process PostgreSQL replaying the migrations: row security on, client roles granted nothing;
+**GR-AC9** GR-11, one test per delete path; **GR-AC10** GR-12 with a hold published between the
+retraction's read and its write; **GR-AC11** GR-13.
+
+---
+
 ## Assumptions
 
 - Release 1 has no payment, SMS, WhatsApp or push provider (OWNER-PROVIDER-001 Option A: Resend email only; fees are recorded manually). The callback contract is therefore specified and proven now on fixtures, but no provider callback is enabled in V1; `BP-PAYMENT-CALLBACK-001` and `BP-COMMS-PROVIDER-CHANNEL-001` are disabled (FIRST_SCHOOL_PORTAL_V1 list C).

@@ -19,6 +19,15 @@ import { FEATURE_PHONE_PROVIDER_ADAPTERS } from './tertiary-feature-phone.adapte
 import { TertiaryNoticeDispatchService } from './tertiary-notice-dispatch.service';
 import { TertiaryNoticeDispatchCronController } from './tertiary-notice-dispatch-cron.controller';
 import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { SchoolNamedAttendanceApprovers } from '../tertiary-attendance/school-named-attendance-approvers';
+import { AttendanceNamedApprovers } from '../tertiary-attendance/tertiary-attendance-policy.helper';
+import { TertiaryCapabilityGrantsController } from './tertiary-capability-grants.controller';
+import { TertiaryGrantLifecycleService } from './tertiary-grant-lifecycle.service';
+import { TertiaryPolicyRulesController } from './tertiary-policy-rules.controller';
+import { TertiaryRuleLifecycleService } from './tertiary-rule-lifecycle.service';
+import { TertiaryEngagementComputeController } from './tertiary-engagement-compute.controller';
+import { TertiaryEngagementComputeService } from './tertiary-engagement-compute.service';
 
 /**
  * BPB-TERTIARY-ATTENDANCE-DECISIONS (feature 86). Lives beside the school
@@ -28,6 +37,7 @@ import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
  * registered.
  */
 @Module({
+  imports: [ApproverGrantsModule],
   controllers: [
     TertiaryAttendanceDecisionsController,
     TertiaryAttendancePolicyController,
@@ -36,8 +46,19 @@ import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
     TertiaryAttendanceNoticesController,
     TertiaryFeaturePhoneController,
     TertiaryNoticeDispatchCronController,
+    TertiaryCapabilityGrantsController,
+    TertiaryPolicyRulesController,
+    TertiaryEngagementComputeController,
   ],
   providers: [
+    // Only a person the school named for the family approves.
+    {
+      provide: AttendanceNamedApprovers,
+      useClass: SchoolNamedAttendanceApprovers,
+    },
+    TertiaryGrantLifecycleService,
+    TertiaryRuleLifecycleService,
+    TertiaryEngagementComputeService,
     TertiaryEligibilityService,
     TertiaryExamEligibilityService,
     TertiaryLatePolicyService,

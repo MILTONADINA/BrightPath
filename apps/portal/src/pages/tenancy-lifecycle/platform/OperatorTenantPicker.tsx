@@ -1,6 +1,6 @@
 import { Alert, Autocomplete, Button, TextField } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { fetchAllPlatformTenantRows } from '@/lib/api/platform/tenant-pages';
+import { fetchPlatformTenantChoices } from '@/lib/api/platform/tenant-pages';
 import { platformRefusalMessage, UUID_PATTERN } from './platform-lifecycle-shared';
 
 export type OperatorTenant = { id: string; name: string; domain?: string | null };
@@ -17,7 +17,7 @@ export default function OperatorTenantPicker({
   const directory = useQuery({
     queryKey: ['platform', 'operator-tenant-choices'],
     queryFn: async () =>
-      (await fetchAllPlatformTenantRows<OperatorTenant>())
+      (await fetchPlatformTenantChoices())
         .filter((row) => UUID_PATTERN.test(row.id) && row.name?.trim())
         .map(({ id, name, domain }) => ({ id, name, domain })),
     gcTime: 0,

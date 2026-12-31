@@ -114,6 +114,7 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
                 setConfirmation('');
               }}
               requireTrialTerms
+              source="trial"
               disabled={saving}
             />
             {offer && (

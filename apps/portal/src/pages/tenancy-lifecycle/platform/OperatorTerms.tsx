@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Alert, Button, Stack, Typography } from '@mui/material';
+import { useQueryClient } from '@tanstack/react-query';
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { OFFLINE_COPY } from '../lifecycle-screen-shared';
 import OperatorTenantPicker, { type OperatorTenant } from './OperatorTenantPicker';
 import TrialStartDialog from './TrialStartDialog';
-import EntitlementSuspensionDialog, { type SuspensionResult } from './EntitlementSuspensionDialog';
+import EntitlementSuspensionDialog from './EntitlementSuspensionDialog';
+import SuspensionList, { suspensionsKey, type ChosenSuspension } from './SuspensionList';
 import { formatInstant, useOnline } from './platform-lifecycle-shared';
 
 export default function OperatorTerms() {
@@ -41,8 +43,9 @@ function Actions({
   lift: boolean;
 }) {
   const [mode, setMode] = useState<'trial' | 'suspend' | 'lift' | null>(null);
-  const [receipt, setReceipt] = useState<SuspensionResult | null>(null);
+  const [chosen, setChosen] = useState<ChosenSuspension | null>(null);
   const [notice, setNotice] = useState('');
+  const queries = useQueryClient();
   const props = {
     open: true,
     tenantId: tenant.id,
@@ -61,22 +64,20 @@ function Actions({
           Start trial
         </Button>
       )}
-      {suspend && !receipt && (
+      {suspend && (
         <Button variant="outlined" color="warning" onClick={() => setMode('suspend')}>
           Suspend entitlements
         </Button>
       )}
-      {lift &&
-        (receipt ? (
-          <Button onClick={() => setMode('lift')}>
-            Lift suspension effective {formatInstant(receipt.effective_at)}
-          </Button>
-        ) : (
-          <Alert severity="info">
-            No suspension receipt selected for this tenant. Only a recorded suspension can be
-            lifted.
-          </Alert>
-        ))}
+      {lift && (
+        <SuspensionList
+          tenantId={tenant.id}
+          onLift={(next) => {
+            setChosen(next);
+            setMode('lift');
+          }}
+        />
+      )}
       {trial && mode === 'trial' && (
         <TrialStartDialog
           {...props}
@@ -86,14 +87,14 @@ function Actions({
           }}
         />
       )}
-      {((mode === 'suspend' && suspend) || (mode === 'lift' && lift && receipt)) && (
+      {((mode === 'suspend' && suspend) || (mode === 'lift' && lift && chosen)) && (
         <EntitlementSuspensionDialog
           {...props}
           mode={mode}
-          subscriptionId={receipt?.subscription_id}
-          suspensionId={receipt?.id}
+          subscriptionId={mode === 'lift' ? chosen?.subscriptionId : undefined}
+          suspensionId={mode === 'lift' ? chosen?.id : undefined}
           onDone={(result) => {
-            setReceipt(result.state === 'in_force' ? result : null);
+            void queries.invalidateQueries({ queryKey: suspensionsKey(tenant.id) });
             setNotice(`Suspension status: ${result.state.replace(/_/g, ' ')}.`);
             setMode(null);
           }}

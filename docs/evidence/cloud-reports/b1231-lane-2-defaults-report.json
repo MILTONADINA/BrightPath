@@ -1,9 +1,9 @@
 {
  "verdict": "PARTIAL",
  "partial_because": "Both items of default 7 are built and tested. Not done: the -on-dev lift (dev lacks lane-2 files this work needs) and Dart client regeneration. Several required repository checks are red, identically on the baseline without this work.",
- "head": "11e8823516 (code head; this report is the next commit)",
+ "head": "7c3bf25db5 (code head; this report is the next commit). Folder runs and type checks were made at 11e8823516; 7c3bf25db5 adds two tests to the selection spec (14 passed) and one spec line.",
  "branch": "feature/cloud-b1231-lane-2-defaults",
- "hand_written_lines": 1175,
+ "hand_written_lines": 1201,
  "items": {
   "one live grant: that school": {
    "state": "done before this session",
@@ -91,14 +91,16 @@
   }
  ],
  "who_writes_the_lists": {
-  "school picker": "access_grants (stored capability grants from the School access screen, nominations from the Approvers tab, both signed acts of a school administrator or the recorded owner); organizations (school creation / operator provisioning) supplies the label"
+  "access_grants, capability grants": "/admin/role-grants (School access), apps/portal/src/pages/admin/role-grants/named-permissions/NamedPermissionsTab.tsx -> POST /access/schools/:organizationId/capabilities/...",
+  "access_grants, nominations": "/admin/role-grants, apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx -> /access/schools/:organizationId/approvers; the families offered are all APPROVER_FAMILIES (approver-nominations-read.helper.ts:151), which include the five security ones (approver-families.ts:34-37,65)",
+  "organizations (the label)": "school creation and operator provisioning; this work did not re-trace that writer"
  },
  "self_check": {
   "1 menu entry": "Visitor Entry Procedures, Security Retention Policies, Security Round Appointments added (development/test builds only; a release build offers none). The picker sits inside the existing security screens.",
   "2 picked from lists": "yes, the school is picked from my-schools; no id is typed",
   "3 route mounted": "GET security-ops/my-schools is in SECURITY_OPS_CONTROLLERS; the three portal routes were already in support.routes.tsx:188-190",
   "4 stored grant": "yes: stored grant or nomination; no role label is read",
-  "5 catalogue row": "my-schools has a row (security.school.own_list, pending id BP-SECURITY-SCHOOL-SELECT-READ-001, on no release list, PINNED line added). Unmapped baseline not grown. Other security-ops routes (visitor-entries, rounds, incidents, work-orders, round-assignments) were already on the unmapped baseline and were not touched.",
+  "5 catalogue row": "my-schools has a row (security.school.own_list, pending id BP-SECURITY-SCHOOL-SELECT-READ-001, on no release list, PINNED line added). Unmapped baseline not grown. Other security-ops routes (visitor-entries, rounds, incidents, work-orders, round-assignments) were already on the unmapped baseline and were not touched. The three menu screens call only: entry-procedures and retention-policies drafts, versions and publish; round-appointment-options; round-appointments. All have catalogue rows. The Round Appointments menu id names GET round-assignments, which the screen does not call and which stays unmapped.",
   "6 real guard chain": "the selection spec admits and refuses without grant, for another school and for a support session through the real guards; authentication and database are doubles",
   "7 type checks": "backend tsc --noEmit exit 0; portal typecheck ratchet 0 errors, PASS (both on the code head)",
   "8 no key-like values": "none added; gitleaks origin/dev..HEAD exit 0"
@@ -115,7 +117,8 @@
   },
   "portal security-ops, release, navigation, capability-ids, hooks": {
    "head": "Test Files 2 failed | 57 passed (59); Tests 4 failed | 456 passed (460)",
-   "base": "the same 4 names fail (FR-010 reviewed list A bindings; 3 capability-id census)",
+   "base": "the same 4 names fail on the baseline without this work",
+   "on_plain_origin_dev_e8dfb020fb": "FR-010 reviewed list A bindings (dev binds /university/dvc/dashboard and /admin/classes without listing them) and census 'every ask is read' fail on dev itself. The other two census failures (BP-COMMS-AUDIENCE-PUBLISH-001, BP-COMMS-QUIET-HOURS-SIGN-001 in NAV_ALSO_ADMITS) come from the lane-2 base, J009/J010, which another session owns. generate-portal-capability-ids.mjs --check: fresh.",
    "new_failing_names": 0
   }
  },
@@ -131,6 +134,10 @@
   "wire-contract": "RED, identical on base: committed inventory stale",
   "release-catalogue": "RED, identical on base: failures=25, unmapped_new=23; only difference is entries 440 -> 441",
   "migrations vs origin/dev": "no migration added or changed by this work",
+  "eslint": "changed backend and portal files: clean",
+  "forbidden patterns": "none in the added lines (one as-unknown-as cast was added in f316c29f58 and removed in a88020ec66)",
+  "selftests": "[36] [43] [44] --selftest and run all exit 0",
+  "openapi": "exported by nest build then node dist/main with the placeholder environment of check-openapi-freshness.mjs; a re-export after each merge changed nothing. The freshness script itself fails to build here on an existing 'Cannot find name jest' error in src/common/testing/app-module-routes.spec-helper.ts, so its verdict is not available.",
   "gitleaks": "exit 0"
  },
  "changed_assertions": [
@@ -145,14 +152,17 @@
   "62cea070a6",
   "18fb8178c3 merge origin/dev",
   "eee5c24385",
-  "11e8823516 merge origin/dev"
+  "11e8823516 merge origin/dev",
+  "8e2366441b report",
+  "7c3bf25db5"
  ],
  "design_choices": [
   "PROVISIONAL: 'the specialist screen' is read as the three security specialist screens that had no menu binding (entry procedures, retention policies, round appointments).",
   "PROVISIONAL: entry-procedure drafts are published to security.visitor.record holders; retention drafts to holders of security.visitor.record, security.incident.review or security.round.record (what the list routes admit).",
   "PROVISIONAL: a person whose profile names school A and whose only grant is at B is refused until they name B.",
   "PROVISIONAL: amendment of FR-025/FR-019: school_id is a selector honoured only inside the caller's own list; it grants nothing.",
-  "school_id is validated and stripped before the handlers, so existing services and request digests do not see it."
+  "school_id is validated and stripped before the handlers, so existing services and request digests do not see it.",
+  "PROVISIONAL: with no school named, the profile school is acted at even when grants exist at several; the picker shows no school chosen until one is picked. Default 7 read strictly would refuse instead."
  ],
  "owner_questions": [
   "Confirm the reading of 'specialist screen' and the four PROVISIONAL points."
@@ -163,6 +173,7 @@
  "owner_must_add": [],
  "migration_numbers_needed": 0,
  "not_done": [
+  "The menu is published for the session's acting school, not the school picked on the screen: a holder whose only grant is at another school than the acting one gets no menu entry.",
   "-on-dev lift: origin/dev has no security-grant-school.helper.ts, stored-security-capability-grants.ts or security-round-options.controller.ts (lane-2 files), so this work cannot type-check on dev alone. It must join after or with feature/q-lane-2-finish-20261231.",
   "Dart clients not regenerated for the new route and the school_id field (backend/openapi.json, the shared TypeScript projection and the operation catalogue are regenerated).",
   "Rounds and incidents GET/POST on the role-guarded security-ops controller take no school_id.",

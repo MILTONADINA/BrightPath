@@ -35,6 +35,7 @@ import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
 import { requestGrantPrincipalId } from '../../common/request-identity';
 import { AdmitsSchoolGrant } from '../../auth/role-grants/school-grant-door.helper';
+import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { ConductAppealService } from './conduct-appeal.service';
 import { ConductAppealDecisionService } from './conduct-appeal-decision.service';
 import {
@@ -85,7 +86,7 @@ export class ConductAppealController {
   @ApiResponse({ status: 404, description: 'School not found' })
   createPolicy(
     @Body() dto: CreateConductPolicyVersionDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
     const actorId = requestGrantPrincipalId(req);

@@ -13,7 +13,6 @@ import {
   requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
-import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
 import {
   requestedGradeOrganization,
@@ -76,7 +75,10 @@ export class GradeLevelsService {
     });
   }
 
-  async findAll(userId: string, query: PaginationQueryDto = {}) {
+  async findAll(
+    userId: string,
+    query: { limit?: number; after?: string } = {},
+  ) {
     const user = userId
       ? await this.prisma.profiles.findUnique({
           where: { id: userId },
@@ -112,7 +114,8 @@ export class GradeLevelsService {
       }),
       this.prisma.grade_levels.count({ where: baseWhere }),
     ]);
-    return toIdCursorPage(rows, limit, total);
+    const paged = toIdCursorPage(rows, limit, total);
+    return { ...paged, pagination: 'LIVE_KEYSET' as const };
   }
 
   async findOne(id: string, tenantId: string, actorUserId: string) {

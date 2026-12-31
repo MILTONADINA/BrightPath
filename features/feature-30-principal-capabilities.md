@@ -1419,3 +1419,9 @@ Detection: missing-metadata (CI zero), `authz_denied_total`, revocation propagat
 - Release lane: confirm the operator is denied every school-content operation (OWNER-GRANT-001 enforcement note).
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+### Grade levels screen: catalogue rows (brief b1231, defaults 19 and 22)
+
+PROVISIONAL: build default under brief b1231 (2026-12-31); the owner confirms before main.
+
+- **AS-GL1 (rows)**: `GET`, `POST /academic/grade-levels` and `GET`, `PATCH`, `DELETE /academic/grade-levels/:id` MUST each have a release catalogue row citing its own pending requirement id (ledger BM-242), on no release list and `deny_only`, so a release-restricted runtime refuses it even with the operation id admitted. The rows enable nothing. The list is a bound `LIVE_KEYSET` page of at most 100 (INV-VERIFY-202).

@@ -78,4 +78,7 @@ export class InstitutionRulesAuthorityDraftPageDto {
 
   @ApiPropertyOptional({ type: String, nullable: true })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

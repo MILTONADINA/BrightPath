@@ -137,12 +137,13 @@ describe('FR-008 JSON extension boundary', () => {
   it('registers exactly the extensions a feature spec names', () => {
     expect(JSON_EXTENSION_REGISTRY.map((e) => e.column)).toEqual([
       'tenant_config_versions.value',
+      'tvet_authority_version_drafts.content',
       'alumni_evidence_submissions.payload',
       'tvet_producer_submissions.payload',
     ]);
     // Feature 14's own entry still owes its cases; the others name theirs.
     expect(
       JSON_EXTENSION_REGISTRY.map((e) => e.migrationCases === null),
-    ).toEqual([true, false, false]);
+    ).toEqual([true, false, false, false]);
   });
 });

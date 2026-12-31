@@ -118,6 +118,9 @@ export class InstitutionRulesVocabularyPageDto {
 
   @ApiProperty({ nullable: true, type: String })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class InstitutionRulesRegulatorPageDto {
@@ -126,6 +129,9 @@ export class InstitutionRulesRegulatorPageDto {
 
   @ApiProperty({ nullable: true, type: String })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class InstitutionRulesCertificationPageDto {
@@ -134,6 +140,9 @@ export class InstitutionRulesCertificationPageDto {
 
   @ApiProperty({ nullable: true, type: String })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class InstitutionRulesCurriculumPageDto {
@@ -142,4 +151,7 @@ export class InstitutionRulesCurriculumPageDto {
 
   @ApiProperty({ nullable: true, type: String })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

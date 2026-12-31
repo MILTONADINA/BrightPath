@@ -133,6 +133,18 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'tenant.domain.claim',
       'tenant.lifecycle.read',
       'tenant.slug.claim',
+      // J160-AUTHORITY-DATA: pending registration (ledger BM-242), no verifier
+      // has run.
+      'tvet.accreditor_vocabulary_draft.create',
+      'tvet.accreditor_vocabulary_draft.list',
+      'tvet.accreditor_vocabulary_draft.publish',
+      'tvet.accreditor_vocabulary_version.list',
+      'tvet.certification_rule_version.list',
+      'tvet.regulator_authority_draft.create',
+      'tvet.regulator_authority_draft.list',
+      'tvet.regulator_authority_draft.publish',
+      'tvet.regulator_authority_version.list',
+      'university.curriculum_rule_version.list',
     ]);
     for (const entry of retained) {
       expect(

@@ -18,6 +18,7 @@
  * (scripts/check-release-catalogue.mjs) transpiles and evaluates it without
  * the Nest runtime.
  */
+import { J160_AUTHORITY_DATA_CATALOGUE_ENTRIES } from './fragments/j160-authority-data.entries';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 
 /** The only artifact member this backend build can bind (ADR-007-A2). */
@@ -8406,6 +8407,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:boarding.diet_limit.withdraw',
   },
   ...WAVE_A2_CATALOGUE_ENTRIES,
+  ...J160_AUTHORITY_DATA_CATALOGUE_ENTRIES,
   // J160, J162 and J094: rows on no release list (ledger BM-242).
   {
     catalogue_operation_id: 'tvet.competency_rule_request.create',

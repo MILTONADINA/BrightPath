@@ -711,6 +711,27 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/tvet/outcome-invalidation-requests/:requestId/review',
   'tvet.outcome_invalidation_review.create':
     'POST /api/v1/tvet/outcome-invalidations/:invalidationId/reviews',
+  // J160-AUTHORITY-DATA (pending registration, on no release list).
+  'tvet.regulator_authority_draft.create':
+    'POST /api/v1/tvet/regulators/:id/authority-drafts',
+  'tvet.accreditor_vocabulary_draft.create':
+    'POST /api/v1/tvet/accreditors/:id/vocabulary-drafts',
+  'tvet.regulator_authority_draft.list':
+    'GET /api/v1/tvet/regulator-authority-drafts',
+  'tvet.accreditor_vocabulary_draft.list':
+    'GET /api/v1/tvet/accreditor-vocabulary-drafts',
+  'tvet.regulator_authority_draft.publish':
+    'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
+  'tvet.accreditor_vocabulary_draft.publish':
+    'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications',
+  'tvet.regulator_authority_version.list':
+    'GET /api/v1/tvet/regulator-authority-versions',
+  'tvet.accreditor_vocabulary_version.list':
+    'GET /api/v1/tvet/accreditor-vocabulary-versions',
+  'tvet.certification_rule_version.list':
+    'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
+  'university.curriculum_rule_version.list':
+    'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

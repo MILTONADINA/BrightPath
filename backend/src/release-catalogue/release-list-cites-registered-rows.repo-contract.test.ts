@@ -670,6 +670,72 @@ const PENDING_REGISTRATION = [
   // of the product requirement register names these operations, and no
   // registered id is borrowed; the routes stay disabled. No verifier report yet.
   // supervisor ruling 2026-12-23, owner confirms before main
+  // PENDING REGISTRATION: the routes of the authority rules screen (J160).
+  // Ledger BM-242. Reason: no registered id covers drafting and publishing
+  // regulator or accreditor data, or reading its versions. Review: verifier
+  // report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-j160-grants-finish-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.regulator_authority_draft.create',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/regulators/:id/authority-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_draft.create',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/accreditors/:id/vocabulary-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.regulator_authority_draft.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/regulator-authority-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_draft.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/accreditor-vocabulary-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.regulator_authority_draft.publish',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_draft.publish',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.regulator_authority_version.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/regulator-authority-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accreditor_vocabulary_version.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/accreditor-vocabulary-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.certification_rule_version.list',
+    requirement: 'BP-TVET-AUTHORITY-DATA-001',
+    binding: 'GET /api/v1/tvet/programmes/:id/certification-rule-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.curriculum_rule_version.list',
+    requirement: 'BP-CURRICULUM-RULE-READ-001',
+    binding: 'GET /api/v1/university/programmes/:id/curriculum-rule-versions',
+    ledger: 'BM-242',
+  },
   {
     operation: 'tvet.competency_rule_request.create',
     requirement: 'BP-TVET-RULE-PUBLICATION-001',

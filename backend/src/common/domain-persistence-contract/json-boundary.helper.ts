@@ -81,6 +81,24 @@ export const JSON_EXTENSION_REGISTRY: readonly JsonExtensionRegistration[] = [
     indexName: 'idx_tenant_config_versions_lookup',
     migrationCases: null,
   },
+  // J160-AUTHORITY-DATA: what a draft of either family holds until a second
+  // person publishes it; no query filters on a key.
+  {
+    column: 'tvet_authority_version_drafts.content',
+    schemaVersion: 1,
+    keys: [
+      'jurisdiction_country',
+      'effective_from',
+      'competencies',
+      'result_terms',
+    ],
+    queriedKeys: [],
+    validator:
+      'backend/src/institution-rules/dto/institution-rules-authority-drafts.dto.ts',
+    indexName: 'tvet_authority_version_drafts_page',
+    migrationCases:
+      'backend/src/institution-rules/institution-rules-authority-drafts.repo-contract.test.ts',
+  },
   // Features 49 and 91: each value list is the writer's declared keys. No
   // key holds money, an id or a state, and no query filters on a key; those are
   // typed columns.

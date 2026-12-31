@@ -7895,6 +7895,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/tvet/accreditors/{id}/vocabulary-versions',
     tags: ['Institution rules (TVET authorities)'],
   },
+  InstitutionRulesAuthorityDraftsController_draftRegulator: {
+    method: 'POST',
+    path: '/api/v1/tvet/regulators/{id}/authority-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesAuthorityDraftsController_draftVocabulary: {
+    method: 'POST',
+    path: '/api/v1/tvet/accreditors/{id}/vocabulary-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesAuthorityDraftsController_regulatorDrafts: {
+    method: 'GET',
+    path: '/api/v1/tvet/regulator-authority-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesAuthorityDraftsController_vocabularyDrafts: {
+    method: 'GET',
+    path: '/api/v1/tvet/accreditor-vocabulary-drafts',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesAuthorityPublicationsController_publishRegulator: {
+    method: 'POST',
+    path: '/api/v1/tvet/regulator-authority-drafts/{draftId}/publications',
+    tags: ['Institution rules (TVET authorities)'],
+  },
+  InstitutionRulesAuthorityPublicationsController_publishVocabulary: {
+    method: 'POST',
+    path: '/api/v1/tvet/accreditor-vocabulary-drafts/{draftId}/publications',
+    tags: ['Institution rules (TVET authorities)'],
+  },
   InstitutionRulesProgrammesController_appendCertification: {
     method: 'POST',
     path: '/api/v1/tvet/programmes/{id}/certification-rule-versions',

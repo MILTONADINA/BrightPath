@@ -145,6 +145,7 @@ export class InstitutionRulesAuthorityDraftsService {
     return {
       items: page.items.map((row) => present(row, ctx, row.latest_version_no)),
       next_cursor: page.next_cursor,
+      pagination: 'LIVE_KEYSET',
     };
   }
 

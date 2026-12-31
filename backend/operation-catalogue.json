@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:b598de12abece914a2ba7e5c680237b499cc7db7cee323b530eb688cd96b5775",
-  "count": 3530,
+  "digest": "sha256:4c2900c8fdb47dcc2c92b553ecb36610d22e90d8998782bf73d3cf5813b78107",
+  "count": 3536,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21170,6 +21170,20 @@
       "source": "backend/src/transport/transport-vehicle-records.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/accreditor-vocabulary-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accreditor-vocabulary-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-authority-drafts.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/accreditor-vocabulary-versions",
       "surface": "backend-http",
       "method": "GET",
@@ -21749,6 +21763,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-placement-assessment-schema.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/regulator-authority-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/regulator-authority-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-authority-drafts.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/regulator-authority-versions",
@@ -45731,6 +45759,34 @@
       "source": "backend/src/tvet/tvet-competency-attempts.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-authority-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/accreditors/:id/vocabulary-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/accreditors/:id/vocabulary-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-authority-drafts.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/accreditors/:id/vocabulary-versions",
       "surface": "backend-http",
       "method": "POST",
@@ -45739,6 +45795,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "InstitutionRulesCapabilityGuard",
+        "SingleWriterVersionRefusedGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -46422,6 +46479,34 @@
       "source": "backend/src/tvet/tvet-competency-programmes.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/regulator-authority-drafts/:draftId/publications",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-authority-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/regulators/:id/authority-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/regulators/:id/authority-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-authority-drafts.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/regulators/:id/authority-versions",
       "surface": "backend-http",
       "method": "POST",
@@ -46430,6 +46515,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "InstitutionRulesCapabilityGuard",
+        "SingleWriterVersionRefusedGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

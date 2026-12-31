@@ -8804,6 +8804,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'tertiary.offering_section_mapping.list',
+    deny_only: true,
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
     binding:
@@ -8830,6 +8831,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'tertiary.offering_section_mapping_offering.list',
+    deny_only: true,
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
     binding:
@@ -8856,6 +8858,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'tertiary.offering_section_mapping_section.list',
+    deny_only: true,
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
     binding:
@@ -8882,6 +8885,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'tertiary.offering_section_mapping.create',
+    deny_only: true,
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
     binding:
@@ -8908,6 +8912,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'tertiary.offering_section_mapping.end',
+    deny_only: true,
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
     binding:
@@ -8934,6 +8939,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   {
     catalogue_operation_id: 'timetable.slot_choice_offering.list',
+    deny_only: true,
     operation_class: 'BUSINESS_HTTP',
     artifact_member: 'backend',
     binding: 'GET /api/v1/timetables/options/offerings',

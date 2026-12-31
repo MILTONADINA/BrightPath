@@ -133,6 +133,18 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'tenant.domain.claim',
       'tenant.lifecycle.read',
       'tenant.slug.claim',
+      // J086 pending row: no release list names it (CTO default 19, PROVISIONAL).
+      'tertiary.offering_section_mapping.create',
+      // J086 pending row: no release list names it (CTO default 19, PROVISIONAL).
+      'tertiary.offering_section_mapping.end',
+      // J086 pending row: no release list names it (CTO default 19, PROVISIONAL).
+      'tertiary.offering_section_mapping.list',
+      // J086 pending row: no release list names it (CTO default 19, PROVISIONAL).
+      'tertiary.offering_section_mapping_offering.list',
+      // J086 pending row: no release list names it (CTO default 19, PROVISIONAL).
+      'tertiary.offering_section_mapping_section.list',
+      // J086 pending row: no release list names it (CTO default 19, PROVISIONAL).
+      'timetable.slot_choice_offering.list',
     ]);
     for (const entry of retained) {
       expect(

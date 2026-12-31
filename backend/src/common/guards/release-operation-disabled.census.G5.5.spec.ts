@@ -154,6 +154,18 @@ const DENY_ONLY_BINDINGS = [
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
   'GET /api/v1/release-control/receipts',
+  // Feature 89 J086 pending row: no release list names it (CTO default 19,
+  // PROVISIONAL, owner confirms before main).
+  'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId',
+  // Feature 89 J086 pending row: no release list names it (CTO default 19,
+  // PROVISIONAL, owner confirms before main).
+  'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections',
+  // Feature 89 J086 pending row: no release list names it (CTO default 19,
+  // PROVISIONAL, owner confirms before main).
+  'GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings',
+  // Feature 89 J086 pending row: no release list names it (CTO default 19,
+  // PROVISIONAL, owner confirms before main).
+  'GET /api/v1/timetables/options/offerings',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -225,6 +237,12 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/release-evidence',
+  // Feature 89 J086 pending row: no release list names it (CTO default 19,
+  // PROVISIONAL, owner confirms before main).
+  'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId',
+  // Feature 89 J086 pending row: no release list names it (CTO default 19,
+  // PROVISIONAL, owner confirms before main).
+  'POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end',
 ];
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */

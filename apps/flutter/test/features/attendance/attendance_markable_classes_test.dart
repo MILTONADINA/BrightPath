@@ -213,7 +213,7 @@ void main() {
   });
 
   test(
-      'BP-ATTENDANCE-COMMIT-001 FR-039: follows the cursor and sends no page number',
+      'BP-ATTENDANCE-COMMIT-001 FR-047: follows the cursor and sends no page number',
       () async {
     final api = _TwoPageFeed(secondCursor: 'c1.next');
 
@@ -227,7 +227,7 @@ void main() {
   });
 
   test(
-      'BP-ATTENDANCE-COMMIT-001 FR-039: more pages without a cursor grants nothing',
+      'BP-ATTENDANCE-COMMIT-001 FR-047: more pages without a cursor grants nothing',
       () async {
     expect(
       await markableAttendanceClassIds(_TwoPageFeed(secondCursor: null)),

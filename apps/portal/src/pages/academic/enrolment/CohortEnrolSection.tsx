@@ -1,5 +1,5 @@
 /**
- * The enrolment acts on the Classes and Cohorts screen (feature 31 FR-039). The
+ * The enrolment acts on the Classes and Cohorts screen (feature 31 FR-048). The
  * live capability projection is the only presentation input: without
  * BP-ENROLMENT-CREATE-001 nothing is rendered and nothing is read. The backend
  * authorizes every call.

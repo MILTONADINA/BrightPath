@@ -71,7 +71,7 @@ export const TEACHING_DECLARATIONS: EntryDeclarations = {
       AttendanceConfiguredSessionController_open: 'BP-ATTENDANCE-SESSION-001',
       AttendanceConfiguredSessionController_roster: 'BP-ATTENDANCE-PROJECTION-001',
       AttendanceCorrectionController_correct: 'BP-ATTENDANCE-CORRECT-001',
-      // FR-039 catalogued this read (pull request 1008), so the screen's opener has a requirement.
+      // FR-047 catalogued this read (pull request 1008), so the screen's opener has a requirement.
       AttendanceMarkableClassesController_findMarkableClasses: 'BP-ATTENDANCE-COMMIT-001',
       AttendancePolicyController_current: 'BP-ATTENDANCE-POLICY-001',
       ClassesController_findAll: null,

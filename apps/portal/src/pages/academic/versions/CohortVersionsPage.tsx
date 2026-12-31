@@ -8,7 +8,7 @@
  *
  * Calls (backend/openapi.json): GET /academic/cohorts, POST /academic/cohorts and
  * GET /academic/calendar-years (the published calendars to choose from).
- * The enrolment acts (BP-ENROLMENT-CREATE-001, FR-039) are their own section.
+ * The enrolment acts (BP-ENROLMENT-CREATE-001, FR-048) are their own section.
  */
 import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';

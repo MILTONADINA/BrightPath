@@ -100,7 +100,7 @@ import {
 // School capability grant issue and withdraw, neither admitted: 172 -> 174 (measured).
 // Wiring wave a2 types its eight bindings, all disabled: 174 -> 182 (measured).
 // Wave c1 types its sixteen, none admitted: 182 -> 198 (measured).
-// FR-039 types the markable-classes read, not admitted: 174 -> 175 (measured).
+// FR-047 types the markable-classes read, not admitted: 174 -> 175 (measured).
 // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
 // supervisor ruling 2026-12-23, owner confirms before main.
 // Inbox joined on top of both: 177 (measured on the joined tree).

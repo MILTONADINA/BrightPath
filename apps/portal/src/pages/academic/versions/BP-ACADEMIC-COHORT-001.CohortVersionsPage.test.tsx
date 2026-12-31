@@ -29,7 +29,7 @@ vi.mock('@/lib/backend-api', () => ({
   },
 }));
 
-// The enrolment section (FR-039) shows nothing until a projection admits it.
+// The enrolment section (FR-048) shows nothing until a projection admits it.
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'loading' }),
 }));

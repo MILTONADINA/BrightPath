@@ -1,4 +1,4 @@
-/** Words of the enrolment acts (feature 31 FR-039/FR-040). Server text is never shown. */
+/** Words of the enrolment acts (feature 31 FR-048/FR-040). Server text is never shown. */
 export const ENROLMENT_CREATE_OPERATION = 'BP-ENROLMENT-CREATE-001';
 /** The operation of the withdrawal page a member row links to. */
 export const WITHDRAW_OPERATION = 'BP-PROGRESSION-WITHDRAW-001';

@@ -1,5 +1,5 @@
 /**
- * Feature 31 FR-039/FR-040: one school behind the transport, for the enrolment
+ * Feature 31 FR-048/FR-040: one school behind the transport, for the enrolment
  * screen suites. Capability ids come from the backend role catalogue, so the
  * stand-in cannot admit an id the server does not know. Responses are in the
  * shape the shared client hands on (the `{ success, data }` envelope removed).

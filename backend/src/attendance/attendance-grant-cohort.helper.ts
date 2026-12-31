@@ -60,7 +60,7 @@ export async function resolveGrantedAttendanceCohort(
 }
 
 /**
- * FR-039: the authority of resolveGrantedAttendanceCohort as one filter over
+ * FR-047: the authority of resolveGrantedAttendanceCohort as one filter over
  * classes, so a list offers exactly what a commit would admit. A school held by
  * a non-teacher grant is covered whole; a teacher grant covers assigned classes
  * only (the same three relationships teacherAssignedToCohort reads).

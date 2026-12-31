@@ -10,7 +10,7 @@ import { grantedCohortWhere } from './attendance-grant-cohort.helper';
 import { pageOf, type CursorPage } from './attendance-page.helper';
 
 /**
- * Feature 31 FR-039: the class ids the caller may mark, which are the cohorts a
+ * Feature 31 FR-047: the class ids the caller may mark, which are the cohorts a
  * configured commit would admit. Tenant and school come from the grants the
  * route guard read from the grant store; no role label row is read. The answer
  * is a LIVE_KEYSET (class id) page of the current academic year, at most

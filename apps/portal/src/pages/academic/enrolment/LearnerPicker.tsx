@@ -1,6 +1,6 @@
 /**
  * Picks one learner from a single bounded page of GET /students (feature 31
- * FR-039). Searching narrows the page; the list is never walked to its end. A
+ * FR-048). Searching narrows the page; the list is never walked to its end. A
  * failed read is shown as failed, never as an empty list.
  */
 import { useState } from 'react';

@@ -140,7 +140,7 @@ describe('route table walk', () => {
       JSON.parse(readFileSync(resolve(process.cwd(), '../../docs/evidence/b86-wave-e-r2-report.json'), 'utf8'));
     const named = new Set([...report.screens_still_withheld.map((s) => s.screen), ...report.out_of_lane_needs]
       .flatMap((line) => line.match(/\/[A-Za-z0-9:_/-]+/g) ?? []));
-    // FR-039 (BM-207): the class list is catalogued, so the marking address is no longer held closed.
+    // FR-047 (BM-207): the class list is catalogued, so the marking address is no longer held closed.
     expect(closed).not.toContain('/attendance/configured/mark');
     expect(closed).toContain('/students');
     expect(closed.filter((path) => !named.has(path))).toEqual([]);

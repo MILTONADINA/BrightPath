@@ -64,7 +64,7 @@ describe('AttendanceMarkableClassesService', () => {
       orderBy: { id: 'asc' },
       take: 101,
     });
-    // FR-039: a role label row is neither read nor required.
+    // FR-047: a role label row is neither read nor required.
     expect(prisma.user_roles.findMany).not.toHaveBeenCalled();
   });
 

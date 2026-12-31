@@ -1,5 +1,5 @@
 /**
- * Feature 31 FR-039: the routed journey on the Classes and Cohorts screen. The
+ * Feature 31 FR-048: the routed journey on the Classes and Cohorts screen. The
  * real route, route guard and screen run; only the transport, the sign-in
  * context and the projection answer are stood in for.
  */
@@ -72,7 +72,7 @@ async function publishPolicy() {
   await screen.findByText(/Version 1 is published/);
 }
 
-describe('BP-ENROLMENT-CREATE-001 FR-039 enrolment on the Classes and Cohorts screen', () => {
+describe('BP-ENROLMENT-CREATE-001 FR-048 enrolment on the Classes and Cohorts screen', () => {
   beforeEach(() => {
     api.get.mockReset().mockImplementation(schoolGet);
     api.post.mockReset().mockImplementation(schoolPost);
@@ -80,7 +80,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-039 enrolment on the Classes and Cohorts sc
     who.projection = readyProjection(ADMINISTRATOR_IDS);
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-039: a grant-only administrator publishes the policy, picks a learner, authorizes and enrols', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-048: a grant-only administrator publishes the policy, picks a learner, authorizes and enrols', async () => {
     openCohortScreen();
     await publishPolicy();
 
@@ -119,7 +119,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-039 enrolment on the Classes and Cohorts sc
     expect(api.get).toHaveBeenCalledWith('/students', { params: expect.objectContaining({ page: 1, limit: 50 }) });
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-039: without the capability there is no act and none of its reads, whatever the role label', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-048: without the capability there is no act and none of its reads, whatever the role label', async () => {
     who.roles = [{ role: 'admin' }];
     who.projection = readyProjection(ADMINISTRATOR_IDS.filter((id) => id !== ENROLMENT_CAPABILITY));
     openCohortScreen();
@@ -134,7 +134,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-039 enrolment on the Classes and Cohorts sc
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-039: a failed learner read is shown as failed, never as no learners, and can be retried', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-048: a failed learner read is shown as failed, never as no learners, and can be retried', async () => {
     let answers = false;
     api.get.mockImplementation((path: string) =>
       path === '/students' && !answers ? Promise.reject(new Error('Network Error')) : schoolGet(path),
@@ -149,7 +149,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-039 enrolment on the Classes and Cohorts sc
     expect(await screen.findByRole('option', { name: 'Otieno, Amina (ADM-014)' })).toBeInTheDocument();
   });
 
-  it('BP-ENROLMENT-CREATE-001 FR-039: a return visit offers the published kinds and authorizes without publishing again', async () => {
+  it('BP-ENROLMENT-CREATE-001 FR-048: a return visit offers the published kinds and authorizes without publishing again', async () => {
     api.get.mockImplementation((path: string) =>
       path === '/enrolment-prerequisite-policies/published'
         ? Promise.resolve({

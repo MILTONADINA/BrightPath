@@ -37,7 +37,6 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { FinanceStudentStatementGuard } from './finance-student-statement.guard';
-
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
 @ApiTags('Finance')

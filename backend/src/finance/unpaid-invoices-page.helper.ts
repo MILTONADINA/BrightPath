@@ -18,6 +18,25 @@ export interface UnpaidInvoicesPageRequest {
   after?: string;
 }
 
+const LEARNER_NAME = {
+  students: {
+    select: { first_name: true, last_name: true, admission_number: true },
+  },
+} satisfies Prisma.invoicesInclude;
+
+type OutstandingRow = Prisma.invoicesGetPayload<{
+  include: typeof LEARNER_NAME;
+}>;
+
+/**
+ * The page's row read. The caller (a service method) makes the delegate call,
+ * so the wire-contract census still sees that the route serves `invoices`.
+ */
+export type OutstandingRowRead = (
+  tx: Prisma.TransactionClient,
+  args: Prisma.invoicesFindManyArgs & { include: typeof LEARNER_NAME },
+) => Promise<OutstandingRow[]>;
+
 /**
  * One keyset page (due date, then id; at most 100) of a learner's outstanding
  * invoices, predicated on the profile's tenant AND the actor's school scope.
@@ -26,8 +45,9 @@ export async function listUnpaidStudentInvoices(
   prisma: PrismaService,
   userId: string,
   studentId: string,
-  actorScope?: ActorOrganizationScope,
-  page: UnpaidInvoicesPageRequest = {},
+  actorScope: ActorOrganizationScope | undefined,
+  page: UnpaidInvoicesPageRequest,
+  readRows: OutstandingRowRead,
 ) {
   const limit = Math.min(Math.max(1, page.limit ?? 100), 100); // justified: page size, not money.
   const cursor = decodeCreatedAtCursor(page.after);
@@ -61,19 +81,11 @@ export async function listUnpaidStudentInvoices(
         `,
       });
       const [rows, total] = await Promise.all([
-        tx.invoices.findMany({
+        readRows(tx, {
           where,
           ...createdAtCursorArgs(cursor),
           take: limit + 1,
-          include: {
-            students: {
-              select: {
-                first_name: true,
-                last_name: true,
-                admission_number: true,
-              },
-            },
-          },
+          include: LEARNER_NAME,
           orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         }),
         tx.invoices.count({ where }),

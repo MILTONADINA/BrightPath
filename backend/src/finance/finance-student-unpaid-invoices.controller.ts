@@ -25,6 +25,7 @@ import {
   requestGrantPrincipalId,
   requestRoleScope,
 } from '../common/request-identity';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { InvoicesService } from './invoices.service';
 import { StudentOutstandingInvoicePageResponseDto } from './dto/student-outstanding-invoice-page-response.dto';
 import { CursorListQueryDto } from '../common/dto/cursor-list-query.dto';
@@ -54,6 +55,7 @@ export class FinanceStudentUnpaidInvoicesController {
     operationId: 'FinanceStudentFinanceController_getStudentUnpaidInvoices',
   })
   @ApiOkResponse({ type: StudentOutstandingInvoicePageResponseDto })
+  @ProjectResponseOnto(StudentOutstandingInvoicePageResponseDto)
   getStudentUnpaidInvoices(
     @Req() req: SchoolCapabilityRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

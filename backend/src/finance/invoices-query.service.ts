@@ -128,7 +128,7 @@ export class InvoicesQueryService {
     userId: string,
     studentId: string,
     actorScope?: ActorOrganizationScope,
-    page?: UnpaidInvoicesPageRequest,
+    page: UnpaidInvoicesPageRequest = {},
   ) {
     return listUnpaidStudentInvoices(
       this.prisma,
@@ -136,6 +136,7 @@ export class InvoicesQueryService {
       studentId,
       actorScope,
       page,
+      (tx, args) => tx.invoices.findMany({ ...args, take: args.take }),
     );
   }
 

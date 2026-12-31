@@ -252519,6 +252519,11 @@
             "description": "Outstanding balance stored on issue, decimal string; null on an untouched legacy row",
             "nullable": true
           },
+          "amount_paid": {
+            "type": "string",
+            "description": "Amount already paid, decimal string",
+            "nullable": true
+          },
           "currency": {
             "type": "string",
             "nullable": true,
@@ -252538,6 +252543,7 @@
           "invoice_number",
           "total_amount",
           "balance",
+          "amount_paid",
           "currency",
           "due_date",
           "status"

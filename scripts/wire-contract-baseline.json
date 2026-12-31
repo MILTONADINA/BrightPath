@@ -194,7 +194,6 @@
     "inventory_items.unit_price",
     "invoice_items.amount",
     "invoice_items.unit_price",
-    "invoices.amount_paid",
     "invoices.discount_amount",
     "invoices.issue_date",
     "invoices.issued_date",

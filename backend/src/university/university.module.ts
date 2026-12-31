@@ -133,6 +133,11 @@ import { UniversityStructurePagesService } from './university-structure-pages.se
 import { PrismaModule } from '../prisma/prisma.module';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 
+import { UniversityResearchQualificationsController } from './university-research-qualifications.controller';
+import { UniversityResearchQualificationsService } from './university-research-qualifications.service';
+import { UniversityResearchConflictsController } from './university-research-conflicts.controller';
+import { UniversityResearchConflictsService } from './university-research-conflicts.service';
+
 const UNIVERSITY_CONTROLLERS = [
   UniversityController,
   UniversityFacultyController,
@@ -157,6 +162,8 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityResearchEthicsController,
   UniversityResearchSupervisorController,
   UniversityResearchSupervisionReadController,
+  UniversityResearchQualificationsController,
+  UniversityResearchConflictsController,
   UniversityResearchResultController,
   UniversityResearchExaminerController,
   UniversityResearchSubmissionController,
@@ -214,6 +221,8 @@ const UNIVERSITY_CONTROLLERS = [
     UniversityResearchEthicsService,
     UniversityResearchSupervisorService,
     UniversityResearchSupervisionReadService,
+    UniversityResearchQualificationsService,
+    UniversityResearchConflictsService,
     UniversityResearchResultService,
     UniversityResearchExaminerService,
     UniversityResearchSubmissionService,

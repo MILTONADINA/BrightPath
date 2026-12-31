@@ -28,7 +28,6 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'BP-ACADEMIC-LEVEL-001': {
     spec: '30:182',
     mfa: 'NONE',
-    requirement: 'BP-ACADEMIC-LEVEL-001',
     namedOnly: true,
   },
   CURRICULUM_EDIT: { spec: '88:90', mfa: 'REQUIRED' },

@@ -404,7 +404,8 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
         ) {
           // Mixed controller (feature 30, "Who may create a grade level"): the
           // create is grant-only, by the school-grant door with no role label.
-          // The other handlers name no list A operation of their own.
+          // The academic list read keeps its labels and adds the named holder's
+          // read-back; it is the only other handler with the door.
           const Controller =
             f.rel === 'academic-grade-levels.controller.ts'
               ? (
@@ -420,6 +421,29 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
           expect(Reflect.getMetadata('schoolGrantDoorCapability', create)).toBe(
             'BP-ACADEMIC-LEVEL-001',
           );
+          const handlers = Object.getOwnPropertyNames(Controller.prototype)
+            .filter((name) => name !== 'constructor')
+            .map((name) => ({
+              name,
+              handler: (Controller.prototype as Record<string, unknown>)[
+                name
+              ] as object,
+            }));
+          const doors = handlers
+            .filter((h) =>
+              Reflect.getMetadata('schoolGrantDoorCapability', h.handler),
+            )
+            .map((h) => h.name)
+            .sort();
+          expect(doors).toEqual(
+            f.rel === 'academic-grade-levels.controller.ts'
+              ? ['createGradeLevel', 'findAllGradeLevels']
+              : ['createGradeLevel'],
+          );
+          for (const h of handlers) {
+            if (h.name === 'createGradeLevel') continue;
+            expect(Reflect.getMetadata('roles', h.handler)).toBeDefined();
+          }
           return false;
         }
         if (f.rel !== 'enrollments/enrolment-exit.controller.ts') return true;

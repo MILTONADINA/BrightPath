@@ -1,5 +1,5 @@
 {
-  "cataloguedTenantRoutes": 228,
+  "cataloguedTenantRoutes": 236,
   "deciderCounts": {
     "AcademicHandlerAdmission": 2,
     "AdmissionsNamedApproverHandler": 12,
@@ -22,7 +22,7 @@
     "ProgressionPolicyHandlerAdmission": 4,
     "ReportCardDeliveryRolesGuard": 6,
     "RoleGrantsController": 2,
-    "SchoolCapabilityGuard": 62,
+    "SchoolCapabilityGuard": 70,
     "SchoolGrantDoor": 3,
     "SchoolRecordPortAuthority": 10,
     "SectionLinkServiceAuthority": 2,

@@ -198,12 +198,16 @@ describe('FR-095 POST /classes on a school grant', () => {
   });
 
   const create = (organization_id: string | undefined, query = '') =>
-    request(app.getHttpServer()).post(`/classes${query}`).send({
-      name: 'Grade 4 East',
-      organization_id,
-      academic_year_id: YEAR,
-      grade_level_id: GRADE,
-    });
+    request(app.getHttpServer())
+      .post(`/classes${query}`)
+      .set('Idempotency-Key', 'k')
+      .send({
+        intent_id: 'e0000000-0000-4000-8000-000000000001',
+        name: 'Grade 4 East',
+        organization_id,
+        academic_year_id: YEAR,
+        grade_level_id: GRADE,
+      });
 
   it('AS-CC1 admits a grant-only administrator; the learner batch offers the section', async () => {
     const response = await create(SCHOOL);

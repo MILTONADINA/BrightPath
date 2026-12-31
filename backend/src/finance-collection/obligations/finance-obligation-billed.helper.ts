@@ -118,6 +118,10 @@ function billedRows(tx: Tx, who: LearnerPolicyYear) {
   );
 }
 
+/** FR-019.a: what a person does about two policies' fees of one category. */
+const WAYS_OUT =
+  '; give one fee another category, link the two fees, or approve this one as an additional fee';
+
 /** The line's name, saying under which other fee or policy it was billed. */
 function named(
   line: FrozenFeeLine,
@@ -150,7 +154,7 @@ function named(
     ? line
     : {
         ...line,
-        name: `${line.name} (${ownPolicy ? '' : 'already billed '}${parts.join(' ')})`,
+        name: `${line.name} (${ownPolicy ? '' : 'already billed '}${parts.join(' ')}${ownPolicy ? WAYS_OUT : ''})`,
       };
 }
 

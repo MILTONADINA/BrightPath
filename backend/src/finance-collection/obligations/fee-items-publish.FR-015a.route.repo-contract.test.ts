@@ -2729,7 +2729,7 @@ it('FR-019.a BP-INVOICE-ISSUE-001 two policies with unlinked yearly fees of one 
   expect(await result(batch, learner1)).toMatchObject({
     reason: 'unrecorded_fee_replacement',
     already: [
-      'Twin fee B (under policy Cross policy B, but already billed as Twin fee A by policy Cross policy A)',
+      'Twin fee B (under policy Cross policy B, but already billed as Twin fee A by policy Cross policy A; give one fee another category, link the two fees, or approve this one as an additional fee)',
     ],
   });
   expect(

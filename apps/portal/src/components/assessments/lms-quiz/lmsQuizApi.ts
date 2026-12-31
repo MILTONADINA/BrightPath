@@ -133,7 +133,8 @@ export async function publishLmsQuiz(input: LmsQuizPublishInput): Promise<LmsQui
         timezone: input.timezone,
         calendar_version_id: input.calendarVersionId,
       },
-      { headers: { 'Idempotency-Key': input.intentId } },
+      // The publish dialog opens the step-up itself and sends this intent again.
+      { headers: { 'Idempotency-Key': input.intentId }, ownSecondFactorStep: true },
     );
     const publication: unknown = response.data?.data;
     if (typeof publication !== 'object' || publication === null) {

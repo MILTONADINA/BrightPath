@@ -80,9 +80,11 @@ export default function LmsQuizPublishDialog(props: LmsQuizPublishDialogProps) {
       }),
     onSuccess: (publication) => onPublished(publication),
     onError: async (error) => {
-      // FR-003: publishing needs a second factor. Nothing was written, so the
+      // FR-003: publishing needs a second factor, asked by the act itself or,
+      // for a stale one, by the sign-in policy. Nothing was written, so the
       // same request, with the same intent, is sent again once it is given.
-      if (error.code === 'SECURITY.STEP_UP.REQUIRED' && (await requestStepUp('ROLE_GRANT'))) {
+      const needsFactor = error.code === 'SECURITY.STEP_UP.REQUIRED' || error.code === 'MFA_REQUIRED';
+      if (needsFactor && (await requestStepUp('ROLE_GRANT'))) {
         mutation.mutate();
         return;
       }

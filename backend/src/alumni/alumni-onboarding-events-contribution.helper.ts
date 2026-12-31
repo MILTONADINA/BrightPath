@@ -125,7 +125,8 @@ export async function resolveStaffActor(
     tenantId,
     organizationId,
     userId,
-    secondFactorVerified,
+    // Absent unless the caller says the session proved a second factor.
+    ...(secondFactorVerified && { secondFactorVerified }),
   });
   return { tenantId, organizationId, userId, capabilities };
 }

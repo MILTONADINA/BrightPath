@@ -3525,6 +3525,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/students/child-consent-policy',
     tags: ['Students'],
   },
+  ClassFormChoicesController_classes: {
+    method: 'GET',
+    path: '/api/v1/classes/form/classes',
+    tags: ['Classes'],
+  },
+  ClassFormChoicesController_gradeLevels: {
+    method: 'GET',
+    path: '/api/v1/classes/form/grade-levels',
+    tags: ['Classes'],
+  },
   ClassTeacherController_assign: {
     method: 'PUT',
     path: '/api/v1/academic/class-teachers/{sectionId}',

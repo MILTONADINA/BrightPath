@@ -178,6 +178,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
+  // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
+  '/admin/classes': 'BP-ACADEMIC-COHORT-001',
   // Feature 32 (PROVISIONAL): the staff recruitment screens, each bound to the
   // stored school capability its act needs. GET /me/capabilities answers these
   // ids only on a non-restricted stack. Appended last: no grant home moves.

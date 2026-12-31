@@ -29,6 +29,8 @@ export function holdsForRequestActor(
     organizationId: string;
     actorId: string;
     capability: string;
+    /** Server evidence of this session only; absent means not proven. */
+    secondFactorVerified?: boolean;
   },
 ): Promise<boolean> {
   if (
@@ -44,6 +46,7 @@ export function holdsForRequestActor(
     asked.actorId,
     new Date(),
     client,
+    asked.secondFactorVerified === true,
   );
 }
 

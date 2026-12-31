@@ -8,6 +8,12 @@ const ResearchPoliciesPage = lazyWithRetry(
   'ResearchPoliciesPage'
 );
 
+const ResearchDecisionsPage = lazyWithRetry(
+  () => import('@/pages/university/governance/research-decisions/ResearchDecisionsPage'),
+  'ResearchDecisionsPage'
+);
+
 export const researchGovernanceRoutes: RouteObject[] = [
   rbacRoute('/university/governance/research', ResearchPoliciesPage),
+  rbacRoute('/university/governance/research-decisions', ResearchDecisionsPage),
 ];

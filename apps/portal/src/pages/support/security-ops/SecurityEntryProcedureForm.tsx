@@ -12,7 +12,7 @@ import {
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlined';
 import { useDraftEntryProcedure, type EntryField } from '@/hooks/useSecurityEntryProcedures';
 import { ENTRY_FIELD_LABELS } from './security-entry-procedure-copy';
-import { newSecurityOpsIntentId, securityOpsRefusalText } from './security-ops-shared';
+import { newSecurityOpsIntentId, securityOpsSaveFailureText } from './security-ops-shared';
 
 export function SecurityEntryProcedureForm() {
   const draft = useDraftEntryProcedure();
@@ -105,7 +105,7 @@ export function SecurityEntryProcedureForm() {
       )}
       {draft.isError && (
         <Alert severity="error" role="alert">
-          {securityOpsRefusalText(draft.error)}
+          {securityOpsSaveFailureText(draft.error)}
         </Alert>
       )}
     </Stack>

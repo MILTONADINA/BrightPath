@@ -85,6 +85,18 @@ describe('J129 entry procedure screen', () => {
     );
   });
 
+  it('calls a lost publish answer unknown and retries with the same intent', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValue(apiError(408, 'REQUEST.TIMEOUT'));
+    renderSecurityOps(<SecurityEntryProcedures />);
+    await user.type(await screen.findByRole('textbox', { name: /Reason for publishing/ }), 'reviewed');
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    expect(await screen.findByText(/It is not known whether this was saved/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Publish' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(2));
+    expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
+  });
+
   it('never shows a failed read as no drafts', async () => {
     mockGet.mockRejectedValue(apiError(409, 'SECURITY.VERSION.STALE'));
     renderSecurityOps(<SecurityEntryProcedures />);

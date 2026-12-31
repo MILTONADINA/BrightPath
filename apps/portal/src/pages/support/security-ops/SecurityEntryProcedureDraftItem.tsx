@@ -10,7 +10,7 @@ import { describeEntryProcedure } from './security-entry-procedure-copy';
 import {
   formatSecurityOpsTime,
   newSecurityOpsIntentId,
-  securityOpsRefusalText,
+  securityOpsSaveFailureText,
 } from './security-ops-shared';
 
 export function SecurityEntryProcedureDraftItem({ draft }: { draft: EntryProcedureDraft }) {
@@ -54,7 +54,7 @@ export function SecurityEntryProcedureDraftItem({ draft }: { draft: EntryProcedu
       )}
       {publish.isError && (
         <Alert severity="error" role="alert" sx={{ mt: 1 }}>
-          {securityOpsRefusalText(publish.error)}
+          {securityOpsSaveFailureText(publish.error)}
         </Alert>
       )}
     </Paper>

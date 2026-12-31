@@ -15,7 +15,7 @@ import {
 import {
   formatSecurityOpsTime,
   newSecurityOpsIntentId,
-  securityOpsRefusalText,
+  securityOpsSaveFailureText,
 } from './security-ops-shared';
 import {
   SecurityOpsEmpty,
@@ -81,7 +81,7 @@ function AppointmentItem({ item }: { item: RoundAppointment }) {
       )}
       {revoke.isError && (
         <Alert severity="error" role="alert" sx={{ mt: 1 }}>
-          {securityOpsRefusalText(revoke.error)}
+          {securityOpsSaveFailureText(revoke.error)}
         </Alert>
       )}
     </Paper>

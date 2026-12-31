@@ -51,6 +51,16 @@ describe('J130 round assignments screen', () => {
     expect(config.headers['Idempotency-Key']).toBe(body.id);
   });
 
+  it('calls a revoke with no answer unknown, never not saved', async () => {
+    const user = userEvent.setup();
+    mockPost.mockRejectedValue(new Error('Network Error'));
+    renderSecurityOps(<SecurityRoundAppointments />);
+    await user.type(await screen.findByRole('textbox', { name: /Reason reference/ }), 'plan-1');
+    await user.type(screen.getByRole('textbox', { name: /Evidence reference/ }), 'note-1');
+    await user.click(screen.getByRole('button', { name: 'Revoke' }));
+    expect(await screen.findByText(/It is not known whether this was saved/)).toBeInTheDocument();
+  });
+
   it('offers no revoke for a revoked assignment and says why none can be made', async () => {
     mockGet.mockResolvedValue(keyset([{ ...ITEM, revoked: true }]));
     renderSecurityOps(<SecurityRoundAppointments />);

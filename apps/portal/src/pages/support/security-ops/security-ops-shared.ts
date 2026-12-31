@@ -7,6 +7,7 @@
  * completion: no "all clear", no "round complete", no "site safe", no
  * "cleared" (the SecurityManualProcedurePanel copy gate is the check).
  */
+import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export const SECURITY_OPS_UI_COPY = Object.freeze({
   denied: 'You do not have access',
@@ -144,6 +145,18 @@ export function securityOpsRefusalText(error: unknown): string {
   if (code && code in REFUSAL_COPY) return REFUSAL_COPY[code];
   if (classifySecurityOpsFailure(error) === 'denied') return SECURITY_OPS_UI_COPY.denied;
   return SECURITY_OPS_UI_COPY.notSaved;
+}
+
+/**
+ * A failed save (INV-VERIFY-191): a known code is a refusal; no answer, a 408 or
+ * a 5xx says nothing about whether it was saved.
+ */
+export function securityOpsSaveFailureText(error: unknown): string {
+  const code = securityOpsCode(error);
+  if (!(code && code in REFUSAL_COPY) && isSaveOutcomeUnknown(error)) {
+    return 'It is not known whether this was saved. Keep the same details and try again: it is saved only once.';
+  }
+  return securityOpsRefusalText(error);
 }
 
 export function newSecurityOpsIntentId(): string {

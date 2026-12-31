@@ -20,3 +20,7 @@ Spec row first, then failing test, then code. Only the tests the spec names. Nev
 7. Whole-project `npx tsc --noEmit -p tsconfig.json` (backend) and the portal type check pass on the final commit.
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
+
+## VERDICT FIX on 924033c8b8: two HIGH, both yours (report on origin/feature/cloud-verify-b1231-payments-mount, 1bc3f6031e)
+H1. A held payment has no exit: only the pure rule backend/src/platform-payments/platform-payment-held-exit.ts (about 30-49) exists and nothing calls it. BUILD the draft and decision store (migration 20261230010900), routes, audit.
+H2. No school can pay: PostgresPlatformPaymentQuotes.publish and reserve (platform-payment-quotes.ts) have no product caller, so every school route answers 404 outside a seeded test. A product route publishes the quote; also quote list, screen, menu entry, sandbox adapter binding, sign-up join, scheduled re-drive.

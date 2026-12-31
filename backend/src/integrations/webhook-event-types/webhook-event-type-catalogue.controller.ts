@@ -19,7 +19,6 @@ import {
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { RequireMfaProof } from '../../auth/mfa-proof.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { OffsetPaginationQueryDto } from '../../common/dto/pagination.dto';
 import { requestGrantPrincipalId } from '../../common/request-identity';
 import { ProjectedResponse } from '../../common/validation/response-projection';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
@@ -28,9 +27,11 @@ import {
   WebhookEventTypeDecisionViewDto,
   WebhookEventTypeKeyDto,
   WebhookEventTypePageDto,
+  WebhookEventTypeQueryDto,
   WebhookEventTypeReceiptDto,
   WebhookEventTypeSourceDto,
   WebhookEventTypeSourcePageDto,
+  WebhookEventTypeSourceQueryDto,
   WebhookEventTypeStateDto,
 } from './webhook-event-type-catalogue.dto';
 import { WebhookEventTypeCatalogueService } from './webhook-event-type-catalogue.service';
@@ -63,23 +64,19 @@ export class WebhookEventTypeCatalogueController {
   @ProjectedResponse(WebhookEventTypePageDto)
   list(
     @Req() req: AuthenticatedRequest,
-    @Query() query: OffsetPaginationQueryDto,
+    @Query() query: WebhookEventTypeQueryDto,
   ): Promise<WebhookEventTypePageDto> {
     operatorActor(req);
-    return this.catalogue.eventTypes(query.page ?? 1, query.limit ?? 25);
+    return this.catalogue.eventTypes(query.limit, query.after);
   }
 
   @Get('sources')
   @ProjectedResponse(WebhookEventTypeSourcePageDto)
   sources(
     @Req() req: AuthenticatedRequest,
-    @Query() query: OffsetPaginationQueryDto,
+    @Query() query: WebhookEventTypeSourceQueryDto,
   ): Promise<WebhookEventTypeSourcePageDto> {
-    return this.catalogue.sources(
-      operatorActor(req),
-      query.page ?? 1,
-      query.limit ?? 25,
-    );
+    return this.catalogue.sources(operatorActor(req), query.limit, query.after);
   }
 
   @Post('sources')

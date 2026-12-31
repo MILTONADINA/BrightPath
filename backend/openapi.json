@@ -216239,23 +216239,19 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 25,
               "type": "integer"
             }
           },
           {
-            "name": "page",
+            "name": "after",
             "required": false,
             "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
+              "maxLength": 120,
+              "type": "string"
             }
           }
         ],
@@ -216320,23 +216316,20 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 25,
               "type": "integer"
             }
           },
           {
-            "name": "page",
+            "name": "after",
             "required": false,
             "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
             "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
+              "maxLength": 120,
+              "pattern": "^[a-z0-9_.]{1,100}~\\d{1,10}$",
+              "type": "string"
             }
           }
         ],
@@ -368225,27 +368218,27 @@
       "WebhookEventTypePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WebhookEventTypeItemDto"
             }
           },
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
+          "pagination",
           "items",
-          "total",
-          "page",
-          "limit"
+          "next_cursor"
         ]
       },
       "WebhookEventTypeSourceItemDto": {
@@ -368307,27 +368300,27 @@
       "WebhookEventTypeSourcePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WebhookEventTypeSourceItemDto"
             }
           },
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
+          "pagination",
           "items",
-          "total",
-          "page",
-          "limit"
+          "next_cursor"
         ]
       },
       "WebhookEventTypeSourceDto": {

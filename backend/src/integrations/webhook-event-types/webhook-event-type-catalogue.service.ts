@@ -14,6 +14,7 @@ import type {
 const FAMILY = 'webhook_event_types' as const;
 
 interface SourceRow {
+  source_ref: string;
   source_version: number;
   author_id: string;
   body: { projection: WebhookEventProjection };
@@ -76,25 +77,30 @@ export class WebhookEventTypeCatalogueService {
     return this.publications.publish({ ...this.key(dto), actorId });
   }
 
-  async sources(actorId: string, page: number, limit: number) {
-    const [rows, counted] = await Promise.all([
-      this.prisma.$queryRaw<SourceRow[]>(Prisma.sql`
-        SELECT s.source_version, s.author_id, s.body,
-          (SELECT d.decision FROM public.governed_catalogue_source_decisions d
-            WHERE d.family = s.family AND d.source_ref = s.source_ref
-              AND d.source_version = s.source_version AND d.scope_key = s.scope_key
-            ORDER BY d.decision_version DESC LIMIT 1) AS decision,
-          EXISTS(SELECT 1 FROM public.governed_catalogue_publications p
-            WHERE p.family = s.family AND p.source_ref = s.source_ref
-              AND p.source_version = s.source_version AND p.scope_key = s.scope_key) AS published
-        FROM public.governed_catalogue_sources s
-        WHERE s.family = ${FAMILY} AND s.scope_key = 'platform'
-        ORDER BY s.created_at DESC, s.source_ref, s.source_version
-        LIMIT ${limit} OFFSET ${(page - 1) * limit}`),
-      this.prisma.$queryRaw<{ total: number }[]>(Prisma.sql`
-        SELECT count(*)::int AS total FROM public.governed_catalogue_sources
-        WHERE family = ${FAMILY} AND scope_key = 'platform'`),
-    ]);
+  async sources(actorId: string, limit = 25, after?: string) {
+    const [ref, version] = after?.split('~') ?? [];
+    const from = after
+      ? Prisma.sql`AND (s.source_ref, s.source_version) > (${ref}, ${Number(version)})`
+      : Prisma.empty;
+    const found = await this.prisma.$queryRaw<SourceRow[]>(Prisma.sql`
+      SELECT s.source_ref, s.source_version, s.author_id, s.body,
+        (SELECT d.decision FROM public.governed_catalogue_source_decisions d
+          WHERE d.family = s.family AND d.source_ref = s.source_ref
+            AND d.source_version = s.source_version AND d.scope_key = s.scope_key
+          ORDER BY d.decision_version DESC LIMIT 1) AS decision,
+        EXISTS(SELECT 1 FROM public.governed_catalogue_publications p
+          WHERE p.family = s.family AND p.source_ref = s.source_ref
+            AND p.source_version = s.source_version AND p.scope_key = s.scope_key) AS published
+      FROM public.governed_catalogue_sources s
+      WHERE s.family = ${FAMILY} AND s.scope_key = 'platform' ${from}
+      ORDER BY s.source_ref, s.source_version
+      LIMIT ${limit + 1}`);
+    const rows = found.slice(0, limit);
+    const last = rows.at(-1);
+    const next_cursor =
+      found.length > limit && last
+        ? `${last.source_ref}~${last.source_version}`
+        : null;
     const items = rows.map(({ body: { projection: p }, ...row }) => ({
       event_type: p.eventType,
       source_version: row.source_version,
@@ -106,18 +112,16 @@ export class WebhookEventTypeCatalogueService {
       state: row.published ? 'published' : (row.decision ?? 'draft'),
       drafted_by_me: row.author_id === actorId,
     }));
-    return { items, total: counted[0]?.total ?? 0, page, limit };
+    return { pagination: 'LIVE_KEYSET' as const, items, next_cursor };
   }
 
-  async eventTypes(page: number, limit: number) {
-    const [rows, total] = await Promise.all([
-      this.prisma.webhook_event_types.findMany({
-        orderBy: { event_type: 'asc' },
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.webhook_event_types.count(),
-    ]);
+  async eventTypes(limit = 25, after?: string) {
+    const found = await this.prisma.webhook_event_types.findMany({
+      where: after ? { event_type: { gt: after } } : {},
+      orderBy: { event_type: 'asc' },
+      take: limit + 1,
+    });
+    const rows = found.slice(0, limit);
     const items = rows.map((row) => ({
       event_type: row.event_type,
       schema_version: row.schema_version,
@@ -125,7 +129,9 @@ export class WebhookEventTypeCatalogueService {
       data_classes: row.data_classes,
       approved: row.approved_at !== null,
     }));
-    return { items, total, page, limit };
+    const next_cursor =
+      found.length > limit ? (rows.at(-1)?.event_type ?? null) : null;
+    return { pagination: 'LIVE_KEYSET' as const, items, next_cursor };
   }
 
   private key(dto: WebhookEventTypeKeyDto) {

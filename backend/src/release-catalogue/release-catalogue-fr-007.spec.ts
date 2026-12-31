@@ -54,6 +54,16 @@ const PINNED: Record<string, string> = {
   'security.lockouts.read': 'GET /api/v1/security/lockouts',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
+  'integrations.webhook_event_type.list':
+    'GET /api/v1/platform/webhook-event-types',
+  'integrations.webhook_event_type.source_list':
+    'GET /api/v1/platform/webhook-event-types/sources',
+  'integrations.webhook_event_type.source_stage':
+    'POST /api/v1/platform/webhook-event-types/sources',
+  'integrations.webhook_event_type.source_decide':
+    'POST /api/v1/platform/webhook-event-types/sources/decisions',
+  'integrations.webhook_event_type.source_publish':
+    'POST /api/v1/platform/webhook-event-types/sources/publications',
   'enrolment.existing_batch.commit':
     'POST /api/v1/enrolment-batches/:batchId/commit',
   'enrolment.existing_batch.read': 'GET /api/v1/enrolment-batches/:batchId',

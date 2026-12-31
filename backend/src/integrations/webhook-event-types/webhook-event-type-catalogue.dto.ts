@@ -1,5 +1,6 @@
 /** feature 76 FR-014. No DTO carries an actor: it comes from the session. */
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -8,15 +9,19 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsOptional,
   IsString,
   Length,
   Matches,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
+import { queryInt } from '../../common/dto/query-int.transform';
 
 const EVENT_TYPE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/;
 const NOT_BLANK = /\S/;
+const SOURCE_CURSOR = /^[a-z0-9_.]{1,100}~\d{1,10}$/;
 
 export class WebhookEventTypeKeyDto {
   @ApiProperty({ maxLength: 100, pattern: EVENT_TYPE.source })
@@ -143,11 +148,12 @@ export class WebhookEventTypeSourceItemDto {
 }
 
 export class WebhookEventTypeSourcePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [WebhookEventTypeSourceItemDto] })
   items!: WebhookEventTypeSourceItemDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() limit!: number;
+  @ApiProperty({ type: String, nullable: true })
+  next_cursor!: string | null;
 }
 
 export class WebhookEventTypeItemDto {
@@ -159,9 +165,34 @@ export class WebhookEventTypeItemDto {
 }
 
 export class WebhookEventTypePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [WebhookEventTypeItemDto] })
   items!: WebhookEventTypeItemDto[];
-  @ApiProperty() total!: number;
-  @ApiProperty() page!: number;
-  @ApiProperty() limit!: number;
+  @ApiProperty({ type: String, nullable: true })
+  next_cursor!: string | null;
+}
+
+export class WebhookEventTypeQueryDto {
+  @ApiPropertyOptional({ type: 'integer', minimum: 1, maximum: 100 })
+  @IsOptional()
+  @Transform(({ value }) => queryInt(value))
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({ maxLength: 120 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  after?: string;
+}
+
+export class WebhookEventTypeSourceQueryDto extends WebhookEventTypeQueryDto {
+  /** `event_type~source_version`, as `next_cursor` returned it. */
+  @ApiPropertyOptional({ maxLength: 120, pattern: SOURCE_CURSOR.source })
+  @IsOptional()
+  @Matches(SOURCE_CURSOR)
+  declare after?: string;
 }

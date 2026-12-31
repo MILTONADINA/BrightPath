@@ -55,6 +55,7 @@ export async function listManifests(
   return {
     items,
     next_cursor: rows.length > take ? items[items.length - 1].id : null,
+    pagination: 'LIVE_KEYSET' as const,
   };
 }
 
@@ -79,6 +80,7 @@ export async function listCohortMembers(
   return {
     items,
     next_cursor: rows.length > take ? items[items.length - 1].id : null,
+    pagination: 'LIVE_KEYSET' as const,
   };
 }
 

@@ -152,6 +152,7 @@ export class CommercialOfferService {
     return {
       items: page,
       next_cursor: rows.length > take ? page[page.length - 1].id : null,
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
 

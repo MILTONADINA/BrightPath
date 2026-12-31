@@ -26,12 +26,19 @@ import { captureAuditMutation, expectAuditSearchFindsMutation } from './list-a-a
 const ASSESSMENT_ID = listAFixture('E2E_TEACHER_GRADE_ASSESSMENT_ID');
 
 async function openAssessment(page: Page) {
-  // /grades/* auto-starts the grades onboarding tour for a fresh browser; its backdrop blocks "Open assessment".
+  // /grades/* auto-starts the grades onboarding tour for a fresh browser; its backdrop blocks the list.
   await skipToursLikeAUser(page);
   await page.goto('/grades/class-entry', { waitUntil: 'domcontentloaded' });
   await expectAuthenticatedView(page, '/grades/class-entry', /grade entry/i);
-  await page.getByLabel('Assessment ID').fill(ASSESSMENT_ID);
-  await page.getByRole('button', { name: 'Open assessment' }).click();
+  // FR-022: the assessment is opened from the teacher's own list, page by page.
+  await expect(page.getByRole('list', { name: 'Your assessments' })).toBeVisible({ timeout: 15_000 });
+  const open = page.locator(`button[data-assessment-id="${ASSESSMENT_ID}"]`);
+  const more = page.getByRole('button', { name: 'Load more' });
+  while ((await open.count()) === 0 && (await more.count()) > 0) {
+    await more.click();
+    await expect(page.getByRole('button', { name: 'Load more', disabled: true })).toHaveCount(0);
+  }
+  await open.click();
   const table = page.getByRole('table', { name: 'Grade drafts' });
   await expect(table, 'the seeded assessment must have a roster').toBeVisible({ timeout: 15_000 });
   return table;

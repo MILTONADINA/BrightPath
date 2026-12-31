@@ -297,8 +297,8 @@ function financeOperation(spec: FinanceOperationSpec): CatalogueEntry {
 // catalogue id is the dotted release id of the same operation, never a second
 // semantic operation. The role-grant map in auth/role-grants/role-grant-module-adapters.ts admits a live
 // grant of publish for the first read, of approve, correct OR withdraw for the
-// second, and of draft for the third only (the draft grant admits no other
-// read). Listing is not enabling: each
+// second, and of draft for the third (and for the drafter's own assessment
+// list, FR-023; it admits no other duty's read). Listing is not enabling: each
 // binding is served only when the active manifest admits its exact operation id,
 // and a route not listed here stays UNMAPPED and answers 404
 // RELEASE.OPERATION.DISABLED in a release-restricted runtime.
@@ -3698,9 +3698,25 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resourceScope:
       'the draft roster of one assessment inside the caller tenant and leaf school, at most 100 learners per response',
     dutySeparation:
-      'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other read',
+      'read-only; the draft duty alone changes what this read returns, and the draft grant admits no other duty read',
     projection:
       'roster labels, the exact maximum and each listed learner newest version; no rank, ability or risk field',
+  }),
+  // FR-023 (provisional): the teacher's way into list A row 30. Whether the
+  // first-release manifest names it is the owner's (BM-028).
+  academicPublicationRead({
+    id: 'publication.grade.draft.assessments.read',
+    binding: 'GET /api/v1/academic-publication/grades/draft-assessments',
+    requirement: 'BP-GRADE-DRAFT-001',
+    acceptanceIds: ['BP-GRADE-DRAFT-AC-001'],
+    purpose:
+      'list the assessments of the drafter own current teaching assignments, to open grade entry from',
+    resourceScope:
+      'assessments matching the caller current class and subject assignments inside the caller tenant and leaf school',
+    dutySeparation:
+      'read-only; assignment and definition change what this read returns, never the draft duty',
+    projection:
+      'assessment identifier, name, subject, class and maximum; no learner data',
   }),
 
   // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
@@ -4613,6 +4629,239 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:publication.policy.current.read',
   },
+  // Feature 31 FR-003.b and FR-001.b: what the academic set-up screens pick
+  // from. Read only, so outside the atomic-effect block below.
+  {
+    catalogue_operation_id: 'academic.assignment.staff_choices',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/staff-choices',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'choose the staff member a teaching assignment names',
+    resource_scope:
+      'the live staff records of the one resolved school of the session tenant',
+    duty_separation:
+      'read-only; employment changes change who is listed and this read changes nothing',
+    projection: 'staff id and display name only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.staff_choices',
+  },
+  {
+    catalogue_operation_id: 'academic.calendar.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/calendars',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-CALENDAR-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-CALENDAR-AC-001',
+      'BP-BLUEPRINT-0050-R01-AC-001',
+      'BP-BLUEPRINT-0173-R01-AC-001',
+      'BP-BLUEPRINT-0351-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the calendar versions of one academic year',
+    resource_scope:
+      'the calendar versions of the one resolved school inside the session tenant, for the named year',
+    duty_separation:
+      'read-only; drafting and publication change what this read returns and this read changes nothing',
+    projection: 'calendar version views with their terms',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.calendar.list',
+  },
+  {
+    catalogue_operation_id: 'academic.calendar.validation',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/calendars/:id/validation',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-CALENDAR-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-CALENDAR-AC-001',
+      'BP-BLUEPRINT-0050-R01-AC-001',
+      'BP-BLUEPRINT-0173-R01-AC-001',
+      'BP-BLUEPRINT-0351-R03-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose:
+      'show the draft errors of one calendar version before it is published',
+    resource_scope:
+      'one calendar version of the one resolved school inside the session tenant, with its year bounds',
+    duty_separation:
+      'read-only; drafting changes what this read returns and publication stays a separate operation',
+    projection: 'version id, status and the draft error codes only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.calendar.validation',
+  },
+  {
+    catalogue_operation_id: 'academic.cohort.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/cohorts',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-COHORT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-COHORT-AC-001',
+      'BP-BLUEPRINT-0050-R02-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the current cohorts of a school',
+    resource_scope:
+      'the published cohort versions of the one resolved school inside the session tenant',
+    duty_separation:
+      'read-only; publish and supersede change what this read returns and this read changes nothing',
+    projection: 'cohort version views only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.cohort.list',
+  },
+  {
+    catalogue_operation_id: 'academic.assignment.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assignments',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the current teaching assignments of a school',
+    resource_scope:
+      'the published assignments of the one resolved school inside the session tenant, within the caller assignment grant schools',
+    duty_separation:
+      'read-only; assign, supersede and end change what this read returns and this read changes nothing',
+    projection: 'assignment version views only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assignment.list',
+  },
+  {
+    catalogue_operation_id: 'academic.class_teacher.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/class-teachers',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the sections of a school with their class teacher',
+    resource_scope:
+      'the active sections of the one resolved school inside the session tenant',
+    duty_separation:
+      'read-only; naming and clearing change what this read returns and this read changes nothing',
+    projection:
+      'section, class and year names with the class teacher id and name',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.class_teacher.list',
+  },
   // ------------- ACADEMIC SETUP AND ENROLMENT (FIRST_SCHOOL_PORTAL_V1 rows 15-22)
   //
   // P2 CTO decision OPEN-2 (corrected): every entry maps to exactly one row,
@@ -5224,6 +5473,84 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'the ending assignment version view only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.assignment.end',
+  },
+  {
+    catalogue_operation_id: 'academic.class_teacher.assign',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'PUT /api/v1/academic/class-teachers/:sectionId',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'replay the same intent and body to recover the same answer',
+    purpose: 'name the class teacher of one section',
+    resource_scope:
+      'one active section of the one resolved school; the staff member is eligible staff of that school on the school date',
+    duty_separation:
+      'naming a class teacher grants no capability and changes no subject assignment',
+    projection: 'section id and class teacher staff id only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.class_teacher.assign',
+  },
+  {
+    catalogue_operation_id: 'academic.class_teacher.clear',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'DELETE /api/v1/academic/class-teachers/:sectionId',
+    client_versions: [],
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'repeat the same request: the section stays without a class teacher',
+    purpose: 'clear the class teacher of one section',
+    resource_scope:
+      'one active section of the one resolved school inside the session tenant',
+    duty_separation: 'clearing a class teacher changes no subject assignment',
+    projection: 'section id and an empty class teacher only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.class_teacher.clear',
   },
   {
     catalogue_operation_id: 'enrolment.prerequisite-policy.draft',

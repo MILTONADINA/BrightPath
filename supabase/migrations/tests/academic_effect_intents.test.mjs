@@ -43,6 +43,7 @@ async function freshDb() {
   await db.exec(baseSchema);
   await db.exec(await readFile(join(migrationsDir, await migrationFile()), 'utf8'));
   await db.exec(await readFile(join(migrationsDir, '20261215120000_academic_year_create_intent.sql'), 'utf8'));
+  await db.exec(await readFile(join(migrationsDir, '20261230003500_academic_class_teacher_intent.sql'), 'utf8'));
   return db;
 }
 
@@ -119,5 +120,14 @@ test('FR-005: anon and authenticated roles cannot read or write intents directly
     await expectReject(insertIntent(db), /permission denied/);
     await db.exec('RESET ROLE');
   }
+  await db.close();
+});
+
+test('class teacher intents are accepted and keep the earlier operations', async () => {
+  const db = await freshDb();
+  for (const [index, operation] of ['CLASS_TEACHER_ASSIGN', 'CLASS_TEACHER_CLEAR', 'ACADEMIC_YEAR_CREATE'].entries()) {
+    await insertIntent(db, { operation, idempotency_key: `class-teacher-${index}` });
+  }
+  await assert.rejects(insertIntent(db, { operation: 'CLASS_TEACHER_OTHER', idempotency_key: 'class-teacher-9' }), /operation_check/);
   await db.close();
 });

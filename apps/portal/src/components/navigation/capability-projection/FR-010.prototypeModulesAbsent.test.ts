@@ -167,6 +167,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // J137/J174: AlumniPoliciesPage reads alumni/directory-disclosure-policies
+      // and alumni/cost-owner-approvals, admitted by the named school grant.
+      ['/admin/alumni-policies', 'alumni.directory_disclosure.propose'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

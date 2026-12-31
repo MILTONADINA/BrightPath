@@ -5,8 +5,8 @@
     "channel": "mobile-production"
   },
   "activation": "OWNER_SIGNED_ADR012_A2_REQUIRED; inventory is not release approval",
-  "operation_count": 89,
-  "catalogued_count": 16,
+  "operation_count": 92,
+  "catalogued_count": 19,
   "operations": [
     {
       "binding": "DELETE /api/v1/notifications/device-token",
@@ -537,6 +537,40 @@
           "feature": "messaging",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/notifications",
+      "operation": "backend:GET /api/v1/notifications",
+      "catalogue_operation_id": "notification.inbox.list",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 28,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerGetNotifications"
+        }
+      ]
+    },
+    {
+      "binding": "GET /api/v1/notifications/unread-count",
+      "operation": "backend:GET /api/v1/notifications/unread-count",
+      "catalogue_operation_id": "notification.inbox.unread-count",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 52,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerGetUnreadCount"
         }
       ]
     },
@@ -1369,6 +1403,23 @@
           "feature": "messaging",
           "transport": "RAW_OR_DELEGATED",
           "operation": null
+        }
+      ]
+    },
+    {
+      "binding": "POST /api/v1/notifications/:id/read",
+      "operation": "backend:POST /api/v1/notifications/:id/read",
+      "catalogue_operation_id": "notification.inbox.mark-read",
+      "catalogued": true,
+      "operation_class": "BUSINESS_HTTP",
+      "verdict": "REFUSED_NOT_INSTALLED_NATIVE",
+      "sources": [
+        {
+          "file": "apps/flutter/lib/features/notifications/data/generated_notification_feed.dart",
+          "line": 63,
+          "feature": "notifications",
+          "transport": "GENERATED",
+          "operation": "notificationControllerMarkAsRead"
         }
       ]
     },

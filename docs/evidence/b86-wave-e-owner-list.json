@@ -1,0 +1,76 @@
+{
+  "for": "wiring owner",
+  "branch": "feature/b86-wave-e-portal-20261222",
+  "effect_of_merging": {
+    "not_available_for_every_role_in_release": ["/teacher/home", "/teacher/dashboard", "/teacher/attendance", "/teacher/attendance/configured", "/teacher/assessments", "/teacher/grade-entry", "/teacher/grade-entry/:assessmentId", "/grades/class-entry"],
+    "not_available_for_teacher_only_accounts_in_release": ["/dashboard", "/students", "/attendance/tracker", "/academic/assessment-definitions", "/grades/manager"],
+    "same_screen_still_open": "/attendance/configured/mark mounts ConfiguredSessionMark without the gate",
+    "overrule_option": "gate only on the operation that opens each screen (docs/evidence/portal-navigation-report.json, picks_for_the_owner)"
+  },
+  "enabled_screens_to_add_now": [],
+  "enabled_screens_notes": [
+    "Nothing was added to apps/portal/src/release/enabled-screens.ts and nothing is admitted.",
+    "/dashboard and /admin/dashboard are already listed with BP-REPORT-VIEW-001. Their release behaviour: /admin/dashboard keeps the released page; /dashboard is now wrapped by the teacher gate, so a teacher-only account gets the not-available state there.",
+    "When the first-school reads are catalogued, decide whether AdminDashboardRoute should open the first-school page in release too."
+  ],
+  "attendance_branch_to_join": {
+    "tip": "d0df64bb0f6c8d90e753f6a27aad9c9316ff16bf",
+    "status": "NOT MERGED in this wave",
+    "why": "It sits on the b84 integration line (15 merge bases) and carries backend modules, two migrations, schema.prisma and census pins. Merging it conflicts in files this job may not change.",
+    "conflicts_out_of_lane": [
+      "backend/operation-catalogue.json",
+      "backend/src/assets/asset-disposal-restore-check.helper.spec.ts",
+      "backend/src/assets/asset-disposal-restore-check.helper.ts",
+      "backend/src/assets/dto/stores.dto.ts",
+      "backend/src/attendance/attendance-page.helper.ts",
+      "backend/src/attendance/attendance-page.integration-wave4.spec.ts",
+      "backend/src/attendance/dto/attendance-commit-read.dto.ts",
+      "backend/src/attendance/dto/attendance-commit-response.dto.ts",
+      "backend/src/attendance/dto/attendance-configured-session.dto.ts",
+      "backend/src/common/graph-ict-support-policy-helper.spec.ts",
+      "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "backend/src/it-support/it-support.service.spec.ts",
+      "scripts/run-preflight-g3-4-postgres.mjs",
+      "scripts/wire-contract-inventory.json",
+      "supabase/migrations/tests/preflight-g3-4.helper.mjs"
+    ],
+    "conflicts_portal_tests": [
+      "apps/portal/src/tests/components/department-head/DepartmentAnalytics.test.tsx",
+      "apps/portal/src/tests/components/department-head/HODDashboard.test.tsx",
+      "apps/portal/src/tests/pages/academic/CourseCreditsPage.test.tsx",
+      "apps/portal/src/tests/pages/finance/PaymentGatewaySettingsPage.test.tsx",
+      "apps/portal/src/tests/pages/hod/MeanScoresDashboard.test.tsx"
+    ],
+    "evidence": "git merge-tree --write-tree --name-only HEAD refs/tips/attendance, run after the five merges"
+  },
+  "backend_operations_to_catalogue": {
+    "mark_attendance": [
+      "AttendanceMarkableClassesController_findMarkableClasses",
+      "ClassesController_findAll",
+      "OrganizationDetailController_getDetailedConfig",
+      "UxJourneysCapabilitiesController_project"
+    ],
+    "grade_entry": [
+      "AcademicPublicationBulkController_preview",
+      "AcademicPublicationBulkController_confirm",
+      "AssessmentsReadController_findOne"
+    ],
+    "first_school_dashboard": [
+      "AnalyticsController_getDashboardStats",
+      "OnboardingController_getOnboardingState"
+    ],
+    "other_teacher_entries": "Every operation mapped to null in apps/portal/src/components/navigation/capability-projection/teacherDeclarations.*.ts (also docs/evidence/portal-navigation-trace.md)",
+    "unpublished_calls": "Names beginning UNPUBLISHED in those declarations have no published operation"
+  },
+  "generated_clients": [
+    "Response DTO projections for the dashboard stats and onboarding state reads (first-run-port.ts decodes them by hand today)",
+    "A school-named approver requirement read for the first-school checklist (none exists)"
+  ],
+  "other_owner_work": [
+    "Feature 41 clause text proposed in docs/evidence/portal-navigation-report.json (navigation_clause) is still not written into features/feature-41-ux-journeys.md by this wave.",
+    "Review the FR-010 binding snapshot: /platform-admin/administrator-invitations is missing from it, red on the batch head. Not updated here.",
+    "Teacher routes no menu lists are not wrapped: /teacher/assignments*, /teacher/lms*, /teacher/courses, /teacher/course-materials, /teacher/assignment-reminders.",
+    "components/communication/MessageComposer.tsx is mounted by no page or route."
+  ]
+}

@@ -650,3 +650,9 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+**Menu entry for the incident review (J129 second person; PROVISIONAL).**
+
+- **AC-MENU-IR** "Incident Review" (`/security/incidents`) is offered to a
+  holder of the stored `security.incident.review` grant and can be opened; a
+  person without it is offered no entry, and a release build offers none.

@@ -20,11 +20,15 @@ class _CursorApiClient extends ApiClient {
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
+      // The envelope's `data` is one LIVE_KEYSET page.
       data: {
-        'data': [
-          {'id': first ? 'class-1' : 'class-2'},
-        ],
-        'meta': {'hasMore': first, 'nextCursor': first ? 'class-1' : null},
+        'success': true,
+        'data': {
+          'data': [
+            {'id': first ? 'class-1' : 'class-2'},
+          ],
+          'meta': {'hasMore': first, 'nextCursor': first ? 'class-1' : null},
+        },
       } as T,
     );
   }

@@ -34,7 +34,8 @@ export type DispatchContextClient = Pick<
 /**
  * FR-023: audience_ref is a backend-held, sender-bound definition, not a recipient
  * list. Its conversation, school, purpose and locale are immutable stored facts.
- * There is deliberately no public audience-definition write or prototype fallback.
+ * A definition is written only by the feature-09 audience lifecycle, after a
+ * second, school-named person publishes it; there is no prototype fallback.
  */
 export async function resolveDispatchContext(
   tx: DispatchContextClient,

@@ -89,6 +89,16 @@
 - **FR-013** (`BP-NATIVE-LOCAL-AUTH-001`; control prerequisite; pilot-template row): The approved fallback or recovery path MUST name its assurance, online/offline boundary, rate limit and safeguarding and accessibility behaviour. Root, jailbreak and emulator signals are fallible risk inputs under an approved threat and privacy policy, never automatic denial and never an analytics event (feature 81 owns the rule; this feature owns the authority consequence).
 - **FR-014** (`BP-NATIVE-LOCAL-AUTH-001`; control prerequisite; pilot-template row; the certificate, distribution and root clauses are the shared text of its acceptance `BP-NATIVE-SECURITY-AC-001` and are owned by `BP-NATIVE-TRANSPORT-TRUST-001` and `BP-NATIVE-DISTRIBUTION-001`, not new obligations of local authentication): Android and iOS target-artifact tests MUST cover valid and invalid hostname and chain, expired, rotated or compromised trust material, first-install offline and store outage, every biometric branch, root false positive and negative with privacy controls, wrong signing, channel or store link, update rollback, old-client return, local unsynced data and emergency recovery. No invalid certificate, local-presence result, device-risk signal or distribution metadata MAY manufacture server authority, telemetry permission or availability (`BP-NATIVE-SECURITY-AC-001`).
 
+#### Duty-conflict rule lifecycle (J168)
+
+Feature 30 owns the separation-of-duties concept (its Duty-conflict rule entity, FR-009, FR-010 and O-30-2). The lifecycle of the rules is written here because this file owns authority over authorization inputs. No rule value is shipped or seeded: O-30-2 keeps "nothing forbidden until named".
+
+- **FR-015** (J168; who publishes): A duty-conflict rule names two duties (operation ids) that one person MUST NOT hold in the same scope. Platform-wide rules MUST be drafted, approved and published by platform operators; the approver MUST differ from the drafter and the publisher MUST differ from the approver (the drafter MAY publish what another operator approved). A platform write MUST also have a fresh step-up of the acting session; another person's standing is judged without any session. A person with no standing MUST be refused for that before being asked to step up (INV-SEC-276). A school MAY add rules for itself only: the drafter MUST hold the authority to draft for that school, and approval and publication MUST each be by a person that school named for the family `access.duty_conflicts`, never the drafter. The authority source is a port whose default refuses every person. A refusal MUST precede any read of a draft and carry a stable code (`ACCESS.AUTHORITY.DENIED`). An impersonated session MUST NOT write.
+- **FR-016** (J168; versions): Each scope (the platform, or one school of one tenant) has its own sequence of rule-set versions; a version is the complete list of that scope's pairs. Drafts, approvals and publications MUST be separate append-only facts that the database refuses to update, delete or truncate. A draft states the published version it was drawn from, and publication MUST refuse it as stale once another version has been published. An approver whose authority has ended before publication MUST NOT have their approval published. A version MUST NOT take effect before it is published. A retried write with the same intent MUST return the first result, and the same intent with different content MUST be refused.
+- **FR-017** (J168; use at grant issue): The grant store MUST apply, for a tenant and school, the union of the platform version and that school's version in force at the database transaction time, together with any rule rows that already exist. A school version therefore MUST NOT remove or weaken a platform rule, and a rule of another tenant or school MUST NOT be read. A failed rule read MUST fail the grant issue. With no version in force the behaviour is unchanged.
+- **FR-018** (J168; release): Every duty-conflict rule operation MUST be refused in a release runtime until the release catalogue admits it.
+- **FR-019** (J168; what one person holds): A grant issue and a reinstatement MUST apply the rules of FR-017 to everything the person holds where the grant will apply, by one shared check. A school grant is checked with the person's tenant-wide grants and their grants at that school. A tenant-wide grant is checked with their tenant-wide grants and then, one school at a time, with their grants at each school of that tenant under that school's rules, so a conflicting pair is refused in either order. Grants at two different schools never conflict with each other, and one school's rule is never applied to another school's grants. A school's rule binds a pair only when at least one of the two duties is held by a grant at that school; it does not bind two tenant-wide grants. Scheduled grants count; ended grants and grants with a revocation fact do not; only grants of the same tenant and person are read. The read MUST be complete (every page), and two checks for one person MUST NOT run at the same time. With no rule in force the outcome is unchanged.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -150,6 +160,23 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 | **Native local secrets** | Sealed per principal; logout, principal switch or revocation locks or purges them; they are never the authority for a backend effect. |
 
 ---
+
+### Closed catalogue class CONTROL_PLANE: platform duty-rule tables
+
+Migration `20261230012600_access_duty_rule_versions.sql`. `access_duty_platform_rule_drafts`,
+`access_duty_platform_rule_draft_pairs`, `access_duty_platform_rule_approvals` and
+`access_duty_platform_rule_publications` have no `tenant_id`: they are the closed catalogue class
+`CONTROL_PLANE`. Owner: platform operations (FR-015 to FR-017). Writers: the platform duty-rule
+routes only, for a platform operator with a fresh step-up; the authority port refuses everyone today.
+The approver is not the drafter and the publisher is not the approver. Readers: the same routes and
+the grant check, which applies the version in force to every school. Scope is server-derived; no
+caller-supplied tenant or school selects a row. RLS is on and denies `anon` and `authenticated`;
+`service_role` holds SELECT and INSERT only; triggers refuse update, delete and truncate.
+Review: `merge-receipts/review-platform-tables-35d2598f5e.md` and `review-platform-tables-1230b.md`.
+Provisional until the owner confirms.
+
+The pairs of a draft are typed rows, one per numbered position, never a JSON value. The database
+refuses at commit a draft, platform or school, that does not hold every pair it declares.
 
 ## Key Entities
 

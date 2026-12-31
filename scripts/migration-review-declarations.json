@@ -1044,7 +1044,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table comm_recipient_relationships.",
-        "Revert first the later migrations that mention these objects (20261209100200_comm_dispatch_reference_contract, 20261209100100_comm_dispatch_messages, 20261110124326_comm_outbox).",
+        "Revert first the later migrations that mention these objects (20261230013000_comm_audience_lifecycle, 20261209100200_comm_dispatch_reference_contract, 20261209100100_comm_dispatch_messages, 20261110124326_comm_outbox).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2127,7 +2127,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables control_plane_audit_facts, cohort_members, manifest_transitions, release_manifests, operational_signal_drops, operational_signal_events, signal_inventories, locale_admissions, performance_budgets, profile_cells, then the function cohort_profiles_append_only_guard().",
-        "Revert first the later migrations that mention these objects (20261110124503_08_signal_event_expiry, 20261118160000_op_rls_close_classification, 20261127020000_gate73_history_no_truncate_guards).",
+        "Revert first the later migrations that mention these objects (20261110124503_08_signal_event_expiry, 20261118160000_op_rls_close_classification, 20261127020000_gate73_history_no_truncate_guards, 20261230012800_08_profile_cell_lifecycle, 20261230012900_08_cohort_membership_lifecycle).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2261,7 +2261,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables client_claims, security_exceptions, release_evidence, secret_inventory, key_rotation_requests, encryption_key_versions, then the function bp_release_evidence_append_only_guard().",
-        "No later migration mentions these objects.",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230012700_release_evidence_lifecycle).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2673,7 +2673,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124551_09_comm_moderation_enforcement_evidence_expiry, 20261120140000_09_moderation_outcome_named_versions).",
+        "Revert first the later migrations that mention these objects (20261110124551_09_comm_moderation_enforcement_evidence_expiry, 20261120140000_09_moderation_outcome_named_versions, 20261230013100_comm_quiet_hours_policy_lifecycle).",
         "Before the reversal: comm_moderation_steps is append-only (trigger comm_moderation_steps_no_update from 20261110124349), and rows written since apply with kind RESTRICTION or RESTORATION make the restore of comm_moderation_steps_kind_check (TRIAGE, DECISION, APPEAL, OUTCOME) fail and may not be deleted or rewritten: while any exists, keep the widened check or re-add the earlier one NOT VALID so those rows stay.",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove constraint comm_outbox_attempt_check from comm_outbox (its drop here only makes the statement re-runnable), remove constraint comm_outbox_delivery_state_check from comm_outbox (its drop here only makes the statement re-runnable), remove constraint comm_outbox_cost_check from comm_outbox (its drop here only makes the statement re-runnable), remove constraint comm_outbox_provider_check from comm_outbox (its drop here only makes the statement re-runnable), put back the earlier definition of constraint comm_moderation_steps_kind_check on comm_moderation_steps (generated from the column check in 20261110124349_comm_moderation_steps), remove index comm_outbox_provider_reference_key, remove index comm_outbox_dispatch_idx, remove index comm_outbox_indeterminate_idx, remove column comm_outbox.provider (its values are lost), remove column comm_outbox.provider_account_ref (its values are lost), remove column comm_outbox.attempt (its values are lost), remove column comm_outbox.not_before (its values are lost), remove column comm_outbox.delivery_state (its values are lost), remove column comm_outbox.status_resolved_at (its values are lost), remove column comm_outbox.cost_minor (its values are lost), remove column comm_outbox.cost_currency (its values are lost).",

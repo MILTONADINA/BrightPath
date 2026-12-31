@@ -176,4 +176,17 @@ describe('BulkOperationsManager', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(bulkReads.enrollments.refetch).toHaveBeenCalledTimes(1);
   });
+
+  it('B1230-AC7 bulk promotion offers no membership row', () => {
+    bulkReads.enrollments.data = [
+      ...bulkReads.enrollments.data,
+      { id: 'mem1', record_kind: 'membership', students: { profiles: { full_name: 'Grace Hopper' } } },
+    ];
+    wrap(<BulkOperationsManager />);
+    const tab = screen.getByTestId('tab-promote');
+    selectOption(tab, /Source Class/i, 'Grade 1A');
+
+    expect(within(tab).getByLabelText(/Ada Lovelace/i)).toBeInTheDocument();
+    expect(within(tab).queryByLabelText(/Grace Hopper/i)).not.toBeInTheDocument();
+  });
 });

@@ -3,6 +3,7 @@
  * grant adapter, source resolver, both step-up adapters and
  * PurposeElevationVerifier. The service behind each controller is a spy.
  */
+import { operatorGrantTables } from './authority-source.operator-grant.spec-helper';
 import { PurposeElevationVerifier } from '../web-credentials/purpose-elevation.helper';
 import { SessionElevationStore } from '../web-credentials/session-elevation.store';
 import type { ElevationPurpose } from '../web-credentials/session-elevation.policy';
@@ -93,9 +94,13 @@ export function elevationWorld(
       ) ?? null,
     );
   const empty = { findMany: () => Promise.resolve([]) };
+  // FR-094: the stored grant, held by the operator unless a test withholds it.
+  const stored = operatorGrantTables(() =>
+    options.platformGrant === false ? [] : [OPERATOR],
+  );
   const prisma = {
-    profiles: { findFirst },
-    access_grants: empty,
+    profiles: { findFirst, ...stored.profiles },
+    access_grants: stored.access_grants,
     access_grant_revocations: empty,
     platform_grant_revocations: empty,
   };

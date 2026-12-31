@@ -1,0 +1,194 @@
+{
+  "verdict": "DONE (J124 and J125 fully coded inside the lanes; shared pins and single-owner files are red until their owners move them)",
+  "out_of_lane": [
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: 3 of 6 tests red until the pins move (8 new routes)",
+    "check-domain-persistence-contract: FR-008 profile_cell_drafts.cells needs a JSON extension registration; FR-014 both cell tables need an independently reviewed CONTROL_PLANE contract (backend/src/common/domain-persistence-contract/)",
+    "check-migration-rls: both cell tables need an entry in scripts/migration-rls-control-plane-allowlist.json (and scripts/migration-review-declarations.json)",
+    "backend/operation-catalogue.json STALE; backend/openapi.json and generated clients not regenerated",
+    "CTO DECISION: the two platform membership-list reads are cross-tenant raw SQL; as Prisma delegate calls TENANCY-001 reported them as a new identity (debt may not rise). Sanction the control-plane read or keep the raw form"
+  ],
+  "items": {
+    "J124": "FULLY CODED",
+    "J125": "FULLY CODED"
+  },
+  "scope": "Both tables are platform control-plane data. profile_cells has no tenant column (release profile evidence); cohort_members is tenant-keyed but states which release cohort a tenant belongs to (feature-08 Data Ownership & Isolation; migration 20261110124414 header). No school grain.",
+  "trace": {
+    "command": "git grep -nwE 'profile_cells|cohort_members' 6224309197 (spec files hold only mocks and are left out below)",
+    "profile_cells": {
+      "readers": [
+        "backend/src/cohort-profiles/profile-claims.service.ts:87",
+        "backend/src/cohort-profiles/profile-claims.service.ts:123"
+      ],
+      "other_references": [
+        "apps/portal/src/integrations/supabase/types.ts:28096 (generated types)",
+        "backend/prisma/schema.prisma:12435",
+        "backend/src/cohort-profiles/testing/cohort-profiles-prisma.fixture.ts:15",
+        "supabase/migrations/20261110124414_08_cohort_profiles.sql (create, grants, policy; no DML)",
+        "supabase/migrations/20261118160000_op_rls_close_classification.sql:27,135,136",
+        "supabase/migrations/tests/op_rls_close_classification.test.mjs:18",
+        "scripts/domain-persistence-contract-baseline.json:477",
+        "scripts/migration-review-declarations.json:2129,3325",
+        "scripts/migration-rls-control-plane-allowlist.json:354",
+        "docs/evidence/gate73-*.md, docs/evidence/preflight-g3-4-*.txt, features/feature-08-cohort-profiles.md:225"
+      ],
+      "conclusion": "No production writer (no runtime, edge-function, seed, trigger or migration DML)."
+    },
+    "cohort_members": {
+      "readers": [
+        "backend/src/cohort-profiles/profile-claims.service.ts:51",
+        "backend/src/cohort-profiles/release-control-read.helper.ts:65",
+        "backend/src/cohort-profiles/release-control-read.helper.ts:100 (called by release-operation-admission.service.ts:73)"
+      ],
+      "other_references": [
+        "apps/portal/src/integrations/supabase/types.ts:9608 (generated types)",
+        "backend/prisma/schema.prisma:7240,12601",
+        "backend/src/cohort-profiles/dto/cohort-profiles-response.dto.ts:162 (comment)",
+        "backend/src/cohort-profiles/testing/cohort-profiles-prisma.fixture.ts:12",
+        "supabase/migrations/20261110124414_08_cohort_profiles.sql (create, index, grants, policy; no DML)",
+        "scripts/migration-review-declarations.json:2129",
+        "features/feature-08-cohort-profiles.md:229"
+      ],
+      "conclusion": "No production writer. A parallel authority exists: release_authority_cohort_assignments, written by backend/src/release-authority/release-authority-cohort-change.helper.ts:207. It is a different table and was not touched."
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-010, FR-011 (features/feature-08-cohort-profiles.md)",
+      "test": "trace (this file, key trace)",
+      "red": "not a test: the trace found readers and no writer at 6224309197",
+      "green": "not a test: writers are now profile-cell-publish.helper.ts (profile_cells) and cohort-membership-publish.helper.ts (cohort_membership_versions)",
+      "code": "docs/evidence/nb-cohort-profiles-report.json"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-010, FR-011",
+      "test": "profile-cell-lifecycle.spec.ts and cohort-membership-lifecycle.spec.ts :: refusals; both repo-contract tests :: publish, supersede, append-only",
+      "red": "before code: Cannot find module './profile-cell-lifecycle.service' (and './cohort-membership-lifecycle.service'). Mutants (approver port, drafter check, receipt check removed): e.g. Expected \"code\": \"PROFILE.CAPABILITY.NOT_GRANTED\" Received \"code\": \"RELEASE.TRANSITION.NOT_PERMITTED\"",
+      "green": "Tests: 32 passed (cell unit), 27 passed (membership unit), 15 passed (cell database), 13 passed (membership database)",
+      "code": "profile-cell-lifecycle.service.ts, cohort-membership-publish.helper.ts, migrations 20261222235500 and 20261222235501"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-010 Effect, FR-011 Effect",
+      "test": "profile-cell-lifecycle.repo-contract.test.ts :: reads the version in force; cohort-membership-lifecycle.repo-contract.test.ts :: overrides a legacy row only once a version is in force",
+      "red": "mutant (cells read the newest row): Received promise resolved instead of rejected. Mutant (future membership read): Expected: \"coh.old\" Received: null",
+      "green": "Tests: 15 passed; 13 passed",
+      "code": "profile-cell-versions.helper.ts, cohort-membership-in-force.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-009, FR-011",
+      "test": "cohort-membership-lifecycle.repo-contract.test.ts (two tenants; no school grain exists here)",
+      "red": "resolver predicate mutants: Expected: \"coh.b-legacy\" Received: \"coh.one\"; draft lookup: resolved instead of rejected; numbering: Expected: 1 Received: 3; version and draft list filters: assertions at lines 212 and 214 failed",
+      "green": "Tests: 13 passed",
+      "code": "cohort-membership-in-force.helper.ts, cohort-membership-publish.helper.ts, cohort-membership-lifecycle.service.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-010, FR-011 Writes",
+      "test": "both unit specs :: routes, DTOs and release refusal; both repo-contract tests :: applies a replayed write once; release refusal for the real guard chain: release-operation-disabled.census.G5.5.spec.ts, whose per-route mismatch list was empty and which denied 3078 bindings (3070 before plus these 8)",
+      "red": "before code: Cannot find module './cohort-profile-lifecycle.port'",
+      "green": "Tests: 32 passed; 27 passed",
+      "code": "profile-cells.controller.ts, cohort-memberships.controller.ts, dto/"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-010, FR-011",
+      "test": "both repo-contract tests :: append-only, row security, client grants (whole migration chain in PGlite, real PrismaService)",
+      "red": "mutant (profile_cells guard removed): Received promise resolved instead of rejected, Resolved to value: 1",
+      "green": "Tests: 15 passed; 13 passed",
+      "code": "supabase/migrations/20261222235500_08_profile_cell_lifecycle.sql, 20261222235501_08_cohort_membership_lifecycle.sql"
+    }
+  ],
+  "commits": [
+    "8acb5bb3ea",
+    "c4a516cd29",
+    "a3c9dddfdf",
+    "f3726efb74",
+    "0fa2b24ce9",
+    "e13ad766df",
+    "this report's commit"
+  ],
+  "migrations": [
+    "20261222235500_08_profile_cell_lifecycle.sql (also adds append-only and no-truncate guards to profile_cells)",
+    "20261222235501_08_cohort_membership_lifecycle.sql"
+  ],
+  "ports": [
+    {
+      "port": "CohortProfileLifecycleAuthority.isNamedDrafter / isNamedApprover ('platform', family, personId); families release.profile_cells and release.cohort_membership",
+      "default": "DenyingCohortProfileLifecycleAuthority refuses everyone",
+      "bind": "the approver-grant builder (bld-approver-grants-1222) or the release-authority lane"
+    },
+    {
+      "port": "CohortProfileLifecycleAuthority.verifyChangeReceipt(change, receiptRef)",
+      "default": "false",
+      "bind": "release-authority lane (release-approver and emergency-disable signatures)"
+    }
+  ],
+  "picks_for_the_owner": [
+    "Two cohort authorities exist (audit question: which producer owns cohort_members). Picked: feature 08 owns a lifecycle that feeds only its own readers; recommend retiring that path later in favour of the signed release-authority assignments.",
+    "profile_cells owner (audit question): the feature-08 lifecycle, two platform people.",
+    "cohort_members keeps no writer by design: published versions live in new append-only tables and override it; with none in force it is read as before.",
+    "A new profile version is numbered above any version a manifest already names, so publishing cannot widen a signed manifest.",
+    "Publishing membership also needs a verified change receipt.",
+    "The tenant foreign key of the two membership tables is ON DELETE RESTRICT on append-only rows: a tenant with any membership draft can never be deleted.",
+    "Idempotency follows the neighbouring body intent_id pattern, bound to the actor."
+  ],
+  "rows_not_built": [
+    "No import or rewrite of existing cohort_members or profile_cells rows (A5)."
+  ],
+  "catalogue_entries_needed": [
+    "POST /api/v1/profile/cells/drafts",
+    "POST /api/v1/profile/cells/drafts/:draftId/publication",
+    "GET /api/v1/profile/cells/drafts",
+    "GET /api/v1/profile/cells/publications",
+    "POST /api/v1/control/cohort-memberships/drafts",
+    "POST /api/v1/control/cohort-memberships/drafts/:draftId/publication",
+    "GET /api/v1/control/cohort-memberships/drafts",
+    "GET /api/v1/control/cohort-memberships/versions"
+  ],
+  "module_registration_needed": "none: controllers, services and the refusing port are registered in cohort-profiles.module.ts",
+  "error_codes_needed": "none new: PROFILE.CAPABILITY.NOT_GRANTED, PROFILE.INTENT.CONFLICT, RELEASE.TRANSITION.NOT_PERMITTED, RELEASE.TRANSITION.CONFLICT, RESOURCE.NOT_FOUND and VALIDATION.FIELD_INVALID are reused with details.reason",
+  "pins_to_move": {
+    "COMPILED_BINDINGS": "3241 -> 3249",
+    "G5.5 denied non-catalogued bindings": "3070 -> 3078",
+    "G5.5 refused under emergency disable": "3236 -> 3244",
+    "operation catalogue": "regenerate",
+    "UNPROJECTED_ROUTE_CEILING": "unchanged (new routes are projected)",
+    "tenancy identities": "unchanged, 114 of 114"
+  },
+  "proposed_invariant_clause": "A control-plane record that decides tenant cohort membership or an availability claim is append-only, published by a named person other than its drafter, and readers use only the version in force, reading as before when none is.",
+  "checks": {
+    "eslint on changed backend files": "clean",
+    "tsc --noEmit whole backend": "passed once, before the follow-up commits; not repeated (machine load rule)",
+    "tsc over backend/src/cohort-profiles including repo-contract tests": "exit 0 on the final code",
+    "check-tenancy-invariants": "114 current / 114 recorded, with the two cross-tenant reads written as raw SQL (see out_of_lane)",
+    "security-inventories --check": "current",
+    "check-backend-jest-mount-scope": "PASS: 7073 backend jest specs read only inside backend/",
+    "check-release-catalogue": "failures=0 unmapped_new=0, NOT MEANINGFUL: it reads the stale backend/operation-catalogue.json, which lacks the 8 routes",
+    "response-projection-route-wide": "3 passed",
+    "separation-of-duty census": "6 passed",
+    "whole_chain_prisma_parity": "pass 3 fail 0",
+    "check-migration-rls": "FAIL: the two cell tables",
+    "generate-operation-catalogue --check": "STALE (out of lane)",
+    "G5.5 census spec": "3 failed, 3 passed (pins, out of lane)",
+    "check-domain-persistence-contract": "FAIL: 3 new findings on the two cell tables",
+    "module jest with coverage on the final code (rerun of the earlier failed run)": "npx jest --maxWorkers=2 src/cohort-profiles --coverage, *.spec.ts, *.test.ts and *.spec-helper.ts excluded: Tests 317 passed, 40 suites; Statements 99.66% (1478/1483), Branches 87.07% (559/642), Functions 100% (229/229), Lines 99.7% (1371/1375)",
+    "unapplied-table fallback": "proven on the database: version table renamed away, cohort_members decides (membership database test, 14 passed)"
+  },
+  "coverage": "The 5 uncovered statements are all in files this branch did not change (ops-signal helpers, release-control-history.helper.ts:33, release-control.controller.ts:147); no changed statement is uncovered. Base comparison not done.",
+  "not_done": [
+    "swagger export and client projections",
+    "No portal screen (outside the lanes)",
+    "Concurrent publication was not run on a multi-connection database; the unique keys and the lost-race tests with stubs cover it",
+    "run-r124-finance-postgres-regression.sh: it needs Docker (script lines 438-445: \"Docker is required for the mandatory PostgreSQL 17 proof\"), which this job may not use",
+    "whole repo-contract suite, src/release-catalogue jest folder, preflight_g3_4 tests"
+  ],
+  "lessons": [
+    "PGlite socket desynchronises after a raised statement; the reconnect helper now waits for two healthy answers.",
+    "No type check covers *.repo-contract.test.ts: two type errors passed ts-jest.",
+    "A mutant restore that matched two places left two mutants applied; the second result was discarded and rerun alone.",
+    "The tenancy and projection ratchets were run after the J125 commit and needed a follow-up commit."
+  ]
+}

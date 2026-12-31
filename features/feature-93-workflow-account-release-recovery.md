@@ -104,6 +104,7 @@
 - **FR-012** (`BP-SAAS-CANCEL-001`): A pending provider effect at cancellation MUST remain reconcilable to its own outcome; cancellation never erases or re-attributes it, and any refund is a separate approved row (`BP-PAYMENT-REFUND-001` disabled in release 1).
 - **FR-013** (`BP-SAAS-REACTIVATE-001`): Reactivation MUST re-evaluate eligibility at request time and refuse, with an itemized blocker list and no state change, when: the prior profile is stale; any indeterminate effect is outstanding; legal/provider evidence is expired; quota (students, staff, storage) is exceeded under the new terms; or retained artifacts/data are incompatible with the target release.
 - **FR-014** (`BP-SAAS-REACTIVATE-001`): A successful reactivation MUST run under newly approved terms as a new term/version and MUST append, never rewrite, the subscription, financial and audit history; it is idempotent by `intent_id`.
+- **FR-015** (`BP-BLUEPRINT-0488-001`): The portal MUST read release control flags only through the published `GET /api/v1/feature-flags` operation, carrying no caller-selected tenant or school; a refusal (401, 403, 404, 429, 500 or 503) MUST stay a refusal, shown as unavailable and never as an empty inventory, with no fallback route and no flag treated as enabled. *Verified by:* `apps/portal/src/tests/bindings-1/`.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

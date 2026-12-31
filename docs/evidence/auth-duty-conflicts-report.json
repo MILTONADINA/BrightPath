@@ -1,0 +1,147 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane_first": [
+    "DEPLOY ORDER: apply supabase/migrations/20261222234500 BEFORE this backend serves. The grant store reads the new tables on every grant issue, whether or not the module is registered; without them every issue fails with 'relation does not exist'.",
+    "OUT-OF-LANE: release catalogue - the 8 new routes are unmapped_new=8 on a freshly generated operation catalogue (RED) until they get entries or a reviewed decision",
+    "OUT-OF-LANE: register DutyConflictsModule in backend/src/app.module.ts and export openapi.json - src/common/validation/openapi-projected-response.spec.ts is RED on this branch (the new @ProjectedResponse schemas are not published)",
+    "OUT-OF-LANE: scripts/migration-rls-control-plane-allowlist.json - entries (with pins) for access_duty_platform_rule_drafts, _approvals, _publications; gates [62] and [17] are RED without them",
+    "OUT-OF-LANE: backend/src/common/domain-persistence-contract/scope-class.helper.ts - independently reviewed CONTROL_PLANE contract for those three tables; gate [72] RED",
+    "OUT-OF-LANE: versioned JSON extension registration (FR-008) for access_duty_platform_rule_drafts.pairs and access_duty_school_rule_drafts.pairs; gate [72] RED",
+    "OUT-OF-LANE: supabase/migrations/tests/preflight-g3-4.helper.mjs - census pin",
+    "OUT-OF-LANE: backend/operation-catalogue.json - regenerate (generate-operation-catalogue --check says STALE)",
+    "OUT-OF-LANE: backend/src/auth/principal-grant-issue.helper.ts - a tenant-wide grant does not see the person's school grants, so a conflicting pair can be issued in that order"
+  ],
+  "items": {
+    "J168": "Lifecycle coded in lane (draft, approve, publish, list; store applies the version in force). Still missing: tenant-wide issue and reinstatement are not checked (callers out of lane), authority ports unbound, module unregistered, registry entries above, no portal screen, not run on a real Postgres server."
+  },
+  "writer_trace": "docs/evidence/auth-duty-conflicts-trace.txt - no production writer existed",
+  "spec_owner_note": "Feature 30 owns the separation-of-duties concept; it is outside the lane, so the clauses are FR-015..FR-018 in feature 82. feature-30-principal-capabilities.md:219 says access_duty_conflicts has no tenant_id by design; the real table has tenant_id NOT NULL.",
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "audit acceptance of J168",
+      "test": "none: written trace",
+      "red": "not applicable (no behaviour)",
+      "green": "Conclusion: no production writer exists",
+      "code": "docs/evidence/auth-duty-conflicts-trace.txt"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-015, FR-016 (features/feature-82-security-principal-threat.md)",
+      "test": "duty-rules.service.spec.ts :: J168 AC2 *; duty-rules.pglite.repo-contract.test.ts :: J168 AC2 *",
+      "red": "Cannot find module './duty-rule-authority.port' from 'auth/duty-conflicts/duty-rules.service.spec.ts'; mutant (own-draft refusal removed): Tests: 2 failed, 18 passed; mutant (one append-only trigger removed): Tests: 1 failed, 4 passed",
+      "green": "final combined run: every duty-conflicts suite passed (442 of 443; the one failure was the projection ratchet, fixed, then 3 passed); persistence: Tests: 5 passed, 5 total",
+      "code": "backend/src/auth/duty-conflicts/duty-rules.service.ts, supabase/migrations/20261222234500_access_duty_rule_versions.sql"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-017 (feature 82)",
+      "test": "duty-rules.grant-store.spec.ts :: J168 AC3 *; repo-contract :: J168 AC3",
+      "red": "J168 AC3 refuses a grant giving one person both duties of a platform rule: Received promise resolved instead of rejected; mutant (published rules dropped): Tests: 5 failed, 8 passed; mutant (effective_from filter removed): Tests: 1 failed, 4 passed",
+      "green": "principal- and duty-conflicts suites passed; persistence: 5 passed",
+      "code": "backend/src/auth/principal-grant.store.ts, backend/src/auth/duty-conflicts/duty-rules-in-force.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-017 (feature 82)",
+      "test": "duty-rules.grant-store.spec.ts :: J168 AC4 *; repo-contract :: J168 AC4",
+      "red": "J168 AC4 a school version that omits a platform pair does not weaken it: Received promise resolved instead of rejected; mutant (school replaces platform): Tests: 2 failed, 11 passed; mutant (organization_id predicate dropped): published.sibling received 's.a|s.b', 1 failed 4 passed; mutant (tenant_id predicate dropped): published.wrongTenant received 's.a|s.b', 1 failed 4 passed",
+      "green": "grant-store suite passed; persistence: 5 passed",
+      "code": "backend/src/auth/duty-conflicts/duty-rules-in-force.helper.ts, duty-rules-school.repository.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-018 (feature 82)",
+      "test": "duty-rules.controller.spec.ts :: J168 AC5 *",
+      "red": "Cannot find module './duty-rule-authority.port' from 'auth/duty-conflicts/duty-rules.controller.spec.ts'; mutant (@ReleaseAuthorityProbe on the school list): Tests: 1 failed, 18 passed",
+      "green": "Tests: 20 passed, 20 total",
+      "code": "backend/src/auth/duty-conflicts/duty-rules-platform.controller.ts, duty-rules-school.controller.ts"
+    }
+  ],
+  "commits": ["1c209d7890", "28a9674dce", "8700dcb724", "c985574d6f", "50f3a3585a", "b223034852", "(final report)"],
+  "commit_note": "AC2 to AC5 landed together in 8700dcb724, not one commit per criterion.",
+  "migrations": ["supabase/migrations/20261222234500_access_duty_rule_versions.sql"],
+  "ports": [
+    {
+      "port": "DUTY_RULE_AUTHORITY.isPlatformOperator(actor)",
+      "default": "false",
+      "binder": "platform-operator owner; standing only, never a session"
+    },
+    {
+      "port": "DUTY_RULE_AUTHORITY.hasFreshStepUp(actor)",
+      "default": "false",
+      "binder": "platform-operator owner; a fresh step-up of actor.sessionId, asked for platform writes only (those routes carry no step-up guard)"
+    },
+    {
+      "port": "DUTY_RULE_AUTHORITY.mayDraftSchoolRules(organizationId, personId)",
+      "default": "false",
+      "binder": "bld-approver-grants-1222 or the CTO; it does not cover this drafting authority by name"
+    },
+    {
+      "port": "DUTY_RULE_AUTHORITY.isNamedApprover(organizationId, 'access.duty_conflicts', personId)",
+      "default": "false",
+      "binder": "bld-approver-grants-1222 (add the family access.duty_conflicts)"
+    }
+  ],
+  "picks_for_the_owner": [
+    "Platform: the approver differs from the drafter and the publisher differs from the approver (the drafter may publish), so two operators suffice. School: the approver and the publisher each differ from the drafter; the publisher may be the approver.",
+    "A version is the complete pair list of its scope; publishing an empty list withdraws that scope's own published pairs, never the other scope's or existing rows.",
+    "The store reads rules with the database transaction time, so no caller changes; only a client without $queryRaw (a partial test double) skips the read.",
+    "A school drafter is a separate authority from the named approver.",
+    "A past effective_from takes effect at publication; no back-dating.",
+    "Duty ids are checked for shape only, not against an operation vocabulary.",
+    "Refusals reuse ACCESS.AUTHORITY.DENIED, STALE_VERSION and RESOURCE.NOT_FOUND with details.reason; dedicated codes need error-codes.ts.",
+    "At most 200 pairs in one version (input bound, not a policy value)."
+  ],
+  "catalogue_entries_needed": [
+    "GET /access/duty-rules/platform/drafts",
+    "POST /access/duty-rules/platform/drafts",
+    "POST /access/duty-rules/platform/drafts/:id/approvals",
+    "POST /access/duty-rules/platform/drafts/:id/publications",
+    "GET /access/duty-rules/school/drafts",
+    "POST /access/duty-rules/school/drafts",
+    "POST /access/duty-rules/school/drafts/:id/approvals",
+    "POST /access/duty-rules/school/drafts/:id/publications"
+  ],
+  "module_registration_needed": [
+    "DutyConflictsModule in backend/src/app.module.ts, then swagger export, client regeneration and the route censuses",
+    "ELEVATION_PURPOSE_ROUTES entries for SchoolDutyRulesController draft, approve, publish (until then the BFF channel denies them)"
+  ],
+  "pins_to_move": {
+    "preflight-g3-4 census.tables.length": "316 now; 320 predicted, NOT measured (the census stops at 'unclassified' until the allowlist entries exist)",
+    "preflight-g3-4 census.operations.length": "176, unchanged",
+    "docs/security/inventories/crypto-inventory.json": "regenerated in this branch: 686 files, 35 findings, 0 unreviewed"
+  },
+  "proposed_invariant_clause": "A rule that limits who may hold authority MUST be versioned and append-only, approved and published by someone other than its drafter, and applied as the union of every scope's version in force at the database transaction time, so a narrower scope can only add to a wider one; an unreadable rule MUST refuse the grant.",
+  "checks": {
+    "backend tsc (whole project, once)": "exit 0, run before the refusal log line, response DTOs and decorators were added",
+    "tsc over the changed files only (after those edits)": "exit 0",
+    "eslint on changed TypeScript files": "exit 0 (the .cjs runner is outside the TS project service, as lint:ci skips it)",
+    "tenancy invariants": "114 current / 114 recorded identities",
+    "final combined run": "release-catalogue folder, controller censuses, duty-conflicts and principal- suites: Test Suites: 1 failed, 90 passed, 91 total; Tests: 1 failed, 923 passed, 924 total (the openapi projected-schema spec above)",
+    "semgrep invariant ratchet": "PASS, 0 findings, 0 scan errors",
+    "raw SQL": "no gate inspects the new $queryRaw statements for scope; the school ones are covered by the repository spec and the two predicate mutants. backend/src/common/custody/global-query-catalogue.ts is opt-in at call sites; the tenantless platform queries are not registered there",
+    "security inventories": "current",
+    "migration review [73]": "PASS: 960 reviewed tables, 0 baselined findings",
+    "release catalogue": "RED: against a freshly generated catalogue (--out to a temp file) entries=176 failures=8 unmapped_new=8; the committed backend/operation-catalogue.json is stale because of these 8 routes",
+    "after the standing/step-up fix": "service spec 23 passed, controller spec 25 passed, persistence 5 passed; mutant (guard order swapped on publish): 2 failed, 23 passed",
+    "check-new-table (six tables)": "FAIL (34) before the Scope classes heading; remaining causes are the OUT-OF-LANE registries",
+    "coverage of changed source (selected suites)": "every changed source file printed 100% lines and functions and 100% statements (duty-rules-http.helper.ts was 93.75% until one test was added, then 100%); the printed total of 90.47% counted the repo-contract test file through my collect pattern; dto/duty-rules-response.dto.ts was added after that run and has no separate figure"
+  },
+  "inherited": [
+    "scripts/check-new-table.mjs: CHECKLIST STALE for deploy/selfhost/tests/list-a-capacity.test.mjs, seed-platform-grantee.test.mjs, check-v1-preflight-completion.mjs, migration-replay-postgres.test.mjs (none in this branch's diff)"
+  ],
+  "not_done": [
+    "Tenant-wide grant issue does not read school grants; reinstatement does not check duty conflicts; the role-grants path still uses only its constant list.",
+    "No portal screen.",
+    "scripts/run-r124-finance-postgres-regression.sh not run: it needs Docker, which the brief forbids.",
+    "NOT RUN: whole repo-contract config, whole auth module coverage comparison, jest over the other tree-walking specs outside those named, and the independent verification gatekeeper. NOT RUN, red expected: supabase/migrations/tests/preflight_g3_4_* academic and finance (identity-platform run: red at 'unclassified').",
+    "The existing access_duty_conflicts read is still capped at 200 rows with no completeness flag (unchanged behaviour; nothing writes it)."
+  ],
+  "lessons": [
+    "stdout log line broke runner JSON | Logger.overrideLogger(false) | runner shares stdout with Nest logger | JSON.parse fails on a stray line | 5 failed then 5 passed",
+    "destructive probe hid which guard broke | probe moved last | probe ran before dependent steps | same mutant rerun | 1 failed 4 passed",
+    "scope lines ignored without the heading | heading added | migration-replay.helper.ts:183, check-new-table S7a silent about it | proposed message change (not my lane) | finding moved to CLOSED_CLASS_CONTRACT_UNREVIEWED",
+    "new routes broke projection ratchet late | ProjectedResponse on all 8 | nothing local requires projection | controller spec asserts it | red then 20 passed"
+  ]
+}

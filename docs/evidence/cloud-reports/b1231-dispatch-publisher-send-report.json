@@ -59,7 +59,12 @@
     "unbounded-queries: PASS: 9139 backend files, 1942 findMany calls, zero unbounded",
     "god-files: PASS: 8581 source files scanned with four per-tree floors",
     "portal orphan tests, applied-schema-deps, behavioural-proofs, cross-surface proofs: last line PASS",
-    "gitleaks 8.24.3 git --log-opts=origin/dev..<head>: no leaks found, exit 0, on both code heads"
+    "gitleaks 8.24.3 git --log-opts=origin/dev..<head>: no leaks found, exit 0, on both code heads",
+    "whole folders on -on-dev, jest src/communication, src/common/tenancy, release-catalogue-fr-007: Test Suites: 3 failed, 234 passed, 237 total; Tests: 8 failed, 3087 passed, 3095 total. Reds: 6 in communication-approvals.controller.spec.ts, SEC-019, G3.3 'every catalogue entry has a row'.",
+    "untouched origin/dev, communication-approvals.controller and src/common/tenancy: Tests: 7 failed, 473 passed, 480 total (the 6 approvals reds and G3.3); SEC-019 also red on dev (above).",
+    "scripts/comm-dispatch-queue-privacy.pglite.test.mjs (gate [73], PGlite): tests 2, pass 2, fail 0",
+    "node scripts/check-migration-review.mjs on -on-dev ends with access_duty_school_rule_draft_pairs INDEX_MISSING (20261230012600, dev's migration; the item adds none)",
+    "lane head, pnpm --filter @brightpath/portal typecheck: 0 errors, PASS"
   ],
   "changed_assertions": [
     "comm-dispatch-reference.spec-helper.ts: the drafter and message author is a new AUTHOR, no longer ACTOR (who now only dispatches).",
@@ -70,11 +75,13 @@
   "design_choices": [
     "PROVISIONAL: the content is the drafter's: only the drafter's own message in the audience's conversation goes, so the drafter is always its only author and never sends.",
     "PROVISIONAL: the person sending need not be a conversation participant (a named publisher usually is not). The drafter must still be one.",
-    "A conversation_send restriction on either the drafter or the sender refuses. comm_messages.sender_principal_id is the person who sent; the drafter stays on comm_dispatch_audiences.sender_principal_id."
+    "A conversation_send restriction on either the drafter or the sender refuses. comm_messages.sender_principal_id is the person who sent; the drafter stays on comm_dispatch_audiences.sender_principal_id.",
+    "comm-audience-publish.service.ts:146, named in the brief, is unchanged: it stores the drafter as sender_principal_id, the only record of the author, and the database requires it (20261230013000_comm_audience_lifecycle.sql, COMM_AUDIENCE_PUBLICATION_DIFFERS_FROM_DRAFT). That rule is on the audience row, not on comm_messages or comm_outbox, so no migration is needed.",
+    "Rows a drafter queued before this change are now suppressed at effect time (sender equals drafter)."
   ],
   "lane_merge": [
     "Unioned by hand: navOperationBindings.ts, both FR-010 portal tests, school-capability.catalogue.ts, separation-of-duty.census.spec.ts, release-catalogue.entries.ts, release-list-cites-registered-rows test, features 09 and 31.",
-    "Took origin/dev's bytes, to regenerate at the join: openapi.json, operation-catalogue.json, G5.5 and G3.3 pins, admission census (and its fixture copies), portal-release-calls, crypto and wire-contract inventories, the traceability receipt, run-preflight-g3-4-postgres.mjs, preflight-g3-4.helper.mjs. So the lane head's generated files are stale for the bulk notice work; only backend tsc and the item's tests were run on it.",
+    "Took origin/dev's bytes: openapi.json, operation-catalogue.json, G5.5 and G3.3 pins, admission census (and its fixture copies), portal-release-calls, crypto and wire-contract inventories, the traceability receipt: regenerate at the join. run-preflight-g3-4-postgres.mjs and preflight-g3-4.helper.mjs are hand-written: any lane edit there (bulk notice counts) was dropped, re-apply at the join. Lane generated files are stale for the bulk notice work; on the lane only backend tsc, portal typecheck and the item's folders (before the lift) were run.",
     "Feature 09 on the lane now has two FR-029 (dev's browser rule and the lane's bulk notice): renumber the lane's at its join.",
     "git diff --no-renames origin/dev HEAD -- supabase/migrations on the lane: one new file, 20261230120000_bulk_notices.sql. On -on-dev: empty."
   ],
@@ -96,9 +103,15 @@
     "Admitting case with the unmodified stored reader: waits for the Mac's second-factor fix. Then delete factor() from the new spec and re-run it.",
     "Send screen: pick a published audience and one of the drafter's messages; needs a read that lists those messages to a dispatch holder.",
     "Barred commits 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5: not checkable here (shallow clone).",
-    "Ratchets [36], [43], [44] were run on -on-dev only."
+    "Ratchets [36], [43], [44] were run on -on-dev only.",
+    "Reviewed version: the request names only message_ref, so the drafter can edit the message between the sender's look and the send. A fix needs a request field (digest or version) and contract regeneration.",
+    "Join: the communication.dispatch.accept row (release-catalogue.entries.ts:1787) still says 'one sender-bound audience' in resource_scope; 'sender' there now means the drafter. Reword at the join with its census pins."
   ],
-  "commits": ["2e8e4b7560", "c368baad23", "e7a484b010"],
+  "commits": [
+    "2e8e4b7560",
+    "c368baad23",
+    "e7a484b010"
+  ],
   "owner_questions": [
     "Default taken: the drafter's own message only, sent by someone else. Should a third person's message in the same conversation ever be sendable?",
     "Default taken: the sender need not be a conversation participant. Should they have to be?"

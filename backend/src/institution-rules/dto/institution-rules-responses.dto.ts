@@ -54,8 +54,10 @@ export class InstitutionRulesVocabularyVersionResponseDto extends InstitutionRul
   @ApiPropertyOptional({
     format: 'date',
     description: 'Date of the source document, as the school recorded it.',
+    nullable: true,
+    type: String,
   })
-  source_document_date?: string;
+  source_document_date?: string | null;
 }
 
 export class InstitutionRulesRegulatorVersionResponseDto extends InstitutionRulesVersionBaseResponseDto {
@@ -74,8 +76,10 @@ export class InstitutionRulesRegulatorVersionResponseDto extends InstitutionRule
   @ApiPropertyOptional({
     format: 'date',
     description: 'Date of the source document, as the school recorded it.',
+    nullable: true,
+    type: String,
   })
-  source_document_date?: string;
+  source_document_date?: string | null;
 }
 
 export class InstitutionRulesCertificationVersionResponseDto extends InstitutionRulesVersionBaseResponseDto {

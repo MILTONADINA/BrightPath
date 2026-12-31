@@ -34,6 +34,7 @@ import {
   InstitutionRulesVocabularyPageDto,
   InstitutionRulesVocabularyVersionResponseDto,
 } from './dto/institution-rules-responses.dto';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   InstitutionRulesCapabilityGuard,
   RequireInstitutionRulesCapability,
@@ -98,7 +99,7 @@ export class InstitutionRulesAccreditorsController {
   @Get('accreditor-vocabulary-versions')
   @RequireInstitutionRulesCapability('tvet.accreditor_vocabulary.read')
   @ApiOperation(docs.LIST_ALL_VOCABULARY_OP)
-  @ApiOkResponse(docs.LIST_ALL_VOCABULARY_OK)
+  @ProjectedResponse(InstitutionRulesVocabularyPageDto)
   listAllVocabulary(
     @Req() req: InstitutionRulesRequest,
     @Query() query: InstitutionRulesListQueryDto,
@@ -128,7 +129,7 @@ export class InstitutionRulesAccreditorsController {
   @Get('regulator-authority-versions')
   @RequireInstitutionRulesCapability('tvet.regulator_authority.read')
   @ApiOperation(docs.LIST_REGULATORS_OP)
-  @ApiOkResponse(docs.LIST_REGULATORS_OK)
+  @ProjectedResponse(InstitutionRulesRegulatorPageDto)
   listRegulators(
     @Req() req: InstitutionRulesRequest,
     @Query() query: InstitutionRulesListQueryDto,

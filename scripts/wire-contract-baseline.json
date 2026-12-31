@@ -331,7 +331,6 @@
     "recruitment_requisitions.compensation_max",
     "recruitment_requisitions.compensation_min",
     "refunds.amount",
-    "regulator_authority_versions.effective_from",
     "research_calendar_intervals.end_day",
     "research_calendar_intervals.start_day",
     "research_projects.approval_date",

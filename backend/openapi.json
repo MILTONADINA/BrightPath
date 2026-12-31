@@ -95691,7 +95691,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -95876,7 +95876,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -294377,7 +294377,8 @@
           "source_document_date": {
             "type": "string",
             "format": "date",
-            "description": "Date of the source document, as the school recorded it."
+            "description": "Date of the source document, as the school recorded it.",
+            "nullable": true
           }
         },
         "required": [
@@ -294515,7 +294516,8 @@
           "source_document_date": {
             "type": "string",
             "format": "date",
-            "description": "Date of the source document, as the school recorded it."
+            "description": "Date of the source document, as the school recorded it.",
+            "nullable": true
           }
         },
         "required": [

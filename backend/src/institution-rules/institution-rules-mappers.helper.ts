@@ -39,8 +39,9 @@ function base(row: BaseRow, replayed: boolean) {
 }
 
 /** J160-AUTHORITY-DATA: present only where the version stores one. */
-const documentDate = (value: Date | null | undefined) =>
-  value ? { source_document_date: iso(value).slice(0, 10) } : {};
+/** Versions written before J160-AUTHORITY-DATA hold no document date. */
+const documentDate = (value: Date | null | undefined): string | null =>
+  value ? iso(value).slice(0, 10) : null;
 
 export function toVocabularyResponse(
   row: BaseRow & {
@@ -58,7 +59,7 @@ export function toVocabularyResponse(
     accreditor_name: row.accreditor_name,
     competencies: storedCompetencies(row.competencies),
     result_terms: storedResultTerms(row.result_terms),
-    ...documentDate(row.source_document_date),
+    source_document_date: documentDate(row.source_document_date),
   };
 }
 
@@ -78,7 +79,7 @@ export function toRegulatorResponse(
     regulator_name: row.regulator_name,
     jurisdiction_country: row.jurisdiction_country,
     effective_from: iso(row.effective_from).slice(0, 10),
-    ...documentDate(row.source_document_date),
+    source_document_date: documentDate(row.source_document_date),
   };
 }
 

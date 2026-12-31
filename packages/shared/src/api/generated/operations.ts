@@ -3895,6 +3895,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/commercial-offers',
     tags: ['Tenancy Lifecycle'],
   },
+  CommercialPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/commercial-policies/cancellation/tenants/{tenantId}/drafts',
+    tags: ['Commercial policies'],
+  },
+  CommercialPolicyController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/commercial-policies/cancellation/tenants/{tenantId}/drafts',
+    tags: ['Commercial policies'],
+  },
+  CommercialPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/commercial-policies/cancellation/drafts/{draftId}/publication',
+    tags: ['Commercial policies'],
+  },
+  CommercialPolicyController_tenants: {
+    method: 'GET',
+    path: '/api/v1/platform/commercial-policies/cancellation/tenants',
+    tags: ['Commercial policies'],
+  },
   CommunicationAnnouncementsController_createAnnouncement: {
     method: 'POST',
     path: '/api/v1/communication/announcements',

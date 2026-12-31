@@ -731,3 +731,10 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Sign PROFILE-R1/R2 and, after ADR-007 acceptance, the release trust decisions for any profile enabling these rows - owner: accountable owner.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## Assessor qualification drafters (J161, PROVISIONAL)
+
+Supervisor ruling 2026-12-23; the owner confirms before main.
+
+- **AQ-1 Drafter** A request is drafted only by a holder of the stored named grant `tvet.assessor_qualification_request.create` at the school the request names (feature 30 FR-072). A role label gives nothing. The other FR-022 rules apply unchanged.
+- **AQ-2 Reviewer** Only a school-named approver of the family, other than the author, reviews. Naming alone opens the list and review routes and does not permit drafting.

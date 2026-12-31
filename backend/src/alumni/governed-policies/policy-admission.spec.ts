@@ -12,6 +12,7 @@ const SIBLING = '44444444-4444-4444-8444-444444444444';
 const FAMILIES = [
   ['alumni.directory_disclosure', 'alumni.directory_disclosure.propose'],
   ['alumni.cost_owner', 'alumni.cost_owner.request'],
+  ['alumni.quiet_hours', 'alumni.quiet_hours.propose'],
 ] as const;
 
 const actor = { tenantId: TENANT, organizationId: SCHOOL, userId: PERSON };
@@ -49,9 +50,6 @@ describe.each(FAMILIES)('%s', (family, capability) => {
     await expect(open.admitted(actor, `${family}.read`)).resolves.toBe(true);
     await expect(
       open.admitted(actor, 'alumni.event.feedback.grant.change'),
-    ).resolves.toBe(false);
-    await expect(
-      open.admitted(actor, 'alumni.quiet_hours.propose'),
     ).resolves.toBe(false);
     await expect(
       ports({ NODE_ENV: 'production' }).bound.admitted(actor, `${family}.read`),
@@ -112,14 +110,4 @@ describe.each(FAMILIES)('%s', (family, capability) => {
     ).rejects.toMatchObject({ status: 403 });
     expect(read).not.toHaveBeenCalled();
   });
-});
-
-it('J173 quiet hours stays refused', async () => {
-  const { bound } = ports();
-  await expect(
-    bound.actingOrganizationId(TENANT, PERSON, 'alumni.quiet_hours'),
-  ).resolves.toBeNull();
-  await expect(
-    bound.canPreparePolicy(actor, 'alumni.quiet_hours'),
-  ).resolves.toBe(false);
 });

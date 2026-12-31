@@ -76,6 +76,36 @@ export async function holdsSchoolRole(
 }
 
 /**
+ * J137, J173, J174, J085 and J161: the menu entry of a governed
+ * request-and-review page. Presentation only; no guard reads these ids. An
+ * entry is shown to a holder of one of the drafter capabilities, or to a
+ * school-named approver of one of the families, at the acting school.
+ */
+export const PENDING_SCREEN_ENTRIES = {
+  alumni_policies: {
+    id: 'alumni.policies.open',
+    capabilities: [
+      'alumni.quiet_hours.propose',
+      'alumni.directory_disclosure.propose',
+      'alumni.cost_owner.request',
+    ],
+    families: [
+      'alumni.quiet_hours',
+      'alumni.directory_disclosure',
+      'alumni.cost_owner',
+    ],
+  },
+  tvet_governed_records: {
+    id: 'tvet.governed_records.open',
+    capabilities: [
+      'tvet.placement_record_request.create',
+      'tvet.assessor_qualification_request.create',
+    ],
+    families: ['placement_records', 'competency_assessor_qualifications'],
+  },
+} as const;
+
+/**
  * FR-009e approver families.
  */
 export const APPROVER_DUTY_FAMILIES = {

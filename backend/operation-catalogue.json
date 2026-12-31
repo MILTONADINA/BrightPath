@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:d83814c2815ccdf091054c21a5e5bcfd22495b60d2f59de9b15bae71e21f1d41",
+  "digest": "sha256:d3b306bf66c88344b51dcdeb618211d09499814d74e6b817161e24518ead7217",
   "count": 3491,
   "unclassified_count": 67,
   "operations": [
@@ -21076,7 +21076,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetGovernedRecordsGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-assessor-qualification.controller.ts"
@@ -21454,7 +21455,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetGovernedRecordsGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-placement-record.controller.ts"
@@ -45346,7 +45348,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetGovernedRecordsGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-assessor-qualification.controller.ts"
@@ -45360,7 +45363,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetGovernedRecordsGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-assessor-qualification.controller.ts"
@@ -45850,7 +45854,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetGovernedRecordsGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-placement-record.controller.ts"
@@ -45864,7 +45869,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "RolesGuard",
-        "SupabaseGuard"
+        "SupabaseGuard",
+        "TvetGovernedRecordsGuard"
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-placement-record.controller.ts"

@@ -31,6 +31,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
   'Curriculum and certification': {
     CURRICULUM_EDIT: 'Edit and publish the curriculum',
+    'tvet.assessor_qualification_request.create':
+      'Draft assessor qualification requests',
+    'tvet.placement_record_request.create': 'Draft work placement requests',
     'tvet.certification_decision.record': 'Record certification decisions',
     'tvet.certification_rule.read': 'View certification rules',
     'tvet.certification_rule.version':
@@ -132,6 +135,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'alumni.outcomes.regulator.correct':
       'Correct outcomes sent to the regulator',
     'alumni.outcomes.regulator.submit': 'Send outcomes to the regulator',
+    'alumni.quiet_hours.propose': 'Draft alumni quiet-hours rules',
     'alumni.profile_consent.award.link': "Link awards to an alumnus's profile",
     'alumni.profile_consent.directory.administer':
       'Manage alumni directory consent',

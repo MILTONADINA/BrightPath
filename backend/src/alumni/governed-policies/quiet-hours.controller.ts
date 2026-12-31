@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -19,6 +20,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
+import { isImpersonatedRequest } from '../../common/request-identity';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
@@ -74,6 +76,8 @@ export class AlumniQuietHoursPolicyController {
   }
 
   private actor(req: PolicyRequest, organizationId: string): PolicyActor {
+    // `sub` is the impersonated person; their grants are never read.
+    if (isImpersonatedRequest(req)) throw new ForbiddenException();
     const userId = req.user?.sub ?? req.user?.userId;
     if (!userId) throw new UnauthorizedException();
     return {

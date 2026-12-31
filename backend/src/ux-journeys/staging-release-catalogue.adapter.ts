@@ -127,6 +127,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       tenantId,
       actingSchoolId,
       actorUserId,
+      named,
     ); // FR-009d
         const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {

@@ -19,10 +19,11 @@ const ALUMNI_FAMILIES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * J137 and J174: the preparer capability of each family. A family absent here
- * has no preparer, no acting school and no admitted operation.
+ * J137, J173 and J174: the preparer capability of each family. A family absent
+ * here has no preparer, no acting school and no admitted operation.
  */
 const PREPARER: Partial<Record<PolicyFamily, string>> = {
+  'alumni.quiet_hours': 'alumni.quiet_hours.propose',
   'alumni.directory_disclosure': 'alumni.directory_disclosure.propose',
   'alumni.cost_owner': 'alumni.cost_owner.request',
 };
@@ -33,7 +34,7 @@ const SCHOOL_CAP = 200;
 /**
  * Stored grants only (feature 30 FR-072 and FR-025). Admission is PROVISIONAL:
  * open only where the runtime is literally not release-restricted, and only for
- * the two families above, so no other consumer of these ports is admitted. No
+ * the families above, so no other consumer of these ports is admitted. No
  * port carries the session, so no second factor is passed.
  */
 export function alumniPolicyPorts(

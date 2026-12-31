@@ -84,8 +84,13 @@ const LOOKUP_CEILING = 200;
  * the others count against the cap of 200 (FR-036): past it the lookup refuses
  * rather than guessing empty.
  */
+type NominationClient = Pick<
+  ApproverClient,
+  'access_grants' | 'access_grant_revocations'
+>;
+
 async function unrevoked(
-  client: ApproverClient,
+  client: NominationClient,
   where: Prisma.access_grantsWhereInput & { tenant_id: string },
   organizationId?: string,
 ): Promise<DatabaseGrant[]> {
@@ -125,7 +130,7 @@ async function unrevoked(
  * Scheduled nominations count only for duplicate prevention, never permission.
  */
 export async function nominations(
-  client: ApproverClient,
+  client: NominationClient,
   input: {
     tenantId: string;
     organizationId: string;

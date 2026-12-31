@@ -5,6 +5,7 @@ import {
   type AlumniCommunicationChannel,
   type AlumniCommunicationPurpose,
 } from '../../common/capabilities/alumni-jobs-community.capabilities';
+import { ISO_4217_MINOR_EXPONENT } from '../../finance-adjustments/finance-adjustments-money.helper';
 import { unavailable } from './governed-policy-helper';
 
 export interface CostTarget {
@@ -39,7 +40,9 @@ export function costValues(input: CostRequestValues): CostRequestValues {
     reference.length > 200 ||
     typeof input.amountMinor !== 'string' ||
     !COST_AMOUNT_PATTERN.test(input.amountMinor) ||
-    !COST_CURRENCY_PATTERN.test(input.currency)
+    !COST_CURRENCY_PATTERN.test(input.currency) ||
+    // Minor units mean nothing in a currency with no exponent (CO-4).
+    !Object.hasOwn(ISO_4217_MINOR_EXPONENT, input.currency)
   )
     unavailable('ALUMNI_POLICY_VALUES_INVALID');
   const expiry = input.expiresAt === null ? null : new Date(input.expiresAt);

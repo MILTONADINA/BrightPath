@@ -1,0 +1,115 @@
+{
+ "verdict": "PARTIAL",
+ "head": "069141125c188e9ae81841cca6ed18e2c6463982",
+ "head_note": "Last code commit; this report is the one commit after it.",
+ "base": "origin/feature/cloud-b1229-b3-alumni-tvet-screen-access with origin/dev a562202298 merged",
+ "built": [
+  "F1 (MEDIUM): cost-owner amounts take their minor digits from the ledger mirror LEDGER_MINOR_EXPONENT, not Intl; currency is a list of that table; an amount that cannot be converted exactly is not sent; the request route refuses a currency the table does not list (feature 47 CO-4).",
+  "L2 (same lines as F1): the request card shows budget reference and expiry (CO-5).",
+  "Missing route tests with a stored holder (J085, J161, J137, J173, J174): real module, RolesGuard, governed guard and policy ports; only the session and database are replaced. TVET: list by grant-only holder, six refusal shapes, sibling school, impersonation. Alumni: list, refusals, impersonation, and the J174 request POST followed by the list, asserting the stored values the approver card reads."
+ ],
+ "missing": [
+  "J085/J161: a grant-only drafter cannot fill the draft form, because GET /tvet/attachments, /tvet/partners and /staff need a role label. Admitting them widens admission (see questions).",
+  "J137, J161, J085, J173: the route tests do not post a draft; only J174 does. Approval and publish by a named approver have no route test.",
+  "J173: backend/openapi.json and the generated clients do not publish the quiet-hours paths (join step).",
+  "Verifier L1, L3, L4, L5: not on the F1 lines, not fixed.",
+  "Verifier C1 and C2 (join steps): census inventory lacks the new rows; FR-007 operation id pin.",
+  "Way in (J085, J161, J137, J173, J174): the two FR-010.everyBoundScreenEntry cases and the capability-id census are red on this head, so points 3 and 5 are not demonstrated.",
+  "Head-only reds carried from the base report: FR-001 (no response schema on 12 J177 to J179 evidence routes and the J173 quiet-hours current route: product code, not done), G3.6 route census (24 unresolved; the census resolves through openapi.json), uncited published id alumni.quiet_hours.propose (publication-uncited-ids.json)."
+ ],
+ "questions": [
+  "QUESTION: may a stored TVET drafter read the attachment, partner and staff choices (those three routes, or a new minimised choices route)? Default taken: no.",
+  "QUESTION: role holders can no longer draft or review TVET requests without a stored grant or nomination (carried from the branch). Confirm before main."
+ ],
+ "spec_map": [
+  {
+   "criterion": "F1 ledger digits",
+   "clause": "feature-47 CO-4",
+   "test": "apps/portal/src/pages/alumni/policies/__tests__/CostOwnerTab.test.tsx",
+   "red": "AssertionError: expected null to be '250050'",
+   "green": "Tests 6 passed (6)",
+   "code": "apps/portal/src/components/governed/values.ts"
+  },
+  {
+   "criterion": "F1 unlisted currency refused by the server",
+   "clause": "feature-47 CO-4",
+   "test": "backend/src/alumni/governed-policies/cost-approval.spec.ts CO-4",
+   "red": "Received promise resolved instead of rejected",
+   "green": "Tests 10 passed, 10 total",
+   "code": "backend/src/alumni/governed-policies/cost-approval-helper.ts"
+  },
+  {
+   "criterion": "L2 approver sees terms",
+   "clause": "feature-47 CO-5",
+   "test": "CostOwnerTab.test.tsx 'shows the approver the amount, budget reference and expiry'",
+   "red": "Unable to find an element with the text: SOS 2500.00, budget budget line 12, no expiry",
+   "green": "Tests 6 passed (6)",
+   "code": "apps/portal/src/pages/alumni/policies/CostOwnerTab.tsx"
+  },
+  {
+   "criterion": "stored grant-only admitting case",
+   "clause": "feature 30 FR-072",
+   "test": "tvet-governed-records-grant-holder.http.spec.ts; governed-policy-grant-holder.http.spec.ts",
+   "red": "none: coverage of behaviour already built, passed without a code change",
+   "green": "18 and 26 passed",
+   "code": "test only"
+  }
+ ],
+ "test_double_note": "The alumni route spec wraps the shared grant world so access_grants.findMany honours `distinct`; without it the acting-school port counts one school twice and answers 403.",
+ "checks": {
+  "backend_tsc": "no diagnostic",
+  "portal_typecheck": "portal typecheck: 0 errors (baseline 0)",
+  "eslint_portal_touched": "clean",
+  "backend_jest alumni+tvet+role-grants+ux-journeys": "head 15 failed, 5263 passed of 5278; dev 15 failed, 5214 passed of 5229; same failing names",
+  "backend_repo_contract same folders + release-catalogue": "187 passed of 187",
+  "release-catalogue + admission census": "head 3 failed of 611 (FR-007 pin, rows15-22, census); dev 2 failed of 611 (FR-007, rows15-22). Census is head-only (C1, inventory).",
+  "portal_vitest pages/alumni, pages/tvet, navigation components, navigation hooks, routes": "1 failed, 408 passed of 409 (FR-010.prototypeModulesAbsent pinned list)",
+  "portal_vitest tests/capability-ids + capability-projection": "6 failed, 173 passed of 179 (join steps: generator does not read PENDING_SCREEN_ENTRIES). No base run of this pair; the previous report lists the same join steps.",
+  "ratchets 36, 43, 44": "all PASS",
+  "unbounded-queries": "PASS: 8833 backend files, 1847 findMany calls, zero unbounded",
+  "god-files": "PASS: 8429 source files scanned with four per-tree floors",
+  "domain_persistence (gate 72)": "569 findings, exit 1, output identical to dev",
+  "migration_rls": "exit 1, output identical to dev",
+  "release_catalogue_check": "17 failures, same as dev",
+  "restore_note_dependencies": "21 problems, dev 20; the extra one is this branch's: the 48 alumni note must also name 20261229213400_restricted_fund_lifecycle",
+  "wire_contract": "3 failures shared with dev; head-only: committed wire-contract-inventory.json is stale",
+  "operation_catalogue": "regenerated to resolve the merge conflict; --check passes, count=3435",
+  "backend_jest common/validation+school-capability-grants+approver-grants": "head 9 failed of 707, dev 7 failed of 707; head-only: FR-001 and G3.6",
+  "portal_base_comparison": "1 + 6 portal failures here equal the 7 the base report lists as join steps",
+  "eslint_backend_touched": "clean",
+  "admission_census_regeneration": "to a scratch path at this head against the committed inventory: 48 rows added (24 CONFORMANT, 24 DESIGNED), 0 removed, 0 changed"
+ },
+ "join_steps": [
+  "node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs (edits scripts/ and migration comments).",
+  "node scripts/check-wire-contract-roundtrip.mjs --write.",
+  "scripts/generate-portal-capability-ids.mjs must read PENDING_SCREEN_ENTRIES; extend the FR-010 pinned binding list and NOT_IN_RELEASE_BUILD.",
+  "backend/openapi.json for quiet hours.",
+  "Migration 20261229213400_restricted_fund_lifecycle.sql keeps its provisional version; a final number is needed.",
+  "Census: PRODUCTION_CENSUS_OUTPUT=<path> pnpm --filter backend exec jest src/release-authority/production-mode-admission-census.spec.ts -u writes it; without the variable it writes the committed inventory; then vendor-backend-jest-inputs.mjs --write.",
+  "FR-007 operation id pin (also red on dev).",
+  "FR-006 projection ceiling (also red on dev) and publication-uncited-ids.json."
+ ],
+ "changed_assertions": [],
+ "commits": [
+  "069141125c test(alumni): the listed cost request carries what the approver reads",
+  "f43e3c2406 docs(evidence): b1229 alumni and TVET access finish report",
+  "6cc7de045a fix(portal): type the currency lookup for the portal target",
+  "497c79d3c8 test(tvet,alumni): route tests for grant-only holders of the governed records and policies",
+  "648c6b271b fix(alumni): cost-owner money takes its minor digits from the ledger table and the approver sees the terms",
+  "18b2fd5e2c merge: current dev into the alumni and TVET screen access branch"
+ ],
+ "not_run": [
+  "/verify and the Docker battery: the brief forbids Docker and extra sweeps.",
+  "The migration was not executed."
+ ],
+ "six_points": {
+  "J137, J173": "1 and 2 hold for the list route only; 3, 5 not demonstrated (red entry tests); 4 not tested (the grant row is seeded in the shape the issue route writes); 6 not tested",
+  "J174": "1 and 2 hold for request and list; 3, 5 not demonstrated; 4 not tested; 6 request yes, approval has no route test",
+  "J085, J161": "1 and 2 hold for the list route only; 3, 5 not demonstrated; 4 not tested; 6 does not hold for a grant-only drafter (form choices need a role label)"
+ },
+ "design_choices": [
+  "Approving a request already stored in a currency the ledger table does not list is refused too, because stored values are re-validated (feature 47 CO-4 says so).",
+  "The portal reads its existing ledger mirror rather than a third table. No test holds that mirror equal to the backend table.",
+  "No new operation id, so no new catalogue row."
+ ]
+}

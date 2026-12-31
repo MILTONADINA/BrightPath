@@ -1405,8 +1405,6 @@ GET /api/v1/university/departments/:id
 GET /api/v1/university/departments/:id/versions
 GET /api/v1/university/dvc/faculties
 GET /api/v1/university/dvc/pending/:kind
-GET /api/v1/university/dvc/stats
-GET /api/v1/university/dvc/thesis
 GET /api/v1/university/exams/clock
 GET /api/v1/university/exams/components
 GET /api/v1/university/exams/invigilators
@@ -2956,7 +2954,6 @@ POST /api/v1/university/research/:id/reminders
 POST /api/v1/university/research/:id/results
 POST /api/v1/university/research/:id/reviews
 POST /api/v1/university/research/:id/reviews/:reviewId/corrections
-POST /api/v1/university/research/:id/submissions
 POST /api/v1/university/research/:id/supervisors
 POST /api/v1/university/research/progress-rules
 POST /api/v1/university/research/reminder-consents

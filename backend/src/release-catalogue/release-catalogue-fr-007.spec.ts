@@ -25,6 +25,14 @@ const PINNED: Record<string, string> = {
   'platform.plan_entitlements.publish':
     'POST /api/v1/platform/plan-entitlements/:id/publish',
   'owner.billing.contract_read': 'GET /api/v1/owner/billing/contract',
+  'university.research_thesis.submit':
+    'POST /api/v1/university/research/:id/submissions',
+  'university.research_thesis.own_project_list':
+    'GET /api/v1/university/research/own/projects',
+  'university.research_thesis.dvc_list': 'GET /api/v1/university/dvc/thesis',
+  'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
+  'university.research_thesis.dvc_pending_list':
+    'GET /api/v1/university/dvc/pending/thesis',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',
@@ -305,9 +313,6 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic/assessment-assignments',
   'students.picker.list': 'GET /api/v1/students/picker',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
-  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
-  'academic.assessment_assignment.list_mine':
-    'GET /api/v1/academic/assessment-assignments',
   'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
   'classes.class_form.grade_level_list':
     'GET /api/v1/classes/form/grade-levels',

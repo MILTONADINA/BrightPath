@@ -35,6 +35,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   CLINICAL_MEDICATION_ORDER_LIST: { spec: '07:171', mfa: 'REQUIRED' },
   CLINICAL_MEDICATION_ORDER_READ: { spec: '07:171', mfa: 'REQUIRED' },
   CURRICULUM_EDIT: { spec: '88:90', mfa: 'REQUIRED' },
+  'university.research.thesis.read': { spec: '77:168', mfa: 'REQUIRED' },
   EXAM_ACCOMMODATION_DECIDE: { spec: '87:72', mfa: 'REQUIRED' },
   EXAM_ATTENDANCE_RECORD: { spec: '87:81', mfa: 'NONE' },
   EXAM_CONFIG_ADMINISTER: { spec: '87:27', mfa: 'REQUIRED' },

@@ -506,6 +506,9 @@ no other platform family has a reviewer. The step-up uses the existing
 `PLATFORM_TENANT_LIFECYCLE` purpose; a purpose of its own needs a migration and an owner
 decision. J195 (identifier mappings) is the school routes of FR-013.
 
+The six platform catalogue rows are also deny-only: they have no execution definition, so
+a release-restricted runtime refuses them even if a manifest named them.
+
 The owner or CTO may change this default.
 
 Governed catalogue publication, school families (identifier mappings, video provider

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:c1ec2d0fbbadf28c64a8a38419494f90ca892f5299fd9d32bbd68aa5754909b8",
-  "count": 3516,
+  "digest": "sha256:ecedcc536ef3938696ea7e690519f77b3c572b0cb40ca7bf19f4b68923715b61",
+  "count": 3519,
   "unclassified_count": 67,
   "operations": [
     {
@@ -11827,6 +11827,33 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/identity-account.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/identity/me/guardian-access",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/identity/me/guardian-access",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/identity/schools/:organizationId/guardian-reviews",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/identity/schools/:organizationId/guardian-reviews",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/immunizations/coverage",
@@ -35834,6 +35861,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/identity-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/identity/schools/:organizationId/guardian-reviews",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/identity/schools/:organizationId/guardian-reviews",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/identity/users/:userId/recovery-link",

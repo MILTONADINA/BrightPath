@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, Link, MemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
-import { GuardianReviewsMenuItem } from '@/components/identity/GuardianReviewsMenuItem';
+import { GuardianReviewsMenuItem } from '@/components/layout/GuardianReviewsMenuItem';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { backendApi as sharedBackend } from '@/lib/api/backendApi';
 import { StepUpProvider } from '@/components/web-session/useStepUp';

@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { currentSchoolOf } from "@/lib/auth/current-school";
-import { readReviews } from "./guardian-review-api";
+import { readReviews } from "@/components/identity/guardian-review-api";
 
 /**
  * Feature 21 P3-34: offered only to someone the reviewers' list itself admits,

@@ -378452,6 +378452,55 @@
           "pagination"
         ]
       },
+      "SameContactDto": {
+        "type": "object",
+        "properties": {
+          "party_id": {
+            "type": "string"
+          },
+          "guardian": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "party_id",
+          "guardian"
+        ]
+      },
+      "GuardianSuspendedPickupDto": {
+        "type": "object",
+        "properties": {
+          "pickup_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pickup_id",
+          "name"
+        ]
+      },
+      "GuardianCompanionViewDto": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "guardian": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "case_id",
+          "version",
+          "guardian"
+        ]
+      },
       "GuardianReviewItemDto": {
         "type": "object",
         "properties": {
@@ -378487,6 +378536,24 @@
           },
           "new_person_added": {
             "type": "boolean"
+          },
+          "same_contact": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SameContactDto"
+            }
+          },
+          "suspended_pickups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianSuspendedPickupDto"
+            }
+          },
+          "companions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianCompanionViewDto"
+            }
           },
           "reason": {
             "type": "string"
@@ -378547,6 +378614,21 @@
           "complete"
         ]
       },
+      "GuardianCompanionDto": {
+        "type": "object",
+        "properties": {
+          "case_id": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "case_id",
+          "expected_version"
+        ]
+      },
       "GuardianReviewDto": {
         "type": "object",
         "properties": {
@@ -378558,7 +378640,8 @@
               "withdraw",
               "reject",
               "confirm_end",
-              "lift"
+              "lift",
+              "release_pickup"
             ]
           },
           "intent_id": {
@@ -378593,6 +378676,21 @@
             ]
           },
           "evidence": {
+            "type": "string"
+          },
+          "leave_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "companions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianCompanionDto"
+            }
+          },
+          "pickup_id": {
             "type": "string"
           }
         },

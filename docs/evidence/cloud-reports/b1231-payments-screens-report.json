@@ -1,0 +1,213 @@
+{
+ "verdict": "PARTIAL",
+ "brief": "lead-b1231-payments-screens",
+ "head": "db9e2fc2c78a610bb171dbd8f60df1b894a97310",
+ "head_note": "code head the checks ran on; the commit adding this report sits on top",
+ "branch": "feature/cloud-b1231-payments-screens",
+ "base": "feature/cloud-b1231-platform-payments-mount at 2693995bcb. It is past the pinned 924033c8b8: cf7d85feda (sandbox binding, product code the verify report never judged), 201fe86452 and 2693995bcb.",
+ "verify_report_read": "1bc3f6031e. HIGH 1 (held payment has no exit): built. HIGH 2 (no school can pay): publication, bill list, screen, menu entry and scheduled re-drive built; the sign-up join is not. No MEDIUM findings.",
+ "items": {
+  "1_school_pay_screen": {
+   "state": "done, with the limits in not_done",
+   "done": [
+    "apps/portal/src/pages/finance/platform-payments/PlatformPaymentsPage.tsx",
+    "apps/portal/src/pages/finance/platform-payments/PlatformPaymentPanel.tsx",
+    "backend/src/platform-payment-api/platform-payment-bill.controller.ts:49 (GET /platform-payment-bills)",
+    "apps/portal/src/routes/finance.routes.tsx:112",
+    "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:63",
+    "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:155",
+    "backend/src/release-catalogue/fragments/platform-payments.entries.ts:179"
+   ],
+   "self_check": {
+    "1_menu": "yes, 'Pay BrightPath'",
+    "2_picked_from_lists": "yes, the bill and the provider are picked; the school is in the listed row",
+    "3_mounted": "yes",
+    "4_admitted_by": "stored grant platform.payment.school_start at the school, or the owner (FR-015)",
+    "5_catalogue_rows": "yes, every route the screen calls; new ids are on no release list",
+    "6_real_guard_chain": "PPR-AC12: admits the grant holder; refuses no grant, a bursar label and a support session; another school sees nothing and publishes nothing",
+    "7_typecheck": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck ratchet 0 errors",
+    "8_no_key_like_values": "yes; gitleaks origin/dev..HEAD: no leaks found"
+   }
+  },
+  "2_publish_a_quote": {
+   "state": "done",
+   "done": [
+    "backend/src/platform-payment-api/platform-payment-bill.controller.ts:59 (POST /:invoiceId/schools/:schoolId/quote)",
+    "backend/src/platform-payment-api/platform-payment-bills.ts:67",
+    "backend/src/release-catalogue/fragments/platform-payments.entries.ts:192"
+   ],
+   "self_check": {
+    "1_menu": "reached from the 'Pay BrightPath' screen",
+    "2_picked_from_lists": "yes, from the bill row",
+    "3_mounted": "yes",
+    "4_admitted_by": "as item 1",
+    "5_catalogue_rows": "yes",
+    "6_real_guard_chain": "PPR-AC12 (same tests); a request naming an amount is refused 400",
+    "7_typecheck": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck ratchet 0 errors",
+    "8_no_key_like_values": "yes; gitleaks origin/dev..HEAD: no leaks found"
+   }
+  },
+  "3_operator_review_and_held_exit": {
+   "state": "done for an operator who holds both the platform_admin label and a live grant",
+   "done": [
+    "supabase/migrations/20261230010900_platform_payment_held_exits.sql:11 (append-only store, tenant_id not null, row security)",
+    "supabase/migrations/20261230010900_platform_payment_held_exits.sql:101 (two-operator guard)",
+    "supabase/migrations/20261230010900_platform_payment_held_exits.sql:163 (approval, money effect and audit row in one transaction)",
+    "backend/src/platform-payment-api/platform-payment-exit.controller.ts:49,70,87",
+    "backend/src/platform-payment-api/platform-payment-exit.service.ts",
+    "apps/portal/src/pages/platform/payments/PlatformPaymentReviewPage.tsx",
+    "apps/portal/src/pages/platform/payments/HeldExitActions.tsx",
+    "apps/portal/src/routes/platform.routes.tsx:104",
+    "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:64"
+   ],
+   "self_check": {
+    "1_menu": "yes, 'Payments to Review'",
+    "2_picked_from_lists": "yes, payment and invoice are picked; the provider's return reference is typed because only the provider holds it",
+    "3_mounted": "yes",
+    "4_admitted_by": "live platform-operator grant AND the platform_admin role label (the mount's R-7 design, not widened). This is not a stored grant alone",
+    "5_catalogue_rows": "yes, the three exit routes and the review list; new ids are on no release list",
+    "6_real_guard_chain": "PPR-AC14: admits a live operator grant with the label; refuses the label alone, a school grant holder, the owner and a bursar. No support-session case on the exit routes",
+    "7_typecheck": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck ratchet 0 errors",
+    "8_no_key_like_values": "yes; gitleaks origin/dev..HEAD: no leaks found"
+   }
+  },
+  "4_sandbox_binding_and_redrive": {
+   "state": "partial",
+   "done": [
+    "backend/src/platform-payment-api/platform-payment-sandbox.binding.ts (R-10, already on the base; wired in platform-payment-api.module.ts; not rebuilt)",
+    "backend/src/platform-payment-api/platform-payment-redrive.ts",
+    "backend/src/platform-payment-api/platform-payment-reads.ts (unsettledPaid)",
+    "backend/src/finance/payment-cleanup-cron.controller.ts:37"
+   ],
+   "missing": [
+    "no sandbox credentials and no provider call, so neither provider has been exercised",
+    "PLATFORM_PAYMENT_SANDBOX and the PLATFORM_*_SANDBOX_* names are in no env example (no .env file was edited)"
+   ],
+   "self_check": {
+    "1_menu": "not a screen",
+    "2_picked_from_lists": "nothing is typed",
+    "3_mounted": "the re-drive runs inside the existing GET internal/cron/payment-cleanup",
+    "4_admitted_by": "the existing cron secret; no new route",
+    "5_catalogue_rows": "no new route",
+    "6_real_guard_chain": "PPR-AC15 on the replayed schema; the cron hook has its own unit test",
+    "7_typecheck": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck ratchet 0 errors",
+    "8_no_key_like_values": "yes; gitleaks origin/dev..HEAD: no leaks found"
+   }
+  }
+ },
+ "spec_map": [
+  {
+   "criterion": "PPR-AC12",
+   "clause": "93 R-11 (PROVISIONAL)",
+   "test": "backend/src/platform-payment-api/platform-payment-api.guards.http.spec.ts:222 and the bill section of the repo-contract test",
+   "red": "guards spec before the code: 5 failed, 9 passed",
+   "green": "guards spec and repo-contract pass",
+   "code": "backend/src/platform-payment-api/platform-payment-bills.ts"
+  },
+  {
+   "criterion": "PPR-AC13",
+   "clause": "93 H-5..H-7 (PROVISIONAL)",
+   "test": "backend/src/platform-payment-api/platform-payment-api.pglite-runner.mjs:418-541",
+   "red": "NOT captured before the code. Mutation proof after it: removing the invoice 'paid' update fails 'a held payment is applied by two operators once' (1 failed, 9 passed); restored: 10 passed",
+   "green": "10 passed",
+   "code": "supabase/migrations/20261230010900_platform_payment_held_exits.sql"
+  },
+  {
+   "criterion": "PPR-AC14",
+   "clause": "93 H-5",
+   "test": "backend/src/platform-payment-api/platform-payment-api.guards.http.spec.ts:270",
+   "red": "admit case answered 404 with an unseeded journal (a fixture fault, not proof); no red before the code",
+   "green": "pass",
+   "code": "backend/src/platform-payment-api/platform-payment-exit.controller.ts"
+  },
+  {
+   "criterion": "PPR-AC15",
+   "clause": "93 R-12 (PROVISIONAL)",
+   "test": "backend/src/platform-payment-api/platform-payment-api.pglite-runner.mjs:542; backend/src/finance/payment-cleanup-cron.controller.spec.ts",
+   "red": "before the code the runner failed to load (not a proper red). Mutation proof: offering any observation fails the re-drive section (1 failed, 9 passed); removing the cron call fails the cron test (1 failed, 1 passed)",
+   "green": "10 passed; cron 2 passed",
+   "code": "backend/src/platform-payment-api/platform-payment-redrive.ts"
+  },
+  {
+   "criterion": "portal screens",
+   "clause": "R-11, H-1",
+   "test": "apps/portal/src/pages/finance/platform-payments/PlatformPaymentsPage.test.tsx; apps/portal/src/pages/platform/payments/PlatformPaymentReviewPage.test.tsx",
+   "red": "NOT captured: written after the screens",
+   "green": "6 passed",
+   "code": "apps/portal/src/pages"
+  }
+ ],
+ "tests_run": {
+  "jest src/platform-payment-api src/platform-payments src/release-catalogue src/finance src/ux-journeys": "Test Suites: 1 failed, 629 passed, 630 total; Tests: 3 failed, 8023 passed, 8026 total. The 3 are ux-journeys FR-009d, which also fail on the base",
+  "repo-contract platform-payment release-list-cites release-catalogue finance ux-journeys": "Test Suites: 16 passed, 16 total; Tests: 200 passed, 200 total",
+  "repo-contract files that scan the app, schema, catalogue or routes": "44 suites, 323 tests passed; six others: Tests: 33 failed, 175 passed, 208 total on head and on base, same names",
+  "jest src/common src/auth src/release-authority src/wiring": "head: Tests: 26 failed, 19582 passed, 19608 total; base: 26 failed, 19574 passed, 19600 total; same failing suites",
+  "197 further spec files that read the schema, migrations, openapi or catalogue": "head: 40 failed of 2795; the five failing files fail on base with 40 failed of 97, same test names",
+  "portal vitest navigation, hooks, routes, pages/finance, pages/platform": "Test Files 70 passed (70); Tests 466 passed (466)",
+  "eslint": "changed backend and portal files clean; whole-project portal lint:ci was killed for memory and did not complete",
+  "not_completed": "the whole repo-contract suite (156 files) did not finish inside the background time limit; the whole backend and portal suites were not run"
+ },
+ "checks_last_lines": {
+  "unbounded-queries": "PASS: 8817 backend files, 1812 findMany calls, zero unbounded",
+  "god-files": "PASS: 8383 source files scanned with four per-tree floors",
+  "gate36": "PASS: 673 Flutter test files — 0 orphans",
+  "gate43": "PASS",
+  "gate44": "PASS (both scripts)",
+  "check-migration-rls": "FAIL, output identical to base",
+  "check-restore-note-dependencies": "FAIL: restore-note dependencies - 292 notes, 19 problems (identical to base)",
+  "gate72 check-domain-persistence-contract": "FAIL, output identical to base (nothing new for platform_payment_held_exits)",
+  "check-release-catalogue": "FAIL: entries=244 failures=16 unmapped_new=16; base: entries=239 failures=16 unmapped_new=16",
+  "check-wire-contract-roundtrip": "FAIL, output identical to base (inventory stale)",
+  "openapi": "a fresh deterministic export matches backend/openapi.json; the stock check-openapi-freshness.mjs fails to compile on the base, so a scratch copy that compiles from src/main.ts was used"
+ },
+ "changed_assertions": [
+  "platform-payments.entries.spec.ts: 6 routes to 11, with the five own ids",
+  "release-catalogue-fr-007.spec.ts: five PINNED lines",
+  "release-list-cites-registered-rows.repo-contract.test.ts: five PENDING_REGISTRATION rows",
+  "FR-010.prototypeModulesAbsent.test.ts: two menu bindings added to the pinned list; independent review still owed",
+  "separation-of-duty.census.spec.ts: held_draft and held_approve two-actor; bill_list, quote_publish, held_return single-actor",
+  "ux-journeys staging-release-catalogue.adapter.spec.ts and staging-operator-projection.INV-AUTHZ-045.spec.ts: review_list in the expected operator list, plus a walk entry through RolesGuard and the grant guard",
+  "platform-payment-api.repo-contract.test.ts: new sections"
+ ],
+ "commits": [
+  "f00b7f363b",
+  "5239c84584",
+  "afdbfb3ce8",
+  "b446d23b33",
+  "dd8998d5b5",
+  "2006a46cf8",
+  "c9bb44c140",
+  "0d8b6c2440",
+  "db9e2fc2c7"
+ ],
+ "design_choices": [
+  "The re-drive runs inside the existing payment-cleanup cron, so no new cron route enters the closed release-authority list; its failure is logged and does not fail the fee cleanup. 50 rows a run in random order, so failing rows do not starve the rest. PlatformPaymentApiModule is @Global for this.",
+  "The held-exit SQL functions take tenant and school so every read names both (the existing trigger-scope test); the application resolves them from the stored row.",
+  "review_list is published to an operator only with the label and the grant, matching the route guards.",
+  "School screen and publication use the invoice's own amount; the payer names no amount, currency or provider."
+ ],
+ "owner_questions": [
+  "OWNER-PLATFORM-HELD-PAYMENT-001 (PROVISIONAL): confirm the two exits before main.",
+  "H-6 default taken: 'apply' only for a paid, uncontradicted, exact-amount payment; anything else held may only be marked return owed.",
+  "Should a grant-only operator (no platform_admin label) be admitted? Default: no.",
+  "Five new pending requirement ids BP-PLATFORM-{BILL-LIST,QUOTE-PUBLISH,HELD-DRAFT,HELD-APPROVE,HELD-RETURN}-001: confirm or register before main.",
+  "A restricted or suspended tenant cannot reach the pay routes (verify follow-up). Not ordered here; default unchanged."
+ ],
+ "not_done": [
+  "Sign-up join: signup-payment.port.ts is on another branch.",
+  "A grant-only operator waits for staff admission (the label).",
+  "An owner without the stored grant is admitted by the route but is shown no menu entry.",
+  "The bill list is capped at 100 rows with no cursor.",
+  "Which of the invoice writers (owner, plan checkout, finance) produces the bill a school pays was not traced end to end.",
+  "No boot of the full AppModule with a provider bound; no browser run of the screens.",
+  "Dart SDK not regenerated (rule)."
+ ],
+ "join_steps": [
+  "all five red checks above already fail on the base",
+  "restore-note, persistence-contract independent review and release-catalogue baselines are untouched",
+  "the verify report lists 9 merge conflicts with origin/dev; dev was not merged"
+ ],
+ "owner_must_add": [
+  "sandbox PLATFORM_* values on a practice host before any sandbox payment"
+ ]
+}

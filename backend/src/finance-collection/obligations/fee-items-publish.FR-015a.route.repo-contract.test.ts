@@ -2651,3 +2651,70 @@ it('FR-015 FR-019.j BP-FEE-POLICY-DRAFT-001 a holder at two schools sees both, e
   }).expect(404);
   await additions(twoSchools, '', body).expect(201);
 });
+
+it.each(['batch then bulk', 'bulk then batch', 'both at once', 'bulk twice'])(
+  'FR-019.a BP-INVOICE-ISSUE-001 the legacy bulk route and a batch bill a fee once (%s)',
+  async (order) => {
+    const fee = await levy(`Once ${order}`);
+    const { first } = await policyOf([fee]);
+    await moveToTerm(term1);
+    const batch = () => issue(first, undefined, periodIssuers[19]).expect(201);
+    const legacy = async () =>
+      data<{ created: number; errors: Array<{ error: string }> }>(
+        await bulk(fee).expect(201),
+      );
+    const skipped = {
+      created: 0,
+      errors: [
+        { error: expect.stringContaining('existing_obligation') as never },
+      ],
+    };
+    if (order === 'batch then bulk') {
+      await batch();
+      expect(await legacy()).toMatchObject(skipped);
+    } else if (order === 'bulk then batch') {
+      expect(await legacy()).toMatchObject({ created: 1 });
+      expect(await result(await batch(), learner1)).toMatchObject({
+        reason: 'existing_obligation',
+      });
+    } else if (order === 'both at once') {
+      // One PGlite connection: this shows the outcome, not the database lock.
+      await Promise.all([batch(), legacy()]);
+    } else {
+      await Promise.all([legacy(), legacy()]);
+    }
+    expect(
+      await store.invoice_items.count({
+        where: {
+          fee_structure_id: fee,
+          invoices: {
+            is: { student_id: learner1, status: { not: 'cancelled' } },
+          },
+        },
+      }),
+    ).toBe(1);
+  },
+);
+
+it('FR-019.a BP-INVOICE-ISSUE-001 two policies with unlinked yearly fees of one category refuse the learner and name both', async () => {
+  const [old, next] = [await levy('Cross old'), await levy('Cross new')];
+  const { first: billing } = await policyOf([old], { name: 'Cross policy A' });
+  const { first: other } = await policyOf([next], { name: 'Cross policy B' });
+  await moveToTerm(term1);
+  await issue(billing, undefined, periodIssuers[19]).expect(201);
+  const batch = await issue(other, undefined, periodIssuers[19]).expect(201);
+  expect(await result(batch, learner1)).toMatchObject({
+    reason: 'unrecorded_fee_replacement',
+    already: [
+      'Cross new (under policy Cross policy B, but already billed as Cross old by policy Cross policy A)',
+    ],
+  });
+  expect(
+    await store.invoice_items.count({
+      where: {
+        fee_structure_id: next,
+        invoices: { is: { student_id: learner1 } },
+      },
+    }),
+  ).toBe(0);
+});

@@ -19,7 +19,7 @@ export interface HeldFee extends FeeUse {
   perTerm: boolean;
   /** The term of the invoice that billed it; null for an invoice without one. */
   termId: string | null;
-  /** Billed by another policy: it can settle a line, never make one doubtful. */
+  /** Billed by another policy: the reason then names both policies. */
   otherPolicy?: boolean;
 }
 export type FeeVerdict = 'due' | 'billed' | 'unrecorded';
@@ -63,7 +63,7 @@ export async function judgeFees(
   lines: readonly DueFee[],
   held: readonly HeldFee[],
   termId: string | null,
-  /** Filled for each 'billed' line: where in `held` the row that billed it is. */
+  /** Where in `held` the row is that billed a line, or makes it doubtful. */
   billedBy: Array<number | undefined> = [],
 ): Promise<FeeVerdict[]> {
   // One line and nothing billed: there is nothing to compare it with.
@@ -101,18 +101,20 @@ export async function judgeFees(
       return 'billed';
     }
     const ref = refOf(line);
-    const mayBeReplaced = counted.some((row) => {
+    // Whichever policy billed it: two policies are judged like one.
+    const doubtful = counted.filter((row) => {
       const billed = refOf(row);
       // An unreadable fee is treated as the same kind: refuse, never rebill.
       return (
-        !row.otherPolicy &&
         !inVersion.has(keyOf(row)) &&
         // An unreadable fee matches no approval.
         !(ref && billed && additional.has(`${ref.key}|${billed.key}`)) &&
         (!ref || !billed || mayBeSameFee(ref, billed))
       );
     });
-    if (mayBeReplaced || taken.has(key)) return 'unrecorded';
+    const against = doubtful.find((row) => !row.otherPolicy) ?? doubtful[0];
+    if (against) billedBy[at] = held.indexOf(against);
+    if (against || taken.has(key)) return 'unrecorded';
     taken.add(key);
     return 'due';
   });

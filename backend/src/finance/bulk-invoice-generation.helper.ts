@@ -1,3 +1,7 @@
+import { CHARGE_NUMBER_PREFIXES } from '../finance-collection/obligations/finance-obligation-billed.helper';
+import type { FrozenFeeLine } from '../finance-collection/obligations/finance-obligation-capture.helper';
+import { checkCharges } from '../finance-collection/obligations/finance-obligation-charge.helper';
+import { billingPeriod } from './fee-billing-period.helper';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -138,6 +142,9 @@ async function findLogicalInvoice(
             due_date: dueDate,
             deleted_at: null,
             status: { notIn: TERMINAL_CREDIT_STATUSES },
+            NOT: CHARGE_NUMBER_PREFIXES.map((prefix) => ({
+              invoice_number: { startsWith: prefix },
+            })),
           },
           select: {
             id: true,
@@ -176,6 +183,10 @@ async function amendUncollectedInvoice(
   applicability: Parameters<typeof assertBulkInvoiceApplicabilityLocked>[1],
   feePolicyVersionId: string,
   actorId: string,
+  refuseBilled: (
+    tx: Prisma.TransactionClient,
+    draftId: string,
+  ) => Promise<void>,
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
     await lockAndAssertInvoiceRelations(tx, {
@@ -222,6 +233,7 @@ async function amendUncollectedInvoice(
     }
     const issueDraft = live.status === 'draft';
     if (!issueDraft) return;
+    await refuseBilled(tx, live.id);
     const claimed = await tx.invoices.updateMany({
       where: {
         id: live.id,
@@ -318,6 +330,42 @@ export async function bulkGenerateInvoices(args: {
       fee_profile_id: fee.id,
     };
   });
+  const charged: FrozenFeeLine[] = lines.map((line) => {
+    const frequency = version.frequencies.get(line.fee_profile_id);
+    return {
+      fee_structure_id: line.fee_profile_id,
+      fee_item_id: null,
+      grade_level_id: null,
+      term_id: null,
+      name: line.description,
+      amount: line.amount,
+      ...(frequency ? { period: billingPeriod(frequency) } : {}),
+    };
+  });
+  // FR-019.a: a learner billed for any of these fees is skipped whole.
+  const refuseBilled =
+    (studentId: string) =>
+    async (tx: Prisma.TransactionClient, draftId?: string) => {
+      const check = await checkCharges(
+        tx,
+        {
+          tenantId,
+          organizationId: version.organizationId,
+          studentId,
+          academicYearId: dto.academicYearId,
+          termId: dto.termId ?? null,
+          policyId: version.policyId,
+          draftId,
+        },
+        charged,
+      );
+      if (check.refusal || check.billed.length > 0) {
+        const names = check.billed.length ? `: ${check.billed.join(', ')}` : '';
+        throw new BadRequestException(
+          `${check.refusal ?? 'existing_obligation'}${names}`,
+        );
+      }
+    };
   const total = lines
     .reduce((sum, line) => sum.plus(line.amount), new Prisma.Decimal(0))
     .toFixed(2);
@@ -356,6 +404,7 @@ export async function bulkGenerateInvoices(args: {
           },
           version.id,
           userId,
+          refuseBilled(studentId),
         );
         created += 1;
         continue;
@@ -389,8 +438,8 @@ export async function bulkGenerateInvoices(args: {
         authorizedRoleRows: args.authorizedRoleRows,
         capabilityRoles: BULK_INVOICE_ROLES,
         currency,
-        beforeInsert: (tx, lockedStudent) =>
-          assertBulkInvoiceApplicabilityLocked(tx, {
+        beforeInsert: async (tx, lockedStudent) => {
+          await assertBulkInvoiceApplicabilityLocked(tx, {
             tenantId,
             studentId,
             academicYearId: dto.academicYearId,
@@ -398,7 +447,9 @@ export async function bulkGenerateInvoices(args: {
             structures,
             scope,
             lockedStudent,
-          }),
+          });
+          await refuseBilled(studentId)(tx);
+        },
         // FR-004: one audit fact per issued invoice, on the insert's own
         // transaction client; opaque ids only (no amount, name or payer).
         afterInsert: (tx, issued) =>

@@ -159,6 +159,9 @@ export interface FrozenBulkFeeVersion {
   organizationId: string;
   currency: string;
   cohortGradeLevelId: string | null;
+  policyId: string;
+  /** Frozen billing frequency per fee structure id, where published with one. */
+  frequencies: Map<string, string>;
   /** Frozen exact amount and name per fee structure id. */
   lines: Map<string, { name: string; amount: string }>;
 }
@@ -260,6 +263,7 @@ export async function resolveFrozenFeeVersion(
     refuseVersion('The published fee-policy version has no school or currency');
   }
   const lines = new Map<string, { name: string; amount: string }>();
+  const frequencies = new Map<string, string>();
   for (const entry of Array.isArray(row.lines) ? row.lines : []) {
     const line = (entry ?? {}) as Record<string, Prisma.JsonValue>;
     if (
@@ -268,6 +272,9 @@ export async function resolveFrozenFeeVersion(
       typeof line.amount === 'string' &&
       EXACT_MONEY.test(line.amount)
     ) {
+      if (typeof line.billing_frequency === 'string') {
+        frequencies.set(line.fee_structure_id, line.billing_frequency);
+      }
       lines.set(line.fee_structure_id, {
         name: line.name,
         amount: line.amount,
@@ -284,6 +291,8 @@ export async function resolveFrozenFeeVersion(
   }
   return {
     id: row.id,
+    policyId: row.policy_id,
+    frequencies,
     organizationId: row.organization_id,
     currency: row.currency,
     cohortGradeLevelId: row.cohort_all_grades

@@ -54,6 +54,7 @@ describe('FinanceInvoiceOpsService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       invoice_items: {
+        findMany: jest.fn().mockResolvedValue([]),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         createMany: jest.fn().mockResolvedValue({ count: 1 }),
       },

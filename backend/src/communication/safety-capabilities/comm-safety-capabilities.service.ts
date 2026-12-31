@@ -12,6 +12,7 @@ import {
 } from '../emergency/comm-emergency-admission';
 import {
   answerCommGrant,
+  answerCommSchools,
   answerEmergencyAdmission,
   type AuthorityAnswer,
 } from './comm-safety-capability-answer.helper';
@@ -26,6 +27,12 @@ import {
 const TENANT_WIDE: ReadonlySet<CommSafetyCapability> = new Set(
   TENANT_WIDE_SAFETY_CAPABILITIES,
 );
+
+/** What the moderation questions need from the session (FR-024.b). */
+export interface SafetyCapabilitySession {
+  support: boolean;
+  secondFactorVerified: boolean;
+}
 
 /**
  * features/feature-09 FR-027. What the server would currently grant the caller,
@@ -46,12 +53,18 @@ export class CommSafetyCapabilitiesService {
     tenantId: string,
     actorId: string,
     organizationId?: string,
+    session: SafetyCapabilitySession = {
+      support: false,
+      secondFactorVerified: false,
+    },
   ): Promise<CommSafetyCapabilitiesResponseDto> {
     const school = await this.checkedSchool(tenantId, organizationId);
     const answers = await Promise.all(
       COMM_SAFETY_CAPABILITIES.map(async (capability) => ({
         capability,
-        answer: await this.answer(tenantId, actorId, school, capability),
+        answer: capability.startsWith('communication.moderation.')
+          ? await this.moderationAnswer(tenantId, actorId, capability, session)
+          : await this.answer(tenantId, actorId, school, capability),
       })),
     );
     return {
@@ -90,6 +103,21 @@ export class CommSafetyCapabilitiesService {
       );
     }
     return found.id;
+  }
+
+  private moderationAnswer(
+    tenantId: string,
+    actorId: string,
+    capability: CommSafetyCapability,
+    session: SafetyCapabilitySession,
+  ): Promise<AuthorityAnswer> {
+    if (session.support) return Promise.resolve('not_held');
+    return answerCommSchools(this.grants, {
+      tenantId,
+      actorId,
+      capability,
+      ...(session.secondFactorVerified ? { secondFactorVerified: true } : {}),
+    });
   }
 
   private async answer(

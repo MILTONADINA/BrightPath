@@ -28,7 +28,7 @@ export function moderationCaller(req: AuthenticatedRequest): {
   };
 }
 
-function secondFactorProven(request: object, actorId: string): boolean {
+export function secondFactorProven(request: object, actorId: string): boolean {
   try {
     const snapshot = requireRequestSnapshot(request);
     return (

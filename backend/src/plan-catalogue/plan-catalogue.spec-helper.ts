@@ -5,7 +5,7 @@
 import { randomBytes } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { sign } from 'jsonwebtoken';
+import { signHs256 } from '../common/testing/hs256-token.spec-helper';
 import request from 'supertest';
 import { bootstrapFirstPlatformOperator } from '../auth/role-grants/platform-operator-bootstrap.helper';
 import {
@@ -122,12 +122,16 @@ export async function bootPlanCatalogue() {
   await app.init();
 
   const token = (sub: string) =>
-    sign({ sub, role: 'authenticated' }, SECRET, {
-      algorithm: 'HS256',
-      issuer: `${ISSUER}/auth/v1`,
-      audience: 'authenticated',
-      expiresIn: 600,
-    });
+    signHs256(
+      {
+        sub,
+        role: 'authenticated',
+        iss: `${ISSUER}/auth/v1`,
+        aud: 'authenticated',
+      },
+      SECRET,
+      600,
+    );
   const get = (url: string, sub: string = OPERATOR) =>
     request(app.getHttpServer())
       .get(url)

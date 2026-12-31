@@ -5,7 +5,7 @@ import { createInterface } from 'node:readline';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { sign } from 'jsonwebtoken';
+import { signHs256 } from '../common/testing/hs256-token.spec-helper';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { configureApp } from '../app-setup';
@@ -54,14 +54,16 @@ function startDatabase(): Promise<Seeded> {
 }
 
 const bearer = (userId: string) =>
-  `Bearer ${sign(
-    { sub: userId, role: 'authenticated', session_id: `session-${userId}` },
-    JWT_SECRET,
+  `Bearer ${signHs256(
     {
-      audience: 'authenticated',
-      issuer: 'https://test.supabase.co/auth/v1',
-      expiresIn: '1h',
+      sub: userId,
+      role: 'authenticated',
+      session_id: `session-${userId}`,
+      aud: 'authenticated',
+      iss: 'https://test.supabase.co/auth/v1',
     },
+    JWT_SECRET,
+    3600,
   )}`;
 
 beforeAll(async () => {

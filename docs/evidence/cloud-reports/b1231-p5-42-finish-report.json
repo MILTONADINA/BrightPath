@@ -1,0 +1,114 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-b1231-p5-42-finish",
+  "head": "1369f8c3f1 (code head; this report is committed on top)",
+  "base": "origin/feature/cloud-b1231-p5-42-lms-pieces at 55a915881e, two commits past the brief's a73ba7ab82 (an earlier renumber and its report). origin/dev 216d4d59fe was not merged.",
+  "read": "verifier report at 7bb67cdd39 (its corrected version) and the builder report",
+  "done": [
+    "1. Migrations renumbered 20261230014000, 014100, 014200, 014300, 014400 (same order, contents byte-identical), with restore notes in four older LMS migrations (comment lines) and scripts/migration-review-declarations.json. The source numbers on the base were already 009500-009900, not 003500-003900. dev at 216d4d59fe holds none of the new versions.",
+    "F1: admit and refuse cases over HTTP with the real RolesGuard for the governed-record draft, publish and read routes, and for the governance publish and evidence write and read routes (SupabaseGuard stubbed for the session).",
+    "Verifier follow-up: one governed chain per record id in any letter case (lms-governed-projections.helper.ts, lms-governed-records-reads.service.ts).",
+    "Verifier follow-up: a governed 'content' decision no longer widens a stored 'summary' guardian grant (lms-guardian-grant.helper.ts)."
+  ],
+  "missing": [
+    {
+      "item": "2. Admit staff who hold the named-approver grant and NO stored staff role grant",
+      "state": "NOT DONE on purpose; the refusal is now pinned by a test",
+      "why": "feature 30 FR-022 and FR-072 make a live staff role grant (or the transitional role-label row) the meaning of school membership at every approval check: backend/src/approver-grants/named-approver.service.ts:101, approver-grants-read.helper.ts:211-224, auth/role-grants/school-capability-holding.helper.ts:60-101. Admitting the case changes the shared approver service for every family and lets a person whose staff grant was revoked approve again. A grant-only holder with a staff role grant and no role label IS admitted and tested."
+    },
+    {
+      "item": "3. Screens and menu entries for governance, access decisions and evidence",
+      "state": "NOT DONE: no screen built",
+      "why": "In shipped wiring every one of these routes refuses everyone, so no screen can show an admitted act: governance/lms-governance.module.ts:28-29 (noGovernanceAdmission, noGovernanceSource), access-grants/lms-access-grants.module.ts:29 (REFUSE_ACCESS_ADMISSION), lms-lifecycle-approvers.ts:61-63 (isOperationAdmitted false) and empty proposal, outcome and media sources. Binding them is an admission change.",
+      "also_needed": "No BP-* capability that /me/capabilities emits represents an LMS named approver, so there is nothing to gate a menu entry on. Source references (governance sourceRef, evidence outcome and measurement ids) have no list to pick from."
+    },
+    {
+      "item": "Governed-record drafting by a grant-only person",
+      "state": "unchanged and pinned: 403 LMS.GOVERNED.DRAFTER_NOT_AUTHORISED",
+      "why": "governed-records/lms-governed-authority.ts:31-56 reads role labels only (lms-staff-authority.helper.ts). The draft step therefore has no admitting case without a role label (bar point 4), and accepting staff role grants there would widen who may draft."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "F1 governed-record routes over the real guard chain",
+      "clause": "feature 66 FR-009.c",
+      "test": "backend/src/lms/governed-records/lms-governed-grant-holder.route.spec.ts (7 cases)",
+      "red": "none: a proof gap, the cases pass on the unchanged code",
+      "green": "Tests: 7 passed, 7 total",
+      "note": "Publisher and reader hold grants only. The drafter is a ROLE-LABEL case."
+    },
+    {
+      "criterion": "F1 governance and evidence routes over the real guard chain",
+      "clause": "feature 66 FR-009.c",
+      "test": "backend/src/lms/lms-lifecycle-grant-holder-families.route.spec.ts",
+      "red": "none for the product code: a proof gap",
+      "green": "Tests: 12 passed, 12 total",
+      "note": "NOT shipped wiring: admission ports are faked and evidence writes stop at a spied lifecycle method. The governance reads admit role-label authors only; a grant holder gets 403."
+    },
+    {
+      "criterion": "One chain per record id in any letter case",
+      "clause": "feature 67 FR-013.b (PROVISIONAL mapping: no clause states letter case)",
+      "test": "backend/src/lms/governed-records/lms-governed-chain-case.spec.ts",
+      "red": "ConflictException: This operation is not available.",
+      "green": "governed-records: Tests: 37 passed, 37 total",
+      "code": "governed-records/lms-governed-projections.helper.ts normalize; lms-governed-records-reads.service.ts chainKey"
+    },
+    {
+      "criterion": "A decision never widens a stored guardian grant",
+      "clause": "feature 66 FR-003",
+      "test": "backend/src/lms/lms-guardian-grant.helper.spec.ts 'never widens a stored summary grant to content'",
+      "red": "Expected \"summary\", Received \"content\"",
+      "green": "passes (src/lms run below)",
+      "code": "lms-guardian-grant.helper.ts"
+    }
+  ],
+  "tests": {
+    "backend jest src/lms": "Test Suites: 1 failed, 183 passed, 184 total | Tests: 1 failed, 1937 passed, 1938 total",
+    "the one failure": "lms-assignment.named-grant.route.spec.ts FR-073 AS-R9-AC1; the builder report records it as dev's own. Not rerun on a base worktree by me.",
+    "backend repo-contract src/lms": "Tests: 6 passed, 6 total",
+    "tsc backend (tsconfig.json, final code head)": "exit 0",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) PASS (no portal file changed)",
+    "unbounded-queries": "PASS: 9077 backend files, 1912 findMany calls, zero unbounded",
+    "god-files": "PASS: 8500 source files scanned with four per-tree floors",
+    "check-migration-order": "PASS (815 migrations at HEAD, 5 added vs merge base, base newest 20261230003400)",
+    "check-migration-rls": "reports platform_* violations; no line names an lms table",
+    "check-restore-note-dependencies": "FAIL: restore-note dependencies - 292 notes, 31 problems (same count the builder report records for base)",
+    "persistence contract [72]": "NEW lines name platform_* and subscription_policy_drafts only",
+    "check-migration-review": "fails on 20261230003400 (dev's migration); no LMS line in the output read",
+    "check-release-catalogue": "failures=30 unmapped_new=29, same counts as the builder report; no route added here",
+    "check-wire-contract-roundtrip": "same FAIL lines as the builder report, including the stale inventory (join step)",
+    "not run": "ci-local-gates sections [36] [43] [44], Docker verification, whole portal or common folders, G3.3, INV-AUTHZ-167"
+  },
+  "self_check": {
+    "1 menu entry": "no screen built",
+    "2 lists": "no screen built",
+    "3 route mounted": "yes for the backend routes tested",
+    "4 stored grant": "publish and read yes; governed draft no (role label); access, governance and evidence refuse everyone in shipped wiring",
+    "5 catalogue rows": "no new route or screen; the 36 rows from the base are unchanged",
+    "6 real guard chain": "added; see spec_map for what is faked",
+    "7 type checks": "backend exit 0, portal pass",
+    "8 key-like values": "none added"
+  },
+  "secret_scan": "gitleaks 8.30.1 (release checksum verified) on origin/dev..HEAD before the push. Ancestry of the four flagged commits cannot be tested here (shallow clone, objects absent); the verifier report found none an ancestor of a73ba7ab82 through the GitHub compare API.",
+  "changed_assertions": [],
+  "migration_numbers_needed": "1, if wanted: an additive migration for the verifier's LOW items on lms_access_decisions (REVOKE ALL from anon, authenticated, service_role; pin search_path on lms_access_decision_immutable). Not folded into the renamed file. The missing organisation cascade is a retention choice for the owner.",
+  "owner_questions": [
+    "QUESTION: should a named approver with no live staff role grant and no role label be admitted (brief item 2)? It contradicts feature 30 FR-022. Default taken: refused (PROVISIONAL note on feature 66 FR-009.c).",
+    "QUESTION: may a teacher role-grant holder with no role label draft governed records? Default: no.",
+    "QUESTION: what authority should an access-decision draft need before access admission is bound? Today any school-scoped caller may store one and it confers nothing. Default: unchanged.",
+    "QUESTION (from the verifier): should the 8 governed-record routes be live on dev with no admission port while the other 28 are closed? Default: unchanged."
+  ],
+  "owner_must_add": [
+    "The join steps of docs/evidence/cloud-reports/b1231-p5-42-lms-pieces-report.json stand (census pins, INV-AUTHZ-167 matrix, wire-contract inventory, dart SDK, gate [28] block, G3.4 counts)."
+  ],
+  "design_choices": [
+    "Offline-quiz proof chain ids (profile:proofKind) keep their case: a profile id is free text, not a uuid.",
+    "Screens were not built over refusing backends: they would satisfy none of self-check 4 and 6."
+  ],
+  "commits": [
+    "a1daedb2bb chore(lms): renumber the five LMS migrations to 20261230014000..014400 (P5-42 finish)",
+    "832d26c7af fix(lms): one governed chain per record id in any letter case; real-guard route cases for governed records (P5-42 F1)",
+    "28969f04f1 test(lms): real-guard admit and refuse cases for governance and evidence routes (P5-42 F1)",
+    "1369f8c3f1 fix(lms): a guardian decision never widens a stored summary grant (FR-003); note the membership condition on FR-009.c"
+  ]
+}

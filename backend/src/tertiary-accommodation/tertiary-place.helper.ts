@@ -18,7 +18,7 @@ interface Wanted {
   studentId: string;
   enrolmentId: string;
   semesterId?: string;
-  stay: Stay | null;
+  stay: Stay;
 }
 
 function assertOpen({ room }: Wanted): void {
@@ -30,45 +30,55 @@ function assertOpen({ room }: Wanted): void {
   }
 }
 
+/**
+ * Every allocation has days: a semester allocation takes its semester's own.
+ * Both kinds pass the same overlap rule, under the accommodation lock.
+ */
 export async function takePlace(tx: Tx, wanted: Wanted) {
   const { tenantId, room, bed, studentId, enrolmentId, stay } = wanted;
-  if (stay) {
-    const repeated = await tx.hostel_allocations.findFirst({
-      where: {
-        tenant_id: tenantId,
-        hostel_room_id: room.id,
-        student_program_enrollment_id: enrolmentId,
-        bed_number: bed,
-        stay_starts_on: asDate(stay.from),
-        stay_ends_on: asDate(stay.to),
-        ...HELD_ALLOCATION,
-      },
-    });
-    if (repeated) return repeated;
-    assertOpen(wanted);
-    await assertDatedPlaceFree(tx, {
-      tenantId,
-      room,
-      bed,
-      studentId,
-      stay,
-    });
-    return null;
-  }
-  const existing = await tx.hostel_allocations.findFirst({
+  const { semesterId } = wanted;
+  const repeated = await tx.hostel_allocations.findFirst({
     where: {
       tenant_id: tenantId,
-      semester_id: wanted.semesterId,
-      student_program_enrollments: { student_id: studentId },
+      hostel_room_id: room.id,
+      student_program_enrollment_id: enrolmentId,
+      bed_number: bed,
+      ...(semesterId
+        ? { semester_id: semesterId }
+        : {
+            semester_id: null,
+            stay_starts_on: asDate(stay.from),
+            stay_ends_on: asDate(stay.to),
+          }),
       ...HELD_ALLOCATION,
     },
   });
+  if (repeated) return repeated;
+  if (semesterId) {
+    await assertSemesterPlaceFree(tx, wanted, semesterId);
+  } else {
+    assertOpen(wanted);
+  }
+  await assertDatedPlaceFree(tx, { tenantId, room, bed, studentId, stay });
+  return null;
+}
+
+async function assertSemesterPlaceFree(
+  tx: Tx,
+  wanted: Wanted,
+  semesterId: string,
+): Promise<void> {
+  const { tenantId, room, bed, studentId } = wanted;
+  const existing = await tx.hostel_allocations.findFirst({
+    where: {
+      tenant_id: tenantId,
+      semester_id: semesterId,
+      student_program_enrollments: { student_id: studentId },
+      ...HELD_ALLOCATION,
+    },
+    select: { id: true },
+  });
   if (existing) {
-    const repeat =
-      existing.hostel_room_id === room.id &&
-      existing.bed_number === bed &&
-      existing.student_program_enrollment_id === enrolmentId;
-    if (repeat) return existing;
     throw new ConflictException(
       'The learner already holds a bed for the semester.',
     );
@@ -79,7 +89,7 @@ export async function takePlace(tx: Tx, wanted: Wanted) {
   const inRoom = {
     tenant_id: tenantId,
     hostel_room_id: room.id,
-    semester_id: wanted.semesterId,
+    semester_id: semesterId,
   };
   const taken = await tx.hostel_allocations.findFirst({
     where: { ...inRoom, bed_number: exactInsensitive(bed) },
@@ -96,7 +106,6 @@ export async function takePlace(tx: Tx, wanted: Wanted) {
   if (held >= room.capacity) {
     throw new ConflictException('The room is full for the semester.');
   }
-  return null;
 }
 
 async function assertDatedPlaceFree(

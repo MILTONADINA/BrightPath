@@ -1,3 +1,4 @@
+import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 import { Prisma } from '@prisma/client';
 import { endLearnerTripAssignments } from '../transport/transport.helper';
 
@@ -124,8 +125,9 @@ export async function releaseStudentMemberships(
 
 /**
  * Feature 06 FR-019: a tertiary hostel stay ends the same day. One not yet
- * started is cancelled and frees its bed; a resident is checked out. History
- * stays, and an invoice is finance's to void.
+ * started is cancelled and frees its bed; a resident is checked out. A stay
+ * with a live hostel invoice is never cancelled (FR-016): it ends on the day,
+ * keeps the invoice and an audit fact lists it for finance.
  */
 async function endHostelStays(
   tx: Prisma.TransactionClient,
@@ -133,12 +135,33 @@ async function endHostelStays(
   studentId: string,
   day: Date,
 ): Promise<void> {
-  await tx.$queryRaw(Prisma.sql`
-    WITH ended AS (
+  const billed = await tx.$queryRaw<{ invoice_id: string }[]>(Prisma.sql`
+    WITH billed AS (
+      SELECT a.id AS allocation_id, i.id AS invoice_id
+      FROM public.hostel_allocations AS a
+      JOIN public.student_program_enrollments AS e
+        ON e.id = a.student_program_enrollment_id
+      JOIN public.invoices AS i
+        ON i.tenant_id = a.tenant_id AND i.student_id = e.student_id
+       AND i.invoice_number LIKE 'ACC-' || a.id::text || '-%'
+      WHERE e.student_id = ${studentId}::uuid
+        AND e.tenant_id = ${tenantId}::uuid
+        AND a.tenant_id = ${tenantId}::uuid
+        AND a.status IN ('allocated', 'checked_in')
+        AND i.deleted_at IS NULL
+        AND COALESCE(i.status, '') NOT IN (${Prisma.join(TERMINAL_CREDIT_STATUSES)})
+    ),
+    ended AS (
       UPDATE public.hostel_allocations AS a
-      SET status = CASE WHEN a.status = 'checked_in' THEN 'checked_out' ELSE 'cancelled' END,
-          check_out_date = CASE WHEN a.status = 'checked_in' THEN ${day}::date END,
-          bed_number = CASE WHEN a.status = 'checked_in' THEN a.bed_number END,
+      SET status = CASE WHEN a.status = 'checked_in'
+            OR a.id IN (SELECT allocation_id FROM billed)
+            THEN 'checked_out' ELSE 'cancelled' END,
+          check_out_date = CASE WHEN a.status = 'checked_in'
+            OR a.id IN (SELECT allocation_id FROM billed)
+            THEN ${day}::date END,
+          bed_number = CASE WHEN a.status = 'checked_in'
+            OR a.id IN (SELECT allocation_id FROM billed)
+            THEN a.bed_number END,
           updated_at = now()
       FROM public.student_program_enrollments AS e
       WHERE e.id = a.student_program_enrollment_id
@@ -146,16 +169,39 @@ async function endHostelStays(
         AND e.tenant_id = ${tenantId}::uuid
         AND a.tenant_id = ${tenantId}::uuid
         AND a.status IN ('allocated', 'checked_in')
-      RETURNING a.hostel_room_id, a.status
+      RETURNING a.hostel_room_id, a.check_in_date IS NOT NULL AS resident
+    ),
+    rooms AS (
+      UPDATE public.hostel_rooms AS r
+      SET current_occupants = GREATEST(r.current_occupants - gone.n, 0),
+          updated_at = now()
+      FROM (
+        SELECT hostel_room_id, count(*)::int AS n FROM ended
+        WHERE resident GROUP BY hostel_room_id
+      ) AS gone
+      WHERE r.id = gone.hostel_room_id AND r.tenant_id = ${tenantId}::uuid
+      RETURNING r.hostel_id, gone.n
+    ),
+    hostels AS (
+      UPDATE public.university_hostels AS h
+      SET current_occupancy = GREATEST(h.current_occupancy - freed.n, 0),
+          updated_at = now()
+      FROM (SELECT hostel_id, sum(n)::int AS n FROM rooms GROUP BY hostel_id) AS freed
+      WHERE h.id = freed.hostel_id AND h.tenant_id = ${tenantId}::uuid
     )
-    UPDATE public.hostel_rooms AS r
-    SET current_occupants = GREATEST(r.current_occupants - gone.n, 0),
-        updated_at = now()
-    FROM (
-      SELECT hostel_room_id, count(*) AS n FROM ended
-      WHERE status = 'checked_out' GROUP BY hostel_room_id
-    ) AS gone
-    WHERE r.id = gone.hostel_room_id AND r.tenant_id = ${tenantId}::uuid
-    RETURNING r.id
+    SELECT invoice_id FROM billed
   `);
+  const invoices = billed?.flatMap((row) => row.invoice_id ?? []) ?? [];
+  if (invoices.length) {
+    await tx.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        action: 'tertiary.hostel_allocation.billed_stay_ended',
+        resource_type: 'Invoice',
+        resource_id: invoices[0],
+        status: 'success',
+        changes: { invoice_ids: invoices },
+      },
+    });
+  }
 }

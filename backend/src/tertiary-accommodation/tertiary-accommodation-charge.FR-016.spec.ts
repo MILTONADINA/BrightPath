@@ -14,17 +14,20 @@ import {
   enrolment,
   LINE_FEE,
   NEXT_SEMESTER,
+  NEXT_TERM,
   OTHER_TENANT,
   OTHER_YEAR,
   SCHOOL,
   SEMESTER,
   SIBLING,
   student,
+  TERM,
   TENANT,
   VERSION,
   YEAR,
   seen,
 } from './tertiary-accommodation.spec-helper';
+import { splitAlreadyBilled } from '../finance-collection/obligations/finance-obligation-billed.helper';
 import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAccommodationChargeService } from './tertiary-accommodation-charge.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
@@ -155,6 +158,7 @@ describe('FR-016 the accommodation charge (J104, O81)', () => {
     name: category,
     category,
     amount: '10.00',
+    billing_frequency: 'per_term',
   });
 
   it.each([
@@ -261,7 +265,9 @@ describe('FR-016 the accommodation charge (J104, O81)', () => {
     student_id: student(1),
     invoice_number: 'OB-aaaaaaaa-0000-4000-8000-000000000001',
     fee_policy_version_id: VERSION,
-    term_id: null,
+    academic_year_id: YEAR,
+    term_id: TERM,
+    invoiceItems: [{ tenant_id: TENANT, fee_structure_id: LINE_FEE }],
     currency: 'KES',
     total_amount: '999.00',
     status: 'pending',
@@ -314,16 +320,17 @@ describe('FR-016 the accommodation charge (J104, O81)', () => {
 
   it.each([
     ['for the year', {}],
-    ['for one term', { term_id: LINE_FEE }],
+    ['with no term', { term_id: null }],
+    ['under another version', { fee_policy_version_id: LINE_FEE }],
     ['already paid', { status: 'paid' }],
   ])(
-    'refuses a version the learner already owes as a batch obligation %s',
+    'refuses a fee the learner already owes as a batch obligation %s',
     async (_, change) => {
       const { store, charges, allocationId } = await setup();
       store.rows.invoices.push(ledgerRow(change));
 
       await expect(charges.charge(actor, allocationId, bill)).rejects.toThrow(
-        'The learner already holds a live fee obligation from this fee-policy version; it is not charged again.',
+        'This period is already billed under invoice OB-',
       );
       expect(store.rows.invoices).toHaveLength(1);
       expect(store.rows.audit_logs).not.toContainEqual(
@@ -340,7 +347,7 @@ describe('FR-016 the accommodation charge (J104, O81)', () => {
     ["another learner's obligation", { student_id: student(2) }],
     ["a sibling school's obligation", { organization_id: SIBLING }],
     ["another tenant's obligation", { tenant_id: OTHER_TENANT }],
-    ['an obligation of another version', { fee_policy_version_id: LINE_FEE }],
+    ['a per-term obligation of another term', { term_id: NEXT_TERM }],
   ])('still charges past %s', async (_, change) => {
     const { store, charges, allocationId } = await setup();
     store.rows.invoices.push(ledgerRow(change));
@@ -398,7 +405,6 @@ describe('FR-016 only an approved, live stay is billed (J104)', () => {
   it.each([
     ['unapproved', { approved_by: null }, 'not approved yet'],
     ['cancelled', { status: 'cancelled' }, 'cancelled allocation'],
-    ['ended', { status: 'checked_out' }, 'ended stay'],
   ])('issues nothing for an %s allocation', async (_name, over, said) => {
     const { store, charges, allocationId } = await setup();
     Object.assign(store.rows.hostel_allocations[0], over);
@@ -406,5 +412,101 @@ describe('FR-016 only an approved, live stay is billed (J104)', () => {
       said,
     );
     expect(store.rows.invoices).toHaveLength(0);
+  });
+});
+
+describe('FR-016 one obligation identity with the fee batch (J104)', () => {
+  const second = { ...actor, actorId: '30000000-0000-4000-8000-000000000002' };
+
+  async function vacateAndTakeAnother() {
+    const world = await setup();
+    const { store, charges, residency, allocationId } = world;
+    await charges.charge(actor, allocationId, bill);
+    await residency.checkIn(actor, allocationId, {
+      check_in_date: '2026-01-10',
+    });
+    await residency.checkOut(actor, allocationId, {
+      check_out_date: '2026-01-12',
+    });
+    const prisma = asPrisma(store.client);
+    const moved = await new TertiaryAllocationsService(prisma).allocate(actor, {
+      room_id: String(store.rows.hostel_rooms[0].id),
+      bed_number: 'B',
+      semester_id: SEMESTER,
+      student_program_enrollment_id: enrolment(1),
+    });
+    // The first stay ended early, so its days no longer hold the learner.
+    await new TertiaryApprovalsService(prisma).allocation(second, moved.id, 0);
+    return { ...world, moved: moved.id };
+  }
+
+  it.each([
+    ['the same version', VERSION],
+    ['a newer version of the fee', '70000000-0000-4000-8000-000000000009'],
+  ])('refuses a second bill in a billed period from %s', async (_, version) => {
+    const { store, charges, allocationId, moved } =
+      await vacateAndTakeAnother();
+    if (version !== VERSION) {
+      store.rows.fee_policy_versions.push(
+        accommodationVersion({ id: version, version_no: 2 }),
+      );
+    }
+    await expect(
+      charges.charge(actor, moved, { fee_policy_version_id: version }),
+    ).rejects.toThrow(`billed under invoice ACC-${allocationId}-1`);
+    expect(store.rows.invoices).toHaveLength(1);
+  });
+
+  it('is seen by the fee batch as billed for that term', async () => {
+    const { store, charges, allocationId } = await setup();
+    await charges.charge(actor, allocationId, bill);
+    expect(store.rows.invoices[0].term_id).toBe(TERM);
+    const split = await splitAlreadyBilled(
+      asPrisma(store.client) as never,
+      {
+        tenantId: TENANT,
+        organizationId: SCHOOL,
+        studentId: student(1),
+        policyId: 'another-policy',
+        academicYearId: YEAR,
+        termId: TERM,
+      },
+      [{ fee_structure_id: LINE_FEE, period: 'TERM' } as never],
+    );
+    expect(split.due).toEqual([]);
+    expect(split.billed).toHaveLength(1);
+  });
+
+  it('refuses after a batch billed the fee for the term', async () => {
+    const { store, charges, allocationId } = await setup();
+    store.rows.invoices.push({
+      id: 'batch-1',
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      student_id: student(1),
+      academic_year_id: YEAR,
+      term_id: TERM,
+      invoice_number: 'OB-1',
+      status: 'pending',
+      deleted_at: null,
+      fee_policy_version_id: VERSION,
+      invoiceItems: [{ tenant_id: TENANT, fee_structure_id: LINE_FEE }],
+    });
+    await expect(charges.charge(actor, allocationId, bill)).rejects.toThrow(
+      'billed under invoice OB-1',
+    );
+  });
+
+  it('charges an approved stay that ended before anyone charged it, once', async () => {
+    const { store, charges, residency, allocationId } = await setup();
+    await residency.checkIn(actor, allocationId, {
+      check_in_date: '2026-01-10',
+    });
+    await residency.checkOut(actor, allocationId, {
+      check_out_date: '2026-01-12',
+    });
+    await charges.charge(actor, allocationId, bill);
+    await charges.charge(actor, allocationId, bill);
+    expect(store.rows.invoices).toHaveLength(1);
   });
 });

@@ -29,7 +29,7 @@ export async function accommodationVersion(
   schoolId: string,
   versionId: string,
   semesterId: string | null,
-): Promise<PublishedVersion & { currency: string }> {
+): Promise<PublishedVersion & { currency: string; termId: string }> {
   const version = await loadPublishedVersion(
     tx,
     actor.tenantId,
@@ -58,11 +58,38 @@ export async function accommodationVersion(
   const semester = semesterId
     ? await tx.semesters.findFirst({
         where: { id: semesterId, tenant_id: actor.tenantId },
-        select: { academic_year_id: true },
+        select: { academic_year_id: true, start_date: true },
       })
     : null;
   if (semester?.academic_year_id !== version.academicYearId) {
     throw outOfScope('The fee-policy version is for another academic year.');
   }
-  return { ...version, currency };
+  const termId = await billingTerm(tx, actor.tenantId, semester);
+  return { ...version, currency, termId };
+}
+
+/** The term holding the semester's first day: the period the batch bills. */
+async function billingTerm(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  semester: { academic_year_id: string; start_date: Date },
+): Promise<string> {
+  const terms = await tx.terms.findMany({
+    where: {
+      tenant_id: tenantId,
+      academic_year_id: semester.academic_year_id,
+    },
+    orderBy: { start_date: 'asc' },
+    take: 50,
+  });
+  const day = semester.start_date.getTime();
+  const term = terms.find(
+    (t) => t.start_date.getTime() <= day && day <= t.end_date.getTime(),
+  );
+  if (!term) {
+    throw outOfScope(
+      'No term of the academic year covers the semester, so the charge has no billing period.',
+    );
+  }
+  return term.id;
 }

@@ -45,30 +45,3 @@ export async function accommodationInvoices(
   );
   return { live, issued: all.length };
 }
-
-/**
- * Whether the learner already owes this published version outside the hostel
- * charge, for example as a batch obligation of any term. Charging it again
- * could bill the same fee twice, so the charge is refused (FR-016).
- */
-export async function hasLiveFeeObligation(
-  tx: Pick<Prisma.TransactionClient, 'invoices'>,
-  tenantId: string,
-  owed: { schoolId: string; studentId: string; versionId: string },
-): Promise<boolean> {
-  const found = await tx.invoices.findFirst({
-    where: {
-      tenant_id: tenantId,
-      organization_id: owed.schoolId,
-      student_id: owed.studentId,
-      fee_policy_version_id: owed.versionId,
-      deleted_at: null,
-      AND: TERMINAL_CREDIT_STATUSES.map((status) => ({
-        status: { not: status },
-      })),
-      NOT: { invoice_number: { startsWith: NUMBER_PREFIX } },
-    },
-    select: { id: true },
-  });
-  return found !== null;
-}

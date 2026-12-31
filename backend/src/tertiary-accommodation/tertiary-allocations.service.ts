@@ -25,10 +25,14 @@ import {
   hostelScope,
   recordAccommodationFact,
 } from './tertiary-accommodation.helper';
-import { awaitingApproval, stayOf } from './tertiary-stay.helper';
+import { awaitingApproval, stayOf, type Stay } from './tertiary-stay.helper';
 import { takePlace } from './tertiary-place.helper';
 import { asDate } from './tertiary-residency.helper';
-import { allocationNames, allocationView } from './tertiary-accommodation.view';
+import {
+  allocationNames,
+  allocationView,
+  calendarDay,
+} from './tertiary-accommodation.view';
 import { lockActiveLearner } from './tertiary-allocation-learner.helper';
 
 /** Feature 06 FR-015 (J104): allocating a bed and reading allocations. */
@@ -41,14 +45,14 @@ export class TertiaryAllocationsService {
     dto: TertiaryAllocateBedDto,
   ): Promise<HostelAllocationViewDto> {
     const bed = dto.bed_number.trim().toUpperCase();
-    const stay = stayOf(dto);
+    const planned = stayOf(dto);
     return accommodationWrite(this.prisma, actor.tenantId, async (tx) => {
       const room = await findRoom(tx, actor, dto.room_id);
       const hostel = room.university_hostels;
       const semester = dto.semester_id
         ? await tx.semesters.findFirst({
             where: { id: dto.semester_id, tenant_id: actor.tenantId },
-            select: { id: true },
+            select: { id: true, start_date: true, end_date: true },
           })
         : null;
       if (dto.semester_id && !semester) {
@@ -57,6 +61,13 @@ export class TertiaryAllocationsService {
       if (awaitingApproval(hostel)) {
         throw new ConflictException('The hostel is not approved yet.');
       }
+      // A semester allocation takes the semester's own days.
+      const stay = semester
+        ? {
+            from: calendarDay(semester.start_date) as string,
+            to: calendarDay(semester.end_date) as string,
+          }
+        : (planned as Stay);
       const { studentId } = await lockActiveLearner(
         tx,
         actor.tenantId,
@@ -81,8 +92,8 @@ export class TertiaryAllocationsService {
           hostel_room_id: room.id,
           student_program_enrollment_id: dto.student_program_enrollment_id,
           semester_id: semester?.id ?? null,
-          stay_starts_on: stay ? asDate(stay.from) : null,
-          stay_ends_on: stay ? asDate(stay.to) : null,
+          stay_starts_on: asDate(stay.from),
+          stay_ends_on: asDate(stay.to),
           drafted_by: actor.actorId,
           bed_number: bed,
           status: 'allocated',

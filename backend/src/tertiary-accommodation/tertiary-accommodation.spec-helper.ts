@@ -18,6 +18,8 @@ export const YEAR = '40000000-0000-4000-8000-000000000001';
 export const OTHER_YEAR = '40000000-0000-4000-8000-000000000002';
 export const SEMESTER = '50000000-0000-4000-8000-000000000001';
 export const NEXT_SEMESTER = '50000000-0000-4000-8000-000000000002';
+export const TERM = '51000000-0000-4000-8000-000000000001';
+export const NEXT_TERM = '51000000-0000-4000-8000-000000000002';
 export const VERSION = '60000000-0000-4000-8000-000000000001';
 export const LINE_FEE = '60000000-0000-4000-8000-000000000009';
 
@@ -47,6 +49,11 @@ const TABLES = [
   'students',
   'student_program_enrollments',
   'semesters',
+  'terms',
+  'fee_structures',
+  'finance_fee_items',
+  'finance_fee_additions',
+  'invoice_items',
   'fee_policy_versions',
   'invoices',
   'audit_logs',
@@ -89,6 +96,20 @@ function compare(a: unknown, b: unknown): number {
  * which throws rather than ignoring it.
  */
 function accommodationMatches(view: Row, where: Row): boolean {
+  // `notIn` on an invoice status, at the top or behind `invoices.is`.
+  const nested = (where.invoices as { is?: Row } | undefined)?.is;
+  const status = where.status as { notIn?: unknown[] } | undefined;
+  if (status?.notIn) {
+    if (status.notIn.includes(view.status ?? null)) return false;
+    return accommodationMatches(view, { ...where, status: undefined });
+  }
+  if (nested) {
+    const inner = view.invoices as Row;
+    return (
+      accommodationMatches(inner, nested) &&
+      matches(view, { ...where, invoices: undefined })
+    );
+  }
   const { NOT, bed_number: bed, ...rest } = where;
   if (NOT !== undefined) {
     const [[field, filter]] = Object.entries(NOT as Row);
@@ -183,6 +204,15 @@ export class AccommodationStore {
       const found = this.rows[name].find((r) => r.id === id);
       return found ? this.hydrate(name, found) : null;
     };
+    if (table === 'invoices') {
+      return {
+        ...row,
+        fee_policy_versions: find(
+          'fee_policy_versions',
+          row.fee_policy_version_id,
+        ),
+      };
+    }
     if (table === 'hostel_rooms') {
       return {
         ...row,
@@ -206,7 +236,18 @@ export class AccommodationStore {
   }
 
   private select(table: Table, args: FindArgs = {}): Row[] {
-    let found = this.rows[table]
+    const stored =
+      table === 'invoice_items'
+        ? this.rows.invoices.flatMap((invoice) =>
+            ((invoice.invoiceItems ?? []) as Row[]).map((item, at) => ({
+              source_fee_item_id: null,
+              ...item,
+              id: `${String(invoice.id)}-${at}`,
+              invoices: this.hydrate('invoices', invoice),
+            })),
+          )
+        : this.rows[table];
+    let found = stored
       .map((row) => this.hydrate(table, row))
       .filter((view) => accommodationMatches(view, args.where ?? {}));
     const order = [args.orderBy ?? []].flat();
@@ -345,9 +386,26 @@ export class AccommodationStore {
         archived_at: null,
       });
     }
-    for (const id of [SEMESTER, NEXT_SEMESTER]) {
-      store.rows.semesters.push({ id, ...scope, academic_year_id: YEAR });
+    for (const [id, term, from, to] of [
+      [SEMESTER, TERM, '2026-01-05', '2026-04-30'],
+      [NEXT_SEMESTER, NEXT_TERM, '2026-05-04', '2026-08-28'],
+    ]) {
+      const days = { start_date: new Date(from), end_date: new Date(to) };
+      const year = { ...scope, academic_year_id: YEAR, ...days };
+      store.rows.semesters.push({ id, ...year });
+      store.rows.terms.push({ id: term, ...year });
     }
+    store.rows.fee_structures.push({
+      id: LINE_FEE,
+      ...scope,
+      organization_id: SCHOOL,
+      name: 'Hostel, one semester',
+      category: 'accommodation',
+      billing_frequency: 'per_term',
+      currency: 'KES',
+      grade_level_id: null,
+      lineage_id: null,
+    });
     for (let n = 1; n <= learners; n += 1) {
       store.rows.students.push({
         id: student(n),
@@ -386,6 +444,7 @@ export function accommodationVersion(overrides: Row = {}): Row {
         name: 'Hostel, one semester',
         category: 'accommodation',
         amount: '18500.50',
+        billing_frequency: 'per_term',
       },
     ],
     ...overrides,

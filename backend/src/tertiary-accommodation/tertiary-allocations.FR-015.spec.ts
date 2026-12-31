@@ -106,6 +106,9 @@ describe('FR-015 allocation (J104)', () => {
       status: 'allocated',
       check_in_date: null,
       check_out_date: null,
+      // FR-019: a semester allocation takes the semester's own days.
+      stay_starts_on: '2026-01-05',
+      stay_ends_on: '2026-04-30',
     });
     expect(store.rows.hostel_allocations[0]).toMatchObject({
       tenant_id: TENANT,
@@ -146,7 +149,8 @@ describe('FR-015 allocation (J104)', () => {
     const made = await allocations.allocate(actor, house(1));
     await residency.checkIn(actor, made.id, ARRIVED);
 
-    expect(store.listed).toEqual([]);
+    // Only the two bounded overlap reads of FR-019 (learner, room).
+    expect(store.listed).toEqual(['hostel_allocations', 'hostel_allocations']);
   });
 
   it('matches a stored bed number literally, in any letter case', async () => {
@@ -419,5 +423,48 @@ describe('FR-015 check-in, check-out and cancellation (J104)', () => {
     }
     expect(JSON.stringify(store.rows)).toBe(before);
     expect(student(1)).toBe(store.rows.students[0].id);
+  });
+});
+
+describe('FR-019 semester and dated stays share one calendar (J104)', () => {
+  const dated = (roomId: string, n: number, bed = 'A') => ({
+    room_id: roomId,
+    bed_number: bed,
+    stay_starts_on: '2026-02-01',
+    stay_ends_on: '2026-02-10',
+    student_program_enrollment_id: enrolment(n),
+  });
+
+  it.each([
+    ['another learner the same bed', 1, 2, 'A', /bed is taken/],
+    ['another learner the full room', 1, 2, 'B', /room is full/],
+    ['the same learner a second bed', 2, 1, 'B', /already has a stay/],
+  ])(
+    'refuses %s whichever kind came first',
+    async (_, capacity, other, bed, said) => {
+      for (const datedFirst of [true, false]) {
+        const { allocations, house, roomId } = await setup(capacity);
+        const kinds = [dated(roomId, 1), house(1)];
+        const [first, then] = datedFirst ? kinds : [...kinds].reverse();
+        await allocations.allocate(actor, first);
+        const second_ = {
+          ...then,
+          bed_number: bed,
+          student_program_enrollment_id: enrolment(other),
+        };
+        await expect(allocations.allocate(actor, second_)).rejects.toThrow(
+          said,
+        );
+      }
+    },
+  );
+
+  it("records a semester allocation with the semester's own days", async () => {
+    const { allocations, house, store } = await setup();
+    await allocations.allocate(actor, house(1));
+    expect(store.rows.hostel_allocations[0]).toMatchObject({
+      stay_starts_on: new Date('2026-01-05'),
+      stay_ends_on: new Date('2026-04-30'),
+    });
   });
 });

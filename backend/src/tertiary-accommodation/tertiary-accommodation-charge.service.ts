@@ -22,9 +22,9 @@ import {
   ACCOMMODATION_INVOICE_LIMIT,
   accommodationInvoiceNumber,
   accommodationInvoices,
-  hasLiveFeeObligation,
 } from './tertiary-accommodation-invoice.helper';
 import { allocationStudent } from './tertiary-allocation-learner.helper';
+import { assertPeriodUnbilled } from './tertiary-accommodation-billed.helper';
 import { accommodationVersion } from './tertiary-accommodation-version.helper';
 import { calendarDay } from './tertiary-accommodation.view';
 import { asDate } from './tertiary-residency.helper';
@@ -98,12 +98,18 @@ export class TertiaryAccommodationChargeService {
         dto.fee_policy_version_id,
         allocation.semester_id,
       );
-      const owed = { schoolId, studentId, versionId: version.id };
-      if (await hasLiveFeeObligation(tx, actor.tenantId, owed)) {
-        throw new ConflictException(
-          'The learner already holds a live fee obligation from this fee-policy version; it is not charged again.',
-        );
-      }
+      await assertPeriodUnbilled(
+        tx,
+        {
+          tenantId: actor.tenantId,
+          organizationId: schoolId,
+          studentId,
+          policyId: version.policyId,
+          academicYearId: version.academicYearId,
+          termId: version.termId,
+        },
+        version.lines,
+      );
       const issueDay = await resolveTenantLocalDate(tx, actor.tenantId);
       const total = linesTotal(version.lines);
       // Numbers are single per tenant, so a row this allocation cannot see
@@ -115,7 +121,7 @@ export class TertiaryAccommodationChargeService {
           invoice_number: accommodationInvoiceNumber(allocation.id, issued + 1),
           student_id: studentId,
           academic_year_id: version.academicYearId,
-          term_id: null,
+          term_id: version.termId,
           issue_date: asDate(issueDay),
           issued_date: asDate(issueDay),
           due_date: asDate(
@@ -135,6 +141,7 @@ export class TertiaryAccommodationChargeService {
               tenant_id: actor.tenantId,
               description: line.name,
               fee_structure_id: line.fee_structure_id,
+              source_fee_item_id: line.fee_item_id,
               quantity: 1,
               unit_price: new Prisma.Decimal(line.amount),
               amount: new Prisma.Decimal(line.amount),

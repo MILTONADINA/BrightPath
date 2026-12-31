@@ -1,3 +1,4 @@
+import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
 // PENDING-MIGRATION-COVERAGE: transport_trip_assignments @ 20261020000100_bpa_transport.sql
 import { Prisma } from '@prisma/client';
 import { releaseStudentMemberships } from './student-membership-release.helper';
@@ -105,7 +106,10 @@ describe('releaseStudentMemberships [PENDING MIGRATION — NOT DEPLOYED: transpo
       sql?.strings?.join('?').includes('public.hostel_allocations'),
     );
     expect(stay?.strings.join('?')).toContain('a.tenant_id =');
-    expect(stay?.values).toEqual([DAY, STUDENT, TENANT, TENANT, TENANT]);
+    // Billed rows (learner, tenant twice, terminal states), then the writes.
+    const billed = [STUDENT, TENANT, TENANT, ...TERMINAL_CREDIT_STATUSES];
+    const ended = [DAY, STUDENT, TENANT, TENANT, TENANT, TENANT];
+    expect(stay?.values).toEqual([...billed, ...ended]);
   });
 
   it('scopes every release to the tenant as well as the student', async () => {

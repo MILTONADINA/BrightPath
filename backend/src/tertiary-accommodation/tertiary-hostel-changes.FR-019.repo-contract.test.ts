@@ -30,7 +30,11 @@ CREATE TABLE public.organizations (tenant_id uuid, id uuid, UNIQUE (tenant_id, i
 CREATE TABLE public.university_hostels (
   id uuid PRIMARY KEY, tenant_id uuid, organization_id uuid,
   drafted_by uuid, approved_by uuid);
-CREATE TABLE public.hostel_allocations (id uuid PRIMARY KEY);
+CREATE TABLE public.hostel_allocations (
+  id uuid PRIMARY KEY, tenant_id uuid, semester_id uuid,
+  stay_starts_on date, stay_ends_on date);
+CREATE TABLE public.semesters (
+  id uuid, tenant_id uuid, start_date date, end_date date);
 INSERT INTO public.tenants VALUES ('${TENANT}');
 INSERT INTO public.organizations VALUES ('${TENANT}', '${SCHOOL}');
 INSERT INTO public.university_hostels
@@ -114,24 +118,44 @@ describe('FR-019 the withdrawal statement runs on PostgreSQL', () => {
       CREATE TABLE public.hostel_allocations (
         tenant_id uuid, hostel_room_id uuid,
         student_program_enrollment_id uuid, status varchar(50),
-        check_out_date date, bed_number varchar(50), updated_at timestamptz);
+        check_out_date date, bed_number varchar(50), updated_at timestamptz,
+        id uuid, check_in_date date);
+      CREATE TABLE public.university_hostels (
+        id uuid, tenant_id uuid, current_occupancy integer,
+        updated_at timestamptz);
+      CREATE TABLE public.invoices (
+        id uuid, tenant_id uuid, student_id uuid, invoice_number text,
+        status text, deleted_at timestamptz);
       INSERT INTO public.student_program_enrollments
         VALUES ('${EDITOR}', '${TENANT}', '${AUTHOR}');
-      INSERT INTO public.hostel_rooms VALUES ('${HOSTEL}', '${TENANT}', 1, now());
+      ALTER TABLE public.hostel_rooms ADD COLUMN hostel_id uuid;
+      INSERT INTO public.hostel_rooms
+        VALUES ('${HOSTEL}', '${TENANT}', 1, now(), '${EDITOR}');
+      INSERT INTO public.university_hostels
+        VALUES ('${EDITOR}', '${TENANT}', 1, now());
       INSERT INTO public.hostel_allocations VALUES
-        ('${TENANT}', '${HOSTEL}', '${EDITOR}', 'checked_in', NULL, 'A', now()),
-        ('${TENANT}', '${HOSTEL}', '${EDITOR}', 'allocated', NULL, 'B', now());`;
+        ('${TENANT}', '${HOSTEL}', '${EDITOR}', 'checked_in', NULL, 'A', now(), '${HOSTEL}', '2026-01-10'),
+        ('${TENANT}', '${HOSTEL}', '${EDITOR}', 'allocated', NULL, 'B', now(), '${EDITOR}', NULL),
+        ('${TENANT}', '${HOSTEL}', '${EDITOR}', 'allocated', NULL, 'C', now(), '${AUTHOR}', NULL);
+      INSERT INTO public.invoices
+        VALUES ('${EDITOR}', '${TENANT}', '${AUTHOR}', 'ACC-${AUTHOR}-1', 'pending', NULL);`;
     const after = execute(tables, [
       { text: stay.text, values: stay.values },
       {
-        text: `SELECT a.status, r.current_occupants FROM public.hostel_allocations a
-               JOIN public.hostel_rooms r ON r.id = a.hostel_room_id ORDER BY 1`,
+        text: `SELECT a.bed_number, a.status, r.current_occupants, h.current_occupancy
+               FROM public.hostel_allocations a
+               JOIN public.hostel_rooms r ON r.id = a.hostel_room_id
+               JOIN public.university_hostels h ON h.id = r.hostel_id
+               ORDER BY a.status, a.bed_number`,
         values: [],
       },
     ]);
+    const freed = { current_occupants: 0, current_occupancy: 0 };
+    // The billed stay (C) ends on the day and is never cancelled (FR-016).
     expect(JSON.parse(after)).toEqual([
-      { status: 'cancelled', current_occupants: 0 },
-      { status: 'checked_out', current_occupants: 0 },
+      { bed_number: null, status: 'cancelled', ...freed },
+      { bed_number: 'A', status: 'checked_out', ...freed },
+      { bed_number: 'C', status: 'checked_out', ...freed },
     ]);
   });
 });

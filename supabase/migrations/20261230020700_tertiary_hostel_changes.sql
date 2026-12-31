@@ -166,3 +166,11 @@ CREATE POLICY hostel_changes_deny_direct ON public.hostel_changes
 REVOKE ALL ON public.hostel_authors, public.hostel_changes FROM anon, authenticated;
 
 COMMIT;
+
+-- FR-019: every allocation has days. A semester allocation written before this
+-- takes its semester's own.
+UPDATE public.hostel_allocations AS a
+SET stay_starts_on = s.start_date, stay_ends_on = s.end_date
+FROM public.semesters AS s
+WHERE s.id = a.semester_id AND s.tenant_id = a.tenant_id
+  AND a.stay_starts_on IS NULL AND a.stay_ends_on IS NULL;

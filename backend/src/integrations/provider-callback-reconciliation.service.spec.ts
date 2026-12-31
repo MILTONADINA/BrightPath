@@ -1,6 +1,4 @@
 import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
-import * as scopeHelper from '../common/organization-scope.helper';
-import * as caps from '../common/capabilities/api-provider-observability.capabilities';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
@@ -45,47 +43,31 @@ function build() {
 }
 
 describe('ProviderCallbackReconciliationService', () => {
-  let scopeSpy: jest.SpyInstance;
-  beforeEach(() => {
-    scopeSpy = jest
-      .spyOn(scopeHelper, 'resolveActorCapabilityOrganizationScope')
-      .mockResolvedValue(schoolScope);
-  });
-  afterEach(() => jest.restoreAllMocks());
-
-  it('is deny-by-default: with no role granted the capability scope fails closed', async () => {
-    scopeSpy.mockRestore();
+  it('reaches nothing when the admitted school set is empty', async () => {
     const { service, prisma } = build();
-    (prisma as unknown as { user_roles: unknown }).user_roles = {
-      findMany: jest
-        .fn()
-        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
-    };
-    await expect(service.getReceipt(TENANT, ACTOR, RECEIPT)).rejects.toThrow(
-      /authorizes/,
+    prisma.provider_callback_receipts.findFirst.mockResolvedValue(null);
+    const none = { tenantWide: false, organizationIds: [] };
+    await expect(service.getReceipt(TENANT, none, RECEIPT)).rejects.toThrow(
+      'Receipt not found',
     );
-    await expect(
-      service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
-    ).rejects.toThrow(/authorizes/);
+    expect(
+      prisma.provider_callback_receipts.findFirst.mock.calls[0][0].where,
+    ).toEqual({
+      id: RECEIPT,
+      tenant_id: TENANT,
+      organization_id: { in: [] },
+    });
   });
 
   describe('getReceipt', () => {
-    it('resolves the read capability and reads receipt and open reconciliations under tenant + school predicates', async () => {
+    it('reads receipt and open reconciliations under tenant + school predicates', async () => {
       const { service, prisma } = build();
-      const spy = jest.spyOn(caps, 'apiProviderObservabilityGrantRoles');
       prisma.provider_callback_receipts.findFirst.mockResolvedValue({
         id: RECEIPT,
         received_at: receivedAt,
         version: 3,
       });
-      const out = await service.getReceipt(TENANT, ACTOR, RECEIPT);
-      expect(spy).toHaveBeenCalledWith('provider.callback.receipt.read');
-      expect(scopeSpy).toHaveBeenCalledWith(
-        prisma,
-        TENANT,
-        ACTOR,
-        expect.anything(),
-      );
+      const out = await service.getReceipt(TENANT, schoolScope, RECEIPT);
       expect(prisma.provider_callback_receipts.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
@@ -115,7 +97,7 @@ describe('ProviderCallbackReconciliationService', () => {
       const { service, prisma } = build();
       prisma.provider_callback_receipts.findFirst.mockResolvedValue(null);
       await expect(
-        service.getReceipt(TENANT, ACTOR, RECEIPT),
+        service.getReceipt(TENANT, schoolScope, RECEIPT),
       ).rejects.toMatchObject({
         message: 'Receipt not found',
       });
@@ -125,13 +107,16 @@ describe('ProviderCallbackReconciliationService', () => {
     });
 
     it('adds no school predicate for a tenant-wide caller', async () => {
-      scopeSpy.mockResolvedValue({ tenantWide: true, organizationIds: [] });
       const { service, prisma } = build();
       prisma.provider_callback_receipts.findFirst.mockResolvedValue({
         id: RECEIPT,
         received_at: receivedAt,
       });
-      await service.getReceipt(TENANT, ACTOR, RECEIPT);
+      await service.getReceipt(
+        TENANT,
+        { tenantWide: true, organizationIds: [] },
+        RECEIPT,
+      );
       expect(
         prisma.provider_callback_receipts.findFirst.mock.calls[0][0].where,
       ).toEqual({
@@ -153,10 +138,14 @@ describe('ProviderCallbackReconciliationService', () => {
 
     it('records the operator outcome with a CAS on version, closes open rows, creates and audits', async () => {
       const { service, tx } = build();
-      const spy = jest.spyOn(caps, 'apiProviderObservabilityGrantRoles');
       tx.provider_callback_receipts.findFirst.mockResolvedValue(receipt());
-      const out = await service.reconcile(TENANT, ACTOR, RECEIPT, dto());
-      expect(spy).toHaveBeenCalledWith('provider.callback.reconcile');
+      const out = await service.reconcile(
+        TENANT,
+        ACTOR,
+        RECEIPT,
+        dto(),
+        schoolScope,
+      );
       expect(tx.provider_callback_receipts.updateMany).toHaveBeenCalledWith({
         where: {
           id: RECEIPT,
@@ -204,7 +193,7 @@ describe('ProviderCallbackReconciliationService', () => {
         outcome: 'RESOLVED',
       });
       tx.provider_callback_receipts.findFirst.mockResolvedValue(receipt());
-      await service.reconcile(TENANT, ACTOR, RECEIPT, dto());
+      await service.reconcile(TENANT, ACTOR, RECEIPT, dto(), schoolScope);
       expect(
         tx.provider_callback_reconciliations.findFirst.mock.calls[0][0].where,
       ).toEqual({
@@ -225,7 +214,7 @@ describe('ProviderCallbackReconciliationService', () => {
       const { service, tx } = build();
       tx.provider_callback_reconciliations.findFirst.mockResolvedValue(prior);
       await expect(
-        service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+        service.reconcile(TENANT, ACTOR, RECEIPT, dto(), schoolScope),
       ).rejects.toMatchObject({
         response: { code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST' },
       });
@@ -236,7 +225,7 @@ describe('ProviderCallbackReconciliationService', () => {
       const { service, tx } = build();
       tx.provider_callback_receipts.findFirst.mockResolvedValue(null);
       await expect(
-        service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+        service.reconcile(TENANT, ACTOR, RECEIPT, dto(), schoolScope),
       ).rejects.toMatchObject({
         message: 'Receipt not found',
       });
@@ -249,7 +238,7 @@ describe('ProviderCallbackReconciliationService', () => {
       const { service, tx } = build();
       tx.provider_callback_receipts.findFirst.mockResolvedValue(receipt(over));
       await expect(
-        service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+        service.reconcile(TENANT, ACTOR, RECEIPT, dto(), schoolScope),
       ).rejects.toMatchObject({
         code: 'PROVIDER.CALLBACK.RECEIPT_STALE',
       });
@@ -261,7 +250,7 @@ describe('ProviderCallbackReconciliationService', () => {
       tx.provider_callback_receipts.findFirst.mockResolvedValue(receipt());
       tx.provider_callback_receipts.updateMany.mockResolvedValue({ count: 0 });
       await expect(
-        service.reconcile(TENANT, ACTOR, RECEIPT, dto()),
+        service.reconcile(TENANT, ACTOR, RECEIPT, dto(), schoolScope),
       ).rejects.toMatchObject({
         code: 'PROVIDER.CALLBACK.RECEIPT_STALE',
       });

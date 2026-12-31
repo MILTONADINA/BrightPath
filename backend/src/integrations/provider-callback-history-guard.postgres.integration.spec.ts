@@ -31,29 +31,10 @@ import { persistVerifiedCallback } from './provider-callback-receipt-store.helpe
 import { ProviderCallbackReconciliationService } from './provider-callback-reconciliation.service';
 import type { ProviderCallbackVerdict } from './provider-callback-verifier.helper';
 
-// OWNER-GRANT-001 has granted provider.callback.reconcile to no role yet, so the
-// production route answers 403 for everyone. To drive the production
-// reconciliation path against the guarded tables, this file alone grants the
-// capability to `admin`; every query, guard and error mapping stays production.
-jest.mock(
-  '../common/capabilities/api-provider-observability.capabilities',
-  () => {
-    const actual = jest.requireActual<
-      typeof import('../common/capabilities/api-provider-observability.capabilities')
-    >('../common/capabilities/api-provider-observability.capabilities');
-    return {
-      ...actual,
-      apiProviderObservabilityGrantRoles: (
-        capability: Parameters<
-          typeof actual.apiProviderObservabilityGrantRoles
-        >[0],
-      ) =>
-        capability === 'provider.callback.reconcile'
-          ? ['admin']
-          : actual.apiProviderObservabilityGrantRoles(capability),
-    };
-  },
-);
+// The route guard resolves which schools the operator holds the capability in;
+// this file calls the service with the tenant-wide scope, so every query, guard
+// and error mapping stays production.
+const SCOPE = { tenantWide: true, organizationIds: [] };
 
 const T = fixtureId(7303, 1);
 const O = fixtureId(7303, 2);
@@ -557,12 +538,18 @@ describeGuardedHistory(
     });
 
     it('reconcile() succeeds with the guards installed: receipt RECEIVED -> RECONCILED (version + 1), the open reconciliation names its operator once', async () => {
-      const view = await reconciliation.reconcile(PT, OPERATOR, PR_OPEN, {
-        intent_id: fixtureId(7316, 31),
-        outcome: 'RECONCILED',
-        reason: 'Provider statement checked',
-        base_version: 1,
-      });
+      const view = await reconciliation.reconcile(
+        PT,
+        OPERATOR,
+        PR_OPEN,
+        {
+          intent_id: fixtureId(7316, 31),
+          outcome: 'RECONCILED',
+          reason: 'Provider statement checked',
+          base_version: 1,
+        },
+        SCOPE,
+      );
       expect(view).toMatchObject({
         id: PR_OPEN,
         state: 'RECONCILED',
@@ -578,12 +565,18 @@ describeGuardedHistory(
 
     it('reconcile() over a sealed reconciliation actor is refused by the database and surfaces PROVIDER.CALLBACK.RECEIPT_STALE (409), changing nothing', async () => {
       const error: unknown = await reconciliation
-        .reconcile(PT, OPERATOR, PR_SEALED, {
-          intent_id: fixtureId(7316, 32),
-          outcome: 'RECONCILED',
-          reason: 'Provider statement checked',
-          base_version: 1,
-        })
+        .reconcile(
+          PT,
+          OPERATOR,
+          PR_SEALED,
+          {
+            intent_id: fixtureId(7316, 32),
+            outcome: 'RECONCILED',
+            reason: 'Provider statement checked',
+            base_version: 1,
+          },
+          SCOPE,
+        )
         .then(
           () => new Error('the service accepted the change'),
           (e: unknown) => e,

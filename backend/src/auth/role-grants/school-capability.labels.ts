@@ -13,6 +13,14 @@ export interface SchoolCapabilityLabel {
 }
 
 const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'Integrations and retries': {
+    'api.replay.effect.reconcile':
+      'Check an unconfirmed external action with its provider',
+    'api.replay.status.read': 'View requests awaiting confirmation',
+    'provider.callback.receipt.read': 'View provider callback receipts',
+    'provider.callback.reconcile':
+      'Record the outcome of a provider callback receipt',
+  },
   Examinations: {
     EXAM_ACCOMMODATION_DECIDE: 'Decide exam accommodation requests',
     EXAM_ATTENDANCE_RECORD: 'Record attendance at exams',

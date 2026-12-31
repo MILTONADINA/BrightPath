@@ -3,11 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { refuseOnHistoryGuard } from '../common/history-guard-refusal.helper';
-import {
-  resolveActorCapabilityOrganizationScope,
-  type ActorOrganizationScope,
-} from '../common/organization-scope.helper';
-import { apiProviderObservabilityGrantRoles } from '../common/capabilities/api-provider-observability.capabilities';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { ApiProviderObservabilityReconcileDto } from './dto/provider-callback.dto';
 import {
   RECEIPT_SELECT,
@@ -21,21 +17,20 @@ import {
 /**
  * Feature 55 FR-005 - tenant-scoped receipt read and operator reconciliation.
  *
- * Capabilities `provider.callback.receipt.read` / `.reconcile` are granted to
- * no role yet (OWNER-GRANT-001), so both answer 403 until a reviewed grant.
- * Every query carries tenant_id AND the caller's school scope. Reconciling
+ * The route guard admits a holder of `provider.callback.receipt.read` /
+ * `.reconcile` and hands over the schools where it is held. Every query carries
+ * tenant_id AND that school scope. Reconciling
  * records an outcome only: it never applies or replays a provider effect.
  */
 @Injectable()
 export class ProviderCallbackReconciliationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getReceipt(tenantId: string, actorId: string, id: string) {
-    const scope = await this.scope(
-      tenantId,
-      actorId,
-      'provider.callback.receipt.read',
-    );
+  async getReceipt(
+    tenantId: string,
+    scope: ActorOrganizationScope,
+    id: string,
+  ) {
     const receipt = await this.prisma.provider_callback_receipts.findFirst({
       where: { id, tenant_id: tenantId, ...receiptSchoolWhere(scope) },
       select: RECEIPT_SELECT,
@@ -61,12 +56,8 @@ export class ProviderCallbackReconciliationService {
     actorId: string,
     id: string,
     dto: ApiProviderObservabilityReconcileDto,
+    scope: ActorOrganizationScope,
   ) {
-    const scope = await this.scope(
-      tenantId,
-      actorId,
-      'provider.callback.reconcile',
-    );
     return this.prisma.$transaction(async (tx) => {
       const prior = await tx.provider_callback_reconciliations.findFirst({
         where: {
@@ -157,20 +148,4 @@ export class ProviderCallbackReconciliationService {
       return readReceiptInTx(tx, tenantId, scope, id);
     });
   }
-
-  private scope(
-    tenantId: string,
-    actorId: string,
-    capability:
-      'provider.callback.receipt.read' | 'provider.callback.reconcile',
-  ): Promise<ActorOrganizationScope> {
-    return resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      tenantId,
-      actorId,
-      apiProviderObservabilityGrantRoles(capability),
-    );
-  }
-
-  /** Explicit school predicate; tenant-level receipts need tenant-wide scope. */
 }

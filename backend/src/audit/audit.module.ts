@@ -28,6 +28,12 @@ import { ApiProviderObservabilityService } from './api-provider-observability.se
 import { ApiProviderObservabilityController } from './api-provider-observability.controller';
 import { ApiProviderObservabilityCapabilityGuard } from './api-provider-observability-capability.guard';
 import { AbuseBudgetService } from '../common/abuse-budget/abuse-budget.service';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
+import { PrismaOperatorRosterMark } from '../auth/role-grants/operator-roster-mark.store';
+import { InstalledOperatorRosterSource } from '../auth/role-grants/operator-roster.source';
 import { SecurityAuditController } from './security-audit.controller';
 import { AuditVerifyController } from './audit-verify.controller';
 import { AuditAccessGrantsController } from './audit-access-grants.controller';
@@ -84,6 +90,12 @@ import {
     AbuseBudgetService,
     ApiProviderObservabilityService,
     ApiProviderObservabilityCapabilityGuard,
+    // Feature 30 FR-091: the installed signed roster; absent or unverified refuses.
+    {
+      provide: OPERATOR_ROSTER_SOURCE,
+      useClass: InstalledOperatorRosterSource,
+    },
+    { provide: OPERATOR_ROSTER_MARK, useClass: PrismaOperatorRosterMark },
     AuditEventsService,
     AuditIntegrityService,
     AuditSearchSnapshotService,
@@ -116,7 +128,6 @@ import {
     AuditService,
     ProductionSignalService,
     AbuseBudgetService,
-    ApiProviderObservabilityCapabilityGuard,
     AuditDisclosureGuard,
     SECURITY_AUDIT_CAPABILITY_SOURCE,
   ],

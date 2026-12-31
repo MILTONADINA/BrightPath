@@ -1,7 +1,7 @@
 /**
  * BPB-API-REPLAY FR-010 / US-56.2 — narrow, tenant- and school-scoped
- * reconciliation reads and the reconcile action. Both capabilities are
- * deny-by-default (OWNER-GRANT-001), so every call is refused until granted.
+ * reconciliation reads and the reconcile action. The route guard admits a named
+ * school capability holder and sets the school scope these queries carry.
  */
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -11,11 +11,6 @@ import {
   type ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
 } from '../organization-scope.helper';
-import {
-  API_REPLAY_CAPABILITIES,
-  type ApiReplayCapability,
-  holdsApiReplayCapability,
-} from './api-replay.capabilities';
 import { ApiReplayEffectBoundaryService } from './api-replay-effect-boundary.service';
 import {
   apiReplayKeysetWhere,
@@ -30,7 +25,6 @@ import type {
 export interface ApiReplayCaller {
   readonly tenantId: string;
   readonly actorId: string;
-  readonly roles: readonly string[];
   readonly scope: ActorOrganizationScope;
 }
 
@@ -45,7 +39,7 @@ export class ApiReplayReconciliationService {
     caller: ApiReplayCaller,
     intentId: string,
   ): Promise<ApiReplayIntentStatusDto> {
-    this.require(caller, API_REPLAY_CAPABILITIES.statusRead);
+    this.require(caller);
     const orgWhere = requiredOrganizationRecordScopeWhere(caller.scope);
     const effect = await this.prisma.api_replay_external_effects.findFirst({
       where: { tenant_id: caller.tenantId, intent_id: intentId, ...orgWhere },
@@ -81,7 +75,7 @@ export class ApiReplayReconciliationService {
     caller: ApiReplayCaller,
     query: { limit?: number; cursor?: string },
   ): Promise<ApiReplayIndeterminatePageDto> {
-    this.require(caller, API_REPLAY_CAPABILITIES.statusRead);
+    this.require(caller);
     const limit = Math.min(Math.max(query.limit ?? 25, 1), 100);
     const cursor = query.cursor ? decodeApiReplayCursor(query.cursor) : null;
     if (query.cursor && !cursor)
@@ -122,7 +116,7 @@ export class ApiReplayReconciliationService {
     caller: ApiReplayCaller,
     effectId: string,
   ): Promise<{ state: string }> {
-    this.require(caller, API_REPLAY_CAPABILITIES.reconcile);
+    this.require(caller);
     const row = await this.prisma.api_replay_external_effects.findFirst({
       where: {
         id: effectId,
@@ -147,14 +141,8 @@ export class ApiReplayReconciliationService {
     );
   }
 
-  private require(
-    caller: ApiReplayCaller,
-    capability: ApiReplayCapability,
-  ): void {
-    if (
-      !caller.tenantId ||
-      !holdsApiReplayCapability(caller.roles, capability)
-    ) {
+  private require(caller: ApiReplayCaller): void {
+    if (!caller.tenantId) {
       throw new DomainException(
         ErrorCode.IDEMPOTENCY_RECONCILIATION_DENIED,
         'Reconciliation is not authorized',

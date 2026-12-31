@@ -6,7 +6,6 @@ import * as alumniJobs from './alumni-jobs-community.capabilities';
 import * as alumniOec from './alumni-onboarding-events-contribution.capabilities';
 import * as alumniOutcomes from './alumni-outcomes.capabilities';
 import * as apiCohortExport from './api-cohort-export.capabilities';
-import * as apiProviderObs from './api-provider-observability.capabilities';
 import * as conduct from './conduct-due-process.capabilities';
 import * as consentScope from './consent-scope.capabilities';
 import * as domainPersistence from './domain-persistence.capabilities';
@@ -471,11 +470,6 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
         recordBoundaries.recordBoundaryRoles as never,
         recordBoundaries.RECORD_BOUNDARY_OPERATIONS,
       ],
-      [
-        'api provider observability',
-        apiProviderObs.apiProviderObservabilityGrantRoles as never,
-        apiProviderObs.API_PROVIDER_OBSERVABILITY_CAPABILITIES,
-      ],
     ];
     for (const [name, lookup, vocab] of emptyByDefault) {
       for (const cap of ids(vocab)) {
@@ -501,10 +495,6 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
         domainPersistence.rolesForDomainPersistenceCapability as never,
       ],
       ['jobs', workflowJobs.rolesForJobsCapability as never],
-      [
-        'api provider observability',
-        apiProviderObs.apiProviderObservabilityGrantRoles as never,
-      ],
     ];
     for (const [name, lookup] of unknownIsEmpty) {
       expect({ name, roles: lookup('no.such.capability' as never) }).toEqual({
@@ -592,7 +582,7 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
     ).toBe(false);
   });
 
-  it('web-native credentials, tertiary attendance, workflow contract, api observability', () => {
+  it('web-native credentials, tertiary attendance, workflow contract', () => {
     expect(
       Array.from(ids(webNative.WEB_NATIVE_CREDENTIAL_OPERATIONS)).length,
     ).toBeGreaterThan(0);
@@ -628,22 +618,6 @@ describe('shipped grant tables are deny-by-default and consistent with their loo
         workflowContract.workflowContractCapabilityGranted(
           cap as never,
           JUNK_ROLES,
-        ),
-      ).toBe(false);
-    }
-    for (const cap of ids(
-      apiProviderObs.API_PROVIDER_OBSERVABILITY_CAPABILITIES,
-    )) {
-      expect(
-        apiProviderObs.holdsApiProviderObservabilityCapability(
-          [],
-          cap as never,
-        ),
-      ).toBe(false);
-      expect(
-        apiProviderObs.holdsApiProviderObservabilityCapability(
-          JUNK_ROLES,
-          cap as never,
         ),
       ).toBe(false);
     }

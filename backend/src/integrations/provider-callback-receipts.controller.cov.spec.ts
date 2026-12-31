@@ -1,19 +1,23 @@
 import { BadRequestException } from '@nestjs/common';
 import { ProviderCallbackReceiptsController } from './provider-callback-receipts.controller';
 
-const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
+const scope = { tenantWide: false, organizationIds: ['school-1'] };
+const req = {
+  user: { sub: 'user-1', tenant_id: 'tenant-1' },
+  organizationScope: scope,
+} as never;
 
 describe('ProviderCallbackReceiptsController', () => {
   const svc = { getReceipt: jest.fn(), reconcile: jest.fn() };
   const ctrl = new ProviderCallbackReceiptsController(svc as never);
   beforeEach(() => jest.resetAllMocks());
 
-  it('get reads a receipt scoped to the JWT tenant and actor', async () => {
+  it('get reads a receipt scoped to the JWT tenant and the admitted schools', async () => {
     svc.getReceipt.mockResolvedValue({ id: 'r1' });
     await expect(ctrl.get({ id: 'r1' } as never, req)).resolves.toEqual({
       id: 'r1',
     });
-    expect(svc.getReceipt).toHaveBeenCalledWith('tenant-1', 'user-1', 'r1');
+    expect(svc.getReceipt).toHaveBeenCalledWith('tenant-1', scope, 'r1');
   });
 
   it('reconcile rejects when neither idempotency header is present', () => {
@@ -45,6 +49,7 @@ describe('ProviderCallbackReceiptsController', () => {
         'user-1',
         'r1',
         dto,
+        scope,
       );
     },
   );

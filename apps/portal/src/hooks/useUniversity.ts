@@ -45,7 +45,6 @@ export type {
   Student,
   TranscriptRequest,
   ResearchProject,
-  ThesisSubmission,
   StaffMember,
   Course,
   DeanStats,

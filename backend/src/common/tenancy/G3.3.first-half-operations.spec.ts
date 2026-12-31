@@ -154,6 +154,7 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
+import { proveOwnResearch } from './G3.3.own-research-rows.spec-helper';
 import {
   proveAssessmentListRead,
   proveTeacherGrantRead,
@@ -200,6 +201,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  OWN_RESEARCH: proveOwnResearch,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
@@ -255,7 +257,15 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // Feature 38 FR-015: no role; the stored named grant alone admits.
+  // Feature 77 FR-032: the student's own thesis routes.
+  OWN_RESEARCH: [
+    'university.research_thesis.submit',
+    'university.research_thesis.own_project_list',
+  ],
   SCHOOL_GRANT_DOOR: [
+    'university.research_thesis.dvc_list',
+    'university.research_thesis.dvc_stats',
+    'university.research_thesis.dvc_pending_list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',

@@ -10,6 +10,7 @@ import {
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   UniversityKeysetQueryDto,
   UniversityThesisPageDto,
@@ -36,6 +37,7 @@ export class UniversityThesisListController {
   @Get('thesis')
   @ApiOperation({ summary: 'Thesis submissions of the granted schools' })
   @ApiOkResponse({ type: UniversityThesisPageDto })
+  @ProjectedResponse(UniversityThesisPageDto)
   list(
     @Req() req: RoleScopedRequest,
     @Query() query: UniversityKeysetQueryDto,
@@ -47,6 +49,7 @@ export class UniversityThesisListController {
   @Get('pending/thesis')
   @ApiOperation({ summary: 'Theses of the granted schools with no result' })
   @ApiOkResponse({ type: UniversityThesisPageDto })
+  @ProjectedResponse(UniversityThesisPageDto)
   pending(
     @Req() req: RoleScopedRequest,
     @Query() query: UniversityKeysetQueryDto,

@@ -352,7 +352,6 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
-  },
   // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
   // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
   // them in every list-A selector with no one choosing them. Owner confirms
@@ -502,18 +501,6 @@ const PENDING_REGISTRATION = [
   // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
   // them in every list-A selector with no one choosing them. Owner confirms
   // the id and the ledger row before main.
-  {
-    operation: 'enrolment.prerequisite.list',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisites',
-    ledger: 'BM-041',
-  },
-  {
-    operation: 'enrolment.prerequisite-policy.published-kinds',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
-    ledger: 'BM-041',
-  },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
@@ -624,7 +611,6 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-GPA-RULE-CURRENT-READ-001',
     binding: 'GET /api/v1/grades/gpa-rules/current',
     ledger: 'BM-242',
-  },
   },
 ] as const;
 

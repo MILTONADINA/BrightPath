@@ -9,10 +9,10 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import {
   grantWorld,
-  OTHER_TENANT,
   PERSON,
   SCHOOL,
   SIBLING,
+  refusals as grantRefusals,
   TENANT,
   type GrantWorld,
 } from '../auth/role-grants/named-grant-route.spec-helper';
@@ -182,7 +182,7 @@ describe('FR-025 DVC thesis reads behind the stored grant', () => {
   });
 
   const refusals: [string, (world: GrantWorld) => unknown][] = [
-    ['no grant', () => undefined],
+    ...grantRefusals(THESIS_READ_CAPABILITY),
     [
       'a role label and no grant',
       (world) =>
@@ -194,12 +194,6 @@ describe('FR-025 DVC thesis reads behind the stored grant', () => {
           role: 'deputy_vice_chancellor',
         }),
     ],
-    [
-      'a grant of another tenant',
-      (world) =>
-        world.named(THESIS_READ_CAPABILITY, { tenant_id: OTHER_TENANT }),
-    ],
-    ['a revoked grant', (world) => world.revoke(granted(world))],
   ];
   it.each(refusals)(
     'FR-025-AC-THESIS-GRANT refuses %s on all three reads',

@@ -246,8 +246,8 @@ describe('BP-MESSAGE-GROUP-001 FR-029 NOT_PROVEN (fixer reported unproven) a gro
     await expect(
       w.send.sendMessage(dto, 'parent-2', 't1'),
     ).rejects.toMatchObject({ code: ErrorCode.OPERATION_NOT_PERMITTED });
-    // The one transaction is the removal with its record; nothing is sent.
-    expect(w.prisma.$transaction).toHaveBeenCalledTimes(1);
+    // The send is refused before any transaction; nothing is sent.
+    expect(w.prisma.$transaction).not.toHaveBeenCalled();
     expect(w.tx.conversation_messages.create).not.toHaveBeenCalled();
   });
 

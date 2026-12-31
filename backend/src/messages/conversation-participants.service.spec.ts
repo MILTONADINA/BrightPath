@@ -244,6 +244,12 @@ describe('ConversationParticipantsService', () => {
             inTx.push('lock');
             return Promise.resolve(1);
           }),
+          audit_logs: {
+            createMany: jest.fn(() => {
+              inTx.push('record');
+              return Promise.resolve({ count: 1 });
+            }),
+          },
           conversation_participants: {
             updateMany: jest.fn(() => {
               inTx.push('updateMany');
@@ -255,7 +261,7 @@ describe('ConversationParticipantsService', () => {
 
     await service.removeParticipant('c-1', 'u-2', 'u-1', 't-1');
 
-    expect(inTx).toEqual(['lock', 'updateMany']);
+    expect(inTx).toEqual(['lock', 'updateMany', 'record']);
     expect(prisma.conversation_participants.updateMany).not.toHaveBeenCalled();
   });
 

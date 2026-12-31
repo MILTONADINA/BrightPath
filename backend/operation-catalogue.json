@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:dea7a10259eb5606aa7c8e218ad3be98b756ae52b4aaba1247f2f57a6f8958e7",
-  "count": 3527,
+  "digest": "sha256:43d2f4a35435650cd42bc8028419d1743cb3b07f9b000a6157b74becd331b315",
+  "count": 3529,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8012,6 +8012,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/enrolment/learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/enrolment/learners",
+      "owning_module": "enrolment-read",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-read/enrolment-learner.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/enrolment/schools/:organizationId/cohort-section-links",
@@ -32770,6 +32784,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/enrolment-read/cohort-section-link.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end",
+      "owning_module": "enrolment-read",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/enrolment-read/cohort-section-link-end.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication",

@@ -1,14 +1,6 @@
 /** Ending a published link (feature 96 FR-013.c): a reason is asked for, then sent. */
 import { useState } from 'react';
 import { Button, Stack, TextField } from '@mui/material';
-import type { SectionLink } from '@/lib/api/cohort-section-links';
-
-/** The stored record of an ended link; null for a link nobody ended. */
-export function endedRecord(link: SectionLink): string | null {
-  if (!link.ended_at) return null;
-  const who = link.ended_by_name ?? 'a person with no recorded name';
-  return `Ended ${link.ended_at.slice(0, 10)} by ${who}: ${link.end_reason}`;
-}
 
 export function EndLinkControl({
   name,

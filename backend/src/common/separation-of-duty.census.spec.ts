@@ -515,6 +515,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.published-kinds',
   'enrolment.prerequisite.list',
   'enrolment.membership.list',
+  // J001/P1-54: read only; merge-receipts/verifier-placement-97a66900ea.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'enrolment.learner.list',
   // Feature 31 register correction: one actor appends a correction; an approver
   // reopens alone, recording no approval. The routes name no second actor.
   'attendance.register.mark.correct',

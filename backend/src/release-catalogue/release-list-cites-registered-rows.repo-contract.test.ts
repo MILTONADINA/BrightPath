@@ -57,31 +57,36 @@ const PENDING_REGISTRATION = [
   {
     operation: 'tenant.slug.confirm',
     requirement: 'tenant.slug.confirm',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.slug.release',
     requirement: 'tenant.slug.release',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.verify',
     requirement: 'tenant.domain.verify',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.rotate',
     requirement: 'tenant.domain.rotate',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.remove',
     requirement: 'tenant.domain.remove',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
     ledger: 'BM-074',
   },
   // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
@@ -295,6 +300,15 @@ const PENDING_REGISTRATION = [
       'GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options',
     ledger: 'BM-147',
   },
+  // J001/P1-54: no registered row for the narrow placement picker; stay disabled.
+  // Review: merge-receipts/verifier-placement-97a66900ea.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'enrolment.learner.list',
+    requirement: 'BP-ENROLMENT-LEARNERS-001',
+    binding: 'GET /api/v1/enrolment/learners',
+    ledger: 'P1-54',
+  },
   // PENDING REGISTRATION: naming an approver and granting a school capability
   // (BM-139, feature 30 FR-039), one requirement. Reason: no registered id fits:
   // the grant ids are on list A, the list read has no row, and 0420 is a check.
@@ -482,7 +496,8 @@ const PENDING_REGISTRATION = [
   {
     operation: 'saas.cancellation_terms.publish',
     requirement: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
-    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    binding:
+      'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
     ledger: 'BM-242',
   },
   {

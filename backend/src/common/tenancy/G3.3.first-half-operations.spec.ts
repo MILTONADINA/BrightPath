@@ -437,6 +437,9 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite-policy.published-kinds',
     'enrolment.prerequisite.list',
     'enrolment.membership.list',
+    // J001/P1-54: school grant; merge-receipts/verifier-placement-97a66900ea.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'enrolment.learner.list',
     // Feature 31 submitted-register correction and reopening.
     'attendance.register.mark.correct',
     'attendance.register.reopen',

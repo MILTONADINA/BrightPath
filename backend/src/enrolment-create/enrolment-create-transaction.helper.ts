@@ -222,6 +222,12 @@ async function consumePrerequisite(
 /** Database guards own the last-seat and superseded-cohort races. */
 export function mapConcurrentWriteError(error: unknown): unknown {
   const message = error instanceof Error ? error.message : '';
+  if (message.includes('academic.section_capacity_full')) {
+    return new ConflictException({
+      code: 'ENROLMENT_SECTION_FULL',
+      message: 'This class section is full.',
+    });
+  }
   if (message.includes('academic.cohort_capacity_full')) {
     return new ConflictException({
       code: 'ENROLMENT_COHORT_FULL',

@@ -56328,6 +56328,94 @@
         ]
       }
     },
+    "/api/v1/enrolment/learners": {
+      "get": {
+        "operationId": "EnrolmentLearnerController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 220,
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/EnrolmentLearnerPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Choose a learner in the current enrolment school",
+        "tags": [
+          "Enrolment"
+        ]
+      }
+    },
     "/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options": {
       "get": {
         "operationId": "CohortSectionLinkController_sectionOptions",
@@ -56863,7 +56951,7 @@
             "description": "Learner or cohort version not found at this school"
           },
           "409": {
-            "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_NOT_AUTHORIZED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_COHORT_FULL, ENROLMENT_INTENT_REUSED or ENROLMENT_CONFLICT"
+            "description": "Coded refusal: ENROLMENT_PREREQUISITE_NOT_CONFIGURED, ENROLMENT_PREREQUISITE_NOT_AUTHORIZED, ENROLMENT_DUPLICATE_ACTIVE, ENROLMENT_COHORT_NOT_CURRENT, ENROLMENT_COHORT_FULL, ENROLMENT_SECTION_FULL, ENROLMENT_INTENT_REUSED or ENROLMENT_CONFLICT"
           },
           "422": {
             "description": "ENROLMENT_APPLICATION_DECISION_REQUIRED: the prerequisite is a submitted or scored application; the decision, offer and acceptance transitions come first (FR-022)"
@@ -264610,6 +264698,69 @@
           "reason",
           "reopened_by",
           "reopened_at"
+        ]
+      },
+      "EnrolmentLearnerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "first_name": {
+            "type": "string"
+          },
+          "last_name": {
+            "type": "string"
+          },
+          "admission_number": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "current_class": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "admission_number",
+          "status",
+          "current_class"
+        ]
+      },
+      "EnrolmentLearnerPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnrolmentLearnerDto"
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pagination",
+          "next_cursor",
+          "data",
+          "total"
         ]
       },
       "CohortSectionOptionDto": {

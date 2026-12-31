@@ -88,8 +88,8 @@ export function schoolGet(path: string): Promise<unknown> {
   if (path === '/academic/calendar-years') {
     return Promise.resolve({ data: { data: [], meta: { limit: 25, hasMore: false, nextCursor: null } } });
   }
-  if (path === '/students') {
-    return Promise.resolve({ data: [LEARNER], meta: { total: 1, page: 1, limit: 50, hasMore: false } });
+  if (path === '/enrolment/learners') {
+    return Promise.resolve({ data: { data: [LEARNER], total: 1 } });
   }
   return Promise.reject(new Error(`unexpected GET ${path}`));
 }

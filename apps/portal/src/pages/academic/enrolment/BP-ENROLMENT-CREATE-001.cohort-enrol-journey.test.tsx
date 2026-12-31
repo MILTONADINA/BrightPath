@@ -118,7 +118,8 @@ describe('BP-ENROLMENT-CREATE-001 FR-048 enrolment on the Classes and Cohorts sc
       ],
     ]);
     expect(getPaths()).not.toContain('/access/role-grants');
-    expect(api.get).toHaveBeenCalledWith('/students', { params: expect.objectContaining({ page: 1, limit: 50 }) });
+    expect(getPaths()).not.toContain('/students');
+    expect(api.get).toHaveBeenCalledWith('/enrolment/learners', { params: expect.objectContaining({ cursor: undefined, limit: 50 }) });
   });
 
   it('BP-ENROLMENT-CREATE-001 FR-048: without the capability there is no act and none of its reads, whatever the role label', async () => {
@@ -131,6 +132,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-048 enrolment on the Classes and Cohorts sc
     expect(screen.queryByRole('heading', { name: 'Enrolment prerequisites' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Enrol learner' })).not.toBeInTheDocument();
     expect(getPaths()).not.toContain('/students');
+    expect(getPaths()).not.toContain('/enrolment/learners');
     expect(getPaths()).not.toContain('/access/role-grants');
     expect(getPaths()).not.toContain('/enrolment-prerequisite-policies/published');
     expect(api.post).not.toHaveBeenCalled();
@@ -139,7 +141,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-048 enrolment on the Classes and Cohorts sc
   it('BP-ENROLMENT-CREATE-001 FR-048: a failed learner read is shown as failed, never as no learners, and can be retried', async () => {
     let answers = false;
     api.get.mockImplementation((path: string) =>
-      path === '/students' && !answers ? Promise.reject(new Error('Network Error')) : schoolGet(path),
+      path === '/enrolment/learners' && !answers ? Promise.reject(new Error('Network Error')) : schoolGet(path),
     );
     openCohortScreen();
 

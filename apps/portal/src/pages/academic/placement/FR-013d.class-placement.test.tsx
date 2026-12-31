@@ -41,7 +41,7 @@ function answer(path: string) {
   if (path === '/academic/cohorts') return Promise.resolve(page([COHORT]));
   if (path === '/enrolment-prerequisite-policies/published') return Promise.resolve({ data: { policy: null } });
   if (path === '/enrolment-memberships') return Promise.resolve({ data: { data: [], meta: { nextCursor: null } } });
-  if (path === '/students') return Promise.resolve({ data: { data: [], meta: { total: 0 } } });
+  if (path === '/enrolment/learners') return Promise.resolve({ data: { data: [], total: 0 } });
   return Promise.reject(new Error(`unexpected read ${path}`));
 }
 
@@ -70,6 +70,9 @@ describe('FR-013.d class placement screen', () => {
       .find((box) => box.querySelector('option[value="cohort-1"]'));
     fireEvent.change(cohortField as HTMLElement, { target: { value: 'cohort-1' } });
     expect(await screen.findByText('Class: East')).toBeInTheDocument();
+    const paths = api.get.mock.calls.map(([path]) => path);
+    expect(paths).toContain('/enrolment/learners');
+    expect(paths).not.toContain('/students');
   });
 
   it('FR-013.c shows who ended a link, when and why', async () => {

@@ -1,7 +1,7 @@
 /**
  * Feature 96 FR-013 over HTTP on the whole migration chain: the real module,
  * controllers, guards and services. Only the session guard is stood in for, and
- * every person holds access_grants rows only (no user_roles label).
+ * every admitted person holds access_grants rows only (no user_roles label).
  */
 import { randomUUID } from 'node:crypto';
 import {
@@ -12,6 +12,10 @@ import {
 import { Prisma } from '@prisma/client';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { AcademicCohortVersionController } from '../academic-versions/academic-cohort-version.controller';
+import { AcademicCohortVersionService } from '../academic-versions/academic-cohort-version.service';
+import { EnrolmentExitController } from '../enrollments/enrolment-exit.controller';
+import { EnrolmentExitService } from '../enrollments/enrolment-exit.service';
 import { approverOperation } from '../approver-grants/approver-families';
 import { AuditModule } from '../audit/audit.module';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -27,6 +31,7 @@ import {
 } from './dto/cohort-section-link.dto';
 import {
   seedCohort,
+  seedStudent,
   seedSchool,
   seedTenant,
   seedUser,
@@ -105,6 +110,10 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
   }
 
   beforeAll(async () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      ENCRYPTION_KEY: 'k'.repeat(32),
+    });
     db = await startChainDb();
     prisma = db.prisma;
     tenantId = await seedTenant(prisma);
@@ -136,6 +145,8 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
 
     const moduleRef = await Test.createTestingModule({
       imports: [PrismaModule, AuditModule, EnrolmentCreateModule],
+      controllers: [AcademicCohortVersionController, EnrolmentExitController],
+      providers: [AcademicCohortVersionService, EnrolmentExitService],
     })
       .overrideProvider(PrismaService)
       .useValue(prisma)
@@ -148,7 +159,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
           }>();
           req.user = {
             sub: req.headers['x-test-user'],
-            tenant_id: tenantId,
+            tenant_id: req.headers['x-test-tenant'] ?? tenantId,
             ...(req.headers['x-test-impersonated']
               ? { actorSub: randomUUID(), impersonationSessionId: 'imp-1' }
               : {}),
@@ -170,6 +181,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
   }, 600_000);
 
   afterAll(async () => {
+    jest.restoreAllMocks();
     await app?.close();
     await db.stop();
   });
@@ -210,9 +222,185 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
     ).send({ intent_id: randomUUID() });
   const list = (user: string, schoolId?: string, impersonated = false) =>
     as(request(app.getHttpServer()).get(base(schoolId)), user, impersonated);
+  const learners = (user: string, support = false) =>
+    as(request(app.getHttpServer()).get('/enrolment/learners'), user, support);
+
+  it('AC2 refuses no grant, label, support, other tenant and school, hides removed learners', async () => {
+    const label = await person();
+    await learners(label).expect(403);
+    await prisma.$executeRaw(Prisma.sql`
+      INSERT INTO public.user_roles (user_id, tenant_id, organization_id, role)
+      VALUES (${label}::uuid, ${tenantId}::uuid, ${school.schoolId}::uuid, 'admin')`);
+    await learners(label).expect(403);
+    await learners(drafter, true).expect(403);
+    await learners(drafter)
+      .set('x-test-tenant', await seedTenant(prisma))
+      .expect(403);
+    await learners(drafter)
+      .query({ organization_id: sibling.schoolId })
+      .expect(404);
+    await learners(drafter).query({ limit: 101 }).expect(400);
+    await seedStudent(prisma, sibling);
+    const removed = await seedStudent(prisma, school);
+    await prisma.students.update({
+      where: { id: removed },
+      data: { deleted_at: new Date() },
+    });
+    const id = await seedStudent(prisma, school);
+    const page = await learners(drafter).expect(200);
+    expect(page.body.data).toEqual([
+      {
+        id,
+        first_name: 'Learner',
+        last_name: expect.any(String),
+        admission_number: expect.any(String),
+        status: expect.any(String),
+        current_class: null,
+      },
+    ]);
+    const another = await seedStudent(prisma, school);
+    const seen = [];
+    let cursor: string | undefined;
+    for (const number of [1, 2]) {
+      const result = await learners(drafter)
+        .query({ cursor, limit: 1, search: 'learner' })
+        .expect(200);
+      expect(result.body.pagination).toBe('LIVE_KEYSET');
+      cursor = result.body.next_cursor;
+      if (number === 1) {
+        expect(cursor).toEqual(expect.any(String));
+        await learners(drafter)
+          .query({ cursor, limit: 1, search: 'other' })
+          .expect(400);
+      } else expect(cursor).toBeNull();
+      expect(result.body.total).toBe(2);
+      expect(result.body.data).toHaveLength(1);
+      seen.push(result.body.data[0].id);
+    }
+    expect(seen.sort()).toEqual([id, another].sort());
+    const ambiguous = await person();
+    for (const target of [school, sibling]) {
+      await grant(ambiguous, target.schoolId, 'school_administrator', [
+        'BP-ENROLMENT-CREATE-001',
+      ]);
+    }
+    await learners(ambiguous).expect(403);
+  });
+
+  it.each(['J001', 'P1-54'])(
+    '%s empty school to withdrawal and a free seat',
+    async (item) => {
+      const s = await seedSchool(prisma, tenantId);
+      const actor = await person();
+      const publisher = await person();
+      await grant(actor, s.schoolId, 'school_administrator', [
+        'BP-ENROLMENT-CREATE-001',
+        'BP-ACADEMIC-COHORT-001',
+        'BP-PROGRESSION-WITHDRAW-001',
+      ]);
+      await grant(publisher, s.schoolId, 'teacher', [
+        'BP-ATTENDANCE-COMMIT-001',
+      ]);
+      for (const id of [actor, publisher]) {
+        await grant(id, s.schoolId, null, [
+          approverOperation('cohort_section_link'),
+        ]);
+      }
+      const post = (
+        path: string,
+        body: object,
+        user = actor,
+        intent = randomUUID(),
+      ) =>
+        as(request(app.getHttpServer()).post(path), user)
+          .set('Idempotency-Key', intent)
+          .send({ ...body, intent_id: intent });
+      await prisma.schools.updateMany({
+        where: { tenant_id: tenantId, organization_id: s.schoolId },
+        data: { level: 'primary' },
+      });
+      await prisma.academic_years.update({
+        where: { id: s.yearId },
+        data: { end_date: new Date(Date.now() + 365 * DAY) },
+      });
+      await prisma.class_sections.update({
+        where: { id: s.sectionId },
+        data: { capacity: 1 },
+      });
+      const cohort = await post('/academic/cohorts', {
+        calendar_version_id: s.calendarId,
+        level_code: s.schoolId.slice(0, 18),
+        name: item,
+        capacity: item === 'J001' ? 1 : 2,
+      }).expect(201);
+      const cohort_version_id: string = cohort.body.id;
+      const path = base(s.schoolId);
+      const link = await post(path, {
+        cohort_version_id,
+        class_section_id: s.sectionId,
+      }).expect(201);
+      const publication = `${path}/${link.body.id}/publication`;
+      await post(publication, {}).expect(409);
+      await post(publication, {}, publisher).expect(201);
+      const scope = { organization_id: s.schoolId };
+      const policies = '/enrolment-prerequisite-policies';
+      const policy = await post(policies, {
+        ...scope,
+        prerequisite_kinds: ['EXISTING_LEARNER'],
+      }).expect(201);
+      await post(`${policies}/${policy.body.id}/publish`, scope).expect(201);
+      const prepare = async () => {
+        const learner_id = await seedStudent(prisma, s);
+        const record = await post('/enrolment-prerequisites', {
+          ...scope,
+          learner_id,
+          prerequisite_kind: 'EXISTING_LEARNER',
+        }).expect(201);
+        return {
+          ...scope,
+          learner_id,
+          cohort_version_id,
+          effective_from: '2026-01-19',
+          prerequisite_record_id: record.body.id,
+        };
+      };
+      const first = await prepare();
+      const intent = randomUUID();
+      const place = () => post('/enrolment-memberships', first, actor, intent);
+      const membership = await place().expect(201);
+      expect((await place().expect(201)).body.id).toBe(membership.body.id);
+      const read = async () => (await learners(actor).expect(200)).body.data;
+      expect(await read()).toEqual([
+        expect.objectContaining({
+          id: first.learner_id,
+          current_class: `Grade 4 ${s.schoolId}`,
+        }),
+      ]);
+      const next = await prepare();
+      const refused = await post('/enrolment-memberships', next).expect(409);
+      expect(refused.body.error.code).toBe(
+        item === 'J001' ? 'ENROLMENT_COHORT_FULL' : 'ENROLMENT_SECTION_FULL',
+      );
+      await post(`/enrollments/${membership.body.id}/withdraw`, {
+        effective_at: '2026-03-01T06:00:00Z',
+        reason_code: 'VOLUNTARY',
+      }).expect(200);
+      expect(await read()).toContainEqual(
+        expect.objectContaining({ id: first.learner_id, current_class: null }),
+      );
+      await post('/enrolment-memberships', next).expect(201);
+      expect(await read()).toContainEqual(
+        expect.objectContaining({
+          id: next.learner_id,
+          current_class: `Grade 4 ${s.schoolId}`,
+        }),
+      );
+    },
+  );
+
   const linkCount = () =>
     prisma.cohort_section_link_versions.count({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, organization_id: school.schoolId },
     });
 
   it('a holder drafts once; a repeat returns the same open draft', async () => {

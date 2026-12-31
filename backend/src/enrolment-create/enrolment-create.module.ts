@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { EnrolmentLearnerController } from '../enrolment-read/enrolment-learner.controller';
+import { EnrolmentLearnerService } from '../enrolment-read/enrolment-learner.service';
 import { EnrolmentCreateController } from './enrolment-create.controller';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import { EnrolmentMembershipListController } from './enrolment-membership-list.controller';
@@ -20,6 +22,7 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
 @Module({
   imports: [ApproverGrantsModule],
   controllers: [
+    EnrolmentLearnerController,
     CohortSectionLinkController,
     CohortSectionLinkEndController,
     EnrolmentCreateController,
@@ -28,6 +31,7 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
     EnrolmentPrerequisiteController,
   ],
   providers: [
+    EnrolmentLearnerService,
     EnrolmentCreateService,
     EnrolmentMembershipListService,
     EnrolmentPolicyService,

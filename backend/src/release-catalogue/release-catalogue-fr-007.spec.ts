@@ -464,6 +464,9 @@ const PINNED: Record<string, string> = {
   // Reason: the rows of member J002 (4bab44a138). Ledger BM-172.
   // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
   // supervisor ruling 2026-12-23, owner confirms before main
+  // J001/P1-54: placement picker; merge-receipts/verifier-placement-97a66900ea.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'enrolment.learner.list': 'GET /api/v1/enrolment/learners',
   'enrolment.membership.list': 'GET /api/v1/enrolment-memberships',
   'enrolment.prerequisite-policy.read':
     'GET /api/v1/enrolment-prerequisite-policies/published',

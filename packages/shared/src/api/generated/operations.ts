@@ -5295,6 +5295,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/{id}/exit/corrections',
     tags: ['Enrollments'],
   },
+  EnrolmentLearnerController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment/learners',
+    tags: ['Enrolment'],
+  },
   EnrolmentMembershipListController_list: {
     method: 'GET',
     path: '/api/v1/enrolment-memberships',

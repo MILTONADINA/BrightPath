@@ -23,6 +23,7 @@ import { EnrolmentPolicyService } from '../enrolment-create/enrolment-policy.ser
 import { EnrolmentPrerequisiteController } from '../enrolment-create/enrolment-prerequisite.controller';
 import { EnrolmentPrerequisiteService } from '../enrolment-create/enrolment-prerequisite.service';
 import {
+  publishLink,
   seedCohort,
   seedLegacy,
   seedMembership,
@@ -462,6 +463,35 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     await expect(memberships(learner)).resolves.toBe(1);
   });
 
+  it('FR-013.e a shared section reserves the last seat once and ignores deleted learners', async () => {
+    const w = await world();
+    await granted(w);
+    const second = await seedCohort(prisma, w.s);
+    await prisma.class_sections.update({
+      where: { id: w.s.sectionId },
+      data: { capacity: 1 },
+    });
+    await publishLink(prisma, w.s, w.cohort);
+    await publishLink(prisma, w.s, second);
+    const a = await free(w);
+    const b = await free(w);
+    const results = await Promise.all([
+      place(w, a, w.cohort),
+      place(w, b, second),
+    ]);
+    expect(results.map((row) => row.status).sort()).toEqual([201, 409]);
+    expect(results.find((row) => row.status === 409)?.body).toMatchObject({
+      code: 'ENROLMENT_SECTION_FULL',
+      message: 'This class section is full.',
+    });
+    expect((await memberships(a)) + (await memberships(b))).toBe(1);
+    await prisma.students.update({
+      where: { id: results[0].status === 201 ? a : b },
+      data: { deleted_at: new Date() },
+    });
+    expect((await place(w, await free(w), second)).status).toBe(201);
+  });
+
   it('BP-ENROLMENT-CREATE-001 a class at its capacity refuses the next learner and places nobody', async () => {
     const w = await world();
     await granted(w);
@@ -488,5 +518,23 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     expect(refused.status).toBe(409);
     expect(refused.body.code).toBe('ENROLMENT_COHORT_FULL');
     await expect(memberships(next)).resolves.toBe(0);
+    const first = await prisma.enrolment_memberships.findFirstOrThrow({
+      where: { cohort_version_id: oneSeat.id },
+      select: { learner_id: true },
+    });
+    await prisma.students.update({
+      where: { id: first.learner_id },
+      data: { deleted_at: new Date() },
+    });
+    const rival = await free(w);
+    const race = await Promise.all([
+      place(w, next, oneSeat.id),
+      place(w, rival, oneSeat.id),
+    ]);
+    expect(race.map((row) => row.status).sort()).toEqual([201, 409]);
+    expect(race.find((row) => row.status === 409)?.body.code).toBe(
+      'ENROLMENT_COHORT_FULL',
+    );
+    expect((await memberships(next)) + (await memberships(rival))).toBe(1);
   });
 });

@@ -28,6 +28,7 @@ const REFUSALS: Record<string, string> = {
   ENROLMENT_PREREQUISITE_NOT_AUTHORIZED: PREREQUISITE_UNUSABLE,
   ENROLMENT_DUPLICATE_ACTIVE: 'This learner is already enrolled in this class or cohort.',
   ENROLMENT_COHORT_NOT_CURRENT: 'That class or cohort is no longer current.',
+  ENROLMENT_SECTION_FULL: 'This class section is full.',
   ENROLMENT_COHORT_FULL: 'This class or cohort is full.',
   ENROLMENT_APPLICATION_DECISION_REQUIRED: 'An admission decision is needed before this learner can be enrolled.',
   ENROLMENT_INTENT_REUSED: 'Another change used this request. Check the learner and try again.',

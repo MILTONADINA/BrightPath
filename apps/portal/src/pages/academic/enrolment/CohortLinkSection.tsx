@@ -11,11 +11,17 @@ import { useCapabilityProjection } from '@/components/navigation/capability-proj
 import { linksPath, type SectionLink } from '@/lib/api/cohort-section-links';
 import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { CohortLinkDraftForm } from './CohortLinkDraftForm';
-import { EndLinkControl, endedRecord } from './EndLinkControl';
+import { EndLinkControl } from './EndLinkControl';
 import { ENROLMENT_CREATE_OPERATION, readProblem } from './enrolment-acts.strings';
 import { useActingSchool } from './useActingSchool';
 import { useEnrolmentWrite } from './useEnrolmentWrite';
 import { useSectionLinks } from './useSectionLinks';
+
+function endedRecord(link: SectionLink): string | null {
+  if (!link.ended_at) return null;
+  const who = link.ended_by_name ?? 'a person with no recorded name';
+  return `Ended ${link.ended_at.slice(0, 10)} by ${who}: ${link.end_reason}`;
+}
 
 const COHORT_OPERATION = 'BP-ACADEMIC-COHORT-001';
 const STATUS = { draft: 'Draft', published: 'Published', superseded: 'No longer in force' } as const;

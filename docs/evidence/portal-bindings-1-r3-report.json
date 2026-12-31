@@ -1,0 +1,169 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane": [
+    "apps/portal/src/pages/tvet/competency-attempts/AttemptHistory.tsx and competency-awards/AwardDecisionHistory.tsx: say 'could not be loaded', not 'not available' (feature-91 FR-017 unmet on screen)",
+    "apps/portal/src/pages/tvet/CompetencyAssessmentDialog.tsx: nothing says the accommodation list is unavailable (FR-017 unmet)",
+    "apps/portal/src/components/communication/useMessageSend.ts: still reads recipients and attempts the refused bulk insert; needs a disabled or not-available state before any read, or the governed dispatch journey",
+    "apps/portal/src/hooks/usePDFGeneration.ts and components/reports/BulkReportGenerator.tsx: export is still offered; single report card and timetable failures read 'Failed to generate ...' (bulk shows the refusal text)",
+    "apps/portal/src/pages/platform/FeatureFlagsManager.tsx: heading order h1 to h3 (axe violation on the listed and empty inventory)",
+    "apps/portal/src/pages/platform/CustomReportBuilder.tsx: load error has no retry, and no 401 or 403 wording",
+    "docs/security/inventories/portal-release-calls.json and .md: stale after this branch's line changes (--check-fresh says STALE_INVENTORY); no gate runs that mode; for the regeneration owner"
+  ],
+  "branch": "feature/portal-bindings-1-20261222",
+  "jobs": [
+    {"id": "J056", "outcome": "not available (telemetry); database size bound"}, {"id": "J058", "outcome": "not available"},
+    {"id": "J060", "outcome": "not available"}, {"id": "J062", "outcome": "not available"}, {"id": "J064", "outcome": "not available"},
+    {"id": "J067", "outcome": "not available"}, {"id": "J069", "outcome": "not available"}, {"id": "J071", "outcome": "not available"},
+    {"id": "J073", "outcome": "not available"}, {"id": "J075", "outcome": "fixed call"}, {"id": "J077", "outcome": "not available"},
+    {"id": "J079", "outcome": "not available"}, {"id": "J081", "outcome": "not available"}
+  ],
+  "routes_needed": [],
+  "enabled_screens_needed": [
+    "AttemptHistory and AwardDecisionHistory: replace 'could not be loaded' with 'not available'",
+    "CompetencyAssessmentDialog: say the accommodation list is not available",
+    "useMessageSend / MessageComposer: show not available before any recipient read; stop the bulk insert",
+    "usePDFGeneration / BulkReportGenerator: say not available and do not offer the export",
+    "FeatureFlagsManager: h2 card headings",
+    "CustomReportBuilder: retry on load error; 401 and 403 wording"
+  ],
+  "follow_ups": [
+    "scripts/check-portal-release-calls.mjs cannot resolve a path built from API_OPERATIONS (reports ':dynamic'); teach it, then move portal calls to generated paths through one shared helper. featureFlags.getAll is already unresolved for this reason (round 1)",
+    "regenerate docs/security/inventories/portal-release-calls.*",
+    "inherited: scripts/profile-r2-per-id-traceability.test.mjs fails 2 of 3 (CHECK DRIFT); git diff a8ab815ae7 -- docs/product docs/audit scripts is empty",
+    "integration_settings provider keys 'airtel' and 'mtn': used by finance gateway config, stored key UNCONFIRMED"
+  ],
+  "base_of_round": "cdc562dc0d",
+  "commits": [
+    "ce11ab5c68 docs(features): own the portal not-available behaviours",
+    "fcbd52df44 fix(portal): stop calls no published operation answers (two of the nine were wrong, see 4c4b9de14b)",
+    "d0a96fdc9a test(portal): flag handoff fails on a caller-selected tenant",
+    "af6873cfe0 docs(evidence): first version of this report",
+    "4c4b9de14b fix(portal): restore the Airtel and MTN status reads",
+    "99978e7b51 test(portal): provider mock no longer runs as a teardown hook",
+    "92f0374c5b feat(portal): published database size on the performance screen",
+    "31cae2027f fix(portal): refuse a custom report deletion instead of reporting success",
+    "d449d3260c refactor(portal): every owned call takes its generated operation path",
+    "0bcc08a72a fix(portal): name the performance loading indicator",
+    "b7ec1c44e3 test(portal): fix two type errors",
+    "0cbffabcf7 docs(evidence): second version of this report",
+    "6064a3eb40 fix(portal): reverse d449d3260c so the release census can read the paths; reuse the metrics wrapper",
+    "(this report)"
+  ],
+  "standing_answers_applied": ["A5 (deferred reads and the PDFs stay not available)", "A6 (no catalogue or profile edit)"],
+  "screens": [
+    {"item": "J056", "screen": "PerformanceMetricsDashboard", "status": "FULLY CODED", "missing": "", "outside_lanes": "Release catalogue and profile entry for GET /analytics/performance/metrics; a telemetry producer (backend)"},
+    {"item": "J058", "screen": "CompetencyAssessmentDialog, AttemptHistory", "status": "PARTIAL", "missing": "'not available' wording; accommodation notice", "outside_lanes": "both"},
+    {"item": "J060", "screen": "CompetencyAwardsPage, AwardDecisionHistory", "status": "PARTIAL", "missing": "'not available' wording for history", "outside_lanes": "yes"},
+    {"item": "J062", "screen": "none (no page calls the score reads)", "status": "FULLY CODED (function level)", "missing": "no screen exists", "outside_lanes": "a screen, if wanted"},
+    {"item": "J064", "screen": "MessageComposer (useMessageSend)", "status": "PARTIAL", "missing": "not-available state before sending", "outside_lanes": "yes"},
+    {"item": "J067", "screen": "CustomReportBuilder", "status": "PARTIAL", "missing": "load retry; 401/403 wording", "outside_lanes": "yes"},
+    {"item": "J069", "screen": "none (no caller)", "status": "FULLY CODED (function level)", "missing": "", "outside_lanes": ""},
+    {"item": "J071", "screen": "none calls the registration write (CourseRegistration page does not use it)", "status": "FULLY CODED (function level)", "missing": "the governed registration journey is not on this screen", "outside_lanes": "yes"},
+    {"item": "J073", "screen": "none calls the transcript read", "status": "FULLY CODED (function level)", "missing": "", "outside_lanes": ""},
+    {"item": "J075", "screen": "FeatureFlagsManager", "status": "PARTIAL", "missing": "heading order", "outside_lanes": "yes"},
+    {"item": "J077", "screen": "Reports (BulkReportGenerator)", "status": "PARTIAL", "missing": "not-available state instead of an offered export", "outside_lanes": "yes"},
+    {"item": "J079", "screen": "none calls the timetable export", "status": "FULLY CODED (function level)", "missing": "hook toast wording", "outside_lanes": "yes"},
+    {"item": "J081", "screen": "none (no caller)", "status": "FULLY CODED (function level)", "missing": "", "outside_lanes": ""}
+  ],
+  "operations_for_release_catalogue": ["AnalyticsPlatformMetricsController_fetchPerformanceMetrics, if the performance screen is enabled in a profile (INV-AUTHZ-169)"],
+  "generated_paths": "NOT MET: calls keep literal paths, each held to a published generated operation by the census test; see follow_ups",
+  "backend_operations_needed": [
+    "The thirteen rows of docs/evidence/portal-bindings-1-r2-20261222.json still stand (J075 is bound)",
+    "read of a competency rule version by id",
+    "read of a learner's approved accommodations",
+    "risk score list and risk dashboard totals",
+    "run and delete of a custom report definition",
+    "grade write on a course registration",
+    "transcript data for a browser export (or keep server issuance only)",
+    "owner decision: learner subject-option selection rule and authority (J081)"
+  ],
+  "spec_map": [
+    {"criterion": "PB-01", "clause": "FR-018, features/feature-83-security-privacy-telemetry.md", "test": "bindings-1/unavailable.test.tsx :: J056; bindings-1/screens-a11y.test.tsx :: J056; pages/platform/PerformanceMetricsDashboard.test.tsx :: PB-01 retries a failed load; :: shows only a progress indicator", "red": "avgLatency 0 mutant: J056 toMatchObject failed; telemetryAvailable true mutant: Unable to find Telemetry unavailable; retry removed: Unable to find role button /retry|try again/i; unnamed spinner: Unable to find progressbar named Loading performance metrics", "green": "bindings Tests 72 passed (72); dashboard Tests 8 passed (8)", "code": "hooks/usePlatformPerformance.ts; pages/platform/PerformanceMetricsDashboard.tsx"},
+    {"criterion": "PB-02", "clause": "FR-017, features/feature-91-tvet-competency.md", "test": "unavailable :: J058; screens-a11y :: J058; dead-reads :: PB-02; screen-states :: PB-02", "red": "history {data: []} mutant: J058 expected false to be true; rule/accommodation mutants: PB-02 expected false to be true; before code: Unable to find /rule details for this unit are not available/", "green": "Tests 72 passed (72)", "code": "hooks/useTvet/competencyAttempts.ts (FR-017 unmet in the screen wording, see out_of_lane)"},
+    {"criterion": "PB-03", "clause": "FR-017, features/feature-91-tvet-competency.md", "test": "unavailable :: J060; screens-a11y :: J060; screen-states :: PB-03", "red": "history {data: []} mutant: J060 expected false to be true; PB-03 Unable to find /full decision history could not be loaded/", "green": "Tests 72 passed (72)", "code": "hooks/useTvet/competencyAwards.ts"},
+    {"criterion": "PB-04", "clause": "FR-021, features/feature-63-lms-analytics-recognition.md", "test": "unavailable :: J062; dead-reads :: PB-04 (two)", "red": "promise resolved \"null\" / \"[]\" / \"{ total_students: +0, ... }\" instead of rejecting", "green": "Tests 72 passed (72)", "code": "lib/api/analytics/risk-and-advanced.ts"},
+    {"criterion": "PB-05", "clause": "FR-027, features/feature-09-communication-moderation.md", "test": "unavailable :: J064", "red": "promise resolved \"[]\" instead of rejecting", "green": "Tests 72 passed (72)", "code": "lib/api/communication/integrations-and-workflows.ts"},
+    {"criterion": "PB-06", "clause": "FR-019, features/feature-52-api-cohort-export.md", "test": "unavailable :: J067; dead-reads :: PB-06 run; lib/api/platform.test.ts :: PB-06 refuses instead of reporting a deletion", "red": "save mutant: resolved with the report; run mutant: resolved \"{ rows: [] }\"; delete before code: promise resolved \"undefined\"", "green": "platform Tests 74 passed (74)", "code": "lib/api/platform/directory-and-reports.ts"},
+    {"criterion": "PB-07", "clause": "FR-017, features/feature-05-auth-ceremonies.md", "test": "unavailable :: J069", "red": "promise resolved \"undefined\" instead of rejecting", "green": "Tests 72 passed (72)", "code": "lib/api/sessions/mfa-and-devices.ts"},
+    {"criterion": "PB-08", "clause": "FR-024, features/feature-88-tertiary-registration.md", "test": "unavailable :: J071; dead-reads :: PB-08", "red": "promise resolved \"{}\" instead of rejecting (both)", "green": "Tests 72 passed (72)", "code": "lib/api/tertiary.ts"},
+    {"criterion": "PB-09", "clause": "FR-029, features/feature-90-transcript-gpa.md", "test": "unavailable :: J073; dead-reads :: PB-09", "red": "zero-transcript mutant: resolved \"{ courses: [], totalCredits: +0, ... }\"; PDF mutant: resolved \"Blob\"", "green": "Tests 72 passed (72)", "code": "lib/api/tertiary.ts; lib/pdf/pdf-generator/academic.ts"},
+    {"criterion": "PB-10", "clause": "FR-015, features/feature-93-workflow-account-release-recovery.md", "test": "unavailable :: J075 401..503; feature-flags-transport; screen-states :: PB-10 loading, empty, listed, 401, 403; screens-a11y :: J075", "red": "catch-to-[] mutant: six status tests resolved \"[]\"; tenant_id mutant: deep-equal failed; screen mutants: loading, empty, listed, 401, 403 not ok", "green": "Tests 72 passed (72)", "code": "lib/featureFlags.ts"},
+    {"criterion": "PB-11", "clause": "FR-030 (BP-REPORT-CARD-ISSUE-001), features/feature-31-record-boundaries.md (existing)", "test": "unavailable :: J077", "red": "new Blob() mutant: promise resolved \"Blob\" instead of rejecting", "green": "Tests 72 passed (72)", "code": "lib/pdf/pdf-generator/academic.ts (screen wording out of lane)"},
+    {"criterion": "PB-12", "clause": "FR-020, features/feature-89-tertiary-timetable.md", "test": "unavailable :: J079", "red": "new Blob() mutant: promise resolved \"Blob\" instead of rejecting", "green": "Tests 72 passed (72)", "code": "lib/pdf/pdf-generator/academic.ts (hook toast out of lane)"},
+    {"criterion": "PB-13", "clause": "INV-TRUTH-001, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md; the selection rule itself is the owner's and is not written", "test": "unavailable :: J081", "red": "{valid: true} mutant: promise resolved \"{ valid: true }\" instead of rejecting", "green": "Tests 72 passed (72)", "code": "lib/subjects.ts"},
+    {"criterion": "PB-14", "clause": "INV-CONTRACT-004, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md (null means not configured, as the published operation states)", "test": "bindings-1/provider-status.test.ts", "red": "refusing version: promise rejected instead of resolving; swallowing mutant: 401/403 resolved \"false\" instead of rejecting", "green": "Tests 12 passed (12)", "code": "lib/api/communication/integrations-and-workflows.ts"},
+    {"criterion": "PB-15", "clause": "INV-AUTHZ-169, docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md", "test": "bindings-1/operations-census.test.ts", "red": "before fcbd52df44: expected [ ...(9) ] to deeply equal []", "green": "Tests 2 passed (2)", "code": "the lane source files (literal paths)"},
+    {"criterion": "PB-16", "clause": "FR-019, features/feature-83-security-privacy-telemetry.md", "test": "bindings-1/database-size.test.tsx", "red": "before code: all six not ok (e.g. Unable to find an element with the text: 42 MB)", "green": "ok 1-6", "code": "hooks/usePlatformPerformance.ts; pages/platform/PerformanceMetricsDashboard.tsx"},
+    {"criterion": "AC1", "clause": "PB-01..PB-16", "test": "as listed", "red": "as listed", "green": "Tests 72 passed (72)", "code": "features/*.md: new requirements in 05, 09, 52, 63, 83 (two), 88, 89, 90, 91, 93; existing 31 and invariants"},
+    {"criterion": "AC2", "clause": "PB-01..PB-16", "test": "each row names file and test", "red": "as listed", "green": "Tests 72 passed (72)", "code": "apps/portal/src/tests/"},
+    {"criterion": "AC3", "clause": "PB-01..PB-16", "test": "each row", "red": "mutation or before-the-code failure per row", "green": "git status --porcelain empty after each restore", "code": "earlier mutation runs applied several independent one-behaviour mutants at once, before the one-at-a-time rule of 11:10"},
+    {"criterion": "AC4", "clause": "FR-015 feature-93; FR-019 feature-83; FR-018 feature-83", "test": "J075 status tests; PB-10 401/403; PB-16 401/403; PB-14 401/403", "red": "catch-to-[] and swallowing mutants resolved instead of rejecting; PB-16 before code", "green": "Tests 72 passed (72)", "code": "no approval step was built, so no 'no approver named' row"},
+    {"criterion": "AC5", "clause": "FR-015 feature-93", "test": "feature-flags-transport :: no bearer or caller-selected tenant", "red": "tenant_id mutant: deep-equal failed (it passed before the test recorded query params)", "green": "Tests 1 passed (1)", "code": "No store or query family built (no backend or supabase change); server isolation is not claimed"}
+  ],
+  "call_table": {
+    "method": "every call in the lane files is matched by method and path to a published generated operation; the census test holds it",
+    "earlier_rounds_removed_or_unavailable": [
+      "J056 GET /platform/performance: absent; GET /analytics/performance/metrics serves database size only, now bound",
+      "J058 GET /tvet/students/{}/units/{}/attempts: absent (POST only)",
+      "J060 GET /tvet/students/{}/awards/decisions: absent (POST; eligibility is not history)",
+      "J062 GET /analytics/risk/scores/{}: absent (GET /analytics/risk/alerts and /analytics/advanced/students-at-risk return cues, not scores)",
+      "J064 POST /communication/notifications/bulk: absent (POST /communication/dispatches takes a different intent)",
+      "J067 POST /platform/custom-reports: absent (GET only)",
+      "J069 POST /security/login-attempts: absent",
+      "J071 POST /university/course-registrations: absent (POST /tertiary/registrations/submit needs inputs no screen has)",
+      "J073 GET /university/transcripts/{}: absent (GET /grades/transcript/{studentId} takes a student, not an enrolment)",
+      "J075 GET /platform/feature-flags: absent; GET /feature-flags bound",
+      "J077 GET /reports/report-card-data/{}/{}: absent (GET /report-cards/student/{studentId} and /grades/report-card/{studentId} exist and serve other screens; A5 keeps the PDF unavailable)",
+      "J079 GET /reports/timetable-data/{}: absent (GET /timetables/class/{classSectionId}/schedule exists and serves other screens; A5)",
+      "J081 POST /students/{}/validate-option-group: absent",
+      "J077 sub-read GET /attendance/stats/student/{studentId}: exists; removed with the renderer, where it ran only after the absent read"
+    ],
+    "this_round_absent_and_removed": [
+      "GET /tvet/competency-rule-versions/{}", "GET /tvet/accommodations", "GET /analytics/risk/scores",
+      "GET /analytics/risk/dashboard-stats", "POST /platform/custom-reports/{}/run",
+      "PATCH /university/course-registrations/{}/grade", "GET /reports/transcript-data/{}"
+    ],
+    "this_round_wrongly_removed_and_restored": ["GET /integrations/provider/airtel and /mtn, both served by GET /integrations/provider/{provider}"],
+    "still_called": "72 verb calls plus GET /feature-flags and GET /analytics/performance/metrics, all published"
+  },
+  "tests_added": [
+    "bindings-1/operations-census.test.ts", "bindings-1/dead-reads.test.tsx", "bindings-1/screen-states.test.tsx",
+    "bindings-1/provider-status.test.ts", "bindings-1/database-size.test.tsx",
+    "one retry test and a named-spinner assertion in the dashboard page test",
+    "older tests under tests/lib moved to the refusals; each removed assertion has a replacement"
+  ],
+  "defects_found": [
+    "Seven calls to unpublished paths in the branch's own files",
+    "fetchRiskDashboardStats answered a failed read with six zeros",
+    "fetchStudentRiskScores answered a failed read with an empty list",
+    "A browser PDF titled OFFICIAL TRANSCRIPT was built from an unpublished read",
+    "Airtel/MTN status threw a type error when the server answered null (not configured)",
+    "deleteCustomReport resolved without deleting",
+    "Flag handoff test passed a mutant that sent a tenant_id",
+    "Own defect: fcbd52df44 retired the two provider reads; fixed in 4c4b9de14b",
+    "Own defect: 4c4b9de14b was committed with four red tests (commit batched with the run); fixed in 99978e7b51",
+    "Not fixed: fetchAttendancePatterns turns any failure into null (no page reads it); FeatureFlagsManager heading order"
+  ],
+  "checks": [
+    "vitest src/tests/bindings-1 --maxWorkers=2: Test Files 9 passed (9), Tests 72 passed (72) (run before b7ec1c44e3, whose two changed files were rerun: 7 and 1 passed)",
+    "lib: analytics-api 74, communication 77, platform 74, sessions 77, tertiary 19, subjects 18, featureFlags 15; dashboard page 8",
+    "competency component tests fr-006 8, fr-007 8, fr-012 6, fr-013 8",
+    "portal typecheck ratchet, run once: 2 errors in two test files of this branch (baseline 0); both fixed. Not rerun in full (one run allowed); a narrow tsc over the two files reports neither error, only one in src/lib/auth/sent-as-principal.ts caused by the narrow file set",
+    "eslint --max-warnings=0 on changed files: no output",
+    "after 6064a3eb40: census 2 passed, database-size 6 passed, screens-a11y 4 passed; release-call counts back to the pre-round figures (UNCATALOGUED=4448, failures=5069); narrow tsc over the later changed files shows only missing-node-types and ambient artefacts of the narrow set (the same kind in the untouched verify-contract test)",
+    "check-spec-traceability: PASS; check-masterpiece-lifecycle: PASS (both before the last three wording edits in features 89, 90, 91)"
+  ],
+  "not_done": [
+    "Full portal type check not repeated after b7ec1c44e3",
+    "The new requirement rows are credited to no roadmap row (test titles carry PB tags: a portal refusal does not prove a server requirement)",
+    "readNotAvailable attaches status 404 to a client-side refusal so competencyReadUnavailable keeps its wording; the real fix is in the classifier (out of lane)"
+  ],
+  "LESSONS": [
+    "Paths built from API_OPERATIONS blinded the release-call census | reversed d449d3260c | the checker resolves literals only | run check-portal-release-calls after changing how calls are written | ':dynamic' rows with the conversion, baseline counts after reversing it",
+    "A census matching literal paths only retired two working parameterised reads | restored | path comparison ignored {param} | calls now name an operation id | 72 unresolved before, 0 after",
+    "beforeEach returned a mock, which vitest ran as teardown | block body | arrow shorthand on mockReset | the run shows it at once | 4 failed, then 12 passed",
+    "A commit was issued in the same batch as a failing test run | follow-up commit | parallel tool calls do not gate on results | run, read, then commit | later commits issued after reading the result",
+    "A transport test did not record query params | record config.params | partial wire record | assert every wire field | mutant passed, then failed",
+    "Restoring a blanked line by exact match failed | restored after reading | blanked-line mutant | git status --porcelain after every restore | it showed the file"
+  ]
+}

@@ -18,31 +18,24 @@ import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { useStableTenantDay } from '@/hooks/useStableTenantDay';
-import { fetchClasses } from '@/lib/api/classes';
 import {
   type AttendancePolicyVersion,
   getCurrentPolicy,
-  listMarkableCohortIds,
+  listMarkableCohorts,
 } from '@/lib/api/attendance-configured';
 import { SessionPicker, type CohortOption } from './configured/SessionPicker';
 import { RosterMarkList } from './configured/RosterMarkList';
 import { CommitPanel } from './configured/CommitPanel';
-import { CommittedMarksCorrection } from './configured/CommittedMarksCorrection';
+import { CommittedRegister } from './configured/CommittedRegister';
 import { useConfiguredMarking } from './configured/useConfiguredMarking';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 
 type LoadState = 'loading' | 'ready' | 'failed';
 
-/** Cohort ids the caller may mark, labelled by class name when it can be read. */
+/** The classes the caller may mark, by name. */
 async function loadCohorts(): Promise<CohortOption[]> {
-  const ids = await listMarkableCohortIds();
-  const names = new Map<string, string>();
-  try {
-    for (const c of await fetchClasses()) names.set(c.id, c.name);
-  } catch {
-    // Names are a convenience; marking authority comes from markable-classes.
-  }
-  return ids.map((id) => ({ id, label: names.get(id) ?? id.slice(0, 8) }));
+  const cohorts = await listMarkableCohorts();
+  return cohorts.map(({ id, name }) => ({ id, label: name ?? id.slice(0, 8) }));
 }
 
 export default function ConfiguredSessionMark() {
@@ -119,7 +112,7 @@ export default function ConfiguredSessionMark() {
       {state.session && (
         <Card>
           <CardContent>
-            <Typography variant="h6">
+            <Typography variant="h6" component="h2">
               {state.session.configured_session_id} · {state.session.session_date}
             </Typography>
             <Typography variant="body2" color="text.secondary" data-testid="session-versions">
@@ -143,12 +136,8 @@ export default function ConfiguredSessionMark() {
               onCommit={() => void commit()}
               onReload={() => void reload()}
             />
-            {state.phase === 'committed' && state.committed && (
-              <CommittedMarksCorrection
-                commit={state.committed}
-                learners={state.learners}
-                marks={state.marks}
-              />
+            {(state.phase === 'committed' || state.phase === 'closed') && (
+              <CommittedRegister key={state.session.id} sessionId={state.session.id} learners={state.learners} />
             )}
           </CardContent>
         </Card>

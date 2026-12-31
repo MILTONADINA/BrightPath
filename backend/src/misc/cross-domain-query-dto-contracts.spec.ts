@@ -73,14 +73,13 @@ describe('cross-domain query DTO transform contracts', () => {
     expect(AttendanceDtos.MarkableAttendanceClassesResponseDto).toBeDefined();
 
     const markable = plainToInstance(MarkableAttendanceClassesQueryDto, {
-      page: '2',
       limit: '75',
     });
     const sessions = plainToInstance(AttendanceSessionsQueryDto, {
       limit: '33',
     });
 
-    expect(markable).toMatchObject({ page: 2, limit: 75 });
+    expect(markable).toMatchObject({ limit: 75 });
     expect(sessions.limit).toBe(33);
     expect(validateSync(markable)).toHaveLength(0);
     expect(validateSync(sessions)).toHaveLength(0);
@@ -88,15 +87,15 @@ describe('cross-domain query DTO transform contracts', () => {
 
   it('preserves invalid attendance page bounds for validation to reject', () => {
     const dto = plainToInstance(MarkableAttendanceClassesQueryDto, {
-      page: '0',
       limit: '101',
     });
 
+    // The list is a keyset page: `page` is not a parameter of it at all.
     expect(
-      validateSync(dto)
+      validateSync(dto, { whitelist: true, forbidNonWhitelisted: true })
         .map(({ property }) => property)
         .sort(),
-    ).toEqual(['limit', 'page']);
+    ).toEqual(['limit']);
   });
 
   it('transforms transport driver paging and validates search filters', () => {

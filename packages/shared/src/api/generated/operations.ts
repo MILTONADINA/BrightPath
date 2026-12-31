@@ -3520,6 +3520,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/students/child-consent-policy',
     tags: ['Students'],
   },
+  ClassFormChoicesController_classes: {
+    method: 'GET',
+    path: '/api/v1/classes/form/classes',
+    tags: ['Classes'],
+  },
+  ClassFormChoicesController_gradeLevels: {
+    method: 'GET',
+    path: '/api/v1/classes/form/grade-levels',
+    tags: ['Classes'],
+  },
   ClassTeacherController_assign: {
     method: 'PUT',
     path: '/api/v1/academic/class-teachers/{sectionId}',
@@ -3705,6 +3715,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/clinical/screening-observations',
     tags: ['Clinical Screening'],
   },
+  CohortMembershipsController_draft: {
+    method: 'POST',
+    path: '/api/v1/control/cohort-memberships/drafts',
+    tags: ['Release Control'],
+  },
+  CohortMembershipsController_drafts: {
+    method: 'GET',
+    path: '/api/v1/control/cohort-memberships/drafts',
+    tags: ['Release Control'],
+  },
+  CohortMembershipsController_publish: {
+    method: 'POST',
+    path: '/api/v1/control/cohort-memberships/drafts/{draftId}/publication',
+    tags: ['Release Control'],
+  },
+  CohortMembershipsController_versions: {
+    method: 'GET',
+    path: '/api/v1/control/cohort-memberships/versions',
+    tags: ['Release Control'],
+  },
   CohortProfileReleaseControlController_admit: {
     method: 'POST',
     path: '/api/v1/control/manifests',
@@ -3744,6 +3774,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
     tags: ['Enrolment'],
+  },
+  CommAudienceController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listDraftMembers: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/drafts/{id}/members',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listPublished: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences',
+    tags: ['Communication'],
+  },
+  CommAudienceController_publish: {
+    method: 'POST',
+    path: '/api/v1/communication/audiences/drafts/{id}/publish',
+    tags: ['Communication'],
   },
   CommDispatchAcceptController_accept: {
     method: 'POST',
@@ -3848,6 +3903,26 @@ export const API_OPERATIONS = {
   CommPreferenceController_set: {
     method: 'POST',
     path: '/api/v1/communication/preferences',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/quiet-hours-policies/drafts',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/communication/quiet-hours-policies/drafts',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_listSigned: {
+    method: 'GET',
+    path: '/api/v1/communication/quiet-hours-policies',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_sign: {
+    method: 'POST',
+    path: '/api/v1/communication/quiet-hours-policies/drafts/{id}/sign',
     tags: ['Communication'],
   },
   CommSafetyCapabilitiesController_read: {
@@ -10510,6 +10585,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/control/manifest-drafts',
     tags: ['Cohort Profiles'],
   },
+  OperatorDraftsController_draftSignalInventory: {
+    method: 'POST',
+    path: '/api/v1/ops/signal-inventory-drafts',
+    tags: ['Cohort Profiles'],
+  },
   OperatorDraftsController_submitLocaleEvidence: {
     method: 'POST',
     path: '/api/v1/profile/locales/{locale}/evidence-submissions',
@@ -11385,6 +11465,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/platform/settings/{key}',
     tags: ['Platform Admin'],
   },
+  PlatformDutyRulesController_approve: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts/{id}/approvals',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_draft: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_list: {
+    method: 'GET',
+    path: '/api/v1/access/duty-rules/platform/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  PlatformDutyRulesController_publish: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/platform/drafts/{id}/publications',
+    tags: ['Access - Duty rules'],
+  },
   PlatformHodAuditController_assignHod: {
     method: 'POST',
     path: '/api/v1/platform/hod-audit/assign',
@@ -11625,6 +11725,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/preprimary/students/{studentId}/daily-report/send',
     tags: ['Institution'],
   },
+  PriceListController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions/{draftId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions/in-force',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
   PrincipalAccessController_check: {
     method: 'POST',
     path: '/api/v1/access/permissions/check',
@@ -11784,6 +11904,26 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/privacy/restrictions',
     tags: ['privacy'],
+  },
+  ProfileCellsController_draft: {
+    method: 'POST',
+    path: '/api/v1/profile/cells/drafts',
+    tags: ['Cohort Profiles'],
+  },
+  ProfileCellsController_drafts: {
+    method: 'GET',
+    path: '/api/v1/profile/cells/drafts',
+    tags: ['Cohort Profiles'],
+  },
+  ProfileCellsController_publications: {
+    method: 'GET',
+    path: '/api/v1/profile/cells/publications',
+    tags: ['Cohort Profiles'],
+  },
+  ProfileCellsController_publish: {
+    method: 'POST',
+    path: '/api/v1/profile/cells/drafts/{draftId}/publication',
+    tags: ['Cohort Profiles'],
   },
   ProfileClaimsController_check: {
     method: 'POST',
@@ -12332,6 +12472,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/writeoffs',
     tags: ['Finance'],
   },
+  RecordChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/school-records/choices',
+    tags: ['Departments'],
+  },
   RecoveryCeremonyController_completeRecovery: {
     method: 'POST',
     path: '/api/v1/auth/web-session/recovery/complete',
@@ -12601,6 +12746,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/release-control/rollbacks',
     tags: ['Release Control'],
+  },
+  ReleaseEvidenceController_record: {
+    method: 'POST',
+    path: '/api/v1/security/release-evidence',
+    tags: ['Security Keys and Supply Chain'],
   },
   ReleaseOperationsController_list: {
     method: 'GET',
@@ -13022,6 +13172,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/schools',
     tags: ['Organization'],
   },
+  SchoolDutyRulesController_approve: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts/{id}/approvals',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_draft: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_list: {
+    method: 'GET',
+    path: '/api/v1/access/duty-rules/school/drafts',
+    tags: ['Access - Duty rules'],
+  },
+  SchoolDutyRulesController_publish: {
+    method: 'POST',
+    path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
+    tags: ['Access - Duty rules'],
+  },
   SchoolMoveController_move: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/move',
@@ -13031,6 +13201,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/organization/school-topology',
     tags: ['Organization'],
+  },
+  SchoolOfferController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/school-offers/{offerId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  SchoolOfferController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/schools/{schoolId}/offers',
+    tags: ['Platform Pricing'],
   },
   SchoolRenameController_rename: {
     method: 'POST',
@@ -13826,6 +14006,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/staff/{id}/is-homeroom-teacher/{classId}',
     tags: ['Staff'],
+  },
+  StaffTransferController_candidates: {
+    method: 'GET',
+    path: '/api/v1/organization/staff-transfers/candidates',
+    tags: ['Organization'],
   },
   StaffTransferController_transfer: {
     method: 'POST',
@@ -16361,11 +16546,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research',
     tags: ['University'],
   },
-  UniversityDashboardController_getThesisSubmissions: {
-    method: 'GET',
-    path: '/api/v1/university/dvc/thesis',
-    tags: ['University'],
-  },
   UniversityDashboardController_getVCAnnouncements: {
     method: 'GET',
     path: '/api/v1/university/vc/announcements',
@@ -16896,6 +17076,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/grants/{grantId}/revoke',
     tags: ['University'],
   },
+  UniversityResearchOwnProjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research/own/projects',
+    tags: ['University'],
+  },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/progress',
@@ -17015,6 +17200,16 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/tertiary/waitlist/offers',
     tags: ['Tertiary Registration'],
+  },
+  UniversityThesisListController_list: {
+    method: 'GET',
+    path: '/api/v1/university/dvc/thesis',
+    tags: ['University'],
+  },
+  UniversityThesisListController_pending: {
+    method: 'GET',
+    path: '/api/v1/university/dvc/pending/thesis',
+    tags: ['University'],
   },
   UniversityWriteController_createCourseOffering: {
     method: 'POST',

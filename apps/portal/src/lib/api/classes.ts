@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { postClass } from './classes-create';
 import { fetchAllNumberedRows, fetchAllRows, type PageMeta } from './pagination';
 import type { Course } from '@/types/database';
 
@@ -96,7 +97,7 @@ export async function fetchGradeLevels() {
 }
 
 export async function createClass(input: CreateClassInput) {
-  const { data } = await backendApi.post<Class>('/classes', input);
+  const { data } = await postClass<Class>(input);
   return data;
 }
 

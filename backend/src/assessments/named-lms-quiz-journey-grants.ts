@@ -1,6 +1,7 @@
 import { Inject, Injectable, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import type { LmsQuizJourneyCapability } from '../common/capabilities/lms-quiz-journey.capabilities';
+import { secondFactorProven } from '../auth/role-grants/stored-school-capability.guard';
 import {
   holdsForRequestActor,
   type SignedRequest,
@@ -29,6 +30,7 @@ export class NamedLmsQuizJourneyGrants implements LmsQuizCapabilityGrants {
       organizationId: scope.organizationId,
       actorId: userId,
       capability,
+      secondFactorVerified: secondFactorProven(this.request),
     });
   }
 }

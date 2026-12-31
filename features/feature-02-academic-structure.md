@@ -62,7 +62,6 @@
 - **FR-005** (INV-CONC-019, INV-CONC-008): A change to roster, assignment, assessment or policy between draft and commit MUST be rejected by compare-and-set on a version, retaining both the authored intent and the current authorized version; `Idempotency-Key` and `intent_id` MUST bind the effect-defining digest.
 - **FR-006** (INV-TRUTH-026, CLAUDE.md money/decimal rule): Weights, scores, maxima and contributions MUST be exact decimals (`@db.Decimal`, JSON strings on the wire) with a named rounding boundary; `max_marks` as a database integer and client-side float arithmetic MUST NOT remain authoritative.
 - **FR-007** (BP-RELEASE-AC-001): Operations enabled by FIRST_SCHOOL_PORTAL_V1 (list A rows 20 and 29) MUST be reachable only through their catalogue operation ids; the school-supplied written assessment policy (LB-07-ACADEMIC) is configuration data, never a platform default, and no scale, weight, rounding rule, pass mark or quorum is invented.
-
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.
@@ -480,6 +479,8 @@ BLUEPRINT.md spans behind this feature are section 2.4 (L435-442, versioned acad
 ---
 
 ## Acceptance Criteria (Gherkin)
+
+**AC-OWN-ASSIGNMENTS-CATALOGUE (own-assignment read, PROVISIONAL, ledger BM-296; owner confirms before main)**: `GET /academic/assessment-assignments` is the catalogued operation `academic.assessment_assignment.list_mine`. A release-restricted runtime MUST refuse it until an active manifest admits that exact id. It cites `BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001`, pending registration, so it is on no release list, and it states its keyset paging mode (INV-VERIFY-202). *Verified by:* `backend/src/release-catalogue/release-catalogue-last-piece-reads.spec.ts`.
 
 ### US-02.1 — Publish or supersede a grading and assessment rule version
 

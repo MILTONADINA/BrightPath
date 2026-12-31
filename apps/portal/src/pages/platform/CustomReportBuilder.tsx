@@ -6,7 +6,6 @@
 import { useState } from "react";
 import { downloadCsv } from '@/lib/exports/portal-export';
 import { downloadDayLabel } from "@/lib/utils/download";
-import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
 
 import AddIcon from "@mui/icons-material/Add";
@@ -54,7 +53,7 @@ export default function CustomReportBuilder() {
   const reportsUnavailable = true;
 
   // Use hook instead of inline query
-  const { data: reports, isLoading, error, } = useCustomReports();
+  const { data: reports, isLoading, error, refetch } = useCustomReports();
   const { saveReport, deleteReport } = useCustomReportMutations();
 
   // Save report
@@ -106,20 +105,33 @@ export default function CustomReportBuilder() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress size={32} />
+          <CircularProgress size={32} aria-label="Loading custom reports" />
         </Box>
       </DashboardLayout>
     );
   }
 
-  // Error state
+  // Feature 52 FR-021: a refusal is not a load failure and cannot be retried away.
   if (error) {
+    const status = (error as { response?: { status?: number } }).response?.status;
+    const refused = status === 401 || status === 403;
     return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
+      <DashboardLayout>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Custom Reports</Box>
+        {refused ? (
+          <Alert severity="warning">
+            <AlertTitle>{status === 401 ? 'You are not signed in' : 'You do not have access'}</AlertTitle>
+            {status === 401
+              ? 'Sign in again to see custom reports.'
+              : 'Your account may not view custom reports.'}
+          </Alert>
+        ) : (
+          <Alert severity="error" action={<Button size="sm" onClick={() => { void refetch(); }}>Retry</Button>}>
+            <AlertTitle>Failed to load</AlertTitle>
+            Custom report definitions could not be loaded.
+          </Alert>
+        )}
+      </DashboardLayout>
     );
   }
   return (

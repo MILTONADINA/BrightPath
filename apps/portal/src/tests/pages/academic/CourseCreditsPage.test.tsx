@@ -1,9 +1,8 @@
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { TranscriptRequest } from '@/hooks/useCourseCredits';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,14 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const courseCreditMocks = vi.hoisted(() => ({
-  transcripts: [] as TranscriptRequest[],
-}));
-
 vi.mock('@/hooks/useCourseCredits', () => ({
   useStudentEnrollments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useStudentGPA: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useTranscriptRequests: () => ({ data: courseCreditMocks.transcripts, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudentGPA: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -72,30 +66,18 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('CourseCreditsPage', () => {
-  beforeEach(() => {
-    courseCreditMocks.transcripts = [];
-  });
-
-  it('shows the GPA and transcript empty states when the student has no records', () => {
-    const { getAllByTestId } = wrap(<CourseCreditsPage />);
+  it('shows the GPA empty state, and transcript requests as not available', () => {
+    const { getAllByTestId, getByRole } = wrap(<CourseCreditsPage />);
     const titles = getAllByTestId('emptystate').map((node) => node.getAttribute('title'));
-    expect(titles).toEqual(expect.arrayContaining(['No GPA records', 'No transcripts']));
+    expect(titles).toContain('No GPA records');
+    expect(titles).not.toContain('No transcripts');
+    expect(getByRole('alert')).toHaveTextContent('Transcript requests are not available');
   });
 
-  it('renders an API-shaped transcript request without inventing money fields', () => {
-    courseCreditMocks.transcripts = [{
-      id: 'request-1',
-      student_id: 'student-1',
-      request_date: '2026-08-21',
-      status: 'pending',
-      transcript_type: 'official',
-      delivery_method: 'email',
-    }];
+  it('invents no transcript count or money fields', () => {
+    const { getByTestId, queryByText } = wrap(<CourseCreditsPage />);
 
-    const { getByText, queryByText } = wrap(<CourseCreditsPage />);
-
-    expect(getByText('official')).toBeTruthy();
-    expect(getByText('pending')).toBeTruthy();
+    expect(getByTestId('transcript-count')).toHaveTextContent('Not available');
     expect(queryByText('Copies')).toBeNull();
     expect(queryByText('Fee')).toBeNull();
     expect(queryByText('$0')).toBeNull();

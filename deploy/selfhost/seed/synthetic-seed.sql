@@ -365,6 +365,20 @@ FROM bp_accounts a
 ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, tenant_id = EXCLUDED.tenant_id,
   organization_id = EXCLUDED.organization_id, updated_at = now();
 
+-- PROVISIONAL (CTO ruling 2026-12-23, ledger BM-092; the owner confirms before main): one school-defined
+-- structure for a school leaf, naming no national curriculum, so a school can publish its own levels and
+-- subjects. seed.sh sets the variable only for a development or test backend (feature 24 VR-2). A rerun
+-- leaves an existing row as it is.
+\if :{?seed_provisional_variant}
+INSERT INTO public.institution_schema_variants
+  (id, kind, code, name, version, institution_types, status, admitted_by_decision)
+VALUES (
+  pg_temp.bp_uuid(22, 1), 'curriculum', 'SCHOOL-DEFINED', 'School-defined structure', '1', ARRAY['school'],
+  'admitted', 'CTO provisional decision 2026-12-23, ledger BM-092, owner confirms before main'
+)
+ON CONFLICT (kind, code, version) DO NOTHING;
+\endif
+
 -- 10. Closing checks. Any mismatch raises and the whole transaction rolls back.
 DO $checks$
 DECLARE

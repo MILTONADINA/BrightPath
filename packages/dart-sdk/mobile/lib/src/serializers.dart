@@ -38,6 +38,14 @@ import 'package:brightpath_mobile_api/src/model/native_revocation_dto.dart';
 import 'package:brightpath_mobile_api/src/model/native_revocation_response_dto.dart';
 import 'package:brightpath_mobile_api/src/model/native_session_controller_bind200_response.dart';
 import 'package:brightpath_mobile_api/src/model/native_session_controller_logout200_response.dart';
+import 'package:brightpath_mobile_api/src/model/notification_controller_get_notifications200_response.dart';
+import 'package:brightpath_mobile_api/src/model/notification_controller_get_unread_count200_response.dart';
+import 'package:brightpath_mobile_api/src/model/notification_inbox_item_dto.dart';
+import 'package:brightpath_mobile_api/src/model/notification_inbox_meta_dto.dart';
+import 'package:brightpath_mobile_api/src/model/notification_inbox_page_dto.dart';
+import 'package:brightpath_mobile_api/src/model/notification_read_receipt_dto.dart';
+import 'package:brightpath_mobile_api/src/model/notification_route_dto.dart';
+import 'package:brightpath_mobile_api/src/model/notification_unread_count_dto.dart';
 import 'package:brightpath_mobile_api/src/model/page_meta_dto.dart';
 
 part 'serializers.g.dart';
@@ -67,6 +75,14 @@ part 'serializers.g.dart';
   NativeRevocationResponseDto,
   NativeSessionControllerBind200Response,
   NativeSessionControllerLogout200Response,
+  NotificationControllerGetNotifications200Response,
+  NotificationControllerGetUnreadCount200Response,
+  NotificationInboxItemDto,
+  NotificationInboxMetaDto,
+  NotificationInboxPageDto,
+  NotificationReadReceiptDto,
+  NotificationRouteDto,
+  NotificationUnreadCountDto,
   PageMetaDto,
 ])
 Serializers serializers = (_$serializers.toBuilder()

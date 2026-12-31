@@ -2,7 +2,7 @@
   "verdict": "PARTIAL",
   "branch": "feature/cloud-b1231-native-intents-finish",
   "base": "feature/cloud-b1229-b3-native-intent-journeys at 39e9aec17922835889bab3fb7240b3fe64e3736f (the pin). origin is 2 commits ahead of the pin (f5c3978d38, daa72cab39) on files this branch also changes; not merged, a join step",
-  "head": "c39e6bffb7c7286ceabe5cc7742c39e0e1963569 (code head; this report is the commit after it)",
+  "head": "185422046546de185983e109a4f10f391a4f44e0 (code head; the report commit follows it)",
   "why_partial": "A stored intent still cannot be SENT in the product: the global replay dispatch refuses POST /sync/intents and /sync/intents/batch with 400 IDEMPOTENCY.KEY.UNSUPPORTED before the handler (backend/src/sync/sync-intent-replay-policy.helper.ts:38, SYNC_INTENT_REPLAY_OPERATIONS declares no operation; controller :86 and :110). Ruling (a) is met on the guard and service chain only",
   "spec_map": [
     {
@@ -10,7 +10,7 @@
       "clause": "features/feature-57 A-1",
       "test": "backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts",
       "red": "5 failed (404), 1 passed, before the gate change",
-      "green": "Tests: 7 passed, 7 total",
+      "green": "Tests: 8 passed, 8 total",
       "code": "backend/src/sync/sync-intent-admission.guard.ts:21; sync-operation.controller.ts:85,109,132,144; offline/offline-recovery.helper.ts"
     },
     {
@@ -25,7 +25,7 @@
       "criterion": "A-3 release-restricted runtime keeps refusing; A-4 other sync write routes unchanged",
       "clause": "features/feature-57 A-3, A-4",
       "test": "same backend file; sync-native-intent-journey and offline-signed-profile-refusal specs",
-      "red": "none: regression pins",
+      "red": "none: regression pins (A-4 case added after the gate change)",
       "green": "passed",
       "code": "sync-intent-admission.guard.ts:22"
     },
@@ -42,7 +42,7 @@
       "clause": "features/feature-57 B-1",
       "test": "attendance_intent_journey_test.dart",
       "red": "Method not found: markAttendanceIntent, correctAttendanceIntent",
-      "green": "All tests passed (3)",
+      "green": "All tests passed (3). The two save functions have NO caller in lib: bar points 1, 5 and 6 are unmet",
       "code": "apps/flutter/lib/features/attendance/screens/attendance_intent_save.dart:26,39"
     },
     {
@@ -64,16 +64,17 @@
   ],
   "tests": {
     "backend_jest_src_sync_offline": "base and head identical: 3 failed suites, 131 passed; 54 failed, 1317 passed, 1371 total",
-    "backend_repo_contract_src_sync_offline": "base 23 passed (5 suites); head 30 passed (6 suites)",
+    "backend_repo_contract_src_sync_offline": "base 23 passed (5 suites); head 31 passed (6 suites)",
     "backend_specs_that_read_flutter": "jest set: same output on head and base, 22 failed, 1016 passed; repo-contract set: 2 failed, 20 passed on both; node --test set: 130 pass, 6 fail on both",
-    "flutter_whole_suite_head": "5253 passed, 2 failed (local_store_plaintext_purge_test, sync_queue_sqlite_lock_test); the same two files fail on base. Run before the last change to the new test file",
+    "flutter_whole_suite_head": "5253 passed, 2 failed (local_store_plaintext_purge_test, sync_queue_sqlite_lock_test); the same two files fail on base. Run before the last change to the new test file; only those two files were rerun on base, not the whole base suite",
     "flutter_new_file_final": "00:02 +3: All tests passed!",
     "flutter_analyze": "No issues found!",
     "typecheck": "backend tsc --noEmit exit 0; portal typecheck 0 errors, PASS (no backend or portal change after these runs)",
     "openapi": "check-openapi-freshness exits 1 on head and base alike (nest build: Cannot find name 'jest'); an in-place export of openapi.json was byte-identical",
     "unbounded_queries": "PASS: 8833 backend files, 1846 findMany calls, zero unbounded",
     "god_files": "PASS: 8408 source files scanned with four per-tree floors",
-    "gitleaks": "not installed here; the pre-commit secret scan passed"
+    "gitleaks": "not installed here. This is not a joined head (no merge), so the gitleaks-before-push rule does not apply; the pre-commit secret scan passed",
+    "backend_other_readers_of_the_gate": "same on head and base: jest 3 failed (grade-row-school.BM-079), 113 passed; release-list-cites 52 passed; lifecycle and source-text node tests 53 pass"
   },
   "self_check": {
     "1_menu": "no new screen",
@@ -101,7 +102,9 @@
     "4de0b0ae4e",
     "29040ee0d1",
     "92c651dddb",
-    "c39e6bffb7"
+    "c39e6bffb7",
+    "69002ba5ed",
+    "1854220465"
   ],
   "migration_numbers_needed": 0,
   "owner_must_add": [

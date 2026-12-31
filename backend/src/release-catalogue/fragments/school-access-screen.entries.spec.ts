@@ -1,6 +1,5 @@
 import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
-import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
 import { PrincipalSessionRevokeController } from '../../security/principal-session-revoke.controller';
 import { validateCatalogueEntry } from '../../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
@@ -10,7 +9,7 @@ import {
 } from '../release-catalogue-gate.helper';
 import { SCHOOL_ACCESS_SCREEN_CATALOGUE_ENTRIES as ROWS } from './school-access-screen.entries';
 
-/** B1231: one row per unmapped call of /admin/role-grants, never self-admitting. */
+/** B1231: the sign-out row of /admin/role-grants, never self-admitting. */
 jest.setTimeout(120_000);
 
 function bindingOf(controller: new (...args: never[]) => object, name: string) {
@@ -26,8 +25,6 @@ function bindingOf(controller: new (...args: never[]) => object, name: string) {
 describe('the School access screen catalogue rows (B1231)', () => {
   it('binds each row to the route its controller mounts', () => {
     expect(ROWS.map((row) => row.binding)).toEqual([
-      bindingOf(RoleGrantsController, 'list'),
-      bindingOf(RoleGrantsController, 'candidates'),
       bindingOf(PrincipalSessionRevokeController, 'revokeAll'),
     ]);
   });

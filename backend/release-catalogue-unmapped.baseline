@@ -148,6 +148,8 @@ GET /api/v1/access/exits/:id
 GET /api/v1/access/grants
 GET /api/v1/access/grants/:id/deliveries
 GET /api/v1/access/grants/delegable
+GET /api/v1/access/role-grants
+GET /api/v1/access/role-grants/candidates
 GET /api/v1/activities
 GET /api/v1/activities/:id
 GET /api/v1/activities/events

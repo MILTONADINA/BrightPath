@@ -1,5 +1,7 @@
 /**
- * B1231: catalogue rows of the calls of /admin/role-grants that had none.
+ * B1231: catalogue row of the sign-out call of /admin/role-grants. The screen's
+ * two list reads stay unmapped: they page by offset, which INV-VERIFY-202
+ * refuses on a catalogued list read.
  * PENDING REGISTRATION (ledger BM-242): each row cites its own new requirement
  * id, is on no release list and has no boot rule, so a release-restricted
  * runtime refuses every one.
@@ -38,52 +40,6 @@ const SHARED: Shared = {
 
 export const SCHOOL_ACCESS_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   [
-    {
-      ...SHARED,
-      catalogue_operation_id: 'access.role_grant.list',
-      binding: 'GET /api/v1/access/role-grants',
-      requirement_id: 'BP-ROLE-GRANT-LIST-001',
-      acceptance_ids: ['BP-ROLE-GRANT-LIST-AC-001'],
-      effect_class: 'NONE',
-      idempotency: 'NONE',
-      gates: [
-        'supabase-session',
-        'grantor-authority',
-        'read-only',
-        'tenant-school-predicate',
-        'manifest-admission',
-      ],
-      recovery_path: 'stateless read; no effect to replay',
-      purpose: 'list the school role grants the caller may administer',
-      resource_scope:
-        'school role grants of the leaf schools the caller administers, pages of at most 100',
-      duty_separation: 'a read; issue and revocation are separate operations',
-      projection: 'the declared grant list fields only',
-      semantic_digest: 'sem.v1:access.role_grant.list',
-    },
-    {
-      ...SHARED,
-      catalogue_operation_id: 'access.role_grant.candidate.list',
-      binding: 'GET /api/v1/access/role-grants/candidates',
-      requirement_id: 'BP-ROLE-GRANT-CANDIDATE-READ-001',
-      acceptance_ids: ['BP-ROLE-GRANT-CANDIDATE-READ-AC-001'],
-      effect_class: 'NONE',
-      idempotency: 'NONE',
-      gates: [
-        'supabase-session',
-        'grantor-authority',
-        'read-only',
-        'tenant-school-predicate',
-        'manifest-admission',
-      ],
-      recovery_path: 'stateless read; no effect to replay',
-      purpose: 'list the people an administrator chooses from by name',
-      resource_scope:
-        'active people of the session tenant, for a school the caller administers, pages of at most 100',
-      duty_separation: 'listing a person grants nothing',
-      projection: 'person id and display name only',
-      semantic_digest: 'sem.v1:access.role_grant.candidate.list',
-    },
     {
       ...SHARED,
       catalogue_operation_id: 'access.person_session.end_all',

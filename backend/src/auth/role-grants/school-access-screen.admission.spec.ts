@@ -1,6 +1,6 @@
 /**
- * B1231: every call of /admin/role-grants that gained a catalogue row, and the
- * read of /principal/reports/projections, admits a caller through a STORED
+ * B1231: the unmapped calls of /admin/role-grants (two lists, one sign-out) and
+ * the read of /principal/reports/projections, admits a caller through a STORED
  * grant and refuses everyone else. Real controllers, guards, validation, grant
  * readers and list SQL (PGlite); only the session (SupabaseGuard), the session
  * store and the report service are doubles. The holder has access_grants rows

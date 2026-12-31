@@ -96,6 +96,7 @@ export default function ModerationWorkspacePage() {
   }
 
   const all = cases.data?.pages.flatMap((p) => p.items) ?? [];
+  const withoutSchool = cases.data?.pages[0]?.withoutSchoolCount;
   const visible = activeTab?.states ? all.filter((c) => activeTab.states!.includes(c.state)) : all;
 
   return (
@@ -104,6 +105,11 @@ export default function ModerationWorkspacePage() {
         Moderation
       </Typography>
       {!online && <OfflineBanner />}
+      {withoutSchool !== undefined && (
+        <Typography variant="body2" sx={{ mb: 2, color: 'text.secondary' }}>
+          {`Cases with no school: ${withoutSchool ?? 'not counted'}`}
+        </Typography>
+      )}
       {tabs.length > 1 && activeTab && (
         <Tabs
           value={activeTab.key}

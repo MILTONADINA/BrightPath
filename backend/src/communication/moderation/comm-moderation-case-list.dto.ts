@@ -74,8 +74,11 @@ export class CommModerationCaseListMetaDto {
 }
 
 export class CommModerationCaseListResponseDto {
-  @ApiProperty({ type: [CommModerationCaseSummaryDto] })
+  @ApiProperty({ type: [CommModerationCaseSummaryDto], maxItems: 100 })
   data!: CommModerationCaseSummaryDto[];
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 
   @ApiProperty({ type: CommModerationCaseListMetaDto })
   meta!: CommModerationCaseListMetaDto;

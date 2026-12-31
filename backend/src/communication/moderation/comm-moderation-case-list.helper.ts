@@ -107,6 +107,7 @@ export async function listModerationCases(
     byCase.set(step.report_id, list);
   }
   return {
+    pagination: 'LIVE_KEYSET',
     data: page.map((row) => ({
       report_id: row.id,
       state: deriveModerationState(byCase.get(row.id) ?? []),

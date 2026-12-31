@@ -1,0 +1,59 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev f047b91652 (714f011b3f has merged; dev already holds 1fafd7060c, so step 0 added no commit)",
+  "head": "4186654517 (code head; the report commit is the one commit after it)",
+  "in": [
+    {
+      "piece": "price list binding",
+      "source": "a408fcc537",
+      "merge": "71ba3fed6b"
+    },
+    {
+      "piece": "sign-up",
+      "source": "71a9d47017",
+      "merge": "75e9fadc0b"
+    },
+    {
+      "piece": "billing",
+      "source": "2624997ad5",
+      "merge": "4186654517",
+      "note": "the pinned commit was merged; origin/feature/cloud-b1229-billing now points at c991cf513f, whose later commits were not merged"
+    }
+  ],
+  "out": [
+    {
+      "piece": "payroll",
+      "source": "bdaeaf37e1",
+      "reason": "rule 5: stopped once three pieces were in; not attempted. Migration number 20261229210100 is left unused for it. Payroll stays switched off."
+    }
+  ],
+  "hand_lines": [
+    "backend/src/app.module.ts:209-212 both sides' imports kept",
+    "backend/src/common/separation-of-duty.census.spec.ts:299-300,513 both sides' entries kept",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:193-207,456-511 both sides' provers and kinds kept (one closing bracket added)",
+    "backend/src/common/tenancy/G3.3.self-rows.spec-helper.ts:14-20 both import blocks kept",
+    "backend/src/release-catalogue/release-catalogue.entries.ts:7149 platform pricing rows placed after the wave c1 rows",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts: dev's pins file kept over sign-up's two inline constants; the pins file was rewritten by scripts/census-pins.mjs",
+    "backend/prisma/schema.prisma:30031-30046 and 30761-30800 both sides' models kept (one @@schema and closing brace added at each)",
+    "scripts/check-tenancy-invariants.mjs:754,784 TRIAGE_SIZE 297 and TRIAGE_SHA256 computed from the merged triage file by a one-off script, both sides' comments not merged (dev's comments kept); no reviewed pin approval was given for the joined value",
+    "scripts/check-migration-rls.mjs:85-86 ALLOWLIST_SIZE 129 and ALLOWLIST_SHA256 computed from the merged allowlist file, both sides' comments kept",
+    "migrations renumbered in present order: 20261223221200..222100 (sign-up, 10) to 20261229205100..210000; 20261223231300..231600 (billing, 4) to 20261229210200..210500; citations followed outside docs/evidence, which keeps the old numbers"
+  ],
+  "not_regenerated": [
+    "production-mode admission census (docs/security/inventories/production-mode-admission-census.{json,md} and the canonical-mount copies): left as on dev. Its writer (jest -u) fails with 'UNCLASSIFIED REFUSAL platform.pricing.school_offer.approve BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED'; it is stale for the joined routes. It was run once, on the price list plus sign-up tree. The failing row was added by price list binding (piece 1). It surfaced only after piece 1 was pushed; neither this writer nor the G3.4 writer was run on the base or on the piece-1 tree. Whether rule 3 puts piece 1 out is the CTO's call.",
+    "preflight G3.4 census pins (preflight-g3-4.helper.mjs:354,370 and run-preflight-g3-4-postgres.mjs:160,169 stay at dev's 230 and 381): node scripts/lib/preflight-g3-4-census.mjs --write fails with 'unclassified platform_pricing_publications'. Both need a reviewed classification entry, which is a repair and was not made. Cause not isolated to one piece: sign-up's own comment says its counts were measured with the pending pricing entries in place. The pieces stayed in because the join itself is conflicts, generated files and no type errors; drop or repair them if these gates must be green."
+  ],
+  "checks": [
+    "backend tsc --noEmit: exit 0 on each of the three merged trees",
+    "portal typecheck: 0 errors, PASS on each of the three merged trees",
+    "no tests, gate sections or subgates were run (brief rule 1); the only jest run was the production census writer above",
+    "scripts/check-portal-release-calls.mjs --write exits 1 on findings on the untouched base too (5099 there, 5100 here); its inventory was written",
+    "protected paths against origin/dev: only the generated docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md differs",
+    "no path or file outside docs/evidence still carries a renumbered migration version"
+  ],
+  "tooling": "Dart 3.14.0 and rsync were installed in the container; the OpenAPI Generator 7.20.0 jar came from Google's Maven Central mirror (Maven Central answered 429) and matched its published sha1.",
+  "census_pins": [
+    "release-operation-disabled.census.G5.5.pins.json moved by scripts/census-pins.mjs --write, every moved pin named by a wrapper, with no separate review of the moves: compiledBindings 3292 -> 3316, typedCatalogueBindings 223 -> 236",
+    "per piece: price list +6 compiled / +6 typed; sign-up +7 / +7; billing +11 compiled / +0 typed, unlike the other two"
+  ]
+}

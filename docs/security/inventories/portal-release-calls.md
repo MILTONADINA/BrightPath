@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=109 UNCATALOGUED=3963 NOT-ENABLED=694; unsuppressed failures=4657. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=109 UNCATALOGUED=3956 NOT-ENABLED=701; unsuppressed failures=4657. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -498,7 +498,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrollmentsClassQueriesController_findByClass | GET /api/v1/enrollments/class/:classSectionId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrollmentsController_findByStudent | GET /api/v1/enrollments/student/:studentId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
-| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | LearnerBatchController_get | GET /api/v1/enrollments/batches/:batchId | — | no | UNCATALOGUED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
+| WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | LearnerBatchController_get | GET /api/v1/enrollments/batches/:batchId | enrolment.batch.read | no | NOT-ENABLED | apps/portal/src/lib/api/enrolment-exit.ts:86 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | HodController_capabilities | GET /api/v1/hod/capabilities | — | no | UNCATALOGUED | apps/portal/src/lib/api/hod/department.ts:108 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | NotificationController_getNotifications | GET /api/v1/notifications | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:114 |
 | WithdrawLearnerPage / /academic/enrollments/:enrolmentId/withdraw | NotificationController_getUnreadCount | GET /api/v1/notifications/unread-count | — | no | UNCATALOGUED | apps/portal/src/lib/api/notifications.ts:129 |
@@ -4226,14 +4226,14 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RosterBatchRoutePage / /students/roster-batch | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batch-roster-options.ts:46 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batch-roster-options.ts:55 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_create | POST /api/v1/enrollments/batches | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:159 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_commit | POST /api/v1/enrollments/batches/:batchId/commit | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:184 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_create | POST /api/v1/enrollments/batches | enrolment.batch.create | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:159 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_commit | POST /api/v1/enrollments/batches/:batchId/commit | enrolment.batch.commit | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:184 |
 | RosterBatchRoutePage / /students/roster-batch | EnrolmentExitController_read | GET /api/v1/enrollments/:id/exit | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:193 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_get | GET /api/v1/enrollments/batches/:batchId | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:193 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_get | GET /api/v1/enrollments/batches/:batchId | enrolment.batch.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:193 |
 | RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_options | GET /api/v1/enrollments/batches/options | enrolment.batch.options.read | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:193 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_items | GET /api/v1/enrollments/batches/:batchId/items | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:203 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_cancel | POST /api/v1/enrollments/batches/:batchId/cancel | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:213 |
-| RosterBatchRoutePage / /students/roster-batch | LearnerBatchSupersedeController_supersede | POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede | — | no | UNCATALOGUED | apps/portal/src/lib/api/learner-batches.ts:227 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_items | GET /api/v1/enrollments/batches/:batchId/items | enrolment.batch.item.list | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:203 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchController_cancel | POST /api/v1/enrollments/batches/:batchId/cancel | enrolment.batch.cancel | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:213 |
+| RosterBatchRoutePage / /students/roster-batch | LearnerBatchSupersedeController_supersede | POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede | enrolment.batch.item.supersede | no | NOT-ENABLED | apps/portal/src/lib/api/learner-batches.ts:227 |
 | RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | RosterBatchRoutePage / /students/roster-batch | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |

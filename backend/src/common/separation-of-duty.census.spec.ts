@@ -456,6 +456,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Grant-only teacher by-id assessment read: read-only; no second actor.
   'assessments.assessment.read',
   // Supporting read of a screen: read-only; no second actor.
+  // Learner batches: one school administrator's own intake run.
+  'enrolment.batch.create',
+  'enrolment.batch.commit',
+  'enrolment.batch.cancel',
+  'enrolment.batch.item.supersede',
+  'enrolment.batch.read',
+  'enrolment.batch.item.list',
   // Supporting reads of screens: read-only; no second actor.
   'academic.assessment_definition.list',
   'academic.assessment_assignment.list_mine',

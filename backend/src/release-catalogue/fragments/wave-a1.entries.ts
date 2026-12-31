@@ -50,7 +50,8 @@ const WAVE_A1_SUBJECT: WaveA1Record = {
   ...WAVE_A1_SCHOOL_RECORD,
   data_class: 'TENANT_RECORD',
   subject: 'staff subject assignment',
-  drafting: 'a subject assignment drafting capability; none exists yet',
+  drafting:
+    'the staffing.subject_assignment.version.draft grant of that school',
   publishing:
     'a school-named approver who is neither drafter nor the staff member',
 };
@@ -59,7 +60,8 @@ const WAVE_A1_MILESTONE: WaveA1Record = {
   ...WAVE_A1_SCHOOL_RECORD,
   data_class: 'TENANT_ACADEMIC_RECORD',
   subject: 'developmental milestone definition',
-  drafting: 'a milestone drafting capability; none exists yet',
+  drafting:
+    'the institution.milestone_definition.version.draft grant of that school',
   publishing: 'a school-named approver who is not the drafter',
 };
 
@@ -141,6 +143,38 @@ function waveA1SchoolRecord(
 }
 
 export const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  // SR-011, FR-020: no register row; the act's own id (PENDING_REGISTRATION).
+  {
+    catalogue_operation_id: 'school.record_choices.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/school-records/choices',
+    client_versions: [],
+    requirement_id: 'school.record_choices.read',
+    acceptance_ids: ['school.record_choices.read'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'drafting-or-approver-scope',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'list the people and names a school record screen may choose',
+    resource_scope:
+      'the tenant of the verified principal and the school the session acts in',
+    duty_separation: 'drafters and named approvers of that school only',
+    projection: 'at most 100 rows of id, display name and position',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:school.record_choices.read',
+  },
   ...waveA1SchoolRecord(
     'staffing.department_membership.version',
     '/api/v1/staffing/schools/:organizationId/department-memberships/versions',
@@ -173,7 +207,8 @@ export const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     {
       ...WAVE_A1_LEARNER_RECORD,
       subject: 'school certificate statement',
-      drafting: 'a certificate drafting capability; none exists yet',
+      drafting:
+        'the learner.certificate_record.version.draft grant of that school',
     },
   ),
   waveA1Entry(

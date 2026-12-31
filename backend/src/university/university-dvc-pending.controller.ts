@@ -42,10 +42,12 @@ export class UniversityDVCPendingController {
 
   @Get(':kind')
   @ApiOperation({ summary: 'Paginated DVC pending approval queue' })
-  @ApiParam({ name: 'kind', enum: ['research', 'thesis'] })
+  @ApiParam({ name: 'kind', enum: ['research'] })
   getPending(
     @Req() req: RoleScopedRequest,
-    @Param('kind', new ParseEnumPipe(DVCPendingKind)) kind: DVCPendingKind,
+    // Theses are served by UniversityThesisListController, behind a grant.
+    @Param('kind', new ParseEnumPipe({ research: 'research' }))
+    kind: DVCPendingKind,
     @Query() query: DVCPendingQueryDto,
   ) {
     requireTenantId(req.user?.tenant_id);

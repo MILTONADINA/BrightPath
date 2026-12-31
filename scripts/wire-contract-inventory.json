@@ -6,7 +6,7 @@
     "mappedFields": 45,
     "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1016
+    "handlersWithResponseDto": 1036
   },
   "mapped": [
     {
@@ -17,7 +17,7 @@
       "property": "duration_years",
       "dtoFile": "backend/src/institution-rules/dto/academic-programme-response.dto.ts",
       "projected": true,
-      "handler": "backend/src/institution-rules/academic-programme.controller.ts:76",
+      "handler": "backend/src/institution-rules/academic-programme.controller.ts:77",
       "decimalScale": 1
     },
     {
@@ -1575,14 +1575,14 @@
       "table": "grade_versions",
       "field": "max_value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:50"
     },
     {
       "model": "grade_versions",
       "table": "grade_versions",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:50"
     },
     {
       "model": "grades",
@@ -3157,28 +3157,28 @@
       "table": "students",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "graduation_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "withdrawal_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "subject_catalog",

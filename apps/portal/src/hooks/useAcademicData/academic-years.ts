@@ -7,20 +7,35 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { backendApi } from "@/lib/api/backend-api-client";
 import { fetchAcademicYearRows } from "@/lib/api/academic-list-pages";
+import { fetchYearChoices } from "@/lib/api/academic-choices";
+import type { ClassFormAccess } from "@/hooks/useClassFormAccess";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { AcademicYear, AcademicYearInsert, ApiError } from "./types";
 
-export function useAcademicYears() {
+/** Every page of the school's year choices (the stored-grant read). */
+async function yearChoiceRows(): Promise<AcademicYear[]> {
+  const rows: AcademicYear[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await fetchYearChoices(cursor);
+    rows.push(...(page.data as unknown as AcademicYear[]));
+    cursor = page.meta.nextCursor ?? undefined;
+  } while (cursor);
+  return rows;
+}
+
+export function useAcademicYears(form?: ClassFormAccess) {
   const { profile } = useAuth(); // authentication is handled via session, but we keep profile for consistency check if needed
 
   return useQuery({
-    queryKey: ["academic_years", profile?.school_id],
+    queryKey: ["academic_years", profile?.school_id, ...(form?.granted ? ["form"] : [])],
     queryFn: async () => {
       // We can rely on backendApi scoped queries, but keeping enable check is good
-      return fetchAcademicYearRows<AcademicYear>();
+      return form?.granted ? yearChoiceRows() : fetchAcademicYearRows<AcademicYear>();
     },
-    enabled: !!profile?.school_id, // Keep enabled check to ensure we have context
+    // Keep the school check to ensure we have context.
+    enabled: !!profile?.school_id && (form?.ready ?? true),
   });
 }
 

@@ -8,6 +8,11 @@ import type { TenantOwnerRecordSource } from '../auth/role-grants/authority-sour
 import { TENANT_OWNER_OPERATION_IDS } from '../auth/role-grants/tenant-owner-operations.catalogue';
 import { capabilitiesVisibleAt } from '../auth/role-grants/school-capability-holding.helper';
 import { SCHOOL_CAPABILITIES } from '../auth/role-grants/school-capability.catalogue';
+import type { PrismaService } from '../prisma/prisma.service';
+import {
+  recordScreensPublishedTo,
+  recordScreenVocabulary,
+} from './record-screen-publication.helper';
 import {
   pendingPublishedTo,
   pendingVocabulary,
@@ -64,6 +69,7 @@ export class StagingUxReleaseCatalogue implements UxReleaseCataloguePort {
       ...Object.keys(SCHOOL_CAPABILITIES),
       ...pendingVocabulary(), // FR-009d
       ...qualificationRecordVocabulary(),
+      ...recordScreenVocabulary(),
       ...TENANT_OWNER_OPERATION_IDS,
       ...stagingDutyVocabulary(), // FR-009e
     ]);
@@ -138,6 +144,12 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       actingSchoolId,
       actorUserId,
     ); // FR-009d
+    const records = await recordScreensPublishedTo(
+      this.prisma as PrismaService,
+      tenantId,
+      actingSchoolId,
+      actorUserId,
+    );
     const owned = ownSession
       ? await tenantOwnerOperations(this.owners, this.prisma, {
           tenantId,
@@ -162,6 +174,7 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       ...admitted,
       ...named,
       ...pending,
+      ...records,
       ...owned,
       ...duties,
     ]);

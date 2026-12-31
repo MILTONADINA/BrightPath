@@ -1,3 +1,5 @@
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { withNaturalKeyLock } from '../../common/natural-key-lock.helper';
@@ -6,6 +8,10 @@ import { readClaimReplay, recordClaimTransition } from './claim-event.helper';
 import { lockClaimKey } from './slug-claim.helper';
 import type { DomainProofPort } from './domain-proof.port';
 import {
+  assertNotPlatformHost,
+  assertPendingNotExpired,
+  expiredBefore,
+  MAX_PENDING_CLAIMS,
   assertChallengeOutstanding,
   assertObservationBinds,
   casDomainClaim,
@@ -67,10 +73,25 @@ export async function readRotatePreInTx(
   dto: TenancyLifecycleRotateDomainDto,
   digest: string,
 ) {
-  return {
-    replay: await readClaimReplay(tx, tenantId, dto.intent_id, digest),
-    claim: await readOwnDomainClaim(tx, tenantId, claimId),
-  };
+  const replay = await readClaimReplay(tx, tenantId, dto.intent_id, digest);
+  const claim = await readOwnDomainClaim(tx, tenantId, claimId);
+  if (!replay) assertPendingNotExpired(claim);
+  return { replay, claim };
+}
+
+async function expirePendingClaims(
+  tx: Tx,
+  where: { domain: string } | { tenant_id: string },
+) {
+  const now = new Date();
+  await tx.tenant_domain_claims.updateMany({
+    where: {
+      ...where,
+      state: 'pending',
+      created_at: { lte: expiredBefore(now) },
+    },
+    data: { state: 'removed', removed_at: now, removal_reason: 'expired' },
+  });
 }
 
 /** The locked body of DomainClaimService.request. */
@@ -81,14 +102,29 @@ export async function requestDomainClaimInTx(
   dto: TenancyLifecycleRequestDomainClaimDto,
   digest: string,
 ) {
+  // The school's lock serializes its pending count; then the name's.
+  await lockClaimKey(tx, 'tenant-domain-school', [tenantId]);
   await lockClaimKey(tx, 'tenant-domain', [dto.domain]);
   const replay = await readClaimReplay(tx, tenantId, dto.intent_id, digest);
   if (replay) return readOwnDomainClaim(tx, tenantId, replay.claim_id);
+  assertNotPlatformHost(dto.domain);
+  await expirePendingClaims(tx, { domain: dto.domain });
+  await expirePendingClaims(tx, { tenant_id: tenantId });
   const live = await tx.tenant_domain_claims.findFirst({
     where: { domain: dto.domain, state: { in: ['pending', 'verified'] } },
     select: { id: true },
   });
   if (live) throw domainProofInvalid();
+  const pending = await tx.tenant_domain_claims.findMany({
+    where: { tenant_id: tenantId, state: 'pending' },
+    select: { id: true },
+    take: MAX_PENDING_CLAIMS,
+  });
+  if (pending.length >= MAX_PENDING_CLAIMS)
+    throw new DomainException(
+      ErrorCode.DOMAIN_PROOF_INVALID,
+      'A school holds at most five unverified domains; remove one first',
+    );
   const created = await tx.tenant_domain_claims.create({
     data: {
       tenant_id: tenantId,

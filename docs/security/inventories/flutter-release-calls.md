@@ -5,7 +5,7 @@ This source census includes generated mobile operations actually referenced by F
 It is a candidate v1 native operation set, not an enabled profile or custody evidence. Merge/activation waits for the owner-signed ADR-012 A2 (INV-SEC-077).
 Uncatalogued calls remain refused (503); this change adds no catalogue entry. Adapter sites are recorded in JSON.
 
-Operations: 89; catalogued: 15; uncatalogued: 74.
+Operations: 89; catalogued: 16; uncatalogued: 73.
 
 | Screen/feature (source) | Operation | Binding | Catalogued? | Verdict |
 | --- | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ Operations: 89; catalogued: 15; uncatalogued: 74.
 | core/update (apps/flutter/lib/core/update/update_checker.dart:45) | backend:GET /api/v1/app/version-check | GET /api/v1/app/version-check | yes | REFUSED_UNMODELLED_CLASS |
 | core/api (apps/flutter/lib/core/api/api_client.dart:107) | attendanceCommitReadControllerCommitted | GET /api/v1/attendance/configured-sessions/:id/commit | yes | PROFILE_REQUIRED |
 | attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:165)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:143) | backend:GET /api/v1/attendance/configured-sessions/:id/roster | GET /api/v1/attendance/configured-sessions/:id/roster | yes | PROFILE_REQUIRED |
-| core/offline (apps/flutter/lib/core/offline/attendance_class_scope.dart:58) | backend:GET /api/v1/attendance/markable-classes | GET /api/v1/attendance/markable-classes | no | REFUSED_UNCATALOGUED |
+| core/offline (apps/flutter/lib/core/offline/attendance_class_scope.dart:59) | backend:GET /api/v1/attendance/markable-classes | GET /api/v1/attendance/markable-classes | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | attendance (apps/flutter/lib/features/attendance/data/attendance_configured_roster.dart:115)<br>attendance (apps/flutter/lib/features/attendance/data/attendance_configured_session.dart:94)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_session_gate.dart:32) | backend:GET /api/v1/attendance/policies/current | GET /api/v1/attendance/policies/current | yes | PROFILE_REQUIRED |
 | core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:72)<br>attendance (apps/flutter/lib/features/attendance/screens/attendance_base_version.dart:16) | backend:GET /api/v1/attendance/records | GET /api/v1/attendance/records | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/sync_create_preflight.dart:38) | backend:GET /api/v1/attendance/records/:id | GET /api/v1/attendance/records/:id | no | REFUSED_UNCATALOGUED |

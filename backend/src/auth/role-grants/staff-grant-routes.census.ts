@@ -104,6 +104,35 @@ export const STAFF_GRANT_ROUTES: Readonly<
     checkedBy: 'service',
     refuse: quizNotFound,
   },
+  // Wave c2 assignments (J122, J123, J164): membership of the path school admits
+  // an invited staff member who holds no role label; the service checks the
+  // school-named approver. Ledger BM-152; review
+  // merge-receipts/verifier-wave-c2-assignment-routes-4f2da8d1dd.json;
+  // supervisor ruling 2026-12-23, owner confirms before main.
+  'POST /api/v1/boarding/schools/:schoolId/welfare-assignments/decisions': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
+  'GET /api/v1/boarding/schools/:schoolId/welfare-assignments': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
+  'POST /api/v1/boarding/schools/:schoolId/placement-assignments/decisions': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
+  'GET /api/v1/boarding/schools/:schoolId/placement-assignments': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
+  'POST /api/v1/staff/schools/:schoolId/hr-assignments/decisions': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
+  'GET /api/v1/staff/schools/:schoolId/hr-assignments': {
+    checkedBy: 'membership',
+    refuse: schoolNotFound,
+  },
 };
 
 /**

@@ -1,7 +1,7 @@
 [
   {
     "item": "J118",
-    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025 (with FR-018)",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025, FR-026 (with FR-018)",
     "criterion": "Evidence-criteria and offer-terms versions in admission_policy_versions are published only by the school-named approver of that family, never by their recorded author, and the evidence request and offer issue read the published version.",
     "test": [
       {
@@ -58,7 +58,7 @@
       },
       {
         "file": "backend/src/wiring/wave-j.wiring.spec.ts",
-        "name": "this wave has no HTTP route"
+        "name": "mounts only the policy set-up routes, each refused by the catalogue"
       },
       {
         "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
@@ -155,6 +155,18 @@
       {
         "file": "backend/src/admissions/admissions-publication-window.spec.ts",
         "name": "calls a decision basis stale when its %s version has ended"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "records as the named author, reads the nomination and value set, and publishes it for the dependent operation"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "refuses the administrator, who holds a role and no nomination"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "is refused in a release-restricted runtime before anything is read or written"
       }
     ],
     "code": [
@@ -169,11 +181,15 @@
       "backend/src/wiring/wave-j.grant-metadata.ts",
       "supabase/migrations/20261222104000_admission_policy_publication.sql",
       "supabase/migrations/20261223060300_admission_publication_authorship.sql",
-      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
+      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql",
+      "backend/src/admissions-publication-http/admissions-publication-http.module.ts",
+      "backend/src/admissions-publication-http/evidence-criteria-publication.controller.ts",
+      "backend/src/admissions-publication-http/offer-terms-publication.controller.ts",
+      "backend/src/admissions-publication-http/publication-records.service.ts"
     ],
     "missing": [
-      "No HTTP route or screen exists, so no production caller can reach the publication or the authorship record yet (NamedApproverService answers only inside an authenticated request).",
-      "Release catalogue: no entry, because a catalogue entry binds a route and this wave adds none (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "Routes exist (feature 04 FR-026); no portal screen, because backend/openapi.json does not publish them yet; no school names its approvers on this base (the naming route is on dev).",
+      "Release catalogue: no entry (catalogue changes are a join step), so a release-restricted runtime refuses the wave (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
       "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it.",
       "The effective window (FR-025) is read on the service path only; no database guard repeats it.",
       "The re-authentication publication demands is the shared guard's session proof, which today is a password re-entry; no second factor exists to demand."
@@ -181,7 +197,7 @@
   },
   {
     "item": "J119",
-    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025 (with FR-010)",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025, FR-026 (with FR-010)",
     "criterion": "Expiry policy versions in admission_expiry_policy_versions are published only by the school-named admissions.expiry approver, and offer expiry evaluates under the latest published version or refuses as not configured.",
     "test": [
       {
@@ -238,7 +254,7 @@
       },
       {
         "file": "backend/src/wiring/wave-j.wiring.spec.ts",
-        "name": "this wave has no HTTP route"
+        "name": "mounts only the policy set-up routes, each refused by the catalogue"
       },
       {
         "file": "backend/src/admissions/fr-010-application-expiry.spec.ts",
@@ -319,6 +335,18 @@
       {
         "file": "backend/src/admissions/admissions-publication-window.spec.ts",
         "name": "still replays a publication whose window has since ended"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "records as the named author, reads the nomination and value set, and publishes it for the dependent operation"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "refuses the administrator, who holds a role and no nomination"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "is refused in a release-restricted runtime before anything is read or written"
       }
     ],
     "code": [
@@ -333,11 +361,13 @@
       "backend/src/wiring/wave-j.grant-metadata.ts",
       "supabase/migrations/20261222104000_admission_policy_publication.sql",
       "supabase/migrations/20261223060300_admission_publication_authorship.sql",
-      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
+      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql",
+      "backend/src/admissions-publication-http/expiry-policy-publication.controller.ts",
+      "backend/src/admissions-publication-http/publication-records.service.ts"
     ],
     "missing": [
-      "No HTTP route or screen exists, so no production caller can reach the publication or the authorship record yet (NamedApproverService answers only inside an authenticated request).",
-      "Release catalogue: no entry, because a catalogue entry binds a route and this wave adds none (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "Routes exist (feature 04 FR-026); no portal screen, because backend/openapi.json does not publish them yet; no school names its approvers on this base (the naming route is on dev).",
+      "Release catalogue: no entry (catalogue changes are a join step), so a release-restricted runtime refuses the wave (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
       "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it.",
       "The effective window (FR-025) is read on the service path only; no database guard repeats it.",
       "The re-authentication publication demands is the shared guard's session proof, which today is a password re-entry; no second factor exists to demand."
@@ -345,7 +375,7 @@
   },
   {
     "item": "J120",
-    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025 (with FR-005)",
+    "clause": "features/feature-04-admissions.md FR-022, FR-023, FR-024, FR-025, FR-026 (with FR-005)",
     "criterion": "Capacity versions in admission_capacity_versions are published only by the school-named admissions.capacity approver, never below the places already reserved, and a reservation reads the published limit.",
     "test": [
       {
@@ -402,7 +432,7 @@
       },
       {
         "file": "backend/src/wiring/wave-j.wiring.spec.ts",
-        "name": "this wave has no HTTP route"
+        "name": "mounts only the policy set-up routes, each refused by the catalogue"
       },
       {
         "file": "backend/src/admissions/admissions-policy-publication.spec.ts",
@@ -487,6 +517,22 @@
       {
         "file": "backend/src/admissions/admissions-publication-window.spec.ts",
         "name": "calls a decision basis stale when its %s version has ended"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "records as the named author, reads the nomination and value set, and publishes it for the dependent operation"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "refuses the administrator, who holds a role and no nomination"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+        "name": "is refused in a release-restricted runtime before anything is read or written"
+      },
+      {
+        "file": "backend/src/admissions-publication-http/capacity.http.spec.ts",
+        "name": "answers the latest version of the place a value set names"
       }
     ],
     "code": [
@@ -501,11 +547,13 @@
       "backend/src/wiring/wave-j.grant-metadata.ts",
       "supabase/migrations/20261222104000_admission_policy_publication.sql",
       "supabase/migrations/20261223060300_admission_publication_authorship.sql",
-      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql"
+      "supabase/migrations/20261223060301_admission_publication_authorship_purpose_set.sql",
+      "backend/src/admissions-publication-http/capacity-publication.controller.ts",
+      "backend/src/admissions-publication-http/publication-records.service.ts"
     ],
     "missing": [
-      "No HTTP route or screen exists, so no production caller can reach the publication or the authorship record yet (NamedApproverService answers only inside an authenticated request).",
-      "Release catalogue: no entry, because a catalogue entry binds a route and this wave adds none (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
+      "Routes exist (feature 04 FR-026); no portal screen, because backend/openapi.json does not publish them yet; no school names its approvers on this base (the naming route is on dev).",
+      "Release catalogue: no entry (catalogue changes are a join step), so a release-restricted runtime refuses the wave (backend/src/release-catalogue/fragments/wave-j.entries.ts).",
       "docs/evidence/b86-wave-j-persistence.mjs (real PostgreSQL contention and database guards) is run by hand; no suite or gate runs it.",
       "The effective window (FR-025) is read on the service path only; no database guard repeats it.",
       "The re-authentication publication demands is the shared guard's session proof, which today is a password re-entry; no second factor exists to demand."

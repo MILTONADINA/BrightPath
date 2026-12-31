@@ -240,14 +240,14 @@ export const proveAlumniPolicy: Prover = async (route) => {
     impersonated: await decide({ impersonated: true }),
   };
   const expected: Record<string, string> = {
-    shippedPorts: NOT_GRANTED,
+    // CO-3 and DP-3: the shipped ports refuse a release-restricted runtime.
+    shippedPorts: '404 RELEASE.OPERATION.DISABLED',
     positive: admitted,
     foreignTenant: NOT_GRANTED,
-    // The preparer side reads the subject only; no shipped source grants it.
-    impersonated: admitted,
+    // CO-2 and DP-2: an impersonated request is refused.
+    impersonated: NOT_GRANTED,
   };
   if (APPROVER_ACTIONS.includes(action)) {
-    expected.impersonated = UNNAMED;
     actual.unnamed = await decide({ nomination: 'none' });
     actual.namedInSiblingSchool = await decide({ nomination: 'elsewhere' });
     actual.namedInForeignTenant = await decide({ nomination: 'foreign' });

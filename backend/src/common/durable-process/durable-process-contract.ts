@@ -50,6 +50,46 @@ export type DurableExternalEffect =
 export const DURABLE_PROCESS_EXTERNAL_EFFECTS: Readonly<
   Record<string, DurableExternalEffect>
 > = Object.freeze({
+  'admissions.evidence_criteria.record.create': {
+    kind: 'NONE',
+    reason:
+      'Appends one authored value set in the request; nothing leaves the database.',
+  },
+  'admissions.evidence_criteria.version.publish': {
+    kind: 'NONE',
+    reason:
+      'Appends one policy version in the request; nothing leaves the database.',
+  },
+  'admissions.offer_terms.record.create': {
+    kind: 'NONE',
+    reason:
+      'Appends one authored value set in the request; nothing leaves the database.',
+  },
+  'admissions.offer_terms.version.publish': {
+    kind: 'NONE',
+    reason:
+      'Appends one policy version in the request; nothing leaves the database.',
+  },
+  'admissions.expiry_policy.record.create': {
+    kind: 'NONE',
+    reason:
+      'Appends one authored value set in the request; nothing leaves the database.',
+  },
+  'admissions.expiry_policy.version.publish': {
+    kind: 'NONE',
+    reason:
+      'Appends one policy version in the request; nothing leaves the database.',
+  },
+  'admissions.capacity.record.create': {
+    kind: 'NONE',
+    reason:
+      'Appends one authored value set in the request; nothing leaves the database.',
+  },
+  'admissions.capacity.version.publish': {
+    kind: 'NONE',
+    reason:
+      'Appends one policy version in the request; nothing leaves the database.',
+  },
   'file.reserve': {
     kind: 'NONE',
     reason:

@@ -1,0 +1,42 @@
+{
+  "verdict": "FIX",
+  "head": "e276ba90859d22b1dab46e15d11c0932877c0557",
+  "base_judged_against": "origin/dev a609c822ae (newer than the e2c85bb443 the rules name; the pinned branch head has not moved). Two merge bases: 08d38363fa and e1a1445097.",
+  "scope_note": "The POST /staff grant door (staff controller, grant provisioning, school-grant-route, roles.guard) is already on dev through e1a1445097. It is not this head's delta against dev and was not re-verified here beyond its spec file. The delta is the route proof, the assignment transaction fix, four catalogue rows and their pins, the list paging field and the portal staff-record entry.",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "title": "Merging this head into current dev registers four academic reads twice, so dev's own rows for them stop applying",
+      "detail": "git merge-tree of origin/dev and this head auto-merges backend/src/release-catalogue/release-catalogue.entries.ts with no conflict there. In the merged file GET /api/v1/academic/calendars is bound at lines 4661 and 4951, calendars/:id/validation at 4699 and 4986, cohorts at 4738 and 5020, assignments at 4774 and 5052. The first of each pair is dev's row, citing BP-ACADEMIC-CALENDAR-001, BP-ACADEMIC-COHORT-001 or BP-ACADEMIC-ASSIGNMENT-001 with TENANT_SCHOOL_RESOURCE scope; the second is this head's row, citing a pending id with TENANT_SCHOOL scope. buildGateIndex (backend/src/release-catalogue/release-catalogue-gate.helper.ts:135-144) keeps only bindings registered exactly once, so all four routes leave the index and dev's admitted reads are refused. Three operation ids are also duplicated (academic.calendar.list, academic.cohort.list, academic.assignment.list); the validation read has two ids. This is fail-closed: nobody gains access. It was established from the merged text and the index code; the merged tree was not built or tested.",
+      "repair": "At the join keep dev's rows. Drop this head's four entries, backend/src/release-catalogue/release-catalogue-academic-screen-reads.spec.ts, its four PENDING_REGISTRATION entries and its duplicate census and PINNED lines. Then resolve the three textual conflicts: backend/src/academic-versions/dto/academic-version-page-response.dto.ts, backend/src/staff/staff-core.service.ts, features/feature-30-principal-capabilities.md."
+    }
+  ],
+  "criteria": [
+    "Tenant and school boundary: holds on the delta. assertInputs now reads on the open transaction and both readers keep tenant_id and organization_id (backend/src/academic-versions/academic-assignment-version.helper.ts:98-103 and :144-149).",
+    "Permission and sign-in: no check is weaker on the delta. No guard or role decorator is changed by it. The hire route the new button calls is unchanged against dev and requires the school's administrator grant and aal2 (backend/src/staff/hire/hire-existing-member.authority.ts); the button's BP-GRANT-ISSUE-001 check only shows it (apps/portal/src/pages/academic/versions/AddStaffRecord.tsx:26).",
+    "Money: the delta touches none.",
+    "Admitting case: holds in a development or test runtime. The route test boots AppModule, overrides only PrismaService and SearchService (no guard), writes the grant through operator bootstrap, invitation and acceptance, asserts no user_roles row for the administrator, and passes 5 of 5 (backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:598, :782).",
+    "Refusals: 13 routes answer 403 without the grant, 404 naming the sibling school and 403 with a support header, and stored rows are unchanged (same file :875).",
+    "Release admission at this head: the four list and validation reads cite pending ids and are refused in a release-restricted runtime; the refusal is pinned (release-list-cites-registered-rows repo-contract, 58 passed).",
+    "J046 'done': the calendar version is chosen from a list and supersede works over the real route. A real operator-provisioned school cannot do it at this head, because nothing on the grant chain writes schools.level or a grade level (the test seeds both) and the level code is typed (apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:150). In a restricted runtime the lists are refused too. The report states the level gap.",
+    "J047 'done': publish, supersede and end with ids from server answers pass in the test. A user can do it only once a cohort exists, so the J046 gap applies.",
+    "J048 'done': invite, accept, hire and assign pass with a grant-only administrator. A user can do it with the second factor and an existing cohort, so the J046 gap applies.",
+    "B1231-AC1 spec: release-catalogue-academic-screen-reads.spec.ts, 4 passed (superseded by dev's rows, see the finding).",
+    "B1231-AC3 spec: B1231.add-staff-record.test.tsx, 3 passed.",
+    "FR-096 spec: staff-create-school-grant.FR-096.spec.ts, 18 passed.",
+    "Type checks: backend tsc --noEmit exit 0; portal typecheck PASS with 0 errors. unbounded-queries PASS (0 unbounded); god-files PASS (8461 files)."
+  ],
+  "follow_ups": [
+    "The support-session refusal is not a test of a support session: the random X-Impersonation-Token is refused by the BFF session layer before any guard (backend/src/auth/browser-support-elevation-context.helper.ts:26-29). The behaviour is correct; the guard's own impersonation refusal is not exercised by this case.",
+    "6a7e92d723 (school level and grade level routes) is already an ancestor of origin/dev, so the J046 gap should be re-checked on the joined head. Not checked here.",
+    "The merged tree would likely also list the same operation ids twice in separation-of-duty.census.spec.ts and G3.3.first-half-operations.spec.ts; check at the join.",
+    "The assignments table shows raw staff and cohort version ids (apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:126-127). Not introduced by this head.",
+    "The builder's open question stands: the grant path of POST /staff asks for no re-authentication. That path is on dev already."
+  ],
+  "not_done": [
+    "Whole touched test folders were not run: the owner order limits a verifier to the spec tests.",
+    "The merged tree with current dev was not built or tested.",
+    "Ratchet sections [36], [43], [44] and the builder's other reported runs were not repeated.",
+    "gitleaks is not installed in this container, so no secret scan was run. None of 012b1416b8, 2b1a9d22df, a432f79de9 or fd6f990fd5 is an ancestor of the judged head or of dev."
+  ]
+}

@@ -43,7 +43,9 @@ export default function AuthorityRulesPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
   const projection = useCapabilityProjection();
-  const holds = (id: string) => projection.status === 'ready' && projection.admitted.has(id);
+  const ready = projection.status === 'ready';
+  const writesVocabulary = ready && projection.admitted.has('tvet.accreditor_vocabulary.version');
+  const writesRegulator = ready && projection.admitted.has('tvet.regulator_authority.version');
   const [searchParams] = useSearchParams();
   const tvetProgramme = searchParams.get('programme');
   const universityProgramme = searchParams.get('universityProgramme');
@@ -75,7 +77,7 @@ export default function AuthorityRulesPage() {
           value={vocabulary?.id ?? null}
           onChange={setVocabulary}
         />
-        {holds('tvet.accreditor_vocabulary.version') && (
+        {writesVocabulary && (
           <>
             <VocabularyDraftForm organizationId={organizationId} />
             <AuthorityDraftList family="accreditor-vocabulary" organizationId={organizationId} />
@@ -89,7 +91,7 @@ export default function AuthorityRulesPage() {
           value={regulator?.id ?? null}
           onChange={setRegulator}
         />
-        {holds('tvet.regulator_authority.version') && (
+        {writesRegulator && (
           <>
             <RegulatorDraftForm organizationId={organizationId} />
             <AuthorityDraftList family="regulator-authority" organizationId={organizationId} />
@@ -112,7 +114,9 @@ export default function AuthorityRulesPage() {
             programmeId={universityProgramme}
           />
         ) : (
-          <Alert severity="info">Open this page from a programme to see its curriculum rules.</Alert>
+          <Alert severity="info">
+            Open this page from a programme to see its curriculum rules.
+          </Alert>
         )}
       </Section>
     </Box>

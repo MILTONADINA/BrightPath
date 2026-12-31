@@ -24,14 +24,22 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/hooks/useOnboardingStatus', () => ({
   useOnboardingStatus: () => ({
-    isLoading: false, error: null, refetch: vi.fn(), shouldRedirect: false, redirectPath: null,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+    shouldRedirect: false,
+    redirectPath: null,
   }),
 }));
 vi.mock('@/lib/api/profile', () => ({
   fetchPasswordChangeStatus: vi.fn(async () => ({ must_change_password: false })),
 }));
-vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => false }) }));
-vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: vi.fn(async () => undefined) }));
+vi.mock('@/hooks/useEntitlements', () => ({
+  useEntitlements: () => ({ hasFeature: async () => false }),
+}));
+vi.mock('@/lib/auth/securityAuditLogger', () => ({
+  logUnauthorizedAccess: vi.fn(async () => undefined),
+}));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: state.get, post: state.post } }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: state.get, post: state.post } }));
 vi.mock('@/lib/web-session/session-mode', () => ({
@@ -89,7 +97,7 @@ function open(path: string) {
           <Route path="*" element={<p>elsewhere</p>} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
@@ -108,27 +116,23 @@ describe('J160-AUTHORITY-DATA: the way in', () => {
     await waitFor(() => expect(entry().length).toBeGreaterThan(0));
     fireEvent.click(entry()[0]);
     expect(await screen.findByRole('heading', { name: HEADING })).toBeInTheDocument();
-    expect(
-      await screen.findByRole('button', { name: 'Save regulator draft' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Save accreditor draft' }),
-    ).not.toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Save regulator draft' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save accreditor draft' })).not.toBeInTheDocument();
   });
 
   it('shows no entry and keeps the screen shut without a grant', async () => {
     backend([]);
     open(PAGE);
     await waitFor(() =>
-      expect(state.get.mock.calls.some(([url]) => url === '/me/capabilities')).toBe(true),
+      expect(state.get.mock.calls.some(([url]) => url === '/me/capabilities')).toBe(true)
     );
     await waitFor(() =>
-      expect(screen.queryByRole('heading', { name: HEADING })).not.toBeInTheDocument(),
+      expect(screen.queryByRole('heading', { name: HEADING })).not.toBeInTheDocument()
     );
     expect(entry()).toHaveLength(0);
     expect(state.get).not.toHaveBeenCalledWith(
       '/tvet/regulator-authority-versions',
-      expect.anything(),
+      expect.anything()
     );
   });
 });

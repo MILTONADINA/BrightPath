@@ -1349,7 +1349,6 @@ GET /api/v1/transport/trips/today
 GET /api/v1/transport/vehicles
 GET /api/v1/transport/vehicles/:id
 GET /api/v1/transport/vehicles/:id/records
-GET /api/v1/tvet/accreditor-vocabulary-versions
 GET /api/v1/tvet/accreditors/:id/vocabulary-versions
 GET /api/v1/tvet/assessments
 GET /api/v1/tvet/attachments
@@ -1379,9 +1378,7 @@ GET /api/v1/tvet/partners/:id
 GET /api/v1/tvet/placement-cases/:caseId
 GET /api/v1/tvet/placement-cases/catalogue
 GET /api/v1/tvet/placements
-GET /api/v1/tvet/programmes/:id/certification-rule-versions
 GET /api/v1/tvet/programs/:programId/placement-assessment-schemas/current
-GET /api/v1/tvet/regulator-authority-versions
 GET /api/v1/tvet/stats
 GET /api/v1/tvet/stats/hod
 GET /api/v1/tvet/stats/liaison
@@ -1436,7 +1433,6 @@ GET /api/v1/university/lecturer/courses
 GET /api/v1/university/lecturer/stats
 GET /api/v1/university/potential-deans
 GET /api/v1/university/professional-registration/cases/:id/readiness
-GET /api/v1/university/programmes/:id/curriculum-rule-versions
 GET /api/v1/university/registrar/stats
 GET /api/v1/university/registrar/students
 GET /api/v1/university/registrar/transcripts

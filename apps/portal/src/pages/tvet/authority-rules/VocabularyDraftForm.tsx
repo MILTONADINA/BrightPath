@@ -8,8 +8,9 @@ import TextField from '@mui/material/TextField';
 import { useIntentId } from '@/pages/tertiary/staff/staff-intent';
 import { saveVocabularyDraft } from './authorityDraftsApi';
 import { fetchVocabularyVersions } from './authorityRulesApi';
-import { SourceFields, SubjectFields, subjectsOf, useSubject } from './DraftFormParts';
+import { SourceFields, SubjectFields } from './DraftFormParts';
 import { DraftWriteFailure } from './draftFeedback';
+import { subjectsOf, useSubject } from './draftSubject';
 
 const EMPTY = { competencies: '', terms: '', ref: '', date: '' };
 

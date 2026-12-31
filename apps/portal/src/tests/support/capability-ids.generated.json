@@ -62,6 +62,7 @@
     "BP-TENANT-PROVISION-001",
     "BP-TENANT-RESTRICT-001",
     "identity.platform_administrator.invitation_issue",
+    "platform.plan.catalogue.entry.list",
     "school.archive",
     "school.create",
     "school.move",
@@ -165,7 +166,8 @@
       "BP-OPS-SIGNAL-001",
       "BP-SAAS-ACTIVATE-001",
       "BP-TENANT-PROVISION-001",
-      "identity.platform_administrator.invitation_issue"
+      "identity.platform_administrator.invitation_issue",
+      "platform.plan.catalogue.entry.list"
     ],
     "school_administrator": [
       "BP-ACADEMIC-ASSIGNMENT-001",

@@ -103,6 +103,11 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+### Evidence routes (J177, J178, J179)
+
+PROVISIONAL (owner confirms before main; pending requirements BP-ALUMNI-METRIC-EVIDENCE-001, BP-ALUMNI-GEOGRAPHY-EVIDENCE-001, BP-ALUMNI-JOURNEY-EVIDENCE-001). A creator submits a verified receipt; a different school-named approver publishes it. Submit and publish of all three families use `alumni.outcomes.metric.activate`; reads use the family's read capability. A correction supersedes; a version ends when it expires; there is no withdraw route yet (it needs a typed column to tell a withdrawal from a receipt, so a migration and an owner rule). The receipt reader and release admission still refuse.
+
+
 ## Assumptions
 
 - Alumni is outside the first-school profile (no alumni row in list A) and OWNER-OUTCOME-001 is DECIDED: no value, efficacy or adoption claim in V1, and `BP-PILOT-OUTCOME-001` stays unreferenced. This feature is non-activating and its outcome measures are a candidate set, not a plan to collect.
@@ -740,3 +745,12 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
   4. **Reading.** Wire initiation uses only the latest published version, read in the attempt's transaction. A lapsed latest version is reported stale and no older version takes its place. A draft, a row without a publication and another school's or tenant's version are never used. With no published version the denial is the one given when no prerequisite exists (`UNKNOWN_COUNTRY`, `UNKNOWN_ACCOUNT`).
   5. **Release.** Draft, publish and list refuse until release admission is bound and the operation is catalogued. Settlement stays independently disabled (FR-008) whatever is published.
   6. **School proof.** The school named by the request is proven by the server. Draft, publish and list MUST refuse, before any read or write of this lifecycle, an organization id that is not an operational school of the caller's tenant (INV-TENANCY-009), however wide the caller's role scope, with `ALUMNI.EVIDENCE.UNAVAILABLE`: the answer publish gives for a draft that is not there, so a refusal never tells whether that school holds one. A refused draft stores nothing. The approver check of point 2 is a separate question (who may publish) and does not replace this proof.
+
+## Evidence queue reads (BP-ALUMNI-EVIDENCE-PENDING-READ-001, BP-ALUMNI-EVIDENCE-RECEIPT-READ-001; ledger BM-242)
+
+PROVISIONAL (CTO answer 2026-12-30; supervisor ruling 2026-12-23, owner confirms before main). Two school-scoped, paginated reads give the submit and publish controls something to pick. Both ids are pending registration, on no release list, and change no admission of the submit, publish or version reads.
+
+Both reads: the row's register cells are asked first (FR-016); then the caller MUST hold the stored, school-named approver grant of that evidence family (`METRIC_VALUES`, `GEOGRAPHY`, `JOURNEY`) at the school in the path. A support session, a role label, another family, another school and another tenant are refused. The evidence release admission is asked before any evidence read. The wire prerequisite family is never listed.
+
+- **BP-ALUMNI-EVIDENCE-PENDING-READ-AC-001**: lists the school's unexpired submissions of one family that have no publication, keyset by submission id, at most 100, with no drafted values and no digest.
+- **BP-ALUMNI-EVIDENCE-RECEIPT-READ-AC-001**: lists the identities and dates of the verified receipts the authenticated receipt reader resolves for the school, at most 100, marking those already submitted; no member, total or value is returned. A reader that cannot list answers unavailable, never an empty list.

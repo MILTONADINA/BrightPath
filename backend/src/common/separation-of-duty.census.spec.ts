@@ -70,6 +70,9 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
+// FR-031/FR-034: the database refuses the drafter's own approval (409).
+const PRICING_PROOF =
+  'src/platform-pricing/platform-pricing.app.repo-contract.test.ts';
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
 const SECTION_LINK_PROOF =
   'src/enrolment-read/cohort-section-link.service.spec.ts';
@@ -348,6 +351,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
+  { id: 'platform.pricing.version.draft', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.version.approve', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.school_offer.draft', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.school_offer.approve', proofs: [PRICING_PROOF] },
   // Feature 04 FR-023: nobody publishes values they wrote.
   {
     id: 'admissions.evidence_criteria.version.publish',
@@ -412,6 +419,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'boarding.diet_limit.declare',
   'boarding.diet_limit.list',
   'boarding.diet_limit.withdraw',
+  'platform.pricing.version.list',
+  'platform.pricing.version.in_force',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
   'scheduler.jobs.drain',
   'scheduler.payments.cleanup',
@@ -469,6 +478,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // FIRST_SCHOOL_PORTAL_V1.md:133: redacted read, not inventory approval
   // or the manifest author/approver separation at feature-08:157.
   'operations.signal.journey.read',
+  // Feature 93 PLC-1 to PLC-6: one platform operator; no row or clause names
+  // a second actor for these disabled routes (owner question).
+  'platform.plan.catalogue.feature.create',
+  'platform.plan.catalogue.parameter.create',
+  'platform.plan.catalogue.addon.create',
+  'platform.plan.catalogue.pricing_rule.create',
+  'platform.plan.catalogue.entry.list',
+  'platform.plan.catalogue.entry.activate',
+  'platform.plan.catalogue.entry.retire',
+  'platform.plan.instance.create',
+  'platform.plan.instance.list',
+  'platform.plan.instance.cancel',
+  'platform.billing_period.list',
   'release.authority.admit_artifact',
   'release.authority.admit_profile',
   'release.authority.change_cohort',

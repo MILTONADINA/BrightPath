@@ -162,6 +162,11 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.job.post': { spec: '47:139', mfa: 'NONE' },
   'alumni.newsletter.approve': { spec: '47:173', mfa: 'REQUIRED' },
   'alumni.newsletter.compose': { spec: '47:173', mfa: 'NONE' },
+  'alumni.outcomes.employment.read': { spec: '49:27', mfa: 'NONE' },
+  'alumni.outcomes.geography.read': { spec: '49:27', mfa: 'NONE' },
+  'alumni.outcomes.regulator.correct': { spec: '49:54', mfa: 'REQUIRED' },
+  'alumni.outcomes.regulator.submit': { spec: '49:54', mfa: 'REQUIRED' },
+  'alumni.quiet_hours.propose': { spec: '47:683', mfa: 'NONE' },
   'alumni.profile_consent.award.link': { spec: '50:54', mfa: 'NONE' },
   'alumni.profile_consent.directory.administer': {
     spec: '50:36',
@@ -567,9 +572,14 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'transfer.out.issue': { spec: '22:78', mfa: 'REQUIRED' },
   // feature 38 FR-015 (PROVISIONAL): named-only; supervisor ruling 2026-12-23, owner confirms before main (ledger BM-033).
   'transport.handover_authority.manage': { spec: '38:100', mfa: 'REQUIRED' },
+  'tvet.assessor_qualification_request.create': {
+    spec: '91:735',
+    mfa: 'NONE',
+  },
   'tvet.certification_decision.record': { spec: '91:78', mfa: 'REQUIRED' },
   'tvet.certification_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
+  'tvet.placement_record_request.create': { spec: '92:756', mfa: 'NONE' },
   'university.curriculum_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'university.curriculum_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   'webhook.configure': { spec: '76:18', mfa: 'REQUIRED' },

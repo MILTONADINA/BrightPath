@@ -872,7 +872,8 @@ describe('SubscriptionService', () => {
         f.intents.find((i) => i.id === renewal.collection_intent.id)?.status,
       ).toBe('pending');
 
-      // The legacy facade reads the same tenant, entitled until effective_at.
+      // The legacy facade reads the same tenant, entitled until the paid-until
+      // date (PBR-4).
       const assertNoForbiddenWrites = trackForbiddenWrites();
       prisma.tenant_subscription.findUnique.mockResolvedValue({
         ...f.state.sub,
@@ -883,7 +884,8 @@ describe('SubscriptionService', () => {
         tenantId: TENANT,
         status: 'cancelled',
         cancelAtPeriodEnd: true,
-        currentPeriodEnd: new Date('2027-02-15T00:00:00.000Z'),
+        // PBR-4: an earlier cancellation keeps the paid-until date.
+        currentPeriodEnd: new Date('2027-02-28T00:00:00.000Z'),
       });
       expect(status.currentPeriodEnd!.getTime()).toBeGreaterThan(NOW.getTime());
 

@@ -9,6 +9,8 @@ import {
   admitted,
   appendReceipt,
   deny,
+  listReceipts,
+  type PolicyPage,
   requireIndependentApprover,
   scopeOf,
   unavailable,
@@ -96,6 +98,18 @@ export class AlumniQuietHoursService {
         return row.id;
       },
       'alumni.quiet_hours',
+    );
+  }
+
+  /** Drafts and publications, for preparers and school-named approvers. */
+  async list(actor: PolicyActor, page: PolicyPage) {
+    await admitted(this.deps, actor, 'alumni.quiet_hours.read');
+    return listReceipts(
+      this.deps,
+      actor,
+      'alumni.quiet_hours',
+      ['QUIET_PROPOSE', 'QUIET_PUBLISH'],
+      page,
     );
   }
 

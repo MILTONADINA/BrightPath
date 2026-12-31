@@ -1,0 +1,47 @@
+{
+  "verdict": "PARTIAL",
+  "head": "9e6d033a424845e14c78f65f2f4fafc9fdc422a3",
+  "base": "origin/feature/build-alumni-20261229@454cd938b0 with origin/dev@78531b332b merged (dev has moved since; not merged again)",
+  "built": [
+    "J175: Restricted funds tab (draft, edit own draft, approve, close, paginated list)",
+    "J176: GET /api/v1/alumni/me/event-registrations (new, pending requirement) and the feedback consent section",
+    "J177, J178, J179: Evidence tab, read of versions in force",
+    "J181: field visibility section in My consent",
+    "J182: purpose grant section in My consent",
+    "Menu entry 'Alumni records' to /alumni",
+    "openapi.json, operation catalogue and packages/shared regenerated"
+  ],
+  "already_on_branch": [
+    "J175 routes, migration 20261229213400 and pending catalogue rows",
+    "J176 feedback grant routes",
+    "J177-J179 submit, publish, list and read routes",
+    "J181 and J182 writer and alumni/me routes (on dev)"
+  ],
+  "missing": {
+    "J175": "No one can hold finance.fund.allocate or finance.fund.correct: both need a second factor and StoredAlumniOecGrantResolver passes none. Release refuses (flag off).",
+    "J176": "Release refuses (flags off, legal answer or signature).",
+    "J177-J179": "No submit or publish control: no read lists verified receipts or pending submissions, so it would need a typed id. No withdraw: features/feature-49 records that there is no withdraw route. Receipt reader, admission and LB-06 legal review still refuse.",
+    "J181": "No read of the graduate's own visibility grants, so versions are known only for writes made in the same visit. Subject surface closed; needs legal answer or signature.",
+    "J182": "Directory publish/withdraw has no control (not in this row). Subject surface closed; needs legal answer or signature.",
+    "clients": "packages/dart-sdk and packages/dart-sdk/mobile not regenerated: 'FAIL: dart is required to run build_runner'. Join step.",
+    "release": "/alumni stays ABSENT in release builds; the new menu entry has no BP-* binding, so a projected release menu does not show it.",
+    "tests": "None written or run (brief). Navigation tests that list entries were not run after adding the menu entry. Screens not opened in a browser."
+  },
+  "checks": {
+    "backend_tsc": "exit 0, no output",
+    "portal_typecheck": "PASS, 0 errors",
+    "unbounded_queries": "PASS: 8771 backend files, 1814 findMany calls, zero unbounded",
+    "god_files": "PASS: 8391 source files scanned with four per-tree floors",
+    "openapi_freshness_script": "failed before comparing: app-module-routes.spec-helper.ts(64,19) TS2304 Cannot find name 'jest'. openapi.json was exported with pnpm swagger:export instead; freshness is not verified."
+  },
+  "migrations_added_by_this_session": [],
+  "design_choices": [
+    "Screens are tabs of the existing Alumni page; the server decides access and each screen shows the refusal.",
+    "The own-registration read is bound to the alumni identity binding, sits behind the same release flag as feedback consent, and returns at most the newest 100."
+  ],
+  "questions": [
+    "Should the fund routes pass the session's second factor to the grant reader? Default taken: no change, nobody admitted.",
+    "Confirm pending requirement BP-ALUMNI-OWN-REGISTRATION-READ-001 (ledger BM-242).",
+    "Should reads of verified receipts and pending evidence submissions be built so submit and publish get controls?"
+  ]
+}

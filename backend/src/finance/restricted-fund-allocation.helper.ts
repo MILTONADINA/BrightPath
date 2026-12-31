@@ -17,7 +17,7 @@ import {
   replayOrConflict,
   requestDigest,
 } from '../alumni/alumni-onboarding-events-contribution.helper';
-import { minorUnitsFromMoney } from './exact-decimal.helper';
+import { ledgerMinorOrNull } from './restricted-fund-money.helper';
 
 /**
  * Feature 48 FR-005 / FR-006 / US-48.3: allocate an exact settled
@@ -94,10 +94,12 @@ async function lockSettlement(
     }),
   ]);
   if (!payment) return null;
-  const settledMinor = minorUnitsFromMoney(payment.amount);
   const currency = payment.currency ?? '';
+  const settledMinor = ledgerMinorOrNull(payment.amount, currency);
   const outflows = [...refunds, ...reversals];
-  const outflowMinor = outflows.map((row) => minorUnitsFromMoney(row.amount));
+  const outflowMinor = outflows.map((row) =>
+    ledgerMinorOrNull(row.amount, currency),
+  );
   const authentic =
     !!family &&
     settledMinor !== null &&
@@ -182,6 +184,13 @@ export async function allocateToRestrictedFund(
       body.contribution_family_id,
     );
     if (!settlement) return { refused: ErrorCode.RESOURCE_NOT_FOUND } as const;
+    // J175-e: a close waits until this allocation commits.
+    await tx.$queryRaw`
+      SELECT id FROM restricted_funds
+      WHERE id = ${body.fund_id}::uuid
+        AND tenant_id = ${actor.tenantId}::uuid
+        AND organization_id = ${actor.organizationId}::uuid
+      FOR SHARE`;
     const fund = await tx.restricted_funds.findFirst({
       where: { ...scope, id: body.fund_id },
     });

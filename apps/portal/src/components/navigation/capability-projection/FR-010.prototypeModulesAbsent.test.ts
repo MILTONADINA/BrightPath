@@ -167,6 +167,15 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed J111 to J114 (feature 93 PLC-2, platform control plane):
+      // PlanCataloguePage calls only /platform/plan-catalogue routes, each behind
+      // SupabaseGuard and a live platform-operator grant. Its catalogue rows are
+      // disabled and on no release list, so this entry admits nothing.
+      ['/platform-admin/plan-catalogue', 'platform.plan.catalogue.entry.list'],
+      // Reviewed J137, J173, J174, J085 and J161: stored-grant pages. The server
+      // answers each entry id only to a live drafter grant or named approver.
+      ['/admin/alumni-policies', 'alumni.policies.open'],
+      ['/tvet/governed-records', 'tvet.governed_records.open'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

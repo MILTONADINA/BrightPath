@@ -964,73 +964,273 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
-/** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
-function handoverAuthorityEntry(
-  id: string,
-  binding: string,
-  writes: boolean,
-  purpose: string,
-): CatalogueEntry {
-  return {
-    catalogue_operation_id: id,
+/**
+ * J173, J175 to J179 lifecycle routes (ledger BM-242). Each cites its own pending
+ * requirement id and is on no release list, so a release-restricted runtime
+ * refuses it.
+ */
+const BUILD_ALUMNI_OPERATIONS: readonly {
+  id: string;
+  binding: string;
+  requirement: string;
+  scope: 'TENANT_SCHOOL' | 'TENANT_SCHOOL_RESOURCE';
+  write: boolean;
+  purpose: string;
+  duty?: string;
+}[] = [
+  {
+    id: 'alumni.quiet_hours_policy.draft',
+    binding: 'POST /api/v1/alumni/quiet-hours-policies',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'draft one quiet-hours version',
+  },
+  {
+    id: 'alumni.quiet_hours_policy.publish',
+    binding: 'POST /api/v1/alumni/quiet-hours-policies/:id/publish',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'publish one drafted quiet-hours version',
+  },
+  {
+    id: 'alumni.quiet_hours_policy.list',
+    binding: 'GET /api/v1/alumni/quiet-hours-policies',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read quiet-hours drafts and publications',
+  },
+  {
+    id: 'alumni.quiet_hours_policy.current',
+    binding: 'GET /api/v1/alumni/quiet-hours-policies/current',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read the quiet-hours policy in force',
+  },
+  {
+    id: 'alumni.event_feedback_grant.choose',
+    binding: 'POST /api/v1/alumni/events/:id/feedback-grant',
+    requirement: 'BP-ALUMNI-FEEDBACK-GRANT-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'give or withdraw my own feedback consent',
+    duty: 'the participant alone chooses their own consent',
+  },
+  {
+    id: 'alumni.event_feedback_grant.read',
+    binding: 'GET /api/v1/alumni/events/:id/feedback-grant',
+    requirement: 'BP-ALUMNI-FEEDBACK-GRANT-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read my own feedback grant in force',
+  },
+  {
+    id: 'alumni.event_registration.own_list',
+    binding: 'GET /api/v1/alumni/me/event-registrations',
+    requirement: 'BP-ALUMNI-OWN-REGISTRATION-READ-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'list my own alumni event registrations',
+  },
+  {
+    id: 'alumni.metric_values_evidence.submit',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'submit a verified evidence receipt for review',
+  },
+  {
+    id: 'alumni.metric_values_evidence.publish',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'publish one submitted evidence receipt',
+  },
+  {
+    id: 'alumni.metric_values_evidence.list',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read the evidence versions in force',
+  },
+  {
+    id: 'alumni.metric_values_evidence.read',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one evidence version in force',
+  },
+  {
+    id: 'alumni.geography_evidence.submit',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/geography',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'submit a verified evidence receipt for review',
+  },
+  {
+    id: 'alumni.geography_evidence.publish',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'publish one submitted evidence receipt',
+  },
+  {
+    id: 'alumni.geography_evidence.list',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read the evidence versions in force',
+  },
+  {
+    id: 'alumni.geography_evidence.read',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one evidence version in force',
+  },
+  {
+    id: 'alumni.journey_evidence.submit',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/journeys',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'submit a verified evidence receipt for review',
+  },
+  {
+    id: 'alumni.journey_evidence.publish',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'publish one submitted evidence receipt',
+  },
+  {
+    id: 'alumni.journey_evidence.list',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'read the evidence versions in force',
+  },
+  {
+    id: 'alumni.journey_evidence.read',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one evidence version in force',
+  },
+  {
+    id: 'finance.restricted_fund.draft',
+    binding: 'POST /api/v1/finance/restricted-funds',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL',
+    write: true,
+    purpose: 'draft a restricted fund',
+  },
+  {
+    id: 'finance.restricted_fund.update',
+    binding: 'PATCH /api/v1/finance/restricted-funds/:id',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'edit my own draft fund',
+  },
+  {
+    id: 'finance.restricted_fund.approve',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/approve',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'approve another person’s draft fund',
+  },
+  {
+    id: 'finance.restricted_fund.close',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/close',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: true,
+    purpose: 'close a fund to new allocations',
+  },
+  {
+    id: 'finance.restricted_fund.list',
+    binding: 'GET /api/v1/finance/restricted-funds',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list restricted funds',
+  },
+  {
+    id: 'finance.restricted_fund.read',
+    binding: 'GET /api/v1/finance/restricted-funds/:id',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    scope: 'TENANT_SCHOOL_RESOURCE',
+    write: false,
+    purpose: 'read one restricted fund',
+  },
+  {
+    id: 'alumni.evidence_receipt.list',
+    binding:
+      'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-receipts/:family',
+    requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-READ-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list verified evidence receipts to submit',
+  },
+  {
+    id: 'alumni.evidence_submission.pending_list',
+    binding:
+      'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-submissions/:family',
+    requirement: 'BP-ALUMNI-EVIDENCE-PENDING-READ-001',
+    scope: 'TENANT_SCHOOL',
+    write: false,
+    purpose: 'list submissions awaiting publication',
+  },
+];
+
+const BUILD_ALUMNI_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
+  BUILD_ALUMNI_OPERATIONS.map((op) => ({
+    catalogue_operation_id: op.id,
     operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding,
+    artifact_member: 'backend',
+    binding: op.binding,
     client_versions: [],
-    requirement_id: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
-    acceptance_ids: ['BP-TRANSPORT-HANDOVER-AUTHORITY-AC-001'],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    requirement_id: op.requirement,
+    acceptance_ids: [op.requirement.replace(/-001$/, '-AC-001')],
+    scope_kind: op.scope,
     authentication_class: 'USER',
     dependencies: [],
-    data_class: 'TENANT_LEARNER_RECORD',
-    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
-    idempotency: writes ? 'INTENT_ID' : 'NONE',
-    gates: [
-      'supabase-session',
-      'tenant-school-predicate',
-      'named-school-grant',
-      'manifest-admission',
-      ...(writes ? ['intent-idempotency'] : []),
-    ],
-    audit_policy: writes
-      ? 'atomic-record-version-and-audit'
+    data_class: 'TENANT_RECORD',
+    effect_class: op.write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: op.write ? 'INTENT_ID' : 'NONE',
+    gates: op.write
+      ? ['supabase-session', 'intent-idempotency', 'manifest-admission']
+      : ['supabase-session', 'manifest-admission'],
+    audit_policy: op.write
+      ? 'mutation-and-denial-audited'
       : 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: writes
-      ? 'repeat the request; revoke and issue anew, never rewrite history'
+    signals: ['operation_gate_denied_total'],
+    recovery_path: op.write
+      ? 'read the record, then repeat only if it did not change'
       : 'repeat the read',
-    purpose,
-    resource_scope: 'one learner of a school the named grant covers',
-    duty_separation: 'holders of the named grant with a second factor only',
-    projection: writes
-      ? 'the one authority written'
-      : 'at most 100 authorities of one learner',
+    purpose: op.purpose,
+    resource_scope: 'the caller tenant and leaf school',
+    duty_separation: op.duty ?? 'the author never approves their own record',
+    projection: 'the stored record only; lists at most 100',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-    semantic_digest: `sem.v1:${id}`,
-  };
-}
-
-const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
-  handoverAuthorityEntry(
-    'transport.handover_authority.issue',
-    'POST /api/v1/transport/handover-authorities',
-    true,
-    'issue one dated handover authority',
-  ),
-  handoverAuthorityEntry(
-    'transport.handover_authority.revoke',
-    'POST /api/v1/transport/handover-authorities/:id/revocation',
-    // Revocation is idempotent on the record itself.
-    true,
-    'end one handover authority',
-  ),
-  handoverAuthorityEntry(
-    'transport.handover_authority.list',
-    'GET /api/v1/transport/handover-authorities',
-    false,
-    "list one learner's handover authorities",
-  ),
-];
+    semantic_digest: `sem.v1:${op.id}`,
+  }));
 
 // Literal copy of fragments/enrolment-prerequisite-reads.entries.ts (the build
 // check refuses a runtime import here); its spec holds the two equal.
@@ -1098,6 +1298,74 @@ const ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
       'the policy version id and its prerequisite kinds only',
     ),
   ];
+
+/** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
+function handoverAuthorityEntry(
+  id: string,
+  binding: string,
+  writes: boolean,
+  purpose: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    acceptance_ids: ['BP-TRANSPORT-HANDOVER-AUTHORITY-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-record-version-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the request; revoke and issue anew, never rewrite history'
+      : 'repeat the read',
+    purpose,
+    resource_scope: 'one learner of a school the named grant covers',
+    duty_separation: 'holders of the named grant with a second factor only',
+    projection: writes
+      ? 'the one authority written'
+      : 'at most 100 authorities of one learner',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
+  handoverAuthorityEntry(
+    'transport.handover_authority.issue',
+    'POST /api/v1/transport/handover-authorities',
+    true,
+    'issue one dated handover authority',
+  ),
+  handoverAuthorityEntry(
+    'transport.handover_authority.revoke',
+    'POST /api/v1/transport/handover-authorities/:id/revocation',
+    // Revocation is idempotent on the record itself.
+    true,
+    'end one handover authority',
+  ),
+  handoverAuthorityEntry(
+    'transport.handover_authority.list',
+    'GET /api/v1/transport/handover-authorities',
+    false,
+    "list one learner's handover authorities",
+  ),
+];
 
 // Literal copy of fragments/attendance-register-correction.entries.ts (its spec
 // holds the two equal): the build check refuses a runtime import here.
@@ -7355,6 +7623,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:boarding.diet_limit.withdraw',
   },
   ...WAVE_A2_CATALOGUE_ENTRIES,
+  ...BUILD_ALUMNI_CATALOGUE_ENTRIES,
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {
     catalogue_operation_id: 'tvet.assessor_qualification_request.create',
@@ -7812,8 +8081,323 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...waveBEntries(),
   ...hireExistingMemberEntries(),
+  // Feature 93 PLC-6: platform operator plan catalogue, plan instance and
+  // billing period routes. Ledger BM-242: pending ids, on no release list.
+  ...platformPlanEntries(),
+  // BP-SAAS-CATALOG-001 (feature-36 FR-031/FR-034), DISABLED: the same rows as
+  // fragments/platform-pricing.entries.ts.
+  {
+    catalogue_operation_id: 'platform.pricing.version.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/platform/pricing/versions',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CATALOG-001',
+    acceptance_ids: ['BP-SAAS-CATALOG-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_COMMERCIAL_CATALOGUE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      'aal2',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list price versions and drafts, at most 100 a page',
+    resource_scope: 'the platform price list; no school content',
+    duty_separation:
+      'operator read; drafting and approval are separate operations',
+    projection: 'the declared price version page only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.pricing.version.list',
+  },
+  {
+    catalogue_operation_id: 'platform.pricing.version.in_force',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/platform/pricing/versions/in-force',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CATALOG-001',
+    acceptance_ids: ['BP-SAAS-CATALOG-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_COMMERCIAL_CATALOGUE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      'aal2',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'read the approved versions in force now',
+    resource_scope: 'the platform price list; no school content',
+    duty_separation:
+      'operator read; drafting and approval are separate operations',
+    projection: 'the approved versions in force, or unavailable',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.pricing.version.in_force',
+  },
+  {
+    catalogue_operation_id: 'platform.pricing.version.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/pricing/versions',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CATALOG-001',
+    acceptance_ids: ['BP-SAAS-CATALOG-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_COMMERCIAL_CATALOGUE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      'aal2',
+      'mfa-session-proof',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-pricing-record',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'replay the same intent; a reused key with another request is refused',
+    purpose: 'draft one price, region map or trial terms version; not in force',
+    resource_scope: 'one draft of the platform price list per intent',
+    duty_separation: 'drafting never publishes; a different operator approves',
+    projection: 'the declared price version fields only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.pricing.version.draft',
+  },
+  {
+    catalogue_operation_id: 'platform.pricing.version.approve',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/pricing/versions/:draftId/approve',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CATALOG-001',
+    acceptance_ids: ['BP-SAAS-CATALOG-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_COMMERCIAL_CATALOGUE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      'aal2',
+      'mfa-session-proof',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-pricing-record',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'replay the same intent; a reused key with another request is refused',
+    purpose: 'approve one draft, naming any scheduled version it replaces',
+    resource_scope: 'one draft (path id) of the platform price list',
+    duty_separation: 'the approver is a different operator from the drafter',
+    projection: 'the declared price version fields only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.pricing.version.approve',
+  },
+  {
+    catalogue_operation_id: 'platform.pricing.school_offer.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CATALOG-001',
+    acceptance_ids: ['BP-SAAS-CATALOG-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_COMMERCIAL_CATALOGUE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      'aal2',
+      'mfa-session-proof',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-pricing-record',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'replay the same intent; a reused key with another request is refused',
+    purpose:
+      'draft one school offer priced from the approved versions in force',
+    resource_scope:
+      'one school (path id); tenant, price, currency and count are server-derived',
+    duty_separation: 'drafting never approves; a different operator approves',
+    projection: 'the declared school offer fields only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.pricing.school_offer.draft',
+  },
+  {
+    catalogue_operation_id: 'platform.pricing.school_offer.approve',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CATALOG-001',
+    acceptance_ids: ['BP-SAAS-CATALOG-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_COMMERCIAL_CATALOGUE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      'aal2',
+      'mfa-session-proof',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
+    audit_policy: 'append-only-pricing-record',
+    signals: ['operation_gate_denied_total'],
+    recovery_path:
+      'replay the same intent; a reused key with another request is refused',
+    purpose: 'approve one drafted school offer',
+    resource_scope: 'one offer (path id) for one school',
+    duty_separation: 'the approver is a different operator from the drafter',
+    projection: 'the declared school offer fields only',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:platform.pricing.school_offer.approve',
+  },
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
 ];
+
+/**
+ * DISABLED: listed so each binding is classed; no manifest admits these ids.
+ * Columns: id suffix, pending requirement stem, binding, writes.
+ */
+function platformPlanEntries(): CatalogueEntry[] {
+  const catalogue = 'platform/plan-catalogue';
+  const instances = 'platform/tenants/:tenantId/plan-instances';
+  const rows: ReadonlyArray<readonly [string, string, string, boolean]> = [
+    [
+      'plan.catalogue.feature.create',
+      'PLAN-FEATURE-CREATE',
+      `POST /api/v1/${catalogue}/features`,
+      true,
+    ],
+    [
+      'plan.catalogue.parameter.create',
+      'PLAN-PARAMETER-CREATE',
+      `POST /api/v1/${catalogue}/parameters`,
+      true,
+    ],
+    [
+      'plan.catalogue.addon.create',
+      'PLAN-ADDON-CREATE',
+      `POST /api/v1/${catalogue}/addons`,
+      true,
+    ],
+    [
+      'plan.catalogue.pricing_rule.create',
+      'PLAN-PRICING-RULE-CREATE',
+      `POST /api/v1/${catalogue}/pricing-rules`,
+      true,
+    ],
+    [
+      'plan.catalogue.entry.list',
+      'PLAN-CATALOGUE-LIST',
+      `GET /api/v1/${catalogue}/:kind`,
+      false,
+    ],
+    [
+      'plan.catalogue.entry.activate',
+      'PLAN-CATALOGUE-ACTIVATE',
+      `POST /api/v1/${catalogue}/:kind/:id/activate`,
+      true,
+    ],
+    [
+      'plan.catalogue.entry.retire',
+      'PLAN-CATALOGUE-RETIRE',
+      `POST /api/v1/${catalogue}/:kind/:id/retire`,
+      true,
+    ],
+    [
+      'plan.instance.create',
+      'PLAN-INSTANCE-CREATE',
+      `POST /api/v1/${instances}`,
+      true,
+    ],
+    [
+      'plan.instance.list',
+      'PLAN-INSTANCE-LIST',
+      `GET /api/v1/${instances}`,
+      false,
+    ],
+    [
+      'plan.instance.cancel',
+      'PLAN-INSTANCE-CANCEL',
+      `POST /api/v1/${instances}/:id/cancel`,
+      true,
+    ],
+    [
+      'billing_period.list',
+      'BILLING-PERIOD-READ',
+      'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
+      false,
+    ],
+  ];
+  return rows.map(([suffix, stem, binding, writes]) => ({
+    catalogue_operation_id: `platform.${suffix}`,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `BP-${stem}-001`,
+    acceptance_ids: [`BP-${stem}-AC-001`],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'PLATFORM_BILLING_METADATA',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'live-platform-grant',
+      ...(writes ? ['intent-idempotency'] : []),
+      'manifest-admission',
+    ],
+    // Global plan catalogue writes reach the service log only (no tenant).
+    audit_policy: !writes
+      ? 'read-not-audited'
+      : suffix.startsWith('plan.instance.')
+        ? 'mutation-audit-log'
+        : 'mutation-service-log-only',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes ? 'repeat the same request' : 'repeat the read',
+    purpose: `platform operator ${suffix.replaceAll('.', ' ')}`,
+    resource_scope: 'platform plan and billing records named by the path',
+    duty_separation: 'live platform-operator grant; no role label admits',
+    projection: 'the stored record only, lists at most 100',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:platform.${suffix}`,
+  }));
+}
 
 /**
  * Legacy generic table sync (spec API table). Catalogued so the binding is

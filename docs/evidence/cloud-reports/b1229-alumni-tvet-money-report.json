@@ -1,0 +1,125 @@
+{
+ "verdict": "PARTIAL",
+ "head": "b691d2eb632050309873ec1c5ac99c68e909ffb7",
+ "head_note": "Last code commit; only report commits follow it.",
+ "base": "origin/feature/cloud-b1229-b3-alumni-tvet-access-finish a1c1812584 with origin/dev 9f402f1494 merged (0c2bf4972d). The only conflict, backend/operation-catalogue.json, was resolved by running its generator; --check passes, count=3437.",
+ "built": [
+  "Money fault, restricted-fund allocation screen: the portal took minor digits from Intl, which gives MGA and SOS none where the ledger table gives two. It now uses the ledger table and refuses an unlisted currency.",
+  "Money fault, restricted-fund allocation server: settlement, refunds and reversals were counted as hundredths in every currency, so a UGX 2500 settlement admitted 250000 UGX and a whole TND settlement was refused. They now use the ledger table; an unlisted currency is refused as not authentic.",
+  "A restricted fund is drafted or edited only in a ledger currency (feature 48, Money).",
+  "saas-lifecycle money.ts (display only, no amount was scaled): minor digits from the ledger table; an unlisted currency is shown with the server's own digits. Commit 69e24477c4 says 'subscription amounts'; only their display changed.",
+  "Cost-owner amount: MGA, SOS, UGX and TND each go through the request, approve and list routes to the stored COST_APPROVE receipt as one number. The code was already right on the base, so this passed without a change.",
+  "Route tests the base listed as missing: J174 approval, and J137 and J173 draft and publication by a school-named approver with a grant-only drafter. All passed without a code change."
+ ],
+ "spec_map": [
+  {
+   "criterion": "allocation digits, screen",
+   "clause": "feature-48 FR-005 Money",
+   "test": "apps/portal/src/tests/pages/alumni/ledger-minor-digits.test.tsx",
+   "red": "AssertionError: expected null to be '250050'",
+   "green": "Tests 11 passed (11)",
+   "code": "apps/portal/src/lib/api/fund-allocations.ts"
+  },
+  {
+   "criterion": "allocation digits, server",
+   "clause": "feature-48 FR-005/FR-006 Money",
+   "test": "backend/src/finance/restricted-fund-allocation-minor-digits.spec.ts",
+   "red": "UGX: one minor unit more than was settled is refused: Received promise resolved instead of rejected",
+   "green": "src/finance/restricted-fund*: Tests 51 passed, 51 total",
+   "code": "backend/src/finance/restricted-fund-money.helper.ts"
+  },
+  {
+   "criterion": "fund currency",
+   "clause": "feature-48 Money",
+   "test": "backend/src/finance/restricted-fund-currency.spec.ts",
+   "red": "refuses XXX: Expected: true Received: false",
+   "green": "in the 51 above",
+   "code": "backend/src/finance/dto/restricted-fund.dto.ts"
+  },
+  {
+   "criterion": "cost amount request, approval, ledger receipt",
+   "clause": "feature-47 CO-4",
+   "test": "backend/src/alumni/governed-policies/cost-approval-ledger.http.spec.ts",
+   "red": "none: behaviour already on the base",
+   "green": "4 passed",
+   "code": "test only"
+  },
+  {
+   "criterion": "J137 and J173 publication",
+   "clause": "feature 30 FR-072",
+   "test": "backend/src/alumni/governed-policies/governed-policy-publish.http.spec.ts",
+   "red": "none: behaviour already on the base",
+   "green": "2 passed",
+   "code": "test only"
+  },
+  {
+   "criterion": "server decimal amounts padded by the ledger table",
+   "clause": "feature-47 CO-4 rule, applied to saas-lifecycle money.ts (brief's first line)",
+   "test": "apps/portal/src/tests/pages/alumni/ledger-minor-digits.test.tsx",
+   "red": "AssertionError: expected '2500' to be '2500.00'",
+   "green": "Tests 11 passed (11)",
+   "code": "apps/portal/src/lib/api/saas-lifecycle/money.ts"
+  }
+ ],
+ "missing": [
+  "No automated proof that the portal table equals the backend table: both ways of writing it failed a gate (cross-surface source proof; portal typecheck TS6307). They were compared by the earlier mirror only.",
+  "TND and LYD: payments.amount and payment_reversals.amount are Decimal(15,2) and refunds.amount Decimal(10,2), so a third decimal cannot be stored in a settlement. Schema change, not made.",
+  "Intl or fixed minor digits outside this branch's paths, not changed: apps/portal/src/lib/ux/ux-effect-confirmation.ts:59 (scales minor units), apps/portal/src/pages/finance/payment-operations/payment-operations-money.ts:34, apps/portal/src/pages/staff/payroll/payrollMoney.ts:25, backend/src/staff/payroll/payroll-money.ts:107, backend/src/communication/cross-cutting/comm-channel-cost.helper.ts:33, apps/portal/src/lib/api/library/fines-appeals.ts:125 (fixed 2), backend/src/finance/exact-decimal.helper.ts (fixed hundredths, used by invoices, refunds and gateway payments). payment-plan-money.helper.ts and gateway-payment-eligibility.ts treat MGA as having no minor unit.",
+  "Currencies offered but absent from the ledger table (none added): ZWL (portal country constants), ZWL and SLL (marketing public-claims.ts). The fee and storage validators accept the whole runtime Intl currency list, which is wider than the table.",
+  "J085 and J161: no route test posts a draft or reviews one. A J161 attempt answered PRODUCER.VERSION.CONFLICT in the test world; cause not traced, test removed.",
+  "J085 and J161: a grant-only drafter still cannot fill the form choices (owner question carried from the base).",
+  "Restricted-fund routes are not in backend/openapi.json; quiet-hours paths likewise (join step, carried).",
+  "node scripts/check-openapi-freshness.mjs fails to build on this head: 2 TS errors in backend/src/common/testing/app-module-routes.spec-helper.ts, a file identical to origin/dev.",
+  "Join steps carried from the base report (census inventory, restore note, wire-contract inventory, portal capability-id generator, migration number for 20261229213400_restricted_fund_lifecycle)."
+ ],
+ "questions": [
+  "QUESTION: 'ledger entry' for a cost-owner amount was read as the append-only COST_APPROVE receipt. alumni_cost_owner_approvals holds no amount and no finance journal entry exists for it. Default: add none.",
+  "QUESTION: the finance ledger stores invoice and refund money at two decimals and several finance paths assume hundredths. Should the table decide those too? Default: only this branch's paths changed.",
+  "QUESTION: any restricted-fund allocation stored before this change in MGA or SOS would be in whole units. The portal entry passes no settlement, so the screen could not have written one; nothing was rewritten. Confirm none exists."
+ ],
+ "owner_questions": [],
+ "owner_must_add": [],
+ "changed_assertions": [],
+ "design_choices": [
+  "No server-formatted string was added to the cost receipt: it would change a published response. The portal keeps its mirror of the table."
+ ],
+ "tests": {
+  "backend_jest src/finance src/alumni src/release-catalogue + admission census": "head 3 failed, 7177 passed of 7180; base 0c2bf4972d 3 failed, 7147 passed of 7150; same names (FR-007 pin, rows 15-22 block, census)",
+  "backend_jest common/validation": "head 7 failed, 361 passed of 368; base 7 failed of 368; failure output identical apart from log lines",
+  "backend_repo_contract finance, alumni, release-catalogue": "110 passed of 110",
+  "portal_vitest tests/pages/alumni, tests/pages/saas-lifecycle, pages/alumni, pages/tvet, pages/billing, pages/platform/saas-lifecycle": "head 682 passed of 682 (before one new test was dropped; that file then 11 of 11); base 670 of 670",
+  "backend_tsc": "no diagnostic",
+  "portal_typecheck": "portal typecheck: 0 errors (baseline 0)",
+  "eslint_touched": "no diagnostic",
+  "unbounded-queries": "PASS: 8846 backend files, 1848 findMany calls, zero unbounded",
+  "god-files": "PASS: 8431 source files scanned with four per-tree floors",
+  "ratchets 36, 43, 44": "all PASS",
+  "domain_persistence": "exit 1; every table named is a platform_* table already on origin/dev, none is this branch's",
+  "migration_rls": "exit 1; every table named is a platform_* table already on origin/dev; no migration added by this session",
+  "restore_note_dependencies": "FAIL: 292 notes, 21 problems (base report: dev 20, plus this branch's 48 alumni note)",
+  "wire_contract": "FAIL: floors, platform_school_offers.amount_minor, stale inventory; no money column added by this session",
+  "portal_vitest src/lib/api, planService.test, rolesguard-registered-code.test, ledger-minor-digits": "Tests 89 passed (89), 11 files; no base run (all passed)",
+  "after the last test edit": "src/finance/restricted-fund*: 51 of 51; backend tsc no diagnostic; both subgates PASS"
+ },
+ "commits": [
+  "0c2bf4972d merge: current dev into the alumni and TVET money branch",
+  "69e24477c4 fix(finance,alumni): restricted-fund and subscription amounts take minor digits from the ledger table",
+  "606bbad2ff test(alumni): approval and publication routes by a named approver, one cost amount through to its receipt",
+  "54f84f1d77 test(alumni): drop the cross-surface source read from the minor-digit proof",
+  "b691d2eb63 test(finance): the over-headroom cases assert the refusal code"
+ ],
+ "not_run": [
+  "Docker battery and /verify: the brief forbids Docker and extra sweeps.",
+  "Gate [72] and the other checks were not run on the base commit for comparison."
+ ],
+ "six_points": {
+  "restricted-fund allocation (feature 48)": "1 holds for the dialog rendered directly, not for the routed screen; 2 and 4 not shown; 3 and 5 not checked; 6 does not hold: the portal entry passes no settlement and no fund, so no allocation can be submitted today",
+  "J174": "1 and 2 hold for request, approve and list routes; 3 and 5 not demonstrated (carried red entry tests); 4 not shown; 6 holds in the route test only",
+  "J137, J173": "1 and 2 hold for draft and publish routes; 3, 4 and 5 not shown; 6 holds in the route test only",
+  "J085, J161": "unchanged from the base report"
+ },
+ "admission_note": "In the new alumni route specs the drafter holds only a stored named grant. The approver is admitted by a seeded 'teacher' role grant (school membership) and a seeded nomination row in access_grants. No product route wrote any of these, so point 4 is not proved. No user_roles row exists.",
+ "test_double_note": "approval-route.spec-helper answers two reads the shared grant world does not model: array equality on access_grants.operations and distinct on one column. It also answers the database clock query. The allocation spec has its own in-memory client.",
+ "scope": "No new operation id, route, migration or money column; no catalogue or generated file changed by this session apart from the merge regeneration of operation-catalogue.json.",
+ "searched_for_prior_work": "origin/dev and the pushed heads cloud-b1229-b3-alumni-funds, alumni-funds-answer, alumni-policy-finish and payment-journal-columns (diffs of portal lib, backend finance and alumni)."
+}

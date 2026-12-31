@@ -97,6 +97,10 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+### Quiet-hours policy routes (J173)
+
+PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-QUIET-HOURS-001). A stored holder of the preparer capability drafts a version (see the quiet-hours holders section); a different, school-named quiet-hours approver publishes it. A change is a new version, and a version ends at its `effectiveUntil`. Preparers and approvers list and read. A release-restricted runtime refuses every operation.
+
 ## Assumptions
 
 - Nothing in this feature is in list A of FIRST_SCHOOL_PORTAL_V1; messaging, announcements, email beyond invitation/recovery, SMS, WhatsApp and push are disabled and absent from the build (OWNER-COMMS-001, OWNER-PROVIDER-001); this feature is specification plus gated implementation.
@@ -675,3 +679,13 @@ Supervisor ruling 2026-12-23; the owner confirms before main.
 - **CO-1 Preparer** A person holds `alumni.cost_owner.request` in a school only through a stored named grant there, answered by the one school-capability reader (feature 30 FR-072). No role label and no default role gives it. The grant needs no second factor (PROVISIONAL: the policy ports carry no session). Listing it moves no money: only a named approver other than the requester approves.
 - **CO-2 Acting school** The request's school is the one school where the person holds that capability or is the named approver for `alumni.cost_owner`. None, or more than one, is refused. An impersonated request is refused.
 - **CO-3 Release** The lifecycle answers only when the runtime is literally not release-restricted. A release-restricted runtime refuses. The dispatch worker's ports stay refusing.
+- **CO-4 Money** The amount is entered and shown with the minor digits of the ledger's currency exponent table (feature 18 FR-009), never with `Intl` defaults. The currency is chosen from that table. A currency absent from it is refused by the request route and by the approval of a request already stored in it, and an amount the table cannot convert exactly is not sent. A stored amount in a currency absent from the table is shown as whole minor units, never scaled by a guess.
+- **CO-5 What the approver sees** A request and a decision show the amount with its currency, the budget reference and the expiry (or that none was set).
+
+## Quiet-hours policy holders (J173, PROVISIONAL)
+
+Supervisor ruling 2026-12-23; the owner confirms before main.
+
+- **QH-1 Preparer** A person holds `alumni.quiet_hours.propose` in a school only through a stored named grant there, answered by the one school-capability reader (feature 30 FR-072). No role label and no default role gives it. The grant needs no second factor (PROVISIONAL: the policy ports carry no session).
+- **QH-2 Approver** A school-named `alumni.quiet_hours` approver other than the drafter publishes. Naming alone does not permit drafting.
+- **QH-3 Release** The lifecycle answers only when the runtime is literally not release-restricted. The dispatch worker's ports stay refusing. An impersonated request is refused.

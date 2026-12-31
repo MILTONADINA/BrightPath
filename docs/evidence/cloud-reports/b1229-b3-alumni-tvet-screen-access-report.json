@@ -1,0 +1,73 @@
+{
+  "verdict": "PARTIAL",
+  "head": "91c1db1771527f702a1db18e2dee23ea9fd86541",
+  "head_note": "Last code commit; this report is the one commit after it.",
+  "base": "origin/dev 78531b332b (dev had moved to 2fd083dc0f before the last push; not merged again, per the rules)",
+  "built": ["J085", "J137", "J161", "J173", "J174"],
+  "what_was_built": [
+    "Stored drafter capabilities: alumni.quiet_hours.propose, tvet.placement_record_request.create, tvet.assessor_qualification_request.create (the two other alumni ones came with b2-alumni).",
+    "GET /me/capabilities emits alumni.policies.open and tvet.governed_records.open to a stored drafter or a school-named approver, never in a release-restricted runtime; the two menu entries bind to these.",
+    "The six TVET request routes admit by stored grant or named approver (TvetGovernedRecordsGuard); role labels admit nothing there.",
+    "Quiet-hours routes refuse impersonation; naming an approver no longer permits drafting.",
+    "A TVET drafter who is not an approver reads their own requests."
+  ],
+  "already_on_branch": [
+    "feature/cloud-b1229-b2-alumni 954e199122: J137 and J174 policy ports (merged)",
+    "feature/build-tertiary-alumni-policy-screens-20261229 a2ee155470: J137, J173, J174 screens and, through build-alumni, the quiet-hours routes (merged)",
+    "feature/build-tertiary-screens-20261229 eb0fbeaeb6: J085, J161 screens (merged)",
+    "origin/dev: the TVET request and review services and routes"
+  ],
+  "came_with_the_merge_outside_this_brief": [
+    "J175 restricted funds with migration 20261229213400_restricted_fund_lifecycle.sql (name kept), J176 to J179 routes and their pending catalogue rows. The quick verifier on a2ee155470 answered FIX (F1 to F8); none of F1 to F6 or F8 is repaired here."
+  ],
+  "missing": {
+    "J085": [
+      "A drafter who holds only the grant cannot fill the draft form: its choices come from GET /tvet/attachments and /tvet/partners, which still need a role label. Admitting a grant holder there widens another route; not done.",
+      "The drafter must also have a staff row at the school (existing service rule).",
+      "No route test with a stored holder."
+    ],
+    "J161": [
+      "Same as J085 for GET /staff.",
+      "No route test with a stored holder."
+    ],
+    "J137": ["No route test with a stored holder."],
+    "J173": [
+      "backend/openapi.json and the generated clients do not publish the quiet-hours paths (join step).",
+      "No route test with a stored holder."
+    ],
+    "J174": ["No route test with a stored holder."]
+  },
+  "join_steps": [
+    "scripts/generate-portal-capability-ids.mjs does not read PENDING_SCREEN_ENTRIES or the named school capabilities: portal-capability-id-census (3 tests) and FR-010.everyBoundScreenEntry (3) are red. With the two entry ids added by hand (not committed), 71 of 72 entry tests passed.",
+    "FR-010.prototypeModulesAbsent pinned binding list and the NOT_IN_RELEASE_BUILD list in FR-010.everyBoundScreenEntry need the two new screens.",
+    "backend/src/ux-journeys/publication-uncited-ids.json needs alumni.quiet_hours.propose, alumni.directory_disclosure.propose, alumni.cost_owner.request.",
+    "From the merged build-alumni work: FR-001 response schemas, FR-006 projection ceiling, FR-007 operation id pin, G3.6 route census (24 unresolved) are red at merge commit ff68072742, before this session's own changes.",
+    "The OWNER-GRANT-001 table does not list the drafter capabilities added by hand.",
+    "Gate [72], migration RLS, restore-note, release catalogue and wire-contract checks were not run (the brief drops gate runs)."
+  ],
+  "tests": {
+    "backend_typecheck": "tsc --noEmit: no diagnostic",
+    "portal_typecheck": "PASS, 0 errors",
+    "backend_jest": "tvet, alumni, ux-journeys, common/validation, auth/role-grants, school-capability-grants, release-catalogue, approver-grants: 16 failed, 6476 passed of 6492; the census test among the 16 was then fixed and rerun green. Of the 15 left, 10 fail on origin/dev 78531b332b, 4 are the merged build-alumni ones above and 1 is the uncited-id list.",
+    "portal_vitest": "capability-projection, capability-ids, layout, navigation hooks, routes, release: 7 failed, 671 passed of 678 (no base run); all 7 are join steps above",
+    "unbounded-queries": "PASS: 8771 backend files, 1815 findMany calls, zero unbounded",
+    "god-files": "PASS: 8391 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [
+    "tvet-governed-records.controller.spec: submit carried ATTACHMENT_MANAGE_ROLES -> carries the stored-grant metadata and no role",
+    "alumni.module.wiring.spec AC3: quiet-hours acting school null -> the school that named the approver",
+    "policy-admission.spec: quiet hours refused -> admitted like the other two families",
+    "staging-release-catalogue.adapter.spec: published list gains the two entry ids"
+  ],
+  "questions": [
+    "QUESTION: cost-owner amounts in MGA and SOS are converted with Intl minor digits, not the ledger table (apps/portal/src/components/governed/values.ts, verifier F1). A money rule: not changed.",
+    "QUESTION: role holders can no longer draft or review TVET requests without a stored grant or nomination. Confirm before main.",
+    "QUESTION: no migration number is needed for this session's own changes."
+  ],
+  "design_choices": [
+    "Drafter grants need no second factor (PROVISIONAL, as for the other alumni preparers).",
+    "One page-entry id per screen, so a named approver gets the menu entry without the draft button.",
+    "BM-271 and BM-281 untouched.",
+    "git checkout was refused by the guard during a conflict; the conflicts were resolved by editing the files."
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "verdict": "DONE",
+  "head": "c40b0a0bbc (last merge of dev; this report update is committed after it)",
+  "brief": "docs/evidence/cloud-tasks/lead-b1229-join-billing.md",
+  "branch": "feature/cloud-b1229-billing",
+  "merged": [
+    "origin/dev at 9139bb620b (a486fee100)",
+    "origin/dev at 484bfc1aa3 (1f2088bd39)",
+    "origin/dev at 388c79bab4 (78380e0731)",
+    "origin/dev at 551def0f0a (4b639086ef, no conflicts)",
+    "origin/dev at 608fe21afb (c40b0a0bbc, no conflicts)"
+  ],
+  "product_files_that_conflicted": ["backend/prisma/schema.prisma"],
+  "conflict_notes": [
+    "schema.prisma (first merge): the billing models and dev's price list models were added at the same place; both kept.",
+    "backend/operation-catalogue.json (generated, second and third merges): rewritten by its generator from the merged source."
+  ],
+  "migrations": [
+    "20261223231300_platform_billing_period_snapshots.sql",
+    "20261223231400_platform_billing_period_repairs.sql",
+    "20261223231500_platform_billing_provisional_rules.sql",
+    "20261223231600_platform_billing_school_chains.sql"
+  ],
+  "migration_note": "Not renamed. All four sort before dev's newest migration (20261229200700 at 484bfc1aa3 and later), so they need their numbers at the final join.",
+  "generated_files": {
+    "regenerated": [
+      "backend/openapi.json (+11 operations: billing periods read, 7 plan catalogue, 3 plan instance)",
+      "backend/operation-catalogue.json (the same 11 rows; unclassified stays 67; no release entry added)",
+      "packages/shared/src/api/generated/operations.ts",
+      "packages/dart-sdk (legacy contract SDK: 3 API files and their models)"
+    ],
+    "unchanged_by_its_generator": "packages/dart-sdk/mobile"
+  },
+  "checks": {
+    "ran_on": "Billing specs and the shared type check ran on 4b639086ef. After the merge of 608fe21afb (no billing file in it): backend type check, [36], [43], [44], both subgates, openapi freshness and the catalogue check ran again, all green.",
+    "billing_specs": {
+      "billing-adapters.spec.ts": "2 passed",
+      "billing-canonical-handoff.spec.ts": "18 passed",
+      "billing-period-policy.spec.ts": "14 passed",
+      "billing-period-repair.spec.ts": "12 passed",
+      "billing-period.service.spec.ts": "6 passed",
+      "billing-provisional-rules.spec.ts": "26 passed",
+      "billing-trial-payment.spec.ts": "6 passed",
+      "platform-billing-periods.route.spec.ts": "5 passed",
+      "billing-provisional.repo-contract.test.ts": "6 passed",
+      "billing-isolation.repo-contract.test.ts": "6 passed",
+      "billing-persistence.repo-contract.test.ts": "1 passed",
+      "billing-repair.repo-contract.test.ts": "13 passed",
+      "plan-catalogue.route.spec.ts": "15 passed",
+      "plan-instances.route.spec.ts": "3 passed",
+      "saas-cancellation.paid-until.spec.ts": "2 passed",
+      "saas-collection.paid-until.spec.ts": "1 passed"
+    },
+    "type_check": "backend tsc --noEmit --incremental false: exit 0; @brightpath/shared tsc --noEmit: exit 0; Dart SDK: not compiled (see not_done)",
+    "[36]": "PASS: 673 Flutter test files — 0 orphans",
+    "[43]": "PASS",
+    "[44]": "PASS (both commands)",
+    "unbounded_queries": "PASS: 8540 backend files, 1756 findMany calls, zero unbounded",
+    "god_files": "PASS: 8334 source files scanned with four per-tree floors",
+    "openapi_freshness": "PASS; operation catalogue --check also current"
+  },
+  "changed_assertions": [],
+  "environment_notes": [
+    "Dart 3.14.0 (the generators' pinned version) and rsync were installed in the cloud container to run the Dart generators. Nothing about them is committed."
+  ],
+  "not_done": [
+    "The legacy Dart SDK was not compiled. It tracks no .g.dart parts, and dart analyze on the three new API files without resolved dependencies reports 257 issues, which says nothing either way.",
+    "The wire-contract inventory and the reachable manifest were neither regenerated nor checked.",
+    "No release catalogue entry and no new wiring (brief).",
+    "Still open from b1229-repair-billing-report.json: the edge function generate-subscription-invoice does not refuse draft or cancelled plan instances. This must be fixed before any runtime serves plan instances.",
+    "The other open items, join steps and owner questions of the earlier b1229 billing reports are unchanged.",
+    "No pull request, deployment or hosted database run."
+  ]
+}

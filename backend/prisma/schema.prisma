@@ -24167,12 +24167,18 @@ model restricted_funds {
   organization_id String   @db.Uuid
   purpose_ref     String
   currency        String   @db.VarChar(3)
-  status          String   @default("ACTIVE")
+  status          String   @default("DRAFT")
   version         Int      @default(1)
   created_by      String   @db.Uuid
   created_at      DateTime @default(now()) @db.Timestamptz(6)
   updated_at      DateTime @default(now()) @db.Timestamptz(6)
+  draft_intent_id String?
+  approved_by     String?   @db.Uuid
+  approved_at     DateTime? @db.Timestamptz(6)
+  closed_by       String?   @db.Uuid
+  closed_at       DateTime? @db.Timestamptz(6)
 
+  @@unique([tenant_id, organization_id, draft_intent_id], map: "uq_restricted_funds_draft_intent")
   @@index([tenant_id, organization_id], map: "idx_restricted_funds_scope")
   @@schema("public")
 }
@@ -30521,6 +30527,187 @@ model platform_operator_drafts {
   created_at     DateTime @default(now()) @db.Timestamptz(6)
 
   @@index([kind, content_digest, drafted_by], map: "idx_platform_operator_drafts_content")
+  @@schema("public")
+}
+
+/// Practice-only, platform control-plane immutable published boundaries; RLS denies browser access.
+model billing_term_calendars {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  country String @db.Char(2)
+  version String
+  starts_at DateTime @db.Timestamptz(6)
+  ends_at DateTime @db.Timestamptz(6)
+  published_at DateTime @default(now()) @db.Timestamptz(6)
+  provenance String
+  @@unique([country, version, starts_at])
+  @@schema("public")
+}
+
+/// Scoped FKs and append-only guards are authored in the additive SQL migration.
+model platform_billing_accounts {
+  subscription_id String @db.Uuid
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  @@id([subscription_id, school_id])
+  @@unique([tenant_id, school_id])
+  @@unique([tenant_id, school_id, subscription_id])
+  @@schema("public")
+}
+
+/// Includes one immutable practice invoice per period; expression uniqueness and RLS in SQL.
+model platform_billing_periods {
+  id String @id @db.Uuid
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  subscription_id String @db.Uuid
+  starts_at DateTime @db.Timestamptz(6)
+  ends_at DateTime @db.Timestamptz(6)
+  country String @db.Char(2)
+  first_starts_at DateTime @db.Timestamptz(6)
+  plan_version String
+  trial_ends_at DateTime? @db.Timestamptz(6)
+  price_version String
+  region_version String
+  region String
+  price_country String @db.Char(2)
+  cadence String
+  currency String
+  rate_minor BigInt
+  minimum_minor BigInt
+  price_effective_at DateTime @db.Timestamptz(6)
+  tax_status String
+  learner_count Int
+  learner_cutoff DateTime @db.Timestamptz(6)
+  learner_source_version String
+  learner_evidence_ref String
+  learner_counted_at DateTime? @db.Timestamptz(6)
+  calendar_version String?
+  amount_minor BigInt
+  proration_term_starts_at DateTime? @db.Timestamptz(6)
+  proration_billed_days Int?
+  proration_term_days Int?
+  proration_term_amount_minor BigInt?
+  invoice_number String @unique(map: "platform_billing_periods_invoice_number")
+  practice_only Boolean
+  term_no Int
+  @@unique([subscription_id, school_id, starts_at], map: "platform_billing_periods_school_start")
+  @@unique([tenant_id, school_id, id])
+  @@index([tenant_id, school_id, starts_at], map: "platform_billing_periods_scope_start")
+  @@schema("public")
+}
+
+model platform_billing_period_events {
+  revision Int @id @default(autoincrement())
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  period_id String @db.Uuid
+  kind String
+  invoice_number String?
+  term_id String?
+  intent_id String?
+  effect_id String?
+  provider String?
+  merchant_account_id String?
+  provider_ref String?
+  evidence_ref String?
+  canonical_ref String?
+  ends_trial_lapse String?
+  channel String?
+  email String?
+  due_at DateTime? @db.Timestamptz(6)
+  effective_at DateTime? @db.Timestamptz(6)
+  export_allowed Boolean?
+  actor_kind String @default("job")
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([period_id, kind])
+  @@index([tenant_id, school_id, revision], map: "platform_billing_period_events_scope_revision")
+  @@schema("public")
+}
+
+/// A verified charge that settled nothing; scoped FK, once-per-charge unique index
+/// and append-only guard are in SQL.
+model platform_billing_excess_charges {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider String
+  merchant_account_id String
+  provider_ref String
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  period_id String @db.Uuid
+  evidence_ref String
+  amount_minor BigInt
+  currency String
+  actor_kind String @default("job")
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+  @@schema("public")
+}
+
+model platform_billing_standing_revisions {
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  revision Int @default(1)
+  @@id([tenant_id, school_id])
+  @@schema("public")
+}
+
+/// What an early payer was offered; not a period. Scoped FK, snapshot checks,
+/// deny policy and append-only guard are in SQL.
+model platform_billing_quotes {
+  id String @id @db.Uuid
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  subscription_id String @db.Uuid
+  starts_at DateTime @db.Timestamptz(6)
+  effect_id String @unique @db.Uuid
+  ends_at DateTime @db.Timestamptz(6)
+  country String @db.Char(2)
+  first_starts_at DateTime @db.Timestamptz(6)
+  plan_version String
+  trial_ends_at DateTime? @db.Timestamptz(6)
+  price_version String
+  region_version String
+  region String
+  price_country String @db.Char(2)
+  cadence String
+  currency String
+  rate_minor BigInt
+  minimum_minor BigInt
+  price_effective_at DateTime @db.Timestamptz(6)
+  tax_status String
+  learner_count Int
+  learner_cutoff DateTime @db.Timestamptz(6)
+  learner_source_version String
+  learner_evidence_ref String
+  learner_counted_at DateTime? @db.Timestamptz(6)
+  calendar_version String?
+  amount_minor BigInt
+  proration_term_starts_at DateTime? @db.Timestamptz(6)
+  proration_billed_days Int?
+  proration_term_days Int?
+  proration_term_amount_minor BigInt?
+  quoted_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([tenant_id, school_id, id])
+  @@index([tenant_id, school_id, subscription_id, quoted_at], map: "platform_billing_quotes_scope")
+  @@schema("public")
+}
+
+/// A verified charge received against a quote; scoped FK, deny policy and
+/// append-only guard are in SQL.
+model platform_billing_quote_charges {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id String @db.Uuid
+  school_id String @db.Uuid
+  quote_id String @db.Uuid
+  provider String
+  merchant_account_id String
+  provider_ref String
+  evidence_ref String
+  amount_minor BigInt
+  currency String
+  actor_kind String @default("job")
+  recorded_at DateTime @default(now()) @db.Timestamptz(6)
+  @@unique([provider, merchant_account_id, provider_ref], map: "platform_billing_quote_charges_provider_ref")
+  @@index([tenant_id, school_id, quote_id], map: "platform_billing_quote_charges_scope")
   @@schema("public")
 }
 

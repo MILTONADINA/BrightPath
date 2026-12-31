@@ -1,0 +1,80 @@
+{
+  "verdict": "PARTIAL",
+  "head": "b241885140 (last code commit; this report is the commit after it)",
+  "base": "origin/feature/q-join-ready-20261230 08d38363fa, merged",
+  "summary": "All five listed branches and the TVET money branch are merged. No item meets the lane's DONE bar (stored grant holder, from the menu, real guard chain, admit and refuse).",
+  "merged": [
+    "c1f90f3b63 menu census commit, CHERRY-PICKED: merging the menu branch conflicted in 14 files, gate scripts included, so that merge was aborted (the base later received the same dev commits)",
+    "billing-finish 3a401bcbd2; its four migrations renumbered to 20261229233200, 233300, 233400, 233500",
+    "j100-legacy-plans 327a9a181c",
+    "alumni-funds-answer c77f0d2054",
+    "alumni-evidence-finish 996e127164; 20261229213400_restricted_fund_lifecycle renumbered to 20261229233600",
+    "alumni-tvet-access-finish a1c1812584",
+    "alumni-tvet-money ba33a1fc50"
+  ],
+  "branches_left_out": [
+    "sign-up billing dunning 5ea25b8dda (by the brief)"
+  ],
+  "items": {
+    "J108, J111-J114": "NOT DONE. Screen /platform-admin/plan-catalogue and its menu binding are present, but the entry is gated on the route operation id platform.plan.catalogue.entry.list, which no release publishes, so nobody is shown it",
+    "P8-66": "NOT DONE. No route writes a billing period: BillingPeriodService (backend/src/platform-billing/billing-period.service.ts:30) is not mounted (platform-billing.module.ts:8); learner count, payment and standing ports have no bound source",
+    "J100": "Backend merged and its spec tests pass (46 of 46). NOT DONE against the lane bar: admitting cases are role-label cases. apps/portal/src/pages/platform/SubscriptionPlansManager.tsx:23,89 reads is_active, which the route does not return, so every plan shows Inactive (not fixed)",
+    "J175": "NOT DONE. Fund screens merged; grant-only admitting waits for staff admission; the 'Alumni records' menu entry has no BP-* binding",
+    "J176-J182": "NOT DONE. Submit and publish admit nobody (ALUMNI_OUTCOMES_GRANTS is empty) and there is no verified receipt source (backend/src/alumni-outcomes/governed-evidence/evidence-contract.ts:174). Withdraw not built: the spec does not say who may withdraw",
+    "J085, J161": "NOT DONE. A grant-only drafter cannot fill the form (attachment, partner and staff reads ask a role). The minimised choices read was not built. Approve and publish for these two have no new route test",
+    "J137, J173, J174": "NOT DONE. Named-approver approval and publication route tests merged and pass, but the menu ids alumni.policies.open and tvet.governed_records.open (backend/src/auth/role-grants/pending-route-admissions.ts:84-99) are not read by scripts/generate-portal-capability-ids.mjs, so the menu censuses cannot show either screen"
+  },
+  "design_choices": [
+    "Alumni funds-answer and evidence-finish each built a publication queue. Kept the first (it also lists receipts and submits). Removed the second: three .../evidence/<family>/pending/submissions routes, evidence-pending.ts, PendingSubmissions.tsx and pending requirement BP-ALUMNI-EVIDENCE-QUEUE-001",
+    "Added ParseUUIDPipe and ParseEnumPipe to the kept queue controller (G3.6 census was red without them)",
+    "apps/portal/tsconfig.app.json now lists the backend school capability catalogue that the menu test stand-in imports",
+    "Added picker labels for alumni.quiet_hours.propose and the two tvet request capabilities"
+  ],
+  "changed_assertions": [
+    "FR-010.prototypeModulesAbsent.test.ts: reviewed binding list gains '/admin/alumni-policies' and '/tvet/governed-records'",
+    "DELETED with the duplicate queue: evidence-pending.spec.ts and portal pending-submissions.test.tsx; the kept queue is covered by alumni-evidence-queue.http.spec.ts and EvidenceQueue.test.tsx",
+    "plan-catalogue.spec-helper.ts and platform-pricing.app.repo-contract.test.ts sign test tokens with node:crypto, so the one-JWT-boundary test is unchanged and passes",
+    "Each branch's own changed assertions are in its report"
+  ],
+  "tests": {
+    "backend_touched_folders": "head 51 failed, 31300 passed (31351); base 38 failed, 31010 passed (31048). 14 failing names were head-only; the JWT boundary one was fixed afterwards (plan-catalogue, platform-pricing, call-site: 109 passed). 13 head-only remain, listed in head_only_reds",
+    "portal_full": "head 18 failed, 30271 passed (30289); the 7 failing files on base: 13 failed, 139 passed (152). 5 head-only",
+    "type_checks": "backend tsc: no diagnostic; portal typecheck: 0 errors (baseline 0); shared typecheck: exit 0",
+    "not_run": "Docker battery, integration and e2e suites, migrations not executed, Dart client not regenerated, no browser"
+  },
+  "head_only_reds": [
+    "G3.3 catalogue scope census, 2 tests: 14 alumni and restricted-fund routes have no recognised decider (backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:277)",
+    "G3.3 scenarios, 6 tests: the TVET routes moved from role label to stored grant (TvetGovernedRecordsGuard) and G3.3.tvet-rows.spec-helper.ts still proves the label rule",
+    "G5.5, 3 tests: compiledBindings pinned 3376 measured 3420, typedCatalogueBindings 296 measured 340; census-pins.mjs refuses to write while the 14 routes above have no decider",
+    "INV-AUTHZ-350, 1 test: billing's plan-catalogue, plan-instance and billing-period routes are not on the reviewed list, which needs a ledger row and a verifier receipt",
+    "feature-14 FR-006, 1 test: platform_billing_quote_charges unique(provider, merchant_account_id, provider_ref) has no tenant_id (kept by CTO ruling; needs its ledger line)",
+    "portal, 5 tests: capability id census (2) and FR-010.everyBoundScreenEntry (3) for the two pending screen ids"
+  ],
+  "checks": {
+    "persistence_72": "RED: 571 findings, 554 recorded debt. Head-only: FR-006 quote_charges, FR-014 billing_term_calendars",
+    "migration_rls": "RED: head-only billing_term_calendars unclassified; the platform_* ones are on base",
+    "restore_note_dependencies": "RED: 33 problems, base 29. The 4 new: notes of 20261110124436 (must name 20261229233200 and 233300) and 20261110124445 (must name 233600)",
+    "release_catalogue": "RED: 11 failures, base 17",
+    "wire_contract": "RED: inventory regenerated; baseline needs --update (mappedFloor 39 below 46, plan_addon_catalog.price now mapped) and platform_school_offers.amount_minor is unmapped",
+    "portal_release_calls": "inventory CURRENT; exit 1, findings=4660, not compared with base",
+    "ratchets_36_43_44": "their script commands all PASS",
+    "unbounded_queries": "PASS: 9035 backend files, 1899 findMany calls, zero unbounded",
+    "god_files": "PASS: 8520 source files scanned with four per-tree floors",
+    "generators": "operation catalogue, traceability receipt, capability ids, shared projection: all fresh"
+  },
+  "red_on_base_too": "backend 38 failures (FR-007 id map, G1.6 classification, school capability labels among them); portal 13 (J046 version actions, receipt census, service worker census among them)",
+  "join_steps": [
+    "Give the 14 routes a recognised decider, rewrite the TVET G3.3 rows, then node scripts/census-pins.mjs --write",
+    "Teach scripts/generate-portal-capability-ids.mjs to read PENDING_SCREEN_ENTRIES",
+    "Restore notes, wire-contract baseline, INV-AUTHZ-350 list, FR-006 ledger line, billing_term_calendars classification (no lane-table-entries.txt exists), Dart clients",
+    "PLATFORM_INVARIANTS_SPEC.md: the sentence starting 'The subscription-plan delete writes its audit row' is stale"
+  ],
+  "migration_numbers_needed": 0,
+  "questions": [
+    "QUESTION: the branches' own questions stand with their defaults (see their reports); none was decided here.",
+    "QUESTION: confirm dropping the pending/submissions queue and BP-ALUMNI-EVIDENCE-QUEUE-001.",
+    "QUESTION: what id gates the operator plan catalogue menu entry?"
+  ],
+  "guard_refusal": "PreToolUse:Bash hook error: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work (the command held 'git checkout --ours -- backend/operation-catalogue.json' and nothing in it ran). Not retried in any spelling; generated files were produced by their generators.",
+  "other_deviations": "The work ran past the 40-minute per-branch guide on some merges. A worker restart cut one base test run; it was rerun."
+}

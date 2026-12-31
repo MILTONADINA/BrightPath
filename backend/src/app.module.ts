@@ -158,6 +158,8 @@ import { ReportProjectionModule } from './reports/report-projection.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
+import { PlatformBillingModule } from './platform-billing/platform-billing.module';
+import { PlanCatalogueModule } from './plan-catalogue/plan-catalogue.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { EnumerationSignalInterceptor } from './common/security-signals/enumeration-signal.interceptor';
@@ -212,6 +214,7 @@ import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
 import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
+import { PlatformPricingModule } from './platform-pricing/platform-pricing.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
 import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
@@ -380,6 +383,9 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     EntitlementsModule,
     TenancyLifecycleModule,
     PlatformTenantLifecycleModule,
+    // FR-031/FR-034: price list and school offers, operator only; DISABLED in
+    // the release catalogue until a signed manifest admits them.
+    PlatformPricingModule,
     LmsModule,
     LmsOfflineExperienceModule,
     OfflineModule,
@@ -410,6 +416,8 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     SecurityOpsModule,
     ContentModule,
     BillingModule,
+    PlatformBillingModule,
+    PlanCatalogueModule,
     UniversityExamsModule,
     TertiaryAttendanceModule,
     ExamTimetableSlotsModule,

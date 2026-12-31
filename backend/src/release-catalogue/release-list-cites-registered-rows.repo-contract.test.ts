@@ -25,6 +25,7 @@ import {
   decideCatalogueGate,
 } from './release-catalogue-gate.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+import { PLAN_PENDING_REGISTRATION } from './release-list-pending-plan-catalogue.spec-helper';
 
 /**
  * Operations whose requirement has no register row yet (supervisor ruling on
@@ -316,6 +317,176 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // J173, J175 to J179 (feature/build-alumni-20261229). Reason: new lifecycle
+  // routes whose requirement has no register row. Ledger BM-242. Review file:
+  // none yet (build-first order, not verified). supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  {
+    operation: 'alumni.quiet_hours_policy.draft',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    binding: 'POST /api/v1/alumni/quiet-hours-policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.quiet_hours_policy.publish',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    binding: 'POST /api/v1/alumni/quiet-hours-policies/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.quiet_hours_policy.list',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    binding: 'GET /api/v1/alumni/quiet-hours-policies',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.quiet_hours_policy.current',
+    requirement: 'BP-ALUMNI-QUIET-HOURS-001',
+    binding: 'GET /api/v1/alumni/quiet-hours-policies/current',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.event_feedback_grant.choose',
+    requirement: 'BP-ALUMNI-FEEDBACK-GRANT-001',
+    binding: 'POST /api/v1/alumni/events/:id/feedback-grant',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.event_feedback_grant.read',
+    requirement: 'BP-ALUMNI-FEEDBACK-GRANT-001',
+    binding: 'GET /api/v1/alumni/events/:id/feedback-grant',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.event_registration.own_list',
+    requirement: 'BP-ALUMNI-OWN-REGISTRATION-READ-001',
+    binding: 'GET /api/v1/alumni/me/event-registrations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.metric_values_evidence.submit',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.metric_values_evidence.publish',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.metric_values_evidence.list',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.metric_values_evidence.read',
+    requirement: 'BP-ALUMNI-METRIC-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.submit',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/geography',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.publish',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.list',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.geography_evidence.read',
+    requirement: 'BP-ALUMNI-GEOGRAPHY-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.submit',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/journeys',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.publish',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    binding: 'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.list',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.journey_evidence.read',
+    requirement: 'BP-ALUMNI-JOURNEY-EVIDENCE-001',
+    binding: 'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.restricted_fund.draft',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    binding: 'POST /api/v1/finance/restricted-funds',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.restricted_fund.update',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    binding: 'PATCH /api/v1/finance/restricted-funds/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.restricted_fund.approve',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/approve',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.restricted_fund.close',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    binding: 'POST /api/v1/finance/restricted-funds/:id/close',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.restricted_fund.list',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    binding: 'GET /api/v1/finance/restricted-funds',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.restricted_fund.read',
+    requirement: 'BP-FINANCE-RESTRICTED-FUND-001',
+    binding: 'GET /api/v1/finance/restricted-funds/:id',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
@@ -370,6 +541,26 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
     binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
     ledger: 'BM-041',
+  },
+  ...PLAN_PENDING_REGISTRATION,
+  // J177-J179 queue reads (feature 49). Reason: no register row names a read of
+  // verified receipts or of submissions awaiting publication. Ledger BM-242.
+  // Review file: none yet (cloud build report
+  // docs/evidence/cloud-reports/b1229-alumni-funds-answer-report.json).
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'alumni.evidence_receipt.list',
+    requirement: 'BP-ALUMNI-EVIDENCE-RECEIPT-READ-001',
+    binding:
+      'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-receipts/:family',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'alumni.evidence_submission.pending_list',
+    requirement: 'BP-ALUMNI-EVIDENCE-PENDING-READ-001',
+    binding:
+      'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-submissions/:family',
+    ledger: 'BM-242',
   },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits

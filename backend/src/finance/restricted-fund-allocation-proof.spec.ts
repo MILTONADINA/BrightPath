@@ -284,7 +284,8 @@ describe('BP-BLUEPRINT-0710-FUND-ALLOCATE-001 FR-006 headroom conservation and l
       await codeOf(allocateToRestrictedFund(w.deps, ALLOCATE, body('100000'))),
     ).toBe(ErrorCode.FINANCE_FUND_HEADROOM_EXCEEDED);
     expect(w.rows).toHaveLength(1);
-    expect(w.prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    // Two allocations, each a settlement lock and a fund share lock (J175-e).
+    expect(w.prisma.$queryRaw).toHaveBeenCalledTimes(4);
   });
 
   it('BP-BLUEPRINT-0710-FUND-ALLOCATE-001 FR-006: a correction appends a linked signed fact on the original fund, and the ledger projection equals the net of the facts', async () => {

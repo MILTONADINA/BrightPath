@@ -352,3 +352,13 @@ it('AC5 J174 routes act for the server-resolved school and validate their DTOs',
   ])
     await expect(pipe.transform(bad, body)).rejects.toThrow();
 });
+
+it('CO-4 refuses a currency the ledger exponent table does not list', async () => {
+  const f = fixture(),
+    service = new AlumniCostApprovalService(f.deps);
+  await refused(
+    service.request(ACTOR, { ...EVIDENCE, ...values, currency: 'XXX' }),
+    'ALUMNI_POLICY_VALUES_INVALID',
+  );
+  expect(f.receipts).toHaveLength(0);
+});

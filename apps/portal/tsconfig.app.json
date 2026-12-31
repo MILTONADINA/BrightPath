@@ -28,6 +28,7 @@
   },
   "include": [
     "src",
+    "../../backend/src/auth/role-grants/school-capability.catalogue.ts",
     "e2e/auth-principals.ts",
     "e2e/authenticated-view.ts",
     "e2e/tenant-isolation-verdict.ts",

@@ -19,7 +19,8 @@ import {
 import { createTenantSubscriptionInvoice } from './subscription-invoice-create.helper';
 import { assertSubscriptionPaymentMethod } from './subscription-payment-method.helper';
 import { requireExplicitCurrency } from './currency-default';
-import { logSubscriptionPlanDeletion } from './finance-platform-audit.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import { completedSubscriptionPaymentReplay } from './subscription-payment-replay.helper';
 import { financeForbidden } from './finance-refusal';
 
@@ -55,24 +56,21 @@ export class FinancePlatformWritesService {
     });
   }
 
-  /** Platform admin: delete a global subscription plan (audited). */
-  async deleteSubscriptionPlan(
-    userId: string,
-    tenantId: string | undefined,
-    id: string,
-  ) {
-    // Snapshot the plan before deleting so the audit trail records what was lost.
-    const plan = await this.prisma.subscription_plans.findUnique({
-      where: { id },
-    });
-    if (!plan) throw new NotFoundException('Plan not found');
-    // INV-SEC-010: the delete and its audit row commit together; an audit
-    // failure rolls the delete back rather than reporting an unrecorded success.
-    await this.prisma.$transaction(async (tx) => {
-      await tx.subscription_plans.deleteMany({ where: { id } });
-      await logSubscriptionPlanDeletion(tx, tenantId, userId, id, plan.name);
-    });
-    return { success: true };
+  /**
+   * feature-19 FR-034 PLAN-TABLE-3: the legacy plan table is retired and
+   * removal from the price list is undecided, so this refuses before any read.
+   */
+  deleteSubscriptionPlan(
+    _userId?: string,
+    _tenantId?: string,
+    _planId?: string,
+  ): Promise<never> {
+    return Promise.reject(
+      new DomainException(
+        ErrorCode.OPERATION_NOT_PERMITTED,
+        'Removing a subscription plan is not available',
+      ),
+    );
   }
 
   /** Platform admin: generate a subscription invoice for a tenant. */

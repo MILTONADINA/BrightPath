@@ -73,10 +73,11 @@ export class PriceListService {
   ): Promise<PriceListPage> {
     await this.authority.assert(actorId, 'saas.catalog.manage');
     const limit = Math.min(query.limit ?? 25, 100);
-    return pricingDocument(
+    const page = await pricingDocument<Omit<PriceListPage, 'pagination'>>(
       this.prisma,
       Prisma.sql`SELECT public.platform_price_versions(${query.kind}, ${query.cursor ?? null}::uuid, ${limit}::integer) AS document`,
     );
+    return { ...page, pagination: 'LIVE_KEYSET' };
   }
 
   async inForce(actorId: string): Promise<PriceListInForce> {

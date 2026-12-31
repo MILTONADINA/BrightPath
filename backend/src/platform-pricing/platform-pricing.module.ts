@@ -11,10 +11,7 @@ import { PriceListService } from './price-list.service';
 import { SchoolOfferController } from './school-offer.controller';
 import { SchoolOfferService } from './school-offer.service';
 
-/**
- * Not yet imported by AppModule (its owner registers it). The billing reader is
- * exported for the activation and billing owners.
- */
+/** The billing reader is exported for the activation and billing owners. */
 @Module({
   imports: [SupabaseModule, PrismaModule],
   controllers: [PriceListController, SchoolOfferController],

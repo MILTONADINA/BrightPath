@@ -146,7 +146,10 @@ import 'package:brightpath_api/src/api/payroll_api.dart';
 import 'package:brightpath_api/src/api/plan_templates_api.dart';
 import 'package:brightpath_api/src/api/platform_api.dart';
 import 'package:brightpath_api/src/api/platform_admin_api.dart';
+import 'package:brightpath_api/src/api/platform_billing_api.dart';
 import 'package:brightpath_api/src/api/platform_job_schedules_api.dart';
+import 'package:brightpath_api/src/api/platform_plan_catalogue_api.dart';
+import 'package:brightpath_api/src/api/platform_plan_instances_api.dart';
 import 'package:brightpath_api/src/api/platform_privacy_incidents_api.dart';
 import 'package:brightpath_api/src/api/platform_release_api.dart';
 import 'package:brightpath_api/src/api/platform_release_activation_api.dart';
@@ -1095,10 +1098,28 @@ class BrightpathApi {
     return PlatformAdminApi(dio, serializers);
   }
 
+  /// Get PlatformBillingApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PlatformBillingApi getPlatformBillingApi() {
+    return PlatformBillingApi(dio, serializers);
+  }
+
   /// Get PlatformJobSchedulesApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   PlatformJobSchedulesApi getPlatformJobSchedulesApi() {
     return PlatformJobSchedulesApi(dio, serializers);
+  }
+
+  /// Get PlatformPlanCatalogueApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PlatformPlanCatalogueApi getPlatformPlanCatalogueApi() {
+    return PlatformPlanCatalogueApi(dio, serializers);
+  }
+
+  /// Get PlatformPlanInstancesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PlatformPlanInstancesApi getPlatformPlanInstancesApi() {
+    return PlatformPlanInstancesApi(dio, serializers);
   }
 
   /// Get PlatformPrivacyIncidentsApi instance, base route and serializer can be overridden by a given but be careful,

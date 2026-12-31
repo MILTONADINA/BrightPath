@@ -41,6 +41,8 @@ export interface AlumniOecGrantQuery {
   tenantId: string;
   organizationId: string;
   userId: string;
+  /** Absent means not proven: a capability that needs a factor is not held. */
+  secondFactorVerified?: boolean;
 }
 
 /** Resolves the exact capabilities a principal holds in one leaf school. */

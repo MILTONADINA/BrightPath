@@ -1,0 +1,73 @@
+{
+  "verdict": "PARTIAL",
+  "head": "da1c8bf107 (code head; this report is the commit after it)",
+  "base": "origin/feature/cloud-b1229-b3-alumni-funds@ffa8f61f6b with origin/dev@a562202298 merged",
+  "built": [
+    "GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-submissions/:family (pending submissions): register cells, then the stored school-named approver grant of the family, then evidence release admission; keyset, <=100; no drafted values or digest; wire family never listed",
+    "GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-receipts/:family (verified receipts): same guard chain, over a new optional EvidenceReceiptReader.listVerified; a reader that cannot list answers 503 ALUMNI.EVIDENCE.RECEIPTS_UNAVAILABLE, never an empty list",
+    "Portal Evidence tab (reached from the Alumni records menu entry): submit picks a listed receipt, publish picks a listed submission of another person",
+    "Catalogue rows alumni.evidence_receipt.list and alumni.evidence_submission.pending_list, pending requirements BP-ALUMNI-EVIDENCE-RECEIPT-READ-001 and BP-ALUMNI-EVIDENCE-PENDING-READ-001 (ledger BM-242), on no release list",
+    "Feature 49 spec section with BP-ALUMNI-EVIDENCE-PENDING-READ-AC-001 and BP-ALUMNI-EVIDENCE-RECEIPT-READ-AC-001",
+    "pagination mode LIVE_KEYSET on the evidence version lists and the restricted fund list",
+    "openapi.json, operation catalogue and packages/shared regenerated"
+  ],
+  "spec_tests": {
+    "backend": "src/alumni-outcomes/alumni-evidence-queue.http.spec.ts: red 'Tests: 11 failed, 11 total' (Expected 200, Received 404), green 'Tests: 11 passed, 11 total'. Real routes, real queue guard and stored-grant adapter, grant-only holder with no user_roles row. Stood in: SupabaseGuard, database, and the closed release facts (register cells by jest mock of rowActivationBlockers, evidence release admission, receipt reader).",
+    "portal": "src/pages/alumni/evidence/EvidenceQueue.test.tsx: red 'Tests 2 failed (2)' against a stub, green 'Tests 2 passed (2)'"
+  },
+  "folder_runs": {
+    "base_release_catalogue_alumni_outcomes_census": "Tests: 4 failed, 1064 passed, 1068 total (at the merge commit 88e2db387f)",
+    "head_release_catalogue_alumni_outcomes_census": "Tests: 4 failed, 1075 passed, 1079 total",
+    "head_with_finance_alumni_approver_grants": "Tests: 5 failed, 7901 passed, 7906 total (finance, alumni, approver-grants have no base run)",
+    "portal_alumni": "Tests 487 passed (487); no base run",
+    "portal_navigation": "Tests 374 passed (374); no base run",
+    "portal_lib_api": "Tests 3435 passed (3435); no base run"
+  },
+  "reds_left": [
+    "FR-007 immutable operation ids: pin lacks the ids this lane added (19 earlier, 2 now). Join step.",
+    "INV-AUTHZ-167 production-mode census matrix: not updated for this lane's catalogue rows. Join step (--updateSnapshot).",
+    "INV-VERIFY-202: GET /api/v1/finance/restricted-funds reaches audit/audit.service.ts, whose audit search pages by offset (type imports count, including the one in the alumni contribution helper). The NO_MODE findings are fixed. Join step: split like eaf2ead7fd did for the policy lists, or a reviewed exception.",
+    "rows 15-22 contiguous block: dev's enrolment.prerequisite-policy.read sits inside the block; release-catalogue-rows15-22.spec.ts is identical to origin/dev",
+    "approver family census: unlisted university.research_catalogue in a file identical to origin/dev"
+  ],
+  "checks": {
+    "backend_tsc": "exit 0, no output",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0), PASS",
+    "unbounded_queries": "PASS: 8837 backend files, 1850 findMany calls, zero unbounded",
+    "god_files": "PASS: 8433 source files scanned with four per-tree floors",
+    "domain_persistence_contract": "exit 1; no finding names restricted_funds or alumni_evidence; the last lines are platform_* tables from dev migrations",
+    "migration_rls": "exit 1; no finding names a restricted or alumni table; findings are platform_* tables from dev migrations",
+    "openapi_freshness": "not verified: the script fails to build on app-module-routes.spec-helper.ts TS2304 'jest'. openapi.json was exported from nest build with the script's placeholder env.",
+    "restore_note_dependencies": "FAIL: restore-note dependencies - 292 notes, 21 problems; one names this branch's predecessor migration: 20261110124445 must say 'revert first 20261229213400_restricted_fund_lifecycle'. Join step (old migration header).",
+    "release_catalogue": "release-catalogue: entries=274 failures=17 unmapped_new=17; no line names an alumni or restricted-fund route",
+    "wire_contract": "FAIL: stale inventory, floors below measured, new unmapped platform_school_offers.amount_minor; no line names alumni or restricted funds. Join step.",
+    "census_classification": "update-mode run, then fixtures put back: both new operations are BFF_SESSION CONFORMANT and BEARER DESIGNED, as the restricted-fund rows are"
+  },
+  "bar": {
+    "pending_read": "1 does not hold in real wiring (real register answers 404, pinned by test; admit is shown only with register and release admission stood in); 2 does not hold in real wiring (evidence release admission refuses everyone; the stored approver grant itself admits); 3 the tab asks no capability id; 4 holds (approver nomination and role grant are product routes); 5 reached from the menu, entry has no BP-* binding; 6 does not hold (nobody can submit)",
+    "receipt_read": "as pending_read, and no receipt reader can list"
+  },
+  "missing": [
+    "No source of verified receipts exists: UnavailableEvidenceReceipts (governed-evidence/evidence-contract.ts) is still the only reader, so the receipt list answers unavailable",
+    "Nobody can use submit or publish: both still need alumni.outcomes.metric.activate (or the geography or journey route's capability) from the empty ALUMNI_OUTCOMES_GRANTS table plus an ADMIN or PRINCIPAL role label. Unchanged here",
+    "Release still refuses: register cells PENDING, NoEvidenceReleaseAdmission",
+    "packages/dart-sdk not regenerated",
+    "CTO ratchet sections [36], [43], [44] not run (owner order: no gate sections)",
+    "Screens not opened in a browser"
+  ],
+  "changed_assertions": [],
+  "migrations_added_by_this_session": [],
+  "design_choices": [
+    "New reads carry their own guard instead of RolesGuard and AlumniOutcomesActivationGuard, so that no role label is read; the same register fence runs first",
+    "Both reads are admitted by the approver grant of the family, the only stored named grant that exists for evidence",
+    "Merge with dev: governed-policy-approver.binding.ts is taken exactly from dev, which drops this lane's quiet-hours approver-as-preparer (dev's test pins it refused; J173 routes were already refused by admitted())"
+  ],
+  "questions": [
+    "Which stored named grant should admit submit and publish? Default taken: unchanged, nobody.",
+    "Is the family's approver grant the right reader of verified receipts, or should a separate creator grant exist? Default taken: approver grant, identifiers and dates only.",
+    "Who supplies the verified receipt source (listVerified and loadVerified)?",
+    "Confirm pending requirements BP-ALUMNI-EVIDENCE-RECEIPT-READ-001 and BP-ALUMNI-EVIDENCE-PENDING-READ-001 (ledger BM-242).",
+    "Should a school-named quiet-hours approver draft quiet hours (J173)? Default taken: no."
+  ],
+  "admitting_case": "grant-only holder (access_grants rows only) over the real queue guard and stored-grant adapter; no role label seeded"
+}

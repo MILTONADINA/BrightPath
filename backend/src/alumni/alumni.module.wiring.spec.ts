@@ -149,7 +149,7 @@ describe('AlumniModule wiring (feature 45, feature 47 FR-007)', () => {
     },
   );
 
-  it('AC3 the ports another owner holds stay refused', async () => {
+  it('AC3 quiet hours admits no preparer without a stored grant', async () => {
     const w = world();
     name(w);
     const { module, ports } = await compiled(w);
@@ -158,9 +158,10 @@ describe('AlumniModule wiring (feature 45, feature 47 FR-007)', () => {
     await expect(
       bound.canPreparePolicy(actor(PERSON), 'alumni.quiet_hours'),
     ).resolves.toBe(false);
+    // The named approver of the family acts in the school that named them.
     await expect(
       bound.actingOrganizationId(TENANT, PERSON, 'alumni.quiet_hours'),
-    ).resolves.toBeNull();
+    ).resolves.toBe(SCHOOL);
     await module.close();
   });
 });

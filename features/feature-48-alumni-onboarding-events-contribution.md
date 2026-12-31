@@ -221,6 +221,28 @@ Error contract: 400 (unknown field such as `tax_deductible`, `audience`), 401, 4
 
 **Rate limits and expiry (approved ceremony values reused; others provisional per SECURITY_SPEC 1.2).** Counters live in the shared `PostgresThrottlerStorage` and fail closed. Invitation issue reuses the OWNER-IDENTITY-001 ceremony bound: at most 3 issuances per destination and purpose per 3,600 s (`BFF_CEREMONY_ISSUE_LIMIT=3`, `BFF_CEREMONY_ISSUE_WINDOW_SECONDS=3600`) and at most 3 claim attempts per invitation (`BFF_CEREMONY_CLAIM_ATTEMPTS=3`); invitation expiry defaults to the approved 72-hour invitation expiry (259,200 s) unless a later alumni profile sets a shorter value (OPEN item e). Other mutations `@Throttle({ long: { limit: 20, ttl: 60_000 } })` per principal; dispatch jobs send in bounded batches of at most 100 recipients with a per-recipient consent re-check. Over-limit answers `429` with `Retry-After` and no hint whether the destination exists.
 
+### Event feedback grant routes (J176)
+
+PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-FEEDBACK-GRANT-001). The participant, bound to their own registration, grants, withdraws and reads their feedback consent. No staff role acts for them.
+
+- J176-a: an impersonated session is refused before any read or write of a feedback grant.
+
+PROVISIONAL (owner confirms before main; pending requirement BP-ALUMNI-OWN-REGISTRATION-READ-001, criterion BP-ALUMNI-OWN-REGISTRATION-READ-AC-001): a signed-in graduate lists only their own registrations (identity binding), newest 100, so the consent screen takes no typed id. Ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main.
+
+### Restricted fund catalogue lifecycle (J175)
+
+PROVISIONAL (owner confirms before main). A `finance.fund.allocate` holder drafts a fund (purpose reference, currency) and may edit only their own draft. A different person holding `finance.fund.correct` approves it; only an approved (`ACTIVE`) fund takes allocations. A `finance.fund.correct` holder closes it. An approved fund's purpose and currency never change. Either holder lists and reads.
+
+PROVISIONAL (owner confirms before main). J175 acceptance:
+
+- J175-a: both fund capabilities need a second factor, so the fund routes, and only they, pass the current session's proven second factor to the stored-grant reader. Without one, a fund capability is not held.
+- J175-b: approving your own draft is refused with `ALUMNI.CONTRIBUTION.ACTOR_CONFLICTED` and the denial is audited; it is not reported as a stale version.
+- J175-c: the fund audit row records the purpose reference and currency beside status and version.
+- J175-d: two concurrent drafts with one intent id answer the one stored row.
+- J175-e: an allocation holds a share lock on the fund until it commits, so a close cannot land between the `ACTIVE` check and the insert.
+
+**Money (FR-005, FR-006).** The finance ledger's currency exponent table (feature 18 FR-009) decides the minor digits of a fund allocation, of the settlement, refunds and reversals it is measured against, and of what the screen shows, never `Intl` or a fixed two. A fund is drafted or edited only in a currency the table lists. A settlement whose currency the table does not list, or whose amount does not fit that minor unit, is refused as not authentic.
+
 ### Who holds an alumni staff capability
 
 PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no register row, admits no operation and enables nothing: the routes stay refused by their release admission and flags.

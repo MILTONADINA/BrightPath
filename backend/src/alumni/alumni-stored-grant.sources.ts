@@ -125,6 +125,7 @@ export class StoredAlumniOecGrantResolver implements AlumniOecGrantResolver {
         query.userId,
         new Date(),
         this.prisma,
+        query.secondFactorVerified,
       ),
     );
     return new Set(ALUMNI_OEC_CAPABILITIES.filter((id) => held.has(id)));

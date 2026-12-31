@@ -522,6 +522,29 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // Feature 93 PLC-6 (ledger BM-242): platform operator routes, none admitted.
+  'platform.plan.catalogue.feature.create':
+    'POST /api/v1/platform/plan-catalogue/features',
+  'platform.plan.catalogue.parameter.create':
+    'POST /api/v1/platform/plan-catalogue/parameters',
+  'platform.plan.catalogue.addon.create':
+    'POST /api/v1/platform/plan-catalogue/addons',
+  'platform.plan.catalogue.pricing_rule.create':
+    'POST /api/v1/platform/plan-catalogue/pricing-rules',
+  'platform.plan.catalogue.entry.list':
+    'GET /api/v1/platform/plan-catalogue/:kind',
+  'platform.plan.catalogue.entry.activate':
+    'POST /api/v1/platform/plan-catalogue/:kind/:id/activate',
+  'platform.plan.catalogue.entry.retire':
+    'POST /api/v1/platform/plan-catalogue/:kind/:id/retire',
+  'platform.plan.instance.create':
+    'POST /api/v1/platform/tenants/:tenantId/plan-instances',
+  'platform.plan.instance.list':
+    'GET /api/v1/platform/tenants/:tenantId/plan-instances',
+  'platform.plan.instance.cancel':
+    'POST /api/v1/platform/tenants/:tenantId/plan-instances/:id/cancel',
+  'platform.billing_period.list':
+    'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

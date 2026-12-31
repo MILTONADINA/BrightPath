@@ -29,7 +29,7 @@ import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { useVersionedCollectionEditor } from './use-versioned-collection-editor';
 import { FeeChoice } from './FeeChoice';
 import { listed, useFeeChoices, useFeeSession } from './use-fee-choices';
-import { FeeStructurePicker, useFeeStructures } from './FeeStructurePicker';
+import { FeeStructurePicker, useFeeItems, useFeeStructures } from './FeeStructurePicker';
 
 const DUE_RULES: { value: FeePolicyDueRule; label: string }[] = [
   { value: 'day_of_month', label: 'Day of the month (1-31)' },
@@ -71,12 +71,18 @@ export function FeeDraftEditor({
     session.key, listed(years, form.academic_year_id) ? form.academic_year_id : null,
     tenantWide ? null : school, oneGrade ? form.cohort_grade_level_id : ''
   );
+  const items = useFeeItems(
+    session.key, listed(years, form.academic_year_id) ? form.academic_year_id : null,
+    tenantWide ? null : school, oneGrade ? form.cohort_grade_level_id : ''
+  );
   const validScope = (tenantWide || listed(schools, school)) && listed(years, form.academic_year_id)
     && (!oneGrade || listed(grades, form.cohort_grade_level_id))
-    && form.fee_structure_ids.length > 0 && form.fee_structure_ids.every((id) => listed(structures, id));
+    && form.fee_structure_ids.length + form.fee_item_ids.length > 0
+    && form.fee_structure_ids.every((id) => listed(structures, id))
+    && form.fee_item_ids.every((id) => listed(items, id));
   const action = useCollectionAction((intentId) =>
     resource
-      ? updateFeeDraft(intentId, resource.id, resource.revision, toUpdateInput(form))
+      ? updateFeeDraft(intentId, resource.id, resource.revision, toUpdateInput(form, !!resource.fee_item_ids?.length))
       : createFeeDraft(intentId, toCreateInput(form))
   );
 
@@ -86,7 +92,10 @@ export function FeeDraftEditor({
   const change = <K extends keyof FeeDraftForm>(field: K, value: FeeDraftForm[K]) => {
     // Changed input is a different request: drop any kept intent.
     if (action.phase === 'failed') action.abandon();
-    if (field === 'organization_id' || field === 'academic_year_id') editor.change('fee_structure_ids', []);
+    if (field === 'organization_id' || field === 'academic_year_id') {
+      editor.change('fee_structure_ids', []);
+      editor.change('fee_item_ids', []);
+    }
     if (field === 'organization_id' || field === 'cohort') editor.change('cohort_grade_level_id', '');
     setErrors({});
     editor.change(field, value);
@@ -216,6 +225,10 @@ export function FeeDraftEditor({
         />
         <FeeStructurePicker list={structures} value={form.fee_structure_ids}
           onChange={(ids) => change('fee_structure_ids', ids)} error={errors.fee_structure_ids} />
+        {(items.rows.length > 0 || form.fee_item_ids.length > 0) && (
+          <FeeStructurePicker label="Fee items" list={items} value={form.fee_item_ids}
+            onChange={(ids) => change('fee_item_ids', ids)} />
+        )}
       </Box>
       <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
         <Button

@@ -19,6 +19,8 @@ export interface HeldFee extends FeeUse {
   perTerm: boolean;
   /** The term of the invoice that billed it; null for an invoice without one. */
   termId: string | null;
+  /** Billed by another policy: it can settle a line, never make one doubtful. */
+  otherPolicy?: boolean;
 }
 export type FeeVerdict = 'due' | 'billed' | 'unrecorded';
 
@@ -61,6 +63,8 @@ export async function judgeFees(
   lines: readonly DueFee[],
   held: readonly HeldFee[],
   termId: string | null,
+  /** Filled for each 'billed' line: where in `held` the row that billed it is. */
+  billedBy: Array<number | undefined> = [],
 ): Promise<FeeVerdict[]> {
   // One line and nothing billed: there is nothing to compare it with.
   if (held.length === 0 && lines.length < 2) return lines.map(() => 'due');
@@ -73,12 +77,12 @@ export async function judgeFees(
   const keyOf = (use: FeeUse) =>
     find(refOf(use)?.key ?? (use.itemId ?? use.structureId)!);
   const inVersion = new Set(lines.map(keyOf));
-  const heldKeys = (rows: readonly HeldFee[]) => new Set(rows.map(keyOf));
   const additional = held.length
     ? await approvedAdditions(tx, school)
     : new Set<string>();
   const taken = new Set<string>();
-  return lines.map((line): FeeVerdict => {
+  const idOf = (use: FeeUse) => use.itemId ?? use.structureId;
+  return lines.map((line, at): FeeVerdict => {
     const counted = held.filter(
       (row) =>
         !line.perTerm ||
@@ -87,12 +91,21 @@ export async function judgeFees(
         row.termId === termId,
     );
     const key = keyOf(line);
-    if (heldKeys(counted).has(key)) return 'billed';
+    const settled = counted.filter((row) => keyOf(row) === key);
+    if (settled.length > 0) {
+      const best =
+        settled.find((row) => !row.otherPolicy && idOf(row) === idOf(line)) ??
+        settled.find((row) => !row.otherPolicy) ??
+        settled[0];
+      billedBy[at] = held.indexOf(best);
+      return 'billed';
+    }
     const ref = refOf(line);
     const mayBeReplaced = counted.some((row) => {
       const billed = refOf(row);
       // An unreadable fee is treated as the same kind: refuse, never rebill.
       return (
+        !row.otherPolicy &&
         !inVersion.has(keyOf(row)) &&
         // An unreadable fee matches no approval.
         !(ref && billed && additional.has(`${ref.key}|${billed.key}`)) &&

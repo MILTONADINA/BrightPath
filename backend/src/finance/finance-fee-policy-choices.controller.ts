@@ -14,7 +14,8 @@ import {
   FeePolicyRequest,
   feePolicyScope,
 } from './fee-policy-controller.helper';
-import { FeePolicyService } from './fee-policy.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { feePolicyChoices } from './fee-policy-choices.helper';
 
 /** FR-015: the one read behind the fee screens, under the draft read authority. */
 @ApiTags('Finance')
@@ -22,7 +23,7 @@ import { FeePolicyService } from './fee-policy.service';
 @FeePolicyControllerSecurity()
 export class FinanceFeePolicyChoicesController {
   constructor(
-    private readonly policies: FeePolicyService,
+    private readonly prisma: PrismaService,
     private readonly capability: FinanceCollectionCapabilityService,
   ) {}
 
@@ -40,10 +41,11 @@ export class FinanceFeePolicyChoicesController {
       requestGrantPrincipalId(req as never),
       FEE_POLICY_DRAFT_CAPABILITY,
     );
-    return this.policies.choices(
-      query,
-      feePolicyScope(req),
+    return feePolicyChoices(
+      this.prisma,
       tenantId,
+      feePolicyScope(req),
+      query,
       drafting.length > 0,
     );
   }

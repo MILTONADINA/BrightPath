@@ -1,4 +1,8 @@
-import { approveFeeAddition, withdrawFeeAddition } from './fee-addition.helper';
+import {
+  approveFeeAddition,
+  recordFeeAddition,
+  withdrawFeeAddition,
+} from './fee-addition.helper';
 
 /** features/feature-19 FR-019.j: approval and withdrawal against issuing. */
 const actor = { tenantId: 't', schools: ['o'], actorId: 'second' };
@@ -78,5 +82,16 @@ describe('FR-019.j BP-INVOICE-ISSUE-001 approval and withdrawal against issuing'
       { status: 409 },
     );
     expect(tx.finance_fee_additions.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('FR-019.j BP-INVOICE-ISSUE-001 two records of one pair at once', () => {
+  it('answers the one the database refuses with 409, not 500', async () => {
+    const prisma = {
+      $transaction: jest.fn().mockRejectedValue({ code: 'P2002' }),
+    } as never;
+    await expect(
+      recordFeeAddition(prisma, actor, { organization_id: 'o' } as never),
+    ).rejects.toMatchObject({ status: 409 });
   });
 });

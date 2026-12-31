@@ -33,6 +33,7 @@ export interface FeeDraftForm {
   due_offset: string;
   discount_precedence: string;
   fee_structure_ids: string[];
+  fee_item_ids: string[];
 }
 
 export type FeeDraftField = keyof FeeDraftForm;
@@ -65,11 +66,12 @@ export function initialFeeDraftForm(draft: FeePolicyVersion | null): FeeDraftFor
         : String(draft.due_offset),
     discount_precedence: draft?.discount_precedence.join(', ') ?? '',
     fee_structure_ids: draft?.fee_structure_ids ?? [],
+    fee_item_ids: draft?.fee_item_ids ?? [],
   };
 }
 
-function structureError(entries: string[]): string | null {
-  if (entries.length === 0) return 'List at least one fee structure.';
+function structureError(entries: string[], items: number): string | null {
+  if (entries.length === 0 && items === 0) return 'List at least one fee structure.';
   if (entries.length > 100) return 'Choose at most 100 fee structures.';
   return entries.every(isUuid) ? null : 'Choose available fee structures.';
 }
@@ -132,7 +134,7 @@ export function validateFeeDraftForm(
   if (dueOffset) errors.due_offset = dueOffset;
   const discount = pathError(form.discount_precedence);
   if (discount) errors.discount_precedence = discount;
-  const structures = structureError(form.fee_structure_ids);
+  const structures = structureError(form.fee_structure_ids, form.fee_item_ids.length);
   if (structures) errors.fee_structure_ids = structures;
   return errors;
 }
@@ -152,6 +154,7 @@ function draftFields(form: FeeDraftForm) {
         }),
     discount_precedence: splitList(form.discount_precedence),
     fee_structure_ids: form.fee_structure_ids,
+    ...(form.fee_item_ids.length ? { fee_item_ids: form.fee_item_ids } : {}),
   };
 }
 
@@ -173,10 +176,15 @@ export function toCreateInput(form: FeeDraftForm): FeePolicyCreateInput {
  * so switching cohort or clearing the due rule must send the other side
  * explicitly (`false` / `null`) or the merged draft would hold both.
  */
-export function toUpdateInput(form: FeeDraftForm): FeePolicyUpdateInput {
+export function toUpdateInput(
+  form: FeeDraftForm,
+  hadItems = false,
+): FeePolicyUpdateInput {
   return {
     name: form.name.trim(),
     ...draftFields(form),
+    // The last item removed is said, or the server keeps the stored list.
+    ...(hadItems ? { fee_item_ids: form.fee_item_ids } : {}),
     cohort_all_grades: form.cohort === 'all_grades',
     cohort_grade_level_id:
       form.cohort === 'grade_level' ? form.cohort_grade_level_id.trim() : null,

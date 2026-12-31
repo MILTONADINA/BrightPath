@@ -1,5 +1,10 @@
 import { Body, Controller, Get, Post, Query, Request } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -30,6 +35,7 @@ export class FinanceFeeReplacementsController {
   @Post()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Record which fee a fee replaces' })
+  @ApiCreatedResponse({ type: FeeReplacementResponseDto })
   @FeePolicyResponses([201, FeeReplacementResponseDto], 400, 404, 409)
   @FeePolicyDraftAuthority()
   record(
@@ -51,6 +57,7 @@ export class FinanceFeeReplacementsController {
   @ApiOperation({
     summary: 'Old and new fees of the learners a batch refused (max 100)',
   })
+  @ApiOkResponse({ type: FeeReplacementRefusalPageDto })
   @FeePolicyResponses([200, FeeReplacementRefusalPageDto], 400, 404)
   @FeePolicyDraftAuthority()
   refusals(

@@ -10,6 +10,7 @@ const setup = {
   'Grade level': 'No grade levels. Set up grade levels in School setup first.',
   Term: 'No terms. Add terms in Academic calendar or use the whole year.',
   'Fee structures': 'No matching fees. Set up active fees for this year in Fee structures first.',
+  'Fee items': 'No matching fee items.',
 };
 type Label = keyof typeof setup;
 
@@ -31,7 +32,7 @@ export function FeeListNotice({ list, label }: { list: FeeList; label: Label }) 
 
 export function FeeChoice({ id, label, list, value, onChange, fixed, error }: {
   id: string;
-  label: Exclude<Label, 'Fee structures'>;
+  label: Exclude<Label, 'Fee structures' | 'Fee items'>;
   list: FeeList;
   value: string;
   onChange: (value: string) => void;

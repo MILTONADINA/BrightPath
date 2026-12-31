@@ -35,7 +35,34 @@ export function useFeeStructures(
   };
 }
 
-export function FeeStructurePicker({ list, value, onChange, error }: {
+export function useFeeItems(
+  session: string,
+  year: string | null,
+  school: string | null,
+  grade: string,
+): FeeList {
+  const load = useCallback(async (parameter: string) => {
+    const [id, chosen] = JSON.parse(parameter) as [string, string];
+    return (await readFeeChoices(session, id, chosen)).fee_items;
+  }, [session]);
+  const list = useFeeList(
+    session,
+    year === null || !school ? null : JSON.stringify([school, year]),
+    load,
+  );
+  return {
+    ...list,
+    rows: list.rows.filter((fee) =>
+      fee.academic_year_id === year && (!grade || fee.grade_level_id === grade)
+    ).map((fee) => ({
+      id: fee.id,
+      name: [fee.name, fee.grade_name].filter(Boolean).join(' · '),
+    })),
+  };
+}
+
+export function FeeStructurePicker({ list, value, onChange, error, label = 'Fee structures' }: {
+  label?: 'Fee structures' | 'Fee items';
   list: FeeList;
   value: string[];
   onChange: (ids: string[]) => void;
@@ -48,7 +75,7 @@ export function FeeStructurePicker({ list, value, onChange, error }: {
       <Autocomplete
         multiple
         filterSelectedOptions
-        id="fee-draft-fee-structures"
+        id={`fee-draft-${label.toLowerCase().replace(' ', '-')}`}
         options={list.rows.map((row) => row.id)}
         getOptionKey={(id) => id}
         getOptionLabel={(id) => names.get(id) ?? (list.status === 'loading' ? 'Loading…' : 'No longer available')}
@@ -58,13 +85,13 @@ export function FeeStructurePicker({ list, value, onChange, error }: {
         renderInput={(params) => (
           <TextField
             {...params}
-            label="Fee structures"
+            label={label}
             error={Boolean(error) || missing}
             helperText={error ?? (missing ? 'Remove unavailable fees before saving.' : 'Choose one or more fees.')}
           />
         )}
       />
-      <FeeListNotice list={list} label="Fee structures" />
+      <FeeListNotice list={list} label={label} />
     </Stack>
   );
 }

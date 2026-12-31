@@ -89,47 +89,68 @@ export function recordFeeAddition(
     organizationId: dto.organization_id,
     academicYearId: dto.academic_year_id,
   };
-  return withFeeCatalogRecording(prisma, actor.tenantId, true, async (tx) => {
-    const added = await feeKey(tx, at, dto.new_fee_kind, dto.new_fee_id, true);
-    const billed = await feeKey(
-      tx,
-      at,
-      dto.old_fee_kind,
-      dto.old_fee_id,
-      false,
-    );
-    const { find } = await loadFeeComponents(tx, at, {
-      keys: [added, billed],
-    });
-    if (find(added) === find(billed)) {
-      throw new ConflictException(
-        'These two fees count as one fee, so one cannot be charged in addition to the other',
+  const recorded = withFeeCatalogRecording(
+    prisma,
+    actor.tenantId,
+    true,
+    async (tx) => {
+      const added = await feeKey(
+        tx,
+        at,
+        dto.new_fee_kind,
+        dto.new_fee_id,
+        true,
       );
-    }
-    const pair = {
-      tenant_id: actor.tenantId,
-      organization_id: at.organizationId,
-      academic_year_id: at.academicYearId,
-      new_fee_key: added,
-      old_fee_key: billed,
-    };
-    const live = await tx.finance_fee_additions.findFirst({
-      where: { ...pair, withdrawn_at: null },
-    });
-    if (live) {
-      return { id: live.id, status: live.approved_at ? 'approved' : 'waiting' };
-    }
-    const row = await tx.finance_fee_additions.create({
-      data: {
-        ...pair,
-        new_fee_kind: dto.new_fee_kind,
-        old_fee_kind: dto.old_fee_kind,
-        reason: dto.reason,
-        drafted_by: actor.actorId,
-      },
-    });
-    await audit(tx, actor, row.id, 'recorded');
-    return { id: row.id, status: 'waiting' };
+      const billed = await feeKey(
+        tx,
+        at,
+        dto.old_fee_kind,
+        dto.old_fee_id,
+        false,
+      );
+      const { find } = await loadFeeComponents(tx, at, {
+        keys: [added, billed],
+      });
+      if (find(added) === find(billed)) {
+        throw new ConflictException(
+          'These two fees count as one fee, so one cannot be charged in addition to the other',
+        );
+      }
+      const pair = {
+        tenant_id: actor.tenantId,
+        organization_id: at.organizationId,
+        academic_year_id: at.academicYearId,
+        new_fee_key: added,
+        old_fee_key: billed,
+      };
+      const live = await tx.finance_fee_additions.findFirst({
+        where: { ...pair, withdrawn_at: null },
+      });
+      if (live) {
+        return {
+          id: live.id,
+          status: live.approved_at ? 'approved' : 'waiting',
+        };
+      }
+      const row = await tx.finance_fee_additions.create({
+        data: {
+          ...pair,
+          new_fee_kind: dto.new_fee_kind,
+          old_fee_kind: dto.old_fee_kind,
+          reason: dto.reason,
+          drafted_by: actor.actorId,
+        },
+      });
+      await audit(tx, actor, row.id, 'recorded');
+      return { id: row.id, status: 'waiting' };
+    },
+  );
+  // Two records of one pair at once: the live-pair index refuses the second.
+  return recorded.catch((error: unknown) => {
+    if ((error as { code?: unknown }).code !== 'P2002') throw error;
+    throw new ConflictException(
+      'This pair is being recorded at the same moment: try again',
+    );
   });
 }
 

@@ -1401,7 +1401,13 @@ it('FR-019.a BP-INVOICE-ISSUE-001 an annual structure is billed once across both
 
 it('FR-019.a BP-INVOICE-ISSUE-001 a per-term line and a yearly line of one version are each billed at their own frequency', async () => {
   const issuer = periodIssuers[4];
-  const { first } = await policyOf([termFee, yearFee], {
+  // Its own two fees: the shared ones are billed to this learner by other
+  // policies above, and a fee is billed once over all of them.
+  const own = [
+    await ownStructure('Own tuition', 'per_term'),
+    await ownStructure('Own levy', 'annual'),
+  ];
+  const { first } = await policyOf(own, {
     cohort_all_grades: false,
     cohort_grade_level_id: grade3,
   });
@@ -1409,15 +1415,15 @@ it('FR-019.a BP-INVOICE-ISSUE-001 a per-term line and a yearly line of one versi
   const one = await issue(first, term1, issuer);
   expect(await result(one, learner3)).toMatchObject({
     outcome: 'issued',
-    billed: ['Annual levy', 'Term tuition'],
+    billed: ['Own levy', 'Own tuition'],
   });
   await moveToTerm(term2);
   const two = await issue(first, term2, issuer);
   expect(await result(two, learner3)).toEqual({
     outcome: 'issued',
     reason: null,
-    billed: ['Term tuition'],
-    already: ['Annual levy'],
+    billed: ['Own tuition'],
+    already: ['Own levy'],
   });
 });
 
@@ -1644,7 +1650,10 @@ it('FR-019.a BP-INVOICE-ISSUE-001 a replaced annual structure is not billed agai
   await replaces(corrected, old);
   const recorded = await issue(latest, term2, issuer);
   expect(await result(recorded, learner3)).toEqual(
-    refusedAs('existing_obligation', 'Probe levy revised'),
+    refusedAs(
+      'existing_obligation',
+      'Probe levy revised (already billed as Probe levy)',
+    ),
   );
   // The relation is recorded once.
   const other = await ownStructure('Another levy', 'annual');
@@ -1892,7 +1901,10 @@ it('FR-019.a a billed structure replaced by a fee item is refused until recorded
     },
   );
   expect(await recorded()).toEqual(
-    refusedAs('existing_obligation', 'Swap levy recorded'),
+    refusedAs(
+      'existing_obligation',
+      'Swap levy recorded (already billed as Swap levy two)',
+    ),
   );
 });
 
@@ -1910,7 +1922,10 @@ it('FR-019.a a billed fee item replaced by a structure is refused until recorded
   );
   await patchStructure(next, { replaces_fee_item_id: old }).expect(200);
   expect(await run()).toEqual(
-    refusedAs('existing_obligation', 'Reverse levy structure'),
+    refusedAs(
+      'existing_obligation',
+      'Reverse levy structure (already billed as Reverse levy)',
+    ),
   );
 });
 
@@ -1929,7 +1944,12 @@ it('FR-019.a A billed, B unrecorded, C replacing B is still refused; linking B t
     refusedAs('unrecorded_fee_replacement', 'Hole levy C'),
   );
   await patchStructure(b, { replaces_fee_structure_id: a }).expect(200);
-  expect(await run()).toEqual(refusedAs('existing_obligation', 'Hole levy C'));
+  expect(await run()).toEqual(
+    refusedAs(
+      'existing_obligation',
+      'Hole levy C (already billed as Hole levy A)',
+    ),
+  );
 });
 
 it('FR-019.a a recorded target that was never billed lifts nothing', async () => {
@@ -1959,7 +1979,10 @@ it('FR-019.a a year-wide fee billed on a term-1 invoice still counts in term 2, 
   const latest = await republish(working, { fee_structure_ids: [next] });
   await moveToTerm(term2);
   expect(await result(await issue(latest, term2, issuer), learner3)).toEqual(
-    refusedAs('existing_obligation', 'Year then term revised'),
+    refusedAs(
+      'existing_obligation',
+      'Year then term revised (already billed as Year then term for the year)',
+    ),
   );
 });
 
@@ -1977,7 +2000,10 @@ it('FR-019.a an item recorded before its target was itself linked still follows 
     { fee_item_ids: [via] },
   );
   expect(await run()).toEqual(
-    refusedAs('existing_obligation', 'Late link item'),
+    refusedAs(
+      'existing_obligation',
+      'Late link item (already billed as Late link A)',
+    ),
   );
 });
 
@@ -2059,7 +2085,10 @@ it('FR-019.b BP-FEE-POLICY-DRAFT-001 a grant-only drafter records what a structu
     replaces_fee_structure_id: levyStructure,
   }).expect(409);
   expect(await run()).toEqual(
-    refusedAs('existing_obligation', 'Grant levy revised'),
+    refusedAs(
+      'existing_obligation',
+      'Grant levy revised (already billed as Grant levy)',
+    ),
   );
 });
 
@@ -2495,3 +2524,74 @@ it('FR-019.j BP-FEE-POLICY-DRAFT-001 the drafter cannot approve, and a withdrawn
   await additions(preparer, `/${made.id}/withdraw`).expect(201);
   await additions(approver, `/${made.id}/approve`).expect(409);
 });
+
+it('FR-019.a BP-INVOICE-ISSUE-001 one linked group is billed once per learner and period over all policies, and the result names who billed it', async () => {
+  const issuer = periodIssuers[19];
+  const [old, next] = [await levy('Cross old'), await levy('Cross new')];
+  const one = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(one.first, term1, issuer).expect(201);
+  await link(preparer, next, old).expect(201);
+  const two = await structurePolicy(next);
+  await moveToTerm(term1);
+  expect(await result(await issue(two.first, term1, issuer), learner3)).toEqual(
+    refusedAs(
+      'existing_obligation',
+      expect.stringMatching(
+        /^Cross new \(already billed as Cross old by policy .+\)$/,
+      ) as never,
+    ),
+  );
+  const same = await levy('Cross same');
+  const [a, b] = [await structurePolicy(same), await structurePolicy(same)];
+  await moveToTerm(term1);
+  // One PGlite connection: this shows the outcome, not the database locking.
+  await Promise.all([
+    issue(a.first, term1, issuer).expect(201),
+    issue(b.first, term1, issuer).expect(201),
+  ]);
+  expect(
+    await store.invoice_items.count({
+      where: {
+        fee_structure_id: same,
+        invoices: { is: { student_id: learner3 } },
+      },
+    }),
+  ).toBe(1);
+});
+
+it.each([
+  ['per_term', 'per_term', 'after', null],
+  ['per_term', 'per_term', 'before', null],
+  ['per_term', 'annual', 'after', ''],
+  ['annual', 'annual', 'after', ''],
+  ['annual', 'annual', 'before', ''],
+  ['annual', 'per_term', 'after', ' for the year'],
+  ['annual', 'per_term', 'before', ' for the year'],
+])(
+  'FR-019.a BP-INVOICE-ISSUE-001 a %s fee billed in term 1, replaced by a %s fee linked %s publication: term 2 is billed or names the old fee',
+  async (was, is, when, suffix) => {
+    const issuer = periodIssuers[19];
+    const name = `${was} ${is} ${when}`;
+    const old = await ownStructure(`${name} old`, was);
+    const { working, first } = await structurePolicy(old);
+    await moveToTerm(term1);
+    await issue(first, term1, issuer).expect(201);
+    const next = await ownStructure(`${name} new`, is);
+    if (when === 'before') await link(linker, next, old).expect(201);
+    const latest = await republish(working, { fee_structure_ids: [next] });
+    if (when === 'after') await link(linker, next, old).expect(201);
+    await moveToTerm(term2);
+    const got = await result(await issue(latest, term2, issuer), learner3);
+    if (suffix === null) {
+      expect(got).toMatchObject({ outcome: 'issued' });
+    } else {
+      expect(got).toEqual(
+        refusedAs(
+          'existing_obligation',
+          `${name} new (already billed as ${name} old${suffix})`,
+        ),
+      );
+    }
+  },
+);

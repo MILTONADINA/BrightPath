@@ -53,7 +53,7 @@ function billedPerTerm(row: {
   );
 }
 
-/** The fee lines this learner was billed from this policy this year. */
+/** The fee lines this learner was billed this year, by any policy of the school. */
 function billedRows(tx: Tx, who: LearnerPolicyYear) {
   return readCompleteSet(
     'billed fee lines',
@@ -73,7 +73,7 @@ function billedRows(tx: Tx, who: LearnerPolicyYear) {
               academic_year_id: who.academicYearId,
               deleted_at: null,
               status: { notIn: TERMINAL_CREDIT_STATUSES },
-              fee_policy_versions: { is: { policy_id: who.policyId } },
+              fee_policy_version_id: { not: null },
             },
           },
         },
@@ -84,7 +84,9 @@ function billedRows(tx: Tx, who: LearnerPolicyYear) {
           invoices: {
             select: {
               term_id: true,
-              fee_policy_versions: { select: { lines: true } },
+              fee_policy_versions: {
+                select: { lines: true, name: true, policy_id: true },
+              },
             },
           },
         },
@@ -96,10 +98,39 @@ function billedRows(tx: Tx, who: LearnerPolicyYear) {
   );
 }
 
+/** The line's name, saying under which other fee or policy it was billed. */
+function named(
+  line: FrozenFeeLine,
+  perTerm: boolean,
+  row: Awaited<ReturnType<typeof billedRows>>[number],
+  policyId: string,
+): FrozenFeeLine {
+  const version = row.invoices?.fee_policy_versions;
+  const stored = (version?.lines ?? []) as unknown as Array<
+    StoredLine & { name?: string }
+  >;
+  const old = stored.find((frozen) =>
+    row.source_fee_item_id
+      ? frozen.fee_item_id === row.source_fee_item_id
+      : frozen.fee_structure_id === row.fee_structure_id,
+  )?.name;
+  const parts = [
+    ...(old && old !== line.name
+      ? [`as ${old}${perTerm && !billedPerTerm(row) ? ' for the year' : ''}`]
+      : []),
+    ...(version && version.policy_id !== policyId
+      ? [`by policy ${version.name}`]
+      : []),
+  ];
+  return parts.length === 0
+    ? line
+    : { ...line, name: `${line.name} (already billed ${parts.join(' ')})` };
+}
+
 /**
  * features/feature-19 FR-019.a (ledgers BM-142, BM-164): a yearly structure
- * or a year-wide item is billed once per learner, policy and academic year,
- * whichever batch or version issued it, each by its lineage. A per-term
+ * or a year-wide item is billed once per learner and academic year,
+ * whichever policy, batch or version issued it, each by its lineage. A per-term
  * structure in a term batch is held to that term and to invoices without one.
  * `unrecorded` lines may replace a billed fee with no relation recorded. Call
  * it inside the transaction that writes the obligation, under the tenant's
@@ -117,24 +148,34 @@ export async function splitAlreadyBilled(
   // Every line that is neither term-bound nor an explicit per-term line in a
   // term batch, whatever it says, is held to once a year.
   const held = await billedRows(tx, who);
+  const billedBy: Array<number | undefined> = [];
+  const termly = (line: FrozenFeeLine) =>
+    !!line.term_id || (line.period === 'TERM' && who.termId !== null);
   const verdicts = await judgeFees(
     tx,
     who,
     lines.map((line) => ({
       structureId: line.fee_item_id ? null : (line.fee_structure_id ?? null),
       itemId: line.fee_item_id ?? null,
-      perTerm:
-        !!line.term_id || (line.period === 'TERM' && who.termId !== null),
+      perTerm: termly(line),
     })),
     held.map((row) => ({
       structureId: row.source_fee_item_id ? null : row.fee_structure_id,
       itemId: row.source_fee_item_id,
       termId: row.invoices?.term_id ?? null,
       perTerm: billedPerTerm(row),
+      otherPolicy:
+        row.invoices?.fee_policy_versions?.policy_id !== who.policyId,
     })),
     who.termId,
+    billedBy,
   );
   const of = (verdict: FeeVerdict) =>
     lines.filter((_, at) => verdicts[at] === verdict);
-  return { due: of('due'), billed: of('billed'), unrecorded: of('unrecorded') };
+  const billed = lines.flatMap((line, at) => {
+    if (verdicts[at] !== 'billed') return [];
+    const row = held[billedBy[at] ?? -1];
+    return [row ? named(line, termly(line), row, who.policyId) : line];
+  });
+  return { due: of('due'), billed, unrecorded: of('unrecorded') };
 }

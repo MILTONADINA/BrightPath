@@ -45,6 +45,7 @@ export interface FeePolicyVersion {
   due_offset: number | null;
   discount_precedence: string[];
   fee_structure_ids: string[];
+  fee_item_ids?: string[];
   lines: Record<string, unknown>[];
   /** Draft reads only: fees that cannot be resolved or billed. */
   preview_incomplete?: boolean;
@@ -100,6 +101,7 @@ export interface FeePolicyDraftFields {
   due_offset?: number | null;
   discount_precedence?: string[];
   fee_structure_ids?: string[];
+  fee_item_ids?: string[];
 }
 
 /** CreateFeePolicyDto. Scope is fixed at creation. */

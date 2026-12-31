@@ -8,7 +8,12 @@ import {
   Query,
   Request,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { requireActorId } from '../common/require-actor-id';
 import { requireTenantId } from '../common/require-tenant-id';
@@ -51,6 +56,7 @@ export class FinanceFeeAdditionsController {
   @Post()
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Record that a fee is additional to a billed one' })
+  @ApiCreatedResponse({ type: FeeAdditionDto })
   @FeePolicyResponses([201, FeeAdditionDto], 400, 404, 409)
   @FeePolicyDraftAuthority()
   record(@Request() req: FeePolicyRequest, @Body() dto: RecordFeeAdditionDto) {
@@ -60,6 +66,7 @@ export class FinanceFeeAdditionsController {
   @Post(':id/approve')
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Approve an additional fee (a second person)' })
+  @ApiCreatedResponse({ type: FeeAdditionDto })
   @FeePolicyResponses([201, FeeAdditionDto], 400, 404, 409)
   @FeePolicyPublishAuthority()
   approve(
@@ -72,6 +79,7 @@ export class FinanceFeeAdditionsController {
   @Post(':id/withdraw')
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
   @ApiOperation({ summary: 'Withdraw an additional fee not yet billed' })
+  @ApiCreatedResponse({ type: FeeAdditionDto })
   @FeePolicyResponses([201, FeeAdditionDto], 400, 404, 409)
   @FeePolicyDraftAuthority()
   withdraw(
@@ -83,6 +91,7 @@ export class FinanceFeeAdditionsController {
 
   @Get()
   @ApiOperation({ summary: 'Additional fees of the schools held (max 100)' })
+  @ApiOkResponse({ type: FeeAdditionPageDto })
   @FeePolicyResponses([200, FeeAdditionPageDto], 400)
   @FeePolicyDraftReadAuthority()
   list(@Request() req: FeePolicyRequest, @Query() query: FeeAdditionsQueryDto) {

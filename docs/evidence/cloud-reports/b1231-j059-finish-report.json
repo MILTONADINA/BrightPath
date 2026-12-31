@@ -1,0 +1,132 @@
+{
+ "verdict": "PARTIAL",
+ "head": "7c745bef4864b6d944377f61ecb5bd1d25297761 (last code commit; only this report follows it)",
+ "base": "origin/dev b4c62eb8390e361a414a777f61f19a4111fa515c. dev moved to 2315b5d90a during the work; not merged again. Source lane 3a27701123 was copied by three-way merge of its own files, not cherry-picked or merged.",
+ "hand_written_lines": "about 4450 added lines in apps, backend/src, prisma, features, supabase and docs/architecture against dev, most of them lifted from the lane",
+ "done": [
+  "Lane J059 accommodation chain lifted onto dev: backend/src/tvet/tvet-accommodation-requests.controller.ts, screen apps/portal/src/pages/tvet/accommodations/, menu apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts, 8 catalogue rows with pending ids in release-catalogue.entries.ts.",
+  "TVET_COMPETENCY_GRANTS retired; nine tvet.competency.* named school capabilities with labels (auth/role-grants/school-capability.catalogue.ts, .labels.ts). The lane's tvet.accommodation.approve is folded into tvet.competency.accommodation.approve; tvet.accommodation.read stays.",
+  "New guard backend/src/tvet/competency/tvet-competency-grant.guard.ts on: attempt.open, outcome.record, progress.read, award.eligibility.read, award.decide, programme_reference.create, unit_version.read (2 routes). No RolesGuard on those controllers.",
+  "Second factor (guard, before any write) for unit_version.create, programme_reference.create, outcome.record, accommodation.approve, award.decide.",
+  "Assigned class: tvet-competency-assigned-class.helper.ts, called at tvet-competency-outcomes.service.ts:101. Writers of what it reads: student_enrollments by the enrolment routes (enrollments/enrollment-capacity-guard.ts:111); classes.class_teacher_id and subject_assignments by staff/staff-assignments.service.ts:65,72. staff_subject_assignments is also read and has no writer on dev.",
+  "Whoever recorded any outcome for a learner cannot decide that learner's award: tvet-competency-awards.service.ts (message at :102).",
+  "The old 'Record accommodation' button is now a link to /tvet/accommodations. POST /tvet/accommodations and POST /tvet/competency-units/:unitKey/versions refuse everyone.",
+  "Clause INV-AUTHZ-599 and feature 91 FR-024."
+ ],
+ "not_done": [
+  "Writer screens for unit version publish, programme reference, attempt, outcome, award were not built or re-checked. Existing screens under /tvet were not rebound to the new ids: no new menu entries, and no release catalogue rows, for the competency routes.",
+  "Unit version draft/publish by two people is not built (needs a table or columns, so a migration). Direct create stays refused, so the product cannot make a unit version. tvet-competency-unit-write.helper.ts:35 writes state 'draft'; attempt.open and programme references do not check state.",
+  "Competency rule versions have no HTTP publication route on dev (tvet-producer-effect.helper.ts:60 writes them; only the assessor-qualification controller calls the request/review service). The two-person rule publish has no screen.",
+  "The one test from an empty school through product routes is not written: it is blocked by the two items above. No rows were seeded to imitate it.",
+  "Step-up: tested at the guard only (fr-024), not over the real idempotency interceptor and global guards; the portal dialogs' handling of SECURITY.STEP_UP.REQUIRED was not checked.",
+  "fr-024 stubs SupabaseGuard only and uses an in-memory Prisma stand-in. The competency capabilities were not granted through the permissions panel end to end.",
+  "Dart clients not regenerated (contract and mobile), so those freshness gates will be stale.",
+  "apps/portal/src/pages/tvet/competency-attempts/AccommodationDialog.tsx and useApproveAccommodation are now unused (their fr-006 test still runs them)."
+ ],
+ "spec_map": [
+  {
+   "criterion": "grant-only holder admitted; no grant, other school, support refused",
+   "clause": "INV-AUTHZ-599",
+   "test": "fr-024.competency-grants.spec.ts",
+   "red": "not recorded: written after the code",
+   "green": "9 passed",
+   "code": "tvet-competency-grant.guard.ts"
+  },
+  {
+   "criterion": "second factor before any write",
+   "clause": "INV-AUTHZ-599",
+   "test": "fr-024",
+   "red": "not recorded",
+   "green": "passed",
+   "code": "tvet-competency-grant.guard.ts"
+  },
+  {
+   "criterion": "assigned class only; recorder does not decide",
+   "clause": "INV-AUTHZ-599",
+   "test": "fr-024",
+   "red": "not recorded",
+   "green": "passed",
+   "code": "tvet-competency-assigned-class.helper.ts; tvet-competency-awards.service.ts"
+  },
+  {
+   "criterion": "accommodation two-person chain",
+   "clause": "feature 91 FR-023",
+   "test": "fr-023.accommodation-requests.spec.ts, J059.accommodation-requests.test.tsx",
+   "red": "see b1231-j059-report.json",
+   "green": "passed in the folder runs below",
+   "code": "tvet-accommodation-approval.helper.ts"
+  }
+ ],
+ "two_person": {
+  "accommodation": {
+   "reviewed_version": "a request has no edit route, so there is no later version to differ from",
+   "summary_predicate": "approval copies the stored request row (tvet-accommodation-approval.helper.ts)",
+   "authors_cannot_approve": "requester refused, tvet-accommodation-approval.helper.ts:63",
+   "existing_drafts_have_author": "new table; requested_by is set on every row"
+  },
+  "award_decision": "not a draft/approve pair; recorder cannot decide (awards service)",
+  "unit_version": "not built",
+  "rule_version": "no HTTP route"
+ },
+ "self_check": {
+  "1_menu_entry": "accommodations screen only",
+  "2_picked_from_lists": "accommodation screen: yes; other TVET screens not re-checked",
+  "3_route_mounted": "yes for accommodations",
+  "4_stored_grant": "yes",
+  "5_catalogue_rows": "accommodation routes only",
+  "6_real_guard_chain": "fr-023, fr-024, G3.3 accommodation rows",
+  "7_type_checks": "backend tsc --noEmit -p tsconfig.json: no output; portal typecheck: PASS",
+  "8_no_key_values": "yes; gitleaks origin/dev..HEAD: no leaks found"
+ },
+ "who_writes_the_list": {
+  "learners": "students: student admission and enrolment routes",
+  "unit_versions": "competency_unit_versions: NO working product writer (direct create refused, publish not built)",
+  "rule_adjustments": "competency_rule_versions: NO HTTP writer",
+  "accommodation_requests": "the accommodation requests screen",
+  "approved_accommodations": "approval on the same screen by another person",
+  "result": "the accommodation feature is not usable from an empty school"
+ },
+ "changed_assertions": [
+  "Census pins raised by scripts/census-pins.mjs: compiledBindings 3431->3439, typedCatalogueBindings 378->386, cataloguedTenantRoutes 221->229, deciderCounts +TvetAccommodationGrantGuard 7, +TvetRecordedAssessorHandler 1.",
+  "Shared competency prisma mocks and us-91.7.spec: add student_enrollments / component outcome stand-ins for the two new reads; no assertion changed.",
+  "competency-wording.test and J059.accommodation-list.test: render inside MemoryRouter.",
+  "Lane tests and labels renamed tvet.accommodation.approve -> tvet.competency.accommodation.approve.",
+  "Lane changes carried over (fr-022 harness, FR-010 reviewed bindings snapshot, G3.3 rows, duty census, field denylist, pinned and pending lists): see b1231-j059-report.json.",
+  "Regenerated: openapi.json, operation catalogue, shared projection, admission census (both copies), portal release calls, wire inventory, PROFILE-R2 traceability. capability-ids.generated.json was edited by the lane merge and a rename, not by a generator."
+ ],
+ "checks": {
+  "backend_jest": "src/tvet src/release-catalogue src/common src/auth/role-grants src/release-authority. Head: Test Suites 21 failed, 1060 passed, 1081; Tests 39 failed, 17742 passed, 17781. Base b4c62eb839: 22 failed, 1055 passed, 1077; 40 failed, 17658 passed, 17698. No failing name on head that is not on base. Run before the last two commits (format, and fr-024 assertions); fr-024 rerun: 9 passed. src/tvet alone: 135 suites, 1931 passed.",
+  "portal_vitest": "tvet, bindings-1, navigation, useRoleNavigation, receipts folders. Head: 4 files failed, 57 passed; 7 failed, 395 passed. Base: 4 failed, 54 passed; 7 failed, 377 passed; same names.",
+  "lint": "changed portal files clean; changed backend files formatted. Whole-portal lint:ci fails on warnings, not in changed files (not run on base).",
+  "unbounded_queries": "PASS: 9139 backend files, 1949 findMany calls, zero unbounded",
+  "god_files": "PASS: 8583 source files scanned with four per-tree floors",
+  "ratchets": "[36] PASS 0 orphans; [43] applied-schema deps 0/0/0; [44] PASS. Spec traceability PASS.",
+  "migration_rls": "6 new violations on platform pricing tables, same count as base",
+  "release_catalogue": "failures=24 unmapped_new=23, same as base",
+  "restore_note_dependencies": "FAIL, 1 problem, from this branch (join step below)",
+  "wire_contract": "FAIL: inventoryFloor, mappedFloor, platform_school_offers.amount_minor, hr_staff_assignments entries; none names a file of this branch. The base run was unusable (shared node_modules carried this branch's Prisma client).",
+  "persistence_contract_72": "FAIL on platform tables; no tvet or competency line"
+ },
+ "migration_numbers_needed": 1,
+ "owner_must_add": [
+  "Join: rename provisional migration 20261230004600_91_tvet_accommodation_requests.sql.",
+  "Join: the restore note of 20261110124405 (and scripts/migration-review-declarations.json) must say to revert that migration first.",
+  "Join: re-measure census pins on the joined head."
+ ],
+ "design_choices": [
+  "PROVISIONAL: the guard proves one capability per route and passes it to the service; services still assert it.",
+  "PROVISIONAL: assigned class = class teacher or subject teacher of the learner's currently enrolled class.",
+  "PROVISIONAL: the one-person create routes stay refused until a publish step exists.",
+  "PROVISIONAL: any outcome recorded for the learner at that school bars the award decision."
+ ],
+ "outside_lane": [
+  "28afe2bce6: guardian route census renamed to a spec helper; without it dev's OpenAPI export did not build."
+ ],
+ "commits": [
+  "7c745bef48 test(tvet): scope assertions for the grant chain; keep the router link; clause field order (INV-AUTHZ-599)",
+  "78bc462274 style(tvet): format the competency capability rows",
+  "da8dcbc3f4 feat(tvet): named school capabilities admit the competency operations (INV-AUTHZ-599, default 20)",
+  "28afe2bce6 fix(build): keep the guardian route census out of the production build",
+  "6083ee8599 feat(tvet): lift the J059 accommodation chain onto current dev"
+ ]
+}

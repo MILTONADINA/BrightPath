@@ -29,7 +29,8 @@
       "red": "no separate red line: the file was red 7 of 17 before the code",
       "green": "17/17",
       "code": "backend/src/tenancy-lifecycle/plan-operation-map.helper.ts:56",
-      "note": "the refusal is the plan map's own; SubscriptionGuard still answers 402, reads too, to an expired or absent subscription row (see owner_questions)"
+      "note": "the refusal is the plan map's own; SubscriptionGuard still answers 402, reads too, to an expired or absent subscription row (see owner_questions)",
+      "status": "MISSING in part: only MAPPED writes are refused and reads answer; unmapped writes still pass, so the school is not read-only. The only standing behaviour found is SubscriptionGuard (402 to an expired or absent row, reads too); read-only itself is PROPOSED only (full-platform-v1-proposal-DRAFT.md:88)"
     },
     {
       "criterion": "reads and exports are never refused by the plan map",
@@ -37,7 +38,7 @@
       "test": "backend/src/tenancy-lifecycle/plan-operation-map.INV-AUTHZ-594.spec.ts :601 and :616",
       "red": "none: already true on the source code (GET is never mappable; export words are protected), so these tests only record it",
       "green": "17/17",
-      "code": "backend/src/platform/entitlement-operation-map-choices.helper.ts (PROTECTED_WORDS, mappable)"
+      "code": "backend/src/platform/entitlement-operation-map-choices.helper.ts:10 (PROTECTED_WORDS), :27 (mappable)"
     }
   ],
   "already_done_before_this_brief": "reads/exports protection, the J091 plan screens, J108 contract and cancellation, and the J135 maps and enforcement came from dbdb010e4e",
@@ -63,7 +64,7 @@
     "god-files": "PASS: 8560 source files scanned with four per-tree floors",
     "[36] orphan tests": "exit 0",
     "[44] behavioural and cross-surface proofs": "PASS, PASS",
-    "[43] applied schema": "RED, new here (base green): TABLE current_plan_entitlements defined in NO migration, platform-quota-breaches.helper.ts:64. It is a VIEW in 20261230003700 and the parser reads CREATE TABLE only",
+    "[43] applied schema": "RED, new here (base green): TABLE current_plan_entitlements defined in NO migration, platform-quota-breaches.helper.ts:64. It is a VIEW in 20261230003700 and the parser reads CREATE TABLE only. Left red on purpose: copying the view's predicate into the query would name the same not-yet-applied columns where the parser does not look",
     "[72] persistence contract": "exit 1, output identical to base",
     "check-migration-rls": "exit 1 on base too; one new line: plan_entitlement_drafts unclassified-no-tenant-id (the allowlist is a gate file)",
     "restore-note-dependencies": "RED, new here: 5 older notes must list the new migrations (node scripts/check-restore-note-dependencies.mjs --write edits scripts/migration-review-declarations.json; left for the join, the numbers change)",
@@ -92,10 +93,12 @@
     "signed operator roster: the owner's signed act, outside the screens"
   ],
   "owner_questions": [
+    "FIRST: all 11 new rows are ADMITTED/OK over BFF_SESSION in the production-mode admission census (dev ADMITTED/OK 313 of 384 entries, here 324 of 395; DISABLED 118 and NOT_ENABLED 14 unchanged): platform.plan_entitlements.{list,choices,read,draft,publish}, platform.entitlement_maps.{list,choices,read,draft,publish}, owner.billing.contract_read. The 10 operator rows have NO deny_only: true although the NEW PLATFORM OPERATOR ROWS rule asks for it on a row no release may run yet: the brief binds them in ENTITLEMENT_MAP_BINDINGS (INV-AUTHZ-595) and firstSchoolPlatformEntry refuses a deny_only row (backend/src/release-authority/first-school-platform-execution.helper.ts:55). Confirm they may be runnable before main; adding deny_only closes them",
     "PROVISIONAL default 3: saas.catalog.manage/approve are admitted by signed roster plus live grant (backend/src/platform/plan-catalogue-authority.ts)",
     "A price-list offer names plan_code 'price-list-vN', which matches no catalogue plan: activation leaves the school with no plan (and clears an earlier plan_id), so mapped writes are refused after the trial",
     "SubscriptionGuard still answers 402 to reads for an expired or absent subscription row, against 'read-only'; a trial started by route writes no subscription row. Not changed: it would widen admission",
-    "On a fresh deployment the first read of the operator screens is refused until some rostered write has recorded the roster mark"
+    "On a fresh deployment the first read of the operator screens is refused until some rostered write has recorded the roster mark",
+    "Q-4 (docs/evidence/proposals/full-platform-v1-proposal-DRAFT.md, BP-SAAS-PAST-DUE-001) still has to say what 'read-only' means after a trial"
   ],
   "design_choices": [
     "openapi, operation catalogue, shared projection, capability ids and census matrix were regenerated although the shared rules bar generated files: the new routes need them and the on-dev rule asks for green censuses. Commit 055980e5f7 can be dropped at a join",
@@ -108,6 +111,7 @@
   ],
   "owner_must_add": [],
   "not_done": [
+    "read-only for a school with no plan after the trial (criterion 3): no standing read-only rule found to apply",
     "writer for plan_feature_catalog",
     "gate [43] red and restore notes red (see checks)",
     "check-migration-rls allowlist for plan_entitlement_drafts; wire-contract inventory; crypto inventory; packages/dart-sdk (no dart here)",
@@ -133,5 +137,8 @@
     "7f55cd6425 refactor(tenancy): move the collection-evidence state into its own helper (service size limit)",
     "ff110a06d3 test(platform): pass the offer's plan to the subscription writer",
     "acadfabbdf test(authz): pin the plan routes in the exact censuses and regenerate the production admission census"
-  ]
+  ],
+  "roster_wiring": "tests use a test-signed roster and an in-memory mark; the product binds InstalledOperatorRosterSource and PrismaOperatorRosterMark at backend/src/auth/role-grants/role-grants.module.ts:47-52, which platform.module.ts imports (:63)",
+  "no_route_twice": "catalogue entries 384 -> 395 and compiled bindings 3430 -> 3441: exactly the 11 new routes; the G3.3 'every row names a catalogue entry, once' and release-list tests pass",
+  "dev_moved": "origin/dev moved to e8dfb020fb during the session; not merged"
 }

@@ -163,6 +163,7 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
@@ -230,6 +231,7 @@ const PROVERS = {
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
+  TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -475,6 +477,17 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   HIRE_EXISTING_MEMBER: [
     'employment.existing_member.candidates.read',
     'employment.existing_member.hire',
+  ],
+  // Feature 36 FR-013 to FR-017a: the recorded owner's school and transfer
+  // routes (G3.3.tenant-owner-rows.spec-helper.ts).
+  TENANT_OWNER_LIFECYCLE: [
+    'organization.school.create',
+    'organization.school.rename',
+    'organization.school.archive',
+    'organization.school.move',
+    'organization.school.topology_read',
+    'organization.staff.transfer',
+    'organization.staff.transfer_candidates_read',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',

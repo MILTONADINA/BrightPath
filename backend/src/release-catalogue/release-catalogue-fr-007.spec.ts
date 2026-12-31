@@ -25,6 +25,17 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/tenants/:tenantId/domain-claims',
   'tenant.lifecycle.read': 'GET /api/v1/platform/tenants/:tenantId/lifecycle',
   'tenant.slug.claim': 'POST /api/v1/platform/tenants/:tenantId/slug-claims',
+  'organization.school.create': 'POST /api/v1/organization/schools',
+  'organization.school.rename':
+    'POST /api/v1/organization/schools/:id/name-versions',
+  'organization.school.archive':
+    'POST /api/v1/organization/schools/:id/archive',
+  'organization.school.move': 'POST /api/v1/organization/schools/:id/move',
+  'organization.school.topology_read':
+    'GET /api/v1/organization/school-topology',
+  'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
+  'organization.staff.transfer_candidates_read':
+    'GET /api/v1/organization/staff-transfers/candidates',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).

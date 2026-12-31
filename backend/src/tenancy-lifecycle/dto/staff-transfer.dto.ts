@@ -1,5 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsString, IsUUID, Length, Matches } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Length,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 /**
  * BP-STAFF-SCHOOL-TRANSFER-001 (feature 36 FR-017): move one staff member's
@@ -56,4 +67,62 @@ export class TenancyLifecycleStaffTransferResponseDto {
   @ApiProperty() intent_id!: string;
   @ApiProperty({ format: 'uuid' }) actor_id!: string;
   @ApiProperty({ format: 'date-time' }) created_at!: Date;
+}
+
+/** FR-017a: the people of one source school to choose from (bounded). */
+export class TenancyLifecycleTransferCandidatesQueryDto {
+  @ApiProperty({ format: 'uuid', description: 'Source leaf school' })
+  @IsUUID()
+  organizationId!: string;
+
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Return people after this staff id',
+  })
+  @IsOptional()
+  @IsUUID()
+  after?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 25 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+export class TenancyLifecycleTransferCandidateNameDto {
+  @ApiProperty({ type: String, nullable: true })
+  full_name!: string | null;
+}
+
+export class TenancyLifecycleTransferCandidateDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ type: String, nullable: true }) staff_number!: string | null;
+  @ApiProperty({
+    type: TenancyLifecycleTransferCandidateNameDto,
+    nullable: true,
+  })
+  profiles!: TenancyLifecycleTransferCandidateNameDto | null;
+}
+
+export class TenancyLifecycleTransferCandidatesPageDto {
+  @ApiProperty({
+    type: [TenancyLifecycleTransferCandidateDto],
+    maxItems: 100,
+  })
+  items!: TenancyLifecycleTransferCandidateDto[];
+
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

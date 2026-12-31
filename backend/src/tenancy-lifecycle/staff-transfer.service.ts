@@ -21,6 +21,8 @@ import {
   replayOrRefuse,
   writeLifecycleAudit,
 } from './tenancy-lifecycle-intent.helper';
+import { findTransferCandidates } from './staff-transfer-candidates.helper';
+import type { TenancyLifecycleTransferCandidatesQueryDto } from './dto/staff-transfer.dto';
 
 /**
  * BP-STAFF-SCHOOL-TRANSFER-001 (feature 36 FR-017). One staff member moves
@@ -36,11 +38,19 @@ import {
  *   - school-scoped role rows are re-filed, never added, so the transfer does
  *     not broaden access;
  *   - the same intent_id replays the same transition.
- * Deny-by-default: the `staff.school.transfer` grant has no source yet.
+ * Deny-by-default: only an admitted `staff.school.transfer` grant passes.
  */
 @Injectable()
 export class StaffTransferService {
   constructor(private readonly prisma: PrismaService) {}
+
+  candidates(
+    tenantId: string,
+    actorScope: ActorOrganizationScope | undefined,
+    query: TenancyLifecycleTransferCandidatesQueryDto,
+  ) {
+    return findTransferCandidates(this.prisma, tenantId, actorScope, query);
+  }
 
   async transfer(
     tenantId: string,

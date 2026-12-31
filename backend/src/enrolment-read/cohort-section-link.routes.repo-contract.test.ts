@@ -594,12 +594,16 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
         data: { end_reason: 'Rewritten' },
       }),
     ).rejects.toThrow('enrolment.section_link_immutable');
+    await prisma.profiles.update({
+      where: { id: approver, tenant_id: tenantId },
+      data: { full_name: 'Head Teacher' },
+    });
     const listed = await list(approver).expect(200);
     expect(
       (listed.body.data as { id: string }[]).find((l) => l.id === link.id),
     ).toMatchObject({
       ended_by: approver,
-      ended_by_name: null,
+      ended_by_name: 'Head Teacher',
       end_reason: 'Wrong section',
     });
   });

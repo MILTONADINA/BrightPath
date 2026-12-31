@@ -184,12 +184,14 @@ function world() {
 
 let app: INestApplication;
 let w: ReturnType<typeof world>;
+let actingFor: { actorSub?: string } = {};
 
 beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 });
 afterAll(() => jest.restoreAllMocks());
 beforeEach(async () => {
+  actingFor = {};
   w = world();
   const moduleRef = await Test.createTestingModule({
     imports: [PrismaModule, UniversityModule],
@@ -201,7 +203,12 @@ beforeEach(async () => {
     .useValue({
       canActivate: async (context: ExecutionContext) => {
         const req = context.switchToHttp().getRequest<{ user: object }>();
-        req.user = { sub: PERSON, tenant_id: TENANT, sessionId: 'session-1' };
+        req.user = {
+          sub: PERSON,
+          tenant_id: TENANT,
+          sessionId: 'session-1',
+          ...actingFor,
+        };
         w.prisma.profiles.findUnique.mockResolvedValue({
           tenant_id: TENANT,
           organization_id: SCHOOL,
@@ -321,6 +328,13 @@ describe('a programme of a sibling school', () => {
     expect(response.body.data).toEqual([
       { id: PROGRAMME, label: 'Computer Science (BSC-CS)' },
     ]);
+  });
+
+  it('stays closed to a support session that holds the nomination', async () => {
+    w.accessGrants.rows.push(nomination('achievement'));
+    actingFor = { actorSub: '20000000-0000-4000-8000-000000000002' };
+    await request(app.getHttpServer()).get(`${ROOT}/programmes`).expect(403);
+    await draft(PROGRAMME).expect(403);
   });
 
   it('cannot be cited by a policy draft', async () => {

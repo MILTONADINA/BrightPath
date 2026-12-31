@@ -31,7 +31,8 @@ describe('the enrolment read catalogue rows (FR-041, FR-042)', () => {
     for (const row of ROWS) {
       expect(
         RELEASE_CATALOGUE_ENTRIES.filter(
-          (entry) => entry.catalogue_operation_id === row.catalogue_operation_id,
+          (entry) =>
+            entry.catalogue_operation_id === row.catalogue_operation_id,
         ),
       ).toEqual([row]);
     }

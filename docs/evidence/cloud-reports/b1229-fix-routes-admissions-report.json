@@ -1,0 +1,297 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "The HIGH finding and the naming-route MEDIUM are repaired. The portal screen MEDIUM is open: backend/openapi.json does not publish the 12 routes and cloud lanes may not regenerate it, so no screen can call them.",
+  "branch": "feature/cloud-routes-admissions-20261222",
+  "started_at": "4de4d05d8f",
+  "dev_merged": "4146089a4c (merge commit 19e3b5616f, the code head; only this report follows it)",
+  "findings": [
+    {
+      "severity": "high",
+      "finding": "grant-only holder got 404 on record, list and publish",
+      "status": "fixed",
+      "how": "spec row (FR-026), failing test, then merge of origin/dev, whose schoolMember accepts a staff role grant (backend/src/approver-grants/approver-grants-read.helper.ts:207)"
+    },
+    {
+      "severity": "medium",
+      "finding": "no product route on the base writes the naming grant",
+      "status": "fixed",
+      "how": "dev mounts ApproverGrantsHttpModule and RoleGrantsModule (backend/src/app.module.ts:242-243). The route specs now write staff grants through POST /access/role-grants and nominations through POST /access/schools/{organizationId}/approvers. Nobody has a user_roles row. Only the administrator's own grant is seeded (the operator writes it through POST /access/role-grants/platform)."
+    },
+    {
+      "severity": "medium",
+      "finding": "no portal screen, way in or capability gate for J118-J120; openapi.json not regenerated",
+      "status": "not fixed",
+      "how": "Two blockers. (1) backend/openapi.json has no /admissions/schools path, the rules forbid editing it and generated clients, and the portal may call only published operations. (2) The authority is a named-approver nomination, which the capability holding reader never answers (backend/src/auth/role-grants/school-capability-holding.helper.ts, holdsCapability), and none of the four cited BP-ADMISSION / BP-APPLICATION ids was found in the backend role-grant catalogue or capability sources, so there is no BP-* id from GET /me/capabilities to gate an entry on."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "A named holder with a staff role grant and no role label is admitted on all three routes",
+      "clause": "features/feature-04-admissions.md FR-026; feature 30 FR-072",
+      "test": "at red: publication-http.cases.spec-helper.ts 'records, reads and publishes on a staff role grant alone' (capacity.http.spec.ts). Now: every case in the three route specs runs with no role label; the designed-chain case asserts it.",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\" / Tests: 1 failed, 19 skipped, 20 total",
+      "green": "capacity 19 passed; expiry-policy 18 passed; evidence-criteria-offer-terms 36 passed",
+      "code": "backend/src/approver-grants/approver-grants-read.helper.ts:207 (from dev)"
+    },
+    {
+      "criterion": "The admitting records are written by product routes",
+      "clause": "b86-cloud-RULES six points 2, 4, 6; feature 30 FR-030",
+      "test": "the three route specs, through publication-http.spec-helper.ts",
+      "red": "none of its own: the routes did not exist on the old base, so no failing run was possible without dev",
+      "green": "as above",
+      "code": "backend/src/app.module.ts:242-243 (from dev)"
+    }
+  ],
+  "other_tests_run": {
+    "src/wiring/wave-j.wiring.spec.ts": "Tests: 6 passed, 6 total",
+    "src/wiring/wave-j.criteria-map.repo-contract.test.ts": "Tests: 7 passed, 7 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "ratchets": {
+    "[36]": "PASS: 671 Flutter test files — 0 orphans",
+    "[43]": "PASS (0 RPC / 0 table / 0 column unapplied, baseline 0/0/0)",
+    "[44]": "PASS (behavioural proofs and cross-surface source proofs)"
+  },
+  "checks": {
+    "unbounded_queries": "PASS: 8449 backend files, 1744 findMany calls, zero unbounded",
+    "god_files": "PASS: 8312 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/admissions-publication-http/publication-http.spec-helper.ts",
+      "old": "author and approver held user_roles rows; nominations issued by calling ApproverGrantsService.issue",
+      "new": "no user_roles rows; staff grants and nominations written through their routes"
+    },
+    {
+      "file": "backend/src/admissions-publication-http/publication-http.cases.spec-helper.ts",
+      "old": "designed chain made no assertion about role labels",
+      "new": "asserts user_roles is empty"
+    }
+  ],
+  "commits": [
+    "7782e616e3 test(admissions): require the policy routes to admit a grant-only named holder",
+    "cec864ed77 merge of origin/dev",
+    "f5198434e7 test(admissions): admit the policy routes' holders only through product grant routes",
+    "19e3b5616f merge of current origin/dev"
+  ],
+  "migrations": "none added; 20261223232900 not used; no old migration renamed",
+  "missing_bindings": [
+    "A decided BP-* capability id for the screen entry of a person named for an admissions policy family. The four ids FR-026 cites are used by admissions controllers and the portal's IssueOfferForm (the FR-017 operations); none appears in backend/src/auth/role-grants, and it was not shown that GET /me/capabilities (backend/src/ux-journeys/ux-journeys-capabilities.service.ts) would emit one for a named person."
+  ],
+  "owner_must_add": [
+    "Export backend/openapi.json, then regenerate the operation catalogue, packages/shared and packages/dart-sdk. Until then openapi-freshness is expected to fail (not run).",
+    "At the join: decide how the census maps the 12 routes (FR-026 gives them no catalogue entry; any row added must cite a pending id on the pending-registration list, never a listed requirement), add a path-school guard like ApproverPathSchoolGuard if a row is added, and the @DurableMutation census entry for the POST routes (route, catalogue and durable-mutation census specs not run).",
+    "Decide the capability id (or other published signal) that gates the screen entry for a named author or approver.",
+    "Then the portal screen with its way in, on the published operations."
+  ],
+  "owner_questions": [
+    "Which published signal should show the admissions policy screen to a named person? Default taken: build no screen and admit nobody new."
+  ],
+  "not_done": [
+    "Portal screen, menu entry and capability gate for J118, J119, J120.",
+    "The two LOW findings (not in scope).",
+    "No gate sections beyond [36] [43] [44], no full suite, PostgreSQL, Docker or lint run."
+  ],
+  "the_bar": {
+    "J118": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring",
+        "4 admitting records written through product routes",
+        "6 the needed records can be produced through the product API by the same chain"
+      ],
+      "does_not_hold": [
+        "3 no screen, so no capability id is asked",
+        "5 no way in"
+      ]
+    },
+    "J119": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring",
+        "4 admitting records written through product routes",
+        "6 the needed records can be produced through the product API by the same chain"
+      ],
+      "does_not_hold": [
+        "3 no screen, so no capability id is asked",
+        "5 no way in"
+      ]
+    },
+    "J120": {
+      "holds": [
+        "1 real route",
+        "2 stored holder admitted in real wiring",
+        "4 admitting records written through product routes",
+        "6 the needed records can be produced through the product API by the same chain"
+      ],
+      "does_not_hold": [
+        "3 no screen, so no capability id is asked",
+        "5 no way in"
+      ]
+    },
+    "point_4_administrator_grant": "written by the platform operator through backend/src/auth/role-grants/role-grants.controller.ts:103 (POST /access/role-grants/platform); seeded in the specs"
+  },
+  "blocked_evidence": {
+    "command": "git grep -n 'admissions/schools' -- backend/openapi.json",
+    "last_line": "(no output, exit 1)"
+  },
+  "repair_after_verify_1f19db": {
+    "verdict": "PARTIAL",
+    "verdict_reason": "The HIGH and the wave-j MEDIUM are repaired. The portal screen MEDIUM stays open. Some route-piece checks are red on files this round did not edit.",
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-routes-admissions-1f19db (head 1f19dbdcc0)",
+    "code_head": "4d9bee26c09d0c7e0051e518a044f4f8dc084d23",
+    "dev_merged": "none in this round (brief: verdict first)",
+    "spec_map": [
+      {
+        "criterion": "HIGH: 65 publication tests red after the dev merge",
+        "clause": "FR-025, FR-026 (existing rows; test harness only, no product change)",
+        "test": "admissions-policy-publication, -provenance, -authority, -window specs",
+        "red": "Tests: 65 failed, 1164 passed, 1229 total (three folders, at 1f19dbdcc0)",
+        "green": "policy + provenance: 75 passed, 75 total; authority + window: 65 passed, 65 total",
+        "code": "backend/src/admissions/admissions-policy-publication.spec-helper.ts (access_duty_conflicts double); relative dates in the authority and window specs"
+      },
+      {
+        "criterion": "MEDIUM: wave-j entries test says the wave serves no HTTP route",
+        "clause": "FR-026 (the policy routes have no catalogue entry)",
+        "test": "wave-j.entries.repo-contract.test.ts 'serves the twelve policy routes and catalogues none of them'",
+        "red": "is empty, because this wave serves no HTTP route: Expected [] Received the 12 routes",
+        "green": "Tests: 5 passed, 5 total",
+        "code": "backend/src/release-catalogue/fragments/wave-j.entries.repo-contract.test.ts"
+      }
+    ],
+    "admitting_case": "Unchanged: the three route specs, real guard chain past SupabaseGuard, access_grants rows only. AppModule's global guards are not mounted there.",
+    "changed_assertions": [
+      {
+        "file": "wave-j.entries.repo-contract.test.ts",
+        "old": "compiled routes of WaveJWiringModule equal []; fragment equals []",
+        "new": "compiled routes equal the 12 named bindings; fragment equals []"
+      },
+      {
+        "file": "admissions-publication-authority.spec.ts",
+        "old": "'has not started' uses 2026-12-23",
+        "new": "starts one hour after the shared NOW"
+      },
+      {
+        "file": "admissions-publication-window.spec.ts",
+        "old": "window ends 2026-12-22T11:00, clock moved to 12:00",
+        "new": "window ends NOW+11h, clock moved to NOW+12h"
+      }
+    ],
+    "folders": {
+      "admissions + admissions-publication-http + release-catalogue": {
+        "base": "121 suites: 4 failed; 65 failed, 1164 passed, 1229 total",
+        "head": "121 passed; 1229 passed, 1229 total"
+      },
+      "repo-contract (release-authority, release-catalogue, FR-003 survival, wave-j)": {
+        "base": "2 suites failed; 2 failed, 270 passed, 272 total",
+        "head": "1 suite failed; 1 failed, 271 passed, 272 total"
+      },
+      "remaining_red": "release-authority/boot-baseline-v2 'owner show produces exact baseline, school and WIDEN bytes...': red on the base too, outside this piece"
+    },
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "checks": {
+      "unbounded_queries": "PASS: 8449 backend files, 1744 findMany calls, zero unbounded",
+      "god_files": "PASS: 8312 source files scanned with four per-tree floors"
+    },
+    "ratchets": {
+      "[36]": "PASS: 671 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts)"
+    },
+    "route_piece_checks": {
+      "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION (evidence_provenance on admission_capacity_versions, admission_expiry_policy_versions, admission_policy_versions)",
+      "migration_rls": "PASS: 1484 public tables in 755 migrations, 0 baselined violations",
+      "restore_notes": "FAIL: restore-note dependencies - 292 notes, 12 problems (shown lines name this piece's admissions migrations)",
+      "release_catalogue": "entries=189 failures=0 unmapped_new=0. NOT evidence about the new routes: the checker reads the committed backend/operation-catalogue.json, which is stale and holds none of the 12.",
+      "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale; jest wire-contract-roundtrip 6 passed",
+      "operation_catalogue": "STALE: backend/operation-catalogue.json does not match source; operation-catalogue.test 22 pass, 2 fail",
+      "note": "This round changed only tests and a spec helper, so these reds come from the head it started on (not re-run there). Where [72] registrations live was not looked up."
+    },
+    "owner_must_add": [
+      "Join: register the three evidence_provenance JSON extensions for [72].",
+      "Join: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs.",
+      "Join: regenerate backend/operation-catalogue.json and scripts/wire-contract-inventory.json, plus the OpenAPI export and clients already listed above."
+    ],
+    "correction": "The administrator's school grant is written by the operator through POST /access/role-grants, not POST /access/role-grants/platform as this report said above (that route writes only the platform operator grant). The specs seed it.",
+    "owner_questions": [
+      "QUESTION: the portal screen for J118-J120 needs an OpenAPI export (generated file) and a decided BP-* capability id for a named person. Which signal should show it? Default taken: no screen, nobody new admitted.",
+      "QUESTION: BM-242 gives an operation with no catalogue row a disabled one, but FR-026 says these 12 routes MUST carry no catalogue entry. Default taken: no row (FR-026); the entries test keeps the fragment empty."
+    ],
+    "not_done": [
+      "Portal screen, way in and capability gate for J118, J119, J120 (bar points 3 and 5).",
+      "The route-piece reds above.",
+      "No PostgreSQL, Docker or full-suite run; lint only on the edited files.",
+      "The two carried LOW findings."
+    ],
+    "commits": [
+      "4d9bee26c0 test(admissions): repair the publication specs after the dev merge and assert the wave's policy routes"
+    ],
+    "lint": "pnpm --filter backend exec eslint on the four edited files: no errors reported"
+  },
+  "repair_after_verify_7aae90": {
+    "verdict": "PARTIAL",
+    "verdict_reason": "The one MEDIUM finding is repaired; it reported no HIGH. The piece stays PARTIAL: no screen or way in (bar points 3 and 5, a later step) and the join-step reds below.",
+    "verdict_repaired": "origin/feature/cloud-verify-b1229-routes-admissions-r2-7aae90 (head 7aae90013d)",
+    "code_head": "e8a582fcc13379ad8676a205968b262219d32416",
+    "dev_merged": "none (brief: verdict first); origin/dev was 85449e03ae at report time",
+    "spec_map": [
+      {
+        "criterion": "MEDIUM: 4 provenance cases turn red from 2027-01-01",
+        "clause": "FR-025, FR-026 (existing rows; test date only, no product or spec change)",
+        "test": "admissions-publication-provenance.spec.ts 'persists reason, approval window and recorded evidence ...' (four families)",
+        "red": "clock read as 2027-01-02: Tests: 4 failed, 6 passed, 10 total ('A publication must be in force when it is made.')",
+        "green": "clock read as 2027-01-02: Tests: 10 passed, 10 total",
+        "code": "backend/src/admissions/admissions-publication-provenance.spec.ts:38"
+      }
+    ],
+    "changed_assertions": [
+      {
+        "file": "admissions-publication-provenance.spec.ts",
+        "old": "effective_to 2027-01-01T00:00:00.000Z",
+        "new": "effective_to at(30), 30 days after the run starts; every assertion unchanged"
+      }
+    ],
+    "commits": [
+      "e8a582fcc1 test(admissions): make the provenance window's end relative so it does not expire"
+    ],
+    "folders": {
+      "src/admissions + src/admissions-publication-http, real clock": "81 suites, 698 passed, 698 total",
+      "same, clock read as 2027-01-02": "4 failed, 694 passed, 698 total. All 4 are FR-019 idempotency cases in fr-019-admissions-idempotency.spec.ts and fr-019-lead-idempotency.spec.ts; they fail the same way with the clock setup file at zero offset (src/admissions: 4 failed, 621 passed), so the setup file causes them, not the date. The setup file replaces the global Date and is not committed. The verdict's own 2027-01-02 run had the FR-019 cases green.",
+      "repo-contract (release-authority, release-catalogue, FR-003, wave-j)": "28 suites: 1 failed, 281 passed, 282 total (boot-baseline-v2 'owner show ...', red on the base too; same counts as the verdict's run)",
+      "base": "not rerun this round: the verdict's real-clock run at 7aae90013d covered the same two folders plus 9 wiring cases (707 = 698 + 9), all passing"
+    },
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "lint": "prettier --check and eslint on the edited file: no errors",
+    "checks": {
+      "unbounded_queries": "PASS: 8449 backend files, 1744 findMany calls, zero unbounded",
+      "god_files": "PASS: 8312 source files scanned with four per-tree floors"
+    },
+    "ratchets": {
+      "[36]": "PASS: 671 Flutter test files — 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS (both scripts)"
+    },
+    "route_piece_checks": {
+      "[72]": "FAIL: 3 NEW FR-008 UNREGISTERED_JSON_EXTENSION; last line: NEW   FR-008 UNREGISTERED_JSON_EXTENSION admission_policy_versions.evidence_provenance - no versioned extension registration (validator, index plan, migration cases)",
+      "migration_rls": "PASS: 1484 public tables in 755 migrations, 126 control-plane exemptions, 0 baselined violations",
+      "restore_notes": "FAIL: restore-note dependencies - 292 notes, 12 problems",
+      "release_catalogue": "entries=189 failures=0 unmapped_new=0 (the committed catalogue holds none of the 12 routes)",
+      "wire_contract": "FAIL: committed scripts/wire-contract-inventory.json is stale"
+    },
+    "owner_must_add": [
+      "Join: register the three evidence_provenance JSON extensions for [72].",
+      "Join: node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs.",
+      "Join: regenerate backend/operation-catalogue.json and scripts/wire-contract-inventory.json, plus the OpenAPI export and clients already listed above."
+    ],
+    "owner_questions": [
+      "QUESTION: the portal screen for J118-J120 needs an OpenAPI export (generated file) and a decided BP-* capability id for a named person. Which signal should show it? Default taken: no screen, nobody new admitted.",
+      "QUESTION: BM-242 gives an operation with no catalogue row a disabled one, but FR-026 says these 12 routes MUST carry no catalogue entry. Default taken: no row (FR-026); the entries test keeps the fragment empty."
+    ],
+    "not_done": [
+      "Portal screen, way in and capability gate for J118, J119, J120.",
+      "The route-piece reds above (join steps).",
+      "The LOW follow-ups of the verdict.",
+      "No PostgreSQL, Docker or full-suite run."
+    ]
+  }
+}

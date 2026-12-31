@@ -4,6 +4,7 @@
  * class); a term run takes a membership that began by the term's end, and reads
  * the term's legacy row of a learner whose open membership begins later.
  */
+import { canonicalId } from '../common/validation/canonical-uuid';
 import type { Prisma } from '@prisma/client';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { membershipRoster } from './membership-roster.helper';
@@ -23,6 +24,9 @@ export async function feeRoster(
   scope: FeeCohortScope,
   learnerIds?: readonly string[],
 ) {
+  const year = canonicalId(scope.academicYearId);
+  const grade =
+    scope.gradeLevelId === null ? null : canonicalId(scope.gradeLevelId);
   let termEnd: Date | null = null;
   if (scope.termId && hasMembershipStore(db)) {
     const term = await db.terms.findFirst({
@@ -46,18 +50,16 @@ export async function feeRoster(
       ...(termEnd ? { begunBy: termEnd } : {}),
     },
     (m) =>
-      m.academicYearId === scope.academicYearId &&
-      (scope.gradeLevelId === null || m.gradeLevelId === scope.gradeLevelId) &&
+      m.academicYearId === year &&
+      (grade === null || m.gradeLevelId === grade) &&
       inTerm(m),
   );
   // An unplaced member has no grade, so every grade's run of the year lists it.
   return {
     ...roster,
-    withdrawn: roster.withdrawn.filter(
-      (m) => m.academicYearId === scope.academicYearId,
-    ),
+    withdrawn: roster.withdrawn.filter((m) => m.academicYearId === year),
     unplaced: roster.unplaced.filter(
-      (m) => m.academicYearId === scope.academicYearId && inTerm(m),
+      (m) => m.academicYearId === year && inTerm(m),
     ),
   };
 }

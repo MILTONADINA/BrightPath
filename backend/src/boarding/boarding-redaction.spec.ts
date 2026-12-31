@@ -9,6 +9,7 @@ import { BoardingPlacementsController } from './boarding-placements.controller';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PlacementRoomSchoolGuard } from './placement-room-school.guard';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { redactBoardingValue } from './boarding-redaction.helper';
@@ -32,6 +33,8 @@ describe('boarding redaction (FR-013, INV-SEC-005)', () => {
     })
       .overrideGuard(SupabaseGuard)
       .useValue(authenticate)
+      .overrideGuard(PlacementRoomSchoolGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue({ canActivate: () => true })
       .compile();

@@ -1,3 +1,4 @@
+import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
 import {
   Body,
   Controller,
@@ -99,7 +100,7 @@ export class LmsDiscussionUnlockingController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiDiscussionTransitionCreated('Block transition recorded')
   block(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
     @Body() dto: LmsDiscussionBlockDto,
     @Req() req: RoleScopedRequest,
   ) {

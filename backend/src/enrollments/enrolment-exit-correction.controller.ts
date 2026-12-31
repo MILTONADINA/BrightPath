@@ -1,10 +1,10 @@
+import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
 import {
   Body,
   Controller,
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -64,7 +64,7 @@ export class EnrolmentExitCorrectionController {
       'Operation is not enabled (RELEASE.OPERATION.DISABLED) or enrollment not found in scope',
   })
   append(
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
     @Body() dto: EnrolmentExitCorrectionDto,
   ): EnrolmentExitCorrectionView {
     void id;

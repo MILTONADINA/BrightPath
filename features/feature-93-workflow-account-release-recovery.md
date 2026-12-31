@@ -666,3 +666,7 @@ Trace per requirement (approved outcome -> reviewed requirement -> acceptance cr
 - Decide the exit/data-return mechanism for past-due and cancellation (LB-06-F12 increment) - owner: owner + counsel.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL 2026-12-29: subscription policy writer (J201)
+
+- **FR-015** (PROVISIONAL, refines FR-009): A platform operator with second factor MAY draft a subscription policy (platform default or one tenant); a second operator publishes it as the next version, effective after the latest one. Versions are never edited; a change or an end is a superseding version. Lists hold 100 at most.

@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsString,
@@ -10,6 +11,7 @@ import { IsReasonableDate } from './is-reasonable-date.validator';
 
 export class CreateAttendanceRecordDto {
   @ApiProperty({ description: 'Class ID', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   class_id!: string;
 

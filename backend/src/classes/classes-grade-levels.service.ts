@@ -57,12 +57,25 @@ export class ClassesGradeLevelsService {
   async createGradeLevel(
     userId: string,
     data: Prisma.grade_levelsUncheckedCreateInput,
+    grantedSchool?: string,
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
+
+    // FR-097: a grant admission already proved this active leaf school of the
+    // tenant; the holder has no role rows to resolve a scope from.
+    if (grantedSchool) {
+      return this.prisma.grade_levels.create({
+        data: {
+          ...data,
+          organization_id: grantedSchool,
+          tenant_id: user.tenant_id,
+        },
+      });
+    }
 
     const organizationId =
       data.organization_id ??

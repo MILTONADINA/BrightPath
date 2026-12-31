@@ -6,8 +6,9 @@
  * grade saves and attendance commits are revalidated against the current
  * assignment on the server, never here. Online-only: nothing is queued.
  *
- * Calls (backend/openapi.json): GET /academic/assignments and
- * POST /academic/assignments.
+ * Calls (backend/openapi.json): GET /academic/assignments, POST
+ * /academic/assignments, GET /academic/assignments/staff-choices and
+ * GET /academic/cohorts (the lists to choose from).
  */
 import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
@@ -35,9 +36,10 @@ import {
   AcademicOfflineBanner,
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
+import { useCohortChoices, useStaffChoices } from './academic-choice-hooks';
+import { ServerChoiceField } from './ServerChoiceField';
 import { AssignmentEndAction, AssignmentSupersedeAction } from './AcademicTransitionActions';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUBJECT_CODE = /^[A-Za-z0-9_-]{1,32}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -60,6 +62,9 @@ export default function StaffAssignmentsPage() {
     retry: false,
   });
 
+  const staff = useStaffChoices(online);
+  const cohorts = useCohortChoices(online);
+
   const publish = useMutation({
     mutationFn: publishAssignment,
     onSuccess: (row) => {
@@ -74,15 +79,15 @@ export default function StaffAssignmentsPage() {
     setFormError(null);
     setMessage(null);
     const to = effectiveTo.trim();
-    if (!UUID.test(staffId.trim())) return setFormError('Enter the staff member id (UUID).');
-    if (!UUID.test(cohortVersionId.trim())) return setFormError('Enter the published cohort version id (UUID).');
+    if (!staffId) return setFormError('Choose the staff member.');
+    if (!cohortVersionId) return setFormError('Choose the published cohort version.');
     if (!SUBJECT_CODE.test(subjectCode.trim())) return setFormError('Enter the subject code (letters, digits, _ or -).');
     if (!DAY.test(effectiveFrom.trim())) return setFormError('Enter the first day as YYYY-MM-DD.');
     if (to && !DAY.test(to)) return setFormError('Enter the last day as YYYY-MM-DD, or leave it empty.');
     publish.mutate({
       intent_id: intentId,
-      staff_id: staffId.trim(),
-      cohort_version_id: cohortVersionId.trim(),
+      staff_id: staffId,
+      cohort_version_id: cohortVersionId,
       subject_code: subjectCode.trim(),
       effective_from: effectiveFrom.trim(),
       ...(to ? { effective_to: to } : {}),
@@ -127,7 +132,7 @@ export default function StaffAssignmentsPage() {
                 <TableCell>{a.effective_to ?? 'Open-ended'}</TableCell>
                 <TableCell>{a.version_no}</TableCell>
                 <TableCell>{a.status === 'published' && <>
-                  <AssignmentSupersedeAction row={a} online={online} />
+                  <AssignmentSupersedeAction row={a} online={online} cohorts={cohorts} />
                   <AssignmentEndAction row={a} online={online} />
                 </>}</TableCell>
               </TableRow>
@@ -145,11 +150,19 @@ export default function StaffAssignmentsPage() {
           Assign a staff member
         </Typography>
         <Stack spacing={2} sx={{ maxWidth: 560 }}>
-          <TextField label="Staff member (UUID)" value={staffId} onChange={(e) => setStaffId(e.target.value)} />
-          <TextField
-            label="Published cohort version (UUID)"
+          <ServerChoiceField
+            label="Staff member"
+            value={staffId}
+            onChange={setStaffId}
+            list={staff}
+            emptyText="No staff records at this school yet."
+          />
+          <ServerChoiceField
+            label="Published cohort version"
             value={cohortVersionId}
-            onChange={(e) => setCohortVersionId(e.target.value)}
+            onChange={setCohortVersionId}
+            list={cohorts}
+            emptyText="No published cohort yet. Publish one under Classes and cohorts."
           />
           <TextField label="Subject code" value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)} />
           <TextField

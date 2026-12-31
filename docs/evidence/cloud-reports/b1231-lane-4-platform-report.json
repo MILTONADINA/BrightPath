@@ -161,7 +161,12 @@
     "restore_note_dependencies": "FAIL 292 notes, 29 problems (29 on base fd336cb14a too)",
     "release_catalogue": "exit 1: failures=17 unmapped_new=17 (17 on base fd336cb14a too)",
     "wire_contract": "FAIL: inventoryFloor 489 below measured 493, mappedFloor 39 below 45, platform_school_offers.amount_minor, two stale hr_staff_assignments baseline lines; baseline not edited",
-    "portal_release_calls": "inventory regenerated; exit 1 on findings=4666, not compared with base"
+    "portal_release_calls": "inventory regenerated; exit 1 on findings=4666, not compared with base",
+    "ratchets": {
+      "36": "PASS: 674 Flutter test files \u2014 0 orphans",
+      "43": "PASS",
+      "44": "PASS (both scripts)"
+    }
   },
   "join_steps": [
     "node scripts/check-wire-contract-roundtrip.mjs --update (baseline)",
@@ -180,7 +185,7 @@
   ],
   "not_done": [
     "grant-only admission of members waits for staff admission on dev",
-    "gates [36] [43] [44] not run on the lane head",
-    "/verify not run (needs Docker)"
+    "/verify not run (needs Docker)",
+    "current origin/dev not merged (lane base is q-join-ready)"
   ]
 }

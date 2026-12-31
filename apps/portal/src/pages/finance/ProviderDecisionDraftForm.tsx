@@ -6,6 +6,7 @@ import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { OPERATIONS, PROVIDERS, evidenceDigest, type School } from './providerDecisionsApi';
+import { holdsAccountNumber } from './accountNumberText';
 
 const fields = [
   ['product_version', 'Product and version'],
@@ -30,7 +31,7 @@ export function ProviderDecisionDraftForm({ schools, busy, onDraft }: {
     setFailed(false);
     const form = event.currentTarget;
     const { evidence, currency, ...values } = Object.fromEntries(new FormData(form)) as Record<string, string>;
-    if ([values.account_ref, values.product_version, evidence].some(value => (value.normalize('NFKC').match(/\p{Nd}/gu)?.length ?? 0) >= 8)) {
+    if ([values.account_ref, values.product_version, evidence].some(holdsAccountNumber)) {
       setUnsafe(true);
       return;
     }
@@ -63,7 +64,7 @@ export function ProviderDecisionDraftForm({ schools, busy, onDraft }: {
     }} onChange={() => { intent.current = ''; }}>
       <Typography variant="h6" component="h2">Draft a decision</Typography>
       <Typography>Sandbox only. Enter no credentials, account numbers or personal information.</Typography>
-      {unsafe && <Alert severity="error">Use references with fewer than eight digits, not account numbers.</Alert>}
+      {unsafe && <Alert severity="error">Use a reference, not an account number. Dates and numbers such as INV-2026-000123 are fine.</Alert>}
       {failed && <Alert severity="error">Could not prepare the draft. Check the fields and try again.</Alert>}
       <TextField required select label="School" name="organization_id" defaultValue="">
         {schools.map((school) => <MenuItem key={school.id} value={school.id}>{school.name}</MenuItem>)}

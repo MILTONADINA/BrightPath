@@ -1,7 +1,11 @@
 /** feature 76 FR-014: the caller of the governed publication service for
  * `webhook_event_types`, and the two platform lists. */
 import { Injectable } from '@nestjs/common';
-import { checkWebhookText } from '../../common/connector-text.helper';
+import {
+  checkWebhookText,
+  requireConnectorText,
+  shownConnectorText,
+} from '../../common/connector-text.helper';
 import { withdrawType } from './withdraw-type.helper';
 import { Prisma } from '@prisma/client';
 import { CataloguePublicationService } from '../../platform/catalogue-publication.service';
@@ -94,7 +98,6 @@ export class WebhookEventTypeCatalogueService {
       ORDER BY s.source_ref, s.source_version
       LIMIT ${limit + 1}`);
     const rows = found.slice(0, limit);
-    rows.forEach(checkWebhookText);
     const last = rows.at(-1);
     const next_cursor =
       found.length > limit && last
@@ -103,10 +106,10 @@ export class WebhookEventTypeCatalogueService {
     const items = rows.map(({ author_id, decision, published, ...row }) => ({
       event_type: row.event_type,
       source_version: row.source_version,
-      schema_version: row.schema_version,
-      payload_contract_ref: row.payload_contract_ref,
-      allowed_fields: row.allowed_fields,
-      data_classes: row.data_classes,
+      schema_version: shownConnectorText(row.schema_version),
+      payload_contract_ref: shownConnectorText(row.payload_contract_ref),
+      allowed_fields: shownConnectorText(row.allowed_fields),
+      data_classes: shownConnectorText(row.data_classes),
       max_payload_bytes: row.max_payload_bytes,
       state: published ? 'published' : (decision ?? 'draft'),
       drafted_by_me: author_id === actorId,
@@ -115,7 +118,7 @@ export class WebhookEventTypeCatalogueService {
   }
 
   async withdraw(actor: string, event_type: string, reason?: string) {
-    checkWebhookText({ event_type, reason });
+    requireConnectorText(reason);
     return this.prisma.$transaction((tx) =>
       withdrawType(tx, actor, event_type, reason),
     );
@@ -128,12 +131,11 @@ export class WebhookEventTypeCatalogueService {
       take: limit + 1,
     });
     const rows = found.slice(0, limit);
-    rows.forEach(checkWebhookText);
     const items = rows.map((row) => ({
       event_type: row.event_type,
-      schema_version: row.schema_version,
-      payload_contract_ref: row.payload_contract_ref,
-      data_classes: row.data_classes,
+      schema_version: shownConnectorText(row.schema_version),
+      payload_contract_ref: shownConnectorText(row.payload_contract_ref),
+      data_classes: shownConnectorText(row.data_classes),
       approved: row.approved_at !== null && !row.withdrawn_at,
       version: row.withdrawn_at ? 2 : 1,
       state: row.withdrawn_at
@@ -143,7 +145,7 @@ export class WebhookEventTypeCatalogueService {
           : row.approved_at
             ? 'published'
             : 'unapproved',
-      withdrawal_reason: row.withdrawal_reason,
+      withdrawal_reason: shownConnectorText(row.withdrawal_reason),
       requested_by_me: row.withdrawal_requested_by === actor,
     }));
     const next_cursor =

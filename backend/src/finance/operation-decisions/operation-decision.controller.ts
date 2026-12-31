@@ -22,6 +22,8 @@ import {
   OperationDecisionDraftDto,
   OperationDecisionRevocationDto,
 } from './dto/operation-decision.dto';
+import { ReplayedThrough } from '../../common/interceptors/idempotency.interceptor';
+import { decisionReplayView } from './operation-decision-rows.helper';
 import { OperationDecisionService } from './operation-decision.service';
 
 const DRAFT = 'finance.provider_decision.draft';
@@ -39,6 +41,7 @@ export class OperationDecisionController {
   @Post('drafts')
   @StoredSchoolCapability(DRAFT)
   @RequireMfaProof()
+  @ReplayedThrough(decisionReplayView)
   @ApiOperation({ summary: 'Draft a provider operation decision' })
   draft(
     @Req() req: SchoolCapabilityRequest,
@@ -53,6 +56,7 @@ export class OperationDecisionController {
   @Post('drafts/:draftId/publication')
   @StoredSchoolCapability(PUBLISH)
   @RequireMfaProof()
+  @ReplayedThrough(decisionReplayView)
   @ApiOperation({ summary: 'Publish a draft as a second person' })
   publish(
     @Req() req: SchoolCapabilityRequest,
@@ -67,6 +71,7 @@ export class OperationDecisionController {
   @Post(':id/revocation')
   @StoredSchoolCapability(PUBLISH)
   @RequireMfaProof()
+  @ReplayedThrough(decisionReplayView)
   @ApiOperation({ summary: 'Revoke a provider operation decision' })
   revoke(
     @Req() req: SchoolCapabilityRequest,

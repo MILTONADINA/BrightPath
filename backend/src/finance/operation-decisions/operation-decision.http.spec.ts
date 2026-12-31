@@ -227,6 +227,32 @@ it('J196: the gate admits only after a second person publishes, and denies after
   }
 });
 
+it('J196: a decision stored before the text rule can still be revoked, is listed with its text hidden, and stays denied', async () => {
+  const { app, api, session, money, gate } = await setup();
+  try {
+    const { body } = await api.post(`${root}/drafts`).send(terms).expect(201);
+    session.sub = STAFF_2;
+    const published = await api
+      .post(`${root}/drafts/${body.id}/publication`)
+      .expect(201);
+    const old = 'paid from 1234 5678 9012';
+    money.provider_operation_decisions.rows[0].product_version = old;
+    expect(await gate(SCHOOL_A)).toBe('allow');
+    const listed = await api.get(root).expect(200);
+    expect(listed.body.items).toHaveLength(1);
+    expect(listed.text).not.toContain('5678');
+    const revoked = await api
+      .post(`${root}/${published.body.id}/revocation`)
+      .send({ reason: 'Contract ended 2026-12-31' })
+      .expect(201);
+    expect(revoked.text).not.toContain('5678');
+    expect(revoked.body.revocation_reason).toBe('Contract ended 2026-12-31');
+    expect(await gate(SCHOOL_A)).toBe('deny');
+  } finally {
+    await app.close();
+  }
+});
+
 it('J196: holding both duties does not allow self-publication', async () => {
   const { app, api, session } = await setup(true);
   try {

@@ -5,7 +5,10 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { requireConnectorText } from '../../common/connector-text.helper';
+import {
+  requireConnectorText,
+  shownConnectorText,
+} from '../../common/connector-text.helper';
 import { PlatformOperatorActs } from '../../platform/platform-operator-acts';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -30,6 +33,14 @@ const conflict = (code: string, message: string) =>
  * Feature 93: append-only subscription policy versions. One operator drafts, a
  * second publishes; a published version ends only by being superseded.
  */
+const shownPolicy = <T extends { reason: unknown; minimum_rights: unknown }>(
+  row: T,
+): T => ({
+  ...row,
+  reason: shownConnectorText(row.reason),
+  minimum_rights: shownConnectorText(row.minimum_rights),
+});
+
 @Injectable()
 export class SubscriptionPolicyService {
   private readonly logger = new Logger('subscription.policy');
@@ -155,9 +166,7 @@ export class SubscriptionPolicyService {
   async drafts(query: SubscriptionPolicyListQueryDto) {
     const limit = Math.min(query.limit ?? 25, 100);
     const rows = await listDrafts(this.prisma, query.cursor, limit + 1);
-    for (const row of rows)
-      requireConnectorText(row.reason, row.minimum_rights);
-    return page(rows, limit);
+    return page(rows.map(shownPolicy), limit);
   }
 
   async versions(query: SubscriptionPolicyListQueryDto) {
@@ -167,9 +176,7 @@ export class SubscriptionPolicyService {
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
-    for (const row of rows)
-      requireConnectorText(row.reason, row.minimum_rights);
-    return page(rows, limit);
+    return page(rows.map(shownPolicy), limit);
   }
 
   /** The schools a draft may name (FR-017): id and name only. */

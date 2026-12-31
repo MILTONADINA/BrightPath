@@ -1,4 +1,7 @@
-import { requireConnectorText } from '../../common/connector-text.helper';
+import {
+  PROTECTED_REFERENCE,
+  shownConnectorText,
+} from '../../common/connector-text.helper';
 import type {
   provider_operation_decisions,
   provider_operation_decision_drafts,
@@ -47,15 +50,15 @@ export function decisionView(
       ? { published_at: row.published_at }
       : {
           revoked_at: row.revoked_at,
-          revocation_reason: row.revocation_reason,
+          revocation_reason: shownConnectorText(row.revocation_reason),
         };
-  requireConnectorText(row.product_version, state.revocation_reason);
   return {
     id: row.id,
     organization_id: row.organization_id,
     created_at: row.created_at,
     ...decisionTerms(row),
-    account_ref: 'Protected reference',
+    product_version: shownConnectorText(row.product_version),
+    account_ref: PROTECTED_REFERENCE,
     ...state,
   };
 }
@@ -85,4 +88,23 @@ export function decisionTerms(row: {
     valid_from: new Date(row.valid_from),
     valid_to: new Date(row.valid_to),
   };
+}
+
+/** An answer stored before the reference was protected is masked on replay. */
+export function decisionReplayView(
+  _prisma: PrismaService,
+  _tenantId: string | undefined,
+  cached: unknown,
+): Promise<unknown> {
+  if (typeof cached !== 'object' || cached === null || !('id' in cached))
+    return Promise.resolve(cached);
+  const shown = Object.fromEntries(
+    Object.entries(cached).map(([key, value]: [string, unknown]) => [
+      key,
+      key === 'product_version' || key === 'revocation_reason'
+        ? shownConnectorText(value)
+        : value,
+    ]),
+  );
+  return Promise.resolve({ ...shown, account_ref: PROTECTED_REFERENCE });
 }

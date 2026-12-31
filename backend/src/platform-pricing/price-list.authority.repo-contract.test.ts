@@ -6,7 +6,7 @@
  * chain. Supplied: who is signed in (the BFF session).
  */
 import { randomUUID } from 'node:crypto';
-import { type INestApplication, Module, ValidationPipe } from '@nestjs/common';
+import { type INestApplication, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { BFF_COOKIE, BffHttpPolicy } from '../auth/bff-http-policy.helper';
@@ -23,6 +23,7 @@ import { MfaBindingStore } from '../auth/web-ceremonies/mfa-binding.store';
 import { PurposeElevationVerifier } from '../auth/web-credentials/purpose-elevation.helper';
 import { SessionElevationStore } from '../auth/web-credentials/session-elevation.store';
 import { installEvidenceRoster } from '../cohort-profiles/testing/operator-evidence-roster.spec-helper';
+import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { RELEASE_AUTHORITY_BOOT } from '../release-authority/release-authority-gate.helper';
 import { PlatformPricingModule } from './platform-pricing.module';
@@ -197,13 +198,7 @@ beforeAll(async () => {
       })),
     }),
   );
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
 });
 
@@ -334,6 +329,8 @@ describe('FR-032 price list and school offer authority', () => {
     expect(inForce.body).toMatchObject({
       status: 'unavailable',
       price_list: null,
+      region_map: null,
+      trial_terms: null,
     });
     await elevate();
     const early = await call(
@@ -440,6 +437,10 @@ describe('FR-032 price list and school offer authority', () => {
       setTimeout(done, Date.parse(newer) - Date.now() + 500),
     );
     const listed = await call(`${BASE}/versions?kind=price_list`).expect(200);
+    expect(listed.body).toMatchObject({
+      pagination: 'LIVE_KEYSET',
+      next_cursor: null,
+    });
     expect(
       (listed.body as { items: { state: string }[] }).items
         .map((item) => item.state)
@@ -451,6 +452,7 @@ describe('FR-032 price list and school offer authority', () => {
       `${BASE}/schools/${randomUUID()}/offers`,
       offerDraft(),
     ).expect(404);
+    expect(JSON.stringify(elsewhere.body)).toContain('RESOURCE');
     expect(JSON.stringify(elsewhere.body)).not.toContain('price_amount');
     await elevate();
     const offer = await call(
@@ -459,6 +461,7 @@ describe('FR-032 price list and school offer authority', () => {
     ).expect(201);
     expect(offer.body).toMatchObject({
       state: 'draft',
+      tenant_id: school.tenantId,
       school_id: schoolId,
       currency: 'KES',
       active_students: '3',
@@ -470,6 +473,10 @@ describe('FR-032 price list and school offer authority', () => {
     userId = reviewer;
     sessionId = randomUUID();
     await elevate();
-    await call(path, { intent_id: randomUUID() }).expect(201);
+    const approved = await call(path, { intent_id: randomUUID() }).expect(201);
+    expect(approved.body).toMatchObject({
+      state: 'approved',
+      price_amount: '370.35',
+    });
   });
 });

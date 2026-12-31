@@ -118,6 +118,12 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/commercial-offers',
+  // FR-032: price list and school offer operations, admitted by the operator
+  // roster and deny_only (ledger BM-242).
+  'GET /api/v1/platform/pricing/versions',
+  // FR-032: price list and school offer operations, admitted by the operator
+  // roster and deny_only (ledger BM-242).
+  'GET /api/v1/platform/pricing/versions/in-force',
   // The operator's named-tenant claims read (FR-052), refused in release
   // runtimes like the query form it replaces (uncatalogued); ledger BM-237;
   // supervisor ruling 2026-12-23, owner confirms before main; review
@@ -145,6 +151,18 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // FR-032: price list and school offer operations, admitted by the operator
+  // roster and deny_only (ledger BM-242).
+  'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+  // FR-032: price list and school offer operations, admitted by the operator
+  // roster and deny_only (ledger BM-242).
+  'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+  // FR-032: price list and school offer operations, admitted by the operator
+  // roster and deny_only (ledger BM-242).
+  'POST /api/v1/platform/pricing/versions',
+  // FR-032: price list and school offer operations, admitted by the operator
+  // roster and deny_only (ledger BM-242).
+  'POST /api/v1/platform/pricing/versions/:draftId/approve',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

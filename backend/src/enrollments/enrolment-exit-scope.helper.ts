@@ -15,8 +15,11 @@ import {
   type DomainPersistenceActor,
 } from '../domain-persistence/domain-persistence-identity.helper';
 import type { EnrolmentExitView } from './dto/enrolment-exit-response.dto';
+import { findMembershipTarget } from '../enrolment-read/membership-exit.helper';
+import type { MembershipReader } from '../enrolment-read/membership-store';
 
-type ScopeReader = Pick<Prisma.TransactionClient, 'student_enrollments'>;
+type ScopeReader = Pick<Prisma.TransactionClient, 'student_enrollments'> &
+  MembershipReader;
 
 /** Tenant, leaf school and enrolment every exit query is predicated on. */
 export interface EnrolmentExitCtx {
@@ -25,6 +28,8 @@ export interface EnrolmentExitCtx {
   enrolmentId: string;
   studentId: string;
   actorId: string;
+  /** Set when the id names a membership (feature 96 FR-014), not a legacy row. */
+  store?: 'membership';
 }
 
 /**
@@ -53,18 +58,45 @@ export async function resolveEnrolmentExitCtx(
       students: { select: { organization_id: true } },
     },
   });
-  const organizationId = row?.students?.organization_id ?? null;
-  if (!row || !organizationId) throw persistenceNotFound('Enrollment');
+  const found = row
+    ? {
+        organizationId: row.students?.organization_id ?? null,
+        enrolmentId: row.id,
+        studentId: row.student_id,
+      }
+    : await membershipCtx(prisma, actor, enrolmentId);
+  const organizationId = found?.organizationId ?? null;
+  if (!found || !organizationId) throw persistenceNotFound('Enrollment');
   if (!scopeCoversOrganization(actor.scope, organizationId)) {
     throw persistenceNotFound('Enrollment');
   }
   return {
+    ...found,
     tenantId: actor.tenantId,
     organizationId,
-    enrolmentId: row.id,
-    studentId: row.student_id,
     actorId: actor.actorId,
   };
+}
+
+async function membershipCtx(
+  prisma: ScopeReader,
+  actor: DomainPersistenceActor,
+  id: string,
+) {
+  const target = await findMembershipTarget(
+    prisma,
+    actor.tenantId,
+    actor.scope,
+    id,
+  );
+  return target
+    ? {
+        organizationId: target.organizationId,
+        enrolmentId: target.membershipId,
+        studentId: target.learnerId,
+        store: 'membership' as const,
+      }
+    : null;
 }
 
 export interface StoredExit {
@@ -73,6 +105,8 @@ export interface StoredExit {
   tenant_id?: string | null;
   organization_id?: string | null;
   enrolment_id: string;
+  /** A membership withdrawal only: the civil day, column @db.Date. */
+  ended_on?: Date;
   effective_at: Date;
   reason_code: string;
   reason_text: string | null;
@@ -92,6 +126,9 @@ export function toEnrolmentExitView(
   return {
     exit_id: exit.id,
     enrolment_id: exit.enrolment_id,
+    ...(exit.ended_on
+      ? { ended_on: exit.ended_on.toISOString().slice(0, 10) }
+      : {}),
     effective_at: exit.effective_at.toISOString(),
     reason_code: exit.reason_code,
     reason_text: exit.reason_text,
@@ -122,7 +159,7 @@ export const EXIT_SELECT = {
   request_digest: true,
 } as const;
 
-/** Read the exit and its end events, both under tenant + leaf predicates. */
+/** Read a legacy exit and its end events, under tenant + leaf predicates. */
 export async function readEnrolmentExit(
   prisma: Pick<
     Prisma.TransactionClient,

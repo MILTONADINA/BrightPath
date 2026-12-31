@@ -14,6 +14,7 @@ import {
   RegisterSubjectCombinationDto,
   WithdrawSubjectCombinationDto,
 } from '../dto/institution.dto';
+import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 
 @Injectable()
 export class SecondaryService {
@@ -25,14 +26,14 @@ export class SecondaryService {
     private subjectCombination: SecondarySubjectCombinationService,
   ) {}
 
-  getFormStreams(userId: string) {
-    return this.prefect.getFormStreams(userId);
+  getFormStreams(userId: string, granted?: ActorOrganizationScope) {
+    return this.prefect.getFormStreams(userId, granted);
   }
   getFormRankings(u: string, f?: number, s?: string, t?: number, a?: string) {
     return this.prefect.getFormRankings(u, f, s, t, a);
   }
-  getSubjectCombinations(userId: string) {
-    return this.prefect.getSubjectCombinations(userId);
+  getSubjectCombinations(userId: string, granted?: ActorOrganizationScope) {
+    return this.prefect.getSubjectCombinations(userId, granted);
   }
   createSubjectCombination(userId: string, data: CreateSubjectCombinationDto) {
     return this.prefect.createSubjectCombination(userId, data);

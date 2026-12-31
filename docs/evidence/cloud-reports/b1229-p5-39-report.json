@@ -1,0 +1,87 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/cloud-build-p5-39-20261222 b780753ecd merged with origin/dev 663dc5a435 (dev not past it; no conflicts)",
+  "branch": "feature/cloud-b1229-p5-39",
+  "items": {
+    "P5#39": {
+      "state": "Row-title proofs hold on current dev (the 16 rows of the earlier build, plus 6 shared-label rows now scoped by feature). The six-point bar is not met. Assessed for the ICT screens and routes only; the other seven modules of this item were not re-assessed.",
+      "six_points_ict": {
+        "1_real_route_or_screen_test": "portal: holds for the dashboard panels (mocked API). backend: the tests of this piece call guards and controllers; the grant-only route cases are on the unmerged branch in join_steps 1.",
+        "2_stored_holder_admitted": "not held: all four ICT modules bind DENY_ALL_ICT_GRANT_SOURCE on this head.",
+        "3_bp_capability_ids": "not held: the portal ICT code asks for ict.* ids.",
+        "4_record_written_by_product_routes": "not held on this head (follows point 2).",
+        "5_way_in": "not held: /it/dashboard is mounted with no menu entry, deliberately (apps/portal/src/hooks/useRoleNavigation/nav-support.ts:173-176, FR-005).",
+        "6_record_producible": "not shown: ICT routes are refused in a release-restricted runtime."
+      }
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "picker reaches every readable service record",
+      "clause": "features/feature-20-ict-support.md, Screen Requirements (FR-007, INV-TRUTH-004)",
+      "test": "apps/portal/src/components/ict-support/__tests__/FR-007.test.tsx :: the service picker reaches a record beyond the first page",
+      "red": "Unable to find role=\"button\" and name \"Show more service records\" (Tests 1 failed | 14 passed (15))",
+      "green": "Tests 15 passed (15)",
+      "code": "apps/portal/src/components/ict-support/IntegrationChangePanels.tsx (IctLoadMore under the picker)"
+    },
+    {
+      "criterion": "shared label+id row titles name their feature (10 FR-008; 23 FR-001..FR-005)",
+      "clause": "row counting rule of the P5#39 brief",
+      "test": "backend/src/clinic-visits/p5-39-row-titles.repo-contract.test.ts :: a row whose label and id other features share names its feature too",
+      "red": "lists 10 FR-008, 23 FR-001..FR-005 (Tests: 1 failed, 2 passed, 3 total)",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "title-only changes in six spec files"
+    },
+    {
+      "criterion": "FR-005 for the device, service and integration-change routes",
+      "clause": "features/feature-20-ict-support.md FR-005 (BP-RELEASE-AC-001)",
+      "test": "backend/src/it-support/ict-admin-routes-dark.FR-005.spec.ts",
+      "red": "none: characterisation of behaviour already on dev; no product code changed",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "unchanged"
+    }
+  ],
+  "spec_tests_after_merge": {
+    "p5-39 row titles (repo-contract)": "3 passed",
+    "it-support-fr-008 (repo-contract)": "1 passed",
+    "clinical-release.FR-009": "71 passed",
+    "it-support-fr-001,002,003,004,005,009,010,014,015": "7,12,6,2,10,6,13,13,11 passed",
+    "FR-011 / FR-012 / FR-013": "10 / 8 / 19 passed",
+    "portal FR-006 / FR-007": "6 / 15 passed",
+    "portal FR-005 / FR-005-route": "7 / 11 passed",
+    "retitled files (counseling FR-008, library x5)": "11; 13,8,8,3,6 passed"
+  },
+  "checks": {
+    "head_checked": "81ca2d4f6f",
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "PASS (0 errors, baseline 0)",
+    "36": "PASS: 671 Flutter test files — 0 orphans (backend line: 7268 suites — 0 orphans)",
+    "43": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "44": "PASS (both checkers)",
+    "unbounded_queries": "PASS: 8356 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "migrations": [],
+  "changed_assertions": [],
+  "join_steps": [
+    "1. ICT ticket desk grant binding (df4587799b) and raise-ticket membership (d5b279f0fb) are not on dev and were not merged here: their verify briefs are lead-held and merging them admits holders. Both verdicts are ACCEPT; raise-ticket follow_ups 1 (candidate-read cap, INV-TRUTH-004) stays open. The label-gate sweep's FIX verdict was on df4587799b; d5b279f0fb addresses the raise-ticket refusal it found.",
+    "2. backend/src/activities/activities-release-inventory.spec.ts:47-48: prefix both titles with 'feature 03 ' (another brief's lane)."
+  ],
+  "owner_questions": [
+    "20 FR-008: who reviews the PENDING BP_GLOBAL_AC_001..012 cells of the five ICT rows? Default: they keep blocking; nothing is admitted.",
+    "ICT way-in (point 5): a menu entry needs a server-issued release signal and BP-* ids. Default: no entry."
+  ],
+  "commits": [
+    "31f6ff8cf0 merge origin/dev",
+    "87c08633c7 picker",
+    "d9f1e5afa2 row titles",
+    "81ca2d4f6f FR-005 routes",
+    "plus this report"
+  ],
+  "not_done": [
+    "No verifier branch for this piece exists on origin (feature/cloud-verify-auto-build-p5-39-20261222 is absent), so it has no independent verdict.",
+    "NOT_PROVEN titles kept, each still true: 03 FR-009 (activities-feature-03-rows-b.spec.ts, release-catalogue decision); 23 FR-006 (library-accessibility-contract-fr-006, recorded accessibility pass); 59 FR-016 (PENDING cells) and FR-017 (migration objects outside the backend mount); 60 FR-018 (native device-loss signal).",
+    "The docs/p5-39-predicates-*-20261223 readings (FIX verdicts, read at dev 8dfddb4aa0) are not verifier reports of this piece and were not re-verified against current dev; later dev commits changed cursor scoping and target-id lookups. Each needs a re-read by its owner.",
+    "The external row counter is not in the repository and was not run."
+  ]
+}

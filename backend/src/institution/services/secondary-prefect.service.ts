@@ -15,6 +15,7 @@ import {
   prefectBoardScopeWhere as boardWhere,
   prefectRosterScopeWhere,
 } from './prefect-scope.helper';
+import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { PREFECT_BOARD_SELECT } from './prefect-board-select';
 import { buildFormStreamResponses } from './form-stream-response.helper';
 import {
@@ -40,7 +41,7 @@ export class SecondaryPrefectService {
     return profile.tenant_id;
   }
 
-  async getFormStreams(userId: string) {
+  async getFormStreams(userId: string, granted?: ActorOrganizationScope) {
     const tenantId = await this.requireTenantId(userId);
 
     // Form streams = tenant-scoped class_sections mapped to the portal contract.
@@ -48,7 +49,7 @@ export class SecondaryPrefectService {
       where: {
         tenant_id: tenantId,
         is_active: true,
-        ...(await classSchoolWhere(this.prisma, tenantId, userId)),
+        ...(await classSchoolWhere(this.prisma, tenantId, userId, granted)),
       },
       orderBy: { name: 'asc' },
       take: 200,
@@ -70,9 +71,12 @@ export class SecondaryPrefectService {
     return [] as unknown[];
   }
 
-  async getSubjectCombinations(userId: string) {
+  async getSubjectCombinations(
+    userId: string,
+    granted?: ActorOrganizationScope,
+  ) {
     const tenantId = await this.requireTenantId(userId);
-    return listSubjectCombinations(this.prisma, tenantId, userId);
+    return listSubjectCombinations(this.prisma, tenantId, userId, granted);
   }
 
   async createSubjectCombination(

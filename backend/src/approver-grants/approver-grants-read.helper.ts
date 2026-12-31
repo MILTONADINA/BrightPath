@@ -110,7 +110,11 @@ async function unrevoked(
     const excluded = new Set(revoked.map((row) => row.grant_id));
     live.push(...rows.filter((row) => !excluded.has(row.id)));
     if (live.length > LOOKUP_CEILING)
-      throw new ConflictException({ code: 'APPROVER_LOOKUP_INCOMPLETE' });
+      throw new ConflictException({
+        code: 'APPROVER_LOOKUP_INCOMPLETE',
+        message:
+          'Too many live grants to check: more than 200 are held, so nothing is written',
+      });
     if (rows.length < PAGE) return live;
     after = rows[rows.length - 1].id;
   }

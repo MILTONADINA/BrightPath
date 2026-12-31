@@ -14,6 +14,13 @@ none given, so report `migration_numbers_needed`. No edit to gates, workflows, b
 First search the pushed heads on origin for the item ids and reuse what exists.
 
 Money code. Verdict was FIX (four red checks). One round: fix the listed HIGH and MEDIUM and the reds, register the module, join it to sign-up's school
-opening where the port exists. Missing: a held payment has no exit (a money rule: refuse by default, ask); nothing re-drives an unsettled paid row;
+opening where the port exists. Missing: a held payment has no exit (BUILD the ruling below); nothing re-drives an unsettled paid row;
 the M-Pesa and Stripe sandbox adapters are unmounted (sandbox only, no live key, no provider network call in tests). Card settlement needing a
 finance change and a sandbox key stays out and is named. School fee collection and platform payment stay separate.
+
+## Ruling: held platform payment (CTO, 2026-12-31, PROVISIONAL)
+A held payment never moves by itself. Two exits, each DRAFTED by one platform operator and APPROVED by a second, reason and audit in the same
+transaction: (a) apply it to ONE open invoice of the SAME tenant with the SAME currency and EXACTLY the same amount; (b) mark it "return owed": it
+settles nothing, stays visible in a list, a person returns it at the provider and its provider reference is recorded when done. No partial
+application, no change of amount or currency, no other tenant. Everything else is refused. Write the rule in the feature file as PROVISIONAL, and in
+your report give the text of one owner-decisions row and one ledger line (it blocks the release from main, not the merge).

@@ -323,6 +323,17 @@ Constraints: no stored attendance percentage as a source of truth (derive from n
 
 ---
 
+### Stored school grants and runtime activation (b1231, PROVISIONAL)
+
+The empty role map is retired (CTO defaults 20 and 21, 12-31-2026; owner may overrule). A role label admits nobody.
+
+- **AC1** Nine operations are named school capabilities the school administrator grants on the permissions panel: `tertiary.attendance.session.publish`, `session.correct`, `roster.read`, `signal.submit`, `record.commit`, `record.correct`, `qr.issue`, `nfc.batch`, `remark.write`. A holder of the stored grant is admitted at that school only. Without the grant, at another school, or in a support session, the operation is refused.
+- **AC2** `session.publish`, `session.correct` and `record.correct` need a proven second factor; the others need none.
+- **AC3** Course attendance is active only in a runtime not marked release-restricted. Biometric, exam-eligibility bar, warnings and guardian disclosure stay off. QR and NFC have no approval record, so FR-010 keeps them refused. Biometric management is not a grantable capability (FR-009).
+- **AC4** `qr.respond` is the learner's own act: it is admitted by a live student record of the caller at the school, never by a grant.
+- **AC5** NFC card revocation has no capability and stays refused.
+- **Not done:** the session, record and evidence stores are still the refusing defaults, so an admitted caller reaches the store and is refused there. No screen calls these routes.
+
 ## Dependencies, Risks & Open Questions
 
 | Kind | Item | Mitigation or owner |

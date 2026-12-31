@@ -14,9 +14,7 @@ import { SlugClaimController } from './slug-claim.controller';
 import { SlugClaimService } from './slug-claim.service';
 import { DomainClaimController } from './domain-claim.controller';
 import { DomainClaimService } from './domain-claim.service';
-import {
-  TENANT_DOMAIN_PROOF,
-} from './domain-proof.port';
+import { TENANT_DOMAIN_PROOF } from './domain-proof.port';
 import { DeletionPlanController } from './deletion-plan.controller';
 import { DeletionPlanService } from './deletion-plan.service';
 import {

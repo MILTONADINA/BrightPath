@@ -187,6 +187,23 @@ export const proveOwnerClaims: Prover = async (route) => {
   };
 };
 
+/** A roster signed now, naming this person with these duties. */
+function rosterSource(duties: readonly string[]) {
+  const from = new Date(Date.now() - 60_000);
+  const to = new Date(Date.now() + 60_000);
+  const fixture = rosterFixture({
+    personId: PRINCIPAL_A1,
+    capabilities: duties,
+    issuedAt: from,
+    expiresAt: to,
+    entry: {
+      effective_from: from.toISOString(),
+      expires_at: to.toISOString(),
+    },
+  });
+  return { current: () => Promise.resolve(fixture.current()) };
+}
+
 interface TermsAttempt {
   duties?: readonly string[];
   granted?: boolean;
@@ -218,21 +235,16 @@ export const proveCancellationTerms: Prover = async (route) => {
         findMany: () => Promise.resolve([{ role: 'platform_admin' }]),
       },
     }) as object as PrismaService;
+    // A write path reads the operator's live profile.
+    Object.assign((prisma as unknown as { profiles: object }).profiles, {
+      findFirst: () => Promise.resolve({ status: 'active', archived_at: null }),
+    });
     const resolver = new AuthoritySourceResolver(
       prisma,
       undefined,
       undefined,
       stepUps(false),
-      rosterFixture({
-        personId: PRINCIPAL_A1,
-        capabilities: attempt.duties ?? [duty],
-        issuedAt: new Date(Date.now() - 60_000),
-        expiresAt: new Date(Date.now() + 3_600_000),
-        entry: {
-          effective_from: new Date(Date.now() - 60_000).toISOString(),
-          expires_at: new Date(Date.now() + 60_000).toISOString(),
-        },
-      }),
+      rosterSource(attempt.duties ?? [duty]),
       memoryRosterMark(),
     );
     const authority = new TenancyLifecycleAuthority(
@@ -282,7 +294,8 @@ export const proveCancellationTerms: Prover = async (route) => {
     expected: {
       positive: 'ADMIT served=1',
       rosterWithoutTheDuty: '403 LIFECYCLE.OPERATION.NOT_GRANTED served=0',
-      rosterWithoutLiveGrant: '403 LIFECYCLE.OPERATION.NOT_GRANTED served=0',
+      // The route guard refuses first: no live grant, no platform role.
+      rosterWithoutLiveGrant: '403 served=0',
       impersonated: '403 served=0',
       withoutStepUp: write
         ? '403 LIFECYCLE.STEP_UP.REQUIRED served=0'

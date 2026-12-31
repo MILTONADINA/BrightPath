@@ -9,6 +9,11 @@ vi.mock('@/lib/backend-api', async (original) => ({
   backendApi: api,
 }));
 
+const stepUp = vi.hoisted(() => ({ run: vi.fn() }));
+vi.mock('@/components/web-session/useStepUp', () => ({
+  useStepUp: () => ({ runWithStepUp: stepUp.run }),
+}));
+
 import CancellationTermsPage from '../CancellationTermsPage';
 
 const DRAFT = {
@@ -37,6 +42,14 @@ describe('Cancellation terms', () => {
         : { items: [DRAFT] },
     }));
     api.post.mockReset().mockResolvedValue({ data: {} });
+    stepUp.run.mockReset().mockImplementation((_purpose: string, act: () => Promise<unknown>) => act());
+  });
+
+  it('asks for the platform step-up when publishing', async () => {
+    app();
+    await choose();
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish version 3' }));
+    await waitFor(() => expect(stepUp.run).toHaveBeenCalledWith('PLATFORM_TENANT_LIFECYCLE', expect.any(Function)));
   });
 
   it('publishes the version that was read', async () => {
@@ -73,6 +86,7 @@ describe('Cancellation terms', () => {
     fireEvent.change(notice, { target: { value: '12' } });
     fireEvent.click(save);
     await waitFor(() => expect(api.post).toHaveBeenCalled());
+    expect(stepUp.run).toHaveBeenCalledWith('PLATFORM_TENANT_LIFECYCLE', expect.any(Function));
     expect(api.post.mock.calls[0][0]).toBe('/platform/cancellation-terms/t-1/versions');
     expect(api.post.mock.calls[0][1]).toMatchObject({
       notice_period_days: 12, appeal_period_days: 5, reactivation_window_days: 30, retained_paths: [],

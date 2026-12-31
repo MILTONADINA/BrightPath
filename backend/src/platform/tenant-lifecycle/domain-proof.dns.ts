@@ -42,9 +42,13 @@ export type TxtResolver = Pick<Resolver, 'resolveTxt'>;
 const refused = (message: string) =>
   new DomainException(ErrorCode.DOMAIN_PROOF_INVALID, message);
 
-function assertPublic(domain: string): void {
+/** A verify refusal: raised before any write, so the request key is released. */
+const unverified = (message: string) =>
+  Object.assign(refused(message), { provenNoEffect: true as const });
+
+function assertPublic(domain: string, refuse = refused): void {
   if (!isPublicHostName(domain))
-    throw refused('Only a public domain name can be verified');
+    throw refuse('Only a public domain name can be verified');
 }
 
 /**
@@ -62,6 +66,7 @@ export class DnsTxtDomainProof implements DomainProofPort {
   }
 
   async issueChallenge(subject: DomainClaimSubject): Promise<DomainChallenge> {
+    await Promise.resolve(); // a refusal below is a rejection, as the port says
     assertPublic(subject.domain);
     const issuedAt = new Date();
     return {
@@ -74,12 +79,13 @@ export class DnsTxtDomainProof implements DomainProofPort {
   async observe(
     subject: DomainClaimSubject & { challengeRef: string },
   ): Promise<DomainProofObservation> {
-    assertPublic(subject.domain);
+    assertPublic(subject.domain, unverified);
     const name = `${DNS_PROOF_LABEL}.${subject.domain}`;
     const values = await this.lookup(name);
-    if (values.length === 0) throw refused(`The record ${name} was not found`);
+    if (values.length === 0)
+      throw unverified(`The record ${name} was not found`);
     if (values.some((value) => value !== subject.challengeRef))
-      throw refused(
+      throw unverified(
         `The record ${name} must hold only the current value shown on this page`,
       );
     return {
@@ -105,7 +111,7 @@ export class DnsTxtDomainProof implements DomainProofPort {
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'ENOTFOUND' || code === 'ENODATA') return [];
-      throw refused(
+      throw unverified(
         'The DNS server did not answer, so the domain is not verified',
       );
     }

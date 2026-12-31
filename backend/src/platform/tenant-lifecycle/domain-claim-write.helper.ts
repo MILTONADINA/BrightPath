@@ -85,7 +85,11 @@ async function expirePendingClaims(
 ) {
   const now = new Date();
   await tx.tenant_domain_claims.updateMany({
-    where: { ...where, state: 'pending', created_at: { lte: expiredBefore(now) } },
+    where: {
+      ...where,
+      state: 'pending',
+      created_at: { lte: expiredBefore(now) },
+    },
     data: { state: 'removed', removed_at: now, removal_reason: 'expired' },
   });
 }

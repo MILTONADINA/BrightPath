@@ -13,6 +13,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import CancellationTermsDraftForm from './CancellationTermsDraftForm';
 import { formatInstant, mutationErrorMessage, useOnline } from './platform-lifecycle-shared';
 
@@ -35,6 +36,7 @@ interface School { id: string; name: string }
 
 export default function CancellationTermsPage() {
   const online = useOnline();
+  const { runWithStepUp } = useStepUp();
   const client = useQueryClient();
   const [schoolId, setSchoolId] = useState('');
   const [cursor, setCursor] = useState<string | null>(null);
@@ -63,7 +65,9 @@ export default function CancellationTermsPage() {
     setBusy(true);
     setMessage(null);
     try {
-      await backendApi.post(`${BASE}/${schoolId}/versions/${row.id}/publications`, { reviewed_version: row.version });
+      await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () =>
+        backendApi.post(`${BASE}/${schoolId}/versions/${row.id}/publications`, { reviewed_version: row.version }),
+      );
       setMessage({ ok: true, text: `Version ${row.version} published.` });
     } catch (error) {
       setMessage({ ok: false, text: mutationErrorMessage(error) });

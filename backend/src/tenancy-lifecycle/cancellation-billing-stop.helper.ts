@@ -72,16 +72,17 @@ export async function retryPendingBillingStops(
   billing: TenantBillingStopPort,
   logger?: { error: (message: string, detail: string) => void },
 ): Promise<void> {
-  const rows = await prisma.tenant_cancellations
-    .findMany({
+  // A failure here is logged and never fails the billing run that calls it.
+  let rows: TenantCancellationRow[] = [];
+  try {
+    rows = await prisma.tenant_cancellations.findMany({
       where: { state: 'scheduled', billing_stop_state: 'pending' },
       orderBy: [{ billing_stop_attempts: 'asc' }, { id: 'asc' }],
       take: RETRY_BATCH,
-    })
-    .catch((error: unknown) => {
-      logger?.error('Billing stop retry could not read', String(error));
-      return [];
     });
+  } catch (error) {
+    logger?.error('Billing stop retry could not read', String(error));
+  }
   for (const row of rows) {
     // One tenant's failure never stops the others or the billing run.
     await attemptBillingStop(prisma, billing, row, null).catch(

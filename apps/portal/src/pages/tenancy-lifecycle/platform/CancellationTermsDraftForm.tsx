@@ -6,6 +6,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import FormGroup from '@mui/material/FormGroup';
 import FormLabel from '@mui/material/FormLabel';
 import TextField from '@mui/material/TextField';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import { mutationErrorMessage, postIntent } from './platform-lifecycle-shared';
 
 const PATHS = ['security', 'rights', 'billing_dispute', 'export', 'reconciliation', 'recovery', 'safety'];
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export default function CancellationTermsDraftForm({ path, disabled, onSaved, onFailed }: Props) {
+  const { runWithStepUp } = useStepUp();
   // The notice preset is a suggestion the drafter can change; at least one day.
   const [days, setDays] = useState<Record<string, string>>({ notice_period_days: '30' });
   const [kept, setKept] = useState<string[]>([]);
@@ -40,12 +42,14 @@ export default function CancellationTermsDraftForm({ path, disabled, onSaved, on
     if (!ready) return;
     setBusy(true);
     try {
-      await postIntent(path, {
-        ...Object.fromEntries(PERIODS.map(([name]) => [name, Number(days[name])])),
-        retained_paths: kept,
-        source_ref: source.trim(),
-        effective_from: new Date(from).toISOString(),
-      }, intent);
+      await runWithStepUp('PLATFORM_TENANT_LIFECYCLE', () =>
+        postIntent(path, {
+          ...Object.fromEntries(PERIODS.map(([name]) => [name, Number(days[name])])),
+          retained_paths: kept,
+          source_ref: source.trim(),
+          effective_from: new Date(from).toISOString(),
+        }, intent),
+      );
       setIntent(crypto.randomUUID());
       onSaved();
     } catch (error) {
@@ -59,7 +63,7 @@ export default function CancellationTermsDraftForm({ path, disabled, onSaved, on
   const edited = () => setIntent(crypto.randomUUID());
 
   return (
-    <Box component="form" onSubmit={save} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+    <Box component="form" onSubmit={(event) => { void save(event); }} noValidate sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {PERIODS.map(([name, label, max]) => (
         <TextField
           key={name}

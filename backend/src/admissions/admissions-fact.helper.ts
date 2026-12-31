@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
-import { AuditService } from '../audit/audit.service';
 import { AuditLogParams } from '../audit/audit-log.types';
+import type { AdmissionsAuditWriter } from './admissions-audit-writer.port';
 
 /** An admissions fact always names its resource and its school. */
 export type AdmissionFact = AuditLogParams & {
@@ -22,7 +22,7 @@ export type AdmissionFact = AuditLogParams & {
  */
 export async function recordAdmissionFact(
   tx: Prisma.TransactionClient,
-  audit: AuditService,
+  audit: AdmissionsAuditWriter,
   fact: AdmissionFact,
   eventType: string,
 ): Promise<void> {

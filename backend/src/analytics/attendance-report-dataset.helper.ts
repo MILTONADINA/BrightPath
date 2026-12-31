@@ -1,3 +1,7 @@
+import {
+  correctedMarkShifts,
+  effectiveGroups,
+} from '../attendance/attendance-effective-mark.helper';
 import { BadRequestException, PayloadTooLargeException } from '@nestjs/common';
 import {
   assertMaterializationWithinLimit,
@@ -95,29 +99,30 @@ async function loadCompleteAttendanceGroups(
   classSectionId: string,
   date: { gte: Date; lte: Date },
 ) {
-  const grouped = await prisma.attendance_entries.groupBy({
-    by: ['student_id', 'status'],
-    where: {
+  const where = {
+    tenant_id: tenantId,
+    attendance_records: {
       tenant_id: tenantId,
-      attendance_records: {
-        tenant_id: tenantId,
-        class_id: classId,
-        date,
-      },
-      students: {
-        tenant_id: tenantId,
-        organization_id: organizationId,
-        deleted_at: null,
-        student_enrollments: {
-          some: {
-            tenant_id: tenantId,
-            class_section_id: classSectionId,
-            status: { in: ENROLLED_STATUSES },
-            deleted_at: null,
-          },
+      class_id: classId,
+      date,
+    },
+    students: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      deleted_at: null,
+      student_enrollments: {
+        some: {
+          tenant_id: tenantId,
+          class_section_id: classSectionId,
+          status: { in: ENROLLED_STATUSES },
+          deleted_at: null,
         },
       },
     },
+  };
+  const grouped = await prisma.attendance_entries.groupBy({
+    by: ['student_id', 'status'],
+    where,
     _count: { id: true },
     orderBy: [{ student_id: 'asc' }, { status: 'asc' }],
     take: 200001,
@@ -127,7 +132,14 @@ async function loadCompleteAttendanceGroups(
       'Attendance report aggregates exceeded the 200,000-row materialisation ceiling; narrow the request',
     );
   }
-  return grouped;
+  return effectiveGroups(
+    grouped.map((row) => ({
+      student_id: row.student_id,
+      status: row.status,
+      marks: row._count.id,
+    })),
+    await correctedMarkShifts(prisma, tenantId, where),
+  );
 }
 
 export async function buildAttendanceReportDataset(
@@ -193,14 +205,14 @@ export async function buildAttendanceReportDataset(
     { total: number; present: number; absent: number; late: number }
   >();
   for (const row of grouped) {
-    if (!roster.has(row.student_id)) continue;
+    if (!row.student_id || !roster.has(row.student_id)) continue;
     const current = counts.get(row.student_id) ?? {
       total: 0,
       present: 0,
       absent: 0,
       late: 0,
     };
-    const count = row._count.id;
+    const count = row.marks;
     current.total += count;
     if (row.status === 'present') current.present += count;
     if (row.status === 'absent') current.absent += count;

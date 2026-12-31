@@ -1,3 +1,8 @@
+import {
+  effectiveMarkSql,
+  REGISTER_CORRECTIONS,
+} from '../attendance/attendance-effective-mark.helper';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -152,9 +157,7 @@ export class StatsGradeLevelsService {
       ? analyticsOrganizationSql(attendanceScope, 's.organization_id')
       : Prisma.empty;
 
-    const rows = await this.prisma.$queryRaw<
-      Array<{ grade_level_id: string; present: number; total: number }>
-    >(Prisma.sql`
+    const query = Prisma.sql`
       WITH student_grade AS (
         SELECT DISTINCT ON (se.student_id)
                se.student_id,
@@ -169,14 +172,19 @@ export class StatsGradeLevelsService {
         ORDER BY se.student_id, se.created_at DESC
       )
       SELECT sg.grade_level_id AS grade_level_id,
-             COUNT(*) FILTER (WHERE ae.status = 'present')::int AS present,
+             COUNT(*) FILTER (WHERE ${effectiveMarkSql('ae')} = 'present')::int AS present,
              COUNT(*)::int AS total
       FROM attendance_entries ae
       JOIN student_grade sg ON sg.student_id = ae.student_id
       WHERE ae.tenant_id = ${tenantId}
         AND ae.created_at >= ${thirtyDaysAgo}
       GROUP BY sg.grade_level_id
-    `);
+    `;
+    const rows = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+      this.prisma.$queryRaw<
+        Array<{ grade_level_id: string; present: number; total: number }>
+      >(query),
+    );
 
     for (const row of rows) {
       const total = Number(row.total) || 0;

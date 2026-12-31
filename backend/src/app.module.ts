@@ -15,6 +15,7 @@ import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.modul
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
 import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
 import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
+import { SchoolCapabilityReadsModule } from './school-capability-grants/school-capability-reads.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
@@ -98,6 +99,7 @@ import { RecruitmentModule } from './recruitment/recruitment.module';
 import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
+import { BoardingDietLimitsModule } from './boarding/boarding-diet-limits.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
@@ -208,8 +210,11 @@ import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
+import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
+import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
+import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
 
 @Module({
   imports: [
@@ -249,6 +254,7 @@ import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prere
     RoleGrantsModule,
     ApproverGrantsHttpModule,
     SchoolCapabilityGrantsModule,
+    SchoolCapabilityReadsModule,
     UsersModule,
     AcademicModule,
     FinanceModule,
@@ -318,6 +324,7 @@ import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prere
     RecruitmentModule,
     TertiaryModule,
     BoardingModule,
+    BoardingDietLimitsModule,
     DisciplinaryModule,
     WaveMWiringModule,
     TvetModule,
@@ -429,8 +436,11 @@ import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prere
     ApiReplayModule,
     PrivacyRightsModule,
     WaveA1WiringModule,
+    BoardingAssignmentsModule,
+    HrStaffAssignmentsModule,
     WaveA2WiringModule,
     EnrolmentPrerequisiteReadsWiringModule,
+    WaveBWiringModule,
   ],
   controllers: [AppController],
   providers: [

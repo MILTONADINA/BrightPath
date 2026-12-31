@@ -18,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
@@ -67,7 +68,7 @@ export class TertiaryOfferingSectionMappingController {
   @ApiOperation({
     summary: 'List the mappings in force of one school (FR-021)',
   })
-  @ApiResponse({ status: 200, type: OfferingSectionMappingPageView })
+  @ProjectedResponse(OfferingSectionMappingPageView)
   list(
     @Param('organizationId', ParseUUIDPipe) org: string,
     @Query() query: MappingPageQueryDto,
@@ -78,7 +79,7 @@ export class TertiaryOfferingSectionMappingController {
 
   @Get('offerings')
   @ApiOperation({ summary: 'List the offerings that can be mapped (FR-021)' })
-  @ApiResponse({ status: 200, type: MappingChoicePageView })
+  @ProjectedResponse(MappingChoicePageView)
   offerings(
     @Param('organizationId', ParseUUIDPipe) org: string,
     @Query() query: MappingPageQueryDto,
@@ -91,7 +92,7 @@ export class TertiaryOfferingSectionMappingController {
   @ApiOperation({
     summary: 'List the class sections that can be mapped (FR-021)',
   })
-  @ApiResponse({ status: 200, type: MappingChoicePageView })
+  @ProjectedResponse(MappingChoicePageView)
   classSections(
     @Param('organizationId', ParseUUIDPipe) org: string,
     @Query() query: MappingPageQueryDto,
@@ -104,7 +105,7 @@ export class TertiaryOfferingSectionMappingController {
   @ApiOperation({
     summary: 'Map an offering to a class section (FR-021)',
   })
-  @ApiResponse({ status: 201, type: OfferingSectionMappingView })
+  @ProjectedResponse(OfferingSectionMappingView, { created: true })
   @ApiResponse({ status: 409, description: 'Already mapped or reused intent' })
   create(
     @Param('organizationId', ParseUUIDPipe) org: string,
@@ -117,7 +118,7 @@ export class TertiaryOfferingSectionMappingController {
   @Post(':id/end')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'End a mapping; a repeat answers it (FR-021)' })
-  @ApiResponse({ status: 200, type: OfferingSectionMappingView })
+  @ProjectedResponse(OfferingSectionMappingView)
   end(
     @Param('organizationId', ParseUUIDPipe) org: string,
     @Param('id', ParseUUIDPipe) id: string,

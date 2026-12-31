@@ -6,37 +6,49 @@
     {
       "id": "F1",
       "severity": "HIGH",
-      "item": "J162",
-      "title": "The second person approves an outcome invalidation without seeing what it invalidates",
-      "where": "apps/portal/src/pages/tvet/rule-publication/RequestList.tsx:50",
-      "detail": "The card prints only payload keys that do not end in 'id'. The invalidation payload's outcomeId, expectedRuleVersionId, authorId and intentId are all dropped (key names: backend/src/tvet/competency/tvet-producer-submission-stored.ts, recomposedRow). The named approver sees reason, evidence reference and effective window, then Approve: no learner, component, result or author. The published invalidation is append-only (feature 91 FR-017), so the screen gives the two-person rule nothing to check. The same filter hides the programme and certification version on a rule request.",
-      "basis": "Read from source; no test renders a request card with a payload.",
-      "repair": "The request list answers, under the same tenant, school and named-approver predicates, the learner label, component key, result and author for an invalidation (programme and certification version for a rule); the card shows them; one screen test asserts it. Admits nobody new."
+      "item": "J160, J162",
+      "title": "A role-label holder named at one school reads another school's choice lists, learner names included, without being named there",
+      "where": "backend/src/tvet/competency/tvet-producer-named.guard.ts:93",
+      "detail": "The guard checks the nomination at namedSchool, which prefers body.organization_id over query.organization_id (auth/role-grants/staff-route-schools.ts:28-31). Both choice GETs serve query.organization_id (tvet/tvet-producer-choices.controller.ts:54 and :72). A person whose role rows cover schools A and B, named at A only, sends GET ...choices?organization_id=B with a JSON body naming A: RolesGuard accepts both named schools, the guard asks the nomination at A, and the list of B is returned. Breaks J160-J162-SCREENS AC2 (choice reads admitted only by the nomination) and the same-source rule of the named-approver check. The staff-grant path is safe: staff-grant-route.ts refuses a mismatch. Routes are on no release list.",
+      "basis": "Run. A temporary jest file (real TvetModule, only SupabaseGuard replaced, teacher rows at both schools, nomination at SCHOOL only) printed: plain=403 OPERATION.NOT_PERMITTED split=200 {learners:[],outcomes:[]}. The world holds no learners, so the lists are empty; the query behind them is scoped to school B. The file was deleted and is not committed. Shown on outcome-invalidation-choices; competency-rule-choices uses the same decorator and guard (read).",
+      "repair": "Decide the nomination on the school the handler serves and refuse a request that names two different schools; add that case to tvet-producer-named-approver.http.spec.ts. Narrows admission only."
     },
     {
       "id": "F2",
       "severity": "HIGH",
+      "item": "J162",
+      "title": "The second person approves an outcome invalidation without seeing what it invalidates",
+      "where": "apps/portal/src/pages/tvet/rule-publication/RequestList.tsx:50",
+      "detail": "The card prints only payload keys that do not end in 'id'. The invalidation payload's outcomeId, expectedRuleVersionId, authorId and intentId are all dropped (key names: backend/src/tvet/competency/tvet-producer-submission-stored.ts, recomposedRow). The named approver sees reason, evidence reference and effective window, then Approve: no learner, component, result or author. The published invalidation is append-only (feature 91 FR-017), so the screen gives the two-person rule nothing to check. The same filter hides the programme and certification version on a rule request. The builder lists 'the invalidation reviewer card shows no learner identity' under missing; raised to HIGH here because no component or result is shown either and the act cannot be undone.",
+      "basis": "Read from source (RequestList.tsx filter; tvet-producer-submission-stored.ts recomposedRow builds the camelCase keys); no test renders a request card with a payload.",
+      "repair": "The request list answers, under the same tenant, school and named-approver predicates, the learner label, component key, result and author for an invalidation (programme and certification version for a rule); the card shows them; one screen test asserts it. Admits nobody new."
+    },
+    {
+      "id": "F3",
+      "severity": "HIGH",
       "item": "J160",
       "title": "No real user can draft a competency rule version: the certification rule version list cannot be filled through the product",
       "where": "backend/src/auth/role-grants/school-capability-schools.helper.ts:31",
-      "detail": "A certification rule version needs an accreditor vocabulary version and a regulator authority version. Their routes require tvet.accreditor_vocabulary.* and tvet.regulator_authority.*, none of which is in school-capability.catalogue.ts, so schoolsHolding returns no school and all of those routes refuse everyone. The list the draft form requires is therefore always empty. The builder reports J160 PARTIAL and says the list 'can be empty for a real school'; on product routes it is always empty.",
+      "detail": "A certification rule version needs an accreditor vocabulary version and a regulator authority version. Their routes require tvet.accreditor_vocabulary.* and tvet.regulator_authority.*, none of which is in school-capability.catalogue.ts, so schoolsHolding returns no school and all of those routes refuse everyone. The list the draft form requires is therefore always empty. The builder reports J160 PARTIAL and says the list 'can be empty for a real school'; on product routes it is always empty. The earlier verifier (20aa0b) rated the missing capabilities LOW F4; raised to HIGH here because the J160 screen cannot do its one job.",
       "basis": "Read from source.",
       "repair": "QUESTION for the supervisor: making those capabilities grantable admits new holders, which a repair may not do on its own. Until then J160 stays PARTIAL and must not be counted as usable."
     }
   ],
   "criteria": [
-    "Who may draft and read over HTTP: HOLDS. Named guard on every route of the three controllers (tvet-producer-named.guard.ts:69-107); choice reads need a nomination for role holders too. The role door admits TEACHER/INSTRUCTOR to draft with no effect until a named approver decides (feature 91 FR-017, J160-J162-ROUTES).",
-    "Learner data: HOLDS. Invalidation choices are nomination-only with tenant and school predicates, 25 learners and 100 outcomes (tvet-producer-choices.helper.ts); invalidation read needs a named approver (tvet-invalidation-review.helper.ts, readInvalidationReview).",
-    "Other school and tenant: HOLDS on the routes read. Queries carry tenant_id and organization_id; the guard refuses a school mismatch; pglite and HTTP cases pass.",
-    "Support session: HOLDS. tvet-producer-named.guard.ts:82 and institution-rules-stored-grants.ts refuse it; HTTP case passes for all 11 TVET routes.",
-    "Two-person rule: server side HOLDS (requireProducerApprover refuses the author; academic period publication refuses the draft's author, university-academic-period-draft.helper.ts, assertPublishableDraft). On screen it FAILS, see F1.",
-    "Against dev: admission is wider only where a spec row says so. Institution-rules routes go from refusing everyone to admitting a stored school grant (feature 62 RULES-ROUTE-GRANT-SOURCE, shared reader). Academic period routes go from role labels to a stored BP-ACADEMIC-CALENDAR-001 grant.",
+    "Who may draft and read: FAILS on the two choice reads for role holders (F1). Elsewhere HOLDS: guard on all three controllers (backend/src/tvet/competency/tvet-producer-named.guard.ts:92); the role door lets TEACHER and INSTRUCTOR draft with no effect until a named approver decides (feature 91 J160-J162-ROUTES).",
+    "Learner data: FAILS by F1. Otherwise invalidation choices are tenant and school scoped, 25 learners and 100 outcomes (backend/src/tvet/competency/tvet-producer-choices.helper.ts:50,68,85); the invalidation read needs a named approver (backend/src/tvet/competency/tvet-invalidation-review.helper.ts:66).",
+    "Other school: FAILS by F1. The grant-only path refuses a school mismatch (backend/src/auth/role-grants/staff-grant-route.ts, admit) and every producer and choice query carries tenant_id and organization_id.",
+    "Support session: HOLDS (backend/src/tvet/competency/tvet-producer-named.guard.ts:89; backend/src/institution-rules/institution-rules-stored-grants.ts:24); HTTP case passes for all 11 TVET routes.",
+    "Two-person rule: server side HOLDS (backend/src/tvet/competency/tvet-producer-governance.helper.ts:81; backend/src/university/university-academic-period-draft.helper.ts:143). On screen it FAILS (F2).",
+    "Against dev: HOLDS apart from F1 (new routes). Institution-rules routes go from refusing everyone to a stored school grant (features/feature-62-institution-model.md:397). Academic period routes go from role labels to a stored BP-ACADEMIC-CALENDAR-001 grant (backend/src/university/tertiary-academic-period.controller.ts:49); no second-factor use was found in the period services, and the only reader of the dropped @Roles is RolesGuard and the operator publication helper.",
     "Money: the diff has no money path.",
-    "Admitting case over the real route: HOLDS for the TVET routes. Only SupabaseGuard is replaced and user_roles is empty (tvet-producer-named-approver.http.spec.ts). Write routes assert only 'not 401/403 and below 500', so no case drafts, approves and reads one record end to end.",
-    "Catalogue: the 15 new rows cite pending ids registered in PENDING_REGISTRATION (67 passed); release-root selection gains no id from this diff.",
-    "Migration: one new file (20261229213900), RLS on with deny for anon and authenticated; no dev migration is edited by the diff.",
-    "J160 can a user do it: NO (F2). Menu entry: published by the staging adapter through stagingDutiesOf (read from source; the test calls approverDutiesOf and the portal test stubs /me/capabilities); hidden in a release-restricted build.",
-    "J162 can a user do it: the screen works up to approval, but blind (F1)."
+    "Admitting case over the real route: HOLDS for the TVET routes (only SupabaseGuard replaced, user_roles empty, backend/src/tvet/tvet-producer-named-approver.http.spec.ts:215). Write routes assert only 'not 401/403 and below 500' (:223); no case drafts, approves and reads one record.",
+    "Catalogue: the new rows cite pending ids registered in PENDING_REGISTRATION (backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:391, 67 passed); release-root selection gains no id from this diff.",
+    "Migration: one new file (supabase/migrations/20261229213900_tertiary_academic_period_drafts.sql), RLS on with deny for anon and authenticated; no dev migration is edited.",
+    "Earlier verifier 20aa0b MEDIUM F1: fixed (tertiary-academic-period.spec.ts 21 passed). Its LOW F4 is open (F3 here); its LOW F5 is unchanged.",
+    "J160 six points: 1 holds; 2 holds for the rule routes; 3 by source only; 4 by source (nomination screen apps/portal/src/pages/admin/role-grants/ApproversPanel.tsx); 5 holds in a non-release build; 6 FAILS (F3).",
+    "J162 six points: 1 holds; 2 holds; 3 by source only (backend/src/ux-journeys/staging-release-catalogue.adapter.ts:138); 4 by source; 5 holds in a non-release build; 6 not proven (the drafter must be the recording assessor, see follow_ups). The user reaches approval only blind (F2).",
+    "Real GET /me/capabilities emitting the two duties: NOT PROVEN by a run. staging-approve-duty-admission.spec.ts answers 500 here, inside tenantOwnerOperations before the duty call."
   ],
   "tests_run": {
     "tvet-producer-named-approver.http.spec.ts": "Tests: 69 passed, 69 total",
@@ -45,7 +57,9 @@
     "tertiary-academic-period.spec.ts": "Tests: 21 passed, 21 total",
     "release-list-cites-registered-rows": "Tests: 67 passed, 67 total",
     "release-catalogue-fr-007.spec.ts": "1 failed, 5 passed: seven bindings not pinned (enrolment and research_catalogue), none added by this diff",
-    "release-root-selected-ids": "3 failed, 1 passed: enrolment.membership.list and enrolment.prerequisite-policy.read are extra, neither added by this diff"
+    "release-root-selected-ids": "3 failed, 1 passed: enrolment.membership.list and enrolment.prerequisite-policy.read are extra, neither added by this diff",
+    "temporary probe for F1 (deleted)": "PROBE plain=403 split=200; Tests: 1 passed, 1 total",
+    "staging-approve-duty-admission.spec.ts": "cases fail with Expected 200, Received 500 (TypeError in tenant-owner-records.store.ts:19); not run on the base"
   },
   "type_checks": {
     "backend": "tsc --noEmit exit 0",
@@ -61,11 +75,13 @@
     "university-academic-period publication now needs a stored draft; the portal and Flutter have no caller of these routes, so J094 has no screen.",
     "tertiary_academic_period_drafts has no database trigger behind 'never changed', and organization_id is not tied to tenant_id by a composite key.",
     "The certification decision route says in its comment that no grant source is bound (tvet-certification-decision.controller.ts); one now is.",
-    "capability-ids.generated.json has quoted approver_duties keys (already a builder join step)."
+    "capability-ids.generated.json has quoted approver_duties keys (already a builder join step).",
+    "The invalidation read still returns the stored audit changes, request digest included (earlier LOW F5)."
   ],
   "not_done": [
     "Whole touched folders and base runs: not run, the brief asks for the spec tests.",
     "The two red release suites were not re-run on the base; the judgement rests on the diff not adding the extra ids.",
-    "The builder's J161, Dart clients and join steps were not judged."
+    "The builder's J161, Dart clients and join steps were not judged.",
+    "staging-approve-duty-admission.spec.ts not run on the base: the builder says it is red there."
   ]
 }

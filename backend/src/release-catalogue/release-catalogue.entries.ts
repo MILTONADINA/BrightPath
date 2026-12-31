@@ -4076,6 +4076,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     duty_separation: 'only a live operator grant holding saas.catalog.manage',
     projection: 'the declared version page fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.version.list',
   },
   {
@@ -4108,6 +4109,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     duty_separation: 'only a live operator grant holding saas.catalog.manage',
     projection: 'the declared in-force fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.version.in_force_read',
   },
   {
@@ -4143,6 +4145,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'a live operator grant holding saas.catalog.manage; drafting never publishes',
     projection: 'the declared version fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.version.draft',
   },
   {
@@ -4177,6 +4180,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'a live operator grant holding saas.catalog.approve, never the drafter',
     projection: 'the declared version fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.version.approve',
   },
   {
@@ -4212,6 +4216,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'a live operator grant holding saas.catalog.manage; price and count are never caller supplied',
     projection: 'the declared offer fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.school_offer.draft',
   },
   {
@@ -4245,6 +4250,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'a live operator grant holding saas.catalog.approve, never the drafter',
     projection: 'the declared offer fields only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.pricing.school_offer.approve',
   },
 

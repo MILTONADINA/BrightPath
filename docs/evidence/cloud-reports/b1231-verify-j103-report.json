@@ -1,0 +1,63 @@
+{
+  "verdict": "ACCEPT",
+  "head": "f1e62c88a48345a80d7b7c97d1a329719d7bc863",
+  "compared_with": "origin/dev 216d4d59fe (not merged into the head). Scope judged: origin/dev against the trial merge tree of dev and the head (67 files).",
+  "criteria": [
+    "Tenant boundary: HOLDS. Tenant comes from the session and must equal the snapshot principal tenant (university-course-catalogue.guard.ts canActivate); every course, version and department query and write in the writer, publication, draft-target, read and count helpers carries tenant_id",
+    "School boundary: HOLDS. Schools come only from the caller's stored grants; a body department_id is checked against them (university-course-writer.helper.ts:55-70); drafts are filtered by organization_id (writer.service.ts:88, publication.helper.ts:19). See follow-up 2 for a moved department",
+    "Permission: HOLDS, nothing weaker than dev. New routes use SupabaseGuard plus a guard admitting only the named grants; no role bundle holds either id; both need a second factor (school-capability.catalogue.ts:573-575); draft and publish are a separation pair (:629); a drafter or editor cannot publish (publication.helper.ts)",
+    "Sign-in and support session: HOLDS. No change to sign-in; an impersonated request is refused before any read (guard.ts:49, common/request-identity.ts requestGrantPrincipalId)",
+    "Money: not applicable, no money column or charge. No double write: serializable transactions, one-open-draft unique index, intent_id unique per tenant; publish and retire are repeat-safe",
+    "Admitting case over the real route with stored grants: HOLDS for the route guards. university-course-chain.FR-025.repo-contract.test.ts issues both course grants through POST access/schools/:id/capabilities with zero user_roles rows, and refuses no grant, the other school and a support session. It seeds the school-membership role grants, faculty and department directly, and does not install AppModule's global guards",
+    "Release: HOLDS. Seven own pending ids; the four restricted runtimes refuse all seven routes (university-course-catalogue.release.spec.ts, which opens the sign-in and course guards so only the release can refuse)",
+    "Migration: HOLDS. Against merged base 7901315941 the only migration change is the new file; RLS on the new table with a deny policy; direct writes revoked; no existing row rewritten; the dropped unique (tenant_id, code) index has no other writer or ON CONFLICT user found on university_courses"
+  ],
+  "findings": [],
+  "bar_six_points": {
+    "item": "J103 university course writer",
+    "1_real_route_or_routed_screen": "holds",
+    "2_binding_admits_stored_holder": "holds for the route guards; the global guard chain was not exercised",
+    "3_capability_ids_emitted_by_me_capabilities": "read in code only, not executed: the named school grants (not BP-* ids, per the named-grant menu ruling) come from the staging adapter; a release build does not show them",
+    "4_admitting_record_written_by_product_routes": "holds for the two course grants; membership rows are seeded in the test",
+    "5_way_in": "holds outside a release build (menu entry); none in a release build, by design",
+    "6_needed_record_producible_on_same_chain": "DOES NOT HOLD for an operator-provisioned school: see follow-up 1"
+  },
+  "can_a_user_do_it": [
+    "1 menu entry: yes outside a release build, for a holder of either grant",
+    "2 picked from lists: yes; the department list stops at the first 100",
+    "3 route mounted: yes, backend and portal",
+    "4 admitted by a stored grant: yes at the course routes; the school administrator issues it through the product grant route",
+    "5 catalogue row per route: yes, seven pending rows",
+    "6 real guard chain: admit and three refusals yes for the route guards only",
+    "Whole journey: a school that already has a department can draft, publish (second person), list and retire in development or test. No one can in a restricted runtime. A grant-only operator-chain school with no department cannot start"
+  ],
+  "migration_old_number": "Nothing cites 20261230003500 for this migration except its file name and the two builder reports (b1231-j103-finish-report.json). No script, inventory, pin or test cites the number or the name. Dev's 20261230003500 is a different file (academic_class_teacher_intent). 20261230014800 is unused on dev and dev holds nothing after 20261230003600; none of dev's three newer migrations touches university_courses.",
+  "tests": {
+    "university-course-chain.FR-025.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+    "university-course-writer.FR-025.repo-contract.test.ts": "Tests: 7 passed, 7 total (one idle Postgres client error logged)",
+    "university-course-catalogue.release.spec.ts": "Tests: 43 passed, 43 total",
+    "FR-025.courseCatalogue.test.tsx": "Tests 9 passed (9)",
+    "FR-025.courseDraftReceipt.test.tsx": "Tests 4 passed (4)",
+    "backend tsc --noEmit --incremental false": "exit 0",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+    "shared typecheck": "tsc --noEmit, no diagnostics",
+    "unbounded-queries": "PASS: 8978 backend files, 1888 findMany calls, zero unbounded",
+    "god-files": "PASS: 8471 source files scanned with four per-tree floors",
+    "secret_scan_history": "after unshallowing, none of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 exists in the history of the head; gitleaks is not installed here and was not run"
+  },
+  "follow_ups": [
+    "1 MEDIUM, bar 6: creating a faculty or department needs the ADMIN role label with no grant admission (university-faculty.controller.ts:74-75, university-departments.controller.ts:77-78), so a grant-only school cannot make the department a course needs. Outside this lane",
+    "2 MEDIUM: a department can be moved to a faculty of another school (university-departments-mutations.service.ts:104-130). An open draft keeps the old organization_id, while editDraft (writer.service.ts:100) and publishDraft (publication.helper.ts:35) only check the department is in one of the caller's schools. A one-school holder then finds the draft stuck (new version refused COURSE_DRAFT_EXISTS; only retire clears it); a holder at both schools could publish with the code checked against the old school. Compare the department's school with draft.organization_id",
+    "3 LOW: createDraft answers a reused intent_id carrying different fields with the old draft as success (writer.service.ts:36-46). The portal keys the intent on the body, so it does not do this",
+    "4 LOW: the department picker has no load-more past 100 (CourseForm.tsx); a failed 'Load more' of courses or drafts shows no message (CourseCataloguePage.tsx:51)",
+    "5 LOW: after a STALE_COURSE_DRAFT refusal the edit form keeps the old revision until Cancel and reopen",
+    "6 LOW: retire is one person and is recorded as a G1.6 FINDING (separation-of-duty.census.spec.ts)",
+    "7 Joiner: the trial merge with dev 216d4d59fe conflicts in operation-catalogue.json, G5.5 pins, G3.3 pins, G3.3.first-half-operations.spec.ts, production-mode-admission-census (json and md, plus the canonical-mount copies) and wire-contract-inventory.json; rename the migration to 20261230014800 and rerun the generators; Dart clients are stale"
+  ],
+  "not_done": [
+    "Grant-only admission through AppModule's global guard chain (waits for staff admission on dev)",
+    "GET /me/capabilities was not called; no browser run",
+    "No whole-folder suites, gate sections [36] [43] [44] [72], release-catalogue or wire-contract checks (verifier runs the spec tests and type checks only)",
+    "Nothing was run on the merged tree"
+  ]
+}

@@ -75,12 +75,9 @@ export async function governanceResource(
         action: c.action === 'end' ? 'appoint' : 'issue',
       },
     });
-    if (
-      !previous ||
-      c.validFrom < previous.valid_from ||
-      c.validFrom >= previous.valid_to ||
-      c.validTo.getTime() !== previous.valid_to.getTime()
-    ) {
+    // Only an ending supersedes, and it is stored with the server clock, so the
+    // request's start date is not compared with the origin's window (FR-031).
+    if (!previous || c.validTo.getTime() !== previous.valid_to.getTime()) {
       throw new ConflictException({
         code: 'RESEARCH_GOVERNANCE_BASE_CONFLICT',
       });

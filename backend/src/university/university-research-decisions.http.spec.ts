@@ -184,3 +184,22 @@ it('offers the school projects and staff to choose from, never the caller', asyn
   await choices('unnamed', 'person').expect(403);
   await choices('nogrant', 'person').expect(403);
 });
+
+it('ends an appointment that has not started yet with a request dated now', async () => {
+  const request = appointment({
+    valid_from: new Date(Date.now() + 10 * DAY).toISOString(),
+  });
+  const made = await world.post('approver', `${BASE}/appointments`, request);
+  const ended = await world.post(
+    'approver',
+    `${BASE}/endings`,
+    appointment({
+      supersedes_id: made.body.id,
+      valid_from: new Date().toISOString(),
+      valid_to: request.valid_to,
+    }),
+  );
+  expect({ status: ended.status, body: ended.body }).toMatchObject({
+    status: 200,
+  });
+});

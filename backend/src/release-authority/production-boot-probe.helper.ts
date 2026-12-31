@@ -155,6 +155,7 @@ export const TCB_MODULES: Readonly<
     '../common/errors/error-contract-wave-a1-rows',
     '../common/errors/error-contract-wave-a2-rows',
     '../common/errors/error-contract-wave-c1-rows',
+    '../common/errors/error-contract-wave-b-rows',
     '../common/errors/error-contract.redaction',
     '../common/errors/error-contract.registry',
     '../common/filters/error-envelope.helper',

@@ -43,4 +43,23 @@ describe('the generated capability id list', () => {
       'BP-ACADEMIC-COHORT-001',
     ]);
   });
+
+  it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009a: a school capability retired from the catalogue leaves the generated list', () => {
+    const school = 'backend/src/auth/role-grants/school-capability.catalogue.ts';
+    const retired = 'employment.clock.manual';
+    const after = read(school).replace(new RegExp(`\\n\\s*'${retired}':[^\\n]*`), '');
+    const readAfter = (file: string) => (file === school ? after : read(file));
+    const ids = (source: (file: string) => string) =>
+      capabilityIdsFrom(
+        source('backend/src/auth/role-grants/first-school-role.catalogue.ts'),
+        source('backend/src/ux-journeys/platform-operator-operations.helper.ts'),
+        source('backend/src/auth/role-grants/pending-route-admissions.ts'),
+        source('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts'),
+        source(school),
+      );
+    expect(holderIdsFrom(read).school_grant_holder).toContain(retired);
+    expect(ids(read)).toContain(retired);
+    expect(holderIdsFrom(readAfter).school_grant_holder).not.toContain(retired);
+    expect(ids(readAfter)).not.toContain(retired);
+  });
 });

@@ -1,3 +1,4 @@
+import { canonicalId } from '../common/validation/canonical-uuid';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
@@ -107,7 +108,7 @@ export async function loadConfiguredRoster(
   const members = await membershipRoster(
     prisma,
     { tenantId, organizationId, asOf: sessionDate },
-    (m) => m.classId === cohortId,
+    (m) => m.classId === canonicalId(cohortId),
   );
   const enrolled = await prisma.student_enrollments.findMany({
     // prisma-scan-allow-unbounded -- roster completeness: a page would let a

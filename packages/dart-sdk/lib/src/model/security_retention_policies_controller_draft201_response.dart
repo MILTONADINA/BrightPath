@@ -3,14 +3,14 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:brightpath_api/src/model/offline_boundaries_manifest_dto.dart';
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
+import 'package:brightpath_api/src/model/retention_policy_draft_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'offline_boundaries_controller_manifest200_response.g.dart';
+part 'security_retention_policies_controller_draft201_response.g.dart';
 
-/// OfflineBoundariesControllerManifest200Response
+/// SecurityRetentionPoliciesControllerDraft201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,15 +18,15 @@ part 'offline_boundaries_controller_manifest200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class OfflineBoundariesControllerManifest200Response
+abstract class SecurityRetentionPoliciesControllerDraft201Response
     implements
-        Built<OfflineBoundariesControllerManifest200Response,
-            OfflineBoundariesControllerManifest200ResponseBuilder> {
+        Built<SecurityRetentionPoliciesControllerDraft201Response,
+            SecurityRetentionPoliciesControllerDraft201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  OfflineBoundariesManifestDto get data;
+  RetentionPolicyDraftView get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -34,39 +34,41 @@ abstract class OfflineBoundariesControllerManifest200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  OfflineBoundariesControllerManifest200Response._();
+  SecurityRetentionPoliciesControllerDraft201Response._();
 
-  factory OfflineBoundariesControllerManifest200Response(
+  factory SecurityRetentionPoliciesControllerDraft201Response(
           [void updates(
-              OfflineBoundariesControllerManifest200ResponseBuilder b)]) =
-      _$OfflineBoundariesControllerManifest200Response;
+              SecurityRetentionPoliciesControllerDraft201ResponseBuilder b)]) =
+      _$SecurityRetentionPoliciesControllerDraft201Response;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(
-          OfflineBoundariesControllerManifest200ResponseBuilder b) =>
+          SecurityRetentionPoliciesControllerDraft201ResponseBuilder b) =>
       b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<OfflineBoundariesControllerManifest200Response>
+  static Serializer<SecurityRetentionPoliciesControllerDraft201Response>
       get serializer =>
-          _$OfflineBoundariesControllerManifest200ResponseSerializer();
+          _$SecurityRetentionPoliciesControllerDraft201ResponseSerializer();
 }
 
-class _$OfflineBoundariesControllerManifest200ResponseSerializer
+class _$SecurityRetentionPoliciesControllerDraft201ResponseSerializer
     implements
-        PrimitiveSerializer<OfflineBoundariesControllerManifest200Response> {
+        PrimitiveSerializer<
+            SecurityRetentionPoliciesControllerDraft201Response> {
   @override
   final Iterable<Type> types = const [
-    OfflineBoundariesControllerManifest200Response,
-    _$OfflineBoundariesControllerManifest200Response
+    SecurityRetentionPoliciesControllerDraft201Response,
+    _$SecurityRetentionPoliciesControllerDraft201Response
   ];
 
   @override
-  final String wireName = r'OfflineBoundariesControllerManifest200Response';
+  final String wireName =
+      r'SecurityRetentionPoliciesControllerDraft201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    OfflineBoundariesControllerManifest200Response object, {
+    SecurityRetentionPoliciesControllerDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -77,7 +79,7 @@ class _$OfflineBoundariesControllerManifest200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(OfflineBoundariesManifestDto),
+      specifiedType: const FullType(RetentionPolicyDraftView),
     );
     if (object.message != null) {
       yield r'message';
@@ -98,7 +100,7 @@ class _$OfflineBoundariesControllerManifest200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    OfflineBoundariesControllerManifest200Response object, {
+    SecurityRetentionPoliciesControllerDraft201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object,
@@ -111,7 +113,7 @@ class _$OfflineBoundariesControllerManifest200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required OfflineBoundariesControllerManifest200ResponseBuilder result,
+    required SecurityRetentionPoliciesControllerDraft201ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -128,8 +130,8 @@ class _$OfflineBoundariesControllerManifest200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(OfflineBoundariesManifestDto),
-          ) as OfflineBoundariesManifestDto;
+            specifiedType: const FullType(RetentionPolicyDraftView),
+          ) as RetentionPolicyDraftView;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -155,12 +157,12 @@ class _$OfflineBoundariesControllerManifest200ResponseSerializer
   }
 
   @override
-  OfflineBoundariesControllerManifest200Response deserialize(
+  SecurityRetentionPoliciesControllerDraft201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = OfflineBoundariesControllerManifest200ResponseBuilder();
+    final result = SecurityRetentionPoliciesControllerDraft201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

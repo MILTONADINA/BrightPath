@@ -1,17 +1,7 @@
-import type { PrismaService } from '../prisma/prisma.service';
+import { asPrisma } from '../common/testing/in-memory-where';
 import { EnrolmentCreateService } from './enrolment-create.service';
 import * as transaction from './enrolment-create-transaction.helper';
 
-jest.mock('../common/natural-key-lock.helper', () => ({
-  withNaturalKeyLock: jest.fn(
-    (
-      _client: unknown,
-      _namespace: string,
-      _keys: string[],
-      run: (tx: object) => unknown,
-    ) => run(tx),
-  ),
-}));
 jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
   ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
   schoolCapabilityGrants: jest
@@ -20,7 +10,13 @@ jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
 }));
 
 const findReplay = jest.fn();
-const tx = { enrolment_memberships: { findFirst: findReplay } };
+const tx = {
+  $executeRaw: () => Promise.resolve(0),
+  enrolment_memberships: { findFirst: findReplay },
+};
+const prisma = asPrisma({
+  $transaction: (run: (client: object) => unknown) => run(tx),
+});
 const dto = {
   organization_id: 'school',
   learner_id: 'learner',
@@ -56,11 +52,7 @@ describe('BP-ENROLMENT-CREATE-001 shared transaction boundary for row 55', () =>
       .spyOn(transaction, 'createEnrolmentInTransaction')
       .mockResolvedValue(view);
     try {
-      await new EnrolmentCreateService({} as PrismaService).create(
-        'tenant',
-        'actor',
-        dto,
-      );
+      await new EnrolmentCreateService(prisma).create('tenant', 'actor', dto);
       expect(create).toHaveBeenCalledWith(tx, 'tenant', 'actor', dto, {
         replay: stored,
       });
@@ -74,9 +66,11 @@ describe('BP-ENROLMENT-CREATE-001 shared transaction boundary for row 55', () =>
       .spyOn(transaction, 'createEnrolmentInTransaction')
       .mockResolvedValue(view);
     try {
-      const result = await new EnrolmentCreateService(
-        {} as PrismaService,
-      ).create('tenant', 'actor', dto);
+      const result = await new EnrolmentCreateService(prisma).create(
+        'tenant',
+        'actor',
+        dto,
+      );
       expect(create).toHaveBeenCalledTimes(1);
       // The replay read is the service's own, tenant-scoped, and its result is handed on.
       expect(findReplay).toHaveBeenCalledWith({

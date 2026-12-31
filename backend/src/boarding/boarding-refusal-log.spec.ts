@@ -12,6 +12,7 @@ import { BoardingService } from './boarding.service';
 import { allocateBedAtomic } from './boarding-bed-allocation-write.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { PlacementRoomSchoolGuard } from './placement-room-school.guard';
 
 /**
  * FR-013 (INV-SEC-005, INV-TRUTH-015): a boarding refusal logs its status,
@@ -114,6 +115,8 @@ describe('FR-013 refusal log (BP-BOARDING-PLACE-001)', () => {
     })
       .overrideGuard(SupabaseGuard)
       .useValue(authenticate)
+      .overrideGuard(PlacementRoomSchoolGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(RolesGuard)
       .useValue(authenticate)
       .compile();

@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   STAFF_DATA_PARTITIONS,
   type StaffDataPartition,
@@ -133,6 +133,16 @@ export class EmploymentProjectionPageView {
   meta!: EmploymentRelationshipsPageMetaDto;
 }
 
+/** The end in force of one assignment: its earliest appended ending. */
+export class EmploymentAssignmentEndingView {
+  @ApiProperty({ type: String, format: 'date-time', description: DATE_COLUMN })
+  effective_at!: string;
+  @ApiProperty({ type: String, format: 'uuid' })
+  recorded_by!: string;
+  @ApiProperty({ type: String, format: 'date-time' })
+  recorded_at!: string;
+}
+
 /** The selected `hr_staff_assignments` columns of one employment. */
 export class EmploymentAssignmentView {
   @ApiProperty({ type: String, format: 'uuid' })
@@ -150,6 +160,12 @@ export class EmploymentAssignmentView {
     description: DATE_COLUMN,
   })
   effective_to!: string | null;
+  @ApiPropertyOptional({
+    type: EmploymentAssignmentEndingView,
+    description:
+      'Present once an ending is recorded; it may be in the future. Absent means open.',
+  })
+  ending?: EmploymentAssignmentEndingView;
 }
 
 /** `EmploymentRelationshipsReadService.findOne`: the projection plus assignments. */

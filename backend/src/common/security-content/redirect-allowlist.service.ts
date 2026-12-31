@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { PublishedRedirectVersions } from './redirect-allowlist-published.service';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import {
@@ -25,12 +26,25 @@ const MAX_ENTRIES = 100;
 export class RedirectAllowlistService {
   private readonly logger = new Logger(RedirectAllowlistService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly published?: PublishedRedirectVersions,
+  ) {}
 
+  /**
+   * With a published version in force for the surface, its exact origins and
+   * nothing else (feature 33 FR-032); with none, the operator rows as before.
+   */
   async entriesFor(
     surface: RedirectSurface,
     now: Date,
   ): Promise<RedirectAllowlistEntry[]> {
+    const origins = await this.published?.originsInForce(surface, now);
+    if (origins) {
+      return origins
+        .map((origin) => ({ surface, origin, pathPrefix: '/' }))
+        .filter(isWellFormedAllowlistEntry);
+    }
     const rows = await this.prisma.redirect_allowlist.findMany({
       where: {
         surface,

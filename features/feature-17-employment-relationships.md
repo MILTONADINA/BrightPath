@@ -111,6 +111,24 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+### HR staff assignments (FR-018; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)
+
+- **FR-018** (BP-EMPLOYMENT-TERMS-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main): A school MUST record which department or other target an employment is assigned to as appended, effective-dated decisions (issue, correction, revocation) under `/staff/schools/{schoolId}/hr-assignments`, with reason, evidence reference and provenance. No decision is edited or removed, and none grants application access.
+- **Who decides and reads (FR-018; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: The caller MUST be a staff member of the school in the path (feature-30 FR-072, FR-073: a live school role grant), MUST hold that school's named-approver nomination for `employment.assignments` (feature-30 FR-019, FR-022), and MUST hold no forbidden duty (feature-30 FR-037). The service checks the nomination; a nomination is never a catalogue capability. Nobody decides an assignment of their own (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`). Transitional: a person holding only a role label still passes RolesGuard today; the target is that a label alone admits nobody; the grant path is the one the designed chain uses. The acceptance criteria below are the grant-only ones.
+
+Acceptance (PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main):
+
+- **AS-HA-AC1**: A staff member who holds only a role grant can be named approver of the family by the school's issuer.
+- **AS-HA-AC2**: A person the school did not name is refused (403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` on a decision, 403 on the history) and nothing is written.
+- **AS-HA-AC3**: The named approver of one school gets at a sibling school, where they hold no grant, the same 404 as for a school that does not exist, on a decision and on the history, and nothing is written.
+- **AS-HA-AC4**: The named approver records a decision at their school and reads it in the history.
+- **AS-HA-AC5**: A revocation dated today brings forward an ending scheduled for later; after it, no later ending can be appended (409).
+- **AS-HA-AC6**: A revocation also cancels a replacement that is scheduled and has not started; a scheduled replacement can itself be revoked. The history says who ended it and when, and after its start date the person holds nothing.
+- **AS-HA-AC7**: An assignment and its scheduled replacement can be ended after their person is offboarded; creating or replacing needs a live staff member.
+- **AS-HA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409). A revocation's receipt says when the assignment ends.
+- **AS-HA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
+- **AS-HA-AC10** (PROVISIONAL, ledger BM-185): Whether the caller is the school's named approver is decided before any target is read. A staff member of the school who is not gets the same 403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` for a real target and an unknown one, and nothing is written.
+
 ## Assumptions
 
 - No requirement of this feature is in list A, B or C of FIRST_SCHOOL_PORTAL_V1. The first school is staff-only and collects only name, work email, role grants and school assignment; personal phone, national ID and HR records are explicitly not collected in V1 (profile section 5).

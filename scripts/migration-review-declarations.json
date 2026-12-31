@@ -654,7 +654,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table boarding_welfare_assignments.",
-        "No later migration mentions these objects.",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229224100_boarding_welfare_assignment_lifecycle).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -839,7 +839,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table boarding_placement_assignments.",
-        "Revert first the later migrations that mention these objects (20261110124524_06_boarding_reconciliation_resolutions).",
+        "Revert first the later migrations that mention these objects (20261229224200_boarding_placement_assignment_lifecycle, 20261110124524_06_boarding_reconciliation_resolutions).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2243,7 +2243,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables hr_partition_bank_tax, hr_partition_compensation, hr_partition_performance, hr_partition_conduct, hr_partition_health, hr_partition_qualifications, hr_partition_safeguarding, hr_partition_identity, hr_partition_contact, hr_linkages, hr_exit_transitions, hr_staff_assignments, hr_employment_versions, hr_employments, then the function bp_hr_append_only_guard().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229224300_hr_staff_assignment_lifecycle, 20261229224200_boarding_placement_assignment_lifecycle, 20261229224100_boarding_welfare_assignment_lifecycle, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2748,7 +2748,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables provider_settlements, provider_evidence, provider_intents, ledger_allocations, ledger_adjustments, collection_settlements, finance_due_policies, finance_obligation_batch_items, finance_obligation_batches, finance_fee_items, then the functions finance_fee_items_guard_update(), finance_obligation_batches_guard(), finance_obligation_batch_items_guard_update(), finance_due_policies_guard_update(), ledger_allocations_append_only(), ledger_adjustments_guard_transition(), collection_settlements_guard_transition(), ledger_assert_headroom(), provider_settlements_require_conclusive_evidence(), provider_facts_append_only().",
-        "Revert first the later migrations that mention these objects (20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
+        "Revert first the later migrations that mention these objects (20261229220000_obligation_refusal_withdrawn_membership, 20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

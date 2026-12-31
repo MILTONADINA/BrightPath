@@ -12,9 +12,17 @@ import { axe, toHaveNoViolations } from 'jest-axe';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const choices = vi.hoisted(() => {
+  const page = (row: object) => ({ data: { success: true, data: { data: [row], meta: { limit: 25, hasMore: false, nextCursor: null } } } });
+  return {
+    '/academic/assignments/staff-choices': page({ id: '5e1f000f-0000-4000-8000-000000000003', staff_number: 'S-1', name: 'Amina Otieno' }),
+    '/academic/cohorts': page({ id: '7c000000-0000-4000-8000-000000000001', name: 'Grade 7 East', level_code: 'G7', version_no: 1 }),
+  } as Record<string, unknown>;
+});
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: (...args: unknown[]) => mockGet(...args),
+    // The choice lists (feature 31 FR-005.b) answer apart from the page's own reads.
+    get: (url: string, ...rest: unknown[]) => (url in choices ? Promise.resolve(choices[url]) : mockGet(url, ...rest)),
     post: (...args: unknown[]) => mockPost(...args),
   },
 }));
@@ -50,8 +58,10 @@ function renderPage() {
 }
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, lastDay = '') {
-  await user.type(screen.getByLabelText('Staff member (UUID)'), STAFF);
-  await user.type(screen.getByLabelText('Published cohort version (UUID)'), COHORT);
+  await user.click(await screen.findByRole('combobox', { name: 'Staff member' }));
+  await user.click(await screen.findByRole('option', { name: 'Amina Otieno (S-1)' }));
+  await user.click(await screen.findByRole('combobox', { name: 'Published cohort version' }));
+  await user.click(await screen.findByRole('option', { name: 'Grade 7 East, level G7, version 1' }));
   await user.type(screen.getByLabelText('Subject code'), 'MATH');
   await user.type(screen.getByLabelText('First day (YYYY-MM-DD)'), '2026-11-26');
   if (lastDay) await user.type(screen.getByLabelText('Last day (YYYY-MM-DD, optional)'), lastDay);

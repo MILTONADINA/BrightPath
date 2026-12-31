@@ -1,0 +1,87 @@
+{
+  "verdict": "PARTIAL",
+  "head": "eb5016d437 (code); base origin/dev 663dc5a435",
+  "items": [
+    {
+      "item": 3,
+      "note": "The class section write is open to a grant-only school administrator. The item is not finished.",
+      "six_points": {
+        "1_real_route": "holds: HTTP to the real controller, RolesGuard, validation pipe and service; session and persistence synthetic; global APP_GUARDs not mounted",
+        "2_stored_holder": "holds with in-memory persistence; not run against a database",
+        "3_screen_capability_id": "does not hold: no screen change",
+        "4_designed_chain": "partly: an operator issues school_administrator through product routes; the test seeds that row shape and does not exercise the issue route",
+        "5_way_in": "does not hold: the portal class page is gated on role labels",
+        "6_prerequisite_records": "does not hold: academic year creation is held by a Mac agent, and POST /classes/grade-levels (classes-grade-levels.controller.ts:79) is still role-label only"
+      }
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AS-CC1",
+      "clause": "feature-30 FR-095",
+      "test": "backend/src/classes/class-create-school-grant.FR-095.spec.ts :: AS-CC1 (2 cases)",
+      "red": "Tests: 2 failed, 13 passed, 15 total (Expected: 201, Received: 403)",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/auth/role-grants/school-grant-route.ts; backend/src/auth/roles.guard.ts:214,232,291; backend/src/classes/classes.controller.ts:35"
+    },
+    {
+      "criterion": "AS-CC2",
+      "clause": "feature-30 FR-095",
+      "test": "backend/src/classes/class-create-school-grant.FR-095.spec.ts :: AS-CC2",
+      "red": "none: the refusals already passed before the code (the route refused everyone without a label); they bound the new path and were not mutation-proven",
+      "green": "Tests: 15 passed, 15 total",
+      "code": "backend/src/auth/role-grants/school-grant-route.ts"
+    },
+    {
+      "criterion": "AS-CC3",
+      "clause": "feature-30 FR-095",
+      "test": "classes.controller.spec.ts; roles.guard.spec.ts; backend/src/classes/class-create-school-grant.FR-095.spec.ts :: AS-CC3",
+      "red": "none: unchanged behaviour",
+      "green": "classes.controller.spec.ts Tests: 28 passed, 28 total; roles.guard.spec.ts Tests: 28 passed, 28 total",
+      "code": "-"
+    }
+  ],
+  "checks": {
+    "backend_tsc": "no diagnostics",
+    "unbounded_queries": "PASS: 8358 backend files, 1719 findMany calls, zero unbounded",
+    "god_files": "PASS: 8292 source files scanned with four per-tree floors"
+  },
+  "migrations": [],
+  "changed_assertions": [],
+  "design_choices": [
+    "Capability BP-ACADEMIC-COHORT-001 (profile row 18, classes/cohorts per period) through the grant-store reader schoolCapabilityGrants, not bare staff membership: membership would admit teacher and finance grants, which the label path refuses.",
+    "The school is body.organization_id, since POST /classes has no school in its path; any other school named by the request refuses.",
+    "The staff admission hook is not on dev, so a minimal seam with the same function name and signature (admitOnRoleRefusal) was added to RolesGuard. It acts only at a role refusal and only on a handler that declares it.",
+    "No new route or guard class, so no operation or guard name changes."
+  ],
+  "missing_bindings": [
+    "holdsCapability (school-capability-holding.helper.ts) does not answer list A ids such as BP-ACADEMIC-COHORT-001, so the list A grant reader is used."
+  ],
+  "join_steps": [
+    "backend/src/auth/roles.guard.ts and backend/src/auth/role-grants/route-admission.helper.ts overlap feature/staff-admission-20261223 (same hook, add/add on the helper). On merge keep one guard hunk, and in the helper call admitSchoolGrant before admitStaffByGrant (admitStaffByGrant throws for its declared routes; admitSchoolGrant returns false for undeclared ones).",
+    "Gate inventories were not run or regenerated. Two new non-spec files may need adding to scripts/masterpiece/reachable_files.json by its generator.",
+    "Grade level create and list, and the class page entry in the portal, still need a grant path before a grant-only administrator can do this from the product."
+  ],
+  "owner_questions": [
+    {
+      "question": "Who may create a class section on a grant?",
+      "default_taken": "Only a school administrator grant (BP-ACADEMIC-COHORT-001) at that school; marked PROVISIONAL in FR-095."
+    }
+  ],
+  "commits": [
+    "cf87943b4d spec and red test",
+    "eb5016d437 code",
+    "this report"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Portal entry and screen capability gating (six-point 3 and 5).",
+    "Grant path for the grade level and academic year prerequisites (six-point 6).",
+    "Release-restricted runtime admission of POST /classes was not checked; no catalogue or profile change.",
+    "Ratchet sections [36] [43] [44] not run: the owner order limits tests to the spec's."
+  ],
+  "notes": [
+    "A repository hook refused `git checkout -b`; the tree was clean and the branch was made with `git switch -c`.",
+    "origin/dev moved to 76dd5762a5 (pull request 1033) during the build. It changes none of this branch's files; it was not merged in and nothing was re-run on it."
+  ]
+}

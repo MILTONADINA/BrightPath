@@ -1366,6 +1366,20 @@ describe('BoardingService', () => {
   // endBedAllocation
   // =========================================================================
   describe('endBedAllocation', () => {
+    const scope = { tenantWide: true, organizationIds: [] };
+    beforeEach(() => {
+      Object.assign(mockPrismaService, {
+        boarding_placement_assignments: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'grant-1' }),
+        },
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([{ dormitory_id: 'd1', organization_id: 'o1' }]),
+        $transaction: jest.fn((work: (tx: unknown) => unknown) =>
+          work(mockPrismaService),
+        ),
+      });
+    });
     it('should end a bed allocation', async () => {
       mockPrismaService.bed_allocations.updateMany.mockResolvedValue({
         count: 1,
@@ -1379,6 +1393,8 @@ describe('BoardingService', () => {
         'ba-1',
         'tenant-1',
         new Date(),
+        scope,
+        'actor-1',
       );
 
       if (result === null) throw new Error('Expected the fixture row to exist');
@@ -1392,7 +1408,13 @@ describe('BoardingService', () => {
       mockPrismaService.bed_allocations.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.endBedAllocation('bad', 'tenant-1', new Date()),
+        service.endBedAllocation(
+          'bad',
+          'tenant-1',
+          new Date(),
+          scope,
+          'actor-1',
+        ),
       ).rejects.toThrow('Allocation not found');
     });
   });

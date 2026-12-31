@@ -148,6 +148,7 @@ describe('naming and withdrawing an approver over HTTP (FR-030)', () => {
       id: named()[0].id,
       family: FAMILY,
       person_id: PERSON,
+      person_name: null,
       named_by: ADMIN,
       effective_from: NOW.toISOString(),
       effective_to: END.toISOString(),

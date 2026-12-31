@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/sync_retained_report_view_dto.dart';
+import 'package:brightpath_api/src/model/safety_decision_recorded.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'sync_retained_report_controller_read200_response.g.dart';
+part 'facility_safety_decisions_controller_record_safety201_response.g.dart';
 
-/// SyncRetainedReportControllerRead200Response
+/// FacilitySafetyDecisionsControllerRecordSafety201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,15 +18,15 @@ part 'sync_retained_report_controller_read200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class SyncRetainedReportControllerRead200Response
+abstract class FacilitySafetyDecisionsControllerRecordSafety201Response
     implements
-        Built<SyncRetainedReportControllerRead200Response,
-            SyncRetainedReportControllerRead200ResponseBuilder> {
+        Built<FacilitySafetyDecisionsControllerRecordSafety201Response,
+            FacilitySafetyDecisionsControllerRecordSafety201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  SyncRetainedReportViewDto get data;
+  SafetyDecisionRecorded get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -34,38 +34,41 @@ abstract class SyncRetainedReportControllerRead200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  SyncRetainedReportControllerRead200Response._();
+  FacilitySafetyDecisionsControllerRecordSafety201Response._();
 
-  factory SyncRetainedReportControllerRead200Response(
-          [void updates(
-              SyncRetainedReportControllerRead200ResponseBuilder b)]) =
-      _$SyncRetainedReportControllerRead200Response;
+  factory FacilitySafetyDecisionsControllerRecordSafety201Response(
+      [void updates(
+          FacilitySafetyDecisionsControllerRecordSafety201ResponseBuilder
+              b)]) = _$FacilitySafetyDecisionsControllerRecordSafety201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(SyncRetainedReportControllerRead200ResponseBuilder b) =>
+  static void _defaults(
+          FacilitySafetyDecisionsControllerRecordSafety201ResponseBuilder b) =>
       b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<SyncRetainedReportControllerRead200Response>
+  static Serializer<FacilitySafetyDecisionsControllerRecordSafety201Response>
       get serializer =>
-          _$SyncRetainedReportControllerRead200ResponseSerializer();
+          _$FacilitySafetyDecisionsControllerRecordSafety201ResponseSerializer();
 }
 
-class _$SyncRetainedReportControllerRead200ResponseSerializer
+class _$FacilitySafetyDecisionsControllerRecordSafety201ResponseSerializer
     implements
-        PrimitiveSerializer<SyncRetainedReportControllerRead200Response> {
+        PrimitiveSerializer<
+            FacilitySafetyDecisionsControllerRecordSafety201Response> {
   @override
   final Iterable<Type> types = const [
-    SyncRetainedReportControllerRead200Response,
-    _$SyncRetainedReportControllerRead200Response
+    FacilitySafetyDecisionsControllerRecordSafety201Response,
+    _$FacilitySafetyDecisionsControllerRecordSafety201Response
   ];
 
   @override
-  final String wireName = r'SyncRetainedReportControllerRead200Response';
+  final String wireName =
+      r'FacilitySafetyDecisionsControllerRecordSafety201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    SyncRetainedReportControllerRead200Response object, {
+    FacilitySafetyDecisionsControllerRecordSafety201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -76,7 +79,7 @@ class _$SyncRetainedReportControllerRead200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(SyncRetainedReportViewDto),
+      specifiedType: const FullType(SafetyDecisionRecorded),
     );
     if (object.message != null) {
       yield r'message';
@@ -97,7 +100,7 @@ class _$SyncRetainedReportControllerRead200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    SyncRetainedReportControllerRead200Response object, {
+    FacilitySafetyDecisionsControllerRecordSafety201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object,
@@ -110,7 +113,8 @@ class _$SyncRetainedReportControllerRead200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required SyncRetainedReportControllerRead200ResponseBuilder result,
+    required FacilitySafetyDecisionsControllerRecordSafety201ResponseBuilder
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -127,8 +131,8 @@ class _$SyncRetainedReportControllerRead200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(SyncRetainedReportViewDto),
-          ) as SyncRetainedReportViewDto;
+            specifiedType: const FullType(SafetyDecisionRecorded),
+          ) as SafetyDecisionRecorded;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -154,12 +158,13 @@ class _$SyncRetainedReportControllerRead200ResponseSerializer
   }
 
   @override
-  SyncRetainedReportControllerRead200Response deserialize(
+  FacilitySafetyDecisionsControllerRecordSafety201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = SyncRetainedReportControllerRead200ResponseBuilder();
+    final result =
+        FacilitySafetyDecisionsControllerRecordSafety201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

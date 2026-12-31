@@ -24,6 +24,7 @@ function build() {
         ),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    hr_employment_versions: { findFirst: jest.fn().mockResolvedValue(null) },
     hr_employments: { findFirst: jest.fn().mockResolvedValue(employment) },
     staff: {
       findFirst: jest

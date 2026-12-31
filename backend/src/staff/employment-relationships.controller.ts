@@ -57,11 +57,7 @@ import {
   description: 'Unknown, out-of-scope or disabled operation',
 })
 @Controller('hr/employments')
-@UseGuards(
-  EmploymentAdmissionGuard,
-  SupabaseGuard,
-  EmploymentCapabilityGuard,
-)
+@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, EmploymentCapabilityGuard)
 export class EmploymentRelationshipsController {
   constructor(
     private readonly terms: EmploymentRelationshipsTermsService,

@@ -118,6 +118,8 @@ const PINS = readCensusPins<ReleaseDisabledCensus>(
  * merge-receipts/verifier-integration-2-d1ca5a48ad.json.
  */
 const DENY_ONLY_BINDINGS = [
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'DELETE /api/v1/hr/employments/:id/exit',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft_list).
   'GET /api/v1/access/duty-rules/platform/drafts',
@@ -133,6 +135,18 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employment-choices',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employments',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/employments/:id',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/linkages',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/linkages/possible-duplicates',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'GET /api/v1/hr/staff/:id/partitions/:partition',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/commercial-offers',
@@ -178,6 +192,14 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/control/manifests/:id/transitions',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/exit',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/employments/:id/versions',
+  // Employment records: on no release list, default 19; ledger BM-242.
+  'POST /api/v1/hr/linkages',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventories',

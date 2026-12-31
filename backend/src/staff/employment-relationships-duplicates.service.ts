@@ -64,6 +64,7 @@ export class EmploymentRelationshipsDuplicatesService {
     const page = signals.slice(0, limit);
     const hasMore = signals.length > limit;
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: page.map(([key, classes]) => {
         const [left, right] = key.split(':');
         return {
@@ -93,7 +94,11 @@ export class EmploymentRelationshipsDuplicatesService {
       throw employmentNotFound();
     const limit = Math.min(query.limit ?? DEFAULT_LIMIT, MAX_LIMIT);
     if (query.state === 'pending') {
-      return { data: [], meta: { limit, hasMore: false, nextCursor: null } };
+      return {
+        pagination: 'LIVE_KEYSET' as const,
+        data: [],
+        meta: { limit, hasMore: false, nextCursor: null },
+      };
     }
     const rows = await this.prisma.hr_linkages.findMany({
       where: {
@@ -118,6 +123,7 @@ export class EmploymentRelationshipsDuplicatesService {
     const hasMore = rows.length > limit;
     const page = rows.slice(0, limit);
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: page.map((r) => ({
         id: r.id,
         kind: r.kind,

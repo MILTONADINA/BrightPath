@@ -75,6 +75,18 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // Employment records: on no release list, default 19; ledger BM-242.
+      'employment.record.choices_read',
+      'employment.record.create',
+      'employment.record.duplicate_list',
+      'employment.record.exit_cancel',
+      'employment.record.exit_schedule',
+      'employment.record.link_list',
+      'employment.record.link_record',
+      'employment.record.list',
+      'employment.record.partition_read',
+      'employment.record.read',
+      'employment.record.version',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

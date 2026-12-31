@@ -1293,7 +1293,138 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// ---------------------------------------------------------------------------
+// Feature 17 employment records (P5-40). PENDING REGISTRATION (ledger BM-242):
+// BP-EMPLOYMENT-RECORDS-001 is on no release list, so a release-restricted
+// runtime refuses every row.
+// ---------------------------------------------------------------------------
+function employmentRecordEntries(): CatalogueEntry[] {
+  const row = (
+    id: string,
+    binding: string,
+    purpose: string,
+    write: boolean,
+    capability: string,
+  ): CatalogueEntry => ({
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-EMPLOYMENT-RECORDS-001',
+    acceptance_ids: ['BP-EMPLOYMENT-RECORDS-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_EMPLOYMENT_RECORD',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      `stored-school-grant:${capability}`,
+      write ? 'intent-idempotency' : 'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'append-only-employment-audit-fact'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: write
+      ? 'intent replay returns the first record'
+      : 'stateless read; no effect to replay',
+    purpose,
+    resource_scope: 'the leaf schools of the session tenant where granted',
+    duty_separation: 'whoever recorded an employment does not schedule its end',
+    projection: 'the declared response fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+    // On no release list, so deny-only (default 19).
+    deny_only: true,
+  });
+  return [
+    row(
+      'employment.record.create',
+      'POST /api/v1/hr/employments',
+      'record an employment for an existing staff member; grants nothing',
+      true,
+      'hr.employment.create',
+    ),
+    row(
+      'employment.record.version',
+      'POST /api/v1/hr/employments/:id/versions',
+      'add a terms version to one employment',
+      true,
+      'hr.employment.version',
+    ),
+    row(
+      'employment.record.list',
+      'GET /api/v1/hr/employments',
+      'list employments of the schools held',
+      false,
+      'hr.employment.read',
+    ),
+    row(
+      'employment.record.read',
+      'GET /api/v1/hr/employments/:id',
+      'read one employment',
+      false,
+      'hr.employment.read',
+    ),
+    row(
+      'employment.record.choices_read',
+      'GET /api/v1/hr/employment-choices',
+      'list staff to pick from, by name',
+      false,
+      'hr.employment.read',
+    ),
+    row(
+      'employment.record.partition_read',
+      'GET /api/v1/hr/staff/:id/partitions/:partition',
+      'read one staff data partition for a stated purpose',
+      false,
+      'hr.partition.<partition>.read',
+    ),
+    row(
+      'employment.record.exit_schedule',
+      'POST /api/v1/hr/employments/:id/exit',
+      'schedule an exit',
+      true,
+      'hr.exit.schedule',
+    ),
+    row(
+      'employment.record.exit_cancel',
+      'DELETE /api/v1/hr/employments/:id/exit',
+      'cancel a scheduled exit',
+      true,
+      'hr.exit.schedule',
+    ),
+    row(
+      'employment.record.link_record',
+      'POST /api/v1/hr/linkages',
+      'record a verified link; refused until two people act',
+      true,
+      'none',
+    ),
+    row(
+      'employment.record.link_list',
+      'GET /api/v1/hr/linkages',
+      'list recorded links',
+      false,
+      'hr.linkage.read',
+    ),
+    row(
+      'employment.record.duplicate_list',
+      'GET /api/v1/hr/linkages/possible-duplicates',
+      'list possible duplicate signals',
+      false,
+      'hr.linkage.read',
+    ),
+  ];
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...employmentRecordEntries(),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

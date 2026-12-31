@@ -127,6 +127,8 @@ export class EmploymentProjectionView {
 
 /** `EmploymentRelationshipsReadService.list`. */
 export class EmploymentProjectionPageView {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [EmploymentProjectionView] })
   data!: EmploymentProjectionView[];
   @ApiProperty({ type: EmploymentRelationshipsPageMetaDto })

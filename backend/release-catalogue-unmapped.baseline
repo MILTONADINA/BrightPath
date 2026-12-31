@@ -58,7 +58,6 @@ DELETE /api/v1/grades/assessments/:id
 DELETE /api/v1/guardians/:id
 DELETE /api/v1/guardians/link/:linkId
 DELETE /api/v1/guardians/link/:studentId/:guardianId
-DELETE /api/v1/hr/employments/:id/exit
 DELETE /api/v1/institution/junior-secondary/clubs/:id
 DELETE /api/v1/institution/secondary/course-registrations
 DELETE /api/v1/institution/secondary/prefect-board/:id
@@ -742,11 +741,6 @@ GET /api/v1/hod/department/:id/staff/delegation-options
 GET /api/v1/hod/department/:id/staff/members
 GET /api/v1/hod/department/:id/stats
 GET /api/v1/hod/department/:id/subjects
-GET /api/v1/hr/employments
-GET /api/v1/hr/employments/:id
-GET /api/v1/hr/linkages
-GET /api/v1/hr/linkages/possible-duplicates
-GET /api/v1/hr/staff/:id/partitions/:partition
 GET /api/v1/identity/contact-changes/current
 GET /api/v1/identity/contexts
 GET /api/v1/immunizations/coverage
@@ -2223,10 +2217,6 @@ POST /api/v1/guardians/verify/otp/validate
 POST /api/v1/hod/department/:id/announcements
 POST /api/v1/hod/department/:id/delegations
 POST /api/v1/hod/grades/verify
-POST /api/v1/hr/employments
-POST /api/v1/hr/employments/:id/exit
-POST /api/v1/hr/employments/:id/versions
-POST /api/v1/hr/linkages
 POST /api/v1/identity/accounts/:id/status
 POST /api/v1/identity/contact-changes
 POST /api/v1/identity/contact-changes/:id/cancel

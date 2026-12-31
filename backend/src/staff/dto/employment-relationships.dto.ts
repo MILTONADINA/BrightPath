@@ -329,6 +329,8 @@ export class EmploymentRelationshipsDuplicateSignalDto {
 }
 
 export class EmploymentRelationshipsDuplicateSignalPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [EmploymentRelationshipsDuplicateSignalDto] })
   data!: EmploymentRelationshipsDuplicateSignalDto[];
 
@@ -360,6 +362,8 @@ export class EmploymentRelationshipsLinkageViewDto {
 }
 
 export class EmploymentRelationshipsLinkagePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [EmploymentRelationshipsLinkageViewDto] })
   data!: EmploymentRelationshipsLinkageViewDto[];
 

@@ -50,11 +50,7 @@ import * as Docs from './employment-relationships-docs.helper';
 @ApiBearerAuth('supabase-jwt')
 @Docs.ApiEmploymentRefusals()
 @Controller('hr')
-@UseGuards(
-  EmploymentAdmissionGuard,
-  SupabaseGuard,
-  EmploymentCapabilityGuard,
-)
+@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, EmploymentCapabilityGuard)
 export class EmploymentRelationshipsBoundaryController {
   constructor(
     private readonly reads: EmploymentRelationshipsReadService,

@@ -257,9 +257,9 @@ describe('AS-EC-AC2 only the stored grant of the school admits', () => {
     expect((await send(method, path, { 'x-impersonator': ENDER })).status).toBe(
       403,
     );
-    expect((await send(method, path, { 'x-tenant': OTHER_TENANT })).status).toBe(
-      403,
-    );
+    expect(
+      (await send(method, path, { 'x-tenant': OTHER_TENANT })).status,
+    ).toBe(403);
     expect(world.rows('hr_employments')).toHaveLength(0);
     expect(world.rows('hr_exit_transitions')).toHaveLength(0);
   });

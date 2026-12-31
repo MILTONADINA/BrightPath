@@ -33,6 +33,77 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: feature 17 employment records (P5-40). Ledger BM-242.
+  // Reason: no registered id names these acts. Verifier report to be named at
+  // the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-map-employment-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'employment.record.create',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'POST /api/v1/hr/employments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.version',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'POST /api/v1/hr/employments/:id/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.list',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'GET /api/v1/hr/employments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.read',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'GET /api/v1/hr/employments/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.choices_read',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'GET /api/v1/hr/employment-choices',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.partition_read',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'GET /api/v1/hr/staff/:id/partitions/:partition',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.exit_schedule',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'POST /api/v1/hr/employments/:id/exit',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.exit_cancel',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'DELETE /api/v1/hr/employments/:id/exit',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.link_record',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'POST /api/v1/hr/linkages',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.link_list',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'GET /api/v1/hr/linkages',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'employment.record.duplicate_list',
+    requirement: 'BP-EMPLOYMENT-RECORDS-001',
+    binding: 'GET /api/v1/hr/linkages/possible-duplicates',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

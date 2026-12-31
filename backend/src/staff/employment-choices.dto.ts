@@ -65,6 +65,8 @@ export class EmploymentChoiceDto {
 }
 
 export class EmploymentChoicePageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: () => [EmploymentChoiceDto] })
   data!: EmploymentChoiceDto[];
 

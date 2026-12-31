@@ -43,11 +43,7 @@ import {
   description: 'Unknown, out-of-scope or disabled operation',
 })
 @Controller('hr/linkages')
-@UseGuards(
-  EmploymentAdmissionGuard,
-  SupabaseGuard,
-  EmploymentCapabilityGuard,
-)
+@UseGuards(EmploymentAdmissionGuard, SupabaseGuard, EmploymentCapabilityGuard)
 export class EmploymentRelationshipsLinkageController {
   constructor(
     private readonly duplicates: EmploymentRelationshipsDuplicatesService,

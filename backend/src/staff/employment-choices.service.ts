@@ -51,6 +51,7 @@ export class EmploymentChoicesService {
     });
     const records = await this.employments(tenantId, scope, staff);
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: staff.map((row) => ({
         staff_id: row.id,
         organization_id: row.organization_id,
@@ -69,8 +70,7 @@ export class EmploymentChoicesService {
               record.organization_id === row.organization_id,
           )?.view ?? null,
       })),
-      next_cursor:
-        found.length > limit ? (staff.at(-1)?.id ?? null) : null,
+      next_cursor: found.length > limit ? (staff.at(-1)?.id ?? null) : null,
     };
   }
 

@@ -36,7 +36,9 @@ function disabledFor(operation: string): unknown {
     switchToHttp: () => ({ getRequest: () => ({}) }),
   } as unknown as ExecutionContext;
   try {
-    new EmploymentAdmissionGuard(new Reflector()).canActivate(ctx);
+    const guard = new EmploymentAdmissionGuard(new Reflector());
+    guard.restricted = () => true;
+    guard.canActivate(ctx);
     return null;
   } catch (error) {
     return (error as { getResponse(): unknown }).getResponse();

@@ -20,7 +20,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'hr.exit.schedule': 'Schedule and cancel staff exits',
     'hr.linkage.read': 'Review staff record links and possible duplicates',
     'hr.partition.contact.read': 'Read staff contact details',
-    'hr.partition.identity.read': 'Read staff identity and right-to-work evidence',
+    'hr.partition.identity.read':
+      'Read staff identity and right-to-work evidence',
     'hr.partition.safeguarding.read': 'Read staff safeguarding check results',
     'hr.partition.qualifications.read': 'Read staff qualification records',
     'hr.partition.health.read': 'Read staff health and accommodation records',

@@ -1,4 +1,4 @@
-// INV-AUTHZ-610: migration 20261230031004 admits the step-up purpose
+// INV-AUTHZ-610: migration 20261230031009 admits the step-up purpose
 // SCHOOL_DUTY, for a tenant only. The table carries only the columns the two
 // CHECKs read, as 20261209110000 left them; both files are applied verbatim.
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { PGlite } from '@electric-sql/pglite';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BEFORE = '20261209110000_42_session_elevations_release_control_purpose.sql';
-const SCHOOL_DUTY = '20261230031004_42_session_elevations_school_duty_purpose.sql';
+const SCHOOL_DUTY = '20261230031009_42_session_elevations_school_duty_purpose.sql';
 const TENANT = '11111111-1111-1111-1111-111111111111';
 
 test('SCHOOL_DUTY is stored with a tenant and refused without one', async () => {

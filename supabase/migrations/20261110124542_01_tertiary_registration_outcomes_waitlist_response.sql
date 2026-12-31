@@ -21,7 +21,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261230001000_tertiary_attendance_source_pins, 20261230000600_tertiary_attendance_store,
+--   (20261230015400_tertiary_attendance_source_pins, 20261230014900_tertiary_attendance_store,
 --   20261110124555_02_tertiary_registration_accommodations).
 --   Before the reversal: rows written since apply make the earlier checks fail. Aggregate rows with
 --   status partial fail tertiary_registration_aggregates_status_check, waitlist offer rows with

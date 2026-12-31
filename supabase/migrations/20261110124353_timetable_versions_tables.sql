@@ -10,7 +10,7 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first the later migrations that mention these objects
---   (20261230001000_tertiary_attendance_source_pins, 20261229204300_retire_derived_terms,
+--   (20261230015400_tertiary_attendance_source_pins, 20261229204300_retire_derived_terms,
 --   20261126235000_scoped_access_path_indexes, 20261110124354_timetable_versions_functions).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.

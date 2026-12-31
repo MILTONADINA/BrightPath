@@ -46,7 +46,7 @@ CREATE TRIGGER course_session_roster_version AFTER INSERT ON public.course_sessi
   FOR EACH ROW EXECUTE FUNCTION public.tertiary_attendance_roster_version();
 REVOKE ALL ON FUNCTION public.tertiary_attendance_roster_version() FROM PUBLIC, anon, authenticated;
 
--- The pin tables of 20261230000900 and 20261230001000 rely on row security with no
+-- The pin tables of 20261230015300 and 20261230015400 rely on row security with no
 -- policy; state the default-deny client boundary explicitly (additive).
 CREATE POLICY attendance_policy_publications_deny_direct ON public.attendance_policy_publications
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { actualColumns, compare, expectedColumns, replayChain } from '../../scripts/lib/pglite-whole-chain-replay.mjs';
 
-const migration = '20261230000600_tertiary_attendance_store.sql';
+const migration = '20261230014900_tertiary_attendance_store.sql';
 const tenant = '11111111-1111-4111-8111-111111111111';
 const school = '22222222-2222-4222-8222-222222222222';
 const otherSchool = '22222222-2222-4222-8222-222222222223';

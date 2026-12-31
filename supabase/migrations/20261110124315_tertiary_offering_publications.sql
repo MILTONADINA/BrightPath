@@ -17,7 +17,7 @@
 --   tertiary_lecturer_assignments, tertiary_workload_rule_versions, tertiary_delivery_providers,
 --   tertiary_lecturer_qualifications, tertiary_offering_publications.
 --   Revert first the later migrations that mention these objects
---   (20261230000600_tertiary_attendance_store, 20261126235000_scoped_access_path_indexes,
+--   (20261230014900_tertiary_attendance_store, 20261126235000_scoped_access_path_indexes,
 --   20261110124327_tertiary_browse_and_registration_drafts).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.

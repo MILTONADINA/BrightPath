@@ -206,12 +206,40 @@ describe('governance', () => {
     await publish(SCHOOL).expect(404);
   });
 
-  it('a role-label author reads; the grant holder without a label does not', async () => {
-    const read = () =>
-      http().get(`${path}/current`).query({ schoolId: SCHOOL });
-    readableByTheRoleGuard();
-    await read().expect(403);
-    t.session.user = { sub: OTHER, tenant_id: TENANT };
-    await read().expect(200);
+  it.each(['current', 'versions', 'versions/1'])(
+    'AC2 %s needs the named grant, not a label',
+    async (suffix) => {
+      const read = (schoolId = SCHOOL) =>
+        http().get(`${path}/${suffix}`).query({ schoolId });
+      readableByTheRoleGuard();
+      await read().expect(200);
+      await outsiders(read);
+      without('lms.transfer_limits');
+      await read().expect(404);
+      t.session.user = { sub: OTHER, tenant_id: TENANT };
+      await read().expect(404);
+      t.session.user = { sub: PERSON, tenant_id: TENANT, actorSub: OTHER };
+      await read().expect(403);
+    },
+  );
+
+  it('denies self-approval even from another session of the same person', async () => {
+    t.source.load.mockResolvedValue({
+      tenantId: TENANT,
+      schoolId: SCHOOL,
+      family: 'lms_transfer_limits',
+      profileVersion: 'profile-1',
+      artifactRef: 'artifact-1',
+      subjectId: PERSON,
+      provenance: 'school review',
+      effectiveFrom: new Date(0),
+      effectiveTo: new Date('2099-01-01'),
+    });
+    for (const sessionId of ['session-1', 'session-2']) {
+      t.session.user = { sub: PERSON, tenant_id: TENANT, sessionId };
+      const answer = await publish(SCHOOL).expect(409);
+      expect(answer.body.code).toBe('GOVERNANCE_SELF_APPROVAL_DENIED');
+    }
+    expect(t.tables.lms_governance_versions.create).not.toHaveBeenCalled();
   });
 });

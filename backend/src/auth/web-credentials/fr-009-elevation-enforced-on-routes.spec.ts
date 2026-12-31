@@ -244,6 +244,13 @@ describe('FR-009 purpose-bound elevation is enforced on role-grant and tenant-li
     // Role grants, tenant acts and every other mapped route.
     expect(routes.length).toBeGreaterThan(10);
     for (const { name, handler } of routes) {
+      if (name === 'LmsGovernedRecordsController' && handler === 'publish') {
+        expect(elevationPurposeFor(name, handler)).toBe('SCHOOL_DUTY');
+        await expect(
+          guard.canActivate(http({ name }, handler, bffRequest())),
+        ).resolves.toBe(true);
+        continue;
+      }
       expect(elevationPurposeFor(name, handler)).not.toBe('SCHOOL_DUTY');
       await expect(
         codeOf(guard.canActivate(http({ name }, handler, bffRequest()))),

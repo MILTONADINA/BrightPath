@@ -62,8 +62,11 @@ afterAll(() => {
   process.env.NODE_ENV = previous;
 });
 
-it('release sentinel census: covers all 36 lifecycle routes', () => {
-  expect(routes).toHaveLength(36);
+it('release sentinel census: covers all 37 lifecycle routes', () => {
+  expect(routes).toHaveLength(37);
+  expect(routes.map(({ path }) => path)).toContain(
+    '/lms/governed/:family/pending',
+  );
 });
 
 it.each(routes)(

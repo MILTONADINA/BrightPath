@@ -9151,7 +9151,12 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'platform-admin-role', 'operator-roster', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'platform-admin-role',
+      'operator-roster',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or roster refresh',
@@ -9179,7 +9184,12 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'platform-admin-role', 'operator-roster', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'platform-admin-role',
+      'operator-roster',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or roster refresh',
@@ -9207,7 +9217,14 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['bff-intake', 'platform-admin-role', 'operator-roster', 'platform-step-up', 'intent-idempotency', 'manifest-admission'],
+    gates: [
+      'bff-intake',
+      'platform-admin-role',
+      'operator-roster',
+      'platform-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
     audit_policy: 'atomic-operator-effect-and-control-audit',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the same request after session or roster refresh',
@@ -9225,7 +9242,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'saas.cancellation_terms.publish',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    binding:
+      'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
     client_versions: [],
     requirement_id: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
     acceptance_ids: ['BP-SAAS-CANCELLATION-TERMS-PUBLISH-AC-001'],
@@ -9235,7 +9253,14 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['bff-intake', 'platform-admin-role', 'operator-roster', 'platform-step-up', 'intent-idempotency', 'manifest-admission'],
+    gates: [
+      'bff-intake',
+      'platform-admin-role',
+      'operator-roster',
+      'platform-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
     audit_policy: 'atomic-operator-effect-and-control-audit',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the same request after session or roster refresh',
@@ -10812,6 +10837,16 @@ function waveFEntries(): CatalogueEntry[] {
         'lms.discussion.retention_plan.draft',
         'POST lms/governed/discussion-retention/drafts',
         'draft a discussion retention plan',
+      ],
+    ]),
+    // P5-42 BM-242: pending review queue has no registered requirement; disabled.
+    // merge-receipts/verifier-p5-42-0211749f9c.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    ...rows({ ...proofs, ...pending('BP-LMS-QUIZ-PROOF-PENDING') }, [
+      [
+        'lms.governed.offline_quiz_proofs.pending',
+        'GET lms/governed/:family/pending',
+        'list offline quiz drafts for the named approver',
       ],
     ]),
     ...rows(proofs, [

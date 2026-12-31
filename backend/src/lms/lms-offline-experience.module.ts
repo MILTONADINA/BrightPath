@@ -29,13 +29,13 @@ import {
 import {
   LMS_STORAGE_POLICY_SOURCE,
   LmsOfflineTransferService,
-  noStoragePolicySource,
 } from './lms-offline-transfer.service';
+import { reservationPolicy } from './lms-reservation-policy';
 
 /**
  * Feature 69 (BPB-LMS-OFFLINE-EXPERIENCE): dormant, non-activating server
- * primitives. The bound profile admits no operation, every port defaults to
- * "nothing available", and the capability source grants nothing.
+ * primitives. The reservation ceiling grants nothing: the bound profile
+ * admits no operation and the capability source grants nothing.
  */
 @Module({
   imports: [PrismaModule, LmsEvidenceModule],
@@ -60,7 +60,7 @@ import {
     LmsOfflineClaimsService,
     LmsOfflineChannelService,
     { provide: LMS_OFFLINE_QUIZ_SOURCE, useValue: noOfflineQuizSource },
-    { provide: LMS_STORAGE_POLICY_SOURCE, useValue: noStoragePolicySource },
+    { provide: LMS_STORAGE_POLICY_SOURCE, useValue: reservationPolicy },
     {
       provide: LMS_RETAINED_EVIDENCE_SOURCE,
       useValue: noRetainedEvidenceSource,

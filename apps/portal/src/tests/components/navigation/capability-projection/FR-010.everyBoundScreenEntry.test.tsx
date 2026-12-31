@@ -67,6 +67,10 @@ const NO_ENTRY: Record<string, string> = {
  * their routes. Enabling one fails the check below and takes it off this list.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // P5-42 BM-242: offline proof review is pending registration, not release authority.
+  // merge-receipts/verifier-p5-42-0211749f9c.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/records/lms-approvals',
   '/owner/schools/topology',
   '/owner/settings/domain',
   '/owner/settings/custom-domain',

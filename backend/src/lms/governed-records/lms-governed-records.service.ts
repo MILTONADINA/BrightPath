@@ -166,6 +166,19 @@ export class LmsGovernedRecordsService {
       },
     });
     if (!draft) throw new NotFoundException();
+    const latest = await tx.lms_governed_records.findFirst({
+      where: {
+        tenant_id: actor.tenantId,
+        organization_id: actor.schoolId,
+        family: GOVERNED[family].stored,
+        chain_id: draft.chain_id,
+        version_no: draft.version_no,
+        stage: 'draft',
+      },
+      orderBy: { created_at: 'desc' },
+      select: { id: true },
+    });
+    if (latest?.id !== draft.id) unavailable('LMS.GOVERNED.BASE_VERSION_STALE');
     if (draft.drafter_id === actor.personId)
       throw new ForbiddenException({
         code: 'LMS.GOVERNED.SELF_APPROVAL_DENIED',

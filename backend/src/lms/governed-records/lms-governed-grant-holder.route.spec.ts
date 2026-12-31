@@ -1,15 +1,15 @@
-/**
- * P5-42 F1: the governed-record routes over the real RolesGuard. Only the
- * sign-in is stubbed. The publisher and reader holds stored grants and no role
- * label. The drafter is a ROLE-LABEL case: drafting asks for current staff
- * authority, which this module still reads from role rows.
- */
+/** P5-42: real RolesGuard, grant-only actors, stubbed sign-in and persistence. */
 import {
   type CanActivate,
   type ExecutionContext,
   type INestApplication,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import {
+  draftBody,
+  requestKeys,
+  teachingWorld,
+} from './request-keys.spec-helper';
 import request from 'supertest';
 import { approverOperation } from '../../approver-grants/approver-families';
 import {
@@ -19,9 +19,10 @@ import {
   SCHOOL,
   SIBLING,
   TENANT,
-  world,
 } from '../../approver-grants/approver-grants.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { PurposeElevationInterceptor } from '../../auth/web-credentials/purpose-elevation.interceptor';
+import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../../prisma/prisma.service';
 import { memoryTable, type Row } from '../lms-lifecycle.spec-helper';
@@ -31,44 +32,35 @@ jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(),
 }));
 
-const PROFILE = 'profile-1';
 const session = { user: {} as Row };
 let app: INestApplication;
-let w: ReturnType<typeof world>;
+let w: ReturnType<typeof teachingWorld>;
+let proof: Date | null;
+const keys = new Map<string, Row>();
+let projections: ReturnType<typeof memoryTable>;
 
 beforeEach(async () => {
-  w = world();
-  for (const row of w.db.organizations.rows) row.archived_at = null;
-  for (const row of w.db.profiles.rows) row.archived_at = null;
-  const labels = w.db.user_roles.rows;
-  // The holder has no role row; the colleague's row is a teacher label.
-  labels.splice(
-    0,
-    labels.length,
-    ...labels
-      .filter((r) => r.user_id !== PERSON)
-      .map((r) => ({ ...r, role: 'teacher' })),
-  );
-  // Their staff membership is a stored role grant, as hiring writes it.
-  w.seed({
-    role: 'teacher',
-    principal_id: PERSON,
-    operations: ['BP-TEACHING-001'],
-    effective_to: null,
-  });
-  w.nominated({
-    operations: [approverOperation('lms.offline_quiz_proofs')],
-    effective_to: null,
-  });
+  w = teachingWorld();
+  keys.clear();
+  proof = new Date();
+  projections = memoryTable();
   Object.assign(w.db, {
+    session_reauth_proofs: {
+      findFirst: () =>
+        Promise.resolve(proof && { authenticated_at: proof, method: 'totp' }),
+    },
+    idempotency_keys: requestKeys(keys),
     lms_governed_records: memoryTable(),
     lms_governed_record_items: memoryTable(),
-    lms_offline_quiz_proofs: memoryTable(),
+    lms_offline_quiz_proofs: projections,
     schools: memoryTable([{ tenant_id: TENANT, organization_id: SCHOOL }]),
   });
   const signIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
-      context.switchToHttp().getRequest<Row>().user = { ...session.user };
+      context.switchToHttp().getRequest<Row>().user = {
+        sessionId: 'session-1',
+        ...session.user,
+      };
       return true;
     },
   };
@@ -81,6 +73,10 @@ beforeEach(async () => {
     .useValue(signIn)
     .compile();
   app = module.createNestApplication();
+  app.useGlobalInterceptors(
+    new PurposeElevationInterceptor(),
+    new IdempotencyInterceptor(w.prisma),
+  );
   app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
   session.user = { sub: PERSON, tenant_id: TENANT };
@@ -90,22 +86,11 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
-const draftBody = {
-  schoolId: SCHOOL,
-  intentId: 'draft-1',
-  baseVersion: 0,
-  reason: 'School review',
-  evidenceRef: 'evidence-1',
-  action: 'record',
-  profileId: PROFILE,
-  proofKind: 'anti_replay',
-  receiptRef: 'receipt-1',
-};
 const http = () => request(app.getHttpServer());
 const base = '/lms/governed/offline-quiz-proofs';
-const chain = `${base}/chains/${PROFILE}:anti_replay`;
+const chain = `${base}/chains/${draftBody.profileId}:anti_replay`;
 
-/** A role-label colleague stores the draft the grant holder decides. */
+/** A colleague stores the draft the grant holder decides. */
 async function draft(): Promise<string> {
   session.user = { sub: OTHER, tenant_id: TENANT };
   const answer = await http()
@@ -118,6 +103,7 @@ async function draft(): Promise<string> {
 const publish = (id: string, schoolId = SCHOOL) =>
   http()
     .post(`${base}/drafts/${id}/publication`)
+    .set('Idempotency-Key', 'idem-0001')
     .send({ schoolId, intentId: 'publish-1' });
 const reads = (id: string) => [
   `${base}/drafts/${id}`,
@@ -125,8 +111,6 @@ const reads = (id: string) => [
   `${chain}/versions`,
   `${chain}/versions/1`,
 ];
-const published = () =>
-  w.db as unknown as { lms_offline_quiz_proofs: { rows: Row[] } };
 
 it('admits the stored grant holder: publishes, then reads every reader', async () => {
   const id = await draft();
@@ -175,7 +159,7 @@ it.each([
     const answer = await attempt();
     expect([403, 404]).toContain(answer.status);
   }
-  expect(published().lms_offline_quiz_proofs.rows).toHaveLength(0);
+  expect(projections.rows).toHaveLength(0);
 });
 
 it('refuses publication and every read once the nomination is revoked', async () => {
@@ -195,28 +179,40 @@ it('refuses publication and every read once the nomination is revoked', async ()
     const read = await http().get(path).query({ schoolId: SCHOOL });
     expect([403, 404]).toContain(read.status);
   }
-  expect(published().lms_offline_quiz_proofs.rows).toHaveLength(0);
+  expect(projections.rows).toHaveLength(0);
 });
 
 it('nobody publishes their own draft, named or not', async () => {
-  // A ROLE-LABEL case: one person who may both draft and publish.
+  const answer = await http()
+    .post(`${base}/drafts`)
+    .send(draftBody)
+    .expect(201);
+  session.user.sessionId = 'session-2';
+  const own = await publish(String(answer.body.id)).expect(403);
+  expect(own.body.code).toBe('LMS.GOVERNED.SELF_APPROVAL_DENIED');
+  expect(keys.size).toBe(0);
+  expect(projections.rows).toHaveLength(0);
+});
+
+it('checks the drafting grant again before replay', async () => {
+  const send = () =>
+    http()
+      .post(`${base}/drafts`)
+      .set('Idempotency-Key', 'idem-0002')
+      .send(draftBody);
+  await send().expect(201);
+  w.db.access_grants.rows.splice(0);
+  await send().expect(403);
+});
+
+it('refuses a teacher label without a stored teaching grant', async () => {
+  w.db.access_grants.rows.splice(0);
   w.db.user_roles.rows.push({
-    id: 'label-holder',
     user_id: PERSON,
     tenant_id: TENANT,
     organization_id: SCHOOL,
     role: 'teacher',
   });
-  const answer = await http()
-    .post(`${base}/drafts`)
-    .send(draftBody)
-    .expect(201);
-  const own = await publish(String(answer.body.id)).expect(403);
-  expect(own.body.code).toBe('LMS.GOVERNED.SELF_APPROVAL_DENIED');
-  expect(published().lms_offline_quiz_proofs.rows).toHaveLength(0);
-});
-
-it('a grant holder without a role label cannot draft (drafting is unchanged)', async () => {
   const answer = await http().post(`${base}/drafts`).send(draftBody);
   expect(answer.status).toBe(403);
   expect(answer.body.code).toBe('LMS.GOVERNED.DRAFTER_NOT_AUTHORISED');
@@ -228,5 +224,74 @@ it('keeps a person with the grant and no stored staff role grant out', async () 
   rows.splice(0, rows.length, ...rows.filter((r) => r.role === null));
   const answer = await publish(id);
   expect([403, 404]).toContain(answer.status);
-  expect(published().lms_offline_quiz_proofs.rows).toHaveLength(0);
+  expect(projections.rows).toHaveLength(0);
+});
+
+it('refuses an older draft even when its publication base is still current', async () => {
+  const id = await draft();
+  session.user = { sub: OTHER, tenant_id: TENANT };
+  await http()
+    .post(`${base}/drafts`)
+    .send({ ...draftBody, intentId: 'draft-2', reason: 'Correction' })
+    .expect(201);
+  session.user = { sub: PERSON, tenant_id: TENANT };
+  await publish(id).expect(409);
+  expect(keys.size).toBe(0);
+  expect(projections.rows).toHaveLength(0);
+});
+
+it('AC2a lists only pending drafts for this school and nomination', async () => {
+  const id = await draft();
+  const queue = (schoolId = SCHOOL) =>
+    http().get(`${base}/pending`).query({ schoolId, limit: 10 });
+  const page = await queue().expect(200);
+  expect(page.body.items).toEqual([
+    expect.objectContaining({ id, reason: draftBody.reason }),
+  ]);
+  await queue(SIBLING).expect(404);
+  session.user = { sub: PERSON, tenant_id: FOREIGN };
+  await queue().expect(404);
+  session.user = { sub: PERSON, tenant_id: TENANT, actorSub: OTHER };
+  await queue().expect(403);
+  session.user = { sub: PERSON, tenant_id: TENANT };
+  await publish(id).expect(201);
+  expect((await queue().expect(200)).body.items).toEqual([]);
+  w.db.access_grants.rows.splice(0);
+  await queue().expect(404);
+});
+
+it('AC1 refuses missing and expired proofs before reservation; one effect after retry', async () => {
+  const id = await draft();
+  for (proof of [null, new Date(0)]) {
+    await publish(id).expect(403);
+    expect(keys.size).toBe(0);
+  }
+  proof = new Date();
+  await publish(id).expect(201);
+  await publish(id).expect(201);
+  expect(keys.size).toBe(1);
+  expect(projections.rows).toHaveLength(1);
+  proof = null;
+  await publish(id).expect(403);
+});
+
+it('AC1 no reservation before grant; revoke either grant to deny cached publication', async () => {
+  const id = await draft();
+  const rows = w.db.access_grants.rows;
+  const own = rows.filter((r) => r.principal_id === PERSON);
+  const original = rows.splice(0);
+  await publish(id).expect(404);
+  expect(keys.size).toBe(0);
+  rows.push(...original);
+  await publish(id).expect(201);
+  for (const grant of own) {
+    w.db.access_grant_revocations.rows.push({
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      grant_id: grant.id,
+    });
+    expect([403, 404]).toContain((await publish(id)).status);
+    w.db.access_grant_revocations.rows.pop();
+  }
+  expect(projections.rows).toHaveLength(1);
 });

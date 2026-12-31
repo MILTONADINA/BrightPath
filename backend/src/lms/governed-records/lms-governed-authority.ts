@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { ApproverFamily } from '../../approver-grants/approver-families';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
-import { currentStaffAuthorityVersion } from '../lms-staff-authority.helper';
+import { liveSchoolRoleGrants } from '../../auth/role-grants/role-grant.resolver';
 import type { LmsGovernedAuthority } from './lms-governed-records.contract';
 
 /**
@@ -44,12 +44,15 @@ export class LmsGovernedAuthorityService implements LmsGovernedAuthority {
     });
     return (
       person !== null &&
-      (await currentStaffAuthorityVersion(
-        transaction,
-        tenantId,
-        personId,
-        schoolId,
-      )) !== null
+      (
+        await liveSchoolRoleGrants(transaction, {
+          tenantId,
+          principalId: personId,
+          organizationId: schoolId,
+          roles: ['teacher'],
+          now: new Date(),
+        })
+      ).length > 0
     );
   }
 }

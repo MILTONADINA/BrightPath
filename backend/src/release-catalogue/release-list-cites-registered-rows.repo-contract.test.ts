@@ -57,31 +57,36 @@ const PENDING_REGISTRATION = [
   {
     operation: 'tenant.slug.confirm',
     requirement: 'tenant.slug.confirm',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.slug.release',
     requirement: 'tenant.slug.release',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.verify',
     requirement: 'tenant.domain.verify',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.rotate',
     requirement: 'tenant.domain.rotate',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.remove',
     requirement: 'tenant.domain.remove',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
     ledger: 'BM-074',
   },
   // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
@@ -482,7 +487,8 @@ const PENDING_REGISTRATION = [
   {
     operation: 'saas.cancellation_terms.publish',
     requirement: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
-    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    binding:
+      'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
     ledger: 'BM-242',
   },
   {
@@ -907,6 +913,15 @@ const PENDING_REGISTRATION = [
     operation: 'lms.discussion.retention_plan.draft',
     requirement: 'BP-LMS-RETENTION-PUBLISH-001',
     binding: 'POST /api/v1/lms/governed/discussion-retention/drafts',
+    ledger: 'BM-242',
+  },
+  // P5-42 BM-242: pending review queue has no registered requirement; disabled.
+  // merge-receipts/verifier-p5-42-0211749f9c.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'lms.governed.offline_quiz_proofs.pending',
+    requirement: 'BP-LMS-QUIZ-PROOF-PENDING-001',
+    binding: 'GET /api/v1/lms/governed/:family/pending',
     ledger: 'BM-242',
   },
   {

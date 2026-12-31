@@ -492,14 +492,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'lms.media.representation.record',
     proofs: ['src/lms/evidence/lms-media-representation-lifecycle.spec.ts'],
   },
+  {
+    id: 'lms.governance.record.publish',
+    proofs: ['src/lms/lms-lifecycle-grant-holder-families.route.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
 const FINDINGS: readonly FindingRow[] = [
-  {
-    id: 'lms.governance.record.publish',
-    note: 'FINDING the self-approval refusal of a governed LMS source (src/lms/governance/lms-governance.service.ts, GOVERNANCE_SELF_APPROVAL_DENIED) has no test',
-  },
   {
     id: 'release.control.admit_manifest',
     note: 'FINDING manifest signers are not compared with the admitting operator: admit (src/release-control/release-control.service.ts:53) passes actorUserId only into the receipt (:74), and checkSignatures (src/common/release-manifest-validation.helper.ts:296) never receives it; the root clause is enforced at src/common/release-manifest-validation.helper.ts:211',
@@ -910,6 +910,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'lms.discussion.hold.draft',
   'lms.discussion.retention_plan.draft',
   'lms.offline.quiz.proof.draft',
+  // P5-42 BM-242: pending review queue has no registered requirement; disabled.
+  // merge-receipts/verifier-p5-42-0211749f9c.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governed.offline_quiz_proofs.pending',
   'lms.governed.record.draft.read',
   'lms.governed.record.read',
   'lms.governed.record.history.read',
@@ -932,6 +936,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'lms.governance.record.read',
   'lms.governance.record.history.read',
   'lms.governance.record.version.read',
+  // Selector only: no decision, no second actor (release entry effect NONE).
+  'school.record_choices.read',
   // Feature 36 FR-017b AC3: single-owner acts, not approvals.
   'tenant.cancellation.read',
   'tenant.slug.read',

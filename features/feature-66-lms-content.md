@@ -128,6 +128,12 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+### Governed records (P5-42)
+
+- AC1: Before publication or replay, verify the active school nomination and staff grant and require fresh session reauthentication (browser purpose `SCHOOL_DUTY`). A pre-write refusal must leave the same intent and request key retryable. Recheck authority in the write transaction.
+- AC2: Drafting requires a live teaching grant in the selected school. Governance reads require current scoped authority, never a role label. A decision requires a different person from the author, including across sessions. Protected review evidence is not a learner projection.
+- AC2a: A school-named offline quiz proof approver can page through pending drafts from the menu. Show only the latest undecided draft per chain by another person. Hide the list on refusal. Keep discussion holds and retention unavailable pending owner decisions.
+
 ## Assumptions
 
 - The material model today is `course_materials` (`course_id`, `subject_id`, `class_id` all nullable, `visibility` default `students_only`, `file_url`, `external_url`, `material_type` free string, `display_order`). The Blueprint-reconciled model replaces the coarse visibility switch with versioned publication and server-derived audiences; this feature specifies that change and does not assert the current table meets it.

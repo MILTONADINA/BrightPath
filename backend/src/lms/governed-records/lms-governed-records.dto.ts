@@ -112,3 +112,25 @@ export class LmsGovernedRecordViewDto {
 export class LmsGovernedHistoryPageDto extends historyPageDto(
   LmsGovernedRecordViewDto,
 ) {}
+
+export class LmsPendingQueryDto extends LmsSchoolQueryDto {
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUUID()
+  after?: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 20 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  limit?: number;
+}
+
+export class LmsPendingPageDto {
+  @ApiProperty({ type: [LmsGovernedRecordViewDto], maxItems: 20 })
+  items!: LmsGovernedRecordViewDto[];
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  nextAfter!: string | null;
+}

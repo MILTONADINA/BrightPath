@@ -94,6 +94,47 @@ export class LmsGovernedRecordsReads {
     return this.one(actor, family, { id, stage: 'draft' });
   }
 
+  /** Page the candidates, not the filtered results: an empty page can have a successor. */
+  async pending(
+    actor: GovernedActor,
+    { after, limit = 10 }: { after?: string; limit?: number },
+  ) {
+    const family = GOVERNED['offline-quiz-proofs'].stored;
+    const where = {
+      tenant_id: actor.tenantId,
+      organization_id: actor.schoolId,
+      family,
+      stage: 'draft',
+    };
+    const rows = await this.prisma.lms_governed_records.findMany({
+      where: { ...where, id: after ? { lt: after } : undefined },
+      orderBy: { id: 'desc' },
+      take: limit + 1,
+    });
+    const waiting: GovernedRow[] = [];
+    for (const row of rows.slice(0, limit)) {
+      if (row.drafter_id === actor.personId) continue;
+      const head = await headRecord(
+        this.prisma,
+        actor.tenantId,
+        actor.schoolId,
+        family,
+        row.chain_id,
+      );
+      if ((head?.version_no ?? 0) !== row.version_no - 1) continue;
+      const latest = await this.prisma.lms_governed_records.findFirst({
+        where: { ...where, chain_id: row.chain_id, version_no: row.version_no },
+        orderBy: { created_at: 'desc' },
+        select: { id: true },
+      });
+      if (latest?.id === row.id) waiting.push(row);
+    }
+    return {
+      items: await governedViews(this.prisma, actor, waiting),
+      nextAfter: rows.length > limit ? rows[limit - 1].id : null,
+    };
+  }
+
   private async one(
     actor: GovernedActor,
     family: GovernedFamily,

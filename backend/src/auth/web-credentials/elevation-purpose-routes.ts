@@ -21,6 +21,7 @@ import type { ElevationPurpose } from './session-elevation.policy';
 export const ELEVATION_PURPOSE_ROUTES: Readonly<
   Record<string, Readonly<Record<string, ElevationPurpose>>>
 > = Object.freeze({
+  LmsGovernedRecordsController: Object.freeze({ publish: 'SCHOOL_DUTY' }),
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',

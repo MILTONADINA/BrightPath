@@ -9595,6 +9595,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/governed/{family}/chains/{chainId}/versions',
     tags: ['LMS Governed Records'],
   },
+  LmsGovernedRecordsReadsController_pending: {
+    method: 'GET',
+    path: '/api/v1/lms/governed/{family}/pending',
+    tags: ['LMS Governed Records'],
+  },
   LmsGovernedRecordsReadsController_version: {
     method: 'GET',
     path: '/api/v1/lms/governed/{family}/chains/{chainId}/versions/{version}',

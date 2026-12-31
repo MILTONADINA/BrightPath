@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  NotFoundException,
   Param,
   ParseEnumPipe,
   ParseIntPipe,
@@ -32,6 +33,8 @@ import {
 } from './lms-governed-records.contract';
 import {
   LmsGovernedHistoryPageDto,
+  LmsPendingQueryDto,
+  LmsPendingPageDto,
   LmsGovernedRecordViewDto,
 } from './lms-governed-records.dto';
 
@@ -50,6 +53,25 @@ export class LmsGovernedRecordsReadsController {
     private readonly scope: LmsLifecycleScope,
     private readonly reads: LmsGovernedRecordsReads,
   ) {}
+
+  @Get('pending')
+  @SkipRoles()
+  // BM-242: pending catalogue entry only. No signed release list admits it.
+  @ApiOperation({ summary: 'Offline quiz proof drafts awaiting my approval' })
+  @ProjectedResponse(LmsPendingPageDto)
+  async pending(
+    @Req() req: AuthenticatedRequest,
+    @Param('family', FAMILY) family: GovernedFamily,
+    @Query() query: LmsPendingQueryDto,
+  ): Promise<LmsPendingPageDto> {
+    if (family !== 'offline-quiz-proofs') throw new NotFoundException();
+    const actor = await this.scope.governanceReader(
+      req,
+      query.schoolId,
+      'lms.offline_quiz_proofs',
+    );
+    return this.reads.pending(actor, query);
+  }
 
   @Get('drafts/:draftId')
   @SkipRoles()

@@ -280,6 +280,16 @@ export const WAVE_F_ENTRIES: readonly CatalogueEntry[] = [
       'draft a discussion retention plan',
     ],
   ]),
+  // P5-42 BM-242: pending review queue has no registered requirement; disabled.
+  // merge-receipts/verifier-p5-42-0211749f9c.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...rows({ ...proofs, ...pending('BP-LMS-QUIZ-PROOF-PENDING') }, [
+    [
+      'lms.governed.offline_quiz_proofs.pending',
+      'GET lms/governed/:family/pending',
+      'list offline quiz drafts for the named approver',
+    ],
+  ]),
   ...rows(proofs, [
     [
       'lms.offline.quiz.proof.draft',

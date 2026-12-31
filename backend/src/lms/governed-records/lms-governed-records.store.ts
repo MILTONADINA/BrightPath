@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { lockSchoolGrants } from '../../auth/role-grants/role-grant-rules.helper';
@@ -35,8 +39,16 @@ export function lockedWrite<T>(
         },
         select: { organization_id: true },
       });
-      if (!school) throw new NotFoundException();
-      return work(tx);
+      try {
+        if (!school) throw new NotFoundException();
+        return await work(tx);
+      } catch (error) {
+        // Only a domain refusal escaping the callback rolls back all effects.
+        // A failure of $transaction itself (including commit) stays uncertain.
+        if (error instanceof HttpException && error.getStatus() < 500)
+          Object.assign(error, { provenNoEffect: true });
+        throw error;
+      }
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
   );

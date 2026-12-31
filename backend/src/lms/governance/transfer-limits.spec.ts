@@ -1,6 +1,33 @@
 import { lifecycleCases } from './lms-governance-cases.spec-helper';
+import { Test } from '@nestjs/testing';
+import { FileCategory, FILE_SIZE_LIMITS } from '../../files/dto';
+import { PrismaService } from '../../prisma/prisma.service';
+import { LmsGovernanceModule } from './lms-governance.module';
+import {
+  LMS_GOVERNANCE_STORAGE,
+  type TransferPolicyPort,
+} from './lms-governance.contract';
 import { fixture, actor, NOW, transfer } from './lms-governance.spec-helper';
 lifecycleCases('lms_transfer_limits');
+it('FR-005 uses only categories and byte ceilings enforced at POST /files/reservations', async () => {
+  const module = await Test.createTestingModule({
+    imports: [LmsGovernanceModule],
+  })
+    .overrideProvider(PrismaService)
+    .useValue({})
+    .compile();
+  try {
+    const policy = module.get<TransferPolicyPort>(LMS_GOVERNANCE_STORAGE);
+    const ceiling = (category: string) =>
+      policy.maxBytesFor(actor.tenantId, actor.schoolId, 'profile-1', category);
+    for (const category of Object.values(FileCategory))
+      await expect(ceiling(category)).resolves.toBe(FILE_SIZE_LIMITS[category]);
+    for (const category of ['unknown', 'constructor', ''])
+      await expect(ceiling(category)).resolves.toBeNull();
+  } finally {
+    await module.close();
+  }
+});
 it.each([
   { ...transfer, category: '' },
   { ...transfer, limit_bytes: '2048' },

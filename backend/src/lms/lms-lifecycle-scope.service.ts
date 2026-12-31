@@ -1,6 +1,15 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { LmsGovernedAuthorityService } from './governed-records/lms-governed-authority';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { APPROVER_FAMILIES } from '../approver-grants/approver-families';
+import {
+  APPROVER_FAMILIES,
+  type ApproverFamily,
+} from '../approver-grants/approver-families';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import {
   resolveActorOrganizationScope,
@@ -65,6 +74,43 @@ export class LmsLifecycleScope {
       personId,
       scope: { tenantWide: false, organizationIds: [schoolId] },
     };
+  }
+
+  async governanceReader(
+    request: AuthenticatedRequest,
+    schoolId: string,
+    family: ApproverFamily | null,
+  ) {
+    const personId = requestGrantPrincipalId(request);
+    const actor = await this.resolve(request, schoolId, {
+      tenantWide: false,
+      organizationIds: [schoolId],
+    });
+    if (family) {
+      if (!(await this.approvers.isNamedApprover(schoolId, family, personId)))
+        this.refuse();
+    } else if (!(await this.teaches(actor))) this.refuse();
+    return actor;
+  }
+
+  private teaches({ tenantId, schoolId, personId }: LifecycleActor) {
+    return new LmsGovernedAuthorityService(this.approvers).isCurrentStaff(
+      this.prisma,
+      tenantId,
+      schoolId,
+      personId,
+    );
+  }
+
+  async teachingActor(request: AuthenticatedRequest, schoolId: string) {
+    const personId = requestGrantPrincipalId(request);
+    const tenantId = requestTenantId(request);
+    const scope = { tenantWide: false, organizationIds: [schoolId] };
+    if (!(await this.teaches({ tenantId, schoolId, personId, scope })))
+      throw new ForbiddenException({
+        code: 'LMS.GOVERNED.DRAFTER_NOT_AUTHORISED',
+      });
+    return this.resolve(request, schoolId, scope);
   }
 
   /** The school is the named material's own (FR-004); the caller names none. */

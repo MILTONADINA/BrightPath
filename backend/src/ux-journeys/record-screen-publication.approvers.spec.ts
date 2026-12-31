@@ -184,6 +184,7 @@ const TABLE = Object.entries({
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  'lms.offline_quiz_proofs': 'lms.governed.offline_quiz_proofs.pending',
 });
 
 beforeAll(() => {

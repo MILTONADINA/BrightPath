@@ -3,6 +3,7 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { Test } from '@nestjs/testing';
 import { type RoleScopedRequest, RolesGuard } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { PrismaService } from '../../prisma/prisma.service';
 import { BrightPathValidationPipe } from '../../common/validation/brightpath-validation.pipe';
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { asPrisma, asTx } from '../../common/testing/prisma-double.spec-helper';
@@ -60,7 +61,10 @@ async function authorityOver(named: object) {
 }
 
 async function harness() {
-  const scope = { resolve: jest.fn().mockResolvedValue(actor) };
+  const scope = {
+    resolve: jest.fn().mockResolvedValue(actor),
+    teachingActor: jest.fn().mockResolvedValue(actor),
+  };
   const records = {
     draft: jest.fn().mockResolvedValue({}),
     publish: jest.fn().mockResolvedValue({}),
@@ -78,6 +82,8 @@ async function harness() {
     ],
     providers: [
       { provide: LmsLifecycleScope, useValue: scope },
+      { provide: PrismaService, useValue: {} },
+      { provide: NamedApproverService, useValue: {} },
       { provide: LmsGovernedRecordsService, useValue: records },
       { provide: LmsGovernedRecordsReads, useValue: reads },
     ],
@@ -112,7 +118,7 @@ describe('governed record routes', () => {
       request,
       Object.assign(new LmsQuizProofDraftDto(), proof),
     );
-    expect(h.scope.resolve).toHaveBeenCalledWith(request, id);
+    expect(h.scope.teachingActor).toHaveBeenCalledWith(request, id);
     expect(h.records.draft.mock.calls).toMatchObject([
       [actor, 'discussion-holds', { payload: { contributionId: id } }],
       [actor, 'discussion-retention', { payload: { planKey: id } }],
@@ -233,7 +239,8 @@ describe('governed authority binding', () => {
       const profiles = { findFirst: jest.fn().mockResolvedValue(person) };
       return {
         profiles,
-        user_roles: { findMany: jest.fn().mockResolvedValue(roles) },
+        access_grants: { findMany: jest.fn().mockResolvedValue(roles) },
+        access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
       };
     };
     const teacher = [{ role: 'teacher', organization_id: id }];

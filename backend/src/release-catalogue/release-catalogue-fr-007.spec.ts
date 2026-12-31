@@ -773,6 +773,11 @@ const PINNED: Record<string, string> = {
   'lms.governance.record.read': 'GET /api/v1/lms/governance/:family/current',
   'lms.governance.record.version.read':
     'GET /api/v1/lms/governance/:family/versions/:version',
+  // P5-42 BM-242: pending review queue has no registered requirement; disabled.
+  // merge-receipts/verifier-p5-42-0211749f9c.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'lms.governed.offline_quiz_proofs.pending':
+    'GET /api/v1/lms/governed/:family/pending',
   'lms.governed.record.draft.read':
     'GET /api/v1/lms/governed/:family/drafts/:draftId',
   'lms.governed.record.history.read':

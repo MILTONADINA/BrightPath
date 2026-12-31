@@ -18,6 +18,11 @@ import {
 } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { RolesGuard } from '../../auth/roles.guard';
+import { RecentReauthGuard } from '../../auth/recent-reauth.guard';
+import {
+  LmsGovernedDraftGuard,
+  LmsGovernedPublicationGuard,
+} from './lms-governed-publication.guard';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ProjectedResponse } from '../../common/validation/response-projection';
@@ -53,6 +58,7 @@ export class LmsGovernedRecordsController {
   ) {}
 
   @Post('discussion-holds/drafts')
+  @UseGuards(LmsGovernedDraftGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Draft a discussion hold or its release' })
   @ProjectedResponse(LmsGovernedRecordViewDto, { created: true })
@@ -68,6 +74,7 @@ export class LmsGovernedRecordsController {
   }
 
   @Post('discussion-retention/drafts')
+  @UseGuards(LmsGovernedDraftGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Draft a discussion retention plan version' })
   @ProjectedResponse(LmsGovernedRecordViewDto, { created: true })
@@ -84,6 +91,7 @@ export class LmsGovernedRecordsController {
   }
 
   @Post('offline-quiz-proofs/drafts')
+  @UseGuards(LmsGovernedDraftGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Draft an offline quiz proof receipt' })
   @ProjectedResponse(LmsGovernedRecordViewDto, { created: true })
@@ -100,6 +108,7 @@ export class LmsGovernedRecordsController {
   }
 
   @Post(':family/drafts/:draftId/publication')
+  @UseGuards(LmsGovernedPublicationGuard, RecentReauthGuard)
   @SkipRoles()
   @ApiOperation({ summary: "Publish another person's draft" })
   @ProjectedResponse(LmsGovernedRecordViewDto, { created: true })
@@ -120,7 +129,7 @@ export class LmsGovernedRecordsController {
     dto: Omit<GovernedDraftInput, 'payload'> & { schoolId: string },
     payload: Record<string, unknown>,
   ) {
-    const actor = await this.scope.resolve(req, dto.schoolId);
+    const actor = await this.scope.teachingActor(req, dto.schoolId);
     const { intentId, baseVersion, action, reason, evidenceRef } = dto;
     return this.records.draft(actor, family, {
       intentId,

@@ -10,6 +10,7 @@ import {
 } from 'class-validator';
 import type { GovernanceFamily } from './lms-governance.contract';
 import { historyPageDto } from '../lms-history-page';
+import { LmsSchoolQueryDto } from '../lms-lifecycle.dto';
 
 export const GOVERNANCE_FAMILIES: Record<GovernanceFamily, GovernanceFamily> = {
   lms_capability_profile: 'lms_capability_profile',
@@ -23,11 +24,7 @@ export const PUBLISHABLE_GOVERNANCE_FAMILIES = {
 } as const;
 
 /** A retained source is referenced, never supplied as values by the caller. */
-export class LmsGovernancePublishDto {
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  schoolId!: string;
-
+export class LmsGovernancePublishDto extends LmsSchoolQueryDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()
   intentId!: string;

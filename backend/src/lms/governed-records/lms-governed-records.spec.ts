@@ -369,6 +369,8 @@ describe('governed offline quiz proofs', () => {
       quizProofKindsInForce(s.prisma, TENANT, SCHOOL, 'profile-1');
     await s.service.draft(drafter, 'offline-quiz-proofs', proofDraft());
     await expect(inForce()).resolves.toEqual([]);
+    // Distinct instants for consecutive drafts even on a millisecond test clock.
+    s.tables.lms_governed_records.rows[0].created_at = new Date(0);
     await publish(s, 'offline-quiz-proofs', proofDraft({ intentId: 'second' }));
     await expect(inForce()).resolves.toEqual(['anti_replay']);
     expect(s.tables.lms_offline_quiz_proofs.rows).toHaveLength(1);

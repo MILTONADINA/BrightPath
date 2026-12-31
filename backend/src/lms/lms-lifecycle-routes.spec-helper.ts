@@ -70,6 +70,15 @@ function versioned(tenant: string, school: string, version: number): Row {
 
 export async function lifecycleApp({ realRolesGuard = false } = {}) {
   const w = world();
+  if (!realRolesGuard)
+    w.seed({
+      role: 'teacher',
+      principal_id: PERSON,
+      operations: ['BP-TEACHING-001'],
+    });
+  const source = {
+    load: jest.fn<Promise<object | null>, []>().mockResolvedValue(null),
+  };
   for (const row of w.db.organizations.rows) row.archived_at = null;
   for (const row of w.db.profiles.rows) row.archived_at = null;
   for (const family of APPROVER_FAMILIES)
@@ -217,7 +226,7 @@ export async function lifecycleApp({ realRolesGuard = false } = {}) {
     })
     .overrideProvider(LMS_GOVERNANCE_SOURCE)
     .useValue({
-      load: () => Promise.resolve(null),
+      load: source.load,
       isCurrent: () => Promise.resolve(true),
     })
     .overrideProvider(LMS_ACCESS_ADMISSION)
@@ -240,7 +249,7 @@ export async function lifecycleApp({ realRolesGuard = false } = {}) {
   // The same pipe backend/src/app-setup.ts installs.
   app.useGlobalPipes(new BrightPathValidationPipe());
   await app.init();
-  return { app, w, tables, seed, admitted, session };
+  return { app, w, tables, seed, admitted, session, source };
 }
 
 export const OUTSIDERS: [string, Row][] = [

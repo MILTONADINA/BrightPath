@@ -1,0 +1,37 @@
+{
+  "verdict": "PARTIAL",
+  "head": "merge commit 2c67177b720f (915b6437c2 with origin/dev 2fd083dc0f); it is followed by the repair commit e636a6798f and one correction commit (line cites and this report)",
+  "built": [
+    "V1 (MEDIUM) fixed, text only: features/feature-30-principal-capabilities.md and the earlier builder report now list POST and GET /academic/grade-levels as not built, say the grade-level create screen calls that pair, and no longer claim the portal calls only the /classes pair.",
+    "V3 (LOW, same lines): both texts now say the staff grant admission is on dev and that none of these routes declares it.",
+    "origin/dev merged. One conflict, in feature-30: both sections kept.",
+    "No product code, test, route, migration or operation id is added or changed by the repair, so there is no new failing test and no operation id to check.",
+    {
+      "tests": {
+        "src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts": "Tests: 3 passed, 3 total",
+        "src/academic-versions + src/release-catalogue + production-mode-admission-census.spec.ts, merged tree": "Test Suites: 3 failed, 87 passed, 90 total; Tests: 3 failed, 849 passed, 852 total",
+        "the same paths on clean origin/dev 2fd083dc0f": "Test Suites: 3 failed, 86 passed, 89 total; Tests: 3 failed, 846 passed, 849 total (the same three test names)"
+      },
+      "checks": {
+        "backend tsc --noEmit": "exit 0, no diagnostics",
+        "unbounded-queries": "PASS: 8802 backend files, 1843 findMany calls, zero unbounded",
+        "god-files": "PASS: 8387 source files scanned with four per-tree floors",
+        "[36]": "exit 0, PASS: 673 Flutter test files, 0 orphans",
+        "[43]": "selftest and check exit 0, PASS",
+        "[44]": "both selftests and checks exit 0, PASS",
+        "check-domain-persistence-contract.mjs": "exit 1: 15 NEW findings (9 unregistered JSON columns, 6 tables without tenant_id), all on platform pricing and offer tables; this branch adds no migration",
+        "check-migration-rls.mjs": "exit 1: 6 tables unclassified-no-tenant-id (platform_price_approvals, _drafts, _list_versions, platform_pricing_publications, platform_region_map_versions, platform_trial_term_versions); all on origin/dev"
+      }
+    }
+  ],
+  "missing": [
+    "Grant admission for GET /academic/years, POST and GET /academic/grade-levels, and POST and GET /classes/grade-levels. It would admit new holders on routes, which a repair may not do.",
+    "A grant-only administrator still cannot create a grade level from the product.",
+    "The earlier builder report's design_choices line still says the hook is not on dev (LOW, not on the cited lines).",
+    "V2 (LOW) not changed: the AS-YG1 test does not mount the global guards and seeds the grant row directly.",
+    "Red on origin/dev, outside this piece: release-catalogue-fr-007.spec.ts, release-catalogue-rows15-22.spec.ts, academic-term-references.helper.spec.ts, and the two persistence checks above."
+  ],
+  "questions": [
+    "QUESTION: who may create a grade level on a grant? PROVISIONAL default: nobody new; proposed for the build: only a BP-ACADEMIC-LEVEL-001 holder at that school."
+  ]
+}

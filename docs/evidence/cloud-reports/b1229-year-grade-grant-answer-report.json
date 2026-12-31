@@ -1,0 +1,82 @@
+{
+  "verdict": "PARTIAL",
+  "head": "99096779eb7620ecbd4a1cea03bc72e9cdb44fe1 (the report commit follows it)",
+  "built": [
+    "POST /academic/grade-levels and POST /classes/grade-levels admit only a stored named grant of BP-ACADEMIC-LEVEL-001 at the school: no role label, no school_administrator role grant, no support session. The school is the body organization_id or the single granted school.",
+    "GET /academic/grade-levels keeps its role labels and also admits the same named holder, scoped to the granted schools.",
+    "BP-ACADEMIC-LEVEL-001 is in the school-capability catalogue (namedOnly, no second factor to use it), so a school administrator can give it through the named-permission grant route, with step-up and never to oneself.",
+    "Portal: a Grade Levels menu entry bound to the id; the create mutation no longer asks the role matrix (update and delete still do).",
+    "features/feature-30-principal-capabilities.md states the rule, AS-YG2 and AS-YG3. No migration, no new operation id, no new clause id."
+  ],
+  "missing": [
+    "CONDITION proved through the grant route only. The named-permissions screen is not on origin/dev (it is on feature/named-permissions-20261223), and no portal file on this base calls the grant route. Join step: give BP-ACADEMIC-LEVEL-001 a label and group in that screen's school-capability.labels.ts.",
+    "The create screen has no school picker: the server takes the single granted school; a holder at two schools is refused with 400.",
+    "A named-only holder is also offered the Class Levels entry (same id), whose routes refuse a named grant, and it sorts before Grade Levels.",
+    "GET /academic/years, GET /classes/grade-levels, and the update and delete of grade levels stay role-label only.",
+    "No release-catalogue row added for the two legacy create routes; backend/openapi.json and the operation catalogue were not regenerated (join step: run their freshness checks after the join)."
+  ],
+  "questions": [
+    "Owner, PROVISIONAL: only a named grant creates a grade level; founders and label admins who could before no longer can. Confirm before main.",
+    "Owner, PROVISIONAL: using the capability needs no second factor (granting it needs step-up), and the same holders may read the level list."
+  ],
+  "owner_must_add": [],
+  "design_choices": [
+    "namedOnly: a school role whose list holds BP-ACADEMIC-LEVEL-001 does not hold it through the school-capability reader.",
+    "role-grant-rebinding.spec.ts ratchet: added a mixed-controller carve-out for the two grade-level controllers, which asserts that createGradeLevel carries no role metadata and carries the grant door for this id. LIST_A_LABEL_GATED_ALLOWLIST is unchanged. Review this: it follows the file's existing carve-outs, but it does edit a ratchet spec. Without it the ratchet names both controllers because their text names the id and RolesGuard.",
+    "RolesGuard refuses a route that has a grant door and no role list unless the door admits it."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AS-YG2: only the named holder creates a grade level; the grant is issued through the product route",
+      "clause": "none new",
+      "test": "backend/src/academic/grade-level-create-named-grant.AS-YG2.spec.ts",
+      "red": "11 failed, 15 passed before the code",
+      "green": "all pass",
+      "code": "academic-grade-levels.controller.ts, classes/classes-grade-levels.controller.ts, auth/role-grants/school-capability.catalogue.ts"
+    },
+    {
+      "criterion": "AS-YG3: the holder sees the menu entry and others do not; the create asks the server",
+      "clause": "none new",
+      "test": "apps/portal/src/tests/components/navigation/capability-projection/AS-YG2.grade-levels-entry.test.tsx; apps/portal/src/tests/hooks/useGradeLevels.test.ts",
+      "red": "both failed before the code",
+      "green": "all pass",
+      "code": "navOperationBindings.ts, nav-bound-screens.ts, useGradeLevels.ts"
+    }
+  ],
+  "changed_assertions": [
+    "academic.controller.spec.ts: create delegation was (actor, data), now (tenant, granted schools, data); list delegation gains an undefined grant scope.",
+    "classes.controller.spec.ts: grade create left the both-leadership-roles list; a new test says it opens to a named grant only.",
+    "classes.service.spec.ts and grade-levels.service.spec.ts: label-based create cases replaced by granted-school, no-school and outside-grant cases.",
+    "grade-levels-null-school.attack.SEC-025.spec.ts: was 'school authority cannot create tenant-wide content' and a tenant-wide create allowed; now a create with no school named resolves at the school, and the tenant-wide create assertion is removed.",
+    "school-capability.catalogue.spec.ts: the no-role-operation rule excepts namedOnly ids, pinned to exactly BP-ACADEMIC-LEVEL-001.",
+    "FR-010.prototypeModulesAbsent.test.ts: the reviewed binding list gains ['/admin/grade-levels','BP-ACADEMIC-LEVEL-001'].",
+    "role-grant-rebinding.spec.ts: the carve-out above."
+  ],
+  "commits": [
+    "99096779eb Portal: menu entry for Grade Levels for a named holder; the create asks the server, not the role matrix",
+    "6976521edf Grade-level create is admitted by a named grant of BP-ACADEMIC-LEVEL-001 only, with no role label",
+    "40ee763b6f Spec and tests: the grade-level create on a named school grant (feature 30, AS-YG2, AS-YG3)"
+  ],
+  "checks": {
+    "backend tsc": "exit 0",
+    "portal typecheck": "PASS, 0 errors",
+    "backend full jest (unit)": "head 49 failed, 7345 passed of 7394 suites; 194 failed, 81886 passed of 82080 tests. Base 16574a0094: the failing suites rerun there gave the same 49 suites and 194 tests; no suite fails only on head. The last controller line-limit refactor came after this run and is covered by the next row.",
+    "backend touched folders, release-catalogue, admission census": "head 20 failed/1030 passed suites, 64 failed/13761 passed tests; base 20/1029, 64/13737; same failing suites, names and assertion diffs",
+    "portal (components/navigation, hooks, routes, pages/admin, capability-ids and tests)": "head 408/409 files, 3967/3968 tests; base 407/408, 3962/3963; the one failure is the same on both (capability-id census, useListAdmission.ts)",
+    "portal full vitest": "not completed: stopped by its 25-minute limit; vitest related for the three changed modules was run (216 files)",
+    "unbounded-queries": "PASS: 8834 backend files, 1846 findMany calls, zero unbounded",
+    "god-files": "PASS: 8407 source files scanned with four per-tree floors",
+    "[36]": "PASS: 673 Flutter test files, 0 orphans",
+    "[43]": "PASS",
+    "[44]": "PASS (both checks)",
+    "check-domain-persistence-contract.mjs": "red: 15 NEW findings, platform pricing tables from origin/dev; this branch adds no migration",
+    "check-migration-rls.mjs": "red: 6 platform pricing tables from origin/dev",
+    "check-openapi-freshness.mjs": "fails to build on head and on base alike (app-module-routes.spec-helper.ts TS2304); freshness is unchecked"
+  },
+  "incidents": [
+    "Guard refusal, verbatim: \"PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human\". A script of mine began with a purposeless `git checkout -q`; nothing in it ran. I did not retry it or another git restore form; I removed my own temporary edits with ordinary text edits."
+  ],
+  "not_done": [
+    "See missing."
+  ]
+}

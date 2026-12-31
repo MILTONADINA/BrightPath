@@ -5,13 +5,12 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { deleteGradeLevelSafely } from './academic-delete-guard';
 import {
   organizationRecordScopeWhere,
-  assertScopeCoversOrganization,
   requiredOrganizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
+  type ActorOrganizationScope,
 } from '../common/organization-scope.helper';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
@@ -19,6 +18,7 @@ import {
   requestedGradeOrganization,
   updateGradeLevelWithFeeGuard,
 } from './grade-level-reparent.helper';
+import { grantedGradeSchool } from './grade-level-granted-school.helper';
 
 const GRADE_LEVEL_READ_ROLES = [
   'admin',
@@ -36,47 +36,24 @@ const GRADE_LEVEL_READ_ROLES = [
 export class GradeLevelsService {
   constructor(private prisma: PrismaService) {}
 
-  async create(userId: string, data: Prisma.grade_levelsUncheckedCreateInput) {
-    // No caller id: refuse before the lookup (Prisma rejects an undefined key).
-    const user = userId
-      ? await this.prisma.profiles.findUnique({
-          where: { id: userId },
-          select: { tenant_id: true },
-        })
-      : null;
-
-    if (!user || !user.tenant_id) {
-      throw new ForbiddenException(
-        'User not found or not associated with a tenant',
-      );
-    }
-
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      user.tenant_id,
-      userId,
-      ['admin'],
-    );
-    // NULL-school content is tenant-wide; read visibility is not write authority.
-    assertScopeCoversOrganization(scope, data.organization_id);
-    // Validate the client-supplied organization before the BYPASSRLS write.
-    await assertOrganizationInTenant(
-      this.prisma,
-      user.tenant_id,
-      data.organization_id,
-      userId,
-      ['admin'],
-    );
-
+  /** `granted` are the schools the named grant admitted (feature 30). */
+  async create(
+    tenantId: string,
+    granted: readonly string[],
+    data: Prisma.grade_levelsUncheckedCreateInput,
+  ) {
+    const organization_id = grantedGradeSchool(granted, data.organization_id);
     return this.prisma.grade_levels.create({
-      data: {
-        ...data,
-        tenant_id: user.tenant_id,
-      },
+      data: { ...data, organization_id, tenant_id: tenantId },
     });
   }
 
-  async findAll(userId: string, query: PaginationQueryDto = {}) {
+  async findAll(
+    userId: string,
+    query: PaginationQueryDto = {},
+    /** Set when a named grant, not a label, admitted the read. */
+    grantScope?: ActorOrganizationScope,
+  ) {
     const user = userId
       ? await this.prisma.profiles.findUnique({
           where: { id: userId },
@@ -90,12 +67,14 @@ export class GradeLevelsService {
       );
     }
 
-    const scope = await resolveActorCapabilityOrganizationScope(
-      this.prisma,
-      user.tenant_id,
-      userId,
-      GRADE_LEVEL_READ_ROLES,
-    );
+    const scope =
+      grantScope ??
+      (await resolveActorCapabilityOrganizationScope(
+        this.prisma,
+        user.tenant_id,
+        userId,
+        GRADE_LEVEL_READ_ROLES,
+      ));
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
     const baseWhere: Prisma.grade_levelsWhereInput = {
       tenant_id: user.tenant_id,

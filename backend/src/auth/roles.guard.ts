@@ -210,6 +210,15 @@ export class RolesGuard implements CanActivate {
         return true;
       }
 
+      // A grant-only route: canActivate asks its door after this refusal.
+      const door = this.reflector.getAllAndOverride<unknown>(
+        SCHOOL_GRANT_DOOR_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+      if (typeof door === 'string') {
+        throw roleRefusal('The capability for this operation is not granted.');
+      }
+
       this.logger.warn(
         'Access denied: route has no @Roles() and is not @Public/@SkipRoles',
       );

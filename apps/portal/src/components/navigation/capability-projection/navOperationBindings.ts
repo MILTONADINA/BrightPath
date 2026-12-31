@@ -169,6 +169,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // platform-operator grant; the entry uses an operation that grant holds.
   // Appended last: no grant home moves.
   '/platform-admin/price-list': 'BP-SAAS-ACTIVATE-001',
+  // Feature 30 AS-YG2: GradeLevelManagement calls GET and POST
+  // /academic/grade-levels, which admit a named grant of this id (the POST
+  // admits nothing else). Appended last: no grant home moves.
+  '/admin/grade-levels': 'BP-ACADEMIC-LEVEL-001',
 });
 
 /**

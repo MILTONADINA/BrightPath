@@ -147,7 +147,7 @@ Added 2026-12-23: module bindings on dev connect a permission to a source that r
 
 PROVISIONAL: decided for dev by the CTO session, supervisor ruling 2026-12-23; the owner confirms before main (`docs/product/owner-decisions/OWNER-GRANT-001-PROVISIONAL-20261223.md`, ledger row BM-033). These clauses write the rows FR-072 reads.
 
-- **FR-080 (closed catalogue)**: A capability MUST be granted only when the closed catalogue lists it, with its spec line, its second-factor condition and its duty pairs. Any other value (an unlisted capability, a wildcard, a role label, a grant-management operation, a role operation, an approver operation) MUST be refused before any read or write. The catalogue enables no operation and admits nothing to a release.
+- **FR-080 (closed catalogue)**: A capability MUST be granted only when the closed catalogue lists it, with its spec line, its second-factor condition and its duty pairs. Any other value (an unlisted capability, a wildcard, a role label, a grant-management operation, a role operation other than the one named under "Who may create a grade level", an approver operation) MUST be refused before any read or write. The catalogue enables no operation and admits nothing to a release.
 - **FR-081 (grant shape)**: A capability grant is one `access_grants` row: no role, `operations` naming exactly that capability, scope SCHOOL of one active leaf school, not delegable, no purpose, the catalogue's second-factor condition, and a window that ends after it starts and does not start in the past. The window is at most 366 days and never runs past the end of the issuer's own school-administrator appointment where that has one (the latest end among the issuer's live appointments at the school; none if any has no end). Ends are compared as instants. Either excess is refused with `CAPABILITY_GRANT_WINDOW_INVALID` and writes nothing. No tenant-wide grant exists.
 - **FR-082 (issuer)**: Only a current school administrator of that exact school, active, stepped up and not impersonating, MUST be able to grant or withdraw, re-checked under the school grant lock; never for themselves. Being the tenant owner or a platform operator gives no right here.
 - **FR-083 (grantee)**: The grantee MUST be a staff member of that school by FR-072 staff membership (a live staff role grant there; a role label row is not read). The issuer MUST pass the same proof besides holding the school-administrator grant.
@@ -189,6 +189,21 @@ PROVISIONAL with FR-080 to FR-086. The screen where a school administrator grant
 
 - **FR-072b (display only)**: The reader MUST also answer which catalogued capabilities a screen may show a person at one school: the capability list of FR-072a with those needing a second factor included. It is never an admission decision; admission stays the reader of FR-072, which demands the step-up. Only the capability projection adapters may use it.
 - **AS-SC7**: A capability that needs a second factor is shown and still refused by the reader without the factor; no production file but the two projection adapters imports the display form.
+
+### Grade level and academic year on a school grant (brief b1229, item 3)
+
+PROVISIONAL: build default under brief b1229 (2026-12-29); the owner confirms before main.
+
+A grant-only school administrator needs an academic year and a grade level before a class section exists. Academic year creation is already a grant route (`POST /academic/calendar-years`, `BP-ACADEMIC-CALENDAR-001`, INV-TENANCY-098).
+
+- **AS-YG1**: Over HTTP, a person with no role label and a live administrator grant creates an academic year; without the grant, or with only a teacher grant, the request is refused and nothing is written.
+
+**Who may create a grade level (PROVISIONAL, CTO 2026-12-30; the owner confirms before main).** Only the holder of a stored named grant of `BP-ACADEMIC-LEVEL-001` at that school. A named grant of `BP-ACADEMIC-LEVEL-001` is the one exception to FR-080's refusal of a role operation: the closed catalogue lists it (second factor NONE; the grant itself needs the step-up and is never to oneself, FR-082), and lists no other role operation. Both `POST /academic/grade-levels` and `POST /classes/grade-levels` admit only that grant: no role label, no `school_administrator` role grant, no support session. The school written is the granted one: the body's `organization_id`, or the person's single granted school when the body names none; a null or ungranted school writes nothing. So that the holder can reach the screen, `GET /academic/grade-levels` also admits that same named grant, scoped to the granted schools, beside its existing readers.
+
+- **AS-YG2**: Over the real grant route, a stepped-up school administrator gives `BP-ACADEMIC-LEVEL-001` to a staff member who has only `access_grants` rows; that person creates the first grade level of the school and lists it. The administrator cannot give it to themselves, and the grant route refuses without the step-up.
+- **AS-YG3**: Both create routes and the list refuse: no grant, only a role label, only a `school_administrator` role grant, a grant at a sibling school, a withdrawn grant and a support session; nothing is written.
+
+Not built. `GET /academic/years` and `GET /classes/grade-levels` stay role-label only.
 
 ### Tertiary and TVET sources bound to the reader (FR-072c, PROVISIONAL)
 

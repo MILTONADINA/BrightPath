@@ -7,10 +7,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { refuseDerivedRow } from '../common/academic-derived-row.helper';
 import {
-  assertOrganizationInTenant,
-  resolveActorCapabilityOrganizationId,
-} from '../common/organization-tenant-guard';
-import {
   assertActorScopedToOrganization,
   organizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
@@ -19,6 +15,7 @@ import {
   CLASSES_READ_ROLES,
   CLASSES_WRITE_ROLES,
 } from './classes-policy.roles';
+import { grantedGradeSchool } from '../academic/grade-level-granted-school.helper';
 import { updateScopedClassGradeLevel } from './classes-grade-level-update.helper';
 
 /**
@@ -54,50 +51,18 @@ export class ClassesGradeLevelsService {
     });
   }
 
+  /** `granted` are the schools the named grant admitted (feature 30). */
   async createGradeLevel(
-    userId: string,
+    tenantId: string,
+    granted: readonly string[],
     data: Prisma.grade_levelsUncheckedCreateInput,
-    grantedSchool?: string,
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) throw new ForbiddenException('Tenant not found');
-
-    // FR-097: a grant admission already proved this active leaf school of the
-    // tenant; the holder has no role rows to resolve a scope from.
-    if (grantedSchool) {
-      return this.prisma.grade_levels.create({
-        data: {
-          ...data,
-          organization_id: grantedSchool,
-          tenant_id: user.tenant_id,
-        },
-      });
-    }
-
-    const organizationId =
-      data.organization_id ??
-      (await resolveActorCapabilityOrganizationId(
-        this.prisma,
-        user.tenant_id,
-        userId,
-        CLASSES_WRITE_ROLES,
-      ));
-    await assertOrganizationInTenant(
-      this.prisma,
-      user.tenant_id,
-      organizationId,
-      userId,
-      CLASSES_WRITE_ROLES,
-    );
-
+    const organizationId = grantedGradeSchool(granted, data.organization_id);
     return this.prisma.grade_levels.create({
       data: {
         ...data,
         organization_id: organizationId,
-        tenant_id: user.tenant_id,
+        tenant_id: tenantId,
       },
     });
   }

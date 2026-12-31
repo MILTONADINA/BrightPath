@@ -1,0 +1,72 @@
+{
+  "verdict": "PARTIAL",
+  "head": "base origin/dev 76dd5762a5; no product code changed",
+  "items": [
+    {
+      "item": "academic year create (POST /academic/calendar-years)",
+      "state": "already on dev; used as it is; HTTP test added",
+      "six_points": {
+        "1_real_route": "holds: HTTP to the real controller, SchoolCapabilityGuard, validation and service; session and persistence synthetic; global APP_GUARDs not mounted",
+        "2_stored_holder": "holds with the in-memory grant store; not run against a database",
+        "3_screen_capability_id": "not assessed (no screen work in this brief)",
+        "4_designed_chain": "not shown: the test seeds the school_administrator row and does not exercise the grant issue route",
+        "5_way_in": "not assessed (no screen work in this brief)",
+        "6_prerequisite_records": "holds: the request names no earlier record"
+      }
+    },
+    {
+      "item": "academic year list (GET /academic/years)",
+      "state": "not built: role-label only",
+      "six_points": "none hold for a grant-only administrator"
+    },
+    {
+      "item": "grade level create and list (POST and GET /academic/grade-levels and /classes/grade-levels)",
+      "state": "not built: role-label only, in the guard and again in the service",
+      "six_points": "none hold for a grant-only administrator"
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AS-YG1",
+      "clause": "feature-30, 'Grade level and academic year on a school grant'; INV-TENANCY-098",
+      "test": "backend/src/academic-versions/academic-year-create-grant.AS-YG1.spec.ts (3 cases)",
+      "red": "none: the behaviour was already on dev, so this test never failed; the refused and admitted cases differ only by the seeded grant",
+      "green": "Tests: 3 passed, 3 total",
+      "code": "backend/src/academic-versions/academic-year-create.controller.ts:28-31"
+    }
+  ],
+  "join_steps": [
+    "The staff grant admission (admitStaffByGrant, AdmitsStaffByGrant, staff-grant-routes.census.ts) is on dev. None of the routes below declares it. Each step needs its admitting and refusing cases over HTTP. Do not add another hook. feature/cloud-b1229-class-section-create carries its own minimal copy of the hook and overlaps it.",
+    "The screens call both grade-level pairs. The create screen (GradeLevelManagement, via hooks/useGradeLevels.ts) calls POST and GET /academic/grade-levels, and so does the class section tab for its list. BulkOperationsManager lists through GET /classes/grade-levels. No screen calls POST /classes/grade-levels.",
+    "backend/src/academic-grade-levels.controller.ts:45 and :60 (POST and GET /academic/grade-levels), first: declare @AdmitsStaffByGrant and add the census rows. GradeLevelsService.create and findAll (academic/grade-levels.service.ts) read role labels, so an admitted request must be decided from request.organizationScope; create checks BP-ACADEMIC-LEVEL-001 at that school and keeps the tenant check. The school is body.organization_id, or derived from the caller's one current SCHOOL grant when omitted. The label path keeps its current read.",
+    "backend/src/classes/classes-grade-levels.controller.ts:50 and :79 (GET and POST /classes/grade-levels): the same, in classes-grade-levels.service.ts. Bare membership is not enough for create: it would admit teacher and finance grants, which the label path refuses.",
+    "backend/src/academic.controller.ts (GET /academic/years): years carry no school, so the school function derives it from the caller's current SCHOOL grant and answers null when there is none or several.",
+    "GET /settings/academic-years (settings/settings-admin.controller.ts:83), which portal pickers call, is label-only too. Decide whether it needs the grant."
+  ],
+  "owner_questions": [
+    {
+      "question": "Who may create a grade level on a grant?",
+      "default_taken": "Nobody new for now (nothing built). Proposed for the join: only a BP-ACADEMIC-LEVEL-001 holder at that school."
+    }
+  ],
+  "checks": {
+    "backend_tsc": "no diagnostics (exit 0)",
+    "unbounded_queries": "PASS: 8410 backend files, 1741 findMany calls, zero unbounded",
+    "god_files": "PASS: 8300 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "No admission code for the three label routes: the staff admission hook is not on dev and the brief forbids a second mechanism."
+  ],
+  "changed_assertions": [],
+  "migrations": [],
+  "commits": [
+    "spec row and AS-YG1 test",
+    "this report"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "Grant admission for GET /academic/years, GET and POST /academic/grade-levels, GET and POST /classes/grade-levels.",
+    "A grant-only administrator still cannot create a grade level, so cannot yet offer a class section from the product.",
+    "Ratchet sections [36] [43] [44] not run: the owner order limits tests to the spec's."
+  ]
+}

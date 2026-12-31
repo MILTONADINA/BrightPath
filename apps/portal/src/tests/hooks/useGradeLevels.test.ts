@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -117,5 +117,20 @@ describe('useGradeLevels', () => {
   it('useGradeLevel inner hook is accessible', () => {
     const { result } = renderHook(() => useGradeLevels(), { wrapper });
     expect(typeof result.current.useGradeLevel).toBe('function');
+  });
+});
+
+// Feature 30 AS-YG2: the server alone decides a create. The role-matrix
+// preflight knows no named grant and would refuse the holder before the request.
+describe('useGradeLevels create under a named grant', () => {
+  it('sends the request without asking the role matrix', async () => {
+    const { requirePermission } = await import('@/lib/authorization/checkPermissions');
+    const { backendApi } = await import('@/lib/backend-api');
+    vi.mocked(requirePermission).mockRejectedValue(new Error('Permission denied'));
+    const { result } = renderHook(() => useGradeLevels(), { wrapper });
+    const data = { name: 'Grade 2', code: 'G2', level: 2, education_level: 'primary' };
+    result.current.createGradeLevel(data);
+    await waitFor(() => expect(backendApi.post).toHaveBeenCalledWith('/academic/grade-levels', data));
+    expect(requirePermission).not.toHaveBeenCalled();
   });
 });

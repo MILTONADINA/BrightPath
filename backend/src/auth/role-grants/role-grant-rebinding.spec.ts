@@ -222,9 +222,9 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
     '%s gives way to the stored named grants in exactly its bound modules',
     (name, spec) => {
       const binds = new RegExp(`useClass: ${spec.adapter}\\b`);
-      expect(
-        files.filter((f) => binds.test(f.text)).map((f) => f.rel),
-      ).toEqual([...spec.modules].sort());
+      expect(files.filter((f) => binds.test(f.text)).map((f) => f.rel)).toEqual(
+        [...spec.modules].sort(),
+      );
       expect(
         files
           .filter((f) => new RegExp(`useClass: ${name}\\b`).test(f.text))
@@ -396,6 +396,30 @@ describe('OWNER-GRANT-001 DenyAll grant-source rebinding', () => {
           expect(
             Reflect.getMetadata('roles', controller.prototype.export),
           ).toEqual([]);
+          return false;
+        }
+        if (
+          f.rel === 'academic-grade-levels.controller.ts' ||
+          f.rel === 'classes/classes-grade-levels.controller.ts'
+        ) {
+          // Mixed controller (feature 30, "Who may create a grade level"): the
+          // create is grant-only, by the school-grant door with no role label.
+          // The other handlers name no list A operation of their own.
+          const Controller =
+            f.rel === 'academic-grade-levels.controller.ts'
+              ? (
+                  require('../../academic-grade-levels.controller') as typeof import('../../academic-grade-levels.controller')
+                ).AcademicGradeLevelsController
+              : (
+                  require('../../classes/classes-grade-levels.controller') as typeof import('../../classes/classes-grade-levels.controller')
+                ).ClassesGradeLevelsController;
+          const create = (Controller.prototype as { createGradeLevel: object })
+            .createGradeLevel;
+          expect(Reflect.getMetadata('roles', Controller)).toBeUndefined();
+          expect(Reflect.getMetadata('roles', create)).toBeUndefined();
+          expect(Reflect.getMetadata('schoolGrantDoorCapability', create)).toBe(
+            'BP-ACADEMIC-LEVEL-001',
+          );
           return false;
         }
         if (f.rel !== 'enrollments/enrolment-exit.controller.ts') return true;

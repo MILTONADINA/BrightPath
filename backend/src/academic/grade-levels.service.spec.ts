@@ -86,21 +86,6 @@ describe('GradeLevelsService', () => {
     jest.clearAllMocks();
   });
 
-  it('create — branch edge cases', async () => {
-    mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-
-    await expect(
-      Reflect.apply(service.create, service, []),
-    ).rejects.toMatchObject({
-      name: 'ForbiddenException',
-      message: 'User not found or not associated with a tenant',
-    });
-    expect(mockPrismaService.profiles.findUnique).not.toHaveBeenCalled();
-    expect(mockPrismaService.user_roles.findMany).not.toHaveBeenCalled();
-    expect(mockPrismaService.grade_levels.create).not.toHaveBeenCalled();
-    expectNoPrismaCall(mockPrismaService);
-  });
-
   it('findAll — branch edge cases', async () => {
     mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
@@ -172,16 +157,10 @@ describe('GradeLevelsService', () => {
   });
 
   describe('create', () => {
-    it('should create grade level scoped to tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tenant-1',
-      });
-      mockPrismaService.grade_levels.create.mockResolvedValue({
-        id: 'gl1',
-        name: 'Grade 1',
-      });
+    it('should create the grade level at the one granted school', async () => {
+      mockPrismaService.grade_levels.create.mockResolvedValue({ id: 'gl1' });
 
-      const result = await service.create('user-1', {
+      const result = await service.create('tenant-1', ['school-a'], {
         name: 'Grade 1',
         level: 1,
       } as any);
@@ -189,33 +168,31 @@ describe('GradeLevelsService', () => {
       expect(result.id).toBe('gl1');
       expect(mockPrismaService.grade_levels.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ tenant_id: 'tenant-1' }),
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            organization_id: 'school-a',
+          }),
         }),
       );
     });
 
-    it('should throw when user has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: null,
-      });
-      await expect(service.create('user-1', {} as any)).rejects.toThrow();
+    it('should write nothing when no school is granted', async () => {
+      await expect(service.create('tenant-1', [], {} as any)).rejects.toThrow(
+        'Name the school',
+      );
+      expect(mockPrismaService.grade_levels.create).not.toHaveBeenCalled();
     });
 
-    // R53-01: a client organization_id pointing at another tenant's org must be
+    // R53-01: a client organization_id outside the granted schools must be
     // rejected BEFORE the write (Prisma bypasses RLS).
-    it('rejects a cross-tenant organization_id', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tenant-1',
-      });
-      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
-
+    it('rejects an organization_id outside the grant', async () => {
       await expect(
-        service.create('user-1', {
+        service.create('tenant-1', ['school-a'], {
           name: 'Grade 1',
           level: 1,
           organization_id: 'foreign-org',
         } as any),
-      ).rejects.toThrow(/not found/i);
+      ).rejects.toThrow('Name the school');
       expect(mockPrismaService.grade_levels.create).not.toHaveBeenCalled();
     });
   });

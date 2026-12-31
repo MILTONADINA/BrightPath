@@ -351,11 +351,22 @@ describe('AcademicController', () => {
 
   // ── Grade Levels ────────────────────────────────────────────────────
   describe('createGradeLevel', () => {
-    it('should delegate to gradeLevelsService.create with user sub', () => {
+    it('should delegate to gradeLevelsService.create with the granted schools', () => {
       mockGradeLevelsService.create.mockResolvedValue({ id: 'gl-1' });
-      controller.createGradeLevel(mockReq, { name: 'Form 1' } as any);
+      controller.createGradeLevel(
+        {
+          ...mockReq,
+          tenantId: 'tenant-1',
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-1'],
+          },
+        },
+        { name: 'Form 1' } as any,
+      );
       expect(mockGradeLevelsService.create).toHaveBeenCalledWith(
-        'user-1',
+        'tenant-1',
+        ['school-1'],
         expect.any(Object),
       );
     });
@@ -365,7 +376,11 @@ describe('AcademicController', () => {
     it('should delegate to gradeLevelsService.findAll', () => {
       mockGradeLevelsService.findAll.mockResolvedValue([]);
       controller.findAllGradeLevels(mockReq, {});
-      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1', {});
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        {},
+        undefined,
+      );
     });
   });
 
@@ -878,7 +893,11 @@ describe('AcademicController', () => {
     it('findAllGradeLevels with tenant present', () => {
       mockGradeLevelsService.findAll.mockResolvedValue([]);
       controller.findAllGradeLevels(mockReq, {});
-      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1', {});
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith(
+        'user-1',
+        {},
+        undefined,
+      );
     });
 
     it('findAllPrograms with tenant present', () => {
@@ -903,11 +922,15 @@ describe('AcademicController', () => {
     });
 
     // ── create methods use sub ──
-    it('createGradeLevel delegates to service with sub', () => {
+    it('createGradeLevel delegates to service with the request tenant', () => {
       mockGradeLevelsService.create.mockResolvedValue({});
-      controller.createGradeLevel(mockReq, {} as any);
+      controller.createGradeLevel(
+        { ...mockReq, tenantId: 'tenant-1' },
+        {} as any,
+      );
       expect(mockGradeLevelsService.create).toHaveBeenCalledWith(
-        'user-1',
+        'tenant-1',
+        [],
         expect.anything(),
       );
     });

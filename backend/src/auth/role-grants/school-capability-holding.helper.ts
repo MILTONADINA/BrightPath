@@ -20,7 +20,6 @@ import {
 import {
   isSchoolRole,
   ROLE_CAPABILITIES,
-  rolesHolding,
   SCHOOL_ROLES,
 } from './first-school-role.catalogue';
 import { afterId, readLiveGrantPages } from './live-grant-pages.helper';
@@ -33,6 +32,7 @@ import {
   isSchoolCapability,
   SCHOOL_CAPABILITIES,
 } from './school-capability.catalogue';
+import { readerRolesHolding } from './school-capability-reader-roles.helper';
 
 export type CapabilityHoldingClient = RoleGrantClient &
   Pick<Prisma.TransactionClient, 'organizations'>;
@@ -110,9 +110,7 @@ export async function holdsCapability(
     tx,
   );
   if (!member) return false;
-  const roles = rolesHolding(capability).filter(
-    (role) => role !== 'platform_operator',
-  );
+  const roles = readerRolesHolding(capability);
   const { rows } = await readLiveGrantPages({
     cap: PAGE,
     readPage: (after) =>
@@ -273,7 +271,9 @@ export async function capabilitiesHeldAt(
   const asked = new Set<string>(
     rows.flatMap((row): readonly string[] =>
       row.role && isSchoolRole(row.role)
-        ? ROLE_CAPABILITIES[row.role]
+        ? ROLE_CAPABILITIES[row.role].filter(
+            (id) => !SCHOOL_CAPABILITIES[id]?.namedOnly,
+          )
         : row.operations,
     ),
   );

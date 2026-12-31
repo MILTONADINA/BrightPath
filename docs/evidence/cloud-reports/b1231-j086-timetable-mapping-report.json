@@ -1,0 +1,136 @@
+{
+  "verdict": "PARTIAL",
+  "head": "d82413d4f6 (last code commit; this report is the commit after it)",
+  "base": "origin/feature/cloud-b1229-b3-j086-mapping at ff0e47a73b (the brief names 75dd19767a; the branch had three later commits, all on this piece, so they were kept), merged with origin/dev 216d4d59fe (2ba4101cf5)",
+  "items": {
+    "1_projection_reads_mapping": "done for the versioned projection (backend/src/timetable/timetable-version-projection.helper.ts registeredSlotsWhere): a slot must name a registered offering and, where the offering has a mapping in force, sit in a mapped section. Not done for the older GET /timetables/student/:studentId (timetable-student.service.ts): its entries carry only a subject, and no stored link ties a subject to a course offering, so it still shows the whole class section",
+    "2_stored_holders": "done for the versioned routes (timetable-capability.guard.ts) and the class, subject, teacher and offering pickers (timetable-options.controller.ts, timetable-offering-options.controller.ts); mapping routes moved to academic.timetable.manage (tertiary-offering-section-mapping.controller.ts). Not done: the older /timetables and /timetables/entries writes keep their role lists",
+    "3_screen_menu_pickers_rows": "partial: menu entry 'Timetable drafts' (nav-bound-screens.ts, navOperationBindings.ts), offering picker (components/timetable-draft/OfferingField.tsx), catalogue row for the new offering picker. See missing"
+  },
+  "spec_map": [
+    {
+      "criterion": "FR-022-AC1",
+      "clause": "features/feature-89-tertiary-timetable.md FR-022.1",
+      "test": "backend/src/timetable/FR-022.registered-slots.spec.ts",
+      "red": "Tests: 1 failed, 2 passed (received an extra slot 4, from a section the offering is not mapped to); the other two cases are guard cases that passed before the code",
+      "green": "3 passed (with FR-020: Tests: 6 passed, 6 total)",
+      "code": "backend/src/timetable/timetable-version-projection.helper.ts registeredSlotsWhere"
+    },
+    {
+      "criterion": "FR-022-AC2",
+      "clause": "FR-022.3",
+      "test": "backend/src/timetable/FR-022.timetable-grants.route.spec.ts",
+      "red": "admit cases 'Expected value: not 403' (11 failed, 1 passed of the admit and picker subset)",
+      "green": "Tests: 97 passed, 97 total",
+      "code": "backend/src/timetable/timetable-capability.guard.ts"
+    },
+    {
+      "criterion": "FR-022-AC3",
+      "clause": "FR-021.4, FR-022.4",
+      "test": "backend/src/university/FR-021.offering-section-mapping.route.spec.ts",
+      "red": "none kept: the spec was edited with the code",
+      "green": "passed in the folder run",
+      "code": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
+    },
+    {
+      "criterion": "FR-022-AC4",
+      "clause": "FR-022.2",
+      "test": "FR-022.timetable-grants.route.spec.ts 'offers only the offerings mapped'",
+      "red": "Received: undefined",
+      "green": "in the 97 passed",
+      "code": "backend/src/timetable/timetable-offering-options.helper.ts"
+    },
+    {
+      "criterion": "FR-022-AC5",
+      "clause": "FR-022.2",
+      "test": "apps/portal/src/components/timetable-draft/FR-022.test.tsx",
+      "red": "none kept: written after the code",
+      "green": "in Tests 5946 passed (5946)",
+      "code": "apps/portal/src/components/timetable-draft/OfferingField.tsx"
+    }
+  ],
+  "tests": {
+    "backend_folders": "src/release-catalogue, release-authority, timetable, university, auth, common, course-enrolments. Base (2ba4101cf5): 70 failed, 23992 passed, 33 suites failed. Head before the last two commits of fixes showed no new failing test name after them: 53 failed, 24114 passed, 32 suites failed. The remaining head reds are base reds; some of their printed lists now also include this piece's new route (G2.5), and G5.5 counts moved by it",
+    "portal_folders": "components/timetable-draft, components/navigation, hooks/useRoleNavigation, hooks/useTimetableDraft, tests/pages, routes, pages/tertiary: Test Files 1074 passed (1074), Tests 5946 passed (5946)"
+  },
+  "checks": {
+    "backend_tsc": "npx tsc --noEmit -p tsconfig.json: exit 0",
+    "portal_typecheck": "0 errors (baseline 0): PASS",
+    "eslint_changed_files": "no findings",
+    "unbounded_queries": "PASS: 9034 backend files, 1913 findMany calls, zero unbounded",
+    "god_files": "PASS: 8508 source files scanned with four per-tree floors",
+    "gates_36_43_44": "PASS, PASS, PASS (and cross-surface source proofs PASS)",
+    "gate_72": "rc=1, same last line as base (platform/subscription tables)",
+    "migration_rls": "rc=1, same as base (platform_trial_term_versions)",
+    "restore_notes": "PASS: 292 notes, 0 problems",
+    "release_catalogue": "rc=1; failures=30 unmapped_new=29 as on base; entries 337 (base 336)",
+    "wire_contract": "rc=1 stale inventory, as on base",
+    "operation_catalogue_check": "rc=0",
+    "openapi": "regenerated with a scratch copy of the freshness script that also excludes the two test helpers that use jest globals (the gate cannot build as written; the script itself was not changed)",
+    "gitleaks": "8.30.1, origin/dev..HEAD: no leaks found (run again before the push)",
+    "dev_migrations": "git diff --no-renames origin/dev HEAD -- supabase/migrations shows new files only; this session added no migration and did not use 20261230010000"
+  },
+  "six_point_bar": {
+    "1_real_route_and_screen": "holds for the routes; the slot form is tested as a component",
+    "2_stored_holder_admitted": "holds (real guards, grant-only holder; grants seeded in the test store, not issued through a route)",
+    "3_capability_in_me": "named school capability ids are emitted per the rules; not re-verified against a running GET /me/capabilities",
+    "4_grant_written_by_product": "not verified",
+    "5_way_in": "holds for both screens (sidebar entries)",
+    "6_records_producible": "FAILS: see the first two entries of missing"
+  },
+  "self_check": {
+    "1_menu": "yes",
+    "2_picked_from_lists": "yes for what this piece adds; the existing exception form still asks for typed offering version ids (ExceptionForm.tsx:125)",
+    "3_mounted": "yes",
+    "4_stored_grant": "yes for versioned routes, pickers and mapping",
+    "5_catalogue_rows": "NO, see missing",
+    "6_guard_chain_test": "yes; the sibling-school case for pickers asserts they answer nothing",
+    "7_type_checks": "yes",
+    "8_no_secret_like_values": "yes"
+  },
+  "missing": [
+    "DEAD END (from b1229, still open on merged dev): no product writer sets course_offerings.organization_id (university-write.service.ts createCourseOffering), so the offering list is empty in a real school and no mapping, tagged slot or offering on a learner's timetable can be produced. Not widened to tenant-wide offerings",
+    "A grant-only drafter cannot start a draft from the screen: GET /academic/terms (academic-terms.controller.ts:59) admits role labels only; the rooms list (/maintenance/facilities) likewise falls back to 'no room'. The older tabs of the same page stay role-based",
+    "A learner has no self-service projection: GET /timetables/student/:studentId/projection needs a stored timetable.view grant at the school, which learners and guardians are not given. The school-staff holder sees it",
+    "Catalogue rows for GET /timetables/options/{classes,subjects,teachers}: cataloguing them fails INV-VERIFY-202 (their shared pagination DTO accepts page/offset and states no paging mode). Needs a keyset-only query DTO, which changes the published query parameters. They stay in the unmapped baseline; other routes the authoring page calls were not audited for rows",
+    "Older GET /timetables/student/:studentId and the older timetable writes unchanged",
+    "Draft validation does not check that a slot's offering is mapped to its class section (the picker offers only mapped ones)",
+    "Release build and release-enabled screen lists: not checked; all rows are disabled"
+  ],
+  "join_steps": [
+    "backend/src/auth/public-surface-enumeration.json (G2.5): add backend:GET /api/v1/timetables/options/offerings (generated inventory, not edited here)",
+    "shared client projection, portal release-call inventory, portal capability-id table, wire-contract inventory, production-mode admission matrix (INV-AUTHZ-167)"
+  ],
+  "changed_assertions": [
+    "FR-021 route spec: capability TERTIARY_OFFERING_CREATE -> academic.timetable.manage, with a second-factor session; added that the old capability is refused",
+    "FR-021 portal test: menu entry follows academic.timetable.manage (was TERTIARY_OFFERING_CREATE)",
+    "FR-010.prototypeModulesAbsent.test.ts: binding list updated for the mapping screen and the drafts screen",
+    "G1.6 and G3.3 census lists and release-catalogue-fr-007 PINNED: one line each for timetable.slot_choice_offering.list",
+    "timetable-version.spec-helper.ts: mock delegate for the mapping table",
+    "release-list-cites-registered-rows: one pending row added; a duplicate of two prerequisite rows from the merge removed"
+  ],
+  "design_choices": [
+    "Version writes keep their own existing ids (draft, publish, withdraw, exception.record, policy.configure): the ruling reuses an existing id first and FR-010/FR-017 keep them apart. academic.timetable.manage covers only the mapping",
+    "An offering with no mapping in force keeps showing its own tagged slots (FR-020 behaviour); no slot without an offering is ever shown",
+    "No migration: a slot names its offering (offering_version_id, FR-020.3) and the picker is fed by the mapping"
+  ],
+  "owner_questions": [
+    "PROVISIONAL: the brief asked academic.timetable.manage for 'the mapping and every write'. Should it instead also admit draft, publish and withdraw, which would let one holder both draft and publish against FR-010 and the draft/publish separation pair?",
+    "How does a course offering get its school?",
+    "Should learners and guardians read their own projection, and by what admission?",
+    "Should an offering with no mapping still show its tagged slots?"
+  ],
+  "owner_must_add": [
+    "Register BP-TIMETABLE-OFFERING-CHOICES-001 and BP-OFFERING-SECTION-MAPPING-001, or name other ids"
+  ],
+  "commits": [
+    "2ba4101cf5",
+    "1fed6ef7af",
+    "c8084a7136",
+    "3ebc9bd093",
+    "6984538d95",
+    "a19559203e",
+    "15b020b769",
+    "d82413d4f6"
+  ]
+}

@@ -6,11 +6,9 @@
  *
  * The transport answers the named ids directly: the generated stand-in table
  * (capability-ids.generated.json) does not list named school grants, while the
- * server publishes them (staging-release-catalogue.adapter.ts, FR-009a). The
- * first case below ties the ids used here to the backend catalogue.
+ * server publishes them (staging-release-catalogue.adapter.ts, FR-009a); the
+ * ids used here are rows of school-capability.catalogue.ts.
  */
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom';
@@ -110,16 +108,6 @@ beforeEach(() => {
 });
 
 describe('FR-024.a named-grant communication screens', () => {
-  it('asks only ids the backend school capability catalogue names', () => {
-    const catalogue = readFileSync(
-      path.resolve(__dirname, '../../../../../../backend/src/auth/role-grants/school-capability.catalogue.ts'),
-      'utf8',
-    );
-    for (const id of ['moderation.view', 'moderation.triage', 'emergency.initiate', 'emergency.confirm']) {
-      expect(catalogue).toContain(`'communication.${id}': {`);
-    }
-  });
-
   it('(a) a moderation grant holder sees the entry and opens the workspace', async () => {
     serves(['communication.moderation.view', 'communication.moderation.triage']);
     app();

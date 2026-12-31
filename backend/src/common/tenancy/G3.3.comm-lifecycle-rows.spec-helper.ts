@@ -73,11 +73,10 @@ function exactOperations(rows: Row[]) {
       [],
     );
   };
-  return {
-    rows,
-    findMany: (query: Query) => narrowed(query).findMany(query),
-    findFirst: (query: Query) => narrowed(query).findFirst(query),
-  };
+  // One forwarder for both reads: each caller's own `take` reaches the table.
+  const read = (method: 'findMany' | 'findFirst') => (query: Query) =>
+    narrowed(query)[method](query);
+  return { rows, findMany: read('findMany'), findFirst: read('findFirst') };
 }
 
 /** One school's grants, nominations and records; PERSON is the caller. */

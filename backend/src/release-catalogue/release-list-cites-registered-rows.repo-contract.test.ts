@@ -449,6 +449,23 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
+  // Reason: the two routes are not the operations row 27 admits
+  // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
+  // admit them. Each cites its own id and is on no release list.
+  // Ledger BM-224. CTO ruling 2026-12-29, owner confirms before main
+  {
+    operation: 'attendance.register.mark.correct',
+    requirement: 'attendance.register.mark.correct',
+    binding: 'POST /api/v1/attendance/records/:id/corrections',
+    ledger: 'BM-224',
+  },
+  {
+    operation: 'attendance.register.reopen',
+    requirement: 'attendance.register.reopen',
+    binding: 'POST /api/v1/attendance/records/:id/reopen',
+    ledger: 'BM-224',
+  },
 ] as const;
 
 const product = (path: string): string =>

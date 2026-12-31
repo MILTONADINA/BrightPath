@@ -482,9 +482,13 @@ not draft. The list reads are keyset paged (`LIVE_KEYSET`, `limit` <= 100,
 `after` = the `next_cursor` of the page before). A screen may draft a successor
 of a published version in force (`supersedes_audience_id`); the old version stays
 in force until the successor is published. Establishing a recipient link keeps
-the FR-015 role rule unchanged. A screen at `/communication/recipient-links`
+the FR-015 role rule, and (PROVISIONAL, lane 2 finish) the stored
+`communication.dispatch` school grant also establishes a link, on a session that
+proved the second factor and never in a support session; the learner is of the
+grant's school. Dispute, narrow and revoke stay role-only, and so do the learner
+and guardian pickers of the screen. A screen at `/communication/recipient-links`
 establishes a link from a picked learner and guardian; it has no menu entry,
-because no projected capability id opens it. The staging capability projection,
+because its pickers do not yet admit the stored grant. The staging capability projection,
 and no release-restricted runtime, answers
 `BP-COMMS-AUDIENCE-DRAFT-001` and `BP-COMMS-QUIET-HOURS-DRAFT-001` to a holder of
 the stored `communication.dispatch` grant at the acting school, and

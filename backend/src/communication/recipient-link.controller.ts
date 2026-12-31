@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { RecipientLinkService } from './recipient-link.service';
 import {
   ChangeRecipientLinkDto,
@@ -55,6 +56,7 @@ export class RecipientLinkController {
 
   @Post()
   @Roles(...LINK_ROLES)
+  @AdmitsSchoolGrant('communication.dispatch')
   @ApiOperation({
     summary: 'Establish a purpose-specific recipient relationship',
   })

@@ -347,6 +347,30 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities/learners',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the feature-91 portal reads (J057, J058, J060).
+  // Ledger BM-242. Reason: the registered competency rows cover the acts, not
+  // these reads; no registered id is borrowed and the routes stay disabled.
+  // Review: none yet (builder report
+  // docs/evidence/cloud-reports/b1229-item-portal-tvet-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.competency.rule_version.read',
+    requirement: 'BP-TVET-COMPETENCY-RULE-READ-001',
+    binding: 'GET /api/v1/tvet/competency-rule-versions/:ruleVersionId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency.attempt.list',
+    requirement: 'BP-TVET-ATTEMPT-LIST-001',
+    binding: 'GET /api/v1/tvet/students/:studentId/units/:unitKey/attempts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.competency.award.decision.list',
+    requirement: 'BP-TVET-AWARD-DECISION-LIST-001',
+    binding: 'GET /api/v1/tvet/students/:studentId/awards/decisions',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

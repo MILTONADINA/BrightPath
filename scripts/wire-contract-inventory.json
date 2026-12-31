@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 492,
+    "fields": 489,
     "decimal": 201,
-    "date": 291,
-    "mappedFields": 42,
-    "mappings": 45,
-    "unmapped": 450,
-    "handlersWithResponseDto": 925
+    "date": 288,
+    "mappedFields": 38,
+    "mappings": 41,
+    "unmapped": 451,
+    "handlersWithResponseDto": 903
   },
   "mapped": [
     {
@@ -156,16 +156,6 @@
       "handler": "backend/src/disciplinary/conduct/conduct-fair-process-read.controller.ts:44"
     },
     {
-      "model": "enrolment_membership_ends",
-      "field": "ended_on",
-      "kind": "Date",
-      "dto": "EnrolmentExitView",
-      "property": "ended_on",
-      "dtoFile": "backend/src/enrollments/dto/enrolment-exit-response.dto.ts",
-      "projected": false,
-      "handler": "backend/src/enrollments/enrolment-exit.controller.ts:56"
-    },
-    {
       "model": "enrolment_memberships",
       "field": "effective_from",
       "kind": "Date",
@@ -298,7 +288,7 @@
       "property": "deduction_points",
       "dtoFile": "backend/src/lms/dto/lms-assignment-model-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/lms/lms-assignment-audit.controller.ts:115",
+      "handler": "backend/src/lms/lms-assignment-audit.controller.ts:113",
       "decimalScale": 3
     },
     {
@@ -311,36 +301,6 @@
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
       "decimalScale": 2
-    },
-    {
-      "model": "progression_policy_intents",
-      "field": "answered_effective_to",
-      "kind": "Date",
-      "dto": "ProgressionPolicyViewDto",
-      "property": "effective_to",
-      "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
-      "projected": true,
-      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
-    },
-    {
-      "model": "progression_policy_versions",
-      "field": "effective_from",
-      "kind": "Date",
-      "dto": "ProgressionPolicyViewDto",
-      "property": "effective_from",
-      "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
-      "projected": true,
-      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
-    },
-    {
-      "model": "progression_policy_versions",
-      "field": "effective_to",
-      "kind": "Date",
-      "dto": "ProgressionPolicyViewDto",
-      "property": "effective_to",
-      "dtoFile": "backend/src/learner-membership/dto/progression-policy.dto.ts",
-      "projected": true,
-      "handler": "backend/src/learner-membership/progression-policies.controller.ts:49"
     },
     {
       "model": "result_mappings",
@@ -496,14 +456,14 @@
       "table": "academic_calendar_terms",
       "field": "ends_on",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:42"
+      "serializer": "backend/src/academic-versions/academic-calendar-draft.helper.ts:81"
     },
     {
       "model": "academic_calendar_terms",
       "table": "academic_calendar_terms",
       "field": "starts_on",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:42"
+      "serializer": "backend/src/academic-versions/academic-calendar-draft.helper.ts:81"
     },
     {
       "model": "academic_departments",
@@ -545,14 +505,14 @@
       "table": "academic_years",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:72"
+      "serializer": "backend/src/academic-versions/academic-calendar-publish.helper.ts:79"
     },
     {
       "model": "academic_years",
       "table": "academic_years",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:72"
+      "serializer": "backend/src/academic-versions/academic-calendar-publish.helper.ts:79"
     },
     {
       "model": "accounting_policy_versions",
@@ -699,56 +659,56 @@
       "table": "assessment_definition_versions",
       "field": "assessment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:43"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "due_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "passing_marks",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
     },
     {
       "model": "assessments",
       "table": "assessments",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:27"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:70"
     },
     {
       "model": "asset_acquisitions",
@@ -1035,7 +995,7 @@
       "table": "class_subjects",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/academic/academic-structure.helper.ts:251"
+      "serializer": "backend/src/academic/academic-structure.helper.ts:246"
     },
     {
       "model": "clinic_visits",
@@ -1119,7 +1079,7 @@
       "table": "conduct_hearing_receipts",
       "field": "delivered_on",
       "kind": "Date",
-      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:100"
+      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:86"
     },
     {
       "model": "contract_overrides",
@@ -1392,7 +1352,7 @@
       "table": "fee_structures",
       "field": "amount",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/grade-level-reparent.helper.ts:115"
+      "serializer": "backend/src/academic/grade-level-reparent.helper.ts:104"
     },
     {
       "model": "feeding_logs",
@@ -1525,14 +1485,14 @@
       "table": "grade_versions",
       "field": "max_value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:82"
     },
     {
       "model": "grade_versions",
       "table": "grade_versions",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:82"
     },
     {
       "model": "grades",
@@ -1959,21 +1919,21 @@
       "table": "learner_batch_items",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:159"
+      "serializer": "backend/src/enrollments/enrolment-batch/enrolment-batch-create.helper.ts:149"
     },
     {
       "model": "learner_memberships",
       "table": "learner_memberships",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:153"
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:140"
     },
     {
       "model": "learner_memberships",
       "table": "learner_memberships",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:153"
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:140"
     },
     {
       "model": "leave_balance_ledger",
@@ -2631,14 +2591,21 @@
       "table": "programs",
       "field": "duration_years",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/academic-delete-guard.ts:285"
+      "serializer": "backend/src/academic/academic-delete-guard.ts:274"
     },
     {
       "model": "progression_decisions",
       "table": "progression_decisions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/learner-membership/progression-batch-item.helper.ts:164"
+      "serializer": "backend/src/learner-membership/progression-batch-item.helper.ts:133"
+    },
+    {
+      "model": "progression_policy_versions",
+      "table": "progression_policy_versions",
+      "field": "effective_from",
+      "kind": "Date",
+      "serializer": "backend/src/learner-membership/learner-membership-transition.helper.ts:65"
     },
     {
       "model": "progression_reentries",
@@ -3072,14 +3039,14 @@
       "table": "student_enrollments",
       "field": "completion_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:95"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:69"
     },
     {
       "model": "student_enrollments",
       "table": "student_enrollments",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:95"
+      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:69"
     },
     {
       "model": "student_house_assignments",
@@ -3121,28 +3088,28 @@
       "table": "students",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
     },
     {
       "model": "students",
       "table": "students",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
     },
     {
       "model": "students",
       "table": "students",
       "field": "graduation_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
     },
     {
       "model": "students",
       "table": "students",
       "field": "withdrawal_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic/academic-enrollment-create.service.ts:39"
     },
     {
       "model": "subject_catalog",
@@ -3254,14 +3221,14 @@
       "table": "terms",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:128"
+      "serializer": "backend/src/academic/academic-delete-guard.ts:199"
     },
     {
       "model": "terms",
       "table": "terms",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-versions/academic-calendar-derived-terms.helper.ts:128"
+      "serializer": "backend/src/academic/academic-delete-guard.ts:199"
     },
     {
       "model": "tertiary_academic_period_versions",
@@ -3499,14 +3466,14 @@
       "table": "transport_assignments",
       "field": "end_date",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:270"
+      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:134"
     },
     {
       "model": "transport_assignments",
       "table": "transport_assignments",
       "field": "start_date",
       "kind": "Date",
-      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:270"
+      "serializer": "backend/src/enrollments/enrolment-exit-write.helper.ts:134"
     },
     {
       "model": "transport_drivers",

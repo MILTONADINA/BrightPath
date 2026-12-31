@@ -287,6 +287,10 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 91 reads: they record and decide nothing.
+  'tvet.competency.rule_version.read',
+  'tvet.competency.attempt.list',
+  'tvet.competency.award.decision.list',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
   'tvet.placement_record_request.list',

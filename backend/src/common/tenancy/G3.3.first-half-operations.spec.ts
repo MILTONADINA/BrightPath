@@ -161,6 +161,7 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveTvetCompetencyRead } from './G3.3.tvet-competency-read-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 
 const reflector = new Reflector();
@@ -201,6 +202,7 @@ const PROVERS = {
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
+  TVET_COMPETENCY_READ: proveTvetCompetencyRead,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
 } satisfies Record<string, Prover>;
@@ -503,6 +505,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+  ],
+  TVET_COMPETENCY_READ: [
+    'tvet.competency.rule_version.read',
+    'tvet.competency.attempt.list',
+    'tvet.competency.award.decision.list',
   ],
   ALUMNI_POLICY: [
     'alumni.directory_disclosure_policy.draft',

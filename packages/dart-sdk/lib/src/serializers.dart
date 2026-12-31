@@ -4760,19 +4760,27 @@ import 'package:brightpath_api/src/model/tvet_assessor_qualification_controller_
 import 'package:brightpath_api/src/model/tvet_assessor_qualification_controller_submit201_response.dart';
 import 'package:brightpath_api/src/model/tvet_assessor_qualification_request_dto.dart';
 import 'package:brightpath_api/src/model/tvet_certification_decision_controller_record201_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_accommodation_rule_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_accommodation_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_approve_accommodation_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_assessor_authority_view.dart';
+import 'package:brightpath_api/src/model/tvet_competency_attempt_page_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_attempt_policy_snapshot_view.dart';
+import 'package:brightpath_api/src/model/tvet_competency_attempt_policy_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_attempt_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_approve_accommodation201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_open_attempt201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_attempts_controller_record_outcome201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_award_decision_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_award_decision_page_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_award_decision_view.dart';
+import 'package:brightpath_api/src/model/tvet_competency_award_rule_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_awards_controller_decide201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_awards_controller_get_eligibility200_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_awards_controller_get_progress200_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_component_outcome_view.dart';
+import 'package:brightpath_api/src/model/tvet_competency_component_view.dart';
+import 'package:brightpath_api/src/model/tvet_competency_composition_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_create_programme_reference_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_create_unit_version_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_duration_view.dart';
@@ -4786,14 +4794,19 @@ import 'package:brightpath_api/src/model/tvet_competency_progress_counts_view.da
 import 'package:brightpath_api/src/model/tvet_competency_progress_unit_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_progress_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_provenance_dto.dart';
+import 'package:brightpath_api/src/model/tvet_competency_reads_controller_attempts200_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_reads_controller_award_decisions200_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_reads_controller_rule_version200_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_record_outcome_dto.dart';
 import 'package:brightpath_api/src/model/tvet_competency_required_evidence_view.dart';
+import 'package:brightpath_api/src/model/tvet_competency_rule_version_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_unit_derivation_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_unit_provenance_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_unit_version_page_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_unit_version_view.dart';
 import 'package:brightpath_api/src/model/tvet_competency_units_controller_create_version201_response.dart';
 import 'package:brightpath_api/src/model/tvet_competency_units_controller_list_unit_versions200_response.dart';
+import 'package:brightpath_api/src/model/tvet_competency_vocabulary_view.dart';
 import 'package:brightpath_api/src/model/tvet_governed_request_page_view.dart';
 import 'package:brightpath_api/src/model/tvet_governed_request_view.dart';
 import 'package:brightpath_api/src/model/tvet_governed_review_dto.dart';
@@ -10128,19 +10141,27 @@ part 'serializers.g.dart';
   TvetAssessorQualificationControllerSubmit201Response,
   TvetAssessorQualificationRequestDto,
   TvetCertificationDecisionControllerRecord201Response,
+  TvetCompetencyAccommodationRuleView,
   TvetCompetencyAccommodationView,
   TvetCompetencyApproveAccommodationDto,
+  TvetCompetencyAssessorAuthorityView,
+  TvetCompetencyAttemptPageView,
   TvetCompetencyAttemptPolicySnapshotView,
+  TvetCompetencyAttemptPolicyView,
   TvetCompetencyAttemptView,
   TvetCompetencyAttemptsControllerApproveAccommodation201Response,
   TvetCompetencyAttemptsControllerOpenAttempt201Response,
   TvetCompetencyAttemptsControllerRecordOutcome201Response,
   TvetCompetencyAwardDecisionDto,
+  TvetCompetencyAwardDecisionPageView,
   TvetCompetencyAwardDecisionView,
+  TvetCompetencyAwardRuleView,
   TvetCompetencyAwardsControllerDecide201Response,
   TvetCompetencyAwardsControllerGetEligibility200Response,
   TvetCompetencyAwardsControllerGetProgress200Response,
   TvetCompetencyComponentOutcomeView,
+  TvetCompetencyComponentView,
+  TvetCompetencyCompositionView,
   TvetCompetencyCreateProgrammeReferenceDto,
   TvetCompetencyCreateUnitVersionDto,
   TvetCompetencyDurationView,
@@ -10154,14 +10175,19 @@ part 'serializers.g.dart';
   TvetCompetencyProgressUnitView,
   TvetCompetencyProgressView,
   TvetCompetencyProvenanceDto,
+  TvetCompetencyReadsControllerAttempts200Response,
+  TvetCompetencyReadsControllerAwardDecisions200Response,
+  TvetCompetencyReadsControllerRuleVersion200Response,
   TvetCompetencyRecordOutcomeDto,
   TvetCompetencyRequiredEvidenceView,
+  TvetCompetencyRuleVersionView,
   TvetCompetencyUnitDerivationView,
   TvetCompetencyUnitProvenanceView,
   TvetCompetencyUnitVersionPageView,
   TvetCompetencyUnitVersionView,
   TvetCompetencyUnitsControllerCreateVersion201Response,
   TvetCompetencyUnitsControllerListUnitVersions200Response,
+  TvetCompetencyVocabularyView,
   TvetGovernedRequestPageView,
   TvetGovernedRequestView,
   TvetGovernedReviewDto,

@@ -15486,6 +15486,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/tvet/programs/{programId}/unit-references',
     tags: ['TVET'],
   },
+  TvetCompetencyReadsController_attempts: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/units/{unitKey}/attempts',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_awardDecisions: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/awards/decisions',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_ruleVersion: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-versions/{ruleVersionId}',
+    tags: ['TVET'],
+  },
   TvetCompetencyUnitsController_createVersion: {
     method: 'POST',
     path: '/api/v1/tvet/competency-units/{unitKey}/versions',

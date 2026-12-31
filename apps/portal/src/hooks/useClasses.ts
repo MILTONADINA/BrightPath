@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
+import { postClass } from '@/lib/api/classes-create';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
@@ -103,7 +104,7 @@ export function useClasses() {
 
             await requirePermission(profile.id, "create", "classes");
 
-            const response = await backendApi.post<Class>('/classes', data);
+            const response = await postClass<Class>(data);
 
             await logAuditEvent({
                 userId: profile.id,

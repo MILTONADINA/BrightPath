@@ -2050,4 +2050,11 @@ Detection: default-present, in-place-update, orphan, mixed-currency and missing-
 
 ## Catalogue rows of 2026-12-31 (PROVISIONAL, ledger BM-296)
 
-- `POST /api/v1/classes` (`classes.class.create`, pending id `BP-SCHOOL-CLASS-CREATE-001`) and `GET /api/v1/academic-publication/grades/review-queue` (`publication.grade.review_queue.read`, pending id `BP-GRADE-REVIEW-QUEUE-READ-001`) are in the operation catalogue and on no release list, so a release-restricted runtime refuses both until the owner's cells exist. Open before `classes.class.create` may be admitted: the route has no mandatory `intent_id` contract (a repeat is refused only by the unique class name per academic year).
+- `POST /api/v1/classes` (`classes.class.create`, pending id `BP-SCHOOL-CLASS-CREATE-001`) and `GET /api/v1/academic-publication/grades/review-queue` (`publication.grade.review_queue.read`, pending id `BP-GRADE-REVIEW-QUEUE-READ-001`) are in the operation catalogue and on no release list, so a release-restricted runtime refuses both until the owner's cells exist. `POST /api/v1/classes` MUST require a UUID `intent_id` and an `Idempotency-Key` header and use the shared idempotency store (no new table). The portal sends one intent per filled form and keeps it until the create has succeeded.
+  - **AS-CI1**: the same intent and content get the stored answer and one class exists.
+  - **AS-CI2**: the same intent with other content is refused with 409.
+  - **AS-CI3**: two requests at the same time create one class.
+  - **AS-CI4**: the intent is bound to tenant, school and caller: another caller or school gets 409, never the stored class.
+  - **AS-CI5**: a create with no intent or no key is refused with 400.
+  - **AS-CI6** (portal): a retry of the same form keeps its intent; a changed form or a new create after success gets a new one.
+  A create whose outcome was not recorded answers 409 to the same intent (shared store behaviour); the person confirms in the class list before trying again.

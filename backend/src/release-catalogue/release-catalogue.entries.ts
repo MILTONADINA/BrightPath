@@ -7296,8 +7296,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:academic.grade_level.create',
   },
   // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
-  // The route has no @DurableMutation yet: a repeat is refused only by the
-  // unique class name per academic year. Admitting it needs that contract first.
+  // Replay contract: @DurableMutation on the route (feature 31 AS-CI1..AS-CI5).
   {
     catalogue_operation_id: 'classes.class.create',
     operation_class: 'BUSINESS_HTTP',
@@ -7320,7 +7319,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path:
-      'the class name is unique per academic year, so a repeat is refused and the first row stays',
+      'a retry with the same intent_id and Idempotency-Key gets the stored answer; other content is refused with 409',
     purpose: 'create one class of one school with its first stream',
     resource_scope:
       'one class and its first stream at the named school inside the session tenant',

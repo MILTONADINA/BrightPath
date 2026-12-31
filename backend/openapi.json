@@ -54004,13 +54004,23 @@
     "/api/v1/classes": {
       "post": {
         "operationId": "ClassesController_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateClassDto"
+                "$ref": "#/components/schemas/CreateClassRequestDto"
               }
             }
           }
@@ -258631,7 +258641,7 @@
           }
         }
       },
-      "CreateClassDto": {
+      "CreateClassRequestDto": {
         "type": "object",
         "properties": {
           "name": {
@@ -258672,13 +258682,19 @@
           "room_number": {
             "type": "string",
             "description": "Room number"
+          },
+          "intent_id": {
+            "type": "string",
+            "description": "One per filled form; a retry keeps it",
+            "format": "uuid"
           }
         },
         "required": [
           "name",
           "organization_id",
           "academic_year_id",
-          "grade_level_id"
+          "grade_level_id",
+          "intent_id"
         ]
       },
       "UpdateClassDto": {

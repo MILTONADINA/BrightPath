@@ -10429,7 +10429,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/classes.ts:208",
+      "location": "apps/portal/src/lib/api/classes.ts:209",
       "column": 26,
       "source_path": "/academic/courses",
       "expression": "backendApi.get<{",
@@ -10437,7 +10437,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:94",
         "apps/portal/src/pages/academic/AcademicDataManager.tsx:37",
         "apps/portal/src/hooks/useAcademicData/courses.ts:34",
-        "apps/portal/src/lib/api/classes.ts:205"
+        "apps/portal/src/lib/api/classes.ts:206"
       ],
       "allowlist_reason": null
     },
@@ -16445,35 +16445,13 @@
     {
       "screen": "AcademicStructure",
       "route": "/admin/academic-structure",
-      "operation": "ClassesController_create",
-      "binding": "POST /api/v1/classes",
-      "catalogue_id": "classes.class.create",
-      "requirement_id": "BP-SCHOOL-CLASS-CREATE-001",
-      "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/hooks/useClasses.ts:106",
-      "column": 36,
-      "source_path": "/classes",
-      "expression": "backendApi.post<Class>('/classes', data)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:37",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
-        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:78"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "AcademicStructure",
-      "route": "/admin/academic-structure",
       "operation": "ClassesController_update",
       "binding": "PATCH /api/v1/classes/:id",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:134",
+      "location": "apps/portal/src/hooks/useClasses.ts:135",
       "column": 36,
       "source_path": "/classes/{*}",
       "expression": "backendApi.patch<Class>(`/classes/${id}`, data)",
@@ -16482,7 +16460,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -16495,7 +16473,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:162",
+      "location": "apps/portal/src/hooks/useClasses.ts:163",
       "column": 19,
       "source_path": "/classes/{*}",
       "expression": "backendApi.delete(`/classes/${id}`)",
@@ -16504,7 +16482,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -16517,7 +16495,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:61",
+      "location": "apps/portal/src/hooks/useClasses.ts:62",
       "column": 32,
       "source_path": "/classes",
       "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
@@ -16526,8 +16504,8 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:78",
-        "apps/portal/src/hooks/useClasses.ts:59"
+        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/hooks/useClasses.ts:60"
       ],
       "allowlist_reason": null
     },
@@ -16540,7 +16518,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
@@ -16549,7 +16527,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -16562,7 +16540,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
@@ -16571,7 +16549,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -16584,7 +16562,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
@@ -16593,7 +16571,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -16812,13 +16790,36 @@
     {
       "screen": "AcademicStructure",
       "route": "/admin/academic-structure",
+      "operation": "ClassesController_create",
+      "binding": "POST /api/v1/classes",
+      "catalogue_id": "classes.class.create",
+      "requirement_id": "BP-SCHOOL-CLASS-CREATE-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/classes-create.ts:14",
+      "column": 26,
+      "source_path": "/classes",
+      "expression": "backendApi.post<T>(",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
+        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/lib/api/classes-create.ts:10"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
       "operation": "AcademicCoursesController_findAllCourses",
       "binding": "GET /api/v1/academic/courses",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/classes.ts:208",
+      "location": "apps/portal/src/lib/api/classes.ts:209",
       "column": 26,
       "source_path": "/academic/courses",
       "expression": "backendApi.get<{",
@@ -16828,7 +16829,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/CoursesTab.tsx:39",
         "apps/portal/src/hooks/useAcademicData/courses.ts:34",
-        "apps/portal/src/lib/api/classes.ts:205"
+        "apps/portal/src/lib/api/classes.ts:206"
       ],
       "allowlist_reason": null
     },
@@ -20868,40 +20869,20 @@
     {
       "screen": "ClassesManagement",
       "route": "/admin/classes",
-      "operation": "ClassesController_create",
-      "binding": "POST /api/v1/classes",
-      "catalogue_id": "classes.class.create",
-      "requirement_id": "BP-SCHOOL-CLASS-CREATE-001",
-      "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/hooks/useClasses.ts:106",
-      "column": 36,
-      "source_path": "/classes",
-      "expression": "backendApi.post<Class>('/classes', data)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/admin/classes",
       "operation": "ClassesController_update",
       "binding": "PATCH /api/v1/classes/:id",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:134",
+      "location": "apps/portal/src/hooks/useClasses.ts:135",
       "column": 36,
       "source_path": "/classes/{*}",
       "expression": "backendApi.patch<Class>(`/classes/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -20914,14 +20895,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:162",
+      "location": "apps/portal/src/hooks/useClasses.ts:163",
       "column": 19,
       "source_path": "/classes/{*}",
       "expression": "backendApi.delete(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -20934,15 +20915,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:61",
+      "location": "apps/portal/src/hooks/useClasses.ts:62",
       "column": 32,
       "source_path": "/classes",
       "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78",
-        "apps/portal/src/hooks/useClasses.ts:59"
+        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/hooks/useClasses.ts:60"
       ],
       "allowlist_reason": null
     },
@@ -20955,14 +20936,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -20975,14 +20956,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -20995,14 +20976,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -21185,6 +21166,27 @@
     {
       "screen": "ClassesManagement",
       "route": "/admin/classes",
+      "operation": "ClassesController_create",
+      "binding": "POST /api/v1/classes",
+      "catalogue_id": "classes.class.create",
+      "requirement_id": "BP-SCHOOL-CLASS-CREATE-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/classes-create.ts:14",
+      "column": 26,
+      "source_path": "/classes",
+      "expression": "backendApi.post<T>(",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
+        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/lib/api/classes-create.ts:10"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
       "operation": "SecurityEventsController_logEvent",
       "binding": "POST /api/v1/security/events",
       "catalogue_id": null,
@@ -21198,7 +21200,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78",
+        "apps/portal/src/hooks/useClasses.ts:79",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -21219,7 +21221,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78",
+        "apps/portal/src/hooks/useClasses.ts:79",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -33233,7 +33235,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/classes.ts:61",
+      "location": "apps/portal/src/lib/api/classes.ts:62",
       "column": 30,
       "source_path": "/classes",
       "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: PageMeta }>(",
@@ -33241,7 +33243,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:38",
-        "apps/portal/src/lib/api/classes.ts:58"
+        "apps/portal/src/lib/api/classes.ts:59"
       ],
       "allowlist_reason": null
     },
@@ -41829,40 +41831,20 @@
     {
       "screen": "ClassesManagement",
       "route": "/classes",
-      "operation": "ClassesController_create",
-      "binding": "POST /api/v1/classes",
-      "catalogue_id": "classes.class.create",
-      "requirement_id": "BP-SCHOOL-CLASS-CREATE-001",
-      "enabled_in_profile": false,
-      "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/hooks/useClasses.ts:106",
-      "column": 36,
-      "source_path": "/classes",
-      "expression": "backendApi.post<Class>('/classes', data)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/classes",
       "operation": "ClassesController_update",
       "binding": "PATCH /api/v1/classes/:id",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:134",
+      "location": "apps/portal/src/hooks/useClasses.ts:135",
       "column": 36,
       "source_path": "/classes/{*}",
       "expression": "backendApi.patch<Class>(`/classes/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -41875,14 +41857,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:162",
+      "location": "apps/portal/src/hooks/useClasses.ts:163",
       "column": 19,
       "source_path": "/classes/{*}",
       "expression": "backendApi.delete(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -41895,15 +41877,15 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:61",
+      "location": "apps/portal/src/hooks/useClasses.ts:62",
       "column": 32,
       "source_path": "/classes",
       "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78",
-        "apps/portal/src/hooks/useClasses.ts:59"
+        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/hooks/useClasses.ts:60"
       ],
       "allowlist_reason": null
     },
@@ -41916,14 +41898,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -41936,14 +41918,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -41956,14 +41938,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:93",
+      "location": "apps/portal/src/hooks/useClasses.ts:94",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78"
+        "apps/portal/src/hooks/useClasses.ts:79"
       ],
       "allowlist_reason": null
     },
@@ -42146,6 +42128,27 @@
     {
       "screen": "ClassesManagement",
       "route": "/classes",
+      "operation": "ClassesController_create",
+      "binding": "POST /api/v1/classes",
+      "catalogue_id": "classes.class.create",
+      "requirement_id": "BP-SCHOOL-CLASS-CREATE-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/classes-create.ts:14",
+      "column": 26,
+      "source_path": "/classes",
+      "expression": "backendApi.post<T>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
+        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/lib/api/classes-create.ts:10"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
       "operation": "SecurityEventsController_logEvent",
       "binding": "POST /api/v1/security/events",
       "catalogue_id": null,
@@ -42159,7 +42162,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78",
+        "apps/portal/src/hooks/useClasses.ts:79",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -42180,7 +42183,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
         "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:78",
+        "apps/portal/src/hooks/useClasses.ts:79",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -103233,7 +103236,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/classes.ts:61",
+      "location": "apps/portal/src/lib/api/classes.ts:62",
       "column": 30,
       "source_path": "/classes",
       "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: PageMeta }>(",
@@ -103241,7 +103244,7 @@
         "apps/portal/src/routes/shared.routes.imports.ts:88",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:49",
         "apps/portal/src/pages/attendance/ConfiguredSessionMark.tsx:38",
-        "apps/portal/src/lib/api/classes.ts:58"
+        "apps/portal/src/lib/api/classes.ts:59"
       ],
       "allowlist_reason": null
     },

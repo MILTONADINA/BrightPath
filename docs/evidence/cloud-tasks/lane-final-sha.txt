@@ -1,1 +1,3 @@
-# JOINED HEAD IS FINAL (CTO): 1f5c7cc3608d3608803f0f1824cf346242ce78d5 (origin/feature/q-join-ready-20261230). Lanes 1-4: merge it as your LAST step.
+# JOINED HEAD, CORRECTED (CTO): 08d38363fa13b85a2225eb8feb6d047543b887dc (1f5c7cc360 does not compile). Lanes 1-4: merge it as your LAST step.
+# If you already merged 1f5c7cc360: drop the second "import { RolesGuard }" in backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts (or merge 08d38363fa).
+# A lane is DONE only with `npx tsc --noEmit -p tsconfig.json` (the whole backend project, NODE_OPTIONS=--max-old-space-size=8192) passing on its final commit; paste its result in the report.

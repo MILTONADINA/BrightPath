@@ -293,6 +293,9 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
+  'attendance.register.mark.correct':
+    'POST /api/v1/attendance/records/:id/corrections',
+  'attendance.register.reopen': 'POST /api/v1/attendance/records/:id/reopen',
   'attendance.policy.draft': 'POST /api/v1/attendance/policies',
   'attendance.policy.publish': 'POST /api/v1/attendance/policies/:id/publish',
   'attendance.session.open': 'POST /api/v1/attendance/configured-sessions',
@@ -337,6 +340,13 @@ const PINNED: Record<string, string> = {
   'timetable.version.student_projection_read':
     'GET /api/v1/timetables/student/:studentId/projection',
   'timetable.version.withdraw': 'POST /api/v1/timetables/versions/:id/withdraw',
+  // Feature 38 FR-015 (ledger BM-242): pinned as new ids.
+  'transport.handover_authority.issue':
+    'POST /api/v1/transport/handover-authorities',
+  'transport.handover_authority.revoke':
+    'POST /api/v1/transport/handover-authorities/:id/revocation',
+  'transport.handover_authority.list':
+    'GET /api/v1/transport/handover-authorities',
   'timetable.policy.create': 'POST /api/v1/timetables/policies',
   'timetable.policy.current_read': 'GET /api/v1/timetables/policies/current',
   'timetable.version.exception_record':

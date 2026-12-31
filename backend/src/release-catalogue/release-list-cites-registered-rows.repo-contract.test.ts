@@ -386,6 +386,61 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/university/research/:id/grants/:grantId/revoke',
     ledger: 'BM-139',
   },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
+  // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
+  // BM-242; no verifier report yet (built-not-verified.tsv,
+  // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
+  // owner confirms before main.
+  {
+    operation: 'transport.handover_authority.issue',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'POST /api/v1/transport/handover-authorities',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'transport.handover_authority.revoke',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'POST /api/v1/transport/handover-authorities/:id/revocation',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'transport.handover_authority.list',
+    requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    binding: 'GET /api/v1/transport/handover-authorities',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
+  // Reason: the two routes are not the operations row 27 admits
+  // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
+  // admit them. Each cites its own id and is on no release list.
+  // Ledger BM-224. CTO ruling 2026-12-29, owner confirms before main
+  {
+    operation: 'attendance.register.mark.correct',
+    requirement: 'attendance.register.mark.correct',
+    binding: 'POST /api/v1/attendance/records/:id/corrections',
+    ledger: 'BM-224',
+  },
+  {
+    operation: 'attendance.register.reopen',
+    requirement: 'attendance.register.reopen',
+    binding: 'POST /api/v1/attendance/records/:id/reopen',
+    ledger: 'BM-224',
+  },
 ] as const;
 
 const product = (path: string): string =>

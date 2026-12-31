@@ -40,6 +40,7 @@ describe('analytics same-row organization authorization', () => {
       classes: { count: jest.fn().mockResolvedValue(0) },
       user_invitations_v2: { count: jest.fn().mockResolvedValue(0) },
       attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
         aggregate: jest.fn().mockResolvedValue({ _count: { id: 0 } }),
         count: jest.fn().mockResolvedValue(0),
       },
@@ -211,7 +212,8 @@ describe('analytics same-row organization authorization', () => {
     const caller = context([{ role: 'teacher', organization_id: SCHOOL_A }]);
 
     await service.getAttendanceByClass(TENANT, caller);
-    const attendanceOrganizationSql = queryRaw.mock.calls[0][2] as {
+    // [0] is the template; the effective-mark fragment and tenant id precede it.
+    const attendanceOrganizationSql = queryRaw.mock.calls[0][3] as {
       strings: string[];
       values: unknown[];
     };

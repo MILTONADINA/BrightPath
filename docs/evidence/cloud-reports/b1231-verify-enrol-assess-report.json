@@ -5,7 +5,7 @@
  "criteria": [
   "Tenant and school boundary: HOLDS. Picker uses the learner list's predicate under AND with tenant_id (backend/src/students/students-picker.service.ts:58-102); enrolment writes assert the school scope and learner-at-school (enrolment-prerequisite.service.ts, unchanged).",
   "Permission and sign-in no weaker than dev: HOLDS for this diff. Picker carries the learner list's decorator (students-picker.controller.ts, @StudentListRead); no guard, role list or capability changed. roles-admin.ts:288 adds one presentation route. assessment controller only adds query bounds (assessments-read.controller.ts:55-67).",
-  "Money / double record: no money path in the diff. The screen keeps an intent id per write until a definitive answer (apps/portal/src/pages/students/enrol/useEnrolLearner.ts:680-720 of the diff); retry over the real global IdempotencyInterceptor not run. No step-up on these acts.",
+  "Money / double record: no money path in the diff. The screen keeps an intent id per write until a definitive answer (apps/portal/src/pages/students/enrol/useEnrolLearner.ts:49-89); retry over the real global IdempotencyInterceptor not run. No step-up on these acts.",
   "Admit with stored grant, refuse without it, other school, support session: HOLDS for the enrol screen (BP-ENROLMENT-CREATE-001.enrol-screen.admission.http.spec.ts, 5/5; real route guards, SupabaseGuard stubbed, in-memory grant, no global APP_GUARD or interceptor, seeded grant not issued by a product route). The six new catalogue ids have G3.3 rows that pass (common/tenancy/G3.3.first-half-operations.spec.ts:256 and SCHOOL rows).",
   "J006/J051 over the real route: PARTLY PROVEN. fr-021 route spec (review queue, /assessments) and the assigned-assessments spec (own assignments) admit grant-only and refuse no-grant and sibling; support session is proven only at guard level by G3.3; GET /academic/assessments has no real-route case seen here.",
   "apps/portal/src/release/enabled-screens.ts: CHANGED (one line, /students/enrol, commit 99463bf3f0), with docs/security/inventories/portal-release-calls.scope.json.",
@@ -18,7 +18,7 @@
  ],
  "lists_and_writers": {
   "learners": "students, written by the Add Learner screen /students/onboard (POST schools/:organizationId/learner-onboarding, BP-LEARNER-ONBOARD-001)",
-  "classes": "academic_cohort_versions, written by Classes and Cohorts (academic-cohort-version.controller.ts draft and publish)",
+  "classes": "academic_cohort_versions, written by Classes and Cohorts (POST /academic/cohorts and :cohortKey/supersede, academic-cohort-version.controller.ts:66,86)",
   "prerequisite_kinds": "published enrolment policy, written by the policy panel on the same screen (POST /enrolment-prerequisite-policies and :id/publish)",
   "own_school": "access_grants, issued from /admin/role-grants; read by GET /access/role-grants, which has no catalogue row"
  },

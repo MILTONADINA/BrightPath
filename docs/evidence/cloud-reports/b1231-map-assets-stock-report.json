@@ -1,5 +1,6 @@
 {
  "verdict": "PARTIAL",
+ "read_first": "By rule, this head is red on 5 pin-count tests (G5.5 and G3.3 pins are a join step). See join_steps.",
  "head": "the commit that carries this file; code head c21ae2b76f75c9841b94136c646515075dfba748",
  "base": "origin/dev 1fb897599202370f03358fc45695be86b6fd38e4. 81703bc3c3 is already an ancestor of it, so nothing was lifted and no -on-dev branch was needed.",
  "hand_written_lines": {
@@ -183,9 +184,9 @@
   "1_menu": "One screen (/admin/asset-journeys), 'Assets and stock'. A handover recipient holds no capability and so has NO way in to acknowledge (see owner_questions).",
   "2_picked_from_lists": "NOT MET. Typed ids: apps/portal/src/pages/asset-journeys/ReceiptDialog.tsx:139 commitment id, apps/portal/src/pages/asset-journeys/aftercare/MaintenanceAcceptanceForm.tsx:92 work order id, apps/portal/src/pages/asset-journeys/aftercare/MaintenanceFaultForm.tsx:58 asset id, apps/portal/src/pages/asset-journeys/aftercare/DisposalReviewStep.tsx:74 asset id, apps/portal/src/pages/asset-journeys/aftercare/DisposalPanel.tsx:71 disposal reference, apps/portal/src/pages/asset-journeys/aftercare/MaintenanceWorkOrderForm.tsx:101 fault id, apps/portal/src/pages/asset-journeys/aftercare/MaintenanceWorkOrderForm.tsx:103 performer id. Each needs a list route and regenerated contracts.",
   "3_mounted": "Yes, routes/admin.routes.tsx:190.",
-  "4_stored_grant": "Yes for 23 of 24 routes; asset.alert.list stays refused.",
+  "4_stored_grant": "24 routes: 22 by stored school grant, 1 (handover acknowledgement) by the named recipient, 1 (asset.alert.list) refused.",
   "5_catalogue_rows": "NOT MET. 16 rows (all writes). No rows for 7 journey reads (6 reports, advisories): the list-paging census answers NO_MODE until their contracts declare pagination.mode, which needs DTO + openapi/TS/Dart regeneration. No rows added for the alerts read, or for the shared legacy reads the screens call (GET /assets, GET /staff, GET /finance/procurement/requisitions, GET /assets/categories).",
-  "6_real_guard_test": "Route test covers report register and disposal approval; the other 15 writes are covered by the G3.3 guard rows. SupabaseGuard is stubbed; the snapshot the factor is read from is attached by SupabaseStrategy before the door runs (supabase.strategy.ts:161), spied in the test.",
+  "6_real_guard_test": "Route test covers report register and disposal approval; the other 15 writes are covered by the G3.3 guard rows. SupabaseGuard is stubbed; the snapshot the factor is read from is attached by SupabaseStrategy before the door runs (supabase.strategy.ts:161), spied in the test. The factor rule is the same as auth/role-grants/stored-school-capability.guard.ts:23-33. No portal step-up, retry-once test exists.",
   "7_typecheck": "backend npx tsc --noEmit -p tsconfig.json: exit 0 (no backend source changed after it except JSON pins). pnpm --filter @brightpath/portal typecheck: PASS, 0 errors.",
   "8_no_fake_secrets": "None added."
  },
@@ -230,7 +231,7 @@
    "check-openapi-freshness (tsc: Cannot find name 'jest' in app-module-routes.spec-helper.ts:69)",
    "check-release-catalogue: failures=24 unmapped_new=23"
   ],
-  "gitleaks": "gitleaks v8.24.3 built with go install; run result is in the session's final message, and the push happens only on exit 0"
+  "gitleaks": "gitleaks v8.24.3 (go install): 8 commits scanned, no leaks found, exit 0; re-run before the push"
  },
  "changed_assertions": [
   "asj-fr-012.spec.ts: doubles holdsCapability instead of the retired role map; same assertions",
@@ -239,7 +240,8 @@
   "graph-asset-stock-journeys-acceptance.spec.ts: holdsCapability doubled from the world's rows",
   "FR-010.prototypeModulesAbsent.test.ts: exact binding list gains /admin/asset-journeys",
   "release-catalogue-fr-007, us-39.3, G5.5 spec, release-list-cites-registered-rows: the 16 new ids/bindings",
-  "asj-fr-016.spec.ts unchanged and passing, but its 'every journey handler answers disabled' now only proves the no-grant-store path; retitle"
+  "asj-fr-016.spec.ts unchanged and passing, but its 'every journey handler answers disabled' now only proves the no-grant-store path; retitle",
+  "Unchanged but now stale titles: asj-fr-016.spec.ts, and apps/portal/src/hooks/useCapabilities/p7-route-access.test.ts:32 ('no grant source'; its assertion about role labels still holds)"
  ],
  "moved_by_their_writer": [
   "capability-ids.generated.json (node scripts/generate-portal-capability-ids.mjs --write)",
@@ -281,7 +283,8 @@
   "self-check 2: typed ids",
   "self-check 5: 7 journey reads and the shared reads have no row",
   "advisories have no writer",
-  "grant-only holders cannot use the asset/staff pickers"
+  "grant-only holders cannot use the asset/staff pickers",
+  "The five second-factor acts have no proven way through from the portal: the door answers SECURITY.STEP_UP.REQUIRED, which is not in STEP_UP_REQUIRED_CODES (apps/portal/src/lib/api/step-up-signal.ts:17) or bff-transport.ts:84, so no 'Confirm it is you' dialog opens. The new message sends the person to their security page; that this elevates the session was not verified."
  ],
  "refusals": [
   "guard-dangerous-bash refused one command: 'Refusing: git checkout/restore overwrites uncommitted work \u2014 needs a human' (a git checkout of one file in a scratch base worktree). Not retried; that scratch worktree is outside the repository tree."
@@ -296,5 +299,7 @@
   "79c3cd78da Regenerate the portal's emittable capability ids for the asset journey capabilities",
   "40a0fd352a Portal: menu entry for the asset journeys workspace and a second-factor message",
   "c21ae2b76f Leave the census pins to the join, as the rules require"
- ]
+ ],
+ "second_lock": "ASSET_JOURNEY_ADMITTED_OPERATIONS still exists, still empty (backend/src/assets/journeys/asj-admission.guard.ts:26): existing specs pin it (asj-fr-016.spec.ts:81, asj-fr-016-rows.spec.ts:75). It no longer decides for an operation with a door when a grant store is wired. It still answers disabled for asset.alert.list, asset.advisory.evaluate, the legacy.* operations and a guard built without a store.",
+ "counts": "The brief says 19 operations, 24 routes. Counted here: 24 routes in the six asj controllers, 23 operations with a door, 1 route (alerts) without. The figure 19 was not reproduced."
 }

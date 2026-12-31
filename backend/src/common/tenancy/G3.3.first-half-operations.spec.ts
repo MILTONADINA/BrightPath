@@ -124,6 +124,7 @@ import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
+import { provePayrollShippedRefusal } from './G3.3.payroll-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -240,6 +241,7 @@ const PROVERS = {
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
+  PAYROLL_SHIPPED_ADMITS_NOBODY: provePayrollShippedRefusal,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -256,6 +258,11 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 29 AC-J167-8: payroll is switched off; the shipped source refuses.
+  PAYROLL_SHIPPED_ADMITS_NOBODY: [
+    'payroll.bank_export.generate',
+    'payroll.bank_export.retrieve',
+  ],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   SCHOOL_GRANT_DOOR: [
     'transport.handover_authority.issue',

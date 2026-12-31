@@ -15,6 +15,7 @@ import {
 } from './authority-source.ports';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { ManifestTransitionAuthority } from './manifest-transition-authority';
+import { OperatorRosterInstallation } from './operator-roster-installation.service';
 import { PrismaOperatorRosterMark } from './operator-roster-mark.store';
 import { InstalledOperatorRosterSource } from './operator-roster.source';
 import { SchoolApproverNominationSource } from './school-approver-nomination.source';
@@ -52,6 +53,8 @@ import { PrismaTenantOwnerRecords } from './tenant-owner-records.store';
     { provide: OPERATOR_ROSTER_MARK, useClass: PrismaOperatorRosterMark },
     AuthoritySourceResolver,
     ManifestTransitionAuthority,
+    // FR-099: the installed roster's order is recorded when a process starts.
+    OperatorRosterInstallation,
   ],
   exports: [
     AuthoritySourceResolver,

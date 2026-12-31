@@ -272,7 +272,6 @@ GET /api/v1/analytics/validation-rules
 GET /api/v1/announcements/:id/versions
 GET /api/v1/api-replay/effects/indeterminate
 GET /api/v1/api-replay/intents/:intentId
-GET /api/v1/assessments
 GET /api/v1/assessments/:id/grades
 GET /api/v1/assessments/:id/statistics
 GET /api/v1/assets
@@ -323,7 +322,6 @@ GET /api/v1/assignments/submissions/:attemptId/results
 GET /api/v1/assignments/submissions/:id
 GET /api/v1/assignments/submissions/student/:studentId
 GET /api/v1/attendance/exports/:id
-GET /api/v1/attendance/markable-classes
 GET /api/v1/attendance/projections/cohorts/:cohortId/learners
 GET /api/v1/attendance/projections/learners/:studentId/courses
 GET /api/v1/attendance/records

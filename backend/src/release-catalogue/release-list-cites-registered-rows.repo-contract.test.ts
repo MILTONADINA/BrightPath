@@ -316,7 +316,6 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
-<<<<<<< HEAD
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
@@ -389,7 +388,6 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
-=======
   // PENDING REGISTRATION: a screen's supporting read (ledger BM-041). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
@@ -399,7 +397,6 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/assessments',
     ledger: 'BM-041',
   },
->>>>>>> 19901443ad (feat(release-catalogue): catalogue the assessment chooser read (FR-019-AC-006, J006))
 ] as const;
 
 const product = (path: string): string =>

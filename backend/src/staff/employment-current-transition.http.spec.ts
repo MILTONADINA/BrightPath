@@ -89,8 +89,12 @@ describe('J082 GET /staff/:id/employment-transitions/current', () => {
   let app: INestApplication;
   afterEach(async () => app.close());
 
-  async function read(built: GrantWorld, staffId: string) {
-    app = await moduleOver(built, [EmploymentCurrentTransitionModule]);
+  async function read(
+    built: GrantWorld,
+    staffId: string,
+    user: Record<string, unknown> = {},
+  ) {
+    app = await moduleOver(built, [EmploymentCurrentTransitionModule], user);
     return request(app.getHttpServer()).get(
       `/staff/${staffId}/employment-transitions/current`,
     );
@@ -122,6 +126,17 @@ describe('J082 GET /staff/:id/employment-transitions/current', () => {
     const built = world();
     built.named(CAPABILITY);
     expect((await read(built, AWAY)).status).toBe(404);
+  });
+
+  it('refuses a support session', async () => {
+    const built = world();
+    built.named(CAPABILITY);
+    const response = await read(built, STAFF, {
+      actorSub: 'operator-1',
+      impersonationSessionId: 'session-1',
+    });
+    expect(response.status).toBe(403);
+    expect(JSON.stringify(response.body)).not.toContain('retirement');
   });
 
   it.each(refusals(CAPABILITY))('refuses %s', async (_name, arrange) => {

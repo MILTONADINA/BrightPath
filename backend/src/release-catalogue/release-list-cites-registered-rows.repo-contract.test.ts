@@ -110,6 +110,39 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/practice/signup/school',
     ledger: 'BM-041',
   },
+  // PENDING REGISTRATION: cancellation policy drafting and publication (J136).
+  // Reason: no register row names publishing a tenant's cancellation terms, and
+  // BP-TENANT-CANCEL-001 must not gain operations. Ledger BM-242. Review: verifier
+  // report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-j136-cancellation-policies-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.commercial_policy.cancellation.tenants_read',
+    requirement: 'BP-TENANT-CANCEL-POLICY-001',
+    binding: 'GET /api/v1/platform/commercial-policies/cancellation/tenants',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.commercial_policy.cancellation.drafts_read',
+    requirement: 'BP-TENANT-CANCEL-POLICY-001',
+    binding:
+      'GET /api/v1/platform/commercial-policies/cancellation/tenants/:tenantId/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.commercial_policy.cancellation.draft',
+    requirement: 'BP-TENANT-CANCEL-POLICY-001',
+    binding:
+      'POST /api/v1/platform/commercial-policies/cancellation/tenants/:tenantId/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.commercial_policy.cancellation.publish',
+    requirement: 'BP-TENANT-CANCEL-POLICY-001',
+    binding:
+      'POST /api/v1/platform/commercial-policies/cancellation/drafts/:draftId/publication',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: hire an existing member (BM-070), one requirement.
   // Reason: no register row names hiring an existing member.
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json

@@ -2,11 +2,10 @@
  * Sign-up wiring: each mounted sign-up route has one exact DISABLED entry that
  * the shared catalogue carries. The five ceremony entries cite a requirement
  * whose register row the owner has not yet added (INV-AUTHZ-566 pending list);
- * no release list names it. The commercial-policy routes stay unlisted.
+ * no release list names it. The commercial-policy rows are J136's own fragment.
  */
 import 'reflect-metadata';
 import { LIST_A_OPERATION_IDS } from '../../auth/role-grants/first-school-role.catalogue';
-import { CommercialPolicyController } from '../../commercial-policies/commercial-policy.controller';
 import {
   authenticationClassFindings,
   PRE_PRINCIPAL_OPERATION_IDS,
@@ -50,7 +49,6 @@ const mounted = bindingsOf([
   SignupSchoolOfferController,
 ]);
 const ceremony = bindingsOf([SignupPersonBffController]);
-const withoutRow = bindingsOf([CommercialPolicyController]);
 
 describe('sign-up release-catalogue entries', () => {
   it('holds exactly one entry for each mounted sign-up route', () => {
@@ -139,25 +137,20 @@ describe('sign-up release-catalogue entries', () => {
     ).toHaveLength(ceremony.length + 1);
   });
 
-  it('leaves every route refused: the listed ones unadmitted, the rest unlisted', () => {
+  it('leaves every sign-up route refused while nothing admits it', () => {
     const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
     expect(ceremony).toHaveLength(5);
-    expect(withoutRow).toHaveLength(4);
-    for (const [bindings, reason] of [
-      [entries.map((entry) => entry.binding), 'NOT_ADMITTED'],
-      [withoutRow, 'UNLISTED_BINDING'],
-    ] as const)
-      for (const binding of bindings)
-        expect([
-          binding,
-          decideCatalogueGate({ binding, index, admitted: new Set() }),
-        ]).toEqual([
-          binding,
-          expect.objectContaining({
-            allow: false,
-            code: 'RELEASE.OPERATION.DISABLED',
-            reason,
-          }),
-        ]);
+    for (const { binding } of entries)
+      expect([
+        binding,
+        decideCatalogueGate({ binding, index, admitted: new Set() }),
+      ]).toEqual([
+        binding,
+        expect.objectContaining({
+          allow: false,
+          code: 'RELEASE.OPERATION.DISABLED',
+          reason: 'NOT_ADMITTED',
+        }),
+      ]);
   });
 });

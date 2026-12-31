@@ -54,6 +54,15 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/pricing/schools/:schoolId/offers',
   'platform.pricing.school_offer.approve':
     'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+  // J136 cancellation policies; listing is not enabling.
+  'platform.commercial_policy.cancellation.tenants_read':
+    'GET /api/v1/platform/commercial-policies/cancellation/tenants',
+  'platform.commercial_policy.cancellation.drafts_read':
+    'GET /api/v1/platform/commercial-policies/cancellation/tenants/:tenantId/drafts',
+  'platform.commercial_policy.cancellation.draft':
+    'POST /api/v1/platform/commercial-policies/cancellation/tenants/:tenantId/drafts',
+  'platform.commercial_policy.cancellation.publish':
+    'POST /api/v1/platform/commercial-policies/cancellation/drafts/:draftId/publication',
   'platform.tenant.activation_offers_read':
     'GET /api/v1/platform/tenants/:tenantId/activation-offers',
   // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.

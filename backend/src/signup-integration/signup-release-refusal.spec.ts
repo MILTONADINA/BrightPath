@@ -10,10 +10,8 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { configureApp } from '../app-setup';
 import { CommercialPolicyController } from '../commercial-policies/commercial-policy.controller';
-import {
-  COMMERCIAL_POLICY_AUTHORITY,
-  RefusingCommercialPolicyAuthority,
-} from '../commercial-policies/commercial-policy.port';
+import { COMMERCIAL_POLICY_AUTHORITY } from '../commercial-policies/commercial-policy.port';
+import { OperatorGrantCommercialPolicyAuthority } from '../commercial-policies/commercial-policy-authority';
 import { PrismaService } from '../prisma/prisma.service';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
@@ -70,8 +68,8 @@ const bindingsOf = (controllers: Type[]) =>
     )
     .sort();
 const ROUTES = bindingsOf(CONTROLLERS);
-/** No register row and no sign-up spec line names these: kept in source, unmounted. */
-const UNMOUNTED = bindingsOf([CommercialPolicyController]);
+/** J136: mounted with the operator authority bound; not a sign-up route. */
+const COMMERCIAL = bindingsOf([CommercialPolicyController]);
 
 /** The pending-registration routes: the disabled 404, never a 503. */
 const PENDING: ReadonlySet<string> = new Set(
@@ -135,7 +133,7 @@ describe('the sign-up modules in the booted application', () => {
     );
   });
 
-  it('resolves every controller, the price list binding and the refusing defaults', () => {
+  it('resolves every controller, the price list binding and the bound defaults', () => {
     const held = (token: unknown): unknown =>
       app.get(token as Type, { strict: false });
     for (const controller of CONTROLLERS)
@@ -145,7 +143,7 @@ describe('the sign-up modules in the booted application', () => {
     expect(held(SIGNUP_TRIAL_TERMS)).toHaveProperty('read');
     expect(held(SIGNUP_PERSON_BFF_RUNTIME)).toBeNull();
     expect(held(COMMERCIAL_POLICY_AUTHORITY)).toBeInstanceOf(
-      RefusingCommercialPolicyAuthority,
+      OperatorGrantCommercialPolicyAuthority,
     );
   });
 
@@ -174,25 +172,28 @@ describe('the sign-up modules in the booted application', () => {
     expect(ROUTES).toHaveLength(7);
   });
 
-  it('mounts no commercial-policy controller', () => {
-    expect(UNMOUNTED).toHaveLength(4);
-    expect(() =>
+  it('mounts the commercial-policy controller', () => {
+    expect(COMMERCIAL).toHaveLength(4);
+    expect(
       app.get(CommercialPolicyController, { strict: false }),
-    ).toThrow();
+    ).toBeInstanceOf(CommercialPolicyController);
   });
 
-  it.each(UNMOUNTED)('%s is no route of this application', async (binding) => {
-    const [method, pattern] = binding.split(' ');
-    const path = pattern
-      .replace(':family', 'cancellation')
-      .replace(':draftId', '88888888-8888-4888-8888-888888888888');
-    const server = request(app.getHttpServer());
-    const answer = await (method === 'GET'
-      ? server.get(path)
-      : server.post(path).send({}));
-    // A mounted route answers 401 to this unauthenticated caller.
-    expect(answer.status).toBe(404);
-  });
+  it.each(COMMERCIAL)(
+    '%s refuses a caller with no session',
+    async (binding) => {
+      const [method, pattern] = binding.split(' ');
+      const path = pattern.replace(
+        /:(tenantId|draftId)/,
+        '88888888-8888-4888-8888-888888888888',
+      );
+      const server = request(app.getHttpServer());
+      const answer = await (method === 'GET'
+        ? server.get(path)
+        : server.post(path).send({}));
+      expect(answer.status).toBe(401);
+    },
+  );
 
   it.each(ROUTES)('%s is refused in a release runtime', async (binding) => {
     const [method, pattern] = binding.split(' ');

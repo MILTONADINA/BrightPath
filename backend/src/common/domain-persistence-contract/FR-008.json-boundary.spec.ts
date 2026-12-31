@@ -137,7 +137,6 @@ describe('FR-008 JSON extension boundary', () => {
   it('registers only the extensions feature 14 names', () => {
     expect(JSON_EXTENSION_REGISTRY.map((e) => e.column)).toEqual([
       'tenant_config_versions.value',
-      'commercial_policy_drafts.terms',
       'school_signup_commits.result',
       'school_trial_lifecycle.policy',
       'signup_safeguard_audit.details',
@@ -149,6 +148,6 @@ describe('FR-008 JSON extension boundary', () => {
     // Feature 14's own entry still owes its cases; the others name theirs.
     expect(
       JSON_EXTENSION_REGISTRY.map((e) => e.migrationCases === null),
-    ).toEqual([true, false, false, false, false, false, false, false, false]);
+    ).toEqual([true, false, false, false, false, false, false, false]);
   });
 });

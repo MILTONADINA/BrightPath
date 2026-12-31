@@ -127,6 +127,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/locale-policy/level-structures': 'BP-ACADEMIC-LEVEL-001',
   '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
   '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
+  '/academic/options': 'BP-ACADEMIC-SUBJECT-001',
+  '/academic/selections': 'BP-ENROLMENT-CREATE-001',
   '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
   // List A teacher entry: ConfiguredSessionMark -> useConfiguredMarking ->
   // openConfiguredSession calls POST /attendance/configured-sessions,

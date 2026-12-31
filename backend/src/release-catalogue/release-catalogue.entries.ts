@@ -1589,6 +1589,55 @@ const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   );
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...[
+    'list',
+    'draft',
+    'publish',
+    'select',
+    'confirm',
+    'withdraw',
+    'mine',
+    'propose',
+  ].map((act): CatalogueEntry => {
+    const read = act === 'list' || act === 'mine';
+    const id = `academic.options.${act}`;
+    const requirement = `BP-SUBJECT-OPTIONS-${act.toUpperCase()}`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${read ? 'GET' : 'POST'} /api/v1/subject-options${act === 'list' ? '' : `/${act}`}`,
+      client_versions: [],
+      requirement_id: `${requirement}-001`,
+      acceptance_ids: [`${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_LEARNER_RECORD',
+      effect_class: read ? 'NONE' : 'ZERO_OR_ONE',
+      idempotency: read ? 'NONE' : 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: read
+        ? 'stateless read; no effect to replay'
+        : 'reconcile by immutable draft or selection id before retry',
+      purpose: `school subject options: ${act}`,
+      resource_scope:
+        'one granted leaf school or the linked learner in the session tenant',
+      duty_separation:
+        'named publisher differs from author; staff confirm learner proposals',
+      projection: read
+        ? 'at most fifty school option picker rows'
+        : 'draft or selection reference only',
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  }),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

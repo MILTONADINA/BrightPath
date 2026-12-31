@@ -2,6 +2,7 @@ import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
+import { submitOption } from '@/pages/academic/options/submit-option';
 import { backendApi, PRESS_AGAIN_NOTICE } from './backend-api-client';
 import { writeLmsQuizKey } from './lms/lms-quiz.fetch';
 import { publishLmsAssignment } from './lmsAssignmentModel';
@@ -49,6 +50,22 @@ afterEach(() => {
   unregister();
   backendApi.defaults.adapter = original;
 });
+
+it.each(['draft', 'publish', 'select', 'confirm', 'withdraw'])(
+  'J081 %s resumes the same intent exactly once after school duty verification',
+  async (act) => {
+    await submitOption(act, { organizationId: 'school', id: 'record' });
+    expect(confirm.mock.calls).toEqual([['SCHOOL_DUTY']]);
+    expect(sent).toHaveLength(2);
+    const body = JSON.parse(sent[0].data);
+    expect(body.intent_id).toBeTruthy();
+    for (const req of sent) {
+      expect(req.url).toBe(`/subject-options/${act}`);
+      expect(req.data).toBe(sent[0].data);
+      expect(req.headers['Idempotency-Key']).toBe(body.intent_id);
+    }
+  },
+);
 
 const writes: [string, () => Promise<unknown>][] = [
   ['a quiz key write', () => writeLmsQuizKey('intent-1', 'quiz-1', 'question-1', {} as never)],

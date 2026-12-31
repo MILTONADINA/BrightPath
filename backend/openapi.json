@@ -29444,59 +29444,56 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
-              "default": 25,
-              "type": "integer"
+              "default": 100,
+              "type": "number"
             }
           },
           {
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Opaque continuation cursor from meta.nextCursor",
             "schema": {
               "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "maxLength": 2048,
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
               "type": "string"
             }
           }
         ],
         "responses": {
           "200": {
-            "description": "List of grade levels"
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GradeLevelPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -248693,6 +248690,33 @@
           "code",
           "level",
           "education_level"
+        ]
+      },
+      "GradeLevelPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "maxItems": 100
+          },
+          "meta": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
         ]
       },
       "AcademicUpdateGradeLevelDto": {

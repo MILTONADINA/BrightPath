@@ -21,14 +21,10 @@ import { ClassesController } from '../classes/classes.controller';
 import { ClassesService } from '../classes/classes.service';
 import { ClassesGradeLevelsService } from '../classes/classes-grade-levels.service';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  HELD_CLASS_SELECT,
-} from './school-holder-list-door';
+import { HELD_CLASS_SELECT } from './school-holder-list-door';
 
 const CLASS_ID = '11111111-1111-4111-8111-111111111111';
-const ROUTES = [
-  `/classes/${CLASS_ID}`,
-];
+const ROUTES = [`/classes/${CLASS_ID}`];
 
 async function boot(options: { grantTenant?: string; grant?: boolean }) {
   const world = grantWorld();
@@ -48,9 +44,7 @@ async function boot(options: { grantTenant?: string; grant?: boolean }) {
     get: (target, key) => known[key as string] ?? target[key],
   });
   const module = await Test.createTestingModule({
-    controllers: [
-      ClassesController,
-    ],
+    controllers: [ClassesController],
     providers: [
       { provide: PrismaService, useValue: db },
       RolesGuard,

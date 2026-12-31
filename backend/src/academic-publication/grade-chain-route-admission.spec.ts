@@ -32,6 +32,8 @@ import { AcademicPublicationDraftAssessmentsController } from './academic-public
 import { AcademicPublicationGradesController } from './academic-publication-grades.controller';
 import { AcademicPublicationPolicyController } from './academic-publication-policy.controller';
 import { AcademicPublicationPolicyService } from './academic-publication-policy.service';
+import { academicSession } from './academic-factor.spec-helper';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { AcademicPublicationPublicationController } from './academic-publication-publication.controller';
 import { AcademicPublicationAwaitingController } from './academic-publication-awaiting.controller';
 import { GradeAwaitingPublicationService } from './grade-awaiting-publication.service';
@@ -102,6 +104,13 @@ async function boot(store: Store): Promise<INestApplication> {
       AssessmentPolicyVersionsService,
       AssessmentAssignmentsService,
       AcademicPublicationPolicyService,
+      {
+        provide: NamedApproverService,
+        useValue: {
+          requireNamedApprover: jest.fn(),
+          requireNamedApproverInTransaction: jest.fn(),
+        },
+      },
       GradeDraftService,
       GradeSubmissionService,
       GradeReviewService,
@@ -129,6 +138,8 @@ async function boot(store: Store): Promise<INestApplication> {
           headers: Record<string, string>;
           user?: object;
         }>();
+        if (context.getClass() === AcademicPublicationPolicyController)
+          academicSession(req, req.headers['x-who'], TENANT);
         req.user = {
           sub: req.headers['x-who'],
           tenant_id: TENANT,

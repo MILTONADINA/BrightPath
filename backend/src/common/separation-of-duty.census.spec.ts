@@ -166,6 +166,12 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
+    id: 'publication.policy.sign',
+    proofs: [
+      'src/academic-publication/academic-publication-policy-signing.spec.ts',
+    ],
+  },
+  {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
       'src/identity/platform-administrator-invitation.BP-INVITATION-ISSUE-001.spec.ts',
@@ -600,7 +606,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'publication.policy.template.read',
   'publication.policy.draft.read',
   'publication.policy.draft.create',
-  'publication.policy.sign',
   'classes.class.read',
   'identity.session.principal.revoke_all',
   'meta.health.liveness',

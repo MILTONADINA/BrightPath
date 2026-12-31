@@ -398,6 +398,7 @@ The school's publication policy is drafted and signed on the portal's assessment
 
 - **PG-01-1** The portal MUST take each policy operation's path from the generated `@brightpath/shared/api` operation list, never from a hand-written path string. Each write carries an `Idempotency-Key`, and the screen shows a signature only from the server's receipt.
 - **PG-01-2** The person who drafted a policy version MUST NOT sign it. The server MUST record the drafter, refuse the drafter's signature with a stable code, and let a different current holder of the school capability read the unsigned draft before signing it. The portal shows the refusal by its code.
+- **PG-01-2a** (PROVISIONAL, BM-296) Only the school-named `academic.publication_policy` approver may sign the latest immutable draft. Open and write require current session proof. A correction or missing author requires a new version. Refresh on opening, reload and either write; never offer cached drafts.
 - **PG-01-3** While the release catalogue has not admitted the draft and sign operations, the screen MUST show "not available" for them without sending the request.
 
 Current state (2026-12-22), neither clause below is met yet. PG-01-2: the policy row has no drafter column (the audit log records who drafted), `sign` compares no actors, and no published operation reads an unsigned draft. PG-01-3: no backend route reports per-operation availability to the portal, so the server's refusal is the only control.

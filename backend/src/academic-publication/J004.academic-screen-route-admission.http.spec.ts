@@ -4,9 +4,12 @@
  * access_grants rows and no user_roles row.
  */
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import { academicSession } from './academic-factor.spec-helper';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { AcademicAssignmentVersionController } from '../academic-versions/academic-assignment-version.controller';
 import { AcademicAssignmentVersionService } from '../academic-versions/academic-assignment-version.service';
 import { AcademicCohortVersionController } from '../academic-versions/academic-cohort-version.controller';
@@ -70,7 +73,7 @@ function policyTable(rows: Row[]) {
   };
 }
 
-async function boot(grantTenant = TENANT_A) {
+async function boot(grantTenant = TENANT_A, labelOnly = false) {
   const grants = grantStoreFake();
   for (const principal_id of [STAFF, ADMIN])
     seedGrant(grants, {
@@ -79,8 +82,18 @@ async function boot(grantTenant = TENANT_A) {
       granted_by: ADMIN,
       tenant_id: grantTenant,
     });
+  const nomination = jest.fn().mockResolvedValue(undefined);
   const policies: Row[] = [];
   const db = Object.assign(grants, {
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          labelOnly
+            ? [{ user_id: STAFF_2, organization_id: SCHOOL_A, role: 'admin' }]
+            : [],
+        ),
+    },
     academic_publication_policies: policyTable(policies),
     $transaction: async (effect: (tx: unknown) => unknown) => effect(db),
   });
@@ -100,6 +113,13 @@ async function boot(grantTenant = TENANT_A) {
     providers: [
       { provide: PrismaService, useValue: db },
       AcademicPublicationPolicyService,
+      {
+        provide: NamedApproverService,
+        useValue: {
+          requireNamedApprover: jest.fn(),
+          requireNamedApproverInTransaction: nomination,
+        },
+      },
       { provide: AcademicAssignmentVersionService, useValue: assignments },
       { provide: AcademicCohortVersionService, useValue: cohorts },
     ],
@@ -112,6 +132,12 @@ async function boot(grantTenant = TENANT_A) {
           headers: Record<string, string>;
           user?: object;
         }>();
+        academicSession(
+          req,
+          req.headers['x-who'],
+          TENANT_A,
+          req.headers['x-factor'],
+        );
         req.user = {
           sub: req.headers['x-who'],
           tenant_id: TENANT_A,
@@ -125,7 +151,7 @@ async function boot(grantTenant = TENANT_A) {
     .compile();
   const app: INestApplication = module.createNestApplication();
   await app.init();
-  return { app, db, policies, assignments, cohorts };
+  return { app, db, policies, assignments, cohorts, nomination };
 }
 
 const key = randomUUID();
@@ -138,6 +164,96 @@ const WRITES = [
 ];
 
 describe('J004 J046 J047 J048 admission of the academic screen writes', () => {
+  it.each(['missing', 'expired'])(
+    'AC1 refuses %s proof before draft disclosure or effects',
+    async (proof) => {
+      const { app, db, assignments, cohorts, policies, nomination } =
+        await boot();
+      try {
+        const server = app.getHttpServer();
+        const saved = await request(server)
+          .post(WRITES[0])
+          .set('x-who', STAFF)
+          .send(DRAFT)
+          .expect(201);
+        const read = jest.spyOn(db.academic_publication_policies, 'findFirst');
+        const open = '/academic-publication/policy/drafts/open';
+        const sign = `/academic-publication/policy/drafts/${saved.body.id}/sign`;
+        for (const path of [
+          open,
+          sign,
+          ...WRITES,
+          '/academic/assignments',
+          '/academic/cohorts',
+        ]) {
+          const call =
+            path === open
+              ? request(server).get(path)
+              : request(server).post(path);
+          const denied = await call
+            .set('x-who', ADMIN)
+            .set('x-factor', proof)
+            .expect(403);
+          expect(denied.text).toContain('SECURITY.STEP_UP.REQUIRED');
+          expect(denied.text).not.toContain('bulk_grade_draft_enabled');
+        }
+        expect(read).not.toHaveBeenCalled();
+        expect(assignments.end).not.toHaveBeenCalled();
+        expect(assignments.supersede).not.toHaveBeenCalled();
+        expect(cohorts.supersede).not.toHaveBeenCalled();
+        expect(policies).toHaveLength(1);
+        await request(server).get(open).set('x-who', ADMIN).expect(200);
+        await request(server).post(sign).set('x-who', ADMIN).expect(201);
+        expect(nomination).toHaveBeenCalledWith(
+          db,
+          TENANT_A,
+          SCHOOL_A,
+          'academic.publication_policy',
+          ADMIN,
+        );
+        await request(server).post(sign).set('x-who', ADMIN).expect(409);
+        expect(policies.filter((row) => row.signed_at)).toHaveLength(1);
+      } finally {
+        await app.close();
+      }
+    },
+  );
+
+  it('AC2 another session saves while the signature awaits nomination; only the new version can win', async () => {
+    const { app, nomination, policies } = await boot();
+    try {
+      const server = app.getHttpServer();
+      const save = () =>
+        request(server)
+          .post(WRITES[0])
+          .set('x-who', STAFF)
+          .send(DRAFT)
+          .expect(201);
+      const sign = (id: string) =>
+        request(server).post(`${WRITES[0]}/${id}/sign`).set('x-who', ADMIN);
+      const first = await save();
+      const opened = await request(server)
+        .get(`${WRITES[0]}/open`)
+        .set('x-who', ADMIN)
+        .expect(200);
+      expect(opened.body.policy.id).toBe(first.body.id);
+      nomination.mockRejectedValueOnce(
+        new ForbiddenException('Named approver required'),
+      );
+      await sign(first.body.id).expect(403);
+      expect(policies[0].signed_at).toBeNull();
+      nomination.mockImplementationOnce(async () => {
+        await save();
+      });
+      await sign(first.body.id).expect(409);
+      expect(policies[0].signed_at).toBeNull();
+      await sign(String(policies[1].id)).expect(201);
+      expect(policies[1].signed_by).toBe(ADMIN);
+    } finally {
+      await app.close();
+    }
+  });
+
   it('BP-ASSESSMENT-POLICY-001 one holder drafts, another signs, and the grade workflow finds it', async () => {
     const { app, db } = await boot();
     const server = app.getHttpServer();
@@ -224,6 +340,7 @@ describe('J004 J046 J047 J048 admission of the academic screen writes', () => {
 
   it.each([
     ['no grant', TENANT_A, { 'x-who': STAFF_2 }, 403],
+    ['role label only', TENANT_A, { 'x-who': STAFF_2 }, 403],
     ['a grant in another tenant', TENANT_B, { 'x-who': STAFF }, 403],
     [
       'a support session',
@@ -233,9 +350,16 @@ describe('J004 J046 J047 J048 admission of the academic screen writes', () => {
     ],
     ['a sibling school', TENANT_A, { 'x-who': STAFF }, 404],
   ])('refuses %s on every write', async (label, tenant, headers, status) => {
-    const { app, policies, assignments, cohorts } = await boot(tenant);
+    const { app, policies, assignments, cohorts } = await boot(
+      tenant,
+      label === 'role label only',
+    );
     const query =
       label === 'a sibling school' ? `?organization_id=${SCHOOL_A2}` : '';
+    await request(app.getHttpServer())
+      .get(WRITES[0] + '/open' + query)
+      .set(headers as Record<string, string>)
+      .expect(status);
     for (const route of WRITES)
       await request(app.getHttpServer())
         .post(route + query)

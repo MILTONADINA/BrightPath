@@ -387,15 +387,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.cohort.list',
     'publication.policy.template.read',
-            'publication.policy.draft.read',
-            'publication.policy.draft.create',
+    'publication.policy.draft.read',
+    'publication.policy.draft.create',
     'publication.policy.sign',
     'identity.session.principal.revoke_all',
     'academic.assessment_assignment.list_mine',

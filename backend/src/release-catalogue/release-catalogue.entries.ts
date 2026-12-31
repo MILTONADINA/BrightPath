@@ -1434,7 +1434,6 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
-
 // PENDING REGISTRATION (ledger BM-296, PROVISIONAL): each row cites its own
 // id, is on no release list, and so is refused by every release runtime. An
 // effect row may declare only INTENT_ID; its recovery_path says what replays.
@@ -8520,11 +8519,9 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/academic/cohorts',
     client_versions: [],
-    requirement_id: 'BP-ACADEMIC-COHORT-001',
-    acceptance_ids: [
-      'BP-ACADEMIC-COHORT-AC-001',
-      'BP-BLUEPRINT-0050-R02-AC-001',
-    ],
+    // B1231-AC1, BM-296: the supporting read cannot inherit the write root.
+    requirement_id: 'BP-ACADEMIC-COHORT-LIST-001',
+    acceptance_ids: ['BP-ACADEMIC-COHORT-LIST-AC-001'],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -9429,7 +9426,12 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'platform-admin-role', 'operator-roster', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'platform-admin-role',
+      'operator-roster',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or roster refresh',
@@ -9457,7 +9459,12 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'platform-admin-role', 'operator-roster', 'manifest-admission'],
+    gates: [
+      'supabase-session',
+      'platform-admin-role',
+      'operator-roster',
+      'manifest-admission',
+    ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or roster refresh',
@@ -9485,7 +9492,14 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['bff-intake', 'platform-admin-role', 'operator-roster', 'platform-step-up', 'intent-idempotency', 'manifest-admission'],
+    gates: [
+      'bff-intake',
+      'platform-admin-role',
+      'operator-roster',
+      'platform-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
     audit_policy: 'atomic-operator-effect-and-control-audit',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the same request after session or roster refresh',
@@ -9503,7 +9517,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     catalogue_operation_id: 'saas.cancellation_terms.publish',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    binding:
+      'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
     client_versions: [],
     requirement_id: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
     acceptance_ids: ['BP-SAAS-CANCELLATION-TERMS-PUBLISH-AC-001'],
@@ -9513,7 +9528,14 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'CONTROL_PLANE',
     effect_class: 'ZERO_OR_ONE',
     idempotency: 'INTENT_ID',
-    gates: ['bff-intake', 'platform-admin-role', 'operator-roster', 'platform-step-up', 'intent-idempotency', 'manifest-admission'],
+    gates: [
+      'bff-intake',
+      'platform-admin-role',
+      'operator-roster',
+      'platform-step-up',
+      'intent-idempotency',
+      'manifest-admission',
+    ],
     audit_policy: 'atomic-operator-effect-and-control-audit',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the same request after session or roster refresh',

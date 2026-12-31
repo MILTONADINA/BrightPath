@@ -13,7 +13,11 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
   const cache = useQueryClient();
   const queryKey = ['publication-policy', organizationId];
   const current = useQuery({ queryKey, queryFn: fetchCurrentPublicationPolicy, retry: false });
-  const unsigned = useQuery({ queryKey: [...queryKey, 'open-draft'], queryFn: fetchOpenPublicationPolicyDraft, retry: false });
+  const openKey = [...queryKey, 'open-draft'];
+  const unsigned = useQuery({ queryKey: openKey, queryFn: fetchOpenPublicationPolicyDraft,
+    retry: false, refetchOnMount: 'always', staleTime: 0, gcTime: 0 });
+  const available = unsigned.isFetchedAfterMount && unsigned.fetchStatus === 'idle' && unsigned.isSuccess
+    ? unsigned.data.policy : null;
   const [body, setBody] = useState<PublicationPolicyBody | null>(null);
   const [draft, setDraft] = useState<PublicationPolicy | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,6 +45,7 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
           throw new Error('Draft receipt missing');
         }
         setDraft(saved);
+        void cache.invalidateQueries({ queryKey: openKey });
         setMessage(`Draft version ${saved.version} saved. It is not signed.`);
       } else if (action === 'sign' && draft) {
         const signed = await signPublicationPolicy(draft.id, signIntentId);
@@ -49,6 +54,9 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
           throw new Error('Signature receipt missing');
         }
         cache.setQueryData(queryKey, { policy: signed });
+        await cache.cancelQueries({ queryKey: openKey });
+        cache.setQueryData(openKey, { policy: null });
+        void cache.invalidateQueries({ queryKey: openKey });
         setDraft(null);
         setBody(null);
         setMessage(`Publication policy version ${signed.version} signed.`);
@@ -68,6 +76,21 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
       setBusy(false);
       inFlight.current = false;
       setConfirming(false);
+    }
+  }
+
+  async function openLatest(offered: PublicationPolicy) {
+    if (inFlight.current || blocked) return;
+    inFlight.current = true;
+    setBusy(true);
+    try {
+      const result = await unsigned.refetch();
+      const found = result.isSuccess && result.data.policy;
+      if (found && found.id === offered.id) { setDraft(found); setBody(policyBody(found)); }
+      else setMessage('The draft changed or is unavailable. Review the latest draft.');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
     }
   }
 
@@ -92,16 +115,18 @@ export function PublicationPolicySection({ organizationId }: { organizationId: s
           <Typography component="pre" sx={{ whiteSpace: 'pre-wrap' }}>{JSON.stringify(signed, null, 2)}</Typography>
         </Alert>
       ) : <Alert severity="warning">No signed policy: grade entry is disabled. Load the template, review the school’s rules, save a draft, then sign it.</Alert>)}
-      <Button disabled={busy || current.isFetching || !navigator.onLine} onClick={() => void current.refetch()}>Reload signed policy</Button>
+      <Button disabled={busy || current.isFetching || !navigator.onLine} onClick={() => {
+        if (!uncertain) { prepareNewDraft(); setBody(null); setConfirming(false); }
+        void current.refetch();
+        void unsigned.refetch();
+      }}>Reload signed policy</Button>
+      {unsigned.isError && <Alert severity="warning">Could not check the latest draft. Reload before signing.</Alert>}
       {!navigator.onLine && <Alert severity="warning">Online only. Nothing is saved locally.</Alert>}
       {message && <Alert severity={uncertain || refused ? 'warning' : 'info'} role="status">{message}</Alert>}
       {uncertain && <Typography>Unresolved attempt: draft {draft?.id ?? 'id not received'}; draft request {intentId}; sign request {signIntentId}. Keep these references for reconciliation. Creating or signing another draft here is blocked.</Typography>}
-      {!draft && unsigned.data?.policy && (
-        <Button disabled={blocked} onClick={() => {
-          const found = unsigned.data?.policy;
-          if (found) { setDraft(found); setBody(policyBody(found)); }
-        }}>
-          Open unsigned draft version {unsigned.data.policy.version}
+      {!draft && available && (
+        <Button disabled={blocked} onClick={() => void openLatest(available)}>
+          Open unsigned draft version {available.version}
         </Button>
       )}
       {draft && <Alert severity="info">Another person signs this draft. The person who saved it is refused.</Alert>}

@@ -34,12 +34,13 @@ const values: AcademicPublicationPolicyDraftDto = {
 
 /** Model PostgreSQL's serializable rejection, not a retry or queued lock. */
 class SerializableFake extends FakeAcademicDb {
+  readonly isolations: string[] = [];
   private busy = false;
   override async $transaction<T>(
     effect: (tx: unknown) => Promise<T>,
     options?: { isolationLevel: string },
   ): Promise<T> {
-    expect(options?.isolationLevel).toBe('Serializable');
+    this.isolations.push(options?.isolationLevel ?? 'unset');
     if (this.busy)
       throw new Prisma.PrismaClientKnownRequestError('serialization failure', {
         code: 'P2034',
@@ -56,7 +57,29 @@ class SerializableFake extends FakeAcademicDb {
 
 function setup() {
   const db = new SerializableFake();
-  return { db, service: new AcademicPublicationPolicyService(db.asPrisma()) };
+  const grants = grantStoreFake();
+  grants.organizations.rows.push({
+    id: actor.organizationId,
+    tenant_id: actor.tenantId,
+    type: 'school',
+    is_active: true,
+  });
+  seedGrant(grants, {
+    tenant_id: actor.tenantId,
+    organization_id: actor.organizationId,
+    principal_id: signer.actorId,
+  });
+  Object.assign(db, {
+    organizations: grants.organizations,
+    access_grants: grants.access_grants,
+    access_grant_revocations: grants.access_grant_revocations,
+  });
+  return {
+    db,
+    service: new AcademicPublicationPolicyService(db.asPrisma(), {
+      requireNamedApproverInTransaction: jest.fn(),
+    }),
+  };
 }
 
 it('BP-ASSESSMENT-POLICY-001 template is explicit prefill and stores nothing', () => {
@@ -75,7 +98,9 @@ it('BP-ASSESSMENT-POLICY-001 draft then sign enables only that school and audits
   await expect(
     loadSignedAcademicPolicy(db.asPrisma(), actor),
   ).rejects.toMatchObject({ code: 'ACADEMIC.POLICY.NOT_SIGNED' });
+  expect(db.isolations).toEqual(['Serializable']);
   await service.sign(signer, row.id);
+  expect(db.isolations).toEqual(['Serializable', 'ReadCommitted']);
   await expect(
     loadSignedAcademicPolicy(db.asPrisma(), actor),
   ).resolves.toMatchObject({
@@ -170,6 +195,20 @@ it('BP-ASSESSMENT-POLICY-001 FR-025 refuses the drafter, and a draft with no rec
   expect(db.rows('academic_publication_policies')[0].signed_at).toBeNull();
 });
 
+it('AC2 refuses the opened draft when a second session saves a newer unsigned version', async () => {
+  const { db, service } = setup();
+  const first = await service.draft(actor, values);
+  expect((await service.openDraft(signer)).policy?.id).toBe(first.id);
+  await service.draft(actor, values);
+  await expect(service.sign(signer, first.id)).rejects.toMatchObject({
+    code: 'ACADEMIC.POLICY.CONFLICT',
+    provenNoEffect: true,
+  });
+  expect(
+    db.rows('academic_publication_policies').every((row) => !row.signed_at),
+  ).toBe(true);
+});
+
 it('BP-ASSESSMENT-POLICY-001 older unsigned drafts cannot replace a newer signed version', async () => {
   const { service } = setup();
   const first = await service.draft(actor, values);
@@ -217,8 +256,8 @@ it('BP-ASSESSMENT-POLICY-001 two concurrent draft signs have exactly one winner 
   const first = await service.draft(actor, values);
   const second = await service.draft(actor, values);
   const results = await Promise.allSettled([
-    service.sign(signer, first.id),
     service.sign(signer, second.id),
+    service.sign(signer, first.id),
   ]);
   expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
   expect(results.filter((r) => r.status === 'rejected')).toEqual([

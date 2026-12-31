@@ -122,6 +122,16 @@ describe('ManageRolesDialog keeps a pending save with its own person (BM-048)', 
     onlineManager.setOnline(true);
   });
 
+  it('sends one PUT for two immediate Save clicks', async () => {
+    const finish = holdNextSave();
+    renderTable();
+    await tickAdminForPersonA();
+    const save = screen.getByRole('button', { name: 'Save Changes' });
+    await act(async () => { save.click(); save.click(); });
+    expect(backendApi.put).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+  });
+
   it('sends a save pressed offline at once, to the person it was pressed for, never the next one', async () => {
     renderTable();
     await tickAdminForPersonA();

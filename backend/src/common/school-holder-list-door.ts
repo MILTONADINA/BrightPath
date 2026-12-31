@@ -38,12 +38,7 @@ export async function admitCohortHolder(
   );
   const { userId: principalId, tenantId } = principal;
   if (!declared || !tenantId || isImpersonatedRequest(request)) return false;
-  assertNoSuppliedTenantMismatch(
-    request as never,
-    tenantId,
-    principalId,
-    denials,
-  );
+  assertNoSuppliedTenantMismatch(request, tenantId, principalId, denials);
   const grantedSchools = grantSchools(
     await schoolCapabilityGrants(deps.prisma, {
       tenantId,
@@ -54,7 +49,7 @@ export async function admitCohortHolder(
   if (grantedSchools.length === 0) return false;
   await assertNamedSchoolsGranted(
     deps.prisma,
-    request as never,
+    request,
     {
       tenantId,
       principalId,
@@ -72,7 +67,6 @@ export async function admitCohortHolder(
   (request as HeldRequest).heldSchools = grantedSchools;
   return true;
 }
-
 
 export const HELD_CLASS_SELECT = {
   id: true,

@@ -8,6 +8,7 @@
 import { ExecutionContext, INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { academicSession } from '../academic-publication/academic-factor.spec-helper';
 import { AcademicCohortVersionController } from '../academic-versions/academic-cohort-version.controller';
 import { AcademicCohortVersionService } from '../academic-versions/academic-cohort-version.service';
 import { AuditService } from '../audit/audit.service';
@@ -125,7 +126,14 @@ async function appOver(
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: (context: ExecutionContext) => {
-        context.switchToHttp().getRequest<{ user: object }>().user = {
+        const req = context.switchToHttp().getRequest<{
+          user: object;
+          method: string;
+          headers: Record<string, string>;
+        }>();
+        if (req.method === 'POST')
+          academicSession(req, PERSON, TENANT, req.headers['x-factor']);
+        req.user = {
           sub: PERSON,
           tenant_id: TENANT,
           ...session,
@@ -154,6 +162,36 @@ describe('BP-ENROLMENT-CREATE-001 enrolment screen admission', () => {
       role: 'school_administrator',
       operations: [...ROLE_CAPABILITIES.school_administrator],
     });
+
+  it.each(['missing', 'expired'])(
+    'refuses %s proof on enrolment writes',
+    async (proof) => {
+      admin();
+      for (const path of [
+        '/enrolment-prerequisite-policies',
+        '/enrolment-prerequisites',
+        '/enrolment-memberships',
+      ]) {
+        const result = await request(app.getHttpServer())
+          .post(path)
+          .set('x-factor', proof)
+          .send({})
+          .expect(403);
+        expect(result.text).toContain('SECURITY.STEP_UP.REQUIRED');
+      }
+      expect(world.rows('enrolment_memberships')).toEqual([]);
+    },
+  );
+
+  it('refuses a label alone at the learner picker', async () => {
+    world.rows('user_roles').push({
+      user_id: PERSON,
+      organization_id: SCHOOL,
+      tenant_id: TENANT,
+      role: 'admin',
+    });
+    await request(app.getHttpServer()).get('/students/picker').expect(403);
+  });
 
   it('admits every read and write of the screen for a grant-only school administrator', async () => {
     admin();

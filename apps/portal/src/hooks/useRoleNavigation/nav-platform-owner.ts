@@ -66,6 +66,15 @@ export function addPlatformOwnerNavItems(addItem: AddItemFn, canAccessRoute: Can
     });
   }
 
+  // Feature 27 (J166): operator offline versions.
+  if (canAccessRoute("/platform/offline-boundaries")) {
+    addItem({
+      label: "Offline Versions",
+      href: "/platform/offline-boundaries",
+      icon: ScheduleIcon,
+    });
+  }
+
   // INV-AUTHZ-011: the assignable vendor role owns registered vendor routes;
   // it must not inherit a platform-only home or receive an empty sidebar.
   if (canAccessRoute("/vendor")) {

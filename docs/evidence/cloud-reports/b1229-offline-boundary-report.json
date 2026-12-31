@@ -1,0 +1,76 @@
+{
+  "verdict": "PARTIAL",
+  "head": "61b24b0156",
+  "base": "origin/dev a562202298 (fetched again before this report; unchanged)",
+  "built": [
+    "Reused the J166 writer (6a3d6c3c5b, cherry-picked) and changed it to the defaults: a closed server list of nameable operations (attendance.capture.commit only), custody, retention and purge fixed by the server, one open version per operation, withdrawal at server time of every open version, one control-plane audit fact per publish and withdraw, second factor and support-session refusal on all four routes.",
+    "Spec: feature 27 FR-013..FR-016 and AC-J166-1..7, PROVISIONAL; retention marked FOR COUNSEL.",
+    "Four disabled release catalogue rows (platform.offline_boundary.list, .options.read, .publish, .withdraw) under pending BP-OFFLINE-VERSION-001, on no release list, in PENDING_REGISTRATION (BM-242).",
+    "FR-015, function level only: assertSyncOperationAdmissible asks for a published version after the capture grant for an attendance upsert the compiled profile lets a device queue (backend/src/sync/offline-published-version.helper.ts). It only refuses, and reads nothing while the profile admits no native operation.",
+    "Portal screen /platform/offline-boundaries with a Platform menu entry 'Offline Versions'; operations picked from a list."
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC-J166-1..4",
+      "test": "backend/src/offline/offline-boundary-admin.route.spec.ts",
+      "red": "11 failed, 6 passed on the reused writer",
+      "green": "17 passed"
+    },
+    {
+      "criterion": "AC-J166-5",
+      "test": "backend/src/sync/offline-published-version.spec.ts",
+      "red": "the function and manifest cases have no kept red line (the first, route-guard version was red, 6 failed and 1 passed, and was replaced); the admission call-site case fails with the call removed (1 failed, 6 passed)",
+      "green": "7 passed"
+    },
+    {
+      "criterion": "AC-J166-6",
+      "test": "backend/src/release-catalogue/fragments/offline-boundary.entries.spec.ts",
+      "red": "1 failed, 4 passed (the four restricted-runtime cases pass with or without the rows, so they pin the refusal only)",
+      "green": "5 passed"
+    },
+    {
+      "criterion": "AC-J166-7",
+      "test": "apps/portal/src/pages/platform/offline-boundaries/OfflineBoundariesPage.test.tsx",
+      "red": "6 failed against a stub page",
+      "green": "6 passed"
+    }
+  ],
+  "changed_assertions": [],
+  "missing": [
+    "JOIN: regenerate backend/openapi.json, operation-catalogue.json and the shared projection. Until then G3.6 'resolves every HTTP catalogue binding' is red (new on this branch), check-release-catalogue reports the four rows as UNRECOGNIZED_BINDING, and the portal client offlineBoundariesApi.ts mirrors the wire shapes by hand against unpublished paths (the rules say the portal calls only published operations, and also forbid editing backend/openapi.json; the brief requires the screen).",
+    "JOIN: add the four platform.offline_boundary ids to the immutable id map (PINNED) in backend/src/release-catalogue/release-catalogue-fr-007.spec.ts. That test is already red on base for enrolment ids; release-catalogue-rows15-22 is red for an enrolment id too. The release-catalogue folder alone on this branch: 2 failed, 611 passed of 613.",
+    "JOIN, not measured on this branch: the other pins the platform-contracts report names for new platform rows (G3.3 pin files, portal-release-calls, wire-contract-inventory.json, reachable_files.json, the PROFILE-R2 receipt).",
+    "JOIN: regenerate docs/security/inventories/production-mode-admission-census.{json,md}; 3 census tests are red on this branch and green on base.",
+    "JOIN: the g52 receipt census pins (src/tests/receipts) now also name offlineBoundariesApi.ts. Both tests were already red on base.",
+    "Route owes an intent id: publish and withdraw take none while their rows say INTENT_ID; a repeat is refused by the version state.",
+    "FR-015 cannot be shown through HTTP: every sync replay route is behind the 'sync.replay' offline recovery gate, whose policy has no admitted tuple (graph-offline-recovery-policy-helper.ts), and no compiled feature-27 profile admits a native operation. These are two separate admissions: SYNC_OFFLINE_RELEASE_PROFILE (sync-offline-profile.ts) lists every sync operation, so if a signed recovery policy admits sync.replay while feature-27 nativeOperations stays empty, an attendance upsert would be admitted with no published version. The join of those two policies is not built. The typed-operation intake (POST /sync/operations) does not call the new check.",
+    "No Flutter change. A refused batch item becomes 'rejected', which intent_record.dart keeps as needing attention; this was read, not run.",
+    "Bar point 3: GET /me/capabilities emits no BP-* id for platform operators, so the menu entry and route are gated by the portal's platform_admin route list, as Job Schedules is. An operator holding only a stored grant and no platform_admin label gets no menu entry (bar point 5 not held for that holder).",
+    "Admitting case: the route spec admits a stored platform grant through the real PlatformOperatorGrantGuard with only the session stubbed; the global MfaPolicyGuard is not run there (the metadata is pinned).",
+    "Nothing is offline-capable in FIRST_SCHOOL_PORTAL_V1: a published version alone admits nothing.",
+    "No Docker, PostgreSQL or browser run. No independent verifier."
+  ],
+  "checks": {
+    "tsc_backend": "no diagnostics",
+    "portal_typecheck": "0 errors",
+    "unbounded_queries": "PASS: zero unbounded",
+    "god_files": "PASS",
+    "backend_folders": "release-catalogue, admission census, offline, sync, common/validation: base 61 failed of 2350; head 65 failed of 2378. The 4 new are G3.6 (1) and the census (3).",
+    "repo_contract": "release-list-cites, release-root-selected, release-catalogue, G3.3, offline, sync: base 3 failed of 105; head 3 failed of 109, same names.",
+    "portal_whole": "12 failed of 30236 under load; the same six files on base: 11 failed. The one extra, AssessmentsManagement, passes alone on head.",
+    "gate_36_43_44": "PASS",
+    "domain_persistence_and_migration_rls": "exit 1 on platform pricing tables only, already on dev; this branch adds no table or migration",
+    "restore_note_dependencies": "FAIL, 20 problems, this branch adds no migration",
+    "wire_contract": "FAIL (floors below measured; platform_school_offers.amount_minor); not from this branch",
+    "release_catalogue": "failures=21; the four offline rows are UNRECOGNIZED_BINDING (join step); other findings not compared with base",
+    "sync_and_offline_folders": "after the last code change: 54 failed of 1395, the same 54 names as base; backend tsc: no diagnostics"
+  },
+  "questions": [
+    "QUESTION: should grade and security-round intents also need a published version? PROVISIONAL default: no. They keep their feature-57 admission, because requiring one would refuse them for good (no version can name them) and break the existing sync behaviour. This is narrower than 'nothing is offline-capable unless a published version names it'; the compiled profile still admits none of them.",
+    "QUESTION: is a row the 'published version', with one operator publishing? PROVISIONAL default: yes, no second-person draft step and no new table.",
+    "QUESTION: retention of a queued attendance record (until acknowledged, a person after 7 days) is a placeholder for counsel.",
+    "QUESTION: '/platform/offline-boundaries' was added to the platform_admin route list in roles-admin.ts. It is presentation only (the server admits by stored grant), but the 'no role change' rule could be read to cover it. PROVISIONAL default: kept, as Job Schedules does, so the brief's menu entry is reachable.",
+    "QUESTION: the sibling branch feature/cloud-b1229-b3-tertiary-routes-screens committed a regenerated backend/openapi.json. PROVISIONAL default here: not regenerated, because the rules forbid it; left to the join.",
+    "NOTE: a git log -S search for BP-OFFLINE-VERSION-001 over the fetched refs (origin/dev, build-platform, q-integration-8r, the four cloud sibling and verify branches, chore/b86, the claude/ branch, fix/version-actions) found it only in this branch's own commits."
+  ]
+}

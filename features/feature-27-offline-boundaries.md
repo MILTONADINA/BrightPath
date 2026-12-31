@@ -581,3 +581,28 @@ Detection: `authenticated_cacheable_response_total` and `service_worker_registra
 - Engineering lead: install the candidate catalogue rebind on `feature/catalogue-rebind-2026-10-09`, effective only once installed with graph package 1d, which declares D4/D5 `CANONICAL-MULTISURFACE-V1` with the portal/marketing/Flutter test files inside their own write paths.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL 2026-12-29: offline boundary writer (J166)
+
+- **FR-012** (PROVISIONAL): A platform operator holding a live grant, with second factor, MAY add a `surface_offline_boundary` row, list rows (100 at most) and end an open row once; a changed rule is a new row. The compiled release profile still bounds every read.
+
+### J166 published offline versions (PROVISIONAL 2026-12-30, CTO defaults)
+
+A boundary row is one **version**. It is published while its window is open and withdrawn once `effective_to` has passed. No new table and no migration: FR-012's row is the version (PROVISIONAL).
+
+- **FR-013** (PROVISIONAL): The operations a version may name are a closed server list, deny by default. The list holds one operation, `attendance.capture.commit` (native). Money, permission, publication and erasure operations can never be named. Surface, journey, custody class, retention rule and purge rule come from the list; the operator types none of them.
+- **FR-014** (PROVISIONAL): At most one open version per operation. Publication takes effect at the server time of the request. Withdrawal ends every open version of that operation at the server time of the request; a caller never chooses the time.
+- **FR-015** (PROVISIONAL): A queued offline record of an operation the compiled release profile lets a device queue (FR-003) also needs a published version naming that operation. This rule only refuses; a row never admits anything by itself. The refusal is `RELEASE.OPERATION.DISABLED`, under which the native client keeps the record for a person (quarantine, never dropped). Today the rule covers `attendance_records.upsert` (`attendance.capture.commit`), and it reads nothing while the profile admits no queued operation. Grade, security-round and delete intents keep their feature-57 admission. A withdrawn version also leaves the offline boundary manifest at once, so no new offline work starts.
+- **FR-016** (PROVISIONAL): The platform routes require a live platform-operator grant and a second factor, refuse a support session, and are listed in the release catalogue on no release list, citing the pending requirement `BP-OFFLINE-VERSION-001` (criterion `BP-OFFLINE-VERSION-AC-001`). Publication and withdrawal each write one control-plane audit fact in the same transaction.
+
+**Retention periods (PROVISIONAL, FOR COUNSEL):** a queued attendance record is kept on the device until the server acknowledges it, at most 7 days before it needs a person; it is purged only after acknowledgement; a withdrawn version quarantines it and never drops it. Counsel confirms the period before any profile admits the operation.
+
+| Id | Criterion | Test |
+|----|-----------|------|
+| AC-J166-1 | Only a listed operation can be published; money, permission, publication and erasure ids are refused; typed custody or retention fields are refused | `backend/src/offline/offline-boundary-admin.route.spec.ts` |
+| AC-J166-2 | Publication fixes the row server-side; a second open version of an operation is refused | same |
+| AC-J166-3 | Withdrawal takes effect at once and ends every open version | same |
+| AC-J166-4 | No grant, a school-scoped grant and a support session are refused on all four routes; publish and withdraw audit | same |
+| AC-J166-5 | Under an admitting profile a queued record with no published version is refused with `RELEASE.OPERATION.DISABLED`; a published one goes on to the existing checks; a withdrawn row leaves the manifest at once | `backend/src/sync/offline-published-version.spec.ts` |
+| AC-J166-6 | Release rows exist, cite the pending id, sit on no release list and are refused in a release-restricted runtime | `backend/src/release-catalogue/fragments/offline-boundary.entries.spec.ts` |
+| AC-J166-7 | The operator screen is reached from the menu, publishes from a list and withdraws | `apps/portal/src/pages/platform/offline-boundaries/OfflineBoundariesPage.test.tsx` |

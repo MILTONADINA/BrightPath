@@ -1,4 +1,5 @@
 /** INV-TENANCY-099: routes only the stored school grant admits (FR-072c door). */
+import { SCHOOL_CAPABILITIES } from '../../auth/role-grants/school-capability.catalogue';
 import {
   grantWorld,
   OTHER_TENANT,
@@ -96,7 +97,11 @@ export const proveSchoolGrantDoor: Prover = async (route) => {
       foreignTenant: '403',
       suppliedTenant: '403',
       impersonated: '403',
-      noSecondFactor: '403 SECURITY.STEP_UP.REQUIRED',
+      // Only a capability catalogued with a second factor asks for the step-up.
+      noSecondFactor:
+        SCHOOL_CAPABILITIES[capability].mfa === 'REQUIRED'
+          ? '403 SECURITY.STEP_UP.REQUIRED'
+          : `ADMIT:${SCHOOL}`,
       afterRevocation: '403',
     },
   };

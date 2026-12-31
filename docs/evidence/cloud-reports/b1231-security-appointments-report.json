@@ -1,4 +1,77 @@
 {
- "verdict": "PARTIAL",
- "note": "work in progress"
+  "verdict": "PARTIAL",
+  "head": "12e1af86933b34de5a660994e9d9e9ced50db706",
+  "head_note": "Last commit before the commit that adds this report.",
+  "base": "origin/feature/cloud-b1231-screens-facilities-evidence 6cd577bd0a",
+  "J129": "PARTIAL: entry procedures draft and publish now work by stored grant plus a school-named approver (nomination made on the real route); no portal screen, so no menu entry.",
+  "J130": "PARTIAL: round assignments already had the menu family security.round_assignments and a bound source on the base; nothing changed; the admit test is a role-label case; no screen.",
+  "J131": "PARTIAL: retention policies for visitor entries and round observations now draft and publish as J129; incident-evidence drafts stay refused (second factor); no screen; no period is seeded.",
+  "J132": "PARTIAL: the school-named appointment is now read, but publication stays refused (SECURITY_LIFECYCLE_DRAFT_REQUIRED) because no work-order-type draft table or route exists, so no type can be published through the product.",
+  "J133": "PARTIAL: the appointee records stop-use and release on the real route and from the site-safety screen; end to end it is blocked because no work order can exist without a published type (J132), and an appointee with no work-order grant has no menu entry and cannot read the history.",
+  "spec_map": [
+    {"criterion": "The 503 'Appointment source not available' is gone; without a grant it is 403", "clause": "feature 33 FR-016", "test": "security-appointments.J132-J133.http.spec.ts; security-screens.J132-J133.http.spec.ts", "red": "14 failed, 4 passed (503)", "green": "head run below", "code": "security-lifecycle-appointments.helper.ts, security-ops.module.ts"},
+    {"criterion": "Publisher is another person with the appointment", "clause": "feature 33 FR-017", "test": "J132 block of security-appointments spec", "red": "in the 14 above", "green": "head run below", "code": "security-governed-configuration.service.ts refuseUndraftedPublication"},
+    {"criterion": "Safety: appointee only, never reporter or worker; stop by one, release by a second", "clause": "feature 33 FR-018, FR-024", "test": "J133 block of security-appointments spec; security-governed-routes.spec.ts", "red": "in the 14 above", "green": "head run below", "code": "facility-safety-decision-rules.helper.ts"},
+    {"criterion": "J129 and J131 draft and publish by stored grants", "clause": "feature 33 FR-029, FR-030", "test": "J129/J131 blocks of security-appointments spec", "red": "in the 14 above", "green": "head run below", "code": "security-governance.module.ts"},
+    {"criterion": "Verifier HIGH: incident summaries follow the record's school", "clause": "feature 33 cross-school lists are empty", "test": "security-record-scope.school.spec.ts", "red": "3 failed", "green": "head run below", "code": "security-record-scope.helper.ts, security-round-read.helper.ts"},
+    {"criterion": "The screen records the next decision; refusals are shown", "clause": "AC-J133-2", "test": "SecuritySiteSafety.J133.test.tsx, SecurityWorkOrderTypes.J132.test.tsx", "red": "7 failed, 10 passed", "green": "8 files, 69 passed", "code": "SecuritySafetyDecisionForm.tsx"}
+  ],
+  "self_check": {
+    "1_menu": {"J129": "no", "J130": "no", "J131": "no", "J132": "for facility.workorder.manage holders only", "J133": "for work-order grant holders only; an appointment alone shows nothing"},
+    "2_picked_not_typed": {"J129": "no screen", "J130": "no screen", "J131": "no screen", "J132": "read-only screen", "J133": "yes: order picked from the list, predecessor taken from the history"},
+    "3_route_mounted": "yes for all five (existing routes; no new route)",
+    "4_stored_grant": {"J129": "yes", "J130": "school-named approver; test seeds role labels", "J131": "yes, except incident evidence", "J132": "read yes; publish admits nobody", "J133": "yes: the nomination alone for recording; a work-order grant for reading"},
+    "5_catalogue_rows": "Every route the two screens call already has a row (work-orders GET, work-order-types GET, safety-decisions GET and POST); rows for the other items' routes exist. None added.",
+    "6_real_guard_chain": {"J129": "admit and refuse (no grant, other school, support)", "J130": "existing spec, role-label case", "J131": "admit and refuse (no grant, other school, support)", "J132": "read admit and refuse; publish refusals only", "J133": "admit; refuse unnamed, not the appointee, other school, support"},
+    "7_type_checks": "backend tsc exit 0; portal typecheck 0 errors",
+    "8_no_key_like_values": "yes; gitleaks reports no leaks"
+  },
+  "tests": [
+    "backend jest security-ops, security, approver-grants, release-list repo-contract: Tests: 2 failed, 1469 passed, 1471 total. Both failures also on base (round observation AC3 ROUND_NOT_ASSIGNED; approver family census, same 5 lines). Base run covered security-ops plus census only: 2 failed, 480 passed, 482.",
+    "portal vitest hooks, security-ops pages, security api, capability projection: Test Files 31 passed (31), Tests 190 passed (190). Base security-ops pages: 8 files, 62 tests; head: 8 files, 69."
+  ],
+  "checks": [
+    "unbounded-queries: PASS: 8971 backend files, 1885 findMany calls, zero unbounded",
+    "god-files: PASS: 8465 source files scanned with four per-tree floors",
+    "gate 36 portal orphan tests exit 0; gate 43 applied schema PASS; gate 44 behavioural and cross-surface proofs PASS",
+    "check-openapi-freshness: COULD NOT RUN to a result, exit 1 in its nest build: Cannot find name 'jest' in backend/src/common/testing/app-module-routes.spec-helper.ts, a file this branch does not change (not rerun on a base checkout). No DTO or route decorator was changed."
+  ],
+  "changed_assertions": [
+    "security-screens.J132-J133.http.spec.ts: 503 AUTHORITY_NOT_AVAILABLE for a holder -> 403 SECURITY_LIFECYCLE_AUTHORITY_REQUIRED",
+    "wave-b-module-wiring.spec.ts: governance module now binds SECURITY_LIFECYCLE_AUTHORITY and SECURITY_CAPABILITY_GRANTS",
+    "security-approver-not-named.spec.ts: hasNamedApprover now receives the actor and transaction",
+    "security-governed-lifecycle.spec-helper.ts: the fixture order is raised by another person than the decider",
+    "security-governed-routes.spec.ts: publish route now refuses DRAFT_REQUIRED; types are seeded on the writer",
+    "security-incidents.service.spec.ts: school filter is on incident.organization_id, not the reporter",
+    "security-ops.controller.spec.ts: school-held callers are refused both round lists",
+    "portal J132/J133 tests: new notice text; recording is now offered"
+  ],
+  "commits": ["2dc96c042d docs(security): appointment source, two-person release and draft rule rows (feature 33)", "4db8aff4c5 feat(security-ops): school-named appointments for type and safety acts; governance grant source (J129, J131-J133)", "c8380ffa54 fix(security-ops): scope incident summaries to the record's school; refuse round lists with no school", "bf96158525 feat(portal): record safety decisions from the site safety screen; honest publish notice (J132, J133)", "12e1af8693 docs(security): portal criteria for J132 and J133 match the appointment rule"],
+  "migration_numbers_needed": 1,
+  "owner_must_add": [
+    "A migration number for the work-order-type draft table; then a draft route, publication from a draft, and openapi/client regeneration."
+  ],
+  "not_done": [
+    "Work-order-type drafting and publication (needs the migration above).",
+    "Portal screens and menu entries for entry procedures, retention policies and round appointments.",
+    "A menu entry or history read for a person who holds only the appointment (/me/capabilities emits nothing for nominations).",
+    "Grant-only admit test for J130.",
+    "incident-evidence retention drafts (security.incident.review needs a second factor the capability check never receives).",
+    "listRecentIncidentsInScope and countActiveIncidentsInScope (on-prem dashboard) still filter by the reporter's school.",
+    "Verifier follow-up, not HIGH or MEDIUM: any facility.workorder.complete holder of the school can complete any order.",
+    "Join steps of the previous builder (census pins, work-order list paging mode, openapi regeneration, admission matrix) remain; the 503 description on POST work-order-types is stale."
+  ],
+  "design_choices": [
+    "A nomination is the appointment: granted_by is the appointer, no end date means none, reference access_grant:<id>.",
+    "Publish refuses without a draft rather than publishing in one step.",
+    "Round lists are refused for every school-held caller because a round has no school column.",
+    "Incidents with no organization_id are hidden from school-held readers."
+  ],
+  "owner_questions": [
+    "The approver mechanism has no second-confirmation step: one administrator names another person (never themselves). Is a confirming second administrator wanted before this counts as an appointment?",
+    "Should facility.workorder.manage and the work_order_types nomination be a forbidden pair for one person?",
+    "Invited staff with no profile school cannot be appointed (principalInSchool reads profiles.organization_id). Should that change?",
+    "Which school owns a guard round, so round lists can open again for school staff?",
+    "Entry-procedure and retention publication is now reachable by named people; values stay with the school and counsel (LB-08). Confirm before main."
+  ]
 }

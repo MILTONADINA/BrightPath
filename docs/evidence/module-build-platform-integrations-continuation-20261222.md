@@ -41,7 +41,7 @@ All implementation is in the platform control-plane folder; each family writes o
 - `backend/src/platform/catalogue-publication.spec-helper.ts`: low-entropy test-only fixture inputs.
 - `backend/src/platform/catalogue-publication.spec.ts` and `catalogue-publication-source.spec.ts`: behavioural unit/DI/authority/replay/failure tests.
 - `backend/prisma/schema.prisma`: only three new model blocks, for publication facts, source versions and source decisions.
-- `supabase/migrations/20261230013500_governed_catalogue_publications.sql` and `20261230013600_governed_catalogue_sources.sql`: only new objects; closed family/scope checks, composite school FK, RLS, restrictive deny-direct policies, SELECT/INSERT-only service-role grants, immutable history including TRUNCATE refusal. No existing migration/object is altered.
+- `supabase/migrations/20261230031023_governed_catalogue_publications.sql` and `20261230031024_governed_catalogue_sources.sql`: only new objects; closed family/scope checks, composite school FK, RLS, restrictive deny-direct policies, SELECT/INSERT-only service-role grants, immutable history including TRUNCATE refusal. No existing migration/object is altered.
 - `docs/evidence/module-build-platform-integrations-persistence.test.mjs`: whole-chain PGlite SQL proof running the production source/publisher SQL through a Prisma-Sql-to-PGlite transport adapter. This proves SQL, constraints, rollback, source binding and readback; it does not prove the Prisma network driver or multi-connection PostgreSQL concurrency.
 - `docs/evidence/module-build-platform-integrations-coverage.mjs`: parses base/current machine coverage, checks the exact executable-file set and uncovered statements/functions. It is a diagnostic evidence utility, not a newly registered CI gate.
 
@@ -283,8 +283,8 @@ Ambiguous patch contexts matched repeated checks | Re-read and patch whole named
   ],
   "module_registration_needed": ["CataloguePublicationService in the shared owning module, after authority review and real port bindings"],
   "migrations": [
-    "supabase/migrations/20261230013500_governed_catalogue_publications.sql",
-    "supabase/migrations/20261230013600_governed_catalogue_sources.sql"
+    "supabase/migrations/20261230031023_governed_catalogue_publications.sql",
+    "supabase/migrations/20261230031024_governed_catalogue_sources.sql"
   ],
   "ports": [
     "PlatformPriceListProjectionPort.loadApprovedProjection(tx, family/sourceRef/sourceVersion/actorId)",

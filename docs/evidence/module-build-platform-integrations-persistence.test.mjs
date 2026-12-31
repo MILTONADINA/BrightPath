@@ -18,7 +18,7 @@ const { publishCatalogueVersion } = require(join(root, 'backend/src/platform/cat
 const { stageCatalogueSource, decideCatalogueSource, DatabasePublicationSource } = require(join(root, 'backend/src/platform/catalogue-publication-source.helper.ts'));
 const { PriceListPublicationSource } = require(join(root, 'backend/src/platform/catalogue-price-list-source.helper.ts'));
 const { projectionFixtures, reviewed, requestFor, NOW, TENANT, SCHOOL } = require(join(root, 'backend/src/platform/catalogue-publication.spec-helper.ts'));
-const FILE = '20261230013500_governed_catalogue_publications.sql';
+const FILE = '20261230031023_governed_catalogue_publications.sql';
 const sibling = '10000000-0000-4000-8000-000000000007';
 const otherTenant = '10000000-0000-4000-8000-000000000008';
 const siblingLearner = '10000000-0000-4000-8000-000000000009';
@@ -41,7 +41,7 @@ test('whole-chain production publication writes, history, denial, rollback and r
   const { db, files, failures } = await replayChain(join(root, 'supabase/migrations'));
   try {
     assert.ok(files.includes(FILE));
-    assert.ok(files.includes('20261230013600_governed_catalogue_sources.sql'));
+    assert.ok(files.includes('20261230031024_governed_catalogue_sources.sql'));
     assert.deepEqual(failures, []);
     const drift = compare(expectedColumns(readFileSync(join(root, 'backend/prisma/schema.prisma'), 'utf8')), await actualColumns(db));
     assert.deepEqual(drift.mismatches, []);

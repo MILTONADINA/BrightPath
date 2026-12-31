@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "18681dbe20 (code); the commit adding this report sits on top",
+  "head": "0262eaed60; the commit updating this report sits on top",
   "base": "Branched from origin/feature/build-plan-screens-20261230 at its tip 7572248dc4 (the brief pins dcb0b7ccb0; the tip had moved). Merged origin/dev e2c85bb443 (which contains MENU-READY 813493518a) as f79b96672f. None of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor of HEAD or dev (checked on the unshallowed clone). Neither b1229 branch was merged; 5969af7550 was read only (its writer also writes plan_entitlements).",
   "items": {
     "J135": {
@@ -13,14 +13,14 @@
       "missing": [
         "A published map stops no request: no production route carries @LifecycleBoundary (backend/src/tenancy-lifecycle/lifecycle-boundary.guard.ts:51), and the guard compares only marker ids",
         "INV clause id needed for backend/src/release-authority/first-school-platform-execution.helper.ts ENTITLEMENT_MAP_BINDINGS (INV-AUTHZ-567 names only the J091 tuples)",
-        "Admitting case uses seeded platform_operator grant rows; no product route was exercised or verified to write them"
+        "Admitting case seeds the platform_operator grant row; the product route that writes one (POST /api/v1/access/role-grants/platform, backend/src/auth/role-grants/role-grants.controller.ts:103) was not driven in the test"
       ],
       "self_check": {
         "1_menu_entry": "yes: hooks/useRoleNavigation/nav-bound-screens.ts, navOperationBindings.ts",
         "2_picked_from_lists": "yes: features from plan_feature_catalog, operations from the release catalogue (BUSINESS_HTTP, USER); versions are cards; no id field",
         "3_route_mounted": "yes: routes/platform.routes.tsx and PlatformModule",
-        "4_stored_grant": "yes: PlatformOperatorGrantGuard plus OperatorGrantPriceListAuthority read a live access_grants row; drafter differs from publisher in service and database. Like J091, manage and approve are not told apart per operator: any live operator grant holds both",
-        "5_catalogue_rows": "yes: five platform.entitlement_maps.* rows, pending (BM-242), on no release list, PINNED lines added, unmapped baseline untouched",
+        "4_stored_grant": "yes: PlatformOperatorGrantGuard plus OperatorGrantPriceListAuthority read a live access_grants row; drafter differs from publisher in service and database. Like J091, manage and approve are not told apart per operator: any live operator grant holds both. Seeded-grant case: see missing",
+        "5_catalogue_rows": "yes: five platform.entitlement_maps.* rows, pending (BM-242), on no release list, PINNED lines added, unmapped baseline untouched. release-root-selected-ids.repo-contract: 4 passed",
         "6_real_guard_chain": "admit, no grant, drafter, school's own person, no second factor, support session refused. Only SupabaseGuard stubbed. No school-scoped 'another school' case: the catalogue is platform-wide",
         "7_type_checks": "backend tsc --noEmit -p tsconfig.json exit 0 on 18681dbe20; portal typecheck 0 errors on the portal code",
         "8_no_token_like_values": "yes: 'x'.repeat(40) for the digest in the new spec"
@@ -28,9 +28,30 @@
     }
   },
   "spec_map": [
-    { "criterion": "J135 two-operator lifecycle and refusals", "clause": "feature 36 FR-010 J135 acceptance", "test": "backend/src/platform/entitlement-operation-maps.spec.ts", "red": "Tests: 5 failed, 5 total (Expected: 201, Received: 404)", "green": "Tests: 5 passed, 5 total", "code": "backend/src/platform/entitlement-operation-map.service.ts" },
-    { "criterion": "J135 screen", "clause": "feature 36 FR-010 J135", "test": "apps/portal/src/tests/pages/platform/EntitlementOperationMaps.test.tsx", "red": "Tests 4 failed (4)", "green": "Tests 4 passed (4)", "code": "apps/portal/src/pages/platform/EntitlementOperationMaps.tsx" },
-    { "criterion": "J135 menu, catalogue and execution definition", "clause": "brief self-check 1 and 5", "test": "platform-operator-operations.helper.spec.ts + release-catalogue-fr-007.spec.ts (22 passed); first-school-platform-execution.spec.ts (28 passed); production-mode-admission-census.spec.ts (3 passed); release-list-cites-registered-rows (70 passed)", "red": "production census before the execution definition: UNCLASSIFIED REFUSAL platform.entitlement_maps.choices", "green": "as listed", "code": "backend/src/release-catalogue/release-catalogue.entries.ts" }
+    {
+      "criterion": "J135 two-operator lifecycle and refusals",
+      "clause": "feature 36 FR-010 J135 acceptance",
+      "test": "backend/src/platform/entitlement-operation-maps.spec.ts",
+      "red": "Tests: 5 failed, 5 total (Expected: 201, Received: 404)",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/platform/entitlement-operation-map.service.ts"
+    },
+    {
+      "criterion": "J135 screen",
+      "clause": "feature 36 FR-010 J135",
+      "test": "apps/portal/src/tests/pages/platform/EntitlementOperationMaps.test.tsx",
+      "red": "Tests 4 failed (4)",
+      "green": "Tests 4 passed (4)",
+      "code": "apps/portal/src/pages/platform/EntitlementOperationMaps.tsx"
+    },
+    {
+      "criterion": "J135 menu, catalogue and execution definition",
+      "clause": "brief self-check 1 and 5",
+      "test": "platform-operator-operations.helper.spec.ts + release-catalogue-fr-007.spec.ts (22 passed); first-school-platform-execution.spec.ts (28 passed); production-mode-admission-census.spec.ts (3 passed); release-list-cites-registered-rows (70 passed)",
+      "red": "production census before the execution definition: UNCLASSIFIED REFUSAL platform.entitlement_maps.choices",
+      "green": "production-mode-admission-census.spec + first-school-platform-execution.spec + release-catalogue-fr-007.spec together, without -u: Tests: 37 passed, 37 total; operator publication helper and release-list-cites-registered-rows passed (70 for the latter)",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
+    }
   ],
   "checks": {
     "unbounded_queries": "PASS: 9009 backend files, 1897 findMany calls, zero unbounded",
@@ -64,7 +85,8 @@
     "Operations are the release catalogue's ids, so the operation_id CHECK also accepts the dotted form; the upper-case form stays valid",
     "Drafter columns on the existing table, not a new table: a platform catalogue has no tenant_id and the control-plane allowlist must not grow",
     "A draft is a whole map_version; a correction is a new version; legacy rows with no drafter can never be published",
-    "The execution definition was added although INV-AUTHZ-567 covers only J091, because without it the production census refuses the new catalogue rows"
+    "The execution definition was added although INV-AUTHZ-567 covers only J091, because without it the production census refuses the new catalogue rows",
+    "The migration has no 'Scope classes:' header: the table stays at its recorded persistence debt and declares no unreviewed class"
   ],
   "changed_assertions": [
     "first-school-platform-execution.spec.ts and production-mode-admission-census.spec.ts: five J135 rows added",
@@ -72,16 +94,31 @@
     "separation-of-duty.census.spec.ts: five J135 ids classified",
     "release-catalogue-fr-007 PINNED, PENDING_REGISTRATION, platform-operator-operations.helper.spec.ts: added"
   ],
-  "commits": ["f79b96672f", "b293c29c71", "e85e63b9e5", "714711581b", "18681dbe20"],
+  "commits": [
+    "f79b96672f",
+    "b293c29c71",
+    "e85e63b9e5",
+    "714711581b",
+    "18681dbe20",
+    "a1d9567f38",
+    "0262eaed60"
+  ],
   "session_notes": [
     "Guard refusal, verbatim: '[guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human'. It refused a compound command that began a scratch directory with rm -rf. The deletion was dropped, not respelled; build and export then ran into a new mktemp directory.",
     "f79b96672f and e85e63b9e5 carry attribution lines although the rules file forbids them; not amended.",
-    "No MCP tool or connector was called. No pull request was opened."
+    "No MCP tool or connector was called. No pull request was opened.",
+    "Before 'test(release): commit the production admission census' the committed census inventories were stale (dev's bytes, without the plan-screen or J135 rows): -u had written the vendored copy and the vendoring step then overwrote it. Fixed by writing the canonical inventory and re-vendoring."
   ],
   "owner_questions": [
     "QUESTION: a suspension resolved from any map stops nothing until routes carry the lifecycle marker or the guard matches catalogue ids. Who builds that? Default taken: guard unchanged.",
     "QUESTION: which operations are protected recovery paths (export, billing dispute, safety, reconciliation) that no map may name? The catalogue has no such attribute. Default: none filtered; enforcement does not exist yet."
   ],
-  "owner_must_add": ["Register platform.entitlement_maps.* requirements (pending, BM-242; no verifier report yet)"],
-  "not_done": ["Items listed under items.J135.missing", "red_tests_not_fixed", "join_steps"]
+  "owner_must_add": [
+    "Register platform.entitlement_maps.* requirements (pending, BM-242; no verifier report yet)"
+  ],
+  "not_done": [
+    "Items listed under items.J135.missing",
+    "red_tests_not_fixed",
+    "join_steps"
+  ]
 }

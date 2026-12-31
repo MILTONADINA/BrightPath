@@ -1,4 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
+import { upsertPlatformPlanAggregate } from '../platform/platform-plan-catalog-write.helper';
 import { FinanceSubscriptionCatalogService } from './finance-subscription-catalog.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -8,7 +10,7 @@ describe('FinanceSubscriptionCatalogService', () => {
 
   beforeEach(async () => {
     prisma = {
-      subscription_plans: { findMany: jest.fn().mockResolvedValue([]) },
+      plan_catalog: { findMany: jest.fn().mockResolvedValue([]) },
       subscription_addons: {
         findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn(),
@@ -36,31 +38,88 @@ describe('FinanceSubscriptionCatalogService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('listPlans maps to SubscriptionPlanData (active only)', async () => {
-    prisma.subscription_plans.findMany.mockResolvedValueOnce([
+  const catalogRow = (over: object = {}) => ({
+    id: 'pl1',
+    name: 'pro',
+    display_name: 'Pro',
+    monthly_price_cents: 5000,
+    ...over,
+  });
+  const definition = (over: object = {}) => ({
+    tier: 'pro',
+    description: null,
+    yearly_price: new Prisma.Decimal('500'),
+    ...over,
+  });
+
+  it('listPlans maps the price list to SubscriptionPlanData (active only)', async () => {
+    prisma.plan_catalog.findMany.mockResolvedValueOnce([catalogRow()]);
+    prisma.plan_definitions.findMany.mockResolvedValueOnce([definition()]);
+    const res = await service.listPlans();
+    expect(res).toEqual([
       {
         id: 'pl1',
         name: 'Pro',
-        code: 'PRO',
-        description: null,
+        code: 'pro',
         tier: 'pro',
-        price_monthly: 50,
-        price_annually: 500,
-        max_students: 1000,
-        max_staff: 100,
+        price_monthly: '50.00',
+        price_annually: '500.00',
+        currency: null,
       },
     ]);
+    expect(prisma.plan_catalog.findMany.mock.calls[0][0]).toMatchObject({
+      where: { is_active: true },
+      take: 200,
+      orderBy: [{ monthly_price_cents: 'asc' }, { id: 'asc' }],
+    });
+    expect(prisma.plan_definitions.findMany.mock.calls[0][0]).toMatchObject({
+      where: { tier: { in: ['pro'] } },
+      take: 1,
+    });
+  });
+
+  it('listPlans omits a catalogue row with no recorded annual price', async () => {
+    prisma.plan_catalog.findMany.mockResolvedValueOnce([
+      catalogRow(),
+      catalogRow({ id: 'pl2', name: 'bare', monthly_price_cents: 0 }),
+    ]);
+    prisma.plan_definitions.findMany.mockResolvedValueOnce([
+      definition({ description: 'starter' }),
+    ]);
     const res = await service.listPlans();
-    expect(res[0]).toMatchObject({
-      id: 'pl1',
-      code: 'PRO',
-      tier: 'pro',
-      price_monthly: '50.00',
-      max_students: 1000,
+    expect(res.map((plan) => plan.id)).toEqual(['pl1']);
+    expect(res[0].description).toBe('starter');
+  });
+
+  it('lists a written plan under the id the platform write answers', async () => {
+    const catalog: Record<string, unknown>[] = [];
+    const definitions: Record<string, unknown>[] = [];
+    prisma.plan_catalog.create = jest.fn(async ({ data }: any) => {
+      catalog.push({ ...data, id: 'written-id', is_active: true });
+      return { id: 'written-id' };
     });
-    expect(prisma.subscription_plans.findMany.mock.calls[0][0].where).toEqual({
-      is_active: true,
+    prisma.plan_definitions.create = jest.fn(async ({ data }: any) => {
+      definitions.push(data);
+      return data;
     });
+    prisma.plan_catalog.findMany.mockImplementation(async () => catalog);
+    prisma.plan_definitions.findMany.mockImplementation(
+      async () => definitions,
+    );
+    const id = await upsertPlatformPlanAggregate(prisma, {
+      name: 'Growth',
+      tier: 'growth',
+      monthly_price: '12.50',
+      yearly_price: '130.00',
+    });
+    expect(await service.listPlans()).toEqual([
+      expect.objectContaining({
+        id,
+        name: 'Growth',
+        price_monthly: '12.50',
+        price_annually: '130.00',
+      }),
+    ]);
   });
 
   it('createAddon derives code from name, maps price→price_monthly + presents', async () => {
@@ -149,30 +208,6 @@ describe('FinanceSubscriptionCatalogService', () => {
     });
   });
 
-  it('listPlans defaults nullish numeric and limit fields', async () => {
-    prisma.subscription_plans.findMany.mockResolvedValueOnce([
-      {
-        id: 'pl2',
-        name: 'Free',
-        code: 'FREE',
-        description: 'starter',
-        tier: 'free',
-        price_monthly: null,
-        price_annually: null,
-        max_students: null,
-        max_staff: null,
-      },
-    ]);
-    const res = await service.listPlans();
-    expect(res[0]).toMatchObject({
-      description: 'starter',
-      price_monthly: '0.00',
-      price_annually: '0.00',
-    });
-    expect(res[0].max_students).toBeUndefined();
-    expect(res[0].max_staff).toBeUndefined();
-  });
-
   it('listAddons defaults nullish description/type/price', async () => {
     prisma.subscription_addons.findMany.mockResolvedValueOnce([
       {
@@ -192,15 +227,9 @@ describe('FinanceSubscriptionCatalogService', () => {
   it.each(['not-money', {}, []])(
     'fails closed for malformed stored catalog money %p',
     async (price) => {
-      prisma.subscription_plans.findMany.mockResolvedValueOnce([
-        {
-          id: 'poisoned-plan',
-          name: 'Poisoned',
-          code: 'POISONED',
-          tier: 'test',
-          price_monthly: price,
-          price_annually: '0.00',
-        },
+      prisma.plan_catalog.findMany.mockResolvedValueOnce([catalogRow()]);
+      prisma.plan_definitions.findMany.mockResolvedValueOnce([
+        definition({ yearly_price: price }),
       ]);
       await expect(service.listPlans()).rejects.toThrow(/malformed money/i);
     },

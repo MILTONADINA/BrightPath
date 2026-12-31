@@ -8,7 +8,6 @@ import { FinancePlatformInvoiceActionsService } from './finance-platform-invoice
 import { FinanceEmailService } from './finance-email.service';
 import { FinancePdfService } from './finance-pdf.service';
 import { FinancePlatformWritesService } from './finance-platform-writes.service';
-import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { liveOperatorReads } from '../auth/live-operator.spec-helper';
 import { withApprovedReminderPolicy } from './fee-reminder-policy.spec-helper';
@@ -145,46 +144,26 @@ describe('adjudication repro: subscription invoice resend ignores its idempotenc
   });
 });
 
-// INV-SEC-010: a hard delete must not report success while its audit persist is pending.
-describe('adjudication repro: plan delete reports success before audit persists (finance-platform-writes.service.ts:76)', () => {
-  let service: FinancePlatformWritesService;
-  let prisma: any;
-  let resolveAudit: () => void;
-
-  beforeEach(async () => {
-    prisma = {
-      subscription_plans: {
-        findUnique: jest.fn().mockResolvedValue({ id: 'plan-1', name: 'Gold' }),
-        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
-      },
-      audit_logs: {
-        create: jest.fn(
-          () => new Promise<void>((resolve) => (resolveAudit = resolve)),
-        ),
-      },
+// INV-SEC-010 / feature-19 FR-034 PLAN-TABLE-3: a plan delete that records
+// nothing must not report success.
+describe('adjudication repro: plan delete cannot report an unrecorded success (finance-platform-writes.service.ts)', () => {
+  it('refuses instead of resolving, with no write and no audit row', async () => {
+    const prisma = {
+      $transaction: jest.fn(),
+      audit_logs: { create: jest.fn() },
     };
-    prisma.$transaction = jest.fn((run: (tx: unknown) => unknown) =>
-      run(prisma),
-    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePlatformWritesService,
-        AuditService,
         { provide: PrismaService, useValue: prisma },
       ],
     }).compile();
-    service = module.get(FinancePlatformWritesService);
-  });
-
-  it('does not resolve the delete until the audit row is persisted', async () => {
-    let settled = false;
-    const pending = service.deleteSubscriptionPlan(U, T, 'plan-1').then(() => {
-      settled = true;
-    });
-    await new Promise((r) => setImmediate(r));
-    expect(prisma.subscription_plans.deleteMany).toHaveBeenCalled();
-    expect(settled).toBe(false);
-    resolveAudit();
-    await pending;
+    await expect(
+      module
+        .get(FinancePlatformWritesService)
+        .deleteSubscriptionPlan('user-1', T, 'plan-1'),
+    ).rejects.toMatchObject({ code: 'OPERATION.NOT_PERMITTED' });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.audit_logs.create).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "03e840775f (code head; this report is the commit after it)",
+  "head": "653698f141 (code head; this report is the commit after it)",
   "built": [
     "P6-46: capability source for audit.export: admitted only by the stored named school grant through the shared reader, at the schools where it is held, second factor required",
     "Grant-only holder passes the role door (AdmitsSchoolGrant) on create, get and download; download stays release-disabled",
@@ -17,7 +17,8 @@
       "test": "backend/src/audit/security-audit-fr-001-stored-grant.spec.ts (14 tests, real module, routes and guards; only the session and database replaced)",
       "red": "before the code: 'Tests: 5 failed, 8 passed, 13 total' (e.g. Expected: 200 Received: 403)",
       "green": "Tests: 14 passed, 14 total",
-      "code": "backend/src/audit/security-audit-actor.helper.ts storedSecurityAuditCapabilities and resolveSecurityAuditActor"
+      "code": "backend/src/audit/security-audit-actor.helper.ts storedSecurityAuditCapabilities and resolveSecurityAuditActor",
+      "controls": "The 8 tests that passed before the code are controls (refusals and the release-disabled download); they are not proof of a criterion"
     },
     {
       "criterion": "AC2 way in and no typed school id",
@@ -34,21 +35,26 @@
   ],
   "counts": {
     "note": "head is the branch after merging dev 7901315941; base is that dev head",
-    "backend_folders (audit, auth, school-capability-grants, common, ux-journeys, security)": "final code: 1398 suites, 19442 tests, 35 failed; dev 7901315941: 35 failed; no new failure",
+    "backend_folders (audit, auth, school-capability-grants, common, ux-journeys, security)": "final code: 19442 tests, 19407 passed, 35 failed; dev 7901315941: 35 failed; no new failing test name",
     "portal (capability-ids, navigation, security pages, release)": "head 257 tests, 5 failed; base 252, 1 failed. The 4 extra are the named-grant census blindness below",
     "trial join with feature/build-menu-named-ids-20261230 (local, never pushed) plus generator --write": "259 tests, 1 failed, not from this branch (useListAdmission.ts is an unaccounted ask)",
     "portal wider set (src/tests, pages/security, navigation, hooks, components/security, routes), before the dev merge": "head 27130 tests, 16 failed; base 27125, 11 failed; 5 new, the fifth being the binding snapshot since updated"
   },
   "checks": {
-    "tsc_backend": "0 errors (before the last two-line catalogue/label fix, and again after it)",
+    "tsc_backend": "0 errors on the final code",
     "portal_typecheck": "PASS, 0 errors",
     "unbounded_queries": "PASS: 8965 backend files, 1885 findMany calls, zero unbounded",
     "god_files": "PASS: 8460 source files scanned with four per-tree floors",
-    "gates_36_43_44": "PASS",
+    "gates_36_43_44": {
+      "[36]": "PASS: classifier selftest (45 shapes); PASS: 674 Flutter test files, 0 orphans",
+      "[43]": "PASS: 29 selftest cases; PASS",
+      "[44]": "PASS: behavioural-proof selftest (32 shapes); PASS; PASS: 34 cross-surface selftest cases; PASS"
+    },
     "operation_catalogue_and_capability_ids": "fresh",
     "persistence_contract_and_migration_rls": "exit 1 on platform_* pricing/region tables that are on origin/dev; this branch adds no table or migration",
     "restore_note_dependencies": "exit 1, 292 notes, 29 problems; no migration here",
-    "openapi_freshness": "cannot run: nest build fails at src/common/testing/app-module-routes.spec-helper.ts:64 (Cannot find name 'jest'), a dev file; no DTO or route changed here"
+    "openapi_freshness": "cannot run: nest build fails at src/common/testing/app-module-routes.spec-helper.ts:64 (Cannot find name 'jest'), a dev file; no DTO or route changed here",
+    "openapi": "freshness check cannot run (above). By grep, backend/openapi.json publishes no enum of school capability ids, so it was not expected to change; not proven by the generator"
   },
   "design_choices": [
     "audit.export is a named school capability with mfa REQUIRED and no release requirement (FR-080 allows one only where an operation cites it), so a release-profile runtime never publishes it",
@@ -62,7 +68,10 @@
   "missing": [
     "The audit evidence path is not on the release build's enabled screens (not edited: release is disabled)",
     "A person with a school role label who holds the grant passes the backend, but the portal route guard reads the grant projection only for people with no role label",
-    "Create still needs the checkpoint signer and mirror, so it answers unavailable until the owner acts below"
+    "Create still needs the checkpoint signer and mirror, so it answers unavailable until the owner acts below",
+    "A holder of the grant at several schools still types a school id",
+    "The page opens on the Search tab, which a person holding only audit.export may be refused",
+    "No test covers the page passing the acting school to the wizard"
   ],
   "owner_must_add": [
     "External penetration test",
@@ -74,7 +83,17 @@
   ],
   "not_done": [
     "Join step: merge feature/build-menu-named-ids-20261230, then run node scripts/generate-portal-capability-ids.mjs --write. Until then 4 portal tests are red on this branch because the test stand-in cannot see named grants",
+    "Join step: add \"audit.export\": \"BM-033\" to backend/src/ux-journeys/publication-uncited-ids.json (a shrink-only list, not edited). staging-route-admission.spec.ts 'FR-009e every published id is cited' is already red on dev and now lists audit.export too",
     "Join step: scripts/masterpiece/reachable_files.json was not touched or checked for the two new spec files"
   ],
-  "questions": []
+  "questions": [],
+  "six_points": {
+    "1 real route": "holds",
+    "2 stored holder admitted in real wiring": "holds",
+    "3 id emitted by GET /me/capabilities": "partly: a non-restricted stack publishes audit.export; a release-profile runtime does not; it is not a BP-* id",
+    "4 designed chain writes the grant": "not proven: the school capability grant route accepts the id from the catalogue, no test issues it through that route",
+    "5 way in": "entry added; its test is green only with the named-ids branch joined",
+    "6 record can be produced": "does not hold: creating an export needs the checkpoint signer and mirror"
+  },
+  "dev_merge": "dev 7901315941 merged; one conflict in school-capability.catalogue.ts, resolved; none left"
 }

@@ -156,6 +156,7 @@ import {
   proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import { proveNamedSafetyRead } from './G3.3.named-read-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
 import {
   proveAssessmentListRead,
@@ -202,6 +203,7 @@ const PROVERS = {
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
+  NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
@@ -268,7 +270,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
   ],
-  BODY_SCHOOL_GRANT: ['classes.class.create'],
+  BODY_SCHOOL_GRANT: ['classes.class.create', 'academic.grade_level.create'],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -471,6 +473,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.issue',
     'access.named_approver.withdraw',
   ],
+  NAMED_SAFETY_READ: ['conduct.safety_assignment.list'],
   SCHOOL_RECORD: [
     'staffing.department_membership.version.draft',
     'staffing.department_membership.version.publish',

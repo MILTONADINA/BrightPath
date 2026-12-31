@@ -1,0 +1,108 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "No stored holder can dispatch on this head: communication.dispatch is mfa REQUIRED (backend/src/auth/role-grants/school-capability.catalogue.ts) and backend/src/communication/outbox/comm-stored-grants.ts:20-27 passes no session factor, so the send is refused. The fix is the Mac's (feature/build-lms-second-factor-20261231), which the rules forbid editing here. There is also no send screen.",
+  "head": {
+    "verify_this": "feature/cloud-b1231-dispatch-publisher-send-on-dev, code commit e7a484b010, on origin/dev e8dfb020fb; this report is the commit after it",
+    "lane": "feature/cloud-b1231-dispatch-publisher-send, code commit c368baad23 (consent-defaults 4eac63d9c0 plus merge 2e8e4b7560 of e8dfb020fb)"
+  },
+  "hand_written_lines": "item commit: 299 insertions, 29 deletions in 10 files; the lane merge resolutions are not counted",
+  "spec_map": [
+    {
+      "criterion": "the publisher sends",
+      "clause": "feature 09, Audience: Send after publication (PROVISIONAL, default 13)",
+      "test": "outbox/comm-dispatch-after-publication.FR-023.spec.ts 'lets the publisher send ...' (session factor supplied by the test: NOT an admission proof)",
+      "red": "Expected: 202 Received: 403",
+      "green": "passes",
+      "code": "outbox/comm-dispatch-context.helper.ts:50,56,71; comm-dispatch-capability.guard.ts"
+    },
+    {
+      "criterion": "the only author cannot send",
+      "clause": "same",
+      "test": "same spec 'refuses the only author of the content ...'",
+      "red": "Expected: 403 Received: 202",
+      "green": "passes",
+      "code": "outbox/comm-dispatch-context.helper.ts:50"
+    },
+    {
+      "criterion": "unpublished refused",
+      "clause": "same",
+      "test": "same spec 'refuses an unpublished audience'",
+      "red": "none: the code already did this",
+      "green": "passes",
+      "code": "outbox/comm-dispatch-audience.helper.ts:54"
+    },
+    {
+      "criterion": "another school refused",
+      "clause": "same",
+      "test": "same spec 'refuses a holder of the grant at another school only'",
+      "red": "none: the grant is asked at the audience's school already",
+      "green": "passes",
+      "code": "outbox/comm-dispatch-capability.guard.ts"
+    },
+    {
+      "criterion": "a recipient who blocks the drafter is withheld at effect time",
+      "clause": "same",
+      "test": "same spec 'withholds the queued send ...'",
+      "red": "Received promise rejected instead of resolved",
+      "green": "passes",
+      "code": "outbox/comm-dispatch-effect-authority.helper.ts:133"
+    }
+  ],
+  "done": [
+    "Conversation and audience dispatch: any communication.dispatch holder of the audience's school other than the drafter; the drafter is refused. Route, DTO, catalogue row and migrations are unchanged by the item.",
+    "Consent at sending is unchanged."
+  ],
+  "tests": [
+    "on -on-dev, jest outbox, audiences, five specs that read dispatch code, G3.3 first half: Tests: 2 failed, 700 passed, 702 total. The two reds are SEC-019 future-clock and G3.3 'every catalogue entry has a row'; both also fail on untouched origin/dev e8dfb020fb (2 failed, 364 passed, 366 total for those two files).",
+    "new spec before the code: Tests: 3 failed, 6 passed, 9 total",
+    "backend tsc --noEmit -p tsconfig.json: exit 0 on both code heads",
+    "unbounded-queries: PASS: 9139 backend files, 1942 findMany calls, zero unbounded",
+    "god-files: PASS: 8581 source files scanned with four per-tree floors",
+    "portal orphan tests, applied-schema-deps, behavioural-proofs, cross-surface proofs: last line PASS",
+    "gitleaks 8.24.3 git --log-opts=origin/dev..<head>: no leaks found, exit 0, on both code heads"
+  ],
+  "changed_assertions": [
+    "comm-dispatch-reference.spec-helper.ts: the drafter and message author is a new AUTHOR, no longer ACTOR (who now only dispatches).",
+    "comm-dispatch-reference.fr-023.spec.ts: the blocked pair is recipient and AUTHOR (was ACTOR).",
+    "comm-dispatch-accept.row-proof-...spec.ts and comm-dispatch-group-join-boundary.spec.ts: the fixture audience has a drafter other than the dispatcher.",
+    "common/tenancy/G3.3.first-half-operations.spec.ts: the dispatch fixture's drafter, message author and participant are DRAFTER, not the caller."
+  ],
+  "design_choices": [
+    "PROVISIONAL: the content is the drafter's: only the drafter's own message in the audience's conversation goes, so the drafter is always its only author and never sends.",
+    "PROVISIONAL: the person sending need not be a conversation participant (a named publisher usually is not). The drafter must still be one.",
+    "A conversation_send restriction on either the drafter or the sender refuses. comm_messages.sender_principal_id is the person who sent; the drafter stays on comm_dispatch_audiences.sender_principal_id."
+  ],
+  "lane_merge": [
+    "Unioned by hand: navOperationBindings.ts, both FR-010 portal tests, school-capability.catalogue.ts, separation-of-duty.census.spec.ts, release-catalogue.entries.ts, release-list-cites-registered-rows test, features 09 and 31.",
+    "Took origin/dev's bytes, to regenerate at the join: openapi.json, operation-catalogue.json, G5.5 and G3.3 pins, admission census (and its fixture copies), portal-release-calls, crypto and wire-contract inventories, the traceability receipt, run-preflight-g3-4-postgres.mjs, preflight-g3-4.helper.mjs. So the lane head's generated files are stale for the bulk notice work; only backend tsc and the item's tests were run on it.",
+    "Feature 09 on the lane now has two FR-029 (dev's browser rule and the lane's bulk notice): renumber the lane's at its join.",
+    "git diff --no-renames origin/dev HEAD -- supabase/migrations on the lane: one new file, 20261230120000_bulk_notices.sql. On -on-dev: empty."
+  ],
+  "self_check": [
+    "1 menu entry: MISSING, there is no send screen.",
+    "2 picked from lists: MISSING. apps/portal/src/pages/communication/dispatch/DispatchComposer.tsx takes messageRef and audienceRef as props and no page renders it.",
+    "3 route mounted: yes, communication.module.ts:86.",
+    "4 stored grant: the route asks the stored grant; it admits nobody until the factor fix is on the head.",
+    "5 catalogue row: existing communication.dispatch.accept (release-catalogue.entries.ts:1787), unchanged.",
+    "6 real guard chain: refuses no grant, another school and a support session; admits only with the factor supplied by the test.",
+    "7 type check: backend passes. Portal not run: the item changes no portal file.",
+    "8 no key-like values."
+  ],
+  "who_writes_the_lists": [
+    "Audiences: comm_audience_drafts and comm_dispatch_audiences, written by the audience draft and publish routes (backend/src/communication/audiences); the publisher can read the published list. No portal screen was found or checked for picking one to send.",
+    "Messages: conversation_messages, written by the messaging send routes. A sender who is not a participant has no list to pick the drafter's message from."
+  ],
+  "not_done": [
+    "Admitting case with the unmodified stored reader: waits for the Mac's second-factor fix. Then delete factor() from the new spec and re-run it.",
+    "Send screen: pick a published audience and one of the drafter's messages; needs a read that lists those messages to a dispatch holder.",
+    "Barred commits 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5: not checkable here (shallow clone).",
+    "Ratchets [36], [43], [44] were run on -on-dev only."
+  ],
+  "commits": ["2e8e4b7560", "c368baad23", "e7a484b010"],
+  "owner_questions": [
+    "Default taken: the drafter's own message only, sent by someone else. Should a third person's message in the same conversation ever be sendable?",
+    "Default taken: the sender need not be a conversation participant. Should they have to be?"
+  ],
+  "owner_must_add": [],
+  "migration_numbers_needed": 0
+}

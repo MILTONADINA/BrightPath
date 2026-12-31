@@ -19,6 +19,10 @@ const api = vi.hoisted(() => ({
   commitConfiguredSession: vi.fn(),
 }));
 
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: () => false,
+  useCapabilityProjection: () => ({ status: 'ready', admitted: new Set<string>(), fetchedAtMs: 0 }),
+}));
 vi.mock('@/lib/api/attendance-configured', async () => {
   const actual = await vi.importActual<typeof import('@/lib/api/attendance-configured')>(
     '@/lib/api/attendance-configured',

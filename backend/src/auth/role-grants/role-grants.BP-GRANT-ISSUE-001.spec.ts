@@ -204,13 +204,19 @@ describe('BP-GRANT-ISSUE-001 who may grant what', () => {
   it('FR-037: takes the school lock, then the person lock, before it reads what the grantee holds', async () => {
     const db = seeded();
     await issueRoleGrant(asRoot(db), actor(ADMIN), issueBody(), NOW);
-    const locks = db.$executeRaw.mock.calls.map((call) =>
-      String(
-        [Reflect.get(Object(Reflect.get(call, 0)), 'values')].flat().at(0),
-      ),
-    );
+    // The held-duty read (feature 82) takes the person lock again for itself:
+    // re-entrant, and it is a tagged template, so its key is the second argument.
+    const locks = db.$executeRaw.mock.calls.map((call) => {
+      const first = Object(Reflect.get(call, 0));
+      return String(
+        Array.isArray(first)
+          ? Reflect.get(call, 1)
+          : [Reflect.get(first, 'values')].flat().at(0),
+      );
+    });
     expect(locks).toEqual([
       `access-role-grants:${TENANT_A}:${SCHOOL_A}`,
+      `access-duty:${TENANT_A}:${STAFF}`.toLowerCase(),
       `access-duty:${TENANT_A}:${STAFF}`.toLowerCase(),
     ]);
     const read = db.access_grants.findMany.mock.calls.findIndex((call) =>

@@ -1,6 +1,6 @@
 /**
  * Authorizes one prerequisite for a picked learner and enrols that learner into
- * a published cohort (feature 31 FR-039). Every identifier comes from a list or
+ * a published cohort (feature 31 FR-048). Every identifier comes from a list or
  * from the server's answer. While a write is unanswered the choices that would
  * change its request are held (FR-040).
  */

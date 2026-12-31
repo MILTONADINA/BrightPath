@@ -42,6 +42,10 @@ import {
   platformScopeOperations,
 } from './platform-operator-operations.helper';
 import {
+  NO_OPERATOR_SCREENS,
+  type OperatorScreenAdmission,
+} from './operator-screen-admission';
+import {
   DenyAllUxOperationGrants,
   UnsignedUxReleaseCatalogue,
   type UxOperationGrantPort,
@@ -165,6 +169,7 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
   constructor(
     private readonly prisma: SchoolCapabilityClient,
     private readonly reader: ReleaseAuthorityProfileReader,
+    private readonly screens: OperatorScreenAdmission = NO_OPERATOR_SCREENS,
   ) {}
 
   async grantedOperations(
@@ -262,10 +267,11 @@ export class LiveUxOperationGrants implements UxOperationGrantPort {
     published: ReadonlySet<string>,
   ): Promise<ReadonlySet<string>> {
     if (surface !== 'portal') return new Set<string>();
-    return platformScopeOperations(this.prisma, {
-      principalId: actorUserId,
-      published,
-    });
+    return platformScopeOperations(
+      this.prisma,
+      { principalId: actorUserId, published },
+      this.screens,
+    );
   }
 }
 
@@ -296,9 +302,16 @@ export function uxOperationGrantsFor(
   reader: ReleaseAuthorityProfileReader,
   admission: StagingAdmission = EMPTY_RELEASE_ADMISSION,
   owners?: TenantOwnerRecordSource,
+  screens?: OperatorScreenAdmission,
 ): UxOperationGrantPort {
-  if (reader.installed()) return new LiveUxOperationGrants(prisma, reader);
+  if (reader.installed())
+    return new LiveUxOperationGrants(prisma, reader, screens);
   return admission.projection.size > 0
-    ? new StagingUxOperationGrants(prisma, admission.projection, owners)
+    ? new StagingUxOperationGrants(
+        prisma,
+        admission.projection,
+        owners,
+        screens,
+      )
     : new DenyAllUxOperationGrants();
 }

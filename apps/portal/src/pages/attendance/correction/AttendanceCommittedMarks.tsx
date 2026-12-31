@@ -7,7 +7,7 @@
  * version_no, status) are listed; when none do, nothing renders, so no
  * correction affordance appears for a record the route cannot address.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Box, Typography } from '@mui/material';
 import type { CorrectionHttp } from '@/components/corrections';
 import { AttendanceMarkCorrection } from './AttendanceMarkCorrection';
@@ -22,8 +22,14 @@ export interface AttendanceCommittedMarksProps {
   rows: readonly unknown[];
   /** Learner display name for a row, when the screen has one. */
   learnerLabelOf?: (row: unknown) => string | undefined;
+  /** What the screen shows under one learner's mark, such as its history. */
+  detailOf?: (learnerId: string) => ReactNode;
+  /** A correction was saved: the screen may read the register again. */
+  onCorrected?: () => void;
   operationId?: string | null;
   http?: CorrectionHttp;
+  /** Level of the list's heading where it sits inside another section. */
+  headingLevel?: 'h2' | 'h4';
 }
 
 function correctableMarks(
@@ -42,7 +48,7 @@ export function AttendanceCommittedMarks(props: AttendanceCommittedMarksProps) {
 
   return (
     <Box component="section" aria-labelledby="attendance-committed-marks-heading">
-      <Typography id="attendance-committed-marks-heading" component="h2" variant="h6" sx={{ mb: 1 }}>
+      <Typography id="attendance-committed-marks-heading" component={props.headingLevel ?? 'h2'} variant="h6" sx={{ mb: 1 }}>
         Committed marks
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -55,6 +61,8 @@ export function AttendanceCommittedMarks(props: AttendanceCommittedMarksProps) {
             mark={mark}
             operationId={props.operationId}
             http={props.http}
+            detail={props.detailOf?.(mark.learnerId)}
+            onCorrected={props.onCorrected}
           />
         ))}
       </Box>
@@ -67,8 +75,12 @@ function CommittedMarkRow(props: {
   mark: CorrectableAttendanceMark;
   operationId?: string | null;
   http?: CorrectionHttp;
+  detail?: ReactNode;
+  onCorrected?: () => void;
 }) {
-  const [shown, setShown] = useState(props.mark);
+  const [saved, setSaved] = useState(props.mark);
+  // Whichever is later: what a newer read of the register says, or what this row just saved.
+  const shown = props.mark.versionNo >= saved.versionNo ? props.mark : saved;
   return (
     <Box
       component="li"
@@ -87,12 +99,16 @@ function CommittedMarkRow(props: {
         <Typography variant="body2" color="text.secondary" data-testid="committed-mark-version">
           {`${ATTENDANCE_STATUS_LABEL[shown.status]}, version ${shown.versionNo}`}
         </Typography>
+        {props.detail}
       </Box>
       <AttendanceMarkCorrection
         mark={props.mark}
         operationId={props.operationId}
         http={props.http}
-        onCorrected={setShown}
+        onCorrected={(next) => {
+          setSaved(next);
+          props.onCorrected?.();
+        }}
       />
     </Box>
   );

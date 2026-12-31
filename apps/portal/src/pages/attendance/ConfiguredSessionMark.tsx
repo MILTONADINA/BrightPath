@@ -26,8 +26,7 @@ import {
 import { SessionPicker, type CohortOption } from './configured/SessionPicker';
 import { RosterMarkList } from './configured/RosterMarkList';
 import { CommitPanel } from './configured/CommitPanel';
-import { CommittedMarksCorrection } from './configured/CommittedMarksCorrection';
-import { ReopenedRegister } from './configured/ReopenedRegister';
+import { CommittedRegister } from './configured/CommittedRegister';
 import { useConfiguredMarking } from './configured/useConfiguredMarking';
 import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 
@@ -113,7 +112,7 @@ export default function ConfiguredSessionMark() {
       {state.session && (
         <Card>
           <CardContent>
-            <Typography variant="h6">
+            <Typography variant="h6" component="h2">
               {state.session.configured_session_id} · {state.session.session_date}
             </Typography>
             <Typography variant="body2" color="text.secondary" data-testid="session-versions">
@@ -137,14 +136,9 @@ export default function ConfiguredSessionMark() {
               onCommit={() => void commit()}
               onReload={() => void reload()}
             />
-            {state.phase === 'committed' && state.committed && (
-              <CommittedMarksCorrection
-                commit={state.committed}
-                learners={state.learners}
-                marks={state.marks}
-              />
+            {(state.phase === 'committed' || state.phase === 'closed') && (
+              <CommittedRegister key={state.session.id} sessionId={state.session.id} learners={state.learners} />
             )}
-            {state.phase === 'closed' && <ReopenedRegister sessionId={state.session.id} />}
           </CardContent>
         </Card>
       )}

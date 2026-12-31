@@ -67,12 +67,16 @@ class _FakeApiClient extends ApiClient {
       };
 
   Map<String, dynamic> get _markableClassesEnvelope => {
-        'data': <Map<String, String>>[
-          for (final row in _classRows)
-            if (row is Map && row['id'] is String && row['id'] != '')
-              {'id': row['id'] as String},
-        ],
-        'meta': const {'hasMore': false},
+        'success': true,
+        'data': <String, dynamic>{
+          'pagination': 'LIVE_KEYSET',
+          'data': <Map<String, String>>[
+            for (final row in _classRows)
+              if (row is Map && row['id'] is String && row['id'] != '')
+                {'id': row['id'] as String},
+          ],
+          'meta': const {'hasMore': false, 'nextCursor': null},
+        },
       };
 
   @override

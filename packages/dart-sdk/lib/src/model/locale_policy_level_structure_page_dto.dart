@@ -14,6 +14,7 @@ part 'locale_policy_level_structure_page_dto.g.dart';
 /// LocalePolicyLevelStructurePageDto
 ///
 /// Properties:
+/// * [pagination] - Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -21,6 +22,11 @@ abstract class LocalePolicyLevelStructurePageDto
     implements
         Built<LocalePolicyLevelStructurePageDto,
             LocalePolicyLevelStructurePageDtoBuilder> {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueField(wireName: r'pagination')
+  LocalePolicyLevelStructurePageDtoPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'data')
   BuiltList<LocalePolicyLevelStructureDto> get data;
 
@@ -57,6 +63,12 @@ class _$LocalePolicyLevelStructurePageDtoSerializer
     LocalePolicyLevelStructurePageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType:
+          const FullType(LocalePolicyLevelStructurePageDtoPaginationEnum),
+    );
     yield r'data';
     yield serializers.serialize(
       object.data,
@@ -93,6 +105,14 @@ class _$LocalePolicyLevelStructurePageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(LocalePolicyLevelStructurePageDtoPaginationEnum),
+          ) as LocalePolicyLevelStructurePageDtoPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'data':
           final valueDes = serializers.deserialize(
             value,
@@ -135,4 +155,23 @@ class _$LocalePolicyLevelStructurePageDtoSerializer
     );
     return result.build();
   }
+}
+
+class LocalePolicyLevelStructurePageDtoPaginationEnum extends EnumClass {
+  /// Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const LocalePolicyLevelStructurePageDtoPaginationEnum LIVE_KEYSET =
+      _$localePolicyLevelStructurePageDtoPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<LocalePolicyLevelStructurePageDtoPaginationEnum>
+      get serializer =>
+          _$localePolicyLevelStructurePageDtoPaginationEnumSerializer;
+
+  const LocalePolicyLevelStructurePageDtoPaginationEnum._(String name)
+      : super(name);
+
+  static BuiltSet<LocalePolicyLevelStructurePageDtoPaginationEnum> get values =>
+      _$localePolicyLevelStructurePageDtoPaginationEnumValues;
+  static LocalePolicyLevelStructurePageDtoPaginationEnum valueOf(String name) =>
+      _$localePolicyLevelStructurePageDtoPaginationEnumValueOf(name);
 }

@@ -219,8 +219,14 @@ function database(world: World = {}) {
     public_users: table(),
     user_sessions: table(),
     user_mfa: table(),
-    $queryRaw: () =>
-      Promise.resolve([{ epoch_ms: Date.now(), isolation: 'read committed' }]),
+    // A tagged template naming access_duty_ is a published duty-rule read:
+    // none is published here.
+    $queryRaw: (query?: unknown) =>
+      Promise.resolve(
+        Array.isArray(query) && query.join('').includes('access_duty_')
+          ? []
+          : [{ epoch_ms: Date.now(), isolation: 'read committed' }],
+      ),
   };
 }
 

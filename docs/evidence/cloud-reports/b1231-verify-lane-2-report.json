@@ -1,20 +1,87 @@
 {
-  "verdict": "FIX",
-  "head": "d372d48d64d6bd8faaf2e73afb01aa7397c4c723",
-  "status": "interim: pushed at the first HIGH finding; test and type-check results follow",
-  "findings": [
-    {
-      "severity": "HIGH",
-      "kind": "unproven permission change (no boundary crossing found by reading)",
-      "title": "Staff recruitment now admits stored grant holders with no admit or refuse test",
-      "where": [
-        "backend/src/recruitment/recruitment.module.ts:70",
-        "backend/src/recruitment/recruitment-stored-grant.source.ts:48",
-        "backend/src/recruitment/recruitment-capability.guard.ts:57",
-        "backend/src/recruitment/*.controller.ts (@AdmitsSchoolGrant)"
-      ],
-      "detail": "The lane replaced the deny-all source with StoredRecruitmentGrantSource and opened the RolesGuard grant door on the staff controllers, offers and employment conversion included. No spec on this head references the source or drives a recruitment route with a stored grant: no admit, no refusal without the grant, for another school or for a support session. Release-restricted runtimes still refuse (no catalogue rows).",
-      "fix": "Add one route test on the real guard chain with a grant-only holder: admit, then refuse without the grant, for another school, for a support session and without the required second factor."
-    }
-  ]
+ "verdict": "FIX",
+ "head": "d372d48d64d6bd8faaf2e73afb01aa7397c4c723",
+ "judged_against": "origin/feature/q-join-ready-20261230 at 08d38363fa; origin/dev e2c85bb443",
+ "secret_scan_heads": "PASS: the GitHub compare API answers diverged for 012b1416b8, 2b1a9d22df, a432f79de9 and fd6f990fd5 against the head, so it contains none of them",
+ "criteria": [
+  "No tenant or school boundary crossed: HOLDS on reading; no crossing found. Security grant school backend/src/security-ops/security-grant-school.helper.ts:14; recruitment narrowing backend/src/recruitment/recruitment-capability.guard.ts:57; communication backend/src/communication/audiences/comm-lifecycle.helper.ts:40",
+  "No permission or sign-in check weaker than on dev: no weakening found, judged against the base (the base itself differs from dev in roles.guard.ts, a removed optional field, and grade-target.helper.ts; not this lane). Doors newly open (recruitment, report-card approver port, communication) refuse in a release-restricted runtime or are still disabled (backend/src/common/guards/release-operation.guard.ts). The 14 new communication and publication-policy catalogue rows are typed, so refusal for them rests on no release selecting a pending id; the selected ids are the same as on base",
+  "Admitting cases over the real route with stored grants, refusing without grant, other school and support session: DOES NOT HOLD. Recruitment and the capability-guarded security routes have none; communication has no support-session case (comm-grant-only-drafter.FR-073.route.spec.ts:126-160); publication second signer is driven by direct controller calls (academic-publication-policy-second-person.spec.ts:223-234); J130 seeds a user_roles row, which its header names as a role-label case",
+  "Hand-merged permission and tenant lines: remerge-diff of the six joins shows hand resolutions only in navOperationBindings.ts and error-contract.registry.ts (both keep both sides) within the directories checked; join 64be67b5a9 nevertheless left two duplicated pending-registration rows",
+  "School taken from the caller's security grant: HOLDS. One live school or refusal, support session refused, tested over the route (security-invited-staff-school.http.spec.ts:73-125). PROVISIONAL",
+  "Recruitment menu binding: entries present (nav-bound-screens.ts, navOperationBindings.ts:156-163); ids are recruitment.*, not BP-*; no stored-holder test behind them",
+  "Migrations 20261229232400 and 20261229232500: tenant_id, row security, deny-direct policies and append-only triggers present; not applied to a database here"
+ ],
+ "usable_by_a_user": {
+  "note": "the lane claims no item DONE; agreed",
+  "J129,J131": "No. No menu entry, no release admits the operations",
+  "J130,J169": "No. No menu entry",
+  "J132,J133,J134,J140": "No. Refused or unbound",
+  "P5-40": "Menu entries show to a stored holder on a non-restricted stack only; not proven by any route test",
+  "J004": "Not proven from the menu with a stored holder; second-signer rule is in the code",
+  "J009,J010": "No. /communication/audiences and /communication/quiet-hours have no primary binding, so filterNavigation drops both sidebar entries for drafter and approver (filterNavigation.ts, navOperationBindings.ts:172-173; the lane report says the bindings are held)"
+ },
+ "findings": [
+  {
+   "severity": "HIGH",
+   "kind": "unproven permission change (no boundary crossing found by reading)",
+   "title": "Staff recruitment now admits stored grant holders with no admit or refuse test",
+   "where": [
+    "backend/src/recruitment/recruitment.module.ts:70",
+    "backend/src/recruitment/recruitment-stored-grant.source.ts:48",
+    "backend/src/recruitment/recruitment-capability.guard.ts:57",
+    "backend/src/recruitment/*.controller.ts (@AdmitsSchoolGrant)"
+   ],
+   "detail": "The lane report itself says: No stored-holder route test. Grant-only admission already works on this head (comm FR-073 and invited-staff specs), so it can be tested now. The lane replaced the deny-all source with StoredRecruitmentGrantSource and opened the RolesGuard grant door on the staff controllers, offers and employment conversion included. No spec on this head references the source or drives a recruitment route with a stored grant: no admit, no refusal without the grant, for another school or for a support session. Release-restricted runtimes still refuse (no catalogue rows).",
+   "fix": "One route test on the real guard chain with a grant-only holder: admit, then refuse without the grant, for another school, for a support session and without the required second factor."
+  },
+  {
+   "severity": "HIGH",
+   "kind": "unproven permission change (no boundary crossing found by reading)",
+   "title": "Capability-guarded security routes now admit stored grant holders with no admit or refuse test",
+   "where": [
+    "backend/src/security-ops/security-ops.module.ts:86",
+    "backend/src/security-ops/security-operations-capability.guard.ts:88",
+    "backend/src/security-ops/stored-security-capability-grants.ts:40"
+   ],
+   "detail": "SecurityOpsModule had no grant source and refused. It now binds the stored source, opening visitor entries, work orders, incident records, rounds and safety decisions. The stored-grant route specs on this head load SecurityGovernanceModule only (entry procedures, retention policies); none drives a capability-guarded SecurityOpsModule route with a stored grant.",
+   "fix": "Same five cases on at least one read and one write route of SecurityOpsModule, including one behind RolesGuard."
+  }
+ ],
+ "fix_list_below_high": [
+  "Red introduced: release-list-cites-registered-rows.repo-contract.test.ts fails (64 pending rows, 62 unique); passes on base. attendance.register.mark.correct and .reopen are listed twice (lines 479-509). Delete the second pair. The test stops at line 606, so its later assertions did not run",
+  "No test found that pins the release-restricted refusal of the 14 new pending rows, which the catalogue-row rule asks for",
+  "changed_assertions in the lane report is incomplete. Also changed: G3.3 security rows impersonated outcomes (all stricter), G2-6 uncatalogued list (two publication routes removed), wave-b-module-wiring (security grant source and report-card approver pinned refusing before, bound now), portal capability census and FR-010 (named-grant ids now exempt from the published-to-a-role case; came with the ordered menu-named-ids branch), rows15-22, G3.4 preflight counts and pins",
+  "Red grown: 14 new ids (10 communication, 4 publication.policy) are unclassified in G3.3, in the G1.6 separation-of-duty census and missing from FR-007 PINNED. The three suites are already red on base for other ids",
+  "Red introduced: portal-capability-id-census 3 failed here, 1 on base (BP-COMMS publish/sign ids the generator does not read)",
+  "J009/J010: give the two screens a primary binding the server emits, so they have a way in",
+  "Add support-session refusal cases on the communication and J130 routes; drive the second-signer case through the route"
+ ],
+ "follow_ups": [
+  "security-round-options.J130.http.spec.ts:90 seeds a role label for the approver (named in the header, allowed until staff admission). A temporary copy with a stored teacher grant instead passed 8 of 8 (removed, not committed), so the label can go",
+  "security-round-options.service.ts officers(): an invited officer with no profile school is left out of the picker although they can hold security.round.record",
+  "report-card-delivery.controller.FR-051.spec.ts:104 overrides RolesGuard (renamed, predates this lane); the newly bound named approver has no route test on the real guard. The routes are still disabled",
+  "security-governance.J129-J131.http.spec.ts no longer proves issuance of the security grants (lane report); I did not find a route-to-route replacement, and did not search beyond the security-ops and grant specs by name",
+  "Named approvers publish audiences and sign quiet hours without a second factor, unlike the drafter's capability; owner may want it",
+  "Red on base and unchanged here: release-root-selected-ids (enrolment.membership.list and enrolment.prerequisite-policy.read selected beyond the pins), release-catalogue-rows15-22"
+ ],
+ "tests_run": [
+  "backend jest, the lane's changed *.spec.ts files in one command (not one per command): 29 suites passed, 4 failed; 767 tests passed, 4 failed",
+  "same 4 suites on base: 4 failed, 374 passed",
+  "backend jest -c jest.repo-contract.config.js (4 files): 2 suites failed, 2 passed; 82 passed, 4 failed. On base the two release files: 3 failed, 55 passed",
+  "portal vitest, the 11 changed test files: 10 files passed, 1 failed; 151 passed, 3 failed. Census file on base: 1 failed, 5 passed",
+  "security-round-options.J130.http.spec.ts: 8 passed",
+  "the lane's spec test security-invited-staff-school.http.spec.ts: passed within the backend jest run",
+  "backend tsc --noEmit: exit 0",
+  "portal typecheck: 0 errors (baseline 0)",
+  "shared typecheck: no diagnostic",
+  "unbounded-queries: PASS: 9000 backend files, 1898 findMany calls, zero unbounded",
+  "god-files: PASS: 8496 source files scanned with four per-tree floors"
+ ],
+ "not_done": [
+  "No whole-folder or whole-suite run, gate section, Docker, database or browser check",
+  "Services and portal screens not read line by line; about 210 changed files, review centred on guards, actors, school predicates, catalogue and migrations",
+  "migration, persistence, restore-note, release-catalogue and wire-contract scripts not rerun; the lane report lists them red",
+  "boarding-hr-rest and admissions-screens-finish are not in this head, so not judged"
+ ]
 }

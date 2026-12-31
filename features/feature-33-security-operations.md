@@ -645,3 +645,9 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 ## PROVISIONAL: the school of invited staff (feature 30 FR-073)
 
 A security route takes the school from the caller's profile. When the profile names none, as for invited staff, it takes the one school where the caller's own live grants hold a security capability, as a staff member of that school. No such school, or two or more, refuses with `SECURITY.SCOPE.SCHOOL_REQUIRED` or `SECURITY.CAPABILITY.REQUIRED`. The school is never read from the request and an impersonated session is refused. A named approver who holds no security capability is not covered. Test: `security-invited-staff-school.http.spec.ts`. Owner confirms before main.
+
+**Menu entry for the incident review (J129 second person; PROVISIONAL).**
+
+- **AC-MENU-IR** "Incident Review" (`/security/incidents`) is offered to a
+  holder of the stored `security.incident.review` grant and can be opened; a
+  person without it is offered no entry, and a release build offers none.

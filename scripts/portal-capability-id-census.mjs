@@ -157,7 +157,9 @@ function asked(node, file) {
   }
   if (ts.isVariableDeclaration(node) && [BINDING_TABLE, ALSO_TABLE].includes(node.name.getText()) && node.initializer
     && ts.isCallExpression(node.initializer) && ts.isObjectLiteralExpression(node.initializer.arguments[0])) {
-    return node.initializer.arguments[0].properties.map((property) => property.initializer);
+    // A route another duty also opens may name one id or a list of them.
+    return node.initializer.arguments[0].properties.flatMap((property) =>
+      ts.isArrayLiteralExpression(property.initializer) ? [...property.initializer.elements] : [property.initializer]);
   }
   return [];
 }

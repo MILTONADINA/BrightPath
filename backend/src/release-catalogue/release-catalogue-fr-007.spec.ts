@@ -524,6 +524,7 @@ const PINNED: Record<string, string> = {
   'learner.record.version.publish':
     'POST /api/v1/learner-records/:family/versions/:versionId/publication',
   'learner.record.version.list': 'GET /api/v1/learner-records/:family/versions',
+  'school.record_choices.read': 'GET /api/v1/school-records/choices',
   // Wiring wave a2: eight immutable bindings, all disabled.
   'university.programme.draft': 'POST /api/v1/university/programmes/drafts',
   'university.programme.publish':
@@ -707,6 +708,53 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/recruitment/staff-options',
   'recruitment.staff.decision.list':
     'GET /api/v1/recruitment/applications/:id/decisions',
+  // Lanes 4 join: feature 82 duty rules, release evidence, feature 08 lifecycles, communications.
+  'access.duty_rules.platform.draft_list':
+    'GET /api/v1/access/duty-rules/platform/drafts',
+  'access.duty_rules.platform.draft':
+    'POST /api/v1/access/duty-rules/platform/drafts',
+  'access.duty_rules.platform.approve':
+    'POST /api/v1/access/duty-rules/platform/drafts/:id/approvals',
+  'access.duty_rules.platform.publish':
+    'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  'access.duty_rules.school.draft_list':
+    'GET /api/v1/access/duty-rules/school/drafts',
+  'access.duty_rules.school.draft':
+    'POST /api/v1/access/duty-rules/school/drafts',
+  'access.duty_rules.school.approve':
+    'POST /api/v1/access/duty-rules/school/drafts/:id/approvals',
+  'access.duty_rules.school.publish':
+    'POST /api/v1/access/duty-rules/school/drafts/:id/publications',
+  'security.release_evidence.record': 'POST /api/v1/security/release-evidence',
+  'profile.cells.draft': 'POST /api/v1/profile/cells/drafts',
+  'profile.cells.publish':
+    'POST /api/v1/profile/cells/drafts/:draftId/publication',
+  'profile.cells.draft_list': 'GET /api/v1/profile/cells/drafts',
+  'profile.cells.publication_list': 'GET /api/v1/profile/cells/publications',
+  'release.cohort_membership.draft':
+    'POST /api/v1/control/cohort-memberships/drafts',
+  'release.cohort_membership.publish':
+    'POST /api/v1/control/cohort-memberships/drafts/:draftId/publication',
+  'release.cohort_membership.draft_list':
+    'GET /api/v1/control/cohort-memberships/drafts',
+  'release.cohort_membership.version_list':
+    'GET /api/v1/control/cohort-memberships/versions',
+  'communication.audience.draft': 'POST /api/v1/communication/audiences/drafts',
+  'communication.audience.publish':
+    'POST /api/v1/communication/audiences/drafts/:id/publish',
+  'communication.audience.draft_list':
+    'GET /api/v1/communication/audiences/drafts',
+  'communication.audience.draft_member_list':
+    'GET /api/v1/communication/audiences/drafts/:id/members',
+  'communication.audience.list': 'GET /api/v1/communication/audiences',
+  'communication.quiet_hours.draft':
+    'POST /api/v1/communication/quiet-hours-policies/drafts',
+  'communication.quiet_hours.sign':
+    'POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign',
+  'communication.quiet_hours.draft_list':
+    'GET /api/v1/communication/quiet-hours-policies/drafts',
+  'communication.quiet_hours.list':
+    'GET /api/v1/communication/quiet-hours-policies',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

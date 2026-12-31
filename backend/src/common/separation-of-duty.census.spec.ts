@@ -377,6 +377,83 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'admissions.capacity.version.publish',
     proofs: ['src/admissions-publication-http/capacity.http.spec.ts'],
   },
+  // Lanes 4 join: each entry's text names a second actor who must differ.
+  {
+    id: 'access.duty_rules.platform.approve',
+    proofs: ['src/auth/duty-conflicts/duty-rules.service.spec.ts'],
+  },
+  {
+    id: 'access.duty_rules.platform.publish',
+    proofs: ['src/auth/duty-conflicts/duty-rules.service.spec.ts'],
+  },
+  {
+    id: 'access.duty_rules.school.approve',
+    proofs: [
+      'src/auth/duty-conflicts/duty-rules.service.spec.ts',
+      'src/auth/duty-conflicts/duty-rules.approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'access.duty_rules.school.publish',
+    proofs: [
+      'src/auth/duty-conflicts/duty-rules.service.spec.ts',
+      'src/auth/duty-conflicts/duty-rules.approver-binding.spec.ts',
+    ],
+  },
+  {
+    id: 'profile.cells.publish',
+    proofs: ['src/cohort-profiles/profile-cell-lifecycle.spec.ts'],
+  },
+  {
+    id: 'release.cohort_membership.publish',
+    proofs: ['src/cohort-profiles/cohort-membership-lifecycle.spec.ts'],
+  },
+  {
+    id: 'communication.audience.publish',
+    proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
+  },
+  {
+    id: 'communication.quiet_hours.sign',
+    proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_draft',
+    proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_approve',
+    proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
+  },
+  {
+    id: 'profile.locale.admit',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'ops.signal_inventory.approve',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'ops.signal_inventory.draft',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'release.manifest.admit',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'release.manifest.transition',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -765,6 +842,42 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'recruitment.staff.requisition.review_status',
   'recruitment.staff.requisition.supersede',
   'recruitment.staff.staff_option.list',
+  // Lanes 4 join: one actor. Owner-only, one roster entry or one named capability; no second actor in the text.
+  'organization.school.create',
+  'organization.school.rename',
+  'organization.school.archive',
+  'organization.school.move',
+  'organization.school.topology_read',
+  'organization.staff.transfer',
+  'organization.staff.transfer_candidates_read',
+  'access.duty_rules.platform.draft_list',
+  'access.duty_rules.platform.draft',
+  'access.duty_rules.school.draft_list',
+  'access.duty_rules.school.draft',
+  'security.release_evidence.record',
+  'profile.cells.draft',
+  'profile.cells.draft_list',
+  'profile.cells.publication_list',
+  'release.cohort_membership.draft',
+  'release.cohort_membership.draft_list',
+  'release.cohort_membership.version_list',
+  'communication.audience.draft',
+  'communication.audience.draft_list',
+  'communication.audience.draft_member_list',
+  'communication.audience.list',
+  'communication.quiet_hours.draft',
+  'communication.quiet_hours.draft_list',
+  'communication.quiet_hours.list',
+  'saas.catalog.offer_list',
+  'profile.claims.check',
+  'profile.budget.record',
+  'release.manifest.read',
+  'release.cohort.read',
+  'platform.tenant.cancel',
+  'tenant.lifecycle.read',
+  'tenant.slug.claim',
+  'tenant.domain.claim',
+  'platform.tenant.delete',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

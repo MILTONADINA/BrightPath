@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { resolveFeeCalendar } from '../../finance/fee-calendar.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import {
@@ -53,34 +54,19 @@ export function assertDueRule(rule: string, offset: number): void {
  * not). A wrong school or cohort is refused, never widened (FR-014).
  */
 export async function assertFeeItemScope(tx: Tx, scope: FeeItemScope) {
-  const [year, term, grade] = await Promise.all([
-    tx.academic_years.findFirst({
-      where: { id: scope.academicYearId, tenant_id: scope.tenantId },
-      select: { id: true },
-    }),
-    scope.termId
-      ? tx.terms.findFirst({
-          where: {
-            id: scope.termId,
-            tenant_id: scope.tenantId,
-            academic_year_id: scope.academicYearId,
-          },
-          select: { id: true },
-        })
-      : Promise.resolve({ id: null }),
-    tx.grade_levels.findFirst({
-      where: {
-        id: scope.cohortGradeLevelId,
-        tenant_id: scope.tenantId,
-        OR: [
-          { organization_id: scope.organizationId },
-          { organization_id: null },
-        ],
-      },
-      select: { id: true },
-    }),
-  ]);
-  if (!year || !term || !grade) {
+  await resolveFeeCalendar(tx, scope);
+  const grade = await tx.grade_levels.findFirst({
+    where: {
+      id: scope.cohortGradeLevelId,
+      tenant_id: scope.tenantId,
+      OR: [
+        { organization_id: scope.organizationId },
+        { organization_id: null },
+      ],
+    },
+    select: { id: true },
+  });
+  if (!grade) {
     throw new DomainException(
       ErrorCode.FINANCE_SCOPE_INVALID,
       'The academic period or cohort is not in this school',

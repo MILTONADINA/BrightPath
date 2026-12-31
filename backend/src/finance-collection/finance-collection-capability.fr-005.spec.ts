@@ -34,7 +34,7 @@ function context(
     getAllAndOverride: () => capability,
   } as unknown as Reflector;
   const ctx = {
-    getHandler: () => undefined,
+    getHandler: () => context,
     getClass: () => undefined,
     switchToHttp: () => ({ getRequest: () => req }),
   };

@@ -22,9 +22,14 @@ export async function listFeeAdditions(
   });
   const rows = found.slice(0, PAGE);
   const keys = rows.flatMap((row) => [row.new_fee_key, row.old_fee_key]);
-  const [structures, items] = await Promise.all([
+  const schools = [...new Set(rows.map((row) => row.organization_id))];
+  const [structures, items, organizations] = await Promise.all([
     db.fee_structures.findMany({
-      where: { tenant_id: actor.tenantId, id: { in: keys } },
+      where: {
+        tenant_id: actor.tenantId,
+        id: { in: keys },
+        OR: [{ organization_id: null }, { organization_id: { in: schools } }],
+      },
       select: { id: true, name: true },
       take: PAGE * 2,
     }),
@@ -32,12 +37,19 @@ export async function listFeeAdditions(
       where: {
         tenant_id: actor.tenantId,
         item_key: { in: keys },
+        organization_id: { in: schools },
         status: 'current',
       },
       select: { item_key: true, name: true },
       take: PAGE * 2,
     }),
+    db.organizations.findMany({
+      where: { tenant_id: actor.tenantId, id: { in: schools } },
+      select: { id: true, name: true },
+      take: PAGE,
+    }),
   ]);
+  const schoolNames = new Map(organizations.map((org) => [org.id, org.name]));
   const names = new Map([
     ...structures.map((fee) => [fee.id, fee.name] as const),
     ...items.map((fee) => [fee.item_key, fee.name] as const),
@@ -46,6 +58,7 @@ export async function listFeeAdditions(
   return {
     rows: rows.map((row) => ({
       id: row.id,
+      school_name: schoolNames.get(row.organization_id) ?? 'School unavailable',
       status: row.approved_at ? 'approved' : 'waiting',
       new_fee_name: names.get(row.new_fee_key) ?? 'Removed fee',
       old_fee_name: names.get(row.old_fee_key) ?? 'Removed fee',

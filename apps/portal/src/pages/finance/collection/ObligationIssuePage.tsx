@@ -50,7 +50,7 @@ function VersionPreview({
   });
   const [termId, setTermId] = useState('');
   const issue = useCollectionAction((intentId) =>
-    issueObligationBatch(intentId, versionId, termId || undefined)
+    issueObligationBatch(intentId, versionId, termId || undefined), [versionId,termId]
   );
 
   if (version.isPending) return <CollectionLoading label="Loading fee version" />;
@@ -154,7 +154,7 @@ function VersionPreview({
           value={termId}
           onChange={(event) => {
             // Another term is another request, never a retry of the last one.
-            issue.abandon();
+            issue.reset();
             setTermId(event.target.value);
           }}
           helperText="This fee version has a term fee: choose the term to bill."

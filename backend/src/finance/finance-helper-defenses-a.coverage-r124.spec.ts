@@ -285,6 +285,7 @@ describe('R124 finance helper defensive branches A', () => {
           tenantId: TENANT,
           organizationId: ORG_A,
           academicYearId: 'year-r124',
+          frequency: 'annual',
           lines: [
             { feeStructureId: 'fee-r124', name: 'Tuition', amount: '10.00' },
           ],

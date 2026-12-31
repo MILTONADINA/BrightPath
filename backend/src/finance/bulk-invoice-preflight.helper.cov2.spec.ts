@@ -30,7 +30,14 @@ const versionRow = (over: Record<string, unknown> = {}) => ({
   fee_item_ids: [],
   cohort_all_grades: true,
   cohort_grade_level_id: null,
-  lines: [{ fee_structure_id: 'fee-1', name: 'Tuition', amount: '10.00' }],
+  lines: [
+    {
+      fee_structure_id: 'fee-1',
+      name: 'Tuition',
+      amount: '10.00',
+      billing_frequency: 'per_term',
+    },
+  ],
   ...over,
 });
 const dto = {
@@ -83,6 +90,32 @@ beforeEach(() => {
 });
 
 describe('resolveBulkInvoicePreflight selections', () => {
+  it('AC1 refuses sibling and missing terms and admits the fee school term', async () => {
+    const db = mk();
+    db.terms.findFirst.mockImplementation(({ where }) =>
+      where.OR &&
+      !where.OR.some(
+        (x: { source_calendar_organization_id: string }) =>
+          x.source_calendar_organization_id === 'other',
+      ) &&
+      where.retired_at === null
+        ? null
+        : { id: 'term-1' },
+    );
+    await expect(run(db)).rejects.toThrow('Term does not belong');
+    await expect(
+      run(mk(), { ...(dto as object), termId: undefined }),
+    ).rejects.toThrow(/requires a term/);
+    await expect(run(mk())).resolves.toMatchObject({ currency: 'KES' });
+    const annual = versionRow();
+    annual.lines[0].billing_frequency = 'annual';
+    db.fee_policy_versions.findMany.mockResolvedValue([annual]);
+    db.terms.findFirst.mockResolvedValue({ id: 'term-1' });
+    await expect(run(db)).rejects.toThrow(/yearly fee/);
+    await expect(
+      run(db, { ...(dto as object), termId: undefined }),
+    ).resolves.toMatchObject({ currency: 'KES' });
+  });
   it('refuses empty or duplicated student and fee selections before any read', async () => {
     const prisma = mk();
     await expect(

@@ -63,10 +63,10 @@ export function AdditionalFeeDialog({
       refusal.new_fees.find((row) => row.id === fee)!,
       refusal.old_fees.find((row) => row.id === billed)!,
       reason
-    )
+    ), [refusal.item_id,year,fee,billed,reason]
   );
   const changed = () => {
-    if (action.phase === 'failed') action.abandon();
+    if (action.phase === 'failed') action.reset();
   };
   const save = async () => {
     if (await action.execute()) onClose(true);

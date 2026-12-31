@@ -10,14 +10,15 @@ import { actOnFeeAddition, listFeeAdditions, type FeeAddition } from './fee-addi
 import { useCollectionAction } from './use-collection-action';
 
 function AdditionRow({ row, onChanged }: { row: FeeAddition; onChanged: () => void }) {
-  const approve = useCollectionAction((intentId) => actOnFeeAddition(intentId, row.id, 'approve'));
-  const withdraw = useCollectionAction((intentId) => actOnFeeAddition(intentId, row.id, 'withdraw'));
+  const approve = useCollectionAction((intentId) => actOnFeeAddition(intentId, row.id, 'approve'), [row.id]);
+  const withdraw = useCollectionAction((intentId) => actOnFeeAddition(intentId, row.id, 'withdraw'), [row.id]);
   const failure = approve.failure ?? withdraw.failure;
   const run = async (action: typeof approve) => {
     if (await action.execute()) onChanged();
   };
   return (
     <Box sx={{ mb: 1 }}>
+      <Typography component="h3" variant="subtitle2">{row.school_name}</Typography>
       <Typography variant="body2">
         {`${row.new_fee_name} is additional to ${row.old_fee_name} (${row.status === 'approved' ? 'approved' : 'waiting for approval'}). ${row.reason}`}
       </Typography>

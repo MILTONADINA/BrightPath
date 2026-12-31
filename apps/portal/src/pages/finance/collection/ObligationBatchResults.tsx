@@ -38,6 +38,7 @@ export function ObligationBatchResults({
 }) {
   const resume = useCollectionAction((intentId) =>
     resumeObligationBatch(intentId, batch.id),
+    [batch.organization_id,batch.id],
   );
   const unrecorded = items.data.some((row) => row.refusal_reason === 'unrecorded_fee_replacement');
   // Needs the fee drafting permission; without it the row keeps its own text.
@@ -54,6 +55,7 @@ export function ObligationBatchResults({
       <Typography id="batch-results-title" variant="h6" component="h2">
         Issuance results for fee version {batch.fee_policy_version_id}
       </Typography>
+      <Typography variant="subtitle2">{batch.school_name}</Typography>
       <Alert severity={severity} role="status" aria-live="polite" sx={{ my: 1 }}>
         {batchStatusText(batch.status)}
         <Box component="span" sx={{ display: 'block' }}>

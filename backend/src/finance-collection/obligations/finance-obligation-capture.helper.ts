@@ -194,6 +194,17 @@ export function assertLinesMatchTerm(
   const mismatched = (line: FrozenFeeLine) =>
     (line.term_id && line.term_id !== termId) ||
     (line.period === 'TERM' && !termId);
+  if (
+    termId &&
+    lines.some(
+      (line) => line.period === 'YEAR' || (line.fee_item_id && !line.term_id),
+    )
+  ) {
+    throw new DomainException(
+      ErrorCode.FINANCE_SCOPE_INVALID,
+      'A yearly fee cannot take a term',
+    );
+  }
   if (lines.some(mismatched)) {
     throw new DomainException(
       ErrorCode.FINANCE_SCOPE_INVALID,

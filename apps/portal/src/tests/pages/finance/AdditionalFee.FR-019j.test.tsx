@@ -11,6 +11,7 @@ vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const waiting = (mine: boolean) => ({
   id: id(7),
+  school_name: 'North school',
   status: 'waiting',
   new_fee_name: 'Bus levy',
   old_fee_name: 'Lab levy',
@@ -32,6 +33,33 @@ beforeEach(() => {
 });
 
 describe('FR-019.j an additional fee', () => {
+  it('distinguishes identical fees at two schools', async () => {
+    api.get.mockResolvedValue({ data: { rows: [waiting(false),
+      { ...waiting(false), id: id(8), school_name: 'South school' }], next_cursor: null } });
+    showList();
+    expect(await screen.findByText(/North school/)).toBeInTheDocument();
+    expect(screen.getByText(/South school/)).toBeInTheDocument();
+  });
+
+  it('keeps one intent per trimmed content through a lost answer and an undone edit', async () => {
+    api.post.mockRejectedValue({ response: { status: 503, data: {} } });
+    render(<ReplacementRefusal school={id(1)} year={id(2)} refusal={{
+      item_id: id(9), new_fees: [{ kind: 'structure', id: id(3), name: 'Bus levy' }],
+      old_fees: [{ kind: 'item', id: id(4), name: 'Lab levy' }],
+    }} />);
+    fireEvent.click(screen.getByRole('button', { name: 'This is an additional fee' }));
+    const send = screen.getByRole('button', { name: 'Send for approval' });
+    for (const reason of ['First reason', 'First reason ', 'Another reason', 'First reason']) {
+      fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: reason } });
+      fireEvent.click(send);
+      await waitFor(() => expect(send).toBeEnabled());
+    }
+    const intents = api.post.mock.calls.map(([, , options]) => options.headers['Idempotency-Key']);
+    expect(intents).toHaveLength(4);
+    expect(intents[0]).toBe(intents[1]);
+    expect(intents[0]).not.toBe(intents[2]);
+    expect(intents[0]).toBe(intents[3]);
+  });
   it('is drafted on a refused learner with a reason, and waits for approval', async () => {
     render(
       <ReplacementRefusal

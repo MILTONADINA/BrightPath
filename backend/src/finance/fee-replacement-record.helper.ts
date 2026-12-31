@@ -7,7 +7,9 @@ import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { writeFinanceCollectionAudit } from '../finance-collection/fee-policy/finance-collection-audit.helper';
 import type { RecordFeeReplacementDto } from './dto/fee-replacement.dto';
-import { withFeeCatalogRecording } from './fee-catalog-lock.helper';
+import { withFeeCatalogLock } from './fee-catalog-lock.helper';
+import { feePrewrite, requireFeeWriteGrant } from './fee-write-grant.helper';
+import { lockFinanceTenantWriter } from './finance-exact-relation-guard.helper';
 import { assertRecordable } from './fee-replacement-guard.helper';
 import {
   recordReplacement,
@@ -35,7 +37,12 @@ const stamp = (dto: RecordFeeReplacementDto, actor: Actor) => ({
 });
 
 /** A structure of one of the actor's schools; a tenant-wide one is not. */
-async function structure(tx: Tx, actor: Actor, dto: RecordFeeReplacementDto) {
+async function structure(
+  tx: Tx,
+  actor: Actor,
+  dto: RecordFeeReplacementDto,
+  writing: () => void,
+) {
   const current = await tx.fee_structures.findFirst({
     where: {
       id: dto.fee_id,
@@ -45,11 +52,23 @@ async function structure(tx: Tx, actor: Actor, dto: RecordFeeReplacementDto) {
     },
   });
   if (!current) throw new NotFoundException('Fee structure not found');
+  await requireFeeWriteGrant(
+    tx,
+    actor.tenantId,
+    current.organization_id,
+    actor.actorId,
+    'finance.fee.draft',
+  );
   const lineage = await recordReplacement(tx, actor, current, dto);
   const written = current.lineage_id !== lineage;
   if (written) {
+    writing();
     await tx.fee_structures.update({
-      where: { id: current.id, tenant_id: actor.tenantId },
+      where: {
+        id: current.id,
+        tenant_id: actor.tenantId,
+        organization_id: current.organization_id,
+      },
       data: { lineage_id: lineage, ...stamp(dto, actor) },
     });
   }
@@ -57,7 +76,12 @@ async function structure(tx: Tx, actor: Actor, dto: RecordFeeReplacementDto) {
 }
 
 /** The current version of an item; earlier versions share its lineage. */
-async function item(tx: Tx, actor: Actor, dto: RecordFeeReplacementDto) {
+async function item(
+  tx: Tx,
+  actor: Actor,
+  dto: RecordFeeReplacementDto,
+  writing: () => void,
+) {
   const current = await tx.finance_fee_items.findFirst({
     where: {
       id: dto.fee_id,
@@ -67,6 +91,13 @@ async function item(tx: Tx, actor: Actor, dto: RecordFeeReplacementDto) {
     },
   });
   if (!current) throw new NotFoundException('Fee item not found');
+  await requireFeeWriteGrant(
+    tx,
+    actor.tenantId,
+    current.organization_id,
+    actor.actorId,
+    'finance.fee.draft',
+  );
   const lineage = await replacementLineage(
     tx,
     actor.tenantId,
@@ -98,8 +129,13 @@ async function item(tx: Tx, actor: Actor, dto: RecordFeeReplacementDto) {
     { key: current.item_key },
     lineage,
   );
+  writing();
   await tx.finance_fee_items.update({
-    where: { id: current.id, tenant_id: actor.tenantId },
+    where: {
+      id: current.id,
+      tenant_id: actor.tenantId,
+      organization_id: current.organization_id,
+    },
     data: { lineage_id: lineage, ...stamp(dto, actor) },
   });
   return { lineage, written: true, organizationId };
@@ -117,19 +153,26 @@ export function recordFeeReplacement(
   if (!dto.replaces_fee_structure_id === !dto.replaces_fee_item_id) {
     throw new BadRequestException('Name one replaced fee');
   }
-  return withFeeCatalogRecording(prisma, actor.tenantId, true, async (tx) => {
-    const record = dto.fee_kind === 'item' ? item : structure;
-    const { lineage, written } = await record(tx, actor, dto);
-    if (written) {
-      await writeFinanceCollectionAudit(tx, {
-        tenantId: actor.tenantId,
-        actorId: actor.actorId,
-        resourceType:
-          dto.fee_kind === 'item' ? 'FinanceFeeItem' : 'FeeStructure',
-        resourceId: dto.fee_id,
-        action: 'finance.fee.replacement_recorded',
-      });
-    }
-    return { fee_kind: dto.fee_kind, fee_id: dto.fee_id, lineage_id: lineage };
-  });
+  return withFeeCatalogLock(prisma, actor.tenantId, (tx) =>
+    feePrewrite(async (writing) => {
+      await lockFinanceTenantWriter(tx, actor.tenantId);
+      const record = dto.fee_kind === 'item' ? item : structure;
+      const { lineage, written } = await record(tx, actor, dto, writing);
+      if (written) {
+        await writeFinanceCollectionAudit(tx, {
+          tenantId: actor.tenantId,
+          actorId: actor.actorId,
+          resourceType:
+            dto.fee_kind === 'item' ? 'FinanceFeeItem' : 'FeeStructure',
+          resourceId: dto.fee_id,
+          action: 'finance.fee.replacement_recorded',
+        });
+      }
+      return {
+        fee_kind: dto.fee_kind,
+        fee_id: dto.fee_id,
+        lineage_id: lineage,
+      };
+    }),
+  );
 }

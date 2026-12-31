@@ -21,6 +21,7 @@ import {
 import { FeeStructuresService } from './fee-structures.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { BulkInvoiceGrantGuard } from './fee-money.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
@@ -39,11 +40,12 @@ const FEE_PROFILE_ROLES = [
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('finance')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard)
 export class FinanceFeeStructuresController {
   constructor(private readonly feeService: FeeStructuresService) {}
 
   @Post('fee-structures')
+  @UseGuards(RolesGuard)
   @ApiOperation({ summary: 'Create a fee structure' })
   @Roles(...FEE_PROFILE_ROLES)
   createFeeStructure(
@@ -60,7 +62,7 @@ export class FinanceFeeStructuresController {
 
   @Get('fee-structures')
   @ApiOperation({ summary: 'List all fee structures' })
-  @Roles(...FEE_PROFILE_ROLES)
+  @UseGuards(BulkInvoiceGrantGuard)
   findAllFeeStructures(
     @Request() req: RoleScopedRequest,
     @Query() query: FeeStructuresQueryDto,
@@ -76,6 +78,7 @@ export class FinanceFeeStructuresController {
   }
 
   @Get('fee-structures/:id')
+  @UseGuards(RolesGuard)
   @ApiOperation({ summary: 'Get a fee structure by ID' })
   @Roles(...FEE_PROFILE_ROLES)
   findOneFeeStructure(
@@ -91,6 +94,7 @@ export class FinanceFeeStructuresController {
   }
 
   @Patch('fee-structures/:id')
+  @UseGuards(RolesGuard)
   @ApiOperation({ summary: 'Update a fee structure' })
   @Roles(...FEE_PROFILE_ROLES)
   updateFeeStructure(
@@ -108,6 +112,7 @@ export class FinanceFeeStructuresController {
   }
 
   @Delete('fee-structures/:id')
+  @UseGuards(RolesGuard)
   @ApiOperation({ summary: 'Delete a fee structure' })
   @Roles(...FEE_PROFILE_ROLES)
   removeFeeStructure(

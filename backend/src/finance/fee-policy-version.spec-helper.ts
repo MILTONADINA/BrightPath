@@ -15,6 +15,7 @@ export interface PublishedFeeVersionFixture {
   currency?: string;
   status?: 'published' | 'draft';
   cohortGradeLevelId?: string | null;
+  frequency?: 'annual' | 'per_term';
   lines: Array<{ feeStructureId: string; name: string; amount: string }>;
 }
 
@@ -42,6 +43,7 @@ export function publishedFeeVersionRow(v: PublishedFeeVersionFixture) {
     fee_item_ids: [] as string[],
     lines: v.lines.map((l) => ({
       fee_structure_id: l.feeStructureId,
+      billing_frequency: v.frequency ?? 'per_term',
       name: l.name,
       amount: l.amount,
     })),

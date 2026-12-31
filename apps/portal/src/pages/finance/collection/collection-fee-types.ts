@@ -167,6 +167,7 @@ export type ObligationBatchStatus = 'running' | 'completed';
 
 /** FinanceObligationBatchResponseDto: per-outcome counts, never an item list. */
 export interface ObligationBatch {
+  school_name?: string;
   id: string;
   organization_id: string;
   fee_policy_version_id: string;

@@ -10,6 +10,11 @@ import { FinanceCollectionCapabilityService } from '../finance-collection-capabi
 import { grantStoreFake } from '../../auth/role-grants/role-grants.spec-helper';
 import { FINANCE_COLLECTION_REQUIREMENT_KEY } from '../applicability/finance-collection-applicability.guard';
 import { FeePolicyPublishService } from '../../finance/fee-policy-publish.service';
+import { feeGrantRows } from '../../finance/fee-grant.spec-helper';
+jest.mock('../../auth/role-grants/session-second-factor', () => ({
+  ...jest.requireActual('../../auth/role-grants/session-second-factor'),
+  sessionFactorProven: () => true,
+}));
 import { FinanceFeePolicyController } from '../../finance/finance-fee-policy.controller';
 
 /**
@@ -52,6 +57,7 @@ function prismaMock(frozen: unknown = null) {
   const draft = draftRow();
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'd1' }]),
+    ...feeGrantRows('s1', 'finance_approver'),
     fee_policy_versions: {
       findFirst: jest
         .fn()
@@ -98,7 +104,7 @@ function guardContext(capability: string) {
     getAllAndOverride: () => capability,
   } as unknown as Reflector;
   const ctx = {
-    getHandler: () => undefined,
+    getHandler: () => FinanceFeePolicyController.prototype.publishFeePolicy,
     getClass: () => undefined,
     switchToHttp: () => ({ getRequest: () => req }),
   };

@@ -4,6 +4,7 @@ import { collectionMutation, collectionRead } from './collection-online-only';
 import type { NamedFee } from './fee-replacement-api';
 
 export interface FeeAddition {
+  school_name: string;
   id: string;
   status: 'waiting' | 'approved' | 'withdrawn';
   new_fee_name: string;

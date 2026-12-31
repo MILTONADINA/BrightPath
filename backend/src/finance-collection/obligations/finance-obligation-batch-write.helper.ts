@@ -1,7 +1,8 @@
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { DomainException } from '../../common/errors/domain.exception';
-import { ErrorCode } from '../../common/errors/error-codes';
+import { resolveFeeCalendar } from '../../finance/fee-calendar.helper';
+import { FeeAuthorityLost, feePrewrite, requireFeeWriteGrant } from '../../finance/fee-write-grant.helper';
+import { lockFinanceTenantWriter } from '../../finance/finance-exact-relation-guard.helper';
 import { withNaturalKeyLock } from '../../common/natural-key-lock.helper';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
@@ -67,7 +68,7 @@ export async function captureBatch(
     prisma,
     'finance-obligation-batches',
     [tenantId],
-    async (tx) => {
+    (tx) => feePrewrite(async (writing) => {
       const replay = await tx.finance_obligation_batches.findFirst({
         where: {
           tenant_id: tenantId,
@@ -77,6 +78,7 @@ export async function captureBatch(
       });
       if (replay) {
         assertSameIntent(replay.semantic_digest, digest);
+        await requireFeeWriteGrant(tx,tenantId,replay.organization_id,actor.actorId,'finance.invoice.issue',replay.created_by);
         return replay;
       }
       const version = await loadPublishedVersion(
@@ -87,22 +89,12 @@ export async function captureBatch(
       );
       await assertLatestVersion(tx, tenantId, version);
       const termId = dto.term_id ?? null;
-      if (termId) {
-        const term = await tx.terms.findFirst({
-          where: {
-            id: termId,
-            tenant_id: tenantId,
-            academic_year_id: version.academicYearId,
-          },
-          select: { id: true },
-        });
-        if (!term) {
-          throw new DomainException(
-            ErrorCode.FINANCE_SCOPE_INVALID,
-            'The term is not in the fee-policy version academic year',
-          );
-        }
-      }
+      await resolveFeeCalendar(tx, {
+        tenantId,
+        organizationId: version.organizationId,
+        academicYearId: version.academicYearId,
+        termId,
+      });
       assertLinesMatchTerm(version.lines, termId);
       const dueDate = computeDueDate(
         issueDate,
@@ -116,7 +108,9 @@ export async function captureBatch(
         members.map((m) => m.student_id),
       );
       const batchId = randomUUID();
+      await requireFeeWriteGrant(tx,tenantId,version.organizationId,actor.actorId,'finance.invoice.issue');
       const now = new Date();
+      writing();
       const batch = await tx.finance_obligation_batches.create({
         data: {
           id: batchId,
@@ -177,7 +171,7 @@ export async function captureBatch(
         },
       );
       return batch;
-    },
+    }),
   );
 }
 
@@ -219,8 +213,13 @@ export async function processPendingChunk(
   });
   for (const item of pending) {
     try {
-      await prisma.$transaction((tx) => decideBatchItem(tx, ctx, item.id));
+      await prisma.$transaction(async tx => {
+        await lockFinanceTenantWriter(tx,actor.tenantId);
+        await requireFeeWriteGrant(tx,actor.tenantId,batch.organization_id,actor.actorId,'finance.invoice.issue',batch.created_by);
+        await decideBatchItem(tx,ctx,item.id);
+      });
     } catch (error) {
+      if (error instanceof FeeAuthorityLost) throw error;
       logger.warn(
         `item left pending: ${error instanceof Error ? error.name : 'unknown'}`,
       );
@@ -243,6 +242,7 @@ async function completeIfDone(
   if ((await prisma.finance_obligation_batch_items.count({ where })) > 0)
     return;
   await prisma.$transaction(async (tx) => {
+    await requireFeeWriteGrant(tx,actor.tenantId,batch.organization_id,actor.actorId,'finance.invoice.issue',batch.created_by);
     const done = await tx.finance_obligation_batches.updateMany({
       where: {
         id: batch.id,

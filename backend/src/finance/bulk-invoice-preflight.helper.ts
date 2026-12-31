@@ -9,6 +9,7 @@ import {
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import type { BulkInvoiceDto } from './dto/bulk-invoice.dto';
+import { resolveFeeCalendar } from './fee-calendar.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { readCompleteSet } from '../common/complete-read.helper';
 import {
@@ -57,61 +58,54 @@ export async function resolveBulkInvoicePreflight(args: {
           userId,
           BULK_INVOICE_ROLES,
         ));
-  const [academicYear, term, structures, students, version] = await Promise.all(
-    [
-      prisma.academic_years.findFirst({
-        where: { id: dto.academicYearId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-      dto.termId
-        ? prisma.terms.findFirst({
-            where: {
-              id: dto.termId,
-              tenant_id: tenantId,
-              academic_year_id: dto.academicYearId,
-            },
-            select: { id: true },
-          })
-        : Promise.resolve({ id: null }),
-      prisma.fee_structures.findMany({
-        where: {
-          id: { in: feeIds },
-          tenant_id: tenantId,
-          is_active: true,
-          deleted_at: null,
-        },
-        select: {
-          id: true,
-          name: true,
-          amount: true,
-          academic_year_id: true,
-          organization_id: true,
-          grade_level_id: true,
-        },
-        take: feeIds.length,
-      }),
-      prisma.students.findMany({
-        where: {
-          id: { in: studentIds },
-          tenant_id: tenantId,
-          deleted_at: null,
-        },
-        select: { id: true, organization_id: true },
-        take: studentIds.length,
-      }),
-      resolveFrozenFeeVersion(prisma, tenantId, scope, {
-        academicYearId: dto.academicYearId,
-        feeIds,
-      }),
-    ],
+  const version = await resolveFrozenFeeVersion(prisma, tenantId, scope, {
+    academicYearId: dto.academicYearId,
+    feeIds,
+  });
+  await resolveFeeCalendar(
+    prisma,
+    {
+      tenantId,
+      organizationId: version.organizationId,
+      academicYearId: dto.academicYearId,
+      termId: dto.termId,
+    },
+    feeIds.map((id) => version.frequencies.get(id)),
   );
+  const [structures, students] = await Promise.all([
+    prisma.fee_structures.findMany({
+      where: {
+        id: { in: feeIds },
+        OR: [
+          { organization_id: version.organizationId },
+          { organization_id: null },
+        ],
+        tenant_id: tenantId,
+        is_active: true,
+        deleted_at: null,
+      },
+      select: {
+        id: true,
+        name: true,
+        amount: true,
+        academic_year_id: true,
+        organization_id: true,
+        grade_level_id: true,
+      },
+      take: feeIds.length,
+    }),
+    prisma.students.findMany({
+      where: {
+        id: { in: studentIds },
+        tenant_id: tenantId,
+        organization_id: version.organizationId,
+        deleted_at: null,
+      },
+      select: { id: true, organization_id: true },
+      take: studentIds.length,
+    }),
+  ]);
 
-  if (!academicYear) throw new NotFoundException('Academic year not found');
-  if (dto.termId && !term) {
-    throw new BadRequestException(
-      'Term does not belong to the selected academic year',
-    );
-  }
   if (
     structures.length !== feeIds.length ||
     structures.some(
@@ -122,11 +116,14 @@ export async function resolveBulkInvoicePreflight(args: {
       'Every selected fee must be active and belong to the academic year',
     );
   }
-  if (students.length !== studentIds.length) {
-    throw new NotFoundException('One or more students were not found');
+  if (
+    students.length !== studentIds.length ||
+    students.some((s) => s.organization_id !== version.organizationId)
+  ) {
+    throw new NotFoundException(
+      'One or more students were not found or are outside the fee-policy version school',
+    );
   }
-
-  assertStudentsInVersionSchool(students, version);
   const needsGradeProof =
     version.cohortGradeLevelId !== null ||
     structures.some((structure) => structure.grade_level_id != null);
@@ -303,17 +300,6 @@ export async function resolveFrozenFeeVersion(
       : row.cohort_grade_level_id,
     lines,
   };
-}
-
-function assertStudentsInVersionSchool(
-  students: Array<{ organization_id: string | null }>,
-  version: FrozenBulkFeeVersion,
-) {
-  if (students.some((s) => s.organization_id !== version.organizationId)) {
-    refuseVersion(
-      'A selected student is outside the fee-policy version school',
-    );
-  }
 }
 
 /** Every learner must hold exactly one live enrolment in the version's cohort grade. */

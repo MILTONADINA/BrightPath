@@ -70,6 +70,7 @@ export class FeeAdditionDto {
 }
 
 export class FeeAdditionRowDto extends FeeAdditionDto {
+  @ApiProperty() school_name!: string;
   @ApiProperty() new_fee_name!: string;
   @ApiProperty() old_fee_name!: string;
   @ApiProperty() reason!: string;

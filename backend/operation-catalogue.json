@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:62aba7e554107f42f9255fe633c642fd56387ac800c2f05c5ec040f56cd8b4b1",
-  "count": 3534,
+  "digest": "sha256:46548de642dba831fc26b78ce7b0ede1e2553f093a4c737791b3d72f1c4bdc55",
+  "count": 3541,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8933,6 +8933,17 @@
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/finance/fee-additions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-additions",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/finance/fee-items",
       "surface": "backend-http",
       "method": "GET",
@@ -8947,6 +8958,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance-collection/fee-policy/finance-fee-item.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-policy-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-policy-choices",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-policy-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-policy-drafts",
@@ -9011,6 +9033,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-reminders.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-replacements/refusals",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-replacements/refusals",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-replacements.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-structures",
@@ -33554,6 +33587,39 @@
       "source": "backend/src/finance-adjustments/finance-ledger-reports.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/finance/fee-additions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-additions/:id/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions/:id/approve",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-additions/:id/withdraw",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-additions/:id/withdraw",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-additions.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/finance/fee-items",
       "surface": "backend-http",
       "method": "POST",
@@ -33662,6 +33728,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-reminder-trigger.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-replacements",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-replacements",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-replacements.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/fee-structures",
@@ -33827,7 +33904,7 @@
       "owning_module": "finance",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "BulkInvoiceGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,

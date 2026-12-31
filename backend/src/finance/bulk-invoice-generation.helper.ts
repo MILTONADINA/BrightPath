@@ -2,6 +2,10 @@ import { CHARGE_NUMBER_PREFIXES } from '../finance-collection/obligations/financ
 import type { FrozenFeeLine } from '../finance-collection/obligations/finance-obligation-capture.helper';
 import { checkCharges } from '../finance-collection/obligations/finance-obligation-charge.helper';
 import { billingPeriod } from './fee-billing-period.helper';
+import {
+  requireFeeWriteGrant,
+  FeeAuthorityLost,
+} from './fee-write-grant.helper';
 import { BadRequestException, Logger } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
@@ -348,6 +352,13 @@ export async function bulkGenerateInvoices(args: {
   const refuseBilled =
     (studentId: string) =>
     async (tx: Prisma.TransactionClient, draftId?: string) => {
+      await requireFeeWriteGrant(
+        tx,
+        tenantId,
+        version.organizationId,
+        userId,
+        'finance.invoice.issue',
+      );
       const check = await checkCharges(
         tx,
         {
@@ -470,6 +481,7 @@ export async function bulkGenerateInvoices(args: {
       }
       created += 1;
     } catch (error) {
+      if (error instanceof FeeAuthorityLost) throw error;
       const replay =
         requestId &&
         (await isBulkInvoiceReplay(prisma, tenantId, requestId, error, scope));

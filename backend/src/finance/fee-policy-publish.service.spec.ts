@@ -2,6 +2,11 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { Test } from '@nestjs/testing';
 import { FeePolicyPublishService } from './fee-policy-publish.service';
+import { feeGrantRows } from './fee-grant.spec-helper';
+jest.mock('../auth/role-grants/session-second-factor', () => ({
+  ...jest.requireActual('../auth/role-grants/session-second-factor'),
+  sessionFactorProven: () => true,
+}));
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -67,7 +72,7 @@ const draftRow = (overrides: Record<string, unknown> = {}) => ({
   status: 'draft',
   revision: 3,
   version_no: null,
-  organization_id: null,
+  organization_id: ORG_A,
   academic_year_id: ACADEMIC_YEAR_ID,
   name: 'Term 1 policy',
   cohort_grade_level_id: GRADE_LEVEL_ID,
@@ -114,6 +119,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     draft = draftRow();
     committed = null;
     tx = {
+      ...feeGrantRows(ORG_A, 'finance_approver'),
       $queryRaw: jest.fn().mockResolvedValue([]),
       fee_policy_versions: {
         // The draft read (status draft), the frozen-version policy lookup
@@ -367,6 +373,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
   it('returns the frozen version when a concurrent publish of the same revision wins (PUBLISH-AC-001)', async () => {
     const frozen = {
       id: 'frozen-v1',
+      organization_id: ORG_A,
       status: 'published',
       revision: 3,
       version_no: 1,
@@ -393,7 +400,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     tx.fee_policy_versions.create.mockRejectedValue(knownRequestError('P2002'));
     prisma.fee_policy_versions.findFirst
       .mockResolvedValueOnce({ policy_id: DRAFT_ID })
-      .mockResolvedValueOnce({ id: 'frozen-v1' });
+      .mockResolvedValueOnce({ id: 'frozen-v1', organization_id: ORG_A });
 
     await publish(APPROVER, 3, TENANT, {
       tenantWide: false,

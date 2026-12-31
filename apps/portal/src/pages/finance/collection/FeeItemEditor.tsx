@@ -111,12 +111,11 @@ export function FeeItemEditor({
   const action = useCollectionAction((intentId) =>
     resource
       ? supersedeFeeItem(intentId, resource.id, toSupersedeFields(form, resource))
-      : createFeeItem(intentId, toCreateFields(form))
+      : createFeeItem(intentId, toCreateFields(form)), [session.key, resource?.id, resource?.version, form]
   );
 
   const change = <K extends keyof FeeItemForm>(field: K, value: FeeItemForm[K]) => {
-    // Changed input is a different request: drop any kept intent.
-    if (action.phase === 'failed') action.abandon();
+    if (action.phase === 'failed') action.reset();
     if (field === 'academic_year_id' || field === 'organization_id') editor.change('term_id', '');
     if (field === 'organization_id') editor.change('cohort_grade_level_id', '');
     if (['organization_id', 'academic_year_id', 'category'].includes(field)) editor.change('replaces', '');

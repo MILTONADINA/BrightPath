@@ -101,6 +101,10 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    const handler = context.getHandler();
+    if (!handler || typeof this.reflector?.getAllAndOverride !== 'function') {
+      throw financeForbidden('Finance operation metadata is unavailable.');
+    }
     const declared = this.reflector.getAllAndOverride<
       | FinanceCollectionCapabilityId
       | FinanceCollectionCapabilityNeed
@@ -122,6 +126,10 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
     const tenantId = requireTenantId(req.user?.tenant_id);
     // Grants are never read for an impersonated subject (FR-016): 403.
     const actorId = requestGrantPrincipalId(req);
+    const reader = approval ? this.capability?.organizationsWithApproval : this.capability?.organizationsWith;
+    if (typeof reader !== 'function') {
+      throw financeForbidden('The finance grant reader is unavailable.');
+    }
     const schools = anyOf
       ? await this.schoolsWithAny(tenantId, actorId, anyOf)
       : needed
@@ -141,7 +149,7 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
         'The finance capability for this operation is required.',
       );
     }
-    if (Reflect.getMetadata(FEE_WRITE, context.getHandler()) === true) {
+    if (Reflect.getMetadata(FEE_WRITE, handler) === true) {
       requireFeeFactor(req);
     }
     req.organizationScope = { tenantWide: false, organizationIds: schools };

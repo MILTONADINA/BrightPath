@@ -20,6 +20,7 @@ type Reader = Pick<
 
 export type BatchRow = {
   id: string;
+  created_by: string;
   organization_id: string;
   fee_policy_version_id: string;
   academic_year_id: string;
@@ -50,10 +51,15 @@ export async function loadScopedBatch(
 }
 
 export async function toBatchResponse(
-  db: Reader,
+  db: Reader & Pick<Prisma.TransactionClient, 'organizations'>,
   tenantId: string,
   batch: BatchRow,
 ): Promise<FinanceObligationBatchResponseDto> {
+  const school = await db.organizations.findFirst({
+    where: { tenant_id: tenantId, id: batch.organization_id },
+    select: { name: true },
+  });
+  if (!school) throw new NotFoundException('Obligation batch not found');
   const grouped = await db.finance_obligation_batch_items.groupBy({
     by: ['outcome'],
     where: {
@@ -71,6 +77,7 @@ export async function toBatchResponse(
   }
   return {
     id: batch.id,
+    school_name: school.name,
     organization_id: batch.organization_id,
     fee_policy_version_id: batch.fee_policy_version_id,
     academic_year_id: batch.academic_year_id,

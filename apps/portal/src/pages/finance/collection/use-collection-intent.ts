@@ -14,19 +14,22 @@ function newIntentId(): string {
   throw new Error('A secure random source is required to start this action.');
 }
 
-export function useCollectionIntent() {
-  const current = useRef<string | null>(null);
+export function useCollectionIntent(content?: readonly unknown[]) {
+  const intents = useRef(new Map<string, string>());
+  const key = JSON.stringify(content ?? [], (_, value) =>
+    typeof value === 'string' ? value.trim() : value);
 
   /** The id for the action in progress; created on first use. */
   const intentFor = useCallback((): string => {
-    if (!current.current) current.current = newIntentId();
-    return current.current;
-  }, []);
+    const id = intents.current.get(key) ?? newIntentId();
+    intents.current.set(key, id);
+    return id;
+  }, [key]);
 
   /** Call only after a conclusive outcome, before starting a new action. */
   const finish = useCallback(() => {
-    current.current = null;
-  }, []);
+    intents.current.delete(key);
+  }, [key]);
 
   return { intentFor, finish };
 }

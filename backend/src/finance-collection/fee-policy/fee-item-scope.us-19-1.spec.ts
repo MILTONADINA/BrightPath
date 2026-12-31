@@ -6,6 +6,11 @@ import { FinanceFeeItemCreateDto } from './finance-fee-item.dto';
 import { FinanceFeeItemService } from './finance-fee-item.service';
 import { FeePolicyService } from '../../finance/fee-policy.service';
 import { FeePolicyPublishService } from '../../finance/fee-policy-publish.service';
+import { feeGrantRows } from '../../finance/fee-grant.spec-helper';
+jest.mock('../../auth/role-grants/session-second-factor', () => ({
+  ...jest.requireActual('../../auth/role-grants/session-second-factor'),
+  sessionFactorProven: () => true,
+}));
 import { feePolicyAmbiguities } from '../../finance/fee-policy-validation.helper';
 import { auditFactsTableFake } from '../../audit/integrity/testing/audit-facts.spec-helper';
 
@@ -227,6 +232,7 @@ describe('BP-FEE-ITEM-001 BP-FEE-POLICY-DRAFT-001 US-19.1 fee items and drafts u
     };
     const tx = {
       $queryRaw: jest.fn().mockResolvedValue([{ id: 'd1' }]),
+      ...feeGrantRows(S1, 'finance_approver'),
       fee_policy_versions: {
         findFirst: jest
           .fn()

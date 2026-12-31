@@ -4,6 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { withFeeCatalogLock } from './fee-catalog-lock.helper';
+import { requireFeeWriteGrant, feePrewrite } from './fee-write-grant.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { PublishFeePolicyDto } from './dto/fee-policy.dto';
@@ -31,11 +33,8 @@ import {
 
 /**
  * BP-FEE-POLICY-PUBLISH-001: publishes one immutable version of a draft
- * revision, independently of invoicing. Concurrent publishers serialize on the
- * draft row lock; the unique (policy_id, revision) and (policy_id, version_no)
- * indexes make at most one of them create the version, and every later caller
- * for the same revision receives that same frozen version. The audit row is
- * written in the publishing transaction.
+ * revision. Lock the catalogue before the draft so replacement and publication
+ * serialize without freezing the grant snapshot before the revoker commits.
  */
 @Injectable()
 export class FeePolicyPublishService {
@@ -49,8 +48,8 @@ export class FeePolicyPublishService {
     tenantId: string,
   ) {
     try {
-      return await this.prisma.$transaction(
-        (tx) =>
+      return await withFeeCatalogLock(this.prisma, tenantId, (tx) =>
+        feePrewrite((writing) =>
           this.publishInTransaction(
             tx,
             userId,
@@ -58,11 +57,9 @@ export class FeePolicyPublishService {
             dto.expected_revision,
             scope,
             tenantId,
+            writing,
           ),
-        {
-          isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-          timeout: 10_000,
-        },
+        ),
       );
     } catch (error) {
       if (
@@ -77,7 +74,18 @@ export class FeePolicyPublishService {
           scope,
           tenantId,
         );
-        if (frozen && !lacksFrozenFrequency(frozen.lines)) return frozen;
+        if (frozen && !lacksFrozenFrequency(frozen.lines)) {
+          return withFeeCatalogLock(this.prisma, tenantId, async (tx) => {
+            await requireFeeWriteGrant(
+              tx,
+              tenantId,
+              frozen.organization_id,
+              userId,
+              'finance.fee.publish',
+            );
+            return frozen;
+          });
+        }
         throw feePolicyRevisionConflict();
       }
       throw error;
@@ -91,6 +99,7 @@ export class FeePolicyPublishService {
     expectedRevision: number,
     scope: ActorOrganizationScope | undefined,
     tenantId: string,
+    writing: () => void,
   ) {
     await tx.$queryRaw`SELECT id FROM public.fee_policy_versions WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid AND status = 'draft' ${feePolicyWriteScopeSql(scope)} FOR UPDATE`;
 
@@ -104,6 +113,13 @@ export class FeePolicyPublishService {
     });
     if (!draft) throw new NotFoundException('Fee policy draft not found');
     assertSeparationOfDuties(userId, draft);
+    await requireFeeWriteGrant(
+      tx,
+      tenantId,
+      draft.organization_id,
+      userId,
+      'finance.fee.publish',
+    );
     if (draft.revision !== expectedRevision) {
       // FR-016.b: the same request again (its response was lost) is answered
       // with the version it froze; anything else saw a stale draft.
@@ -129,6 +145,7 @@ export class FeePolicyPublishService {
     );
     if (already && !lacksFrozenFrequency(already.lines)) return already;
     // One published row per revision: the replacement takes the next one.
+    if (already) writing();
     const frozen = already
       ? await tx.fee_policy_versions.update({
           where: { id, tenant_id: tenantId },
@@ -160,6 +177,7 @@ export class FeePolicyPublishService {
       _max: { version_no: true },
     });
 
+    writing();
     const version = await tx.fee_policy_versions.create({
       data: publishedVersionData(
         frozen,

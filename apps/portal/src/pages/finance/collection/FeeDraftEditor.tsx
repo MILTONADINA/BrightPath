@@ -83,15 +83,14 @@ export function FeeDraftEditor({
   const action = useCollectionAction((intentId) =>
     resource
       ? updateFeeDraft(intentId, resource.id, resource.revision, toUpdateInput(form, !!resource.fee_item_ids?.length))
-      : createFeeDraft(intentId, toCreateInput(form))
+      : createFeeDraft(intentId, toCreateInput(form)), [session.key, school, resource?.id, resource?.revision, form]
   );
 
   // Cancel discards the edit, so it goes through the same guard as navigation.
   const guardedLeave = useGuardedLeave();
 
   const change = <K extends keyof FeeDraftForm>(field: K, value: FeeDraftForm[K]) => {
-    // Changed input is a different request: drop any kept intent.
-    if (action.phase === 'failed') action.abandon();
+    if (action.phase === 'failed') action.reset();
     if (field === 'organization_id' || field === 'academic_year_id') {
       editor.change('fee_structure_ids', []);
       editor.change('fee_item_ids', []);

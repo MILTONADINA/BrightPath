@@ -1,6 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import { semanticDigest } from '../finance-collection-intent.helper';
 import { FinanceObligationBatchService } from './finance-obligation-batch.service';
+import { feeGrantRows } from '../../finance/fee-grant.spec-helper';
+jest.mock('../../auth/role-grants/session-second-factor', () => ({
+  ...jest.requireActual('../../auth/role-grants/session-second-factor'),
+  sessionFactorProven: () => true,
+}));
 import { FinanceObligationPayerSource } from './finance-obligation-payer.helper';
 
 /**
@@ -29,6 +34,7 @@ function batchRow(overrides: Record<string, unknown> = {}) {
     tenant_id: TENANT,
     organization_id: SCHOOL,
     intent_id: INTENT,
+    created_by: ACTOR,
     semantic_digest: digest,
     fee_policy_version_id: VERSION,
     academic_year_id: 'year',
@@ -47,7 +53,8 @@ function harness(
 ) {
   const decided = new Set<string>();
   const db: Record<string, any> = {
-    $executeRaw: jest.fn().mockResolvedValue(1),
+    ...feeGrantRows(SCHOOL),
+    academic_years: { findFirst: () => ({ id: 'year' }) },
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),

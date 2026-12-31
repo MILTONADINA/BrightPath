@@ -33,6 +33,8 @@
  */
 import { HttpException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
+import { principal } from '../../finance/ledger-settled-invoice.SEC-045-046.spec-helper';
 import { DomainException } from '../errors/domain.exception';
 import { ErrorCode } from '../errors/error-codes';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
@@ -261,7 +263,7 @@ function request(row: Row, extra: Rec = {}): Req {
     operation_id: `backend:${binding}`,
     stream_bound: null,
   };
-  return {
+  const req: Req = {
     method: binding.slice(0, binding.indexOf(' ')),
     user: { sub: PRINCIPAL_A1, tenant_id: TENANT_A },
     headers: {},
@@ -271,6 +273,18 @@ function request(row: Row, extra: Rec = {}): Req {
     [RELEASE_AUTHORITY_ADMISSION]: admission,
     ...extra,
   };
+  const session = principal();
+  const snapshot = {
+    ...session,
+    subjectId: PRINCIPAL_A1,
+    tenantId: TENANT_A,
+    principalTenantId: TENANT_A,
+    leafSchoolId: LEAF_A1,
+    profile: { ...session.profile, tenantId: TENANT_A, organizationId: LEAF_A1 },
+    roleRows: [],
+  };
+  attachSnapshot(req, snapshot);
+  return req;
 }
 
 function guardFor(row: Row, s: Store) {

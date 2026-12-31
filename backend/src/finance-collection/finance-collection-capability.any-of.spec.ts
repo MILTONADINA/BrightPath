@@ -27,7 +27,7 @@ function ctx(req: {
   organizationScope?: unknown;
 }) {
   return {
-    getHandler: () => undefined,
+    getHandler: () => FinanceFeePolicyController.prototype.listFeePolicies,
     getClass: () => undefined,
     switchToHttp: () => ({ getRequest: () => req }),
   } as never as ExecutionContext;
@@ -44,6 +44,15 @@ function guardFor(declared: unknown, held: Held) {
 const ANY_OF = { anyOf: ['finance.fee.draft', 'finance.fee.publish'] };
 
 describe('BP-FEE-POLICY-PUBLISH-001 O-19-1: the approver may read the draft it publishes, never edit it', () => {
+  it('refuses an unavailable grant reader explicitly', async () => {
+    const guard = new FinanceCollectionCapabilityGuard(
+      { getAllAndOverride: () => ANY_OF } as never,
+      undefined as never,
+    );
+    await expect(
+      guard.canActivate(ctx({ user: { sub: ACTOR, tenant_id: TENANT } })),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
   it('a publish-only holder (the approver) is admitted to a draft read, scoped to its publish schools', async () => {
     const req = { user: { sub: ACTOR, tenant_id: TENANT } } as {
       user: { sub: string; tenant_id: string };

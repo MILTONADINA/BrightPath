@@ -116,6 +116,7 @@ export class FinanceObligationOutcomeCountsDto {
 }
 
 export class FinanceObligationBatchResponseDto {
+  @ApiProperty() school_name!: string;
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
   @ApiProperty({ format: 'uuid' }) fee_policy_version_id!: string;

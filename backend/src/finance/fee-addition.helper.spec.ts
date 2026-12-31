@@ -6,6 +6,9 @@ import {
 
 /** features/feature-19 FR-019.j: approval and withdrawal against issuing. */
 const actor = { tenantId: 't', schools: ['o'], actorId: 'second' };
+jest.mock('../auth/role-grants/session-second-factor', () => ({
+  sessionFactorProven: () => true,
+}));
 
 function store(over: { issued?: boolean; versions?: number } = {}) {
   const events: string[] = [];
@@ -15,6 +18,13 @@ function store(over: { issued?: boolean; versions?: number } = {}) {
       return Promise.resolve(value);
     });
   const tx = {
+    access_grants: {
+      findMany: ({ where }: { where: { role: { in: string[] } } }) => [
+        { id: 'g', organization_id: 'o', role: where.role.in[0] },
+      ],
+    },
+    access_grant_revocations: { findMany: () => [] },
+    organizations: { findMany: () => [{ id: 'o', type: 'school' }] },
     $executeRaw: read('catalogue-lock', 1),
     $queryRaw: read('finance-lock', []),
     finance_fee_additions: {
@@ -50,6 +60,31 @@ function store(over: { issued?: boolean; versions?: number } = {}) {
 }
 
 describe('FR-019.j BP-INVOICE-ISSUE-001 approval and withdrawal against issuing', () => {
+  it('releases a refused record but not an uncertain transaction', async () => {
+    const { prisma, tx, $transaction } = store();
+    Object.assign(tx, {
+      finance_obligation_batch_items: {
+        findFirst: jest.fn().mockResolvedValue(null),
+      },
+    });
+    const dto = {
+      academic_year_id: 'year',
+      batch_item_id: 'missing',
+      new_fee_kind: 'item',
+      new_fee_id: 'n',
+      old_fee_kind: 'item',
+      old_fee_id: 'b',
+      reason: 'separate',
+    } as const;
+    await expect(recordFeeAddition(prisma, actor, dto)).rejects.toMatchObject({
+      status: 404,
+      provenNoEffect: true,
+    });
+    $transaction.mockRejectedValueOnce(new Error('unknown commit'));
+    await expect(
+      recordFeeAddition(prisma, actor, dto),
+    ).rejects.not.toHaveProperty('provenNoEffect');
+  });
   it.each([approveFeeAddition, withdrawFeeAddition])(
     'takes the finance lock before the first read, each read seeing what was committed by then',
     async (act) => {

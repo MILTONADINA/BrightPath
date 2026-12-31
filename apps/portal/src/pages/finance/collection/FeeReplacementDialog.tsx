@@ -43,9 +43,10 @@ export function FeeReplacementDialog({ title, start, onClose }: {
   const chosen = targets.fees.find((row) => feeValue(row) === fee);
   const action = useCollectionAction((intentId) =>
     recordFeeReplacement(intentId, chosen!, replaced, reason),
+    [session.key, school, year, fee, replaced, reason],
   );
   const changed = () => {
-    if (action.phase === 'failed') action.abandon();
+    if (action.phase === 'failed') action.reset();
   };
   const save = async () => {
     if (await action.execute()) onClose(true);

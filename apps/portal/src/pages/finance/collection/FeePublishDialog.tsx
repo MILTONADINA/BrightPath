@@ -30,7 +30,7 @@ export function FeePublishDialog({
   onPublished: (version: FeePolicyVersion) => void;
 }) {
   const action = useCollectionAction((intentId) =>
-    publishFeeDraft(intentId, draft.id, draft.revision)
+    publishFeeDraft(intentId, draft.id, draft.revision), [draft.organization_id,draft.id,draft.revision]
   );
   // Only a draft row can publish; a frozen version is listed but never edited.
   const blocked = draft.status !== 'draft';

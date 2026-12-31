@@ -1,4 +1,9 @@
 import { bulkGenerateInvoices } from './bulk-invoice-generation.helper';
+import { feeGrantRows } from './fee-grant.spec-helper';
+jest.mock('../auth/role-grants/session-second-factor', () => ({
+  ...jest.requireActual('../auth/role-grants/session-second-factor'),
+  sessionFactorProven: () => true,
+}));
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 import { publishedFeeVersions } from './fee-policy-version.spec-helper';
 
@@ -131,6 +136,7 @@ describe('bulkGenerateInvoices R122 contract', () => {
             ).invoices.findFirst,
             updateMany,
           },
+          ...feeGrantRows('school-1'),
           invoice_items: { deleteMany, createMany, findMany: async () => [] },
           audit_logs: { create: auditCreate },
         }),
@@ -487,10 +493,13 @@ describe('bulkGenerateInvoices R122 contract', () => {
       // writer commits grade-2 before the canonical insert transaction checks.
       enrolledGrade = 'grade-2';
       if (context.beforeInsert) {
-        await context.beforeInsert({ $queryRaw: lockedQuery } as never, {
-          id: 'student-1',
-          organization_id: 'school-1',
-        });
+        await context.beforeInsert(
+          { ...feeGrantRows('school-1'), $queryRaw: lockedQuery } as never,
+          {
+            id: 'student-1',
+            organization_id: 'school-1',
+          },
+        );
       }
       invoiceLanded = true;
       return { status: 'pending' };
@@ -610,6 +619,7 @@ describe('bulkGenerateInvoices R122 contract', () => {
             createMany: jest.fn(),
             findMany: async () => [],
           },
+          ...feeGrantRows('school-1'),
         }),
       ),
     });

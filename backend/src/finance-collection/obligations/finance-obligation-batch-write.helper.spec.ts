@@ -12,6 +12,9 @@ jest.mock('../../common/tenant-timezone.util', () => ({
   resolveTenantLocalDate: jest.fn().mockResolvedValue('2026-03-10'),
 }));
 
+jest.mock('../../auth/role-grants/session-second-factor', () => ({
+  sessionFactorProven: () => true,
+}));
 const actor = {
   tenantId: 't1',
   scope: { tenantWide: false, organizationIds: ['s1'] },
@@ -42,6 +45,16 @@ const versionRow = {
 
 function setup(enrolments: Array<{ id: string; student_id: string }> = []) {
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    access_grants: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'g', organization_id: 's1', role: 'finance_preparer' },
+        ]),
+    },
+    access_grant_revocations: { findMany: jest.fn().mockResolvedValue([]) },
+    organizations: { findMany: () => [{ id: 's1', type: 'school' }] },
     $executeRaw: jest.fn().mockResolvedValue(1),
     finance_obligation_batches: {
       findFirst: jest.fn().mockResolvedValue(null),
@@ -57,6 +70,7 @@ function setup(enrolments: Array<{ id: string; student_id: string }> = []) {
       findFirst: jest.fn().mockResolvedValue(versionRow),
       count: jest.fn().mockResolvedValue(0),
     },
+    academic_years: { findFirst: jest.fn().mockResolvedValue({ id: 'ay1' }) },
     terms: { findFirst: jest.fn() },
     finance_fee_items: {
       findMany: jest
@@ -91,6 +105,8 @@ describe('captureBatch', () => {
     });
     tx.finance_obligation_batches.findFirst.mockResolvedValue({
       id: 'b0',
+      organization_id: 's1',
+      created_by: 'a1',
       semantic_digest: digest,
     });
     const out = await captureBatch(
@@ -230,6 +246,11 @@ describe('captureBatch', () => {
       id: 'term-x',
       tenant_id: 't1',
       academic_year_id: 'ay1',
+      retired_at: null,
+      OR: [
+        { source_calendar_organization_id: null },
+        { source_calendar_organization_id: 's1' },
+      ],
     });
     expect(tx.finance_obligation_batches.create).not.toHaveBeenCalled();
   });
@@ -237,6 +258,9 @@ describe('captureBatch', () => {
   it('accepts an in-year term and freezes it on the batch', async () => {
     const { tx, prisma } = setup([]);
     tx.terms.findFirst.mockResolvedValue({ id: 'term-x' });
+    tx.finance_fee_items.findMany.mockResolvedValue([
+      { id: 'fi1', cohort_grade_level_id: 'g1', term_id: 'term-x' },
+    ]);
     const batch: any = await captureBatch(
       prisma as never,
       new FinanceObligationPayerSource(),
@@ -250,10 +274,38 @@ describe('captureBatch', () => {
 describe('processPendingChunk', () => {
   const batch = {
     id: 'b1',
+    created_by: 'starter',
     organization_id: 's1',
     fee_policy_version_id: 'v1',
     status: 'running',
   } as never;
+
+  it('AC2 stops before the next learner when the starter loses the grant', async () => {
+    const { prisma, tx } = setup();
+    tx.finance_obligation_batch_items.findMany.mockResolvedValue([
+      { id: 'i1' },
+      { id: 'i2' },
+    ]);
+    tx.finance_obligation_batch_items.count.mockResolvedValue(1);
+    const decide = jest
+      .spyOn(issue, 'decideBatchItem')
+      .mockImplementation(async () => {
+        tx.access_grants.findMany.mockImplementation(({ where }) =>
+          where.principal_id === 'starter'
+            ? []
+            : [{ id: 'g', organization_id: 's1', role: 'finance_preparer' }],
+        );
+      });
+    try {
+      await expect(
+        processPendingChunk(prisma as never, actor, batch),
+      ).rejects.toThrow(/Stopped/);
+      expect(decide).toHaveBeenCalledTimes(1);
+      expect(tx.finance_obligation_batches.updateMany).not.toHaveBeenCalled();
+    } finally {
+      decide.mockRestore();
+    }
+  });
 
   it('does nothing for a completed batch', async () => {
     const { prisma, tx } = setup();

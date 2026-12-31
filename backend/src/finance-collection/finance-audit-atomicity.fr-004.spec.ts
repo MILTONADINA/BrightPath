@@ -27,6 +27,11 @@ import { writeProviderAudit } from './provider/provider-audit.helper';
 import { createFeeItemInTx } from './fee-policy/finance-fee-item-write.helper';
 import { FeePolicyService } from '../finance/fee-policy.service';
 import { FeePolicyPublishService } from '../finance/fee-policy-publish.service';
+import { feeGrantRows } from '../finance/fee-grant.spec-helper';
+jest.mock('../auth/role-grants/session-second-factor', () => ({
+  ...jest.requireActual('../auth/role-grants/session-second-factor'),
+  sessionFactorProven: () => true,
+}));
 import { captureBatch } from './obligations/finance-obligation-batch-write.helper';
 import { FinanceObligationPayerSource } from './obligations/finance-obligation-payer.helper';
 import { decideBatchItem } from './obligations/finance-obligation-issue.helper';
@@ -741,6 +746,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
     };
     const { audit_logs, ...data } = {
       $queryRaw: jest.fn().mockResolvedValue([{ id: draft.id }]),
+      ...feeGrantRows('s1', 'finance_approver'),
       fee_policy_versions: {
         findFirst: jest.fn(({ where }: { where: { status?: string } }) =>
           Promise.resolve(where.status === 'published' ? null : draft),
@@ -846,7 +852,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
   it('obligation batch: captureBatch', async () => {
     await auditsOnTxAndFailsWithIt(() => {
       const tx = {
-        $executeRaw: jest.fn().mockResolvedValue(1),
+        ...feeGrantRows('s1'),
         tenants: {
           findUnique: jest
             .fn()
@@ -861,6 +867,9 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
           createMany: jest.fn(),
           findMany: jest.fn(),
           count: jest.fn(),
+        },
+        academic_years: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'ay1' }),
         },
         fee_policy_versions: {
           findFirst: jest.fn().mockResolvedValue({
@@ -1073,6 +1082,7 @@ describe('FR-004 behaviour: the obligation, bulk-issue and fee-structure writers
         $transaction: jest.fn(async (work: (tx: unknown) => unknown) =>
           work({
             $queryRaw: lockQuery,
+            ...feeGrantRows('school-1'),
             invoices: { findFirst, updateMany },
             invoice_items: {
               deleteMany: jest.fn(),

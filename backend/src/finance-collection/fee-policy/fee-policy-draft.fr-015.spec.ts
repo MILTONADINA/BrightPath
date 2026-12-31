@@ -5,6 +5,11 @@ import { FINANCE_COLLECTION_CAPABILITY_KEY } from '../finance-collection-capabil
 import { FINANCE_COLLECTION_REQUIREMENT_KEY } from '../applicability/finance-collection-applicability.guard';
 import { FeePolicyService } from '../../finance/fee-policy.service';
 import { FeePolicyPublishService } from '../../finance/fee-policy-publish.service';
+import { feeGrantRows } from '../../finance/fee-grant.spec-helper';
+jest.mock('../../auth/role-grants/session-second-factor', () => ({
+  ...jest.requireActual('../../auth/role-grants/session-second-factor'),
+  sessionFactorProven: () => true,
+}));
 import { FinanceFeePolicyController } from '../../finance/finance-fee-policy.controller';
 import {
   feePolicyAmbiguities,
@@ -57,6 +62,7 @@ function draftRow(overrides: Partial<Record<string, unknown>> = {}) {
 function prismaMock(draft = draftRow()) {
   const tx = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: draft.id }]),
+    ...feeGrantRows('s1', 'finance_approver'),
     fee_policy_versions: {
       findFirst: jest
         .fn()

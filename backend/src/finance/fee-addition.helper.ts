@@ -4,10 +4,8 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { writeFinanceCollectionAudit } from '../finance-collection/fee-policy/finance-collection-audit.helper';
 import type { RecordFeeAdditionDto } from './dto/fee-addition.dto';
 import type { FeeKind } from './dto/fee-replacement.dto';
-import {
-  withFeeCatalogLock,
-  withFeeCatalogRecording,
-} from './fee-catalog-lock.helper';
+import { withFeeCatalogLock } from './fee-catalog-lock.helper';
+import { feePrewrite, requireFeeWriteGrant } from './fee-write-grant.helper';
 import { lockFinanceTenantWriter } from './finance-exact-relation-guard.helper';
 import { loadFeeComponents } from './fee-component.helper';
 import { financeForbidden } from './finance-refusal';
@@ -84,11 +82,8 @@ export function recordFeeAddition(
   actor: AdditionActor,
   dto: RecordFeeAdditionDto,
 ) {
-  const recorded = withFeeCatalogRecording(
-    prisma,
-    actor.tenantId,
-    true,
-    async (tx) => {
+  const recorded = withFeeCatalogLock(prisma, actor.tenantId, (tx) =>
+    feePrewrite(async (writing) => {
       // The school is that of the refused row, among those the caller holds.
       const refused = await tx.finance_obligation_batch_items.findFirst({
         where: {
@@ -106,6 +101,14 @@ export function recordFeeAddition(
         },
       });
       if (!refused) throw new NotFoundException('Refused batch item not found');
+      await lockFinanceTenantWriter(tx, actor.tenantId);
+      await requireFeeWriteGrant(
+        tx,
+        actor.tenantId,
+        refused.organization_id,
+        actor.actorId,
+        'finance.fee.draft',
+      );
       const at = {
         tenantId: actor.tenantId,
         organizationId: refused.organization_id,
@@ -161,7 +164,6 @@ export function recordFeeAddition(
         };
       }
       // Reuse issuance's identity decision, not display names from the refusal.
-      await lockFinanceTenantWriter(tx, actor.tenantId);
       const version = await loadPublishedVersion(
         tx,
         actor.tenantId,
@@ -194,6 +196,7 @@ export function recordFeeAddition(
         throw new ConflictException(
           'These fees do not match the learner’s current refusal',
         );
+      writing();
       const row = await tx.finance_fee_additions.create({
         data: {
           ...pair,
@@ -205,7 +208,7 @@ export function recordFeeAddition(
       });
       await audit(tx, actor, row.id, 'recorded');
       return { id: row.id, status: 'waiting' };
-    },
+    }),
   );
   // Two records of one pair at once: the live-pair index refuses the second.
   return recorded.catch((error: unknown) => {
@@ -251,23 +254,39 @@ export function approveFeeAddition(
   actor: AdditionActor,
   id: string,
 ) {
-  return besideIssuing(prisma, actor.tenantId, async (tx) => {
-    const row = await liveRow(tx, actor, id);
-    if (row.withdrawn_at) {
-      throw new ConflictException('This record was withdrawn');
-    }
-    if (row.drafted_by === actor.actorId) {
-      throw financeForbidden('A second person approves an additional fee');
-    }
-    if (!row.approved_at) {
-      await tx.finance_fee_additions.updateMany({
-        where: { id, tenant_id: actor.tenantId, approved_at: null },
-        data: { approved_by: actor.actorId, approved_at: new Date() },
-      });
-      await audit(tx, actor, id, 'approved');
-    }
-    return { id, status: 'approved' };
-  });
+  return besideIssuing(prisma, actor.tenantId, (tx) =>
+    feePrewrite(async (writing) => {
+      const row = await liveRow(tx, actor, id);
+      await requireFeeWriteGrant(
+        tx,
+        actor.tenantId,
+        row.organization_id,
+        actor.actorId,
+        'finance.fee.publish',
+      );
+      if (row.withdrawn_at) {
+        throw new ConflictException('This record was withdrawn');
+      }
+      if (row.drafted_by === actor.actorId) {
+        throw financeForbidden('A second person approves an additional fee');
+      }
+      if (!row.approved_at) {
+        writing();
+        await tx.finance_fee_additions.updateMany({
+          where: {
+            id,
+            tenant_id: actor.tenantId,
+            organization_id: row.organization_id,
+            approved_at: null,
+            withdrawn_at: null,
+          },
+          data: { approved_by: actor.actorId, approved_at: new Date() },
+        });
+        await audit(tx, actor, id, 'approved');
+      }
+      return { id, status: 'approved' };
+    }),
+  );
 }
 
 /** Every version row of an item's key; a structure key has none. */
@@ -304,47 +323,62 @@ export function withdrawFeeAddition(
   actor: AdditionActor,
   id: string,
 ) {
-  return besideIssuing(prisma, actor.tenantId, async (tx) => {
-    const row = await liveRow(tx, actor, id);
-    if (row.withdrawn_at) return { id, status: 'withdrawn' };
-    if (row.approved_at) {
-      const year = {
-        tenant_id: actor.tenantId,
-        organization_id: row.organization_id,
-        academic_year_id: row.academic_year_id,
-      };
-      const added = await lineOf(tx, actor.tenantId, row.new_fee_key);
-      const beside = await lineOf(tx, actor.tenantId, row.old_fee_key);
-      const issued = await tx.invoice_items.findFirst({
-        where: {
+  return besideIssuing(prisma, actor.tenantId, (tx) =>
+    feePrewrite(async (writing) => {
+      const row = await liveRow(tx, actor, id);
+      await requireFeeWriteGrant(
+        tx,
+        actor.tenantId,
+        row.organization_id,
+        actor.actorId,
+        'finance.fee.draft',
+      );
+      if (row.withdrawn_at) return { id, status: 'withdrawn' };
+      if (row.approved_at) {
+        const year = {
           tenant_id: actor.tenantId,
-          ...added,
-          invoices: {
-            is: {
-              ...year,
-              students: {
-                is: {
-                  invoices: {
-                    some: { ...year, invoiceItems: { some: beside } },
+          organization_id: row.organization_id,
+          academic_year_id: row.academic_year_id,
+        };
+        const added = await lineOf(tx, actor.tenantId, row.new_fee_key);
+        const beside = await lineOf(tx, actor.tenantId, row.old_fee_key);
+        const issued = await tx.invoice_items.findFirst({
+          where: {
+            tenant_id: actor.tenantId,
+            ...added,
+            invoices: {
+              is: {
+                ...year,
+                students: {
+                  is: {
+                    invoices: {
+                      some: { ...year, invoiceItems: { some: beside } },
+                    },
                   },
                 },
               },
             },
           },
-        },
-        select: { id: true },
-      });
-      if (issued) {
-        throw new ConflictException(
-          'A bill was already issued for this additional fee, so it cannot be withdrawn',
-        );
+          select: { id: true },
+        });
+        if (issued) {
+          throw new ConflictException(
+            'A bill was already issued for this additional fee, so it cannot be withdrawn',
+          );
+        }
       }
-    }
-    await tx.finance_fee_additions.updateMany({
-      where: { id, tenant_id: actor.tenantId, withdrawn_at: null },
-      data: { withdrawn_by: actor.actorId, withdrawn_at: new Date() },
-    });
-    await audit(tx, actor, id, 'withdrawn');
-    return { id, status: 'withdrawn' };
-  });
+      writing();
+      await tx.finance_fee_additions.updateMany({
+        where: {
+          id,
+          tenant_id: actor.tenantId,
+          organization_id: row.organization_id,
+          withdrawn_at: null,
+        },
+        data: { withdrawn_by: actor.actorId, withdrawn_at: new Date() },
+      });
+      await audit(tx, actor, id, 'withdrawn');
+      return { id, status: 'withdrawn' };
+    }),
+  );
 }

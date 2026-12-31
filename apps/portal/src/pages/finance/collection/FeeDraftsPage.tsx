@@ -141,7 +141,7 @@ export default function FeeDraftsPage() {
                       }
                       sx={{ minHeight: 48 }}
                     >
-                      <ListItemText primary={d.name} secondary={rowSecondary(d)} />
+                      <ListItemText primary={<><span>{d.name}</span> · <span>{d.school_name ?? 'School unavailable'}</span></>} secondary={rowSecondary(d)} />
                     </ListItemButton>
                   </ListItem>
                 ))}

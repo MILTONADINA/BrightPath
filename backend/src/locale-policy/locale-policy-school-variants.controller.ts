@@ -17,6 +17,7 @@ import {
   localePolicyNotFound,
   type LocalePolicyRequest,
 } from './locale-policy-request';
+import { LocalePolicyNamedGrantOnly } from './locale-policy-named-grant.decorator';
 import {
   LocalePolicyRead,
   LocalePolicySchoolRoutes,
@@ -49,6 +50,7 @@ type ChoicesPage = Omit<SchoolSchemaVariantPageDto, 'institution_type'>;
 
 @Controller('academic/institution-schema-variants')
 @LocalePolicySchoolRoutes()
+@LocalePolicyNamedGrantOnly()
 export class LocalePolicySchoolVariantsController {
   constructor(private readonly prisma: PrismaService) {}
 

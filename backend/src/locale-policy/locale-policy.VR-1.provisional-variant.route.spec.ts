@@ -107,6 +107,10 @@ async function ask(
   ]);
   db.organizations.findFirst.mockImplementation(school.findFirst);
   db.organizations.findMany.mockImplementation(school.findMany);
+  // SV-7: a level write compares the variant with the school's taxonomy type.
+  db.institution_taxonomy_versions.findFirst.mockResolvedValue({
+    institution_type: variant.institution_types[0],
+  });
   db.institution_schema_variants.findUnique.mockResolvedValue(variant);
   db.institution_schema_variants.findMany.mockResolvedValue([variant]);
   db.academic_level_structures.create.mockResolvedValue(structureRow());

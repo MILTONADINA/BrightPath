@@ -11,6 +11,7 @@ import { requestGrantPrincipalId } from '../common/request-identity';
 import { requireTenantId } from '../common/require-tenant-id';
 import { LOCALE_POLICY_OPERATION_KEY } from './locale-policy-admission.guard';
 import { LocalePolicyCapabilityService } from './locale-policy-capability.service';
+import { LOCALE_NAMED_GRANT_ONLY_KEY } from './locale-policy-named-grant.decorator';
 import {
   localePolicyOperation,
   type LocalePolicyOperationId,
@@ -62,7 +63,12 @@ export class LocalePolicyCapabilityGuard implements CanActivate {
     // LG-4: the real person; an impersonated request is refused before any read.
     const actorId = requestGrantPrincipalId(req);
     const needed = id ? localePolicyOperation(id).capability : null;
-    const roleHeld = id ? ROLE_HELD[id] : undefined;
+    // SV-4: a route that shares a role-held id but asks the named grant alone.
+    const namedOnly =
+      this.reflector.getAllAndOverride<unknown>(LOCALE_NAMED_GRANT_ONLY_KEY, [
+        context.getClass(),
+      ]) === true;
+    const roleHeld = id && !namedOnly ? ROLE_HELD[id] : undefined;
     let schools: string[] = [];
     if (needed)
       schools = roleHeld

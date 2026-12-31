@@ -24,6 +24,10 @@ import {
   resolveRegistrationWindow,
 } from './university-registration-period-window.helper';
 import type { RegistrationSources } from './university-registration-sources.helper';
+import {
+  achievementFact,
+  waiverFact,
+} from './university-qualification-facts.spec-helper';
 
 /*
  * FR-009 / BP-BLUEPRINT-0508-001: distinct idempotent versioned transitions
@@ -114,8 +118,10 @@ function buildPrisma(state: State) {
     students: readTable(() => state.students),
     tertiary_registration_policies: readTable(() => state.policies),
     tertiary_course_versions: readTable(() => state.courseVersions),
-    tertiary_achievement_evidence: readTable(() => state.evidence),
-    tertiary_prerequisite_waivers: readTable(() => state.waivers),
+    university_qualification_facts: readTable(() => [
+      ...state.evidence.map(achievementFact),
+      ...state.waivers.map(waiverFact),
+    ]),
     tertiary_catalogue_publications: readTable(() => state.catalogue),
     tertiary_offering_publications: readTable(() => state.publications),
     tertiary_academic_period_versions: readTable(() => state.periods),

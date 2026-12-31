@@ -14,6 +14,7 @@ import {
   type Tables,
 } from './university-tertiary-prisma.spec-helper';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import { achievementFact } from './university-qualification-facts.spec-helper';
 
 /*
  * FR-003 / FR-004 / US-88.3 / BP-BLUEPRINT-0505-001: evaluate reads the same live
@@ -110,20 +111,22 @@ function fixture(): Tables {
         load_units: { credit: 4, contact: 4 },
       },
     ],
-    tertiary_achievement_evidence: [
-      {
-        tenant_id: TENANT,
-        organization_id: SCHOOL,
-        student_id: LEARNER,
-        course_key: 'MTH101',
-        achievement_version: 1,
-        grade_state: 'published',
-        passed: true,
-        transfer_equivalency_id: null,
-        transfer_corrected: false,
-      },
+    university_qualification_facts: [
+      ...[
+        {
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          student_id: LEARNER,
+          course_key: 'MTH101',
+          achievement_version: 1,
+          grade_state: 'published',
+          passed: true,
+          transfer_equivalency_id: null,
+          transfer_corrected: false,
+        },
+      ].map(achievementFact),
     ],
-    tertiary_prerequisite_waivers: [],
+
     tertiary_offering_publications: [
       publication(OFF_A, '2026-11-10T08:00:00Z', '2026-11-10T10:00:00Z'),
       publication(OFF_B, '2026-11-10T10:00:00Z', '2026-11-10T12:00:00Z'),
@@ -241,7 +244,7 @@ describe('FR-004 / US-88.3 evaluate from the live snapshot: each predicate mutat
     ],
     [
       'prerequisite',
-      (h: Harness) => (h.tables.tertiary_achievement_evidence.length = 0),
+      (h: Harness) => (h.tables.university_qualification_facts.length = 0),
     ],
     [
       'corequisite',

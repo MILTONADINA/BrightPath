@@ -318,6 +318,16 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'boarding.welfare_assignments.decide', proofs: ASSIGNMENT_PROOFS },
   { id: 'boarding.placement_assignments.decide', proofs: ASSIGNMENT_PROOFS },
   { id: 'staff.hr_assignments.decide', proofs: ASSIGNMENT_PROOFS },
+  // Feature 88 qualification records: another person publishes a draft, and
+  // nobody decides a record about themself.
+  {
+    id: 'university.qualification_policy.publish',
+    proofs: ['university/university-qualification-rules.spec.ts'],
+  },
+  {
+    id: 'university.qualification_record.record',
+    proofs: ['university/university-qualification-rules.spec.ts'],
+  },
   // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
   // as finance.correction.prepare is; the drafter never admits or approves.
   {
@@ -576,6 +586,16 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'asset.alert.list',
   // FR-012 quarantines one expired lot; it names no approving second actor.
   'asset.stock.lot.quarantine_expired',
+  // Wave c2 assignment history: reads by the school-named approver.
+  'boarding.welfare_assignments.history',
+  'boarding.placement_assignments.history',
+  'staff.hr_assignments.history',
+  'university.qualification_policy.draft',
+  'university.qualification_policy.current.read',
+  'university.qualification_policy.drafts.list',
+  'university.qualification.programmes.list',
+  'university.qualification.subjects.list',
+  'university.qualification_record.list',
   // Wave a1: one actor drafts or reads.
   'staffing.department_membership.version.draft',
   'staffing.department_membership.version.list',
@@ -587,10 +607,6 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
-  // Wave c2 assignment history: reads by the school-named approver.
-  'boarding.welfare_assignments.history',
-  'boarding.placement_assignments.history',
-  'staff.hr_assignments.history',
   // Wiring wave b: reads, one appointed publication and the two refusal-only routes.
   'security.entry_procedure.draft.read',
   'security.entry_procedure.version.read',

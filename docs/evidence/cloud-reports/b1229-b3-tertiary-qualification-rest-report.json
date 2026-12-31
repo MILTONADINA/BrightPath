@@ -1,0 +1,130 @@
+{
+ "verdict": "PARTIAL",
+ "head": "dae7ecd661 (last code commit; this report is the commit after it)",
+ "base": "origin/dev a562202298, merged in 04157ff4e8; no conflict is left",
+ "built": [
+  "J150, J151, J155, J156: typed tables with row security, stored named-approver admission, two-person policy publication, append-only records, governed readers for registration and publication",
+  "8 routes under /university/governance/qualifications with pickers, keyset pages and validated DTOs",
+  "8 catalogue operations, each with its own pending requirement id, ledger BM-242, on no release list",
+  "portal screen /university/governance/qualifications with menu entry; no system id is typed",
+  "the screen's capability id emitted by GET /me/capabilities to holders of a stored nomination",
+  "admitting and refusing tests through the module's real routes"
+ ],
+ "already_on_branch": [
+  "J152, J153, J154, J157, J158, J159 including the publish screen: origin/feature/cloud-b1229-b3-a2-registration-progression at acb02271b7. Nothing was built for them here. Its quick verifier says FIX (cloud-verify-b1229-q-a2-registration-progression-acb022: F1, F2, F5 HIGH/MEDIUM, F3, F4 LOW); not repaired here, not this lane's files.",
+  "Portal components/governed/{FieldsDialog.tsx,describe-refusal.ts,inputs.ts,refusal.tsx}: copied unchanged from the a1 research branch so a join has one content."
+ ],
+ "spec_map": [
+  {
+   "criterion": "J150 J151 J155 J156 admission",
+   "clause": "stored grant admits, its absence refuses",
+   "test": "backend/src/university/university-qualification.http.spec.ts",
+   "red": "12 of 19 failed with the requireNamedApprover call disabled",
+   "green": "19 of 19",
+   "code": "backend/src/university/qualifications/qualification-scope.helper.ts"
+  },
+  {
+   "criterion": "separation",
+   "clause": "nobody publishes their own draft or decides their own record",
+   "test": "backend/src/university/university-qualification-rules.spec.ts",
+   "red": "not recorded",
+   "green": "pass",
+   "code": "backend/src/university/qualifications/qualification-policies.service.ts, backend/src/university/qualifications/qualification-facts.service.ts"
+  },
+  {
+   "criterion": "verifier F3",
+   "clause": "a withdrawal is never blocked by a lapsed policy or departed subject",
+   "test": "backend/src/university/university-qualification-rules.spec.ts",
+   "red": "not recorded",
+   "green": "pass",
+   "code": "backend/src/university/qualifications/qualification-fact-rules.helper.ts"
+  },
+  {
+   "criterion": "verifier F6",
+   "clause": "a waiver lapses with its evidence",
+   "test": "backend/src/university/tertiary-prerequisite-evaluation.spec.ts",
+   "red": "the older fixture (waiver with no evidence) failed after the change",
+   "green": "pass",
+   "code": "backend/src/university/qualifications/governed-qualification-reads.helper.ts"
+  }
+ ],
+ "verifier_findings_02fbc3": {
+  "F1": "repaired in 6d0d574c97: the wave A2 catalogue rows are spread once",
+  "F2": "closed by 1dc4f6ab9a: catalogue rows and openapi",
+  "F3": "repaired in 6d0d574c97",
+  "F4": "closed by 1dc4f6ab9a",
+  "F5": "NOT repaired, see questions",
+  "F6": "repaired in 6d0d574c97"
+ },
+ "missing": [
+  "Six-point item 3: the portal capability-id census does not see BP-TERTIARY-QUAL-DRAFTLIST-001, because scripts/generate-portal-capability-ids.mjs (protected) reads no source that carries a stored-grant id",
+  "Item 4: no case writes the nomination through the approver routes; the HTTP spec seeds the stored row in the shape those routes write. Staff membership in it rests on a stored role grant (role 'teacher'), no user_roles row",
+  "No route-level test of the two-person publish or of a record write; those are service tests with a Prisma double",
+  "No portal test of the new screen",
+  "Migrations and their triggers were not run against a database"
+ ],
+ "questions": [
+  "QUESTION: the release catalogue still logs EXCLUDED_FAMILY_ROUTED for boarding.welfare_assignments.{decide,history} and boarding.placement_assignments.{decide,history}, which came with the wave c2 merge. A release-restricted runtime would refuse to start on these rows. Lane 8b or the release owner must decide: route them out of the build or move the family into the release. Not changed here.",
+  "QUESTION (verifier F5): provider admission matches the provider code school-wide, ignoring programme and person, so revoking one record leaves admission while another current record names the code. Is admission meant to be per programme? The reader is unchanged.",
+  "QUESTION (PROVISIONAL): legacy tertiary_lecturer_qualifications, tertiary_delivery_providers, tertiary_achievement_evidence and tertiary_prerequisite_waivers rows are no longer read. Nothing wrote them; no stored row was changed.",
+  "QUESTION: a qualification record needs one named approver who is not its subject. Should it need two people, like the policy?",
+  "QUESTION: the reference on an achievement's source document is free text the person copies from the document. Is that acceptable, or should it be picked from stored results and transfers?",
+  "QUESTION: the brief's wave c2 commit c3efd09337 holds boarding and HR assignment work, not qualification code. It was merged as told (through its dev join 9dd9ce5db8). Is that wanted on this branch?"
+ ],
+ "owner_questions": [
+  "Same list as questions."
+ ],
+ "owner_must_add": [
+  "BP-TERTIARY-QUAL-{POLICYDRAFT,POLICYPUBLISH,POLICYCURRENT,DRAFTLIST,PROGRAMMES,SUBJECTS,RECORD,RECORDLIST}-001, each with -AC-001"
+ ],
+ "not_done": [
+  "Join: add a named-approver decider for the two qualification controllers to the G3.3 census helper and pins (the census reports the 8 routes as having no route-level decider; their services ask the named approver)",
+  "Join: G5.5 and G3.3 count pins, production-mode admission matrix, G3.3 first-half rows for the 8 new ids",
+  "Join: wire-contract inventory (scripts/wire-contract-inventory.json), two restore notes of 20261110124526 must list migrations 20261222154000 and 20261222154100, capability-id generator, Dart client (not regenerated)",
+  "The HTTP spec mounts UniversityModule, not the application's global guards"
+ ],
+ "design_choices": [
+  "Four record families; the programme is academic_programs.id; evidence is a list of text references",
+  "A lecturer counts only when the programme version names an academic_program_id",
+  "A published policy never starts in the past",
+  "A withdrawal copies the withdrawn record's policy and provenance",
+  "Pickers list the first 100 and say so"
+ ],
+ "changed_assertions": [
+  "Readers' specs (tertiary-offering-publication and its response-shape, tertiary-prerequisite-evaluation and its response-shape, tertiary-registration-{evaluate,submit,transition}, university-registration-late-override): fixtures now supply governed qualification records; programme versions carry academic_program_id",
+  "university-catalogue-reads.helper.spec.ts: achievement case rewritten (latest per stream, newest first); the waiver page-size assertion is weaker (take > 0 instead of take equal to the prerequisite count) and the case is retitled",
+  "university-complete-reads.helper.spec.ts: the counted model is university_qualification_facts",
+  "tertiary-prerequisite-evaluation.spec.ts: the waiver now names its evidence; added: the waiver lapses when the evidence is revoked",
+  "staging-release-catalogue.adapter.spec.ts, FR-010.prototypeModulesAbsent.test.ts: the new screen id and binding added",
+  "separation-of-duty.census.spec.ts, release-catalogue-fr-007.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts: rows added for the 8 ids, none relaxed"
+ ],
+ "regenerated": [
+  "backend/openapi.json",
+  "backend/operation-catalogue.json",
+  "packages/shared/src/api/generated/operations.ts"
+ ],
+ "checks": {
+  "backend_tsc_and_build": "clean at 04157ff4e8",
+  "portal_typecheck": "PASS, 0 errors",
+  "portal_lint_ci": "3 react-refresh warnings in pages/finance/collection/fee-version-identity.tsx, not touched here",
+  "backend_jest_touched_folders": "at 04157ff4e8: 28 suites / 52 tests failed, 26885 passed of 26937. origin/dev a562202298: 24 / 45 failed, 26619 passed of 26664",
+  "new_red_against_dev": "INV-AUTHZ-167 admission matrix (both slices); INV-AUTHZ-355 profile writers (wave c2 boarding/assignment-approver.runner.mjs); G3.3 catalogue scope, two cases (both slices); G5.5, three cases (both slices). Also red on dev but now naming these ids too: G3.3 first-half, FR-007, G1.6 separation of duty (the last two list only dev's ids after dae7ecd661)",
+  "portal_vitest_navigation_hooks_routes_capability_ids": "3 failed, 147 passed. One of the three fails on dev too; all three are the capability-id census",
+  "domain_persistence_and_migration_rls": "both fail with output identical to origin/dev (platform_* tables); no finding on a new table",
+  "restore_note_dependencies": "22 problems; 20 on dev, 2 from these migrations (join step above)",
+  "unbounded_queries": "PASS: 8864 backend files, 1861 findMany calls, zero unbounded",
+  "god_files": "PASS: 8428 source files scanned with four per-tree floors"
+ },
+ "commits": [
+  "c8c1c9a2bf merge: wave c2 assignment slice (c3efd09337) with its dev join 9dd9ce5db8",
+  "02fbc339cc feat(university): governed qualification records",
+  "1dc4f6ab9a feat(university): catalogue rows, publication, contract projections and spec updates",
+  "7fa214ebd8 feat(portal): qualification records screen",
+  "eea9bd1ebe test(university): stored nominations admit the qualification routes",
+  "ace99eb223 fix(university): picker reads state their take",
+  "6d0d574c97 fix(university): verifier findings F1, F3, F6",
+  "04157ff4e8 merge: origin/dev",
+  "dae7ecd661 test(university): classify and pin the qualification operations"
+ ],
+ "migration_numbers_needed": 0
+}

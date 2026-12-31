@@ -381,4 +381,21 @@ describe('the grantable people list (FR-097, AS-CG5)', () => {
     const none = await read(w.a, 'people?q=bako').expect(200);
     expect(none.body.items).toEqual([]);
   });
+
+  it('FR-073 (BP-GRANT-ISSUE-001): the approver picker of school A never lists a person who is staff only at school B', async () => {
+    const w = await world();
+    signedIn(w.admin, w.tenantId);
+    const atA = await read(w.a, 'people').expect(200);
+    expect(atA.body.items).toEqual([
+      { id: w.staff, display_name: 'Amina Staff' },
+    ]);
+    const byName = await read(w.a, 'people?q=bako').expect(200);
+    expect(byName.body.items).toEqual([]);
+    // The same person is listed at their own school: the fixture holds them.
+    signedIn(w.adminB, w.tenantId);
+    const atB = await read(w.b, 'people').expect(200);
+    expect(atB.body.items).toEqual([
+      { id: w.staffB, display_name: 'Bako Sibling' },
+    ]);
+  });
 });

@@ -191,10 +191,10 @@ const SELECTED = [
 // Integration 4: rows of judged members that cite list-A requirements, so both
 // selectors take them. Nothing here is signed or enabled by this pin.
 
-// Reads serving listed requirements (10).
+// Reads serving listed requirements (9).
 // Reason: the pickers and lists the screens of those requirements need, from
 // members reads 2b (87a23b6c71: year, staff, calendar, cohort and assignment
-// reads), class teacher (edb1da921a: its list), J002 (4bab44a138: the two
+// reads; the year list left for the joined head's year choices), class teacher (edb1da921a: its list), J002 (4bab44a138: the two
 // enrolment reads) and grade chain (76c8b93981: the draft assessments list;
 // its awaiting list left with its route at the join).
 // Ledger BM-172, BM-176.
@@ -207,7 +207,6 @@ const INTEGRATION_4_READS = [
   'academic.calendar.validation',
   'academic.class_teacher.list',
   'academic.cohort.list',
-  'academic.year.list',
   'enrolment.membership.list',
   'enrolment.prerequisite-policy.read',
   'publication.grade.draft.assessments.read',

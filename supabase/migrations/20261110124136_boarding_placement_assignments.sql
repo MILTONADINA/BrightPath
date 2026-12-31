@@ -16,7 +16,8 @@
 --   Reversal is a new migration that removes, in this order, the table
 --   boarding_placement_assignments.
 --   Revert first the later migrations that mention these objects
---   (20261110124524_06_boarding_reconciliation_resolutions).
+--   (20261229224200_boarding_placement_assignment_lifecycle,
+--   20261110124524_06_boarding_reconciliation_resolutions).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

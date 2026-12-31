@@ -83,7 +83,13 @@ function admits(ids: string[]) {
           meta: { limit: 100, has_more: false, next_cursor: null, complete: true },
         },
       };
-    if (url === '/academic/calendar-years') return listed(school.years);
+    if (url === '/academic/calendar-years')
+      return listed(school.years.map((year) => {
+        const published = school.calendars.find((v) => v.academic_year_id === year.id && v.status === 'published');
+        return { ...year, published_calendar: published ? { id: published.id, version_no: published.version_no } : null };
+      }));
+    if (url === '/academic/assignments/staff-choices')
+      return listed([{ id: STAFF, staff_number: 'S-1', name: 'Amina Otieno' }]);
     if (url === '/academic/calendars')
       return listed(school.calendars.filter((v) => v.academic_year_id === config?.params?.academic_year_id));
     if (url.endsWith('/validation')) return envelope({ id: CALENDAR, status: 'draft', errors: [] });
@@ -195,8 +201,7 @@ describe('academic set-up by grant, typing no id', () => {
     expect(postsTo('/academic/calendars')[0]).toMatchObject({ academic_year_id: YEAR });
 
     await user.click(await screen.findByRole('link', { name: 'cohort screen' }));
-    await choose(user, 'Academic year', /^2027/);
-    await choose(user, 'Published calendar version', /^Version 1/);
+    await choose(user, 'Published calendar version', /^2027, calendar version 1/);
     noIdField();
     await user.type(screen.getByLabelText('Cohort name'), 'Grade 4 East');
     await choose(user, 'Grade level', /^Grade 4/);
@@ -250,13 +255,19 @@ describe('academic set-up by grant, typing no id', () => {
     expect(transport.get.mock.calls.map(([url]) => url)).not.toContain('/academic/cohorts');
   });
 
-  it('the cohort screen asks for no year or calendar list without the calendar grant', async () => {
+  it('the cohort screen reads the year list on the cohort grant alone, and no calendar drafts (B1229-AC1)', async () => {
     admits(['BP-ACADEMIC-COHORT-001']);
     open(ACADEMIC_VERSION_PATHS.cohorts);
-    expect(await screen.findByText(/needs the school calendar permission/)).toBeInTheDocument();
-    const asked = transport.get.mock.calls.map(([url]) => url);
-    expect(asked).not.toContain('/academic/calendar-years');
-    expect(asked).not.toContain('/academic/calendars');
+    expect(await screen.findByRole('combobox', { name: 'Published calendar version' })).toBeInTheDocument();
+    await waitFor(() => expect(transport.get.mock.calls.map(([url]) => url)).toContain('/academic/calendar-years'));
+    expect(transport.get.mock.calls.map(([url]) => url)).not.toContain('/academic/calendars');
+  });
+
+  it('the cohort screen asks for no year list without either grant', async () => {
+    admits(['BP-ACADEMIC-ASSIGNMENT-001']);
+    open(ACADEMIC_VERSION_PATHS.cohorts);
+    await waitFor(() => expect(transport.get.mock.calls.map(([url]) => url)).toContain('/me/capabilities'));
+    expect(transport.get.mock.calls.map(([url]) => url)).not.toContain('/academic/calendar-years');
   });
 });
 
@@ -305,10 +316,8 @@ describe('the superseding forms choose too', () => {
     const label = 'Supersede cohort Grade 4 East';
     await user.click(await screen.findByRole('button', { name: label }));
     const form = screen.getByRole('form', { name: label });
-    await user.click(await within(form).findByRole('combobox', { name: 'Academic year' }));
-    await user.click(await screen.findByRole('option', { name: /^2027/ }));
-    await user.click(within(form).getByRole('combobox', { name: 'New calendar version' }));
-    await user.click(await screen.findByRole('option', { name: /^Version 2/ }));
+    await user.click(await within(form).findByRole('combobox', { name: 'New calendar version' }));
+    await user.click(await screen.findByRole('option', { name: /^2027, calendar version 2/ }));
     await user.click(within(form).getByRole('combobox', { name: 'New grade level' }));
     await user.click(await screen.findByRole('option', { name: /^Grade 5/ }));
     noIdField();

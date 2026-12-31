@@ -338,6 +338,56 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the choice lists of the academic screens (feature 31
+  // FR-005.b). Ledger BM-242. Reason: they are new reads with no row in the
+  // product requirement register, and a list A id would grow a release list.
+  // Review: docs/evidence/cloud-reports/b1229-pickers-cohort-assignment-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.year.choices_read',
+    requirement: 'BP-ACADEMIC-YEAR-CHOICES-001',
+    binding: 'GET /api/v1/academic/calendar-years',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.assignment.staff_choices_read',
+    requirement: 'BP-ACADEMIC-STAFF-CHOICES-001',
+    binding: 'GET /api/v1/academic/assignments/staff-choices',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
+  // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
+  // Reason: the two routes are not the operations row 27 admits
+  // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
+  // admit them. Each cites its own id and is on no release list.
+  // Ledger BM-224. CTO ruling 2026-12-29, owner confirms before main
+  {
+    operation: 'attendance.register.mark.correct',
+    requirement: 'attendance.register.mark.correct',
+    binding: 'POST /api/v1/attendance/records/:id/corrections',
+    ledger: 'BM-224',
+  },
+  {
+    operation: 'attendance.register.reopen',
+    requirement: 'attendance.register.reopen',
+    binding: 'POST /api/v1/attendance/records/:id/reopen',
+    ledger: 'BM-224',
+  },
 ] as const;
 
 const product = (path: string): string =>

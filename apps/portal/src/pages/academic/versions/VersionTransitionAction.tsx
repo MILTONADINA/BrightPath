@@ -3,6 +3,8 @@ import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { SignedInOnly } from './SignedInOnly';
+import { ServerChoiceField } from './ServerChoiceField';
+import type { ServerList } from './academic-choice-hooks';
 
 export interface TransitionField {
   name: string;
@@ -12,6 +14,8 @@ export interface TransitionField {
   options?: Array<{ value: string; label: string }>;
   /** A field that is chosen from a list the field itself reads, never typed. */
   render?: (value: string, set: (next: string) => void, disabled: boolean) => ReactNode;
+  /** The server list behind `options`: adds its load error, retry and next page. */
+  list?: ServerList;
 }
 
 export interface TransitionProps {
@@ -82,17 +86,20 @@ function TransitionForm({ label, online, baseVersion, fields, newIntent, save, f
         <Typography component="h3" variant="subtitle1">{label} — reviewed version {baseVersion}</Typography>
         <Typography variant="body2">A new version is appended. Historical references are kept.</Typography>
         {fields.map((field) => {
-          const disabled = pending || unconfirmed || Boolean(result);
-          const set = (next: string) => {
-            setValues((current) => ({ ...current, [field.name]: next }));
+          const locked = pending || unconfirmed || Boolean(result);
+          const change = (value: string) => {
+            setValues({ ...values, [field.name]: value });
             setIntent(newIntent());
           };
-          if (field.render) return <Box key={field.name}>{field.render(values[field.name], set, disabled)}</Box>;
-          return (
+          if (field.render) return <Box key={field.name}>{field.render(values[field.name], change, locked)}</Box>;
+          return field.list ? (
+            <ServerChoiceField key={field.name} label={field.label} value={values[field.name]} onChange={change}
+              list={{ ...field.list, choices: field.options ?? [] }} emptyText="" disabled={locked} />
+          ) : (
             <TextField key={field.name} label={field.label} value={values[field.name]}
               multiline={field.multiline} minRows={field.multiline ? 3 : undefined}
-              select={Boolean(field.options)} disabled={disabled}
-              onChange={(event) => set(event.target.value)}>
+              select={Boolean(field.options)} disabled={locked}
+              onChange={(event) => change(event.target.value)}>
               {field.options?.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
             </TextField>
           );

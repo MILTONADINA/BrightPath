@@ -92,12 +92,25 @@ export async function presentNominations(
       })
     : [];
   const ended = new Map(revocations.map((fact) => [fact.grant_id, fact]));
+  // Names come from this tenant's profiles only; a missing one stays null.
+  const people = rows.length
+    ? await prisma.profiles.findMany({
+        where: {
+          tenant_id: scope.tenantId,
+          id: { in: rows.map((row) => row.principal_id) },
+        },
+        select: { id: true, full_name: true },
+        take: rows.length,
+      })
+    : [];
+  const names = new Map(people.map((row) => [row.id, row.full_name]));
   return rows.map((row) => {
     const fact = ended.get(row.id);
     return {
       id: row.id,
       family: row.operations[0].slice(APPROVER_OPERATION_PREFIX.length),
       person_id: row.principal_id,
+      person_name: names.get(row.principal_id) ?? null,
       named_by: row.granted_by,
       effective_from: row.effective_from,
       effective_to: row.effective_to,
@@ -135,6 +148,7 @@ export async function nominationPage(
   const page = rows.slice(0, limit);
   return {
     pagination: 'LIVE_KEYSET',
+    families: [...APPROVER_FAMILIES],
     items: await presentNominations(prisma, scope, page, at),
     next_cursor: rows.length > limit ? page[page.length - 1].id : null,
   };

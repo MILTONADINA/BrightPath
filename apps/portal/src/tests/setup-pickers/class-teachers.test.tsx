@@ -62,6 +62,7 @@ function admits(ids: string[]) {
     if (url === '/academic/class-teachers')
       return listed([{ section_id: SECTION, section_name: 'East', class_name: 'Grade 4', academic_year_name: '2027', teacher }]);
     if (url === '/academic/assignments' || url === '/academic/cohorts') return listed([]);
+    if (url === '/academic/assignments/staff-choices') return listed([]);
     if (url === '/academic/staff-choices') return listed([{ id: STAFF, display_name: 'Amina Otieno' }]);
     throw new Error(`unexpected GET ${url}`);
   });

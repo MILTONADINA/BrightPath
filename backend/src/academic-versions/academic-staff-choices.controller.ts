@@ -7,51 +7,48 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
+import { SupabaseGuard } from '../auth/supabase.guard';
 import {
-  requestActorId,
+  requestGrantPrincipalId,
   requestRoleScope,
   requestTenantId,
 } from '../common/request-identity';
-import { ProjectResponseOnto } from '../common/validation/response-projection';
-import { AcademicSetupReadsService } from './academic-setup-reads.service';
+import { AcademicChoicesService } from './academic-choices.service';
 import {
-  AcademicStaffChoicePageDto,
-  AcademicStaffChoiceQueryDto,
-} from './dto/academic-setup-reads.dto';
+  RecordBoundaryChoiceQueryDto,
+  RecordBoundaryStaffChoicePageDto,
+} from './dto/record-boundary-choices.dto';
 
-/** Feature 31 FR-001.b: who a teaching assignment may name. */
+/** B1229-AC2: the teaching assignment screen chooses a staff member from here. */
 @ApiTags('Academic versions')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
-@ApiForbiddenResponse({ description: 'Capability not granted' })
-@Controller('academic/staff-choices')
+@ApiForbiddenResponse({ description: 'Forbidden' })
+@Controller('academic/assignments')
 @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 @SchoolCapability('BP-ACADEMIC-ASSIGNMENT-001')
 export class AcademicStaffChoicesController {
-  constructor(private readonly reads: AcademicSetupReadsService) {}
+  constructor(private readonly choices: AcademicChoicesService) {}
 
-  @Get()
-  @ProjectResponseOnto(AcademicStaffChoicePageDto)
+  @Get('staff-choices')
   @ApiOperation({
-    summary: 'Staff of this school to assign, by name (max 100 per page)',
+    summary:
+      'This school’s staff as id, staff number and name (max 100 per page)',
   })
-  @ApiOkResponse({ type: AcademicStaffChoicePageDto })
+  @ApiOkResponse({ type: RecordBoundaryStaffChoicePageDto })
   list(
     @Req() req: SchoolCapabilityRequest,
-    @Query() query: AcademicStaffChoiceQueryDto,
+    @Query() query: RecordBoundaryChoiceQueryDto,
   ) {
-    return this.reads.staffChoices(
-      {
-        actorId: requestActorId(req),
-        tenantId: requestTenantId(req),
-        scope: requestRoleScope(req),
-      },
+    return this.choices.staff(
+      requestGrantPrincipalId(req),
+      requestTenantId(req),
+      requestRoleScope(req),
       query,
     );
   }

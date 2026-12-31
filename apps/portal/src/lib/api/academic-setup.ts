@@ -1,10 +1,10 @@
 /**
  * Feature 31 FR-001.a, FR-003.a and FR-005.d: what the academic set-up screens
- * pick from, the year they may create, and class teachers (FR-001.d).
+ * write: the year they may create, and class teachers (FR-001.d).
  * Same-origin BFF through backendApi.
  */
 import { backendApi } from '@/lib/backend-api';
-import { unwrapEnvelope, type CohortVersion, type VersionPage } from '@/lib/api/academic-versions';
+import { unwrapEnvelope, type VersionPage } from '@/lib/api/academic-versions';
 
 /** The server's page maximum; a screen says so when more exist. */
 export const SETUP_PAGE = 100;
@@ -22,11 +22,6 @@ export interface StaffChoice {
   display_name: string | null;
 }
 
-export async function fetchAcademicYears() {
-  const { data } = await backendApi.get('/academic/calendar-years', { params: { limit: SETUP_PAGE } });
-  return unwrapEnvelope<VersionPage<AcademicYear>>(data);
-}
-
 export async function createAcademicYear(body: {
   intent_id: string;
   name: string;
@@ -37,14 +32,9 @@ export async function createAcademicYear(body: {
   return unwrapEnvelope<AcademicYear>(data);
 }
 
-export async function fetchCohortChoices() {
-  const { data } = await backendApi.get('/academic/cohorts', { params: { limit: SETUP_PAGE } });
-  return unwrapEnvelope<VersionPage<CohortVersion>>(data);
-}
-
-export async function fetchStaffChoices(q: string) {
+export async function fetchClassTeacherStaff(after?: string) {
   const { data } = await backendApi.get('/academic/staff-choices', {
-    params: { limit: SETUP_PAGE, ...(q ? { q } : {}) },
+    params: { limit: SETUP_PAGE, ...(after ? { after } : {}) },
   });
   return unwrapEnvelope<VersionPage<StaffChoice>>(data);
 }

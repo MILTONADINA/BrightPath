@@ -23,7 +23,8 @@ import {
 } from '@/lib/api/academic-setup';
 import { academicFailure, newAcademicIntentId } from '@/lib/api/academic-versions';
 import { AcademicEmpty, AcademicFailureNotice, AcademicLoading } from './AcademicVersionStates';
-import { StaffChoiceField } from './AssignmentChoices';
+import { useClassTeacherStaffChoices } from './academic-choice-hooks';
+import { ServerChoiceField } from './ServerChoiceField';
 import { SignedInOnly } from './SignedInOnly';
 
 const QUERY_KEY = ['academic-class-teachers'];
@@ -86,6 +87,15 @@ function AdmittedPanel({ online }: { online: boolean }) {
   );
 }
 
+/** Mounted only while a row is being changed, so the staff list is read on demand. */
+function ClassTeacherChoice(props: { value: string; onChange: (id: string) => void; online: boolean; label: string }) {
+  const staff = useClassTeacherStaffChoices(props.online);
+  return (
+    <ServerChoiceField label={props.label} value={props.value} onChange={props.onChange} list={staff}
+      emptyText="No staff records at this school yet." />
+  );
+}
+
 function SectionRow({ row, online }: { row: ClassTeacherSection; online: boolean }) {
   const queryClient = useQueryClient();
   const [choosing, setChoosing] = useState(false);
@@ -125,7 +135,7 @@ function SectionRow({ row, online }: { row: ClassTeacherSection; online: boolean
           {write.isError && <AcademicFailureNotice failure={academicFailure(write.error)} />}
           {choosing ? (
             <>
-              <StaffChoiceField value={staffId} onChange={choose} online={online} label={`Class teacher of ${name}`} />
+              <ClassTeacherChoice value={staffId} onChange={choose} online={online} label={`Class teacher of ${name}`} />
               <Button variant="contained" disabled={busy || !staffId} onClick={() => write.mutate(staffId)}>
                 Save class teacher
               </Button>

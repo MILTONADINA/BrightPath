@@ -16,9 +16,7 @@ const mockPost = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (url: string, ...args: unknown[]) => url === '/academic/calendar-years'
-      ? Promise.resolve(envelope({ data: [{ id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', is_current: true }], meta: { limit: 100, hasMore: false } }))
-      : url === '/academic/calendars'
-      ? Promise.resolve(envelope({ data: [{ id: CALENDAR, academic_year_id: YEAR, version_no: 1, status: 'published', terms: [] }], meta: { limit: 50, hasMore: false } }))
+      ? Promise.resolve(envelope({ data: [{ id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', published_calendar: { id: CALENDAR, version_no: 1 } }], meta: { limit: 100, hasMore: false } }))
       : url === '/academic/level-structures/in-force'
       ? Promise.resolve(envelope({ on_date: '2027-01-04', version: { levels: [{ code: 'G7', name: 'Grade 7', ordinal: 1 }] } }))
       : mockGet(url, ...args),
@@ -65,10 +63,8 @@ function renderPage() {
 }
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, capacity = '30') {
-  await user.click(await screen.findByRole('combobox', { name: 'Academic year' }));
-  await user.click(await screen.findByRole('option', { name: /^2027/ }));
   await user.click(await screen.findByRole('combobox', { name: 'Published calendar version' }));
-  await user.click(await screen.findByRole('option', { name: /^Version 1/ }));
+  await user.click(await screen.findByRole('option', { name: '2027, calendar version 1' }));
   await user.type(screen.getByLabelText('Cohort name'), 'Grade 7 East');
   await user.click(await screen.findByRole('combobox', { name: 'Grade level' }));
   await user.click(await screen.findByRole('option', { name: /^Grade 7/ }));

@@ -5,9 +5,8 @@
  * supersedes the published version it reviewed. Prior versions stay readable
  * with their terms. Online-only: nothing is queued.
  *
- * The year is chosen or created here (FR-003.a); no id is typed.
- *
- * Calls (backend/openapi.json): GET /academic/calendars?academic_year_id,
+ * Calls (backend/openapi.json): GET /academic/calendar-years (the year list),
+ * GET /academic/calendars?academic_year_id,
  * POST /academic/calendars, GET /academic/calendars/:id/validation and
  * POST /academic/calendars/:id/publish.
  */
@@ -39,7 +38,9 @@ import {
   AcademicOfflineBanner,
   DraftErrorList,
 } from './AcademicVersionStates';
-import { AcademicYearChoice } from './AcademicYearChoice';
+import { useYearChoices } from './academic-choice-hooks';
+import { CreateAcademicYear } from './CreateAcademicYear';
+import { ServerChoiceField } from './ServerChoiceField';
 import { parseTerms, useOnline } from './academic-version-helpers';
 
 const STATUS: Record<CalendarVersion['status'], string> = {
@@ -66,6 +67,8 @@ export default function CalendarVersionsPage() {
     queryFn: () => fetchCalendarVersions(yearId),
     retry: false,
   });
+  const years = useYearChoices(online);
+  const yearChoices = years.rows.map((y) => ({ value: y.id, label: `${y.name} (${y.start_date} to ${y.end_date})` }));
   const rows = versions.data?.data ?? [];
   const published = rows.find((v) => v.status === 'published') ?? null;
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['academic-calendar-versions', yearId] });
@@ -95,14 +98,15 @@ export default function CalendarVersionsPage() {
         setPublishIntent(newAcademicIntentId());
         setConfirm(null);
         setMessage(`Version ${result.published.version_no} published. The previous version is kept as history.`);
+        void queryClient.invalidateQueries({ queryKey: ['academic-year-choices'] });
         void refresh();
       }
     },
   });
 
-  const chooseYear = (next: string) => {
+  const chooseYear = (id: string) => {
     setMessage(null);
-    setYearId(next);
+    setYearId(id);
   };
 
   const submitDraft = (event: FormEvent<HTMLFormElement>) => {
@@ -121,7 +125,16 @@ export default function CalendarVersionsPage() {
         School calendar versions
       </Typography>
       <AcademicOfflineBanner online={online} />
-      <AcademicYearChoice value={yearId} onChange={chooseYear} online={online} allowCreate />
+      <Box sx={{ mb: 2, maxWidth: 640 }}>
+        <ServerChoiceField
+          label="Academic year"
+          value={yearId}
+          onChange={chooseYear}
+          list={{ ...years, choices: yearChoices }}
+          emptyText="No academic years yet."
+        />
+        <CreateAcademicYear online={online} onCreated={chooseYear} />
+      </Box>
       {message && (
         <Alert severity="success" role="status" sx={{ mb: 2 }} onClose={() => setMessage(null)}>
           {message}

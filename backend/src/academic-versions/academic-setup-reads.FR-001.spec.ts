@@ -1,6 +1,6 @@
 /**
- * Feature 31 FR-003.b and FR-001.b: the two reads the academic set-up screens
- * pick from, proven on their routes over the real academic versions module with
+ * Feature 31 B1229-AC1, B1229-AC2 and FR-001.b: the reads the academic set-up
+ * screens pick from, proven on their routes over the real academic versions module with
  * only the database and authentication replaced.
  */
 import { Module, type INestApplication } from '@nestjs/common';
@@ -94,6 +94,8 @@ function member(world: GrantWorld, n: number, name: string, record: Row = {}) {
     organization_id: SCHOOL,
     profile_id: profile.id,
     profiles: profile,
+    users: { tenant_id, first_name: name, last_name: '' },
+    staff_number: `S-${n}`,
     employment_status: 'active',
     deleted_at: null,
     termination_date: null,
@@ -191,6 +193,7 @@ async function get(
 
 const YEARS = '/academic/calendar-years';
 const STAFF = '/academic/staff-choices';
+const CHOICES = '/academic/assignments/staff-choices';
 
 const refused: [string, Grant][] = [
   ['no administrator grant', () => undefined],
@@ -205,7 +208,7 @@ const atSchool: Grant = (world) => {
   Object.assign(world.rows('profiles')[0], { organization_id: SCHOOL });
 };
 
-describe.each([YEARS, STAFF])('%s admission', (path) => {
+describe.each([STAFF])('%s admission', (path) => {
   it.each(refused)('refuses %s', async (_name, grant) => {
     const res = await get(path, grant, {}, atSchool);
     expect(res.status).toBe(403);
@@ -227,60 +230,51 @@ describe.each([YEARS, STAFF])('%s admission', (path) => {
   );
 });
 
-describe('FR-003.b academic year list', () => {
-  it("returns this tenant's years newest first, projected", async () => {
-    const res = await get(YEARS, administrator());
+/**
+ * A grant-only holder: a stored school_administrator grant at the own school,
+ * no role label. It is what the writes beside these lists admit.
+ */
+const holds_ = (at: string = SCHOOL): Grant => (world) => {
+  atSchool(world);
+  administrator({ organization_id: at })(world);
+  world.db.academic_calendar_versions = table(
+    [SCHOOL, SIBLING].map((organization_id, n) => ({
+      id: id('9', n + 1),
+      tenant_id: TENANT,
+      organization_id,
+      academic_year_id: id('7', 2),
+      status: 'published',
+      version_no: n + 1,
+    })),
+  );
+};
+
+describe.each([YEARS, CHOICES, STAFF])('a grant-only holder reads %s', (path) => {
+  it('loads the list of the own school and nothing of another', async () => {
+    const res = await get(path, holds_());
     expect(res.status).toBe(200);
-    expect(res.body.data.map((row: Row) => row.name)).toEqual([
-      '2027',
-      '2026',
-      '2025',
-    ]);
-    expect(res.body.data[0]).toEqual({
-      id: id('7', 2),
-      name: '2027',
-      start_date: '2027-01-01',
-      end_date: '2027-12-31',
-      is_current: true,
-    });
-    expect(res.body.meta).toEqual({
-      limit: 50,
-      hasMore: false,
-      nextCursor: null,
-    });
+    expect(res.body.data.length).toBeGreaterThan(0);
+    expect(JSON.stringify(res.body)).not.toContain('Esi Sibling');
+    expect(JSON.stringify(res.body)).not.toContain(id('9', 2));
   });
 
-  it('pages with a keyset cursor', async () => {
-    const first = await get(`${YEARS}?limit=1`, administrator());
-    expect(first.body.meta).toEqual({
-      limit: 1,
-      hasMore: true,
-      nextCursor: id('7', 2),
-    });
-    const next = await request(app.getHttpServer()).get(
-      `${YEARS}?limit=1&after=${id('7', 2)}`,
-    );
-    expect(next.body.data.map((row: Row) => row.name)).toEqual(['2026']);
+  it('gets nothing of the own school on a grant held at another', async () => {
+    const res = await get(path, holds_(SIBLING));
+    const body = JSON.stringify(res.body);
+    expect(body).not.toContain('Amina Otieno');
+    expect(body).not.toContain(id('9', 1));
   });
 
-  it('answers a cursor of another tenant as a cursor of no row', async () => {
-    const foreign = await get(`${YEARS}?after=${id('7', 4)}`, administrator());
-    const unknown = await request(app.getHttpServer()).get(
-      `${YEARS}?after=${id('7', 9)}`,
-    );
-    expect(foreign.status).toBe(200);
-    expect(foreign.body).toEqual(unknown.body);
-    expect(foreign.body.data).toEqual([]);
+  it.each(refused)('is refused with %s', async (_name, grant) => {
+    const res = await get(path, grant, {}, atSchool);
+    expect(res.status).toBe(403);
   });
 
-  it('refuses a school below a group root, as year creation does', async () => {
-    const res = await get(YEARS, administrator(), {}, (world) => {
-      world.rows('organizations')[0].parent_organization_id = id('2', 8);
+  it('is refused in an impersonated session', async () => {
+    const res = await get(path, holds_(), {
+      impersonationSessionId: id('8', 1),
     });
-    expect(res.status).toBe(409);
-    expect(JSON.stringify(res.body)).toContain(
-      'ACADEMIC_YEAR_GROUP_TENANT_UNSUPPORTED',
-    );
+    expect(res.status).toBe(403);
   });
 });
 

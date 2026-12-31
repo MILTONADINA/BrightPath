@@ -6,7 +6,8 @@
  * sibling school's period; this screen shows its answer and never guesses.
  * Online-only: nothing is queued.
  *
- * Calls (backend/openapi.json): GET /academic/cohorts and POST /academic/cohorts.
+ * Calls (backend/openapi.json): GET /academic/cohorts, POST /academic/cohorts and
+ * GET /academic/calendar-years (the published calendars to choose from).
  * The enrolment acts (BP-ENROLMENT-CREATE-001, FR-039) are their own section.
  */
 import { useState, type FormEvent } from 'react';
@@ -30,10 +31,11 @@ import {
   AcademicOfflineBanner,
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
+import { useCalendarChoices } from './academic-choice-hooks';
+import { GradeLevelChoice } from './GradeLevelChoice';
+import { ServerChoiceField } from './ServerChoiceField';
 import { CohortSupersedeAction } from './AcademicTransitionActions';
 import { CohortEnrolSection } from '../enrolment/CohortEnrolSection';
-import { CalendarVersionChoice } from './CalendarVersionChoice';
-import { GradeLevelChoice } from './GradeLevelChoice';
 
 
 export default function CohortVersionsPage() {
@@ -53,6 +55,8 @@ export default function CohortVersionsPage() {
     queryFn: () => fetchCohorts(),
     retry: false,
   });
+
+  const calendars = useCalendarChoices(online);
 
   const publish = useMutation({
     mutationFn: publishCohort,
@@ -119,7 +123,7 @@ export default function CohortVersionsPage() {
                 <TableCell sx={{ overflowWrap: 'anywhere' }}>
                   <Box component="code">{c.id}</Box>
                 </TableCell>
-                <TableCell>{c.status === 'published' && <CohortSupersedeAction row={c} online={online} />}</TableCell>
+                <TableCell>{c.status === 'published' && <CohortSupersedeAction row={c} online={online} calendars={calendars} />}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -135,7 +139,13 @@ export default function CohortVersionsPage() {
           Publish a cohort
         </Typography>
         <Stack spacing={2} sx={{ maxWidth: 560 }}>
-          <CalendarVersionChoice value={calendarVersionId} onChange={setCalendarVersionId} online={online} />
+          <ServerChoiceField
+            label="Published calendar version"
+            value={calendarVersionId}
+            onChange={setCalendarVersionId}
+            list={calendars}
+            emptyText="No published calendar yet. Publish one under School calendar versions."
+          />
           <TextField label="Cohort name" value={name} onChange={(e) => setName(e.target.value)} />
           <GradeLevelChoice value={levelCode} onChange={setLevelCode} online={online} />
           <TextField

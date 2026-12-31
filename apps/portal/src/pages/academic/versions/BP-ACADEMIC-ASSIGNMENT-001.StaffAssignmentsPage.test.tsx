@@ -17,8 +17,8 @@ vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (url: string, ...args: unknown[]) => url === '/academic/class-teachers'
       ? Promise.resolve(envelope({ data: [], meta: { limit: 100, hasMore: false, nextCursor: null } }))
-      : url === '/academic/staff-choices'
-      ? Promise.resolve(envelope({ data: [{ id: STAFF, display_name: 'Amina Otieno' }], meta: { limit: 100, hasMore: false } }))
+      : url === '/academic/assignments/staff-choices'
+      ? Promise.resolve(envelope({ data: [{ id: STAFF, staff_number: 'S-1', name: 'Amina Otieno' }], meta: { limit: 100, hasMore: false } }))
       : url === '/academic/cohorts'
       ? Promise.resolve(envelope({ data: [{ id: COHORT, name: 'Grade 7 East', level_code: 'G7', version_no: 1, status: 'published' }], meta: { limit: 100, hasMore: false } }))
       : mockGet(url, ...args),
@@ -64,7 +64,7 @@ function renderPage() {
 
 async function fillForm(user: ReturnType<typeof userEvent.setup>, lastDay = '') {
   await user.click(await screen.findByRole('combobox', { name: 'Staff member' }));
-  await user.click(await screen.findByRole('option', { name: 'Amina Otieno' }));
+  await user.click(await screen.findByRole('option', { name: 'Amina Otieno (S-1)' }));
   await user.click(await screen.findByRole('combobox', { name: 'Published cohort version' }));
   await user.click(await screen.findByRole('option', { name: /^Grade 7 East/ }));
   await user.type(screen.getByLabelText('Subject code'), 'MATH');

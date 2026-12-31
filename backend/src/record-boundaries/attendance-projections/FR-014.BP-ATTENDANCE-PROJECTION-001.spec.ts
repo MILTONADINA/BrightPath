@@ -170,6 +170,7 @@ describe('BP-ATTENDANCE-PROJECTION-001 FR-014 explicit denominator and completen
         findFirst: jest.fn().mockResolvedValue({ id: V1.id, version_no: 1 }),
       },
       attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest
           .fn()
           .mockResolvedValue([{ status: null, _count: { status: 4 } }]),

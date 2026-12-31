@@ -45,6 +45,25 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
   function matches(row: Row, where: Row | undefined): boolean {
     if (!where) return true;
     return Object.entries(where).every(([key, value]) => {
+      if (key === 'OR' && Array.isArray(value)) {
+        return value.some((part: Row) => matches(row, part));
+      }
+      if (key === 'endings' && value && typeof value === 'object') {
+        const none = Reflect.get(value, 'none');
+        const endings = row.endings;
+        return (
+          !Array.isArray(endings) ||
+          !endings.some((end: Row) => matches(end, none))
+        );
+      }
+      if (value && typeof value === 'object' && 'lte' in value) {
+        return (
+          row[key] instanceof Date && row[key] <= Reflect.get(value, 'lte')
+        );
+      }
+      if (value && typeof value === 'object' && 'gt' in value) {
+        return row[key] instanceof Date && row[key] > Reflect.get(value, 'gt');
+      }
       if (value && typeof value === 'object' && 'in' in value) {
         return (value as { in: unknown[] }).in.includes(row[key]);
       }
@@ -113,6 +132,8 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
       staff_user_id: staff,
       capability,
       granted_by: 'principal-1',
+      granted_at: new Date('2026-01-01'),
+      effective_to: null,
       revoked_at: null,
       ...extra,
     };
@@ -354,11 +375,22 @@ describe('BPA-BOARDING US-06.9 / FR-009 welfare support (BP-BOARDING-WELFARE-001
     expect(typeof page.meta.nextCursor).toBe('string');
   });
 
-  it('US-06.9 / FR-009 answers an out-of-school learner or a foreign-school read with the same not-found (INV-AUTHZ-025)', async () => {
+  it('US-06.9 / FR-009 tells nothing apart about an out-of-school learner and an unknown one (INV-AUTHZ-025)', async () => {
     const db = makeDb();
-    await expect(
-      recordWelfareEvent(db.prisma, TENANT, MATRON, dto(), OTHER_SCOPE),
-    ).rejects.toBeInstanceOf(NotFoundException);
+    // No duty in that scope: the record refusal comes before any learner read.
+    for (const changes of [{}, { learner_id: 'unknown-learner' }]) {
+      await expect(
+        recordWelfareEvent(
+          db.prisma,
+          TENANT,
+          MATRON,
+          { ...dto(), ...changes },
+          OTHER_SCOPE,
+        ),
+      ).rejects.toMatchObject({
+        message: 'Welfare capability required for this learner',
+      });
+    }
     await expect(
       listWelfareEvents(
         db.prisma,

@@ -6,6 +6,7 @@ import {
   type ArtifactBinding,
   type EvidenceLink,
 } from './api-provider-observability.helper';
+import { evidenceLinkDigest } from './operation-evidence-publication.helper';
 
 export const OP = 'students.create';
 
@@ -45,7 +46,7 @@ type FindManyArgs = {
   where?: { operation_id?: { gt?: string; in?: string[] } };
   distinct?: string[];
   take?: number;
-  select?: Record<string, boolean>;
+  select?: Record<string, unknown>;
 };
 
 /**
@@ -54,15 +55,20 @@ type FindManyArgs = {
  * query arguments so a test can prove no stored verdict is read.
  */
 export function evidenceLinksDouble(links: readonly EvidenceLink[]) {
-  const rows = links.map((l, i) => ({
-    id: `link-${String(i).padStart(4, '0')}`,
-    operation_id: l.operationId,
-    link_kind: l.linkKind,
-    evidence_kind: l.evidenceKind ?? null,
-    declared_evidence_kinds: [...(l.declaredEvidenceKinds ?? [])],
-    reference: l.reference,
-    artifact_digest: l.artifactDigest,
-  }));
+  const rows = links.map((l, i) => {
+    const row = {
+      id: `link-${String(i).padStart(4, '0')}`,
+      operation_id: l.operationId,
+      link_kind: l.linkKind,
+      evidence_kind: l.evidenceKind ?? null,
+      declared_evidence_kinds: [...(l.declaredEvidenceKinds ?? [])],
+      reference: l.reference,
+      artifact_digest: l.artifactDigest,
+    };
+    // Validated positive read fixtures, not unreviewed legacy rows. J140's
+    // writers separately prove real publication/result/expiry persistence.
+    return { ...row, publication: { link_digest: evidenceLinkDigest(row) } };
+  });
   const calls: FindManyArgs[] = [];
   const prisma = {
     operation_evidence_links: {

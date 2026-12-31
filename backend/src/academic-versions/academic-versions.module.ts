@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import { AcademicModule } from '../academic/academic.module';
 import { AcademicYearCreateController } from './academic-year-create.controller';
-import { AcademicSetupReadsService } from './academic-setup-reads.service';
+import { AcademicCalendarYearChoicesController } from './academic-calendar-year-choices.controller';
 import { AcademicStaffChoicesController } from './academic-staff-choices.controller';
+import { AcademicChoicesService } from './academic-choices.service';
+import { AcademicSetupReadsService } from './academic-setup-reads.service';
+import { AcademicSetupStaffChoicesController } from './academic-setup-staff-choices.controller';
 import { ClassTeacherController } from './class-teacher.controller';
 import { ClassTeacherService } from './class-teacher.service';
 import { AcademicAssignmentVersionController } from './academic-assignment-version.controller';
@@ -26,7 +29,9 @@ import { AcademicResourceVersionService } from './academic-resource-version.serv
     AcademicCohortVersionController,
     AcademicAssignmentVersionController,
     AcademicResourceVersionController,
+    AcademicCalendarYearChoicesController,
     AcademicStaffChoicesController,
+    AcademicSetupStaffChoicesController,
     ClassTeacherController,
   ],
   providers: [
@@ -34,6 +39,7 @@ import { AcademicResourceVersionService } from './academic-resource-version.serv
     AcademicCohortVersionService,
     AcademicAssignmentVersionService,
     AcademicResourceVersionService,
+    AcademicChoicesService,
     AcademicSetupReadsService,
     ClassTeacherService,
   ],

@@ -6,8 +6,9 @@
  * grade saves and attendance commits are revalidated against the current
  * assignment on the server, never here. Online-only: nothing is queued.
  *
- * Calls (backend/openapi.json): GET /academic/assignments and
- * POST /academic/assignments.
+ * Calls (backend/openapi.json): GET /academic/assignments, POST
+ * /academic/assignments, GET /academic/assignments/staff-choices and
+ * GET /academic/cohorts (the lists to choose from).
  */
 import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
@@ -35,9 +36,10 @@ import {
   AcademicOfflineBanner,
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
-import { AssignmentEndAction, AssignmentSupersedeAction } from './AcademicTransitionActions';
-import { CohortChoiceField, StaffChoiceField } from './AssignmentChoices';
+import { useCohortChoices, useStaffChoices } from './academic-choice-hooks';
 import { ClassTeachersPanel } from './ClassTeachersPanel';
+import { ServerChoiceField } from './ServerChoiceField';
+import { AssignmentEndAction, AssignmentSupersedeAction } from './AcademicTransitionActions';
 
 const SUBJECT_CODE = /^[A-Za-z0-9_-]{1,32}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -60,6 +62,9 @@ export default function StaffAssignmentsPage() {
     queryFn: () => fetchAssignments(),
     retry: false,
   });
+
+  const staff = useStaffChoices(online);
+  const cohorts = useCohortChoices(online);
 
   const publish = useMutation({
     mutationFn: publishAssignment,
@@ -128,7 +133,7 @@ export default function StaffAssignmentsPage() {
                 <TableCell>{a.effective_to ?? 'Open-ended'}</TableCell>
                 <TableCell>{a.version_no}</TableCell>
                 <TableCell>{a.status === 'published' && <>
-                  <AssignmentSupersedeAction row={a} online={online} />
+                  <AssignmentSupersedeAction row={a} online={online} cohorts={cohorts} />
                   <AssignmentEndAction row={a} online={online} />
                 </>}</TableCell>
               </TableRow>
@@ -146,8 +151,20 @@ export default function StaffAssignmentsPage() {
           Assign a staff member
         </Typography>
         <Stack spacing={2} sx={{ maxWidth: 560 }}>
-          <StaffChoiceField value={staffId} onChange={setStaffId} online={online} />
-          <CohortChoiceField value={cohortVersionId} onChange={setCohortVersionId} online={online} />
+          <ServerChoiceField
+            label="Staff member"
+            value={staffId}
+            onChange={setStaffId}
+            list={staff}
+            emptyText="No staff records at this school yet."
+          />
+          <ServerChoiceField
+            label="Published cohort version"
+            value={cohortVersionId}
+            onChange={setCohortVersionId}
+            list={cohorts}
+            emptyText="No published cohort yet. Publish one under Classes and cohorts."
+          />
           <TextField label="Subject code" value={subjectCode} onChange={(e) => setSubjectCode(e.target.value)} />
           <TextField
             label="First day (YYYY-MM-DD)"

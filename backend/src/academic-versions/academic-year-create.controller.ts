@@ -1,9 +1,7 @@
 import {
   Body,
   Controller,
-  Get,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -30,11 +28,6 @@ import {
   AcademicYearCreateDto,
   AcademicYearCreateViewDto,
 } from './dto/academic-year-create.dto';
-import { AcademicSetupReadsService } from './academic-setup-reads.service';
-import {
-  AcademicSetupListQueryDto,
-  AcademicYearPageDto,
-} from './dto/academic-setup-reads.dto';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 
 @ApiTags('Academic versions')
@@ -43,37 +36,7 @@ import { ProjectResponseOnto } from '../common/validation/response-projection';
 @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 @SchoolCapability('BP-ACADEMIC-CALENDAR-001')
 export class AcademicYearCreateController {
-  constructor(
-    private readonly years: AcademicYearsService,
-    private readonly reads: AcademicSetupReadsService,
-  ) {}
-
-  @Get()
-  @ProjectResponseOnto(AcademicYearPageDto)
-  @ApiOperation({
-    summary:
-      "The tenant's academic years, newest first, for its root school (max 100 per page)",
-  })
-  @ApiOkResponse({ type: AcademicYearPageDto })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Capability not granted' })
-  @ApiResponse({
-    status: 409,
-    description: 'ACADEMIC_YEAR_GROUP_TENANT_UNSUPPORTED',
-  })
-  list(
-    @Req() req: SchoolCapabilityRequest,
-    @Query() query: AcademicSetupListQueryDto,
-  ) {
-    return this.reads.years(
-      {
-        actorId: requestActorId(req),
-        tenantId: requestTenantId(req),
-        scope: requestRoleScope(req),
-      },
-      query,
-    );
-  }
+  constructor(private readonly years: AcademicYearsService) {}
 
   @Post()
   @ProjectResponseOnto(AcademicYearCreateViewDto)

@@ -142,6 +142,10 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'mentorship.inventory.approve': 'Approve the mentorship measures list',
     'mentorship.report': 'View mentorship programme reports',
     'mentorship.review': 'Decide mentorship proposals',
+    'alumni.cost_owner.request':
+      'Request approval of a named alumni cost owner',
+    'alumni.directory_disclosure.propose':
+      'Propose alumni directory disclosure policy',
   },
   'Learning analytics and recognition': {
     'analytics.participation.collection_policy.manage':
@@ -174,6 +178,11 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'communication.moderation.restrict': 'Restrict messages or senders',
     'communication.moderation.triage': 'Sort reported messages for review',
     'communication.moderation.view': 'View reported messages',
+    'communication.outbox.read': 'View the message outbox',
+    'institution-model.communication.compose':
+      'Write school messages for one stated purpose',
+    'institution-model.communication.dispatch':
+      'Send school messages written for one stated purpose',
   },
   'Departments, files and facilities': {
     'department.manage': 'Create departments',
@@ -194,6 +203,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'employment.terms.notice': 'Record that staff received new terms',
     'employment.timesheet.approve': 'Approve staff timesheets',
     'employment.timesheet.prepare': 'Prepare staff timesheets',
+    'employment.capture.configure': 'Set up QR and card clock-in capture',
+    'employment.transition.record': 'Record staff exits and transfers',
+    'staff.directory.read': 'View staff assignment and contact details',
   },
   Recruitment: {
     'recruitment.application.review': 'Review job applications',
@@ -313,6 +325,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'lms.unlocking.graph.write': 'Set the order in which content unlocks',
     'lms.unlocking.override': 'Unlock content early for a learner',
     'lms.unlocking.state.read': "View learners' unlocking progress",
+    'lms.assignment.author': 'Write online assignments',
+    'lms.quiz.accommodation.record': 'Record quiz accommodations for learners',
   },
   'Discussions and forums': {
     'lms.contribution.report_review': 'Review reported forum contributions',
@@ -388,18 +402,6 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'institution_model.thank_you.dispatch': 'Send queued thank-you messages',
     'institution_model.thank_you.queue': 'Prepare thank-you messages',
   },
-  Counselling: {
-    'counseling.case.read': 'View counselling cases',
-    'counseling.disclose.authorize': 'Approve sharing counselling information',
-    'counseling.disclose.request': 'Ask to share counselling information',
-    'counseling.note.read': 'View counselling notes',
-    'counseling.note.write': 'Write counselling notes',
-    'counseling.plan.write': 'Write counselling support plans',
-    'counseling.referral.create': 'Refer learners to counselling',
-    'counseling.safeguarding.hold': 'Place safeguarding holds',
-    'counseling.safeguarding.read': 'View safeguarding concerns',
-    'counseling.safety.act': 'Act on urgent safety concerns',
-  },
   'Security and support': {
     'security.incident.record': 'Record security incidents',
     'security.incident.review': 'Review security incidents',
@@ -416,6 +418,16 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'webhook.revoke': 'Switch off webhook endpoints',
     'webhook.rotate': 'Change webhook signing secrets',
     'webhook.verify': 'Verify webhook endpoints',
+  },
+  'Institution outcomes and supporters': {
+    'institution_model.message_consent.record':
+      'Record consent for supporter messages',
+    'institution_model.outcome_access.read': 'View who may see an outcome',
+    'institution_model.outcome_approval.record': 'Approve outcomes',
+    'institution_model.source_claim.record': 'Record source claims',
+    'institution_model.source_claim.replay': 'Recheck recorded source claims',
+    'institution_model.thank_you.dispatch': 'Send thank-you messages',
+    'institution_model.thank_you.queue': 'Prepare thank-you messages',
   },
   'Tertiary programmes': {
     TERTIARY_LATE_PERMISSION_APPROVE: 'Approve late registration',
@@ -464,6 +476,83 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'tertiary.structure.faculty_version.read':
       'View faculty structure versions',
     'tertiary.waitlist.manage': 'Manage admission waiting lists',
+    TERTIARY_DRAFT_DELEGATE: 'Prepare course registration drafts for a learner',
+    TERTIARY_REGISTRATION_ADD: 'Add a course to a learner registration',
+    TERTIARY_REGISTRATION_CORRECT: 'Correct a learner course registration',
+    TERTIARY_REGISTRATION_DROP: 'Drop a course from a learner registration',
+    TERTIARY_REGISTRATION_SUBMIT: 'Submit a learner course registration',
+    TERTIARY_REGISTRATION_SWAP: 'Swap a course in a learner registration',
+    TERTIARY_REGISTRATION_WITHDRAW:
+      'Withdraw a learner from a registered course',
+    'tertiary.office.policy.record':
+      'Record academic office appointment policy',
+    'tertiary.registration.prepare': 'Prepare professional registration cases',
+  },
+  Clinic: {
+    CLINICAL_CONTENT_READ: 'View clinical content in learner health records',
+    CLINICAL_ENCOUNTER_CREATE: 'Record clinic encounters',
+    CLINICAL_ENCOUNTER_LIST: 'List clinic encounters',
+    CLINICAL_ENCOUNTER_READ: 'Open a clinic encounter',
+    CLINICAL_MEDICATION_ORDER_LIST: 'List medication orders',
+    CLINICAL_MEDICATION_ORDER_READ: 'Open a medication order',
+    'clinical.billing_catalogue.configure':
+      'Set up charges for clinic services',
+    'clinical.billing_payer.record': 'Record who pays for a clinic service',
+  },
+  Boarding: {
+    'boarding.departure.record': 'Record departures from boarding',
+    'boarding.handover.record':
+      'Record handover of a boarder to an authorized person',
+    'boarding.leave.approve': 'Approve or reject boarding leave requests',
+    'boarding.occupancy.record': 'Record who is physically present in boarding',
+    'boarding.placement.record': 'Place learners in boarding accommodation',
+    'boarding.return.record': 'Record returns to boarding',
+    'boarding.roll_call.record': 'Take boarding roll calls',
+    'boarding.welfare.read': 'View confidential boarding welfare records',
+    'boarding.welfare.record': 'Record confidential boarding welfare support',
+  },
+  Counselling: {
+    'counseling.case.read': 'Read counselling cases',
+    'counseling.disclose.authorize':
+      'Authorize disclosure of counselling information',
+    'counseling.disclose.request':
+      'Request disclosure of counselling information',
+    'counseling.note.read': 'Read counselling notes',
+    'counseling.note.write': 'Write counselling notes',
+    'counseling.plan.write': 'Write counselling support plans',
+    'counseling.referral.create': 'Refer a learner to counselling',
+    'counseling.safeguarding.hold':
+      'Place safeguarding holds on counselling cases',
+    'counseling.safeguarding.read':
+      'View safeguarding holds on counselling cases',
+    'counseling.safety.act': 'Take safety actions on counselling cases',
+  },
+  Timetable: {
+    'timetable.draft': 'Draft timetables',
+    'timetable.exception.record': 'Record timetable exceptions',
+    'timetable.policy.configure': 'Set the timetable allocation policy',
+    'timetable.publish': 'Publish timetables',
+    'timetable.utilization.read': 'View timetable utilisation reports',
+    'timetable.view': 'View timetables',
+    'timetable.withdraw': 'Withdraw or replace published timetables',
+  },
+  'Transcripts and report cards': {
+    'transcript.issue': 'Sign and issue transcripts',
+    'transcript.prepare': 'Prepare transcripts',
+    'transcript.request.read': 'View transcript requests',
+    'record-boundaries.report-card.issue': 'Issue report cards',
+    'record-boundaries.report-card.reissue': 'Reissue corrected report cards',
+  },
+  Transport: {
+    'transport.handover_authority.manage':
+      'Issue, view and revoke transport handover authorities',
+  },
+  'School levels': {
+    'institution.pre_primary.read': 'View pre-primary school information',
+    'institution.primary.read': 'View primary school information',
+    'institution.junior_secondary.read':
+      'View junior secondary school information',
+    'institution.secondary.read': 'View secondary school information',
   },
 };
 

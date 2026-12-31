@@ -16,7 +16,7 @@ const mockPost = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (url: string, ...args: unknown[]) => url === '/academic/calendar-years'
-      ? Promise.resolve(envelope({ data: [{ id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', is_current: true }], meta: { limit: 100, hasMore: false } }))
+      ? Promise.resolve(envelope({ data: [{ id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', published_calendar: null }], meta: { limit: 100, hasMore: false } }))
       : mockGet(url, ...args),
     post: (...args: unknown[]) => mockPost(...args),
   },

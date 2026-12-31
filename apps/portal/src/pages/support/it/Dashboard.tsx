@@ -21,7 +21,7 @@ import Typography from '@mui/material/Typography';
 import { useITStats, useIctCapabilities } from '@/hooks/useITSupport';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { ICT_CAPABILITIES, type IctStats } from '@/components/ict-support/ict-types';
-import { classifyIctError } from '@/components/ict-support/ict-errors';
+import { classifyIctError, isIctDeniedKind } from '@/components/ict-support/ict-errors';
 import {
   IctDenied,
   IctEmpty,
@@ -44,6 +44,14 @@ const STAT_LABELS: ReadonlyArray<{ key: keyof IctStats; label: string }> = [
   { key: 'activeDevices', label: 'Active devices' },
   { key: 'criticalIssues', label: 'Critical tickets open' },
 ];
+
+/** A failed capability read hides sections, so it is said and can be retried. */
+function CapabilityReadError({ caps }: { caps: ReturnType<typeof useIctCapabilities> }) {
+  if (!caps.error) return null;
+  const info = classifyIctError(caps.error);
+  if (isIctDeniedKind(info.kind)) return null;
+  return <IctErrorAlert info={info} onRetry={() => void caps.refetch()} />;
+}
 
 function StatsSection({ query }: { query: ReturnType<typeof useITStats> }) {
   if (query.isLoading) return <IctSkeleton label="support counts" rows={1} />;
@@ -119,6 +127,7 @@ export default function ITSupportDashboard() {
 
       <IctOfflineBanner />
       <StatsSection query={stats} />
+      <CapabilityReadError caps={caps} />
 
       <Tabs value={active} onChange={(_e, v: TabKey) => setTab(v)} aria-label="ICT support sections"
         variant="scrollable" allowScrollButtonsMobile>

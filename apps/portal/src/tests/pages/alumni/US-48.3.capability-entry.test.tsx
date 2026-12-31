@@ -19,6 +19,12 @@ vi.mock('@/contexts/AuthContext', () => ({
 vi.mock('@/pages/alumni/contributions/ContributionFamilyTabs', () => ({ ContributionFamilyTabs: () => null }));
 
 import AlumniDonations from '@/pages/alumni/AlumniDonations';
+import FundAllocationPage from '@/pages/alumni/fund-allocation/FundAllocationPage';
+import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
+import { routeAdmittedByGrant } from '@/components/navigation/capability-projection/grantRouting';
+import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
+import { portalRouteInBuild } from '@/routes/release-profile-routes';
+import { governedRoutes } from '@/routes/governed.routes';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
 function answers(ids: string[]) {
@@ -43,6 +49,14 @@ const page = () =>
     </QueryClientProvider>,
   );
 
+const PAGE = '/admin/fund-allocation';
+
+function menu(ids: string[]) {
+  const projection = { status: 'ready' as const, admitted: new Set(ids), fetchedAtMs: Date.now() };
+  const items = buildNavigationItems((route) => routeAdmittedByGrant(route, projection), 'development');
+  return filterNavigation(items, projection, { mode: 'development' }).items.map((item) => item.href);
+}
+
 describe('SL-7 the allocate action follows the server capability answer', () => {
   beforeEach(() => {
     get.mockReset();
@@ -61,5 +75,23 @@ describe('SL-7 the allocate action follows the server capability answer', () => 
     await vi.waitFor(() => expect(get).toHaveBeenCalled());
     await new Promise((done) => setTimeout(done, 20));
     expect(screen.queryByRole('button', { name: /allocate to restricted fund/i })).not.toBeInTheDocument();
+  });
+
+  it('offers the action on its own page', async () => {
+    answers(['finance.fund.allocate']);
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <MemoryRouter><FundAllocationPage /></MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('button', { name: /allocate to restricted fund/i })).toBeInTheDocument();
+  });
+
+  it('mounts that page and puts it in the menu of the grant holder only', () => {
+    expect(governedRoutes.map((route) => route.path)).toContain(PAGE);
+    expect(menu(['finance.fund.allocate'])).toContain(PAGE);
+    expect(menu(['finance.fund.correct'])).not.toContain(PAGE);
+    expect(menu([])).not.toContain(PAGE);
+    expect(portalRouteInBuild(PAGE, 'production')).toBe(false);
   });
 });

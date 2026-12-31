@@ -155,6 +155,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/admin/alumni-policies': 'alumni.policies.open',
   // J085/J161: TvetGovernedPage. Same rule.
   '/tvet/governed-records': 'tvet.governed_records.open',
+  // Feature 48 SL-7: FundAllocationPage, whose writes and pickers admit the
+  // stored grant. Appended last: no grant home moves.
+  '/admin/fund-allocation': 'finance.fund.allocate',
 });
 
 /**

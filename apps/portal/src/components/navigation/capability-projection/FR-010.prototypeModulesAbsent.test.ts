@@ -101,6 +101,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // GET /reports/:projection (feature 37, BP-REPORT-VIEW-001).
       ['/finance/collection/fee-items', 'BP-FEE-ITEM-001'],
       ['/finance/adjustments/reports', 'BP-FIN-VIEW-001'],
+      // Reviewed (feature 75): PaymentOperationsPage reads only GET /finance/operations,
+      // @AdmitsSchoolGrant('finance.operation.read'), a named school grant.
+      ['/finance/payment-operations', 'finance.operation.read'],
       // Reviewed (feature 01 FR-020): ReportProjectionView calls only GET
       // /reports/assessment-mean-scores, @SchoolCapability('BP-REPORT-VIEW-001').
       ['/principal/reports/projections/assessment-mean-scores', 'BP-REPORT-VIEW-001'],

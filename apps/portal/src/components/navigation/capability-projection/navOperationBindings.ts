@@ -78,6 +78,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // (@FinanceAdjustmentsOperation('finance.report.view') -> BP-FIN-VIEW-001),
   // held by finance_preparer and finance_approver.
   '/finance/adjustments/reports': 'BP-FIN-VIEW-001',
+  // PaymentOperationsPage reads only GET /finance/operations, which admits a
+  // stored grant (@AdmitsSchoolGrant('finance.operation.read'), feature 75).
+  '/finance/payment-operations': 'finance.operation.read',
   // ReportProjectionView calls only GET /reports/:projection (feature 37,
   // BP-REPORT-VIEW-001, school_administrator), @SchoolCapability on
   // report-projection.controller.ts. The named page comes first so a

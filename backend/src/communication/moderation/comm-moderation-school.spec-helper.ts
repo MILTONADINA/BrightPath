@@ -26,7 +26,7 @@ type Fake = Record<string, Record<string, unknown> | undefined>;
 
 /** Adds the reads the school derivation makes; keeps what the harness has. */
 export function withCaseSchool<T extends object>(prisma: T): T {
-  const fake = prisma as unknown as Fake;
+  const fake: Fake = prisma as T & Fake;
   fake.audit_logs = {
     ...fake.audit_logs,
     findMany: (args: { where: { resource_id: { in: string[] } } }) =>

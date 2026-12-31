@@ -62,6 +62,12 @@ describe('usePlatformPerformance', () => {
     expect(data!.uptime).toBeNull();
   });
 
+  it('keeps an unmeasured route figure null, not zero milliseconds or zero percent', async () => {
+    mockGet.mockResolvedValue({ data: { ...body, endpoints: [{ ...body.endpoints[0], request_count: 0, error_count: 0, average_latency_ms: null }] } });
+    const { data } = await resolved();
+    expect(data!.endpoints[0]).toMatchObject({ avg_latency_ms: null, error_rate: null });
+  });
+
   it('a failed or unrecognised read is a failure', async () => {
     mockGet.mockRejectedValue(new Error('down'));
     expect((await resolved()).isError).toBe(true);

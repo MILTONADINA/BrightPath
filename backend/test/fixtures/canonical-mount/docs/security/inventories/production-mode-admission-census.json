@@ -5033,7 +5033,7 @@
       "refusal_site": "backend/src/common/guards/release-operation.guard.ts:100-109; backend/src/release-catalogue/release-catalogue-gate.service.ts:44-51"
     },
     {
-      "operation": "employment.transition.current_read",
+      "operation": "employment.exit.read",
       "operation_class": "BUSINESS_HTTP",
       "scope": "TENANT_SCHOOL_RESOURCE",
       "binding": "GET /api/v1/staff/:id/employment-transitions/current",
@@ -5051,7 +5051,7 @@
       "refusal_site": "backend/src/common/guards/release-operation.guard.ts:100-109; backend/src/release-catalogue/release-catalogue-gate.service.ts:44-51"
     },
     {
-      "operation": "employment.transition.current_read",
+      "operation": "employment.exit.read",
       "operation_class": "BUSINESS_HTTP",
       "scope": "TENANT_SCHOOL_RESOURCE",
       "binding": "GET /api/v1/staff/:id/employment-transitions/current",

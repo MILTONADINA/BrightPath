@@ -288,7 +288,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_thesis.dvc_pending_list',
     'finance.payment_status.list',
     'finance.payment_status.read',
-    'employment.transition.current_read',
+    'employment.exit.read',
     'employment.exit_subject.list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',

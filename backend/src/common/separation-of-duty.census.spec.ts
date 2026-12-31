@@ -849,7 +849,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // second actor is named.
   'finance.payment_status.list',
   'finance.payment_status.read',
-  'employment.transition.current_read',
+  'employment.exit.read',
   'employment.exit_subject.list',
   'platform.performance.read',
   'platform.performance.database_size_read',

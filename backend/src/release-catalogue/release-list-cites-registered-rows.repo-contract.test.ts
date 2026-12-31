@@ -94,7 +94,7 @@ const PENDING_REGISTRATION = [
   // build: docs/evidence/cloud-reports/b1229-unavailable-status-reads-report.json)
   // supervisor ruling 2026-12-23, owner confirms before main
   {
-    operation: 'employment.transition.current_read',
+    operation: 'employment.exit.read',
     requirement: 'BP-EMPLOYMENT-CURRENTREAD-001',
     binding: 'GET /api/v1/staff/:id/employment-transitions/current',
     ledger: 'BM-242',

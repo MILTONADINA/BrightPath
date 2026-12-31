@@ -126,8 +126,9 @@ export const PLATFORM_DUTY_ROUTES: OutsideRolesGuardGroup = {
   reason:
     'Feature 55 AC-J056-3: the platform performance duty admits (signed roster entry naming it plus a live operator grant, feature 30 FR-091) and no role label.',
   ledger: 'Ledger BM-242',
+  // No verifier has run: this receipt is the one a review must write.
   review: 'merge-receipts/verifier-platform-performance-duty.json',
-  ruling: 'supervisor ruling 2026-12-23, owner confirms before main',
+  ruling: 'CTO default 23 (PROVISIONAL), owner confirms before main',
   routes: {
     'GET /api/v1/platform/performance': { guard: PlatformPerformanceDutyGuard },
     'GET /api/v1/analytics/performance/metrics': {

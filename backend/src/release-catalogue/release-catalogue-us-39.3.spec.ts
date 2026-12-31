@@ -76,9 +76,9 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
       // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      'employment.exit.read',
       'employment.exit_subject.list',
       // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
-      'employment.transition.current_read',
       // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
       'finance.payment_status.list',
       // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).

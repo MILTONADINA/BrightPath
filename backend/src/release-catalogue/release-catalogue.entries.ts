@@ -8931,7 +8931,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   // Feature 16 (J082), pending registration (ledger BM-242): listed, never enabled.
   {
-    catalogue_operation_id: 'employment.transition.current_read',
+    catalogue_operation_id: 'employment.exit.read',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/staff/:id/employment-transitions/current',
@@ -8960,7 +8960,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'transition id, type and effective date',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     deny_only: true,
-    semantic_digest: 'sem.v1:employment.transition.current_read',
+    semantic_digest: 'sem.v1:employment.exit.read',
   },
   // Feature 16 (J082 way in), pending registration (ledger BM-242): listed, never enabled.
   {

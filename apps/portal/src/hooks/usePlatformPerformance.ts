@@ -4,12 +4,13 @@ import { fetchPlatformPerformance } from "@/lib/api/platform/performance";
 
 export interface PerformanceMetric {
   endpoint: string;
-  avg_latency_ms: number;
+  /** Null where the route has no sample. */
+  avg_latency_ms: number | null;
   /** Percentiles are not measured: null, never an estimate. */
   p95_latency_ms: number | null;
   p99_latency_ms: number | null;
   request_count: number;
-  error_rate: number;
+  error_rate: number | null;
 }
 
 export interface HourlyPerformancePoint {
@@ -61,11 +62,11 @@ export function usePlatformPerformance() {
         })),
         endpoints: data.endpoints.map((row) => ({
           endpoint: `${row.method} ${row.route}`,
-          avg_latency_ms: row.average_latency_ms ?? 0,
+          avg_latency_ms: row.average_latency_ms,
           p95_latency_ms: null,
           p99_latency_ms: null,
           request_count: row.request_count,
-          error_rate: rate(row.error_count, row.request_count) ?? 0,
+          error_rate: rate(row.error_count, row.request_count),
         })),
         pageLoads: [],
         avgLatency: data.average_latency_ms,

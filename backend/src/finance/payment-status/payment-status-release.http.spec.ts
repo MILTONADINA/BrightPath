@@ -54,7 +54,7 @@ const READS = [
     '/api/v1/payments/status/ref-1',
   ],
   [
-    'employment.transition.current_read',
+    'employment.exit.read',
     'BP-EMPLOYMENT-CURRENTREAD-001',
     'GET /api/v1/staff/:id/employment-transitions/current',
     '/api/v1/staff/10000000-0000-4000-8000-000000000001/employment-transitions/current',

@@ -693,7 +693,7 @@ const PINNED: Record<string, string> = {
   // J076 and J082 reads (BM-242, PENDING REGISTRATION): listed, not admitted.
   'finance.payment_status.list': 'GET /api/v1/payments/initiations',
   'finance.payment_status.read': 'GET /api/v1/payments/status/:reference',
-  'employment.transition.current_read':
+  'employment.exit.read':
     'GET /api/v1/staff/:id/employment-transitions/current',
   'employment.exit_subject.list': 'GET /api/v1/employment-exit/staff',
   'platform.performance.read': 'GET /api/v1/platform/performance',

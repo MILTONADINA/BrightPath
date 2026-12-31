@@ -227,8 +227,8 @@ export default function PerformanceMetricsDashboard() {
                 {data?.endpoints.map((endpoint) => (
                   <TableRow key={endpoint.endpoint}>
                     <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{endpoint.endpoint}</TableCell>
-                    <TableCell sx={{ color: getLatencyColor(endpoint.avg_latency_ms) }}>
-                      {endpoint.avg_latency_ms}ms
+                    <TableCell sx={{ color: endpoint.avg_latency_ms == null ? "text.secondary" : getLatencyColor(endpoint.avg_latency_ms) }}>
+                      {endpoint.avg_latency_ms == null ? "Not measured" : `${endpoint.avg_latency_ms}ms`}
                     </TableCell>
                     <TableCell sx={{ color: endpoint.p95_latency_ms == null ? "text.secondary" : getLatencyColor(endpoint.p95_latency_ms) }}>
                       {endpoint.p95_latency_ms == null ? "Not measured" : `${endpoint.p95_latency_ms}ms`}
@@ -238,9 +238,11 @@ export default function PerformanceMetricsDashboard() {
                     </TableCell>
                     <TableCell>{endpoint.request_count.toLocaleString()}</TableCell>
                     <TableCell>
-                      <Badge sx={{ bgcolor: endpoint.error_rate < 0.5 ? 'success.light' : endpoint.error_rate < 1 ? 'warning.light' : 'error.light' }}>
-                        {endpoint.error_rate}%
-                      </Badge>
+                      {endpoint.error_rate == null ? "Not measured" : (
+                        <Badge sx={{ bgcolor: endpoint.error_rate < 0.5 ? 'success.light' : endpoint.error_rate < 1 ? 'warning.light' : 'error.light' }}>
+                          {endpoint.error_rate}%
+                        </Badge>
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

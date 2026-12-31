@@ -163,6 +163,15 @@ describe('PerformanceMetricsDashboard', () => {
     expect(screen.getByText('P95 and P99 are not measured: the platform stores no latency distribution.')).toBeInTheDocument();
   });
 
+  it('J056 shows a route with no sample as not measured, never 0ms or 0%', async () => {
+    state.data = { ...telemetry, endpoints: [{ endpoint: '/y', avg_latency_ms: null, p95_latency_ms: null, p99_latency_ms: null, request_count: 0, error_rate: null }] };
+    renderPage();
+    const row = (await screen.findByText('/y')).closest('tr');
+    if (!row) throw new Error('missing row');
+    expect(within(row).getAllByText('Not measured')).toHaveLength(4);
+    expect(within(row).queryByText(/0ms|0%/)).toBeNull();
+  });
+
   it('J056 states a refusal as a refusal, not as a failed load or an unmeasured figure', async () => {
     state.error = httpError(403);
     renderPage();

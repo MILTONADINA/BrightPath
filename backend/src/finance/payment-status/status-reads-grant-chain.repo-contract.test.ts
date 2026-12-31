@@ -3,7 +3,8 @@
  * through the product (POST /access/schools/:organizationId/capabilities with
  * the administrator's step-up), and that stored row alone then opens the menu
  * ids and the reads the two pages make, through the real controllers and
- * RolesGuard. Only SupabaseGuard and the BFF session lookup stand in.
+ * RolesGuard. SupabaseGuard, the BFF session lookup and the local staging
+ * manifest stand in.
  */
 import { createHash, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -14,7 +15,6 @@ import {
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import { capabilitiesVisibleAt } from '../../auth/role-grants/school-capability-holding.helper';
 import { ROLE_CAPABILITIES } from '../../auth/role-grants/first-school-role.catalogue';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { PurposeElevationVerifier } from '../../auth/web-credentials/purpose-elevation.helper';
@@ -29,6 +29,8 @@ import {
 } from '../../release-authority/testing/release-authority-pglite.fixtures';
 import { SchoolCapabilityGrantsModule } from '../../school-capability-grants/school-capability-grants.module';
 import { EmploymentCurrentTransitionModule } from '../../staff/employment-current-transition.module';
+import { RELEASE_ADMISSION_SET } from '../../release-authority/release-admission-set.provider';
+import { UxJourneysModule } from '../../ux-journeys/ux-journeys.module';
 import { PaymentStatusModule } from './payment-status.module';
 
 jest.setTimeout(180_000);
@@ -106,10 +108,14 @@ beforeAll(async () => {
       SchoolCapabilityGrantsModule,
       PaymentStatusModule,
       EmploymentCurrentTransitionModule,
+      UxJourneysModule,
     ],
   })
     .overrideProvider(PrismaService)
     .useValue(prisma)
+    // A local staging manifest, without which no runtime publishes a menu.
+    .overrideProvider(RELEASE_ADMISSION_SET)
+    .useValue({ projection: new Set(['BP-ENROLMENT-CREATE-001']) })
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate(context: ExecutionContext) {
@@ -333,24 +339,30 @@ const reads = () =>
     ),
   );
 const statuses = async () => (await reads()).map((answer) => answer.status);
-const visible = (w: World) =>
-  capabilitiesVisibleAt(w.tenantId, w.a, w.staff, new Date(), prisma);
+/** The ids GET /me/capabilities answers: what the portal menu is built from. */
+const menu = async (): Promise<string[]> => {
+  const answer = await request(server()).get('/me/capabilities?surface=portal');
+  expect(answer.status).toBe(200);
+  return (answer.body.items as { operation_id: string }[]).map(
+    (row) => row.operation_id,
+  );
+};
 
 it('writes each grant through the product, which alone opens the menu id and the reads', async () => {
   const w = await asAdmin();
   await signIn(w.tenantId, w.staff, false);
   expect(await statuses()).toEqual([403, 403]);
+  expect(await menu()).not.toContain(PAYMENT);
+  expect(await menu()).not.toContain(EXIT);
 
   await signIn(w.tenantId, w.admin);
   for (const capability of [PAYMENT, EXIT]) {
     const answer = await grant(w.a, w.staff, { capability });
     expect([answer.status, capability]).toEqual([201, capability]);
   }
-  expect([...(await visible(w))]).toEqual(
-    expect.arrayContaining([PAYMENT, EXIT]),
-  );
 
   await signIn(w.tenantId, w.staff, false);
+  expect(await menu()).toEqual(expect.arrayContaining([PAYMENT, EXIT]));
   expect(await statuses()).toEqual([200, 200]);
   expect(
     (await request(server()).get('/payments/status/no-such-reference')).status,

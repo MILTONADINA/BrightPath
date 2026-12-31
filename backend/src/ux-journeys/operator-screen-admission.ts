@@ -28,10 +28,24 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
 });
 
+/**
+ * Feature 36 J091 and J135: menu entries of routes the roster admits. Kept
+ * apart from the map above, which also publishes staging vocabulary.
+ */
+export const PLAN_SCREEN_CAPABILITIES: Readonly<
+  Partial<Record<string, 'saas.catalog.manage'>>
+> = Object.freeze({
+  'platform.plan_entitlements.list': 'saas.catalog.manage',
+  'platform.entitlement_maps.list': 'saas.catalog.manage',
+});
+
+export type OperatorScreenCapability =
+  CohortProfileCapability | 'saas.catalog.manage';
+
 export interface OperatorScreenAdmission {
   wouldAdmit(
     personId: string,
-    capability: CohortProfileCapability,
+    capability: OperatorScreenCapability,
   ): Promise<boolean>;
 }
 
@@ -51,7 +65,7 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
 
   async wouldAdmit(
     personId: string,
-    capability: CohortProfileCapability,
+    capability: OperatorScreenCapability,
   ): Promise<boolean> {
     try {
       const refusal = await operatorRefusal(

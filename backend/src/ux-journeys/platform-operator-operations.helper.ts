@@ -11,6 +11,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogu
 import {
   NO_OPERATOR_SCREENS,
   OPERATOR_SCREEN_CAPABILITIES,
+  PLAN_SCREEN_CAPABILITIES,
   type OperatorScreenAdmission,
 } from './operator-screen-admission';
 
@@ -51,7 +52,8 @@ export async function platformScopeOperations(
   // FR-094: an operator screen needs its roster entry besides the grant.
   const answered = new Set<string>();
   for (const id of held) {
-    const capability = OPERATOR_SCREEN_CAPABILITIES[id];
+    const capability =
+      OPERATOR_SCREEN_CAPABILITIES[id] ?? PLAN_SCREEN_CAPABILITIES[id];
     if (
       !capability ||
       (await screens.wouldAdmit(input.principalId, capability))

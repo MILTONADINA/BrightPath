@@ -9778,6 +9778,7 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
         'live recorded owner only; no role label confers authority',
       projection,
       effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      deny_only: true,
       semantic_digest: `sem.v1:${id}`,
     };
   };

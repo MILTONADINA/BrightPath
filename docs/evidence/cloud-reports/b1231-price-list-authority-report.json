@@ -1,0 +1,185 @@
+{
+  "verdict": "PARTIAL",
+  "head": "6118f4a3509bce41d50e490bb65a2ee6b792c7d8 (code head; this report is one commit on top)",
+  "spec_map": [
+    {
+      "criterion": "rostered operator with a live grant is admitted; fresh step-up on writes; replay by intent",
+      "clause": "FR-032",
+      "test": "backend/src/platform-pricing/price-list.authority.repo-contract.test.ts:319",
+      "red": "LIFECYCLE.OPERATION.NOT_GRANTED on the admitting cases before the code (3 failed, 4 passed; the refusal cases passed then because the old code refused everyone)",
+      "green": "src/platform-pricing repo-contract on 6118f4a350: Tests: 12 passed, 12 total",
+      "code": "backend/src/platform-pricing/platform-pricing.module.ts; backend/src/platform-pricing/price-list.service.ts:50; backend/src/platform-pricing/school-offer.service.ts:41"
+    },
+    {
+      "criterion": "drafter and approver are two different people",
+      "clause": "FR-032",
+      "test": "backend/src/platform-pricing/price-list.authority.repo-contract.test.ts:347 and :386",
+      "red": "LIFECYCLE.OPERATION.NOT_GRANTED on the admitting cases before the code (3 failed, 4 passed; the refusal cases passed then because the old code refused everyone)",
+      "green": "src/platform-pricing repo-contract on 6118f4a350: Tests: 12 passed, 12 total",
+      "code": "backend/src/platform-pricing/price-list.service.ts:65 (database functions enforce it)"
+    },
+    {
+      "criterion": "roster only, grant only, revoked grant: refused, nothing written",
+      "clause": "FR-032",
+      "test": "backend/src/platform-pricing/price-list.authority.repo-contract.test.ts:364",
+      "red": "passed before the code too (everyone was refused)",
+      "green": "src/platform-pricing repo-contract on 6118f4a350: Tests: 12 passed, 12 total",
+      "code": "backend/src/platform-pricing/price-list-authority.ts:33"
+    },
+    {
+      "criterion": "school account and support session refused",
+      "clause": "FR-032",
+      "test": "backend/src/platform-pricing/price-list.authority.repo-contract.test.ts:376",
+      "red": "passed before the code too",
+      "green": "src/platform-pricing repo-contract on 6118f4a350: Tests: 12 passed, 12 total",
+      "code": "price-list.controller.ts / school-offer.controller.ts guards"
+    },
+    {
+      "criterion": "all six platform.pricing rows deny_only",
+      "clause": "FR-032",
+      "test": "fragments/platform-pricing.entries.spec.ts; release-catalogue-us-39.3.spec.ts",
+      "red": "not recorded as a separate red run",
+      "green": "src/release-catalogue: Tests: 641 passed, 641 total",
+      "code": "backend/src/release-catalogue/fragments/platform-pricing.entries.ts"
+    },
+    {
+      "criterion": "price list screen says who may approve",
+      "clause": "FR-032",
+      "test": "apps/portal/src/pages/platform/price-list/PriceListPage.test.tsx",
+      "red": "Tests 3 failed | 6 passed (9)",
+      "green": "Tests 9 passed (9)",
+      "code": "apps/portal/src/pages/platform/price-list/PriceListPage.tsx:76; price-list-api.ts:81-84"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "file": "platform-pricing.module.spec.ts",
+      "old": "PRICE_LIST_AUTHORITY useClass OperatorGrantPriceListAuthority",
+      "new": "useExisting TenancyLifecycleAuthority"
+    },
+    {
+      "file": "price-list-authority.spec.ts",
+      "old": "4 tests: a grant storing the capability admits",
+      "new": "only DenyAll refuses both methods; admission moved to the real-chain test"
+    },
+    {
+      "file": "price-list.service.spec.ts",
+      "old": "calls without request; mock had assert only",
+      "new": "calls carry the request argument; mock has assertGranted"
+    },
+    {
+      "file": "price-list.controller.spec.ts",
+      "old": "release-restricted case with a row: operation guard resolves true",
+      "new": "rejects RELEASE_OPERATION_DISABLED (deny_only); service calls include the request"
+    },
+    {
+      "file": "platform-pricing.route.b1229.spec.ts",
+      "old": "a grant holding the capability is admitted",
+      "new": "grant alone refused, and a grant storing the capability still refused without the roster"
+    },
+    {
+      "file": "common/tenancy/G3.3.pricing-rows.spec-helper.ts",
+      "old": "grant-adapter authority",
+      "new": "the real lifecycle authority with a signed test roster"
+    },
+    {
+      "file": "auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts",
+      "old": "SITES row platform-pricing/price-list-authority.ts 1,0",
+      "new": "SITES row auth/role-grants/authority-source.operator.helper.ts 1,0"
+    },
+    {
+      "file": "release-catalogue/fragments/platform-pricing.entries.spec.ts",
+      "old": "a manifest admitting a row id admits it",
+      "new": "every deny_only row is refused even if a manifest admits its id"
+    },
+    {
+      "file": "release-catalogue/release-catalogue-us-39.3.spec.ts",
+      "old": "named deny-only list without pricing",
+      "new": "six platform.pricing ids added"
+    },
+    {
+      "file": "platform-pricing.app.repo-contract.test.ts",
+      "old": "operators holding only a grant list versions, draft and approve versions (self-approve 409), price an offer (37035 of 3 learners, archived sibling excluded), see unavailable, get 404 for an absent school",
+      "new": "a grant alone is 403 on all six; every dropped behaviour is asserted with roster and step-up in price-list.authority.repo-contract.test.ts (unused seed rows removed from platform-pricing.pglite-server.mjs)"
+    }
+  ],
+  "commits": [
+    "ef3e8f5535 merge of 88164843ae",
+    "8979497b21 spec",
+    "8fe2d101c7 tests",
+    "511c3dad74 admission",
+    "e631d1ed38 deny_only and regenerated census/pins/receipt",
+    "deb08ae0c7 portal",
+    "6118f4a350 one authority instance, offer cases"
+  ],
+  "done": "The authority ruling, deny_only and the screen sentence, proved at module level (real controllers, route guards, lifecycle authority, installed signed roster, elevation store, migration chain; the BFF session is supplied).",
+  "not_done": [
+    "No operator screen for school offer draft/approve (routes only): apps/portal/src/pages/platform/price-list covers the price list only.",
+    "Admission is not proved through the full AppModule with a real BFF sign-in; platform-pricing.app.repo-contract.test.ts proves only the refusals there.",
+    "Menu: the existing Price List entry is shown to any live platform operator, rostered or not; a non-rostered one gets the plain sentence on the screen.",
+    "Preflight G3.4 pins not measured: scripts/lib/preflight-g3-4-census.mjs --write stops on \"unclassified platform_pricing_publications\".",
+    "check-openapi-freshness fails with TS2304 jest in src/common/testing/app-module-routes.spec-helper.ts (file comes from both parents; not re-run on base)."
+  ],
+  "join_steps": [
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:21301 (INV-AUTHZ-355) still names platform-pricing/price-list-authority.ts; the site is now auth/role-grants/authority-source.operator.helper.ts.",
+    "e631d1ed38 and the merge commit carry regenerated census, capability-id, G5.5 pin and PROFILE-R2 files (written by their generators); re-run the generators on the joined head instead of hand-merging.",
+    "Preflight G3.4 pins (307 operations / 440 tables kept from this side) and the census class of platform_pricing_publications.",
+    "check-release-catalogue: two STALE_UNMAPPED_BASELINE entries (profile claims check and locale admission) can shrink.",
+    "origin/dev is at b4c62eb839 and was not merged."
+  ],
+  "migration_numbers_needed": 0,
+  "missing_bindings": [],
+  "owner_must_add": [
+    "An installed signed operator roster naming saas.catalog.manage and saas.catalog.approve for two different people who also hold live platform operator grants."
+  ],
+  "design_choices": [
+    "PlatformPricingModule imports TenancyLifecycleModule, which now exports TenancyLifecycleAuthority (one line outside the lane): one instance, not a copy, and the role-grant binding allowlist stays unchanged.",
+    "Reads need roster and grant; writes also need step-up PLATFORM_TENANT_LIFECYCLE, as the commercial offer.",
+    "No linked-identity check was added: the commercial offer has none. Drafter and approver differ by person id."
+  ],
+  "owner_questions": [
+    "A newly installed roster refuses reads until one rostered write records it (same as the commercial offer). Default taken: kept; the screen still offers New draft.",
+    "Two accounts linked to one human could draft and approve. Default taken: same rule as the commercial offer.",
+    "Should the menu entry be hidden from unrostered operators? Default taken: left as is."
+  ],
+  "self_check": {
+    "1_menu": "Price list: existing Price List entry, /platform-admin/price-list. School offers: no screen, not finished.",
+    "2_pickers": "Price list versions are picked from the list; no typed id on that screen. School offers have no screen.",
+    "3_mounted": "Yes: six routes in the built application (app repo-contract test); screen in apps/portal/src/routes/platform.routes.tsx:156.",
+    "4_stored_grant": "Signed roster plus a live access_grants platform_operator row (written by the operator bootstrap or platform grant routes).",
+    "5_catalogue_rows": "Six rows with pending BM-242 ids, on no release list, now deny_only.",
+    "6_real_chain": "Admits and refuses (no grant, no roster, revoked, school account, support session) in the module-level test. Another-school does not apply to a platform control plane; an absent school is 404.",
+    "7_types": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck 0 errors.",
+    "8_secrets": "Test values are 'x'.repeat(40); gitleaks no leaks found."
+  },
+  "who_writes_the_list": {
+    "platform_price_drafts / platform_price_approvals": "rostered operators through the price list screen (POST versions, POST approve)",
+    "platform_school_offers": "the school-offer POST routes only; no screen",
+    "operator roster": "a signed owner act, installed as the file named by BRIGHTPATH_PLATFORM_OPERATOR_ROSTER_FILE",
+    "platform operator grant": "operator bootstrap CLI or platform grant routes"
+  },
+  "tests": {
+    "backend whole folders": {
+      "platform-pricing": "109 passed, 109",
+      "release-catalogue": "641 passed, 641",
+      "release-authority": "1 failed, 2696 passed, 2697",
+      "common": "22 failed, 10795 passed, 10817",
+      "auth": "22 failed, 6264 passed, 6286",
+      "ux-journeys": "9 failed, 165 passed, 174",
+      "tenancy-lifecycle": "507 passed, 507",
+      "cohort-profiles": "279 passed, 279"
+    },
+    "comparison": "No failing test name in this run is absent from the two parents. The files that failed were run on both: base 05a2200b59 56 failed of 1224; claims 88164843ae 15 failed of 702.",
+    "repo-contract (release-catalogue, role-grants, platform-pricing)": "head 1 failed, 224 passed, 225; base 1 failed, 208 passed, 209; same quiz-list test (FR-003, staff grant ended).",
+    "portal folders": "1 failed | 389 passed; the failure (capability-id census, pages/academic/enrolment-memberships/useListAdmission.ts not listed) comes from the base.",
+    "ratchets [36] [43] [44] (without merging current dev)": "all PASS, exit 0",
+    "unbounded-queries": "PASS: 9171 backend files, 1918 findMany calls, zero unbounded",
+    "god-files": "PASS: 8562 source files scanned with four per-tree floors",
+    "gitleaks origin/dev..HEAD": "118 commits scanned, no leaks found, exit 0"
+  },
+  "checks": {
+    "forbidden heads": "none of the four is an ancestor of HEAD",
+    "migrations": "none written here; against 88164843ae the only changes to existing files come from the base branch, and are comment lines against origin/dev for SQL"
+  },
+  "guard_refusal": "During the merge the guard refused \"git checkout --ours -- backend/operation-catalogue.json ...\" (git checkout/restore overwrites uncommitted work). It was not respelled: conflict hunks in generated files were edited to one side and the files rewritten by their generators."
+}

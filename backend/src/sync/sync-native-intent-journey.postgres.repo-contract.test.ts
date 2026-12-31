@@ -7,7 +7,8 @@
  * unadmitted in the shipped policy, so no route case admits anyone.
  *
  * Service cases are NOT admission: they call SyncOperationService under the
- * gate, with a ROLE-LABEL teacher who also holds the stored capture grant.
+ * gate, with ROLE-LABEL teachers who also hold the stored capture grant.
+ * AuditService is mocked, so no audit row is proved here.
  */
 import { randomUUID } from 'node:crypto';
 import { ExecutionContext, INestApplication } from '@nestjs/common';
@@ -18,6 +19,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { SERIALIZABLE_TX } from '../common/joined-transaction.helper';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import {
+  siblingSchool,
   signUpSchool,
   startWholeChain,
   tenantPerson,
@@ -74,12 +76,15 @@ describe('native typed-intent journey on PostgreSQL', () => {
     } as SyncOperationRecordDto;
   };
 
-  async function teacherOf(withGrant: boolean): Promise<string> {
-    const id = await tenantPerson(prisma, tenant, school);
+  async function teacherOf(
+    withGrant: boolean,
+    of: { tenant: string; school: string } = { tenant, school },
+  ): Promise<string> {
+    const id = await tenantPerson(prisma, of.tenant, of.school);
     await prisma.user_roles.create({
       data: {
-        tenant_id: tenant,
-        organization_id: school,
+        tenant_id: of.tenant,
+        organization_id: of.school,
         user_id: id,
         role: 'teacher',
       },
@@ -87,9 +92,9 @@ describe('native typed-intent journey on PostgreSQL', () => {
     if (!withGrant) return id;
     await prisma.access_grants.create({
       data: {
-        tenant_id: tenant,
+        tenant_id: of.tenant,
         scope_kind: 'SCHOOL',
-        organization_id: school,
+        organization_id: of.school,
         principal_id: id,
         operations: ['BP-ATTENDANCE-CAPTURE-001'],
         effective_from: new Date('2020-01-01T00:00:00.000Z'),
@@ -245,7 +250,7 @@ describe('native typed-intent journey on PostgreSQL', () => {
     expect(await stored()).toEqual({ records: 0, intents: 0 });
   });
 
-  it('service, not admission: one intent commits once, a replay answers alike, and another tenant learns and changes nothing', async () => {
+  it('service, not admission: one intent commits once, a replay answers alike, and another tenant cannot read its status', async () => {
     const intent = attendance(randomUUID());
 
     // The harness pool holds one connection, so this also proves the commit
@@ -264,14 +269,34 @@ describe('native typed-intent journey on PostgreSQL', () => {
     await expect(
       statuses.status(intent.intent_id, tenant, teacher),
     ).resolves.toMatchObject({ status: 'COMMITTED' });
-
-    const other = await signUpSchool(prisma);
+    const outsider = await signUpSchool(prisma);
     await expect(
-      operations.submit(intent, other.person, other.tenant, ['teacher']),
-    ).rejects.toBeDefined();
-    await expect(
-      statuses.status(intent.intent_id, other.tenant, other.person),
+      statuses.status(intent.intent_id, outsider.tenant, outsider.person),
     ).rejects.toMatchObject({ status: 404 });
-    expect(await stored()).toEqual({ records: 1, intents: 1 });
+  }, 120_000);
+
+  it('service, not admission: a granted teacher of another tenant or of a sibling school writes nothing to this class', async () => {
+    const before = await stored();
+    const other = await signUpSchool(prisma);
+    const foreign = await teacherOf(true, other);
+    await expect(
+      operations.submit(attendance(randomUUID()), foreign, other.tenant, [
+        'teacher',
+      ]),
+    ).rejects.toMatchObject({ status: 400, code: 'SYNC.DEPENDENCY_MISSING' });
+
+    const sibling = (await siblingSchool(prisma, tenant)).valueOf();
+    const neighbour = await teacherOf(true, { tenant, school: sibling });
+    await expect(
+      operations.submit(attendance(randomUUID()), neighbour, tenant, [
+        'teacher',
+      ]),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(await stored()).toEqual(before);
+    expect(
+      await prisma.attendance_records.count({
+        where: { tenant_id: other.tenant },
+      }),
+    ).toBe(0);
   }, 120_000);
 });

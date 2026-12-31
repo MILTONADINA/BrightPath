@@ -1,11 +1,15 @@
 // Feature 57, native typed-intent journey steps 1 to 4 (b1229 b3 P4-35),
 // through the routed screens.
 //
-// Real code: the home screens, the shipped Offline and "Needs attention"
-// routes, the round save service, the production default sealer, the Drift
-// store and the dispatcher. Faked: the signed-in user, connectivity, HTTP, the
-// platform keystore channel and the device queue's storage. The admitting
-// release gate is a TEST override; production stays disabled.
+// Real code: the security and management homes, the shipped Offline and
+// "Needs attention" route lists, the round save service, the production default
+// sealer, the Drift store and the dispatcher. Faked: the signed-in user,
+// connectivity, the intent transport, the capture lease, the session
+// generation, the home's data reads, the platform keystore channel and the
+// device queue's storage. The router is a test one, so the production router
+// and its capability redirect are not exercised, and capture calls the save
+// service rather than the round form. The admitting release gate is a TEST
+// override; production stays disabled.
 
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';

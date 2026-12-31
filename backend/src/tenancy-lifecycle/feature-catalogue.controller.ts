@@ -19,11 +19,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { Roles, UserRole } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import {
   FeatureDraftDto,
   FeaturePublishDto,
@@ -42,8 +41,7 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
   description: 'LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
 })
 @Controller('platform/feature-catalogue')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
 export class FeatureCatalogueController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

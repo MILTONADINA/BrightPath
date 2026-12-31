@@ -39,7 +39,7 @@ export class FeatureDraftDto extends FeaturePublishDto {
     maxLength: 100,
     description: 'Required to offer; a retirement keeps the published one',
   })
-  @ValidateIf((o: FeatureDraftDto) => o.action === 'OFFER')
+  @ValidateIf((o: FeatureDraftDto, v) => o.action === 'OFFER' || v != null)
   @IsString()
   @Matches(/\S/)
   @MaxLength(100)
@@ -52,7 +52,7 @@ export class FeatureDraftDto extends FeaturePublishDto {
   description?: string;
 
   @ApiPropertyOptional({ maxLength: 50 })
-  @ValidateIf((o: FeatureDraftDto) => o.action === 'OFFER')
+  @ValidateIf((o: FeatureDraftDto, v) => o.action === 'OFFER' || v != null)
   @IsString()
   @Matches(/\S/)
   @MaxLength(50)
@@ -102,4 +102,5 @@ export class FeatureVersionPageDto {
   @ApiProperty({ type: [FeatureVersionDto] }) items!: FeatureVersionDto[];
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }

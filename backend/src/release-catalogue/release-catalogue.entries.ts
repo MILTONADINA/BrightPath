@@ -969,6 +969,8 @@ function featureCatalogueEntries(): CatalogueEntry[] {
       duty_separation: 'a different live platform operator must publish',
       projection: 'feature version and publication provenance; no intent keys',
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      // No release may run it yet: disabled until it is admitted.
+      deny_only: true,
       semantic_digest: `sem.v1:${id}`,
     };
   });

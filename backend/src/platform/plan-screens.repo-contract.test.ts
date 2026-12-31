@@ -19,7 +19,6 @@ import { rosterFixture } from '../auth/role-grants/authority-source.spec-helper'
 import { PrismaOperatorRosterMark } from '../auth/role-grants/operator-roster-mark.store';
 import { RoleGrantTenancyLifecycleGrants } from '../auth/role-grants/role-grant-module-adapters';
 import { RoleGrantResolver } from '../auth/role-grants/role-grant.resolver';
-import { RolesGuard } from '../auth/roles.guard';
 import {
   OPERATOR_ROSTER_MARK,
   OPERATOR_ROSTER_SOURCE,
@@ -408,9 +407,6 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         { provide: APP_GUARD, useClass: MfaPolicyGuard },
       ],
     })
-      // The duty, grant and step-up are what these routes prove here.
-      .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
       .overrideGuard(ReleaseOperationGuard)
       .useValue({ canActivate: () => true })
       .compile();

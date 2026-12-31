@@ -180,6 +180,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
   {
+    id: 'platform.feature_catalogue.publish',
+    proofs: ['src/tenancy-lifecycle/feature-catalogue.service.spec.ts'],
+  },
+  {
     id: 'platform.plan_entitlements.publish',
     proofs: ['src/platform/plan-entitlement.service.spec.ts'],
   },
@@ -836,6 +840,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
   // Plan features: one operator drafts or reads; publishing is above.
+  'platform.feature_catalogue.list',
+  'platform.feature_catalogue.draft',
   'platform.plan_entitlements.list',
   'platform.plan_entitlements.choices',
   'platform.plan_entitlements.read',

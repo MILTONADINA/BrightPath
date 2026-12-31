@@ -42,6 +42,7 @@ export class FeatureCatalogueService {
       operator_id: actor,
       items,
       next_cursor: more ? items[limit - 1].id : null,
+      pagination: 'LIVE_KEYSET',
     };
   }
 

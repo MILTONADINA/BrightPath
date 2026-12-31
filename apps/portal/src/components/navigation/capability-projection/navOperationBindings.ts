@@ -181,6 +181,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
+  '/tertiary/academic-periods': 'tertiary.academic_period.draft',
+  '/tertiary/enrolments': 'tertiary.enrolment.create',
 });
 
 /**
@@ -189,6 +191,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/tertiary/academic-periods': 'tertiary.academic_period.publish',
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).

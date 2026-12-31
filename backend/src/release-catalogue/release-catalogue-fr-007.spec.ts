@@ -16,6 +16,24 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // BM-348: pin the disabled calendar and programme enrolment bindings.
+  // merge-receipts/verifier-semesters-enrolment-2d39d6529b.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.academic_period.draft':
+    'POST /api/v1/tertiary/academic-periods/drafts',
+  'tertiary.academic_period.drafts':
+    'GET /api/v1/tertiary/academic-periods/drafts',
+  'tertiary.academic_period.effective':
+    'GET /api/v1/tertiary/academic-periods/:periodKey/effective',
+  'tertiary.academic_period.publish':
+    'POST /api/v1/tertiary/academic-periods/versions',
+  'tertiary.academic_period.versions':
+    'GET /api/v1/tertiary/academic-periods/:periodKey/versions',
+  'tertiary.enrolment.allocate':
+    'POST /api/v1/tertiary/enrolments/:id/admission-identifier',
+  'tertiary.enrolment.create': 'POST /api/v1/tertiary/enrolments',
+  'tertiary.enrolment.list': 'GET /api/v1/tertiary/enrolments',
+  'tertiary.enrolment.offers': 'GET /api/v1/tertiary/enrolments/offers',
   'university.research_thesis.submit':
     'POST /api/v1/university/research/:id/submissions',
   'university.research_thesis.own_project_list':
@@ -727,6 +745,7 @@ describe('FR-007 closed, versioned operation catalogue', () => {
       ]),
     );
     expect(actual).toEqual(PINNED);
+    expect(Object.keys(actual)).toHaveLength(RELEASE_CATALOGUE_ENTRIES.length);
     expect(new Set(RELEASE_CATALOGUE_ENTRIES.map((e) => e.binding)).size).toBe(
       RELEASE_CATALOGUE_ENTRIES.length,
     );

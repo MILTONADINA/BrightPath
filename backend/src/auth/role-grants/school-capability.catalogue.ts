@@ -487,6 +487,8 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tertiary.clearance.record': { spec: '84:90', mfa: 'REQUIRED' },
   'tertiary.clearance.restrict': { spec: '84:90', mfa: 'REQUIRED' },
   'tertiary.deferral.decide': { spec: '84:81', mfa: 'REQUIRED' },
+  'tertiary.academic_period.draft': { spec: '88:583', mfa: 'NONE' },
+  'tertiary.academic_period.publish': { spec: '88:584', mfa: 'REQUIRED' },
   'tertiary.enrolment.create': { spec: '84:63', mfa: 'REQUIRED' },
   'tertiary.equivalency.evaluate': { spec: '84:36', mfa: 'REQUIRED' },
   'tertiary.office.appointment.end': { spec: '62:88', mfa: 'REQUIRED' },

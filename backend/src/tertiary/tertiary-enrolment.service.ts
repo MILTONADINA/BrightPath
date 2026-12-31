@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { openMembership } from './programme-membership.helper';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -85,35 +86,45 @@ export class TertiaryEnrolmentService {
       ctx,
       'enrolment.commit',
     );
-    return this.prisma.$transaction(async (tx) => {
-      const admissionCase = await loadCase(tx, ctx, dto.case_id);
-      if (
-        admissionCase.status !== 'OFFER_ACCEPTED' ||
-        admissionCase.evidence_status === 'INVALIDATED'
-      ) {
-        throw stateConflict(
-          'Only an accepted offer over valid evidence can be enrolled',
+    return this.prisma.$transaction(
+      async (tx) => {
+        const admissionCase = await loadCase(tx, ctx, dto.case_id);
+        if (
+          admissionCase.status !== 'OFFER_ACCEPTED' ||
+          admissionCase.evidence_status !== 'VALID'
+        ) {
+          throw stateConflict(
+            'Only an accepted offer over valid evidence can be enrolled',
+          );
+        }
+        const created = await tx.tertiary_enrolments.create({
+          data: {
+            ...scopeWhere(ctx),
+            case_id: dto.case_id,
+            learner_ref: dto.learner_ref,
+            state: 'COMMITTED',
+            enrolled_by: ctx.actorId,
+            intent_id: dto.intent_id,
+          },
+          select: ENROLMENT_SELECT,
+        });
+        await openMembership(
+          tx,
+          ctx,
+          admissionCase,
+          dto.learner_ref,
+          created.id,
         );
-      }
-      const created = await tx.tertiary_enrolments.create({
-        data: {
-          ...scopeWhere(ctx),
-          case_id: dto.case_id,
-          learner_ref: dto.learner_ref,
-          state: 'COMMITTED',
-          enrolled_by: ctx.actorId,
-          intent_id: dto.intent_id,
-        },
-        select: ENROLMENT_SELECT,
-      });
-      await auditTertiary(
-        this.audit,
-        ctx,
-        tx,
-        'tertiary_enrolment',
-        created.id,
-      );
-      return created;
-    });
+        await auditTertiary(
+          this.audit,
+          ctx,
+          tx,
+          'tertiary_enrolment',
+          created.id,
+        );
+        return created;
+      },
+      { isolationLevel: 'Serializable' },
+    );
   }
 }

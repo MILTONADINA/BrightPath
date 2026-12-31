@@ -1,3 +1,4 @@
+import { closeMembership } from './programme-membership.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -174,6 +175,9 @@ export class TertiaryProgressionService {
         },
         select: SELECT,
       });
+      if (dto.kind === 'DISCONTINUATION') {
+        await closeMembership(tx, ctx, dto.learner_ref, dateOnly(today));
+      }
       await auditTertiary(
         this.audit,
         ctx,

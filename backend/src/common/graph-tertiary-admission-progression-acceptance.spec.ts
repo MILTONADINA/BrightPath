@@ -65,6 +65,11 @@ const code = (c: ErrorCode) => ({ response: { code: c } });
 const UNKNOWN_ID = '99999999-9999-4999-8999-999999999999';
 const ISSUER_MATERIAL = 'test-only-issuer-material';
 
+import {
+  learnerId,
+  seedLearner,
+  seedProgramme,
+} from '../tertiary/programme-enrolment.spec-helper';
 type World = ReturnType<typeof makeWorld>;
 const services = <T>(
   w: World,
@@ -692,7 +697,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
       'accommodation',
       'admission_number_format',
     ]);
-    const offering = w.seedOffering();
+    const offering = seedProgramme(w);
     const identifiers = services(w, TertiaryIdentifierService);
     const enrolments = new TertiaryEnrolmentService(
       w.prisma,
@@ -704,7 +709,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
         tenant_id: TENANT,
         organization_id: SCHOOL,
         offering_id: offering.id,
-        applicant_ref: `applicant-${n}`,
+        applicant_ref: seedLearner(w, n),
         applicant_user_id: null,
         declared_conflict_user_ids: [],
         status,
@@ -725,7 +730,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
       enrolments.enrol(w.actor, {
         organization_id: SCHOOL,
         case_id: caseId,
-        learner_ref: `learner-${n}`,
+        learner_ref: learnerId(n),
         intent_id: `intent-enrol-${n}`,
       });
     // Only after the exact enrolment commits.
@@ -749,7 +754,7 @@ describe('BPB-TERTIARY-ADMISSION-PROGRESSION acceptance', () => {
     // Replay returns the same identifier; attribute changes never re-derive it.
     const firstCase = w.db
       .rows('tertiary_admission_cases')
-      .find((c) => c.applicant_ref === 'applicant-1')!;
+      .find((c) => c.applicant_ref === learnerId(1))!;
     (
       firstCase.evidence as Array<{ fields: Record<string, string> }>
     )[0].fields = { nationality: 'NG', department: 'MEDICINE' };

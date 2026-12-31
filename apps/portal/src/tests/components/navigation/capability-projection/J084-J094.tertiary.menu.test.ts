@@ -17,6 +17,14 @@ const menu = (ids: Iterable<string>, mode = 'development') =>
   ).items.map((item) => item.href);
 
 describe('J094-AC1', () => {
+  it('BM-348-AC1 offers Programme enrolments only to a grant holder outside releases', () => {
+    const id = 'tertiary.enrolment.create';
+    const href = '/tertiary/enrolments';
+    expect(menu([id])).toContain(href);
+    expect(menu([])).not.toContain(href);
+    expect(menu([id], 'production')).not.toContain(href);
+    expect(supportRoutes.map((route) => route.path)).toContain(href);
+  });
   it.each(SCREENS)('%s is offered to the holder of %s only', (href, id) => {
     expect(menu([id])).toContain(href);
     expect(menu([...EMITTABLE_CAPABILITY_IDS].filter((held) => !held.startsWith('tertiary.academic_period.')))).not.toContain(href);

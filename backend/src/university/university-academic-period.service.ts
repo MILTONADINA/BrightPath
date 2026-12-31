@@ -1,6 +1,12 @@
+import { resultOf } from './period-publication.helper';
+import { saveDraft } from './period-draft.helper';
+import {
+  school,
+  checkDraft,
+  projectSemester,
+} from './period-publication.helper';
 import {
   ConflictException,
-  ForbiddenException,
   Injectable,
   UnprocessableEntityException,
 } from '@nestjs/common';
@@ -8,10 +14,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   appendAcademicPeriodVersion,
-  publishCalendarDate,
   type AcademicPeriodVersion,
 } from '../academic/tertiary-registration.helper';
-import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { CreateAcademicPeriodVersionDto } from './dto/tertiary-academic-period.dto';
 import {
@@ -42,6 +46,13 @@ export interface AcademicPeriodWriteResult {
 @Injectable()
 export class UniversityAcademicPeriodService {
   constructor(private readonly prisma: PrismaService) {}
+
+  draft(
+    ctx: UniversityAuthorizationContext,
+    dto: CreateAcademicPeriodVersionDto,
+  ) {
+    return this.prisma.$transaction((tx) => saveDraft(tx, ctx, dto));
+  }
 
   async createVersion(
     context: UniversityAuthorizationContext,
@@ -74,7 +85,10 @@ export class UniversityAcademicPeriodService {
   ): Promise<AcademicPeriodWriteResult> {
     const tenantId = context.tenantId;
     const prior = await tx.tertiary_academic_period_versions.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
+      where: {
+        ...school(context, dto.organization_id),
+        intent_id: dto.intent_id,
+      },
     });
     if (prior) {
       if (
@@ -86,21 +100,14 @@ export class UniversityAcademicPeriodService {
           message: 'intent_id was already used for a different period version',
         });
       }
-      return this.resultOf(prior, 'replayed');
+      await checkDraft(tx, context, dto);
+      return resultOf(prior, 'replayed');
     }
-    if (
-      !scopeCoversOrganization(context.organizationScope, dto.organization_id)
-    ) {
-      throw new ForbiddenException({
-        code: 'ACADEMIC_PERIOD_SCHOOL_SCOPE_REFUSED',
-        message: 'Your role is not scoped to this school',
-      });
-    }
-    const school = await tx.organizations.findFirst({
+    const institution = await tx.organizations.findFirst({
       where: { id: dto.organization_id, tenant_id: tenantId },
       select: { id: true },
     });
-    if (!school) {
+    if (!institution) {
       throw new UnprocessableEntityException({
         code: 'ACADEMIC_PERIOD_SCHOOL_NOT_FOUND',
         message: 'The school is not defined for this tenant',
@@ -125,6 +132,7 @@ export class UniversityAcademicPeriodService {
       : [];
     const appended = appendAcademicPeriodVersion(history, periodInputOf(dto));
     if (!appended.ok) throw periodRefusalError(appended.reason);
+    await checkDraft(tx, context, dto);
     const next = appended.version;
 
     const row = await tx.tertiary_academic_period_versions.create({
@@ -150,6 +158,7 @@ export class UniversityAcademicPeriodService {
         actor_id: context.userId,
       },
     });
+    await projectSemester(tx, row);
     await writeAuditWithFact(tx, {
       data: {
         tenant_id: tenantId,
@@ -167,25 +176,6 @@ export class UniversityAcademicPeriodService {
         status: 'success',
       },
     });
-    return this.resultOf(row, 'applied');
-  }
-
-  private resultOf(
-    row: {
-      period_key: string;
-      organization_id: string;
-      version: number;
-      model: string;
-    },
-    status: 'applied' | 'replayed',
-  ): AcademicPeriodWriteResult {
-    return {
-      status,
-      period_key: row.period_key,
-      organization_id: row.organization_id,
-      version: row.version,
-      model: row.model,
-      calendar: publishCalendarDate(),
-    };
+    return resultOf(row, 'applied');
   }
 }

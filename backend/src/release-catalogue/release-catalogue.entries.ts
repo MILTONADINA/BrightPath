@@ -1373,7 +1373,104 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// BM-348 PROVISIONAL: one pending requirement per route; disabled in releases.
+function tertiarySchoolEntry(
+  id: string,
+  binding: string,
+  family: string,
+  purpose: string,
+): CatalogueEntry {
+  const writes = binding.startsWith('POST ');
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `BP-TERTIARY-${family}-001`,
+    acceptance_ids: [`BP-TERTIARY-${family}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    resource_scope: 'one institution within the tenant and stored school grant',
+    projection: purpose,
+    purpose,
+    recovery_path: writes
+      ? 'retry the same intent after refreshing'
+      : 'repeat the scoped read',
+    duty_separation:
+      'no support session; a publisher cannot publish own drafts',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  tertiarySchoolEntry(
+    'tertiary.enrolment.offers',
+    'GET /api/v1/tertiary/enrolments/offers',
+    'ENROLMENT-OFFERS',
+    'list accepted offers awaiting enrolment',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.enrolment.list',
+    'GET /api/v1/tertiary/enrolments',
+    'ENROLMENT-LIST',
+    'list committed programme enrolments',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.enrolment.create',
+    'POST /api/v1/tertiary/enrolments',
+    'ENROLMENT-CREATE',
+    'commit an accepted offer to a programme',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.enrolment.allocate',
+    'POST /api/v1/tertiary/enrolments/:id/admission-identifier',
+    'ENROLMENT-ALLOCATE',
+    'allocate or replay an admission number',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.academic_period.draft',
+    'POST /api/v1/tertiary/academic-periods/drafts',
+    'ACADEMIC-PERIOD-DRAFT',
+    'save an academic calendar draft',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.academic_period.drafts',
+    'GET /api/v1/tertiary/academic-periods/drafts',
+    'ACADEMIC-PERIOD-DRAFTS',
+    'list unpublished calendars',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.academic_period.publish',
+    'POST /api/v1/tertiary/academic-periods/versions',
+    'ACADEMIC-PERIOD-PUBLISH',
+    'publish a reviewed calendar',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.academic_period.versions',
+    'GET /api/v1/tertiary/academic-periods/:periodKey/versions',
+    'ACADEMIC-PERIOD-VERSIONS',
+    'read period history',
+  ),
+  tertiarySchoolEntry(
+    'tertiary.academic_period.effective',
+    'GET /api/v1/tertiary/academic-periods/:periodKey/effective',
+    'ACADEMIC-PERIOD-EFFECTIVE',
+    'resolve a calendar by date',
+  ),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

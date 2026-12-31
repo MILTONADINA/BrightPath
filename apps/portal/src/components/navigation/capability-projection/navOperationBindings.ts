@@ -93,6 +93,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // List A row 50: LearnerOnboardPage calls POST
   // /schools/:organizationId/learner-onboarding (@SchoolCapability('BP-LEARNER-ONBOARD-001')).
   '/students/onboard': 'BP-LEARNER-ONBOARD-001',
+  // J002: EnrolLearnerPage posts /enrolment-prerequisites and /enrolment-memberships
+  // and drafts/publishes the policy, all @SchoolCapability('BP-ENROLMENT-CREATE-001').
+  '/students/enrol': 'BP-ENROLMENT-CREATE-001',
   // List A platform operator (platform_operator in first-school-role.catalogue.ts;
   // PLATFORM-scope grants). ProvisioningStatusPage calls POST
   // /platform/tenants/provision and its status read (tenant.provision);

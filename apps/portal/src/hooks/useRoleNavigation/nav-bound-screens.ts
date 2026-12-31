@@ -42,6 +42,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Teaching Assignments", href: "/academic/staff-assignments", icon: AssignmentIndIcon },
   { label: "Students", href: "/students", icon: PeopleIcon },
   { label: "Add Learner", href: "/students/onboard", icon: HowToRegIcon },
+  { label: "Enrol Learner", href: "/students/enrol", icon: AssignmentIndIcon },
   { label: "Grading Policy", href: "/academic/assessment-policies", icon: GradingIcon },
   { label: "Assessment Definitions", href: "/academic/assessment-definitions", icon: AssignmentTurnedInIcon },
   { label: "Grades", href: "/grades/manager", icon: MenuBookIcon },

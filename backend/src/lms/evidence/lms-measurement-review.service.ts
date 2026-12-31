@@ -9,6 +9,8 @@ import {
   Scope,
 } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import { loadSessionElevation } from '../../auth/mfa-session-proof.helper';
+import { requireRequestSnapshot } from '../../auth/request-authorization-snapshot.helper';
 import {
   requestGrantPrincipalId,
   requestTenantId,
@@ -37,6 +39,7 @@ export const MEASUREMENT_ASSIGNMENTS = Symbol('MEASUREMENT_ASSIGNMENTS');
 @Injectable({ scope: Scope.REQUEST })
 export class MeasurementReview implements CanActivate {
   private authorized?: MeasurementAssignment;
+  private sessionId: string | null = null;
 
   constructor(
     @Inject(MEASUREMENT_ASSIGNMENTS)
@@ -49,11 +52,25 @@ export class MeasurementReview implements CanActivate {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
     const reviewer = requestGrantPrincipalId(req);
     const tenantId = requestTenantId(req);
-    const schoolId = await this.school.heldAt(
-      tenantId,
-      reviewer,
-      LMS_EVIDENCE_OPERATIONS.measurement,
-    );
+    const schoolId = await this.school.actingSchoolId(tenantId, reviewer);
+    if (!schoolId) throw new ForbiddenException();
+    const snapshot = requireRequestSnapshot(req);
+    if (
+      snapshot.subjectId !== reviewer ||
+      !(await holdsCapability(
+        tenantId,
+        schoolId,
+        LMS_EVIDENCE_OPERATIONS.measurement,
+        reviewer,
+        new Date(),
+        this.prisma,
+        snapshot.mfa.sessionProven === true,
+      ))
+    ) {
+      new Logger(MeasurementReview.name).warn('measurement_grant_denied');
+      throw new ForbiddenException();
+    }
+    this.sessionId = snapshot.mfa.sessionProven ? snapshot.sessionId : null;
     const matches = this.assignments.filter(
       (a) =>
         a.tenantId === tenantId &&
@@ -113,7 +130,7 @@ export class MeasurementReview implements CanActivate {
             actor.tenantId === tenantId &&
             actor.personId === reviewer,
         ),
-      isNamedApprover: (school, family, person, tenant, tx) =>
+      isNamedApprover: async (school, family, person, tenant, tx) =>
         holdsCapability(
           tenant,
           school,
@@ -121,6 +138,7 @@ export class MeasurementReview implements CanActivate {
           person,
           new Date(),
           tx,
+          !!(await loadSessionElevation(tx, person, this.sessionId)),
         ),
     });
     const service = new LmsMeasurementEvidenceLifecycleService(writer, {

@@ -198339,6 +198339,152 @@
         ]
       }
     },
+    "/api/v1/lms/measurement-evidence": {
+      "get": {
+        "operationId": "LmsMeasurementController_list",
+        "parameters": [
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MeasurementPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Release-tooling assignment and school grant required"
+          },
+          "404": {
+            "description": "Unknown retained run"
+          },
+          "409": {
+            "description": "Evidence unavailable or conflicting"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List assigned retained measurement runs",
+        "tags": [
+          "LMS measurement evidence"
+        ]
+      },
+      "post": {
+        "operationId": "LmsMeasurementController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordMeasurementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LmsEvidenceReceiptDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Release-tooling assignment and school grant required"
+          },
+          "404": {
+            "description": "Unknown retained run"
+          },
+          "409": {
+            "description": "Evidence unavailable or conflicting"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record a retained run without activating the journey",
+        "tags": [
+          "LMS measurement evidence"
+        ]
+      }
+    },
     "/api/v1/offline/preload/authorize": {
       "post": {
         "operationId": "LmsOfflineExperienceController_authorize",
@@ -363894,6 +364040,101 @@
           "reason",
           "intent_id",
           "reply_version"
+        ]
+      },
+      "MeasurementChoiceDto": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "journey": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "network": {
+            "type": "string"
+          },
+          "artifactHash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId",
+          "journey",
+          "device",
+          "network",
+          "artifactHash"
+        ]
+      },
+      "MeasurementPageDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeasurementChoiceDto"
+            }
+          },
+          "nextAfter": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "nextAfter"
+        ]
+      },
+      "RecordMeasurementDto": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "intentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "runId",
+          "intentId",
+          "reason"
+        ]
+      },
+      "LmsEvidenceReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "supersedesId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "supersedesId"
         ]
       },
       "LmsOfflinePreloadAuthorizeDto": {

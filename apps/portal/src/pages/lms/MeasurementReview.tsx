@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { SignInMfaStep } from '@/components/auth-ceremonies/mfa/SignInMfaStep';
 import {
-  Alert, Button,
+  Alert, Button, Dialog,
   FormControlLabel, Radio, RadioGroup, Stack, TextField, Typography,
 } from '@mui/material';
 import { backendApi } from '@/lib/api/backendApi';
@@ -15,6 +16,14 @@ interface Choice {
 }
 interface Page { items: Choice[]; nextAfter: string | null }
 interface Intent { runId: string; reason: string; intentId: string }
+
+function needsFactor(cause: unknown) {
+  const response = (cause as { response?: { status?: number; data?: {
+    code?: string; error?: { code?: string };
+  } } } | null)?.response;
+  return response?.status === 403 &&
+    (response.data?.error?.code ?? response.data?.code) === 'SECURITY.STEP_UP.REQUIRED';
+}
 
 function refusal(error: unknown) {
   if (!error || typeof error !== 'object' || !('response' in error)) return;
@@ -38,6 +47,9 @@ export default function MeasurementReview() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [version, setVersion] = useState<number>();
+  const busy = useRef(false);
+  const [challenge, setChallenge] = useState<'read' | 'write'>();
+  const retriedRead = useRef(false);
 
   useEffect(() => {
     let current = true;
@@ -50,12 +62,17 @@ export default function MeasurementReview() {
             .every(value => typeof value === 'string' && value.length > 0))) throw new Error();
       setPage(data);
     }).catch((cause: unknown) => {
+      if (current && needsFactor(cause) && !retriedRead.current) {
+        setChallenge('read');
+        return;
+      }
       if (current) setError(refusal(cause) ?? 'Could not load retained measurements.');
     });
     return () => { current = false; };
   }, [after, attempt]);
 
   function load(cursor = '') {
+    retriedRead.current = false;
     setPage(undefined);
     setError('');
     select('');
@@ -64,9 +81,10 @@ export default function MeasurementReview() {
     setAttempt(value => value + 1);
   }
 
-  async function save() {
-    if (saving || !selected || !reason.trim()) return;
+  async function save(retry = false) {
+    if (busy.current || (!retry && challenge) || !selected || !reason.trim()) return;
     const request = intent ?? { runId: selected, reason: reason.trim(), intentId: crypto.randomUUID() };
+    busy.current = true;
     setIntent(request);
     setSaving(true);
     setError('');
@@ -77,6 +95,10 @@ export default function MeasurementReview() {
       setVersion(data.version);
       setIntent(undefined);
     } catch (cause) {
+      if (!retry && needsFactor(cause)) {
+        setChallenge('write');
+        return;
+      }
       const message = refusal(cause);
       if (message) {
         setIntent(undefined);
@@ -84,6 +106,7 @@ export default function MeasurementReview() {
       }
       setError(message ?? 'Outcome unknown. Retry this request before closing.');
     } finally {
+      busy.current = false;
       setSaving(false);
     }
   }
@@ -91,6 +114,19 @@ export default function MeasurementReview() {
   return (
     <Stack spacing={2} sx={{ maxWidth: 720, mx: 'auto', p: 2 }}>
       <Typography component="h1" variant="h5">Measurement evidence</Typography>
+      <Dialog open={!!challenge} aria-label="Verify your session">
+        {challenge && <SignInMfaStep onCancel={() => {
+          setChallenge(undefined);
+          setError('Verification cancelled. Verify your session to continue.');
+        }} onElevated={() => {
+          setChallenge(undefined);
+          if (challenge === 'write') void save(true);
+          else {
+            retriedRead.current = true;
+            setAttempt(value => value + 1);
+          }
+        }} />}
+      </Dialog>
           <Typography>Recording a run does not activate a journey. Verification requires device, network, bytes, latency, memory, battery and accessibility evidence.</Typography>
           {error && <Alert severity="error">{error}</Alert>}
           {version ? <Typography role="status">Recorded version {version}.</Typography> : !page ? (

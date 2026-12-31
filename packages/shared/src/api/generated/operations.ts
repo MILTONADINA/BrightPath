@@ -9455,6 +9455,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/materials/{id}/download',
     tags: ['LMS'],
   },
+  LmsMeasurementController_list: {
+    method: 'GET',
+    path: '/api/v1/lms/measurement-evidence',
+    tags: ['LMS measurement evidence'],
+  },
+  LmsMeasurementController_record: {
+    method: 'POST',
+    path: '/api/v1/lms/measurement-evidence',
+    tags: ['LMS measurement evidence'],
+  },
   LmsOfflineClaimsController_claims: {
     method: 'GET',
     path: '/api/v1/release/lms-claims',

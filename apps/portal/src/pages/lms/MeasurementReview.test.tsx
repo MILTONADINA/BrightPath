@@ -8,6 +8,10 @@ import { sharedRoutes } from '@/routes/shared.routes';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { emittable } from '@/tests/support/capability-stand-in';
 
+vi.mock('@/components/auth-ceremonies/mfa/SignInMfaStep', () => ({
+  SignInMfaStep: ({ onElevated }: { onElevated: () => void }) =>
+    <button onClick={onElevated}>Confirm factor</button>,
+}));
 const roles: { role: string }[] = [];
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 const projection = vi.hoisted(() => vi.fn());
@@ -67,6 +71,22 @@ it('AC1 records a selected run from the menu and retries the same intent', async
   const intentId: string = http.post.mock.calls[0][1].intentId;
   expect(intentId).toMatch(/^[a-f0-9-]{36}$/);
   expect(http.post).toHaveBeenCalledWith(path,{runId,intentId,reason:'Reviewed'},{headers:{'Idempotency-Key':intentId}});
+  expect(http.post.mock.calls[1]).toEqual(http.post.mock.calls[0]);
+});
+it('AC1 sends once on double press and once more with the same intent after step-up', async () => {
+  http.post.mockClear();
+  const runId = crypto.randomUUID();
+  http.get.mockResolvedValueOnce({data:{items:[{runId,journey:'Reading',device:'Test phone',network:'Slow network',artifactHash:'a'.repeat(64)}],nextAfter:null}});
+  http.post.mockRejectedValueOnce({response:{status:403,data:{error:{code:'SECURITY.STEP_UP.REQUIRED'}}}})
+    .mockResolvedValueOnce({data:{version:1,id:crypto.randomUUID()}});
+  await openReview();
+  await userEvent.click(await screen.findByRole('radio',{name:/Reading/}));
+  await userEvent.type(screen.getByLabelText(/Reason/),'Reviewed');
+  await userEvent.dblClick(screen.getByRole('button',{name:'Record evidence'}));
+  expect(http.post).toHaveBeenCalledTimes(1);
+  await userEvent.click(await screen.findByText('Confirm factor'));
+  expect(await screen.findByText(/Recorded version 1/)).toBeInTheDocument();
+  expect(http.post).toHaveBeenCalledTimes(2);
   expect(http.post.mock.calls[1]).toEqual(http.post.mock.calls[0]);
 });
 it('AC2 shows a refusal without a write control', async () => {

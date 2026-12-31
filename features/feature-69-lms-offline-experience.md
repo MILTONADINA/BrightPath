@@ -561,6 +561,7 @@ The spans are already consistent with PRODUCT_SPEC: span 1162 says the technique
 
 * BP-LMS-MEASUREMENT-REVIEW-AC-001: In a non-release build, a holder of the stored `lms.measurement.evidence.record` school grant selects an assigned run from the menu and records a reason without typing identifiers. Retry an uncertain response with the identical intent.
 * GET and POST `/lms/measurement-evidence` require the live grant at the acting school and a release-tooling assignment for this tenant, school and reviewer. Refuse support, revoked grants, other scopes, self-review and browser-supplied measurements or verdicts. Recheck the grant when appending; corrections supersede, never replace.
+* A grant requiring a second factor needs live session proof on both routes, including retries. A successful challenge retries once with the original intent. Refuse a lost grant or proof before appending.
 * PROVISIONAL: refuse without a trusted immutable run bundle. A receipt is not activation. No release until named-device, adverse-network, bytes, latency, memory, battery, accessibility and threshold evidence exists for the exact artifact and journey.
 * Proof: `lms-measurement.http.spec.ts`, `lms-measurement-evidence-lifecycle.spec.ts`, `MeasurementReview.test.tsx`.
 

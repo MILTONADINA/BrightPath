@@ -128,7 +128,7 @@ const projected = async () => {
   );
 };
 const operation = 'lms.measurement.evidence.record';
-it('AC1 projects only the assigned reviewer with a current school grant', async () => {
+it('AC1 projects the operation for a current school grant', async () => {
   expect(await projected()).toContain(operation);
   store.access_grants.rows.pop();
   expect(await projected()).not.toContain(operation);
@@ -189,6 +189,46 @@ it('AC2 rejects an unrelated run and a revoked grant', async () => {
   await post().expect(403);
   expect(evidence.rows).toHaveLength(0);
 });
+it('AC1 checks the session factor for reads, writes and retries', async () => {
+  store.access_grants.rows[1].mfa_condition = 'REQUIRED';
+  Object.assign(session, { sessionId: 'session-1' });
+  let live = false;
+  Object.assign(store, {
+    $queryRaw: async () =>
+      live
+        ? [
+            {
+              factor_id: 'factor-1',
+              elevated_at: new Date(),
+              principal_epoch: 1,
+            },
+          ]
+        : [],
+  });
+  expect((await get().expect(403)).body.code).toBe('SECURITY.STEP_UP.REQUIRED');
+  await post().expect(403);
+  expect(evidence.rows).toHaveLength(0);
+  live = true;
+  await get().expect(200);
+  await post().expect(201);
+  live = false;
+  await get().expect(403);
+  await post().expect(403);
+  expect(evidence.rows).toHaveLength(1);
+});
+
+it('AC1 refuses revocation between admission and the transaction', async () => {
+  Object.assign(store, {
+    $transaction: (work: (db: object) => Promise<unknown>) => {
+      store.access_grants.rows.pop();
+      return work(store);
+    },
+  });
+  const result = await post().expect(409);
+  expect(result.body.code).toBe('LMS_EVIDENCE_APPROVER_REQUIRED');
+  expect(evidence.rows).toHaveLength(0);
+});
+
 it('AC3 rejects forged results and self approval', async () => {
   await post({ passed: true }).expect(400);
   assignments[0].runs[0].retained.preparedBy = PERSON;

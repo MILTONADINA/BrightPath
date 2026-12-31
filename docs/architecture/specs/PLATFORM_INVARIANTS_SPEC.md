@@ -21035,9 +21035,15 @@ silently. Where a route names one record and hides its existence, and for a list
 of held ids, the id is left out instead. A refusal thrown after an
 `Idempotency-Key` is reserved and before any write MUST release the key.
 
+The factor is confirmed under its own step-up purpose, `SCHOOL_DUTY`, which is
+tenant-bound and MUST satisfy no guard that asks for another purpose.
+
 **Enforced by:** `backend/src/auth/role-grants/second-factor-readers.INV-AUTHZ-610.spec.ts`
 (every catalogued REQUIRED id against every reader; the ids no module reader
-knows are listed by name).
+knows are listed by name);
+`backend/src/auth/web-credentials/fr-009-elevation-enforced-on-routes.spec.ts`
+and `supabase/migrations/tests/session_elevations_school_duty.test.mjs` (the
+purpose).
 
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
 

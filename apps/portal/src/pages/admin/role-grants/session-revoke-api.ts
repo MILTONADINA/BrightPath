@@ -1,9 +1,10 @@
 /**
  * BP-SESSION-REVOKE-001 scope (b) client: presentation gate and the call to
- * POST /security/sessions/:userId/revoke-all (security-write.controller.ts).
+ * POST /security/sessions/:userId/revoke-all (principal-session-revoke.controller.ts).
  */
 import type { CapabilityProjection } from '@/components/navigation/capability-projection/capabilityProjection.types';
 import { backendApi } from '@/lib/api/backend-api-client';
+import { newIntentId } from '@/lib/domain-persistence/intent-id';
 import { projectionAdmits } from './grant-access';
 
 export const SESSION_REVOKE_OPERATION = 'BP-SESSION-REVOKE-001';
@@ -20,6 +21,8 @@ export function revokedCount(body: unknown): number | null {
 }
 
 export async function revokeAllSessionsOf(userId: string): Promise<number | null> {
-  const { data } = await backendApi.post(`/security/sessions/${encodeURIComponent(userId)}/revoke-all`);
+  const { data } = await backendApi.post(`/security/sessions/${encodeURIComponent(userId)}/revoke-all`, undefined, {
+    headers: { 'Idempotency-Key': newIntentId() },
+  });
   return revokedCount(data);
 }

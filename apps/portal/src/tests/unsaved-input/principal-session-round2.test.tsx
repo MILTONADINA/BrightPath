@@ -35,7 +35,8 @@ it('refusal keeps search and target, Stay preserves them, receipt releases the s
   fireEvent.click(await screen.findByRole('button', { name: 'Confirm sign-out' }));
   await screen.findByText(/2 active sessions signed out/);
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  expect(api.post).toHaveBeenLastCalledWith('/security/sessions/person-1/revoke-all');
+  expect(api.post).toHaveBeenLastCalledWith('/security/sessions/person-1/revoke-all', undefined,
+    { headers: { 'Idempotency-Key': expect.any(String) } });
   await waitFor(() => expect(unloadPrevented()).toBe(false));
   leaveEditor();
   expect(await screen.findByText('Destination')).toBeInTheDocument();

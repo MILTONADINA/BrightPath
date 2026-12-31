@@ -69,7 +69,9 @@ describe('principal session revoke (BP-SESSION-REVOKE-001 scope b)', () => {
     fireEvent.change(screen.getByLabelText(/^Person to sign out/), { target: { value: TEACHER } });
     fireEvent.click(screen.getByRole('button', { name: 'Sign out of all sessions' }));
     fireEvent.click(screen.getByRole('button', { name: 'Confirm sign-out' }));
-    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith(`/security/sessions/${TEACHER}/revoke-all`));
+    // The catalogue row declares intent idempotency, so the call carries one intent key.
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledWith(`/security/sessions/${TEACHER}/revoke-all`, undefined,
+      { headers: { 'Idempotency-Key': expect.stringMatching(/^[0-9a-f-]{36}$/) } }));
     expect(await screen.findByText('Sessions of Synthetic Teacher ended: 2 active sessions signed out.')).toBeTruthy();
   });
 

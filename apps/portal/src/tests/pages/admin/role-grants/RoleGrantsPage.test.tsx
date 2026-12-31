@@ -74,9 +74,13 @@ it('sends status and person filters and resets pagination', async () => {
   mount(); await screen.findByText('School Administrator');
   fireEvent.change(screen.getByLabelText('Access status'), { target: { value: 'revoked' } });
   await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: { page: 1, limit: 25, status: 'revoked' } }));
-  fireEvent.change(screen.getByLabelText('Person principal ID'), { target: { value: grant.principal_id } });
+  fireEvent.click(await screen.findByRole('button', { name: 'Show only Maria Teacher' }));
   await waitFor(() => expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', { params: {
     page: 1, limit: 25, status: 'revoked', principalId: grant.principal_id } }));
+  // B1231: the person is picked from the list; no id is typed or pasted anywhere.
+  expect(screen.queryByRole('textbox', { name: /principal id/i })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Show everyone' }));
+  expect(screen.queryByRole('button', { name: 'Show everyone' })).not.toBeInTheDocument();
 });
 it('steps up on server refusal, retries the identical intent, and confines the password to the ceremony', async () => {
   mocks.post.mockRejectedValueOnce({ response: { data: { error: { code: 'AUTH.ELEVATION.REQUIRED' } } } });

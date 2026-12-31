@@ -631,6 +631,30 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic-publication/grades/review-queue',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: the School access screen's two lists and its sign-out.
+  // Ledger BM-242. Reason: no registered id covers these calls on their own, and
+  // citing a list A row would grow a release list. Review: verifier report to be
+  // named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-screens-school-admin-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'access.role_grant.list',
+    requirement: 'BP-ROLE-GRANT-LIST-001',
+    binding: 'GET /api/v1/access/role-grants',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.role_grant.candidate.list',
+    requirement: 'BP-ROLE-GRANT-CANDIDATE-READ-001',
+    binding: 'GET /api/v1/access/role-grants/candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'access.person_session.end_all',
+    requirement: 'BP-PERSON-SESSION-END-001',
+    binding: 'POST /api/v1/security/sessions/:userId/revoke-all',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

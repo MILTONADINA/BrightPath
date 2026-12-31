@@ -681,6 +681,12 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.list':
     'GET /api/v1/communication/quiet-hours-policies',
+  // B1231 School access screen (BM-242, PENDING REGISTRATION): listed, not admitted.
+  'access.role_grant.list': 'GET /api/v1/access/role-grants',
+  'access.role_grant.candidate.list':
+    'GET /api/v1/access/role-grants/candidates',
+  'access.person_session.end_all':
+    'POST /api/v1/security/sessions/:userId/revoke-all',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

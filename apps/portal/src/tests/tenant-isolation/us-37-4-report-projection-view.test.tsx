@@ -72,6 +72,12 @@ describe('US-37.4 report projection view', () => {
     expect(document.querySelector('[data-row-id="r2"]')).toHaveTextContent('school-b');
   });
 
+  it('B1231: the reserved name "templates" is refused here and never reads the report template list', async () => {
+    renderAt('templates');
+    expect(await screen.findByTestId('state-denied')).toBeInTheDocument();
+    expect(mockGet).not.toHaveBeenCalled();
+  });
+
   it('US-37.4: a live page carries no page total', async () => {
     mockGet.mockResolvedValue({
       data: {

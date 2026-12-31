@@ -148,8 +148,6 @@ GET /api/v1/access/exits/:id
 GET /api/v1/access/grants
 GET /api/v1/access/grants/:id/deliveries
 GET /api/v1/access/grants/delegable
-GET /api/v1/access/role-grants
-GET /api/v1/access/role-grants/candidates
 GET /api/v1/activities
 GET /api/v1/activities/:id
 GET /api/v1/activities/events
@@ -2637,7 +2635,6 @@ POST /api/v1/security/mfa/methods/:mfaId/verify
 POST /api/v1/security/sensitive-action-log
 POST /api/v1/security/sessions/:sessionId/activity
 POST /api/v1/security/sessions/:userId/delete
-POST /api/v1/security/sessions/:userId/revoke-all
 POST /api/v1/security/sessions/:userId/sign-out-all
 POST /api/v1/security/sessions/:userId/terminate-others
 POST /api/v1/security/sessions/me/terminate-all

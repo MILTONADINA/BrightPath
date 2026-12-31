@@ -99,7 +99,8 @@ export function reportProjectionPath(projection: string): string {
 }
 
 export function isValidProjectionName(name: string | undefined): name is string {
-  return typeof name === 'string' && PROJECTION_NAME.test(name);
+  // GET /reports/templates is the saved report template list, not a projection.
+  return typeof name === 'string' && name !== 'templates' && PROJECTION_NAME.test(name);
 }
 
 export async function fetchReportProjection(

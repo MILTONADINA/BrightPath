@@ -645,6 +645,19 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/profile/operator-choices/profiles',
     ledger: 'BM-296',
   },
+  {
+    operation: 'profile.operator_choices.cohorts',
+    requirement: 'profile.operator_choices.cohorts',
+    binding: 'GET /api/v1/profile/operator-choices/cohorts',
+    ledger: 'BM-296',
+  },
+  {
+    operation: 'release.cohort_membership.signed_change_list',
+    requirement: 'release.cohort_membership.signed_change_list',
+    binding:
+      'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
+    ledger: 'BM-296',
+  },
 ] as const;
 
 const product = (path: string): string =>

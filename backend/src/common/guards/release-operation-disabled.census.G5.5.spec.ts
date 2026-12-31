@@ -142,6 +142,8 @@ const DENY_ONLY_BINDINGS = [
   // BM-296, PROVISIONAL.
   'GET /api/v1/profile/operator-choices/profiles',
   'GET /api/v1/profile/operator-choices/schools',
+  'GET /api/v1/profile/operator-choices/cohorts',
+  'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
   'GET /api/v1/release-control/receipts',
   // Draft of a release manifest for another operator to admit; supervisor
   // ruling 2026-12-23, owner confirms before main; verifier-integration-2.

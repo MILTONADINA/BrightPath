@@ -37,6 +37,10 @@ import { statingMode } from './stating-mode.helper';
 
 type IdentityRequest = { user?: { sub?: string | null } };
 
+import type { Request } from 'express';
+import { CohortMembershipSignedChangeService } from './cohort-membership-signed-change.service';
+import { CohortMembershipSignedChangeListView } from './dto/cohort-profiles-membership-response.dto';
+import { CohortProfilesMembershipTenantQueryDto } from './dto/cohort-profiles-membership.dto';
 /**
  * Cohort membership lifecycle (feature 08 FR-011). Platform scope only; the
  * named drafter and approver are resolved by the service's authority port.
@@ -51,7 +55,26 @@ type IdentityRequest = { user?: { sub?: string | null } };
 @Controller('control/cohort-memberships')
 @UseGuards(SupabaseGuard)
 export class CohortMembershipsController {
-  constructor(private readonly members: CohortMembershipLifecycleService) {}
+  constructor(
+    private readonly members: CohortMembershipLifecycleService,
+    private readonly signed: CohortMembershipSignedChangeService,
+  ) {}
+
+  @Get('drafts/:draftId/signed-changes')
+  @ApiOperation({ summary: 'Stored signed changes that match a draft' })
+  @ProjectedResponse(CohortMembershipSignedChangeListView)
+  @ApiResponse({ status: 404, description: 'RESOURCE.NOT_FOUND' })
+  signedChanges(
+    @Req() req: IdentityRequest,
+    @Param() params: CohortProfilesDraftIdParamDto,
+    @Query() query: CohortProfilesMembershipTenantQueryDto,
+  ) {
+    return this.signed.forDraft(
+      requestGrantPrincipalId(req),
+      params.draftId,
+      query.tenant_id,
+    );
+  }
 
   @Post('drafts')
   @Throttle({ long: { limit: 5, ttl: 60_000 } })
@@ -65,7 +88,11 @@ export class CohortMembershipsController {
     @Req() req: IdentityRequest,
     @Body() dto: CohortProfilesMembershipDraftDto,
   ) {
-    return this.members.draft(requestGrantPrincipalId(req), dto);
+    return this.members.draft(
+      requestGrantPrincipalId(req),
+      dto,
+      req as unknown as Request,
+    );
   }
 
   @Post('drafts/:draftId/publication')
@@ -88,6 +115,7 @@ export class CohortMembershipsController {
       requestGrantPrincipalId(req),
       params.draftId,
       dto,
+      req as unknown as Request,
     );
   }
 

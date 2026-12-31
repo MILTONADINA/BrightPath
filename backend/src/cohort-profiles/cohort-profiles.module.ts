@@ -1,3 +1,5 @@
+import { RosterCohortProfileLifecycleAuthority } from './cohort-membership-roster.authority';
+import { CohortMembershipSignedChangeService } from './cohort-membership-signed-change.service';
 import { Module } from '@nestjs/common';
 import { RELEASE_OPERATION_ADMITTER } from '../common/decorators/release-operation.decorator';
 import { ReleaseOperationAdmissionGuard } from '../common/guards/release-operation-admission.guard';
@@ -20,7 +22,6 @@ import { OpsSignalsController } from './ops-signals.controller';
 import { OpsSignalsService } from './ops-signals.service';
 import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
-  DenyingCohortProfileLifecycleAuthority,
   PROFILE_CELL_OPERATOR_AUTHORITY,
 } from './cohort-profile-lifecycle.port';
 import { RefusingDutyRuleAuthority } from '../auth/duty-conflicts/duty-rule-authority.port';
@@ -68,6 +69,8 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
   providers: [
     CohortProfilesAccessService,
     OperatorChoicesService,
+    RosterCohortProfileLifecycleAuthority,
+    CohortMembershipSignedChangeService,
     // Feature 30 FR-062: the drafter records an approval compares against.
     OperatorDraftsService,
     // FR-061: admits only a platform elevation of the acting session.
@@ -80,7 +83,7 @@ import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
     {
       // FR-010, FR-011: nobody is named until an owner act binds this.
       provide: COHORT_PROFILE_LIFECYCLE_AUTHORITY,
-      useClass: DenyingCohortProfileLifecycleAuthority,
+      useExisting: RosterCohortProfileLifecycleAuthority,
     },
     {
       // No platform standing or step-up source is bound: both refuse.

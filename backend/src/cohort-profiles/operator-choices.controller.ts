@@ -10,12 +10,14 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import {
+  CohortChoicePageView,
   CohortProfilesProfileChoicesQueryDto,
   CohortProfilesSchoolChoicesQueryDto,
   ProfileChoicePageView,
   SchoolChoicePageView,
 } from './dto/cohort-profiles-choices.dto';
 import { OperatorChoicesService } from './operator-choices.service';
+import { statingMode } from './stating-mode.helper';
 
 type IdentityRequest = { user?: { sub?: string | null } };
 
@@ -36,7 +38,9 @@ export class OperatorChoicesController {
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesSchoolChoicesQueryDto,
   ) {
-    return this.choices.schools(requestGrantPrincipalId(req), query);
+    return statingMode(
+      this.choices.schools(requestGrantPrincipalId(req), query),
+    );
   }
 
   @Get('profiles')
@@ -46,6 +50,20 @@ export class OperatorChoicesController {
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesProfileChoicesQueryDto,
   ) {
-    return this.choices.profiles(requestGrantPrincipalId(req), query);
+    return statingMode(
+      this.choices.profiles(requestGrantPrincipalId(req), query),
+    );
+  }
+
+  @Get('cohorts')
+  @ApiOperation({ summary: 'Cohorts with a stored signed change' })
+  @ProjectedResponse(CohortChoicePageView)
+  async cohorts(
+    @Req() req: IdentityRequest,
+    @Query() query: CohortProfilesProfileChoicesQueryDto,
+  ) {
+    return statingMode(
+      this.choices.cohorts(requestGrantPrincipalId(req), query),
+    );
   }
 }

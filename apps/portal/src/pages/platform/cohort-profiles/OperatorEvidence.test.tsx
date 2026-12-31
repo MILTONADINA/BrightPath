@@ -19,7 +19,7 @@ beforeEach(() => {
   api.requestStepUp.mockResolvedValue(true);
   api.post.mockResolvedValue({ data: { checked_blocks: 1 } });
   api.admitted = new Set(Object.values(NAV_OPERATION_BINDINGS));
-  api.get.mockResolvedValue({ data: { items: [{ id: tenant, name: 'Hill School', cohort_key: 'pilot', profile_key: 'pilot', profile_version: 2 }], next_cursor: null, next_offset: null } });
+  api.get.mockResolvedValue({ data: { items: [{ id: tenant, name: 'Hill School', cohort_key: 'pilot', profile_key: 'pilot', profile_version: 2 }], next_cursor: null } });
 });
 
 it.each([
@@ -149,7 +149,7 @@ it('AC2 a school without a release profile is answered a sentence, not a claims 
 });
 
 it('AC3 says that no release profile has been admitted and what is missing', async () => {
-  api.get.mockResolvedValue({ data: { items: [], next_offset: null } });
+  api.get.mockResolvedValue({ data: { items: []  } });
   page('record-budget');
   expect(await screen.findByText(/No release profile has been admitted yet.*ancestry source/)).toBeInTheDocument();
 });

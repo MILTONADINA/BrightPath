@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
-import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  COHORT_MEMBERSHIP_DRAFT_DUTY,
+  COHORT_MEMBERSHIP_PUBLISH_DUTY,
+} from './cohort-membership-duties';
 import {
   COHORT_PROFILES_FEATURE,
   COHORT_PROFILES_MIGRATION,
@@ -31,7 +34,11 @@ export class OperatorChoicesService {
 
   /** Every live school of the platform: cross-tenant, id, name and cohort only. */
   async schools(actorId: string, query: CohortProfilesSchoolChoicesQueryDto) {
-    await this.require(actorId, ['profile.claims.read']);
+    await this.require(actorId, [
+      'profile.claims.read',
+      COHORT_MEMBERSHIP_DRAFT_DUTY,
+      COHORT_MEMBERSHIP_PUBLISH_DUTY,
+    ]);
     const take = query.limit ?? DEFAULT_PAGE;
     return this.applied(async () => {
       const rows = await this.prisma.tenants.findMany({
@@ -70,26 +77,70 @@ export class OperatorChoicesService {
       'profile.budget.record',
     ]);
     const take = query.limit ?? DEFAULT_PAGE;
-    const skip = query.offset ?? 0;
+    // The cursor is "<version>:<profile key>" of the last row answered.
+    const [version, ...key] = (query.cursor ?? '').split(':');
+    const last = key.join(':');
+    const after = query.cursor
+      ? {
+          OR: [
+            { profile_key: { gt: last } },
+            {
+              profile_key: last,
+              profile_version: { lt: Number(version) || 0 },
+            },
+          ],
+        }
+      : {};
     return this.applied(async () => {
       const rows = await this.prisma.release_manifests.findMany({
-        where: { environment: releaseEnvironment() },
+        where: { environment: releaseEnvironment(), ...after },
         select: { profile_key: true, profile_version: true },
         distinct: ['profile_key', 'profile_version'],
         orderBy: [{ profile_key: 'asc' }, { profile_version: 'desc' }],
-        skip,
         take: take + 1,
       });
+      const items = rows.slice(0, take);
+      const end = items[items.length - 1];
       return {
-        items: rows.slice(0, take),
-        next_offset: rows.length > take ? skip + take : null,
+        items,
+        next_cursor:
+          rows.length > take
+            ? `${end.profile_version}:${end.profile_key}`
+            : null,
+      };
+    });
+  }
+
+  /** The cohorts release authority holds a signed change for. */
+  async cohorts(actorId: string, query: CohortProfilesProfileChoicesQueryDto) {
+    await this.require(actorId, [
+      COHORT_MEMBERSHIP_DRAFT_DUTY,
+      COHORT_MEMBERSHIP_PUBLISH_DUTY,
+    ]);
+    const take = query.limit ?? DEFAULT_PAGE;
+    return this.applied(async () => {
+      const rows =
+        await this.prisma.release_authority_cohort_revisions.findMany({
+          where: query.cursor ? { cohort_id: { gt: query.cursor } } : {},
+          select: { cohort_id: true },
+          distinct: ['cohort_id'],
+          orderBy: { cohort_id: 'asc' },
+          take: take + 1,
+        });
+      const items = rows
+        .slice(0, take)
+        .map((row) => ({ cohort_key: row.cohort_id }));
+      return {
+        items,
+        next_cursor:
+          rows.length > take ? items[items.length - 1].cohort_key : null,
       };
     });
   }
 
   private async require(
     actorId: string,
-    any: readonly CohortProfileCapability[],
+    any: readonly string[],
   ): Promise<void> {
     for (const capability of any) {
       if (await this.sources.holdsAsOperator(actorId, capability)) return;

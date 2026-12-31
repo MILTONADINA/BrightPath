@@ -138,16 +138,6 @@ export async function publishMembershipDraft(
   if (draft.drafted_by === actorId) {
     throw transitionNotPermitted('APPROVER_IS_DRAFTER');
   }
-  const verified = await authority.verifyChangeReceipt(
-    {
-      draft_id: draft.id,
-      tenant_id: draft.tenant_id,
-      cohort_key: draft.cohort_key,
-      status: draft.status,
-    },
-    dto.receipt_ref,
-  );
-  if (!verified) throw transitionNotPermitted('RECEIPT_UNVERIFIED');
   const request = {
     draft,
     approverId: actorId,
@@ -157,7 +147,20 @@ export async function publishMembershipDraft(
     effectiveFrom: effectiveFrom(dto.effective_from, new Date()),
   };
   try {
-    return await prisma.$transaction((tx) => insertVersion(tx, request));
+    return await prisma.$transaction(async (tx) => {
+      const verified = await authority.verifyChangeReceipt(
+        {
+          draft_id: draft.id,
+          tenant_id: draft.tenant_id,
+          cohort_key: draft.cohort_key,
+          status: draft.status,
+        },
+        dto.receipt_ref,
+        tx,
+      );
+      if (!verified) throw transitionNotPermitted('RECEIPT_UNVERIFIED');
+      return insertVersion(tx, request);
+    });
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
     const winner = replayOrConflict(await find(), digest);

@@ -22,12 +22,17 @@ import type { TenancyLifecycleStepUpPort } from './tenancy-lifecycle-authority.p
  * writes take the same platform purpose (FR-061).
  */
 export type ElevatedCapability =
-  TenancyLifecycleCapability | CohortProfileCapability;
+  | TenancyLifecycleCapability
+  | CohortProfileCapability
+  | 'release.cohort_membership.draft'
+  | 'release.cohort_membership.publish';
 
 export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   Partial<Record<ElevatedCapability, ElevationPurpose>>
 > = Object.freeze({
   'profile.claims.check': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.cohort_membership.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'release.cohort_membership.publish': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.budget.record': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.locale.submit': 'PLATFORM_TENANT_LIFECYCLE',
   'profile.locale.admit': 'PLATFORM_TENANT_LIFECYCLE',

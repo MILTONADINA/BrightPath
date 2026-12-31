@@ -32,13 +32,11 @@ export class CohortProfilesSchoolChoicesQueryDto {
 }
 
 export class CohortProfilesProfileChoicesQueryDto {
-  @ApiPropertyOptional({ minimum: 0, maximum: 100000 })
+  @ApiPropertyOptional({ maxLength: 80 })
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(100000)
-  offset?: number;
+  @IsString()
+  @MaxLength(80)
+  cursor?: string;
 
   @ApiPropertyOptional({ minimum: 1, maximum: 100 })
   @IsOptional()
@@ -67,6 +65,9 @@ export class SchoolChoicePageView {
 
   @ApiProperty({ type: String, nullable: true })
   next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class ProfileChoiceView {
@@ -82,6 +83,26 @@ export class ProfileChoicePageView {
   @Type(() => ProfileChoiceView)
   items!: ProfileChoiceView[];
 
-  @ApiProperty({ type: Number, nullable: true })
-  next_offset!: number | null;
+  @ApiProperty({ type: String, nullable: true })
+  next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+}
+
+export class CohortChoiceView {
+  @ApiProperty()
+  cohort_key!: string;
+}
+
+export class CohortChoicePageView {
+  @ApiProperty({ type: [CohortChoiceView] })
+  @Type(() => CohortChoiceView)
+  items!: CohortChoiceView[];
+
+  @ApiProperty({ type: String, nullable: true })
+  next_cursor!: string | null;
+
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

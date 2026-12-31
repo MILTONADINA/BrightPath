@@ -15,9 +15,9 @@ async function choices(schools: boolean, cursor: string | null, search: string):
       value: row.id, noProfile: !row.cohort_key, title: `${row.name} · ${row.cohort_key ?? 'no release profile yet'}`,
     })) };
   }
-  const { data } = await backendApi.get<{ items: { profile_key: string; profile_version: number }[]; next_offset: number | null }>(
-    '/profile/operator-choices/profiles', { params: { offset: cursor ?? undefined } });
-  return { next: data.next_offset === null ? null : String(data.next_offset), rows: data.items.map(row => ({
+  const { data } = await backendApi.get<{ items: { profile_key: string; profile_version: number }[]; next_cursor: string | null }>(
+    '/profile/operator-choices/profiles', { params: { cursor: cursor ?? undefined } });
+  return { next: data.next_cursor, rows: data.items.map(row => ({
     value: row.profile_key, title: `${row.profile_key} · version ${row.profile_version}`,
   })) };
 }

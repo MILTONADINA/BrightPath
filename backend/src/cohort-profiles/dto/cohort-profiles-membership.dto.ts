@@ -65,3 +65,7 @@ export class CohortProfilesMembershipListQueryDto extends CohortProfilesControlP
   @Matches(SLUG_PATTERN)
   cohort_key?: string;
 }
+
+export class CohortProfilesMembershipTenantQueryDto {
+  @ApiProperty({ format: 'uuid' }) @IsUUID() tenant_id!: string;
+}

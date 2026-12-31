@@ -6,12 +6,12 @@ import { SessionElevationTenancyLifecycleStepUp } from '../tenancy-lifecycle/ses
 import {
   COHORT_PROFILE_LIFECYCLE_AUTHORITY,
   type CohortProfileLifecycleAuthorityPort,
-  DenyingCohortProfileLifecycleAuthority,
 } from './cohort-profile-lifecycle.port';
 import { Test } from '@nestjs/testing';
 import { PrismaModule } from '../prisma/prisma.module';
 import { PrismaService } from '../prisma/prisma.service';
 import { CohortMembershipsController } from './cohort-memberships.controller';
+import { RosterCohortProfileLifecycleAuthority } from './cohort-membership-roster.authority';
 import { OperatorChoicesController } from './operator-choices.controller';
 import { ProfileCellsController } from './profile-cells.controller';
 import { RELEASE_PROVENANCE_VERIFIER } from './release-provenance.port';
@@ -84,9 +84,9 @@ describe('CohortProfilesModule', () => {
     await moduleRef.close();
   });
 
-  it('binds the lifecycle authority that refuses everyone', () => {
+  it('binds the lifecycle authority to the operator roster (FR-011)', () => {
     expect(byToken(COHORT_PROFILE_LIFECYCLE_AUTHORITY)).toMatchObject({
-      useClass: DenyingCohortProfileLifecycleAuthority,
+      useExisting: RosterCohortProfileLifecycleAuthority,
     });
   });
 

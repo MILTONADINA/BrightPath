@@ -578,6 +578,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPERATOR_CHOICES: [
     'profile.operator_choices.schools',
     'profile.operator_choices.profiles',
+    'profile.operator_choices.cohorts',
+    'release.cohort_membership.signed_change_list',
   ],
   PLATFORM_PRICING: [
     'platform.pricing.version.list',

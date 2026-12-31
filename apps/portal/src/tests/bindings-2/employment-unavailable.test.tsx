@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Button from '@mui/material/Button';
 import { axe } from 'jest-axe';
 
-const transport = vi.hoisted(() => ({ get: vi.fn().mockResolvedValue({ data: null }) }));
+const transport = vi.hoisted(() => ({ get: vi.fn().mockRejectedValue(new Error('refused')) }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: transport }));
 import { CurrentTransitionField } from '@/pages/employment/components/CurrentTransitionField';
 
@@ -22,13 +22,13 @@ function mountField() {
   );
 }
 
-describe('J082 actual staff transition field unavailable state', () => {
+describe('J082 actual staff transition field on a refused read', () => {
   it('settles loading to Not available, never a false clear employment history, with axe', async () => {
     const { container } = mountField();
     expect(screen.getByText('Current transition: Loading…')).toBeInTheDocument();
     expect(await screen.findByText('Current transition: Not available')).toBeInTheDocument();
     expect(screen.queryByText(/No exit or change recorded/)).not.toBeInTheDocument();
-    expect(transport.get).not.toHaveBeenCalled();
+    expect(transport.get).toHaveBeenCalledWith('/staff/staff-1/employment-transitions/current');
     expect((await axe(container)).violations).toEqual([]);
   });
 

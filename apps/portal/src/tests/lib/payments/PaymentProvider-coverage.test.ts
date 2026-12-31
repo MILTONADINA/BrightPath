@@ -182,7 +182,7 @@ describe('Payment Providers - Additional Coverage', () => {
 
     describe('initiate', () => {
       it('should initiate payment successfully', async () => {
-        mockPost.mockResolvedValue({ data: { transactionId: 'air-123' } });
+        mockPost.mockResolvedValue({ data: { transaction_id: 'air-123' } });
 
         const result = await provider.initiate({
           amount: '3000.00',
@@ -198,7 +198,7 @@ describe('Payment Providers - Additional Coverage', () => {
       });
 
       it('sends an idempotency key from the CSPRNG, not Math.random (INV-SEC-230)', async () => {
-        mockPost.mockResolvedValue({ data: { transactionId: 'air-123' } });
+        mockPost.mockResolvedValue({ data: { transaction_id: 'air-123' } });
         const random = vi.spyOn(Math, 'random').mockReturnValue(0.5);
         const now = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
         try {

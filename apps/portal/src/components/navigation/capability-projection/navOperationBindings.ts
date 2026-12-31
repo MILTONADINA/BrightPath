@@ -152,6 +152,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 19 (J076): PaymentStatusPage reads GET /payments/initiations and
+  // /payments/status/:reference, @AdmitsSchoolGrant('finance.payment_status.read').
+  '/finance/payment-status': 'finance.payment_status.read',
 });
 
 /**

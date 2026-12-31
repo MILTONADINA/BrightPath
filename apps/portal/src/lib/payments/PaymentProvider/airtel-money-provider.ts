@@ -4,7 +4,8 @@
 
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
-import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
+import { handlePaymentError, InitiationError, WebhookError } from "../errors";
+import { initiationIdentity, lookupPaymentStatus } from "./status-lookup";
 import { normalizeExactMoney, toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
@@ -38,20 +39,14 @@ export class AirtelMoneyProvider implements PaymentProvider {
 
       if (data?.error) throw new InitiationError(data.error || "Airtel Money payment initiation failed", this.name);
 
-      return { success: true, transactionId: data?.transactionId || `AIRTEL_${Date.now()}`, provider: this.name };
+      return { success: true, transactionId: initiationIdentity(data?.transaction_id, this.name), provider: this.name };
     } catch (error) {
       return handlePaymentError(error, this.name, "Airtel Money Initiation");
     }
   }
 
-  async getStatus(_transactionId: string): Promise<PaymentStatusResponse> {
-    // The legacy initiation adapter does not return the backend lookup identity.
-    // Never guess a payment_reference or label an unavailable lookup as failed.
-    throw new VerificationError(
-      "Payment status is not available. The payment outcome is unknown; do not initiate another charge.",
-      this.name,
-      "PAYMENT_STATUS_NOT_AVAILABLE",
-    );
+  async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
+    return lookupPaymentStatus(transactionId, this.name);
   }
 
   async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {

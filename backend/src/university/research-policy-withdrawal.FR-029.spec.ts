@@ -1,0 +1,304 @@
+/**
+ * Feature 77 FR-029: the academic gates apply only the publication in force in
+ * the ledger. Policies go through the real HTTP routes; the gates are the real
+ * services and helpers over the same stored rows.
+ */
+import { Test } from '@nestjs/testing';
+import type { Type } from '@nestjs/common';
+import {
+  PERSON,
+  SCHOOL,
+  TENANT,
+  type GrantWorld,
+} from '../auth/role-grants/named-grant-route.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
+import {
+  approverWorld,
+  atDay,
+  PROGRAMME,
+  publish,
+  withdraw,
+} from './research-policy-world.spec-helper';
+import { supervisionVerdict } from './research-supervisor-facts.helper';
+import {
+  capstoneAwardFor,
+  capstonePresentationGate,
+} from './university-research-capstone.helper';
+import { UniversityResearchCapabilityService } from './university-research-capability.service';
+import { UniversityResearchDecisionService } from './university-research-decision.service';
+import { UniversityResearchDefenceService } from './university-research-defence.service';
+import { UniversityResearchExaminerService } from './university-research-examiner.service';
+import { currentExaminerRule } from './university-research-review-receipt.helper';
+import { UniversityResearchSupervisionReadService } from './university-research-supervision-read.service';
+import { universityTestContext } from './university-test-context.spec-helper';
+
+jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
+  writeAuditWithFact: jest.fn().mockResolvedValue({}),
+}));
+
+const PROJECT = '11111111-1111-4111-8111-111111111111';
+const STUDENT = '22222222-2222-4222-8222-222222222222';
+const SUPERVISOR = '33333333-3333-4333-8333-333333333333';
+const EXAMINER = '44444444-4444-4444-8444-444444444444';
+const MY_STAFF = '55555555-5555-4555-8555-555555555555';
+const INTERVAL = '66666666-6666-4666-8666-666666666666';
+
+const context = universityTestContext(TENANT, PERSON, 'teacher', SCHOOL);
+const project = {
+  id: PROJECT,
+  tenantId: TENANT,
+  organizationId: SCHOOL,
+  studentId: STUDENT,
+  supervisorId: SUPERVISOR,
+  proposalVersion: 1,
+  programId: PROGRAMME,
+};
+const scope = { tenant_id: TENANT, organization_id: SCHOOL };
+
+let intent = 0;
+const intentId = () =>
+  `77000000-0000-4000-8000-${String(++intent).padStart(12, '0')}`;
+
+/** A project of the programme, with the caller able to act on it. */
+function research(built: GrantWorld) {
+  built.rows('research_projects').push({
+    id: PROJECT,
+    tenant_id: TENANT,
+    supervisor_id: SUPERVISOR,
+    proposal_version: 1,
+    student_program_enrollments: {
+      tenant_id: TENANT,
+      student_id: STUDENT,
+      program_id: PROGRAMME,
+      programs: { tenant_id: TENANT, organization_id: SCHOOL },
+    },
+  });
+  built
+    .rows('staff')
+    .push(
+      { id: MY_STAFF, ...scope, user_id: PERSON, deleted_at: null },
+      { id: EXAMINER, ...scope, user_id: STUDENT, deleted_at: null },
+      { id: SUPERVISOR, ...scope, user_id: EXAMINER, deleted_at: null },
+    );
+  for (const capability of [
+    'research.examiner.appoint',
+    'research.supervisor.assign',
+  ])
+    built.rows('research_capability_grants').push({
+      id: intentId(),
+      ...scope,
+      user_id: PERSON,
+      capability,
+      revoked_at: null,
+      valid_from: new Date('2020-01-01T00:00:00Z'),
+      valid_to: null,
+    });
+  built.rows('research_calendar_intervals').push({
+    id: INTERVAL,
+    tenant_id: TENANT,
+    project_id: PROJECT,
+    kind: 'defence',
+    starts_at: new Date('2030-01-03T08:00:00Z'),
+    ends_at: new Date('2030-01-03T10:00:00Z'),
+    timezone: 'Africa/Lusaka',
+    timezone_rule_version: '2026a',
+  });
+}
+
+async function service<T>(built: GrantWorld, type: Type<T>): Promise<T> {
+  const module = await Test.createTestingModule({
+    providers: [
+      type,
+      UniversityResearchCapabilityService,
+      { provide: PrismaService, useValue: built.db },
+    ],
+  }).compile();
+  return module.get(type);
+}
+
+const db = (built: GrantWorld) => built.db as unknown as PrismaService;
+
+function world(family: string) {
+  atDay('2030-01-01');
+  const built = approverWorld([family]);
+  research(built);
+  return built;
+}
+
+afterEach(() => jest.useRealTimers());
+
+describe('a withdrawn publication stops at the gates', () => {
+  it('supervision rules: assignment and capacity', async () => {
+    const built = world('supervision_rules');
+    const published = await publish(built, 'supervision_rules', '2030-01-02');
+    const verdict = () =>
+      supervisionVerdict(
+        db(built),
+        TENANT,
+        project,
+        { supervisor_id: SUPERVISOR, proposal_version: 1 } as never,
+        Date.now(),
+      );
+    const capacity = async () =>
+      (await service(built, UniversityResearchSupervisionReadService)).capacity(
+        context,
+        PROJECT,
+        { supervisor_id: SUPERVISOR },
+      );
+
+    atDay('2030-01-03');
+    expect(await verdict()).not.toMatchObject({ code: 'RULE_NOT_CONFIGURED' });
+    expect(await capacity()).toMatchObject({ state: 'WITHIN_CAPACITY' });
+
+    await withdraw(built, 'supervision_rules', published.id, '2030-01-04');
+    atDay('2030-01-05');
+    expect(await verdict()).toMatchObject({ code: 'RULE_NOT_CONFIGURED' });
+    expect(await capacity()).toMatchObject({ state: 'RULE_MISSING' });
+  });
+
+  it('examiner rules: appointment and review state', async () => {
+    const built = world('examiner_rules');
+    const published = await publish(built, 'examiner_rules', '2030-01-02');
+    const appoint = async () =>
+      (await service(built, UniversityResearchExaminerService)).appoint(
+        context,
+        PROJECT,
+        { intent_id: intentId(), examiner_id: EXAMINER, external: false },
+      );
+    const rule = () =>
+      currentExaminerRule(db(built), TENANT, project, new Date());
+
+    atDay('2030-01-03');
+    await expect(appoint()).resolves.toMatchObject({ external: false });
+    expect(await rule()).toMatchObject({ version: 1 });
+
+    await withdraw(built, 'examiner_rules', published.id, '2030-01-04');
+    atDay('2030-01-05');
+    await expect(appoint()).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'RESEARCH.RULE.NOT_CONFIGURED',
+      }),
+    });
+    expect(await rule()).toEqual({ rule: null, version: null });
+  });
+
+  it('decision vocabularies: defence record and decision', async () => {
+    const built = world('decision_vocabularies');
+    const published = await publish(
+      built,
+      'decision_vocabularies',
+      '2030-01-02',
+    );
+    built.rows('examiner_appointments').push({
+      id: intentId(),
+      ...scope,
+      project_id: PROJECT,
+      examiner_id: MY_STAFF,
+      created_at: new Date(),
+    });
+    const record = async () =>
+      (await service(built, UniversityResearchDefenceService)).record(
+        context,
+        PROJECT,
+        {
+          intent_id: intentId(),
+          defence_interval_id: INTERVAL,
+          attendance: 'attended',
+          accommodation: 'none',
+          vocabulary_version: published.id,
+        },
+      );
+
+    atDay('2030-01-03');
+    const defence = await record();
+    const decide = async () =>
+      (await service(built, UniversityResearchDecisionService)).issue(
+        context,
+        PROJECT,
+        {
+          intent_id: intentId(),
+          defence_record_id: defence.id,
+          label: 'institution-label',
+          reasons: ['institution reason'],
+        },
+      );
+    await expect(decide()).resolves.toMatchObject({
+      label: 'institution-label',
+    });
+
+    await withdraw(built, 'decision_vocabularies', published.id, '2030-01-04');
+    atDay('2030-01-05');
+    const refused = {
+      response: expect.objectContaining({
+        code: 'RESEARCH.RULE.NOT_CONFIGURED',
+      }),
+    };
+    await expect(record()).rejects.toMatchObject(refused);
+    await expect(decide()).rejects.toMatchObject(refused);
+  });
+
+  it('capstone rules: presentation and award', async () => {
+    const built = world('capstone_rules');
+    const published = await publish(built, 'capstone_rules', '2030-01-02');
+    const gate = () => capstonePresentationGate(db(built), project, new Date());
+
+    atDay('2030-01-03');
+    expect(await gate()).toMatchObject({ code: 'CAPSTONE_AUTHORITY_MISSING' });
+
+    await withdraw(built, 'capstone_rules', published.id, '2030-01-04');
+    atDay('2030-01-05');
+    expect(await gate()).toMatchObject({
+      code: 'CAPSTONE_RULE_NOT_CONFIGURED',
+    });
+    expect(
+      await capstoneAwardFor(db(built), project, new Date(), true),
+    ).toEqual({ ruleVersion: null, contributes: false });
+  });
+});
+
+describe('what a newer publication leaves behind does not apply', () => {
+  const nonCapstone = {
+    classification: 'non_capstone',
+    rationale: 'institution classification',
+  };
+
+  it('non_capstone in force: the earlier capstone rule no longer gates', async () => {
+    const built = world('capstone_rules');
+    const first = await publish(built, 'capstone_rules', '2030-01-02');
+    atDay('2030-01-03');
+    await publish(built, 'capstone_rules', '2030-01-04', {
+      head: first.id,
+      policy: nonCapstone,
+    });
+    atDay('2030-01-05');
+
+    expect(
+      await capstonePresentationGate(db(built), project, new Date()),
+    ).toEqual({ ok: true });
+    expect(
+      await capstoneAwardFor(db(built), project, new Date(), true),
+    ).toEqual({ ruleVersion: null, contributes: false });
+  });
+
+  it('an expired successor does not revive the rule it replaced', async () => {
+    const built = world('examiner_rules');
+    const first = await publish(built, 'examiner_rules', '2030-01-02');
+    atDay('2030-01-03');
+    await publish(built, 'examiner_rules', '2030-01-04', {
+      head: first.id,
+      to: '2030-01-06',
+    });
+    atDay('2030-01-07');
+
+    expect(
+      await currentExaminerRule(db(built), TENANT, project, new Date()),
+    ).toEqual({ rule: null, version: null });
+  });
+
+  it('a programme never given a capstone rule is not gated', async () => {
+    const built = world('capstone_rules');
+    expect(
+      await capstonePresentationGate(db(built), project, new Date()),
+    ).toEqual({ ok: true });
+  });
+});

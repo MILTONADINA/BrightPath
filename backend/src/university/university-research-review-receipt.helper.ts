@@ -14,6 +14,7 @@ import {
   type ExaminerRuleRow,
 } from './university-research-examiner.helper';
 import type { ResearchReviewReceiptDto } from './dto/university-research-review-receipt.dto';
+import { inForceRowId } from './examination-policies/published-policy.helper';
 
 /** Row shape of research_review_receipts as read by the service. */
 export interface ReviewReceiptRow {
@@ -66,13 +67,14 @@ export async function loadAppointment(
 
 /** The programme's current examiner rule, or null: the state then stays pending. */
 export async function currentExaminerRule(
-  prisma: Pick<PrismaService, 'examiner_rules'>,
+  prisma: Pick<PrismaService, 'examiner_rules' | 'research_policy_events'>,
   tenantId: string,
   project: ResearchProjectInScope,
   now: Date,
 ): Promise<{ rule: ExaminerRule | null; version: number | null }> {
   const row: ExaminerRuleRow | null = await prisma.examiner_rules.findFirst({
     where: {
+      id: await inForceRowId(prisma, project, 'examiner_rules', now),
       tenant_id: tenantId,
       organization_id: project.organizationId,
       programme_id: project.programId,

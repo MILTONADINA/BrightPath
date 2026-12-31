@@ -6,6 +6,7 @@ import {
 } from './research-supervision-eligibility.helper';
 import { toSupervisionRule } from './research-supervisor.helper';
 import type { AssignSupervisorDto } from './dto/university-research-supervisor.dto';
+import { inForceRowId } from './examination-policies/published-policy.helper';
 
 type Db = Prisma.TransactionClient;
 
@@ -32,6 +33,7 @@ export async function supervisionVerdict(
   ];
   const ruleRow = await tx.supervision_rules.findFirst({
     where: {
+      id: await inForceRowId(tx, project, 'supervision_rules', new Date(now)),
       ...scope,
       programme_id: project.programId,
       AND: [

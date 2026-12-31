@@ -33,6 +33,79 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: institution set-up and country profile screens
+  // (P5-44). Reason: no register row covers these screens; rows are deny_only
+  // and on no release list. Ledger BM-242. Review: verifier report to be named
+  // at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-map-institution-setup-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'institution.setup.create',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'POST /api/v1/organization/institutions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'institution.taxonomy_version.append',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'POST /api/v1/organization/institutions/:id/taxonomy-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'institution.operation_access.read',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding:
+      'GET /api/v1/organization/institutions/:id/operations/:operation/access',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'institution.policy_version.publish',
+    requirement: 'BP-INSTITUTION-SETUP-001',
+    binding: 'PUT /api/v1/organization/institutions/:id/policy',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'settings.country_profile.version_read',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'GET /api/v1/settings/country-profiles/:code/versions/:version',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'settings.country_profile.selection_read',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'GET /api/v1/settings/country-profile',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'settings.country_profile.select',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'PUT /api/v1/settings/country-profile',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'settings.locale.contact_check',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'POST /api/v1/settings/locale/validate-contact',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'settings.locale.name_check',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'POST /api/v1/settings/locale/validate-name',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'settings.labels.manage',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'PUT /api/v1/settings/locale/labels',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.country_profile.publish',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'PUT /api/v1/platform/country-profiles/:code',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

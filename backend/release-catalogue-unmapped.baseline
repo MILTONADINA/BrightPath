@@ -941,7 +941,6 @@ GET /api/v1/organization/country-preset
 GET /api/v1/organization/country-presets
 GET /api/v1/organization/current
 GET /api/v1/organization/dunning-settings
-GET /api/v1/organization/institutions/:id/operations/:operation/access
 GET /api/v1/organization/institutions/:id/policy/history
 GET /api/v1/organization/institutions/:id/taxonomy-versions
 GET /api/v1/organization/locales
@@ -1171,9 +1170,7 @@ GET /api/v1/settings/ai/detailed
 GET /api/v1/settings/audit-logs
 GET /api/v1/settings/countries
 GET /api/v1/settings/countries/:id
-GET /api/v1/settings/country-profile
 GET /api/v1/settings/country-profiles
-GET /api/v1/settings/country-profiles/:code/versions/:version
 GET /api/v1/settings/integrations/email
 GET /api/v1/settings/integrations/sms
 GET /api/v1/settings/integrations/sso
@@ -2462,8 +2459,6 @@ POST /api/v1/organization/communication-compositions
 POST /api/v1/organization/communication-compositions/:id/dispatches
 POST /api/v1/organization/feature-flags
 POST /api/v1/organization/initialize
-POST /api/v1/organization/institutions
-POST /api/v1/organization/institutions/:id/taxonomy-versions
 POST /api/v1/organization/merchant-bindings
 POST /api/v1/organization/merchant-bindings/:id/approval
 POST /api/v1/organization/merchant-bindings/:id/revocation
@@ -2653,8 +2648,6 @@ POST /api/v1/settings/integrations/email/test
 POST /api/v1/settings/integrations/sms
 POST /api/v1/settings/integrations/sso
 POST /api/v1/settings/integrations/whatsapp
-POST /api/v1/settings/locale/validate-contact
-POST /api/v1/settings/locale/validate-name
 POST /api/v1/settings/system
 POST /api/v1/sms/budget/tenants/:tenantId
 POST /api/v1/sms/send
@@ -3005,15 +2998,11 @@ PUT /api/v1/lms/quizzes/:id/keys/:questionId
 PUT /api/v1/lms/quizzes/:id/policies
 PUT /api/v1/lms/quizzes/:id/questions/order
 PUT /api/v1/organization/dunning-settings
-PUT /api/v1/organization/institutions/:id/policy
 PUT /api/v1/organization/schools/:id
-PUT /api/v1/platform/country-profiles/:code
 PUT /api/v1/platform/settings/:key
 PUT /api/v1/platform/settings/:key/items/:itemId
 PUT /api/v1/profiles/:id
 PUT /api/v1/security/user-preferences
-PUT /api/v1/settings/country-profile
-PUT /api/v1/settings/locale/labels
 PUT /api/v1/settings/tenant-config/:key
 PUT /api/v1/students/child-consent-policy
 PUT /api/v1/tertiary/attendance/policies/:sessionPolicyId/late

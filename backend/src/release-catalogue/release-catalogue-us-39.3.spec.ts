@@ -75,10 +75,20 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.operation_access.read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.policy_version.publish',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.setup.create',
+      // P5-44, ledger BM-242: described, on no release list.
+      'institution.taxonomy_version.append',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      // P5-44, ledger BM-242: described, on no release list.
+      'platform.country_profile.publish',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',
@@ -130,6 +140,18 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_list',
       'security.release_evidence.record',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.select',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.selection_read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.country_profile.version_read',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.labels.manage',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.locale.contact_check',
+      // P5-44, ledger BM-242: described, on no release list.
+      'settings.locale.name_check',
       'tenant.domain.claim',
       'tenant.lifecycle.read',
       'tenant.slug.claim',

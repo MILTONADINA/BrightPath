@@ -41,6 +41,8 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
+import { CountryProfilesController } from '../../settings/country-profiles.controller';
 import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
 import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
 import { ReportCardDeliveryDraftController } from '../../record-boundaries/report-cards/report-card-delivery-draft.controller';
@@ -50,6 +52,11 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
+
+const COUNTRY_PROFILE_SCHOOL_READS: readonly unknown[] = [
+  CountryProfilesController.prototype.getSelection,
+  CountryProfilesController.prototype.validateContact,
+];
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -62,6 +69,11 @@ type Decider =
   | 'SchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
+  // The method guard asks the stored named grant at the route's own school.
+  | 'StoredSchoolCapabilityGuard'
+  // Reads of the caller's own school selection: the service resolves the school
+  // from current role and grant rows before any read (feature 11, P5-44).
+  | 'CountryProfileSchoolResolution'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -263,6 +275,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(RolesGuard)
   )
     return 'ReportCardDeliveryRolesGuard';
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
+  if (COUNTRY_PROFILE_SCHOOL_READS.includes(r.handler))
+    return 'CountryProfileSchoolResolution';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

@@ -19,6 +19,7 @@ import {
   partitionDelegate,
 } from './employment-relationships-partition.helper';
 import { staffTenantRelationWhere } from './staff-organization-scope.helper';
+import * as ending from './employment-relationships-endings.helper';
 import type { EmploymentRelationshipsListQueryDto } from './dto/employment-relationships.dto';
 
 const DEFAULT_LIMIT = 25;
@@ -65,8 +66,24 @@ export class EmploymentRelationshipsReadService {
       orderBy: { id: 'asc' },
       take: MAX_ROWS,
     });
+    const endings =
+      assignments.length === 0
+        ? []
+        : await this.prisma.hr_staff_assignment_endings.findMany({
+            where: {
+              tenant_id: tenantId,
+              organization_id: employment.organization_id,
+              assignment_id: { in: assignments.map((row) => row.id) },
+            },
+            select: ending.ENDING_SELECT,
+            orderBy: [{ effective_at: 'asc' }, { created_at: 'asc' }],
+            take: ending.ENDINGS_MAX + 1,
+          });
     return projectEmployment(
-      { ...this.view(employment), assignments },
+      {
+        ...this.view(employment),
+        assignments: ending.withEndings(assignments, endings),
+      },
       heldPartitions(roles),
     );
   }

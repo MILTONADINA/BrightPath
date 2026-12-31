@@ -155,6 +155,10 @@
 - **FR-024** (BP-BLUEPRINT-0599-001): A research data purpose grant (`draft_access`, `participant_data` or `public_disclosure`, FR-010) MUST be issued only by a principal who holds a current `research.grant.issue` capability in the project's tenant and leaf school (FR-022: role rank MUST NOT grant access); a principal MUST NEVER issue a grant naming themselves as its holder (`RESEARCH.CONFLICT.OF_INTEREST`). The holder MUST be a principal with a role membership in the same tenant covering the project's school; an unknown holder and a holder of another tenant or school MUST be refused with one identical, non-disclosing response. Lifetime: this file says only that "examiners and external reviewers receive purpose-scoped, expiring access only" (Security, Least privilege) and "Draft access, participant data access and examiner access are separate purposes with separate grants; no ambient inheritance" (Purpose partition); `BLUEPRINT.md` ("collaborators do not gain ambient access to underlying research data") and OWNER-GRANT-001 ("authority is per catalogued operation, scope and effective dates in each grant") say nothing more about how a research data grant ends. Deny-by-default choice (owner list, Open Questions): every grant MUST carry an issuer-set `valid_to` in the future and a request without one MUST be refused; no maximum lifetime is set (Open Questions, LB-07); any holder of `research.grant.issue` in the project's school MAY revoke it, idempotently by `intent_id`; the revocation is audited (`research.grant.revoked`) and takes effect on the next request; a revoked grant, or one at or past its `valid_to`, MUST NOT satisfy any purpose check, and a superseded expired grant is never reactivated.
   - One identity (2026-12-23, INV-AUTHZ-358): the holder and the issuer are compared with letter case ignored, so an issuer's own id in capitals is the same self-grant and is refused with `RESEARCH.CONFLICT.OF_INTEREST`.
 - **FR-025** (BP-BLUEPRINT-0600-001; owner-decisions record O81, decided by the CTO under the owner's delegation of 2026-12-23: no import of old thesis submissions, counts read the new model only): every thesis figure and list an institution reads (`thesisSubmissions` and `pendingTheses` in `GET /university/dvc/stats`, `GET /university/dvc/thesis`, `GET /university/dvc/pending/thesis`) MUST be read from `research_thesis_submissions`. Old `thesis_submissions` rows MUST NOT be imported, mapped, counted or listed; they stay stored and unchanged. One thesis is one research project with at least one submission: a resubmitted version MUST NOT add to a count or a list. A capstone report submission (FR-021) is stored in the same table and counts, because no recorded field of a project says it is a capstone. A thesis's status MUST come only from recorded facts: `result_issued` when the project has a research result, otherwise `under_review` when it has an examiner appointment, otherwise `submitted`; no status of the old table is carried over and no programme outcome label is interpreted. A thesis is pending until a research result is recorded. Its submission date is the school-local calendar day (FR-023) of its latest version, in the zone of the school's latest research time policy, else the tenant's time zone; a stored zone that is not a real IANA zone is passed over, and UTC is used when neither is real. A research result, an examiner appointment and a later version count for their project's thesis whichever school stamped them: a programme moved or a project re-anchored between submission and result MUST NOT leave the thesis pending. Every read MUST carry `tenant_id` and, for a school-scoped caller, the school of the project's current programme (FR-022, the school the result route also uses), which decides which theses are in scope: a thesis that moved from one school to another is read by the new school's staff and no longer by the old school's, who therefore read nothing written after the move. A tenant-wide caller reads every thesis. A caller whose scope covers no school reads nothing.
+- **FR-025** (BP-BLUEPRINT-0595-001): A research family activation (FR-001) is the school's research catalogue. Only the person the school has named as its research-catalogue approver MUST be able to add to it or withdraw from it: the school-named approver grant of feature 30, family `university.research_catalogue` (CTO decision under the owner's delegation of 2026-12-23, owner-decisions record O81). The tenant MUST come from the authenticated request and the school is the ADR-006 leaf `organization_id`. No role, administrator or platform-operator label confers it. An impersonated request MUST be refused before any read. Where the approver check does not answer `named` (no approver binding, no usable nomination, failed lookup) the operation MUST be refused with nothing written.
+- **FR-026** (BP-BLUEPRINT-0595-001): An activation MUST name a known family, an explicit profile version and a non-blank reason of at most 500 characters. It MUST start at the database clock: no caller-supplied or future start. At most one activation of a family MUST be live per school, and a profile version MUST NOT be used twice for one family and school. The same `intent_id` with the same content MUST return the first result, and with different content MUST be refused.
+- **FR-027** (BP-BLUEPRINT-0595-001): Revocation MUST be by append: a revocation record naming the actor, the reason and the time. Activation and revocation rows MUST NOT be updated or deleted (database-enforced; removal of the whole tenant excepted). An activation MUST be revoked at most once. From the commit of its revocation the activation MUST NOT count, so the family reads inactive unless another activation is live. A row written before this clause with a `revoked_at` stays ended by it.
+- **FR-028** (BP-BLUEPRINT-0595-001): The activation history MUST be readable only by that approver, under tenant and school predicates, newest first and keyset-paged at 100 or fewer. PROVISIONAL (cloud repair J022, 2026-12-23): the page states its paging mode as `pagination: LIVE_KEYSET`, as INV-VERIFY-202 requires of every catalogued list read. Every activation and revocation MUST write its audit row and audit fact in the same transaction as the change.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -254,6 +258,9 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 | `POST` | `/university/research/:id/publications` (proposed) | Student, supervisor | Record an external publication |
 | `POST` | `/university/research/:id/grants` | capability `research.grant.issue` | Issue one purpose grant to one holder of the same tenant and school, never to the issuer (FR-024) |
 | `POST` | `/university/research/:id/grants/:grantId/revoke` | capability `research.grant.issue` | Revoke a purpose grant; refused from the next request (FR-024) |
+| `GET` | `/university/research-catalogue/:organizationId/activations` | school-named research-catalogue approver | Paged activation history (FR-028) |
+| `POST` | `/university/research-catalogue/:organizationId/activations` | school-named research-catalogue approver | Activate one family at one profile version (FR-025, FR-026) |
+| `POST` | `/university/research-catalogue/:organizationId/activations/:activationId/revoke` | school-named research-catalogue approver | Revoke by append (FR-027) |
 | `GET` | `/university/dvc/pending/research`, `/thesis` (existing family) | DVC | Paged pending lists |
 
 Every endpoint has a validated DTO and Swagger decorators; regenerated OpenAPI and clients; lists page at 100 or fewer. Effectful mutations require `intent_id` with the durable idempotency contract; submissions and corrections additionally carry `base_version` and `content_digest`. Rate limits: submissions and reviews on the medium tier. Error codes: `AUTHORITY_MISSING` (403, names the missing decision), `SUPERVISOR_NOT_ELIGIBLE` (409), `CAPACITY_EXCEEDED` (409), `CONFLICT_OF_INTEREST` (409), `ETHICS_SCOPE_REVOKED` (409), `VERSION_CONFLICT` (409), `EXAMINER_NOT_ELIGIBLE` (409), `OUTCOME_NOT_ISSUED` (409). Authorization predicate: tenant, leaf `organization_id`, resource attributes (faculty/department/programme where named), relationship, capability, purpose, version. The `medium` tier is the existing named throttler in `backend/src/app.module.ts`; per-route values are calibrated by LB-34 and a `429` carries `Retry-After`.
@@ -480,6 +487,29 @@ Blueprint spans: `BP-SPAN-1009` (`BP-CAND-0595`), `BP-SPAN-1011` (`BP-CAND-0596`
 *   **And** a pending state names the separate decision still required
 *   **And** ethics, safety, examination and accreditation permissions remain distinct
 
+#### Scenario: FR-025: only the school-named research-catalogue approver changes the catalogue
+*   **Given** a school whose administrator, registrar and platform operator are not its named research-catalogue approver
+*   **When** any of them, or an impersonating session, tries to activate, revoke or read activations
+*   **Then** the request is refused and nothing is written
+*   **And** with no approver binding every one of these requests is refused
+
+#### Scenario: FR-026: an activation is explicit, single and replay-safe
+*   **Given** the named approver
+*   **When** they activate a family at a profile version and repeat the same intent
+*   **Then** one activation exists and both calls answer it
+*   **And** a changed request under that intent, a second live activation of the family and a reused profile version are each refused
+
+#### Scenario: FR-027: revocation appends and nothing is rewritten
+*   **Given** a live activation
+*   **When** the named approver revokes it with a reason
+*   **Then** a revocation record is appended, the activation row is unchanged and the family reads inactive
+*   **And** the database refuses any update or delete of either record
+
+#### Scenario: FR-028: history is scoped, paged and audited
+*   **Given** activations in two schools of a tenant and in another tenant
+*   **When** the named approver of one school reads the history
+*   **Then** only that school's rows are returned, at most 100 at a time, and each change has its audit row
+
 ### US-77.2 — Versioned proposals and conflict-checked supervisors
 
 #### Scenario: Supervisor lacking qualification or with a conflict cannot approve supervision (BP-BLUEPRINT-0596-AC-001)
@@ -678,6 +708,17 @@ All rows below are generated from the ac_map of each graph task; D1 rows use the
 | Reminder delivery failure never creates academic noncompliance | PRODUCT-D5-BPB-RESEARCH-SUPERVISION | BP-BLUEPRINT-0607-001 | BP-BLUEPRINT-0607-AC-001 | `JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0607-AC-001 Reminder delivery failure never creates academic noncompliance` |
 | An undergraduate capstone label never weakens ethics or accessible assessment | PRODUCT-D5-BPB-RESEARCH-SUPERVISION | BP-BLUEPRINT-0608-001 | BP-BLUEPRINT-0608-AC-001 | `JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0608-AC-001 An undergraduate capstone label never weakens ethics or accessible assessment` |
 | Project presentation without an approved assessment result contributes no award | PRODUCT-D5-BPB-RESEARCH-SUPERVISION | BP-BLUEPRINT-0609-001 | BP-BLUEPRINT-0609-AC-001 | `JEST-CASE backend/src/common/graph-research-supervision-acceptance.spec.ts::research supervision acceptance BP-BLUEPRINT-0609-AC-001 Project presentation without an approved assessment result contributes no award` |
+
+### Research family catalogue: rows not yet registered
+
+| Scenario | Requirement | Executable anchor |
+|---|---|---|
+| FR-025: only the school-named research-catalogue approver changes the catalogue | FR-025 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::refuses activate, revoke and list for anyone not named, writing nothing` |
+| FR-025: nothing is admitted or bound | FR-025 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.http.spec.ts::with the unbound approver every route is 403 and nothing is written` |
+| FR-026: an activation is explicit, single and replay-safe | FR-026 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::refuses a second live activation of the family` |
+| FR-027: revocation appends and nothing is rewritten | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::appends a revocation, rewrites nothing, and the family reads inactive` |
+| FR-027: the database refuses a rewrite | FR-027 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.pglite.repo-contract.test.ts::research_family_activations refuses update, delete and truncate` |
+| FR-028: history is scoped, paged and audited | FR-028 | `JEST-CASE backend/src/university/research-catalogue/research-catalogue.spec.ts::lists only this tenant and school, newest first, one page at a time` |
 
 ---
 

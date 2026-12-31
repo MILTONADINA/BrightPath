@@ -20,6 +20,7 @@ import 'sync_school_stamp.dart';
 export 'sync_operation.dart'
     show
         SyncOperation,
+        SyncOperationBaseQuery,
         SyncOperationType,
         SyncStatus,
         ConflictState,

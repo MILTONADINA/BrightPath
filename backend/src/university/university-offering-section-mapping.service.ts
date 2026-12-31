@@ -55,6 +55,7 @@ export class UniversityOfferingSectionMappingService {
     const rows = await this.prisma.tertiary_offering_section_mappings.findMany({
       where: { tenant_id: tenantId, organization_id: org, ended_at: null },
       ...args,
+      take: limit + 1,
     });
     const views = await mappingViews(
       this.prisma,

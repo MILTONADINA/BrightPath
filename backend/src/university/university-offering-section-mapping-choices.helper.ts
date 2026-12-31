@@ -45,13 +45,11 @@ type OfferingRow = Prisma.course_offeringsGetPayload<{
 const offeringLabel = (row: OfferingRow) =>
   `${row.courses.course_code} ${row.courses.course_name}, ${row.academic_years.name}, semester ${row.semester}`;
 
-/** One keyset page: `take` is one past the page, and the extra row only signals more. */
+/** One keyset page: callers take one past `limit`, and the extra row only signals more. */
 export function pageArgs(query: MappingPageQueryDto) {
-  const limit = query.limit ?? MAPPING_PAGE_MAX;
   return {
-    limit,
+    limit: query.limit ?? MAPPING_PAGE_MAX,
     args: {
-      take: limit + 1,
       orderBy: { id: 'asc' as const },
       ...(query.cursor ? { cursor: { id: query.cursor }, skip: 1 } : {}),
     },
@@ -81,6 +79,7 @@ export async function offeringChoices(
     where: offeringsOfSchool(tenantId, query.organization_id),
     select: OFFERING_LABEL,
     ...args,
+    take: limit + 1,
   });
   return pageOf(rows, limit, (page) =>
     page.map((row) => ({ id: row.id, label: offeringLabel(row) })),
@@ -97,6 +96,7 @@ export async function sectionChoices(
     where: sectionsOfSchool(tenantId, query.organization_id),
     select: { id: true, name: true },
     ...args,
+    take: limit + 1,
   });
   return pageOf(rows, limit, (page) =>
     page.map((row) => ({ id: row.id, label: row.name })),

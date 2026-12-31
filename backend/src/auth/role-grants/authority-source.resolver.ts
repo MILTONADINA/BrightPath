@@ -223,7 +223,6 @@ export class AuthoritySourceResolver {
         capability,
         now,
         tx,
-        records: entry.writes === true || q.records === true,
       },
     );
   }

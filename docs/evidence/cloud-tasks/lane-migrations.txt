@@ -1,3 +1,5 @@
+# NOTE FOR LANES (CTO): do not take c1f90f3b63 alone (portal type error). Take the HEAD of origin/feature/build-menu-named-ids-20261230, only once
+# docs/evidence/cloud-tasks/lane-menu-ready.txt exists here. If you already merged c1f90f3b63, merge that branch's head then. dev is 9f402f1494.
 # Migration version blocks per lane (CTO, 2026-12-31). Use in order; unused ones are left.
 # A migration a branch already carries with a number later than 20261229224000 may keep it if no other lane carries another file under it.
 L1: 20261229231200 20261229231300 20261229231400 20261229231500 20261229231600 20261229231700 20261229231800 20261229231900 20261229232000 20261229232100 20261229232200 20261229232300

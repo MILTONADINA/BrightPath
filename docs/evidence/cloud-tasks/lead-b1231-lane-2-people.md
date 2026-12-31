@@ -12,7 +12,8 @@ An item is DONE only when: a stored grant holder reaches it from the menu, choos
 refuses a person without the grant, another school and a support session; the screen's reads and writes have release catalogue rows; a test on the
 real route covers admit and refuse. Nothing a user cannot use is claimed as done.
 
-MENU ENTRIES: first merge `origin/feature/build-menu-named-ids-20261230` (c1f90f3b63, lets the menu censuses see named school grants). A named-grant
+MENU ENTRIES: c1f90f3b63 alone adds a portal type error: never merge that commit by itself. When `docs/evidence/cloud-tasks/lane-menu-ready.txt` exists on the
+briefs branch (fetch it again before your first menu entry), merge the HEAD of `origin/feature/build-menu-named-ids-20261230`; until then do the other parts. A named-grant
 screen needs the id in `school-capability.catalogue.ts`, a line in the portal's `navOperationBindings.ts`, its entry in `nav-bound-screens.ts`.
 Extend a reviewed test list only by your own line; never weaken or remove an assertion.
 CATALOGUE ROWS: a new operation cites its own operation id (three segments or more), is in PENDING_REGISTRATION with a reason, on no release list;

@@ -38,11 +38,20 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
+let mockNonRelease = false;
+vi.mock('@/routes/release-profile-routes', () => ({
+  isNonReleaseBuildMode: () => mockNonRelease,
+}));
+vi.mock('@/pages/AdminDashboard', () => ({
+  default: () => <p>first-school page</p>,
+}));
+
 import DashboardPage from '@/pages/Dashboard';
 
 describe('DashboardPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockNonRelease = false;
     mockAuthLoading = false;
     mockEntitlementsLoading = false;
     mockRoles = [{ role: 'admin' }];
@@ -79,6 +88,14 @@ describe('DashboardPage', () => {
     });
   });
 
+  // Feature 41 FR-015: a development or test build shows the first-school page here.
+  it('shows the first-school page instead of redirecting to the administrator route', () => {
+    mockNonRelease = true;
+    render(<DashboardPage />);
+    expect(screen.getByText('first-school page')).toBeInTheDocument();
+    expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
   it('does not navigate when homeRoute is /dashboard', async () => {
     mockGetHomeRoute.mockReturnValue('/dashboard');
     render(<DashboardPage />);
@@ -91,7 +108,8 @@ describe('DashboardPage', () => {
     mockGetHomeRoute.mockReturnValue('/dashboard');
     mockRoles = [{ role: 'teacher' }];
     render(<DashboardPage />);
-    expect(screen.getByText(/Welcome to your BrightPath dashboard/i)).toBeInTheDocument();
+    // A missing destination is a terminal explanation, not a welcome or a pending redirect.
+    expect(screen.getByText(/No dashboard destination is available for your current access/i)).toBeInTheDocument();
     expect(screen.getByText(/teacher/i)).toBeInTheDocument();
   });
 

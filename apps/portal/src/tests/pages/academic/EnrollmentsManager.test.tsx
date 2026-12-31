@@ -19,6 +19,15 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({ classId: 'class-1' }), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+const who = vi.hoisted(() => ({ admitted: new Set<string>() }));
+
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useCapabilityProjection: () => ({ status: 'ready', admitted: who.admitted }),
+}));
+vi.mock('@/pages/admin/role-grants/grant-access', () => ({
+  projectionAdmits: (projection: { admitted: Set<string> }, operation: string) => projection.admitted.has(operation),
+}));
+
 vi.mock('@/hooks/useEnrollments', () => ({
   useClassEnrollments: enrollmentHooks.useClassEnrollments,
   useClassEnrollmentPage: enrollmentHooks.useClassEnrollmentPage,
@@ -65,6 +74,7 @@ const wrap = (ui: React.ReactElement) => render(
 describe('EnrollmentsManager', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    who.admitted = new Set(['BP-PROGRESSION-WITHDRAW-001']);
     enrollmentHooks.rows = Array.from({ length: 21 }, (_, index) => ({
       id: `enrollment-${index + 1}`,
       status: index === 20 ? 'withdrawn' : 'enrolled',
@@ -101,5 +111,39 @@ describe('EnrollmentsManager', () => {
     wrap(<EnrollmentsManager />);
 
     expect(screen.getByText('Withdrawn Learner')).toBeInTheDocument();
+  });
+
+  const membershipRow = () => {
+    Object.assign(enrollmentHooks.rows[0], { id: 'membership-1', record_kind: 'membership' });
+    enrollmentHooks.rows.splice(1);
+  };
+
+  it('B1230-AC7 a membership row offers its withdrawal and no delete', () => {
+    membershipRow();
+    wrap(<EnrollmentsManager />);
+
+    expect(screen.queryByRole('button', { name: 'Delete enrollment' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Withdraw Active 1' })).toHaveAttribute(
+      'href',
+      '/academic/enrollments/membership-1/withdraw',
+    );
+  });
+
+  it('B1230-AC7 without the withdrawal capability a membership row offers nothing', () => {
+    who.admitted = new Set();
+    membershipRow();
+    wrap(<EnrollmentsManager />);
+
+    expect(screen.queryByRole('button', { name: 'Delete enrollment' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Withdraw/ })).not.toBeInTheDocument();
+  });
+
+  it('B1230-AC7 a stored enrolment row keeps its delete', () => {
+    enrollmentHooks.rows.splice(1);
+    enrollmentHooks.rows[0].record_kind = 'enrolment';
+    wrap(<EnrollmentsManager />);
+
+    expect(screen.getByRole('button', { name: 'Delete enrollment' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Withdraw/ })).not.toBeInTheDocument();
   });
 });

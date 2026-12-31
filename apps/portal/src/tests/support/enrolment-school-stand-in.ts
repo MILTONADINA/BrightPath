@@ -1,5 +1,5 @@
 /**
- * Feature 31 FR-039/FR-040: one school behind the transport, for the enrolment
+ * Feature 31 FR-048/FR-040: one school behind the transport, for the enrolment
  * screen suites. Capability ids come from the backend role catalogue, so the
  * stand-in cannot admit an id the server does not know. Responses are in the
  * shape the shared client hands on (the `{ success, data }` envelope removed).
@@ -73,6 +73,10 @@ export const membersAnswer = (rows: (typeof MEMBER)[], nextCursor: string | null
 export function schoolGet(path: string): Promise<unknown> {
   if (path === '/enrolment-prerequisite-policies/published') return Promise.resolve({ data: { policy: null } });
   if (path === '/enrolment-memberships') return membersAnswer([]);
+  // The calendar choices of the publish form on the same screen.
+  if (path === '/academic/calendar-years') {
+    return Promise.resolve({ data: { data: [], meta: { limit: 25, hasMore: false, nextCursor: null } } });
+  }
   if (path === '/academic/cohorts') {
     return Promise.resolve({ data: { data: [COHORT], meta: { limit: 50, hasMore: false, nextCursor: null } } });
   }

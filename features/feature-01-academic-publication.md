@@ -385,6 +385,16 @@ Portal (MUI v7) is the surface of the draft profile for both journeys (attendanc
 
 Accessibility: WCAG 2.2 AA, keyboard-complete tables and dialogs, status chips with text, no gesture-only actions, long and multi-part names; native 48 dp targets under a native profile.
 
+### Publication policy draft and signature (BP-ASSESSMENT-POLICY-001)
+
+The school's publication policy is drafted and signed on the portal's assessment policy screen, only through the published operations of `academic-publication/policy`.
+
+- **PG-01-1** The portal MUST take each policy operation's path from the generated `@brightpath/shared/api` operation list, never from a hand-written path string. Each write carries an `Idempotency-Key`, and the screen shows a signature only from the server's receipt.
+- **PG-01-2** The person who drafted a policy version MUST NOT sign it. The server MUST record the drafter, refuse the drafter's signature with a stable code, and let a different current holder of the school capability read the unsigned draft before signing it. The portal shows the refusal by its code.
+- **PG-01-3** While the release catalogue has not admitted the draft and sign operations, the screen MUST show "not available" for them without sending the request.
+
+Current state (2026-12-22), neither clause below is met yet. PG-01-2: the policy row has no drafter column (the audit log records who drafted), `sign` compares no actors, and no published operation reads an unsigned draft. PG-01-3: no backend route reports per-operation availability to the portal, so the server's refusal is the only control.
+
 ---
 
 ## Data Model Requirements

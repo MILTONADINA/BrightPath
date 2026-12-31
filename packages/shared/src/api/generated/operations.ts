@@ -17011,6 +17011,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/research/{id}/corrections',
     tags: ['University'],
   },
+  UniversityResearchDecisionsController_appoint: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/appointments',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/current',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_end: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/endings',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_issue: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/capability-issues',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-decisions/capability-revocations',
+    tags: ['University research panel and capability decisions'],
+  },
+  UniversityResearchDecisionsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-decisions/versions/{id}',
+    tags: ['University research panel and capability decisions'],
+  },
   UniversityResearchDefenceController_issueDecision: {
     method: 'POST',
     path: '/api/v1/university/research/{id}/decisions',
@@ -17065,6 +17095,41 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/university/research/{id}/grants/{grantId}/revoke',
     tags: ['University'],
+  },
+  UniversityResearchPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/drafts',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/publications',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPoliciesController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/university/governance/research-policies/{family}/withdrawals',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/current',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/drafts',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_programmes: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/programmes',
+    tags: ['University research policy lifecycles'],
+  },
+  UniversityResearchPolicyReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/research-policies/{family}/versions/{id}',
+    tags: ['University research policy lifecycles'],
   },
   UniversityResearchProgressController_createCheckIn: {
     method: 'POST',

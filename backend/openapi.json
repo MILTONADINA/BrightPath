@@ -23974,7 +23974,11 @@
                 "university.research_examiner_appointment",
                 "university.research_result_issue",
                 "university.research_data_grant_issue",
-                "cohort_section_link"
+                "cohort_section_link",
+                "decision_vocabularies",
+                "examiner_rules",
+                "supervision_rules",
+                "capstone_rules"
               ]
             }
           },
@@ -160971,6 +160975,1277 @@
         ]
       }
     },
+    "/api/v1/university/governance/research-policies/{family}/drafts": {
+      "post": {
+        "operationId": "UniversityResearchPoliciesController_draft",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "decision_vocabularies",
+                "examiner_rules",
+                "supervision_rules",
+                "capstone_rules"
+              ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Optional transport retry key; the durable replay is bound to intent_id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchPolicyWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Immutable draft receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityLifecycleView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lifecycle input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School grant or independent named approver required"
+          },
+          "404": {
+            "description": "Operation not catalogued or not admitted"
+          },
+          "409": {
+            "description": "Version or intent conflict"
+          },
+          "422": {
+            "description": "Policy or evidence unavailable"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft an institution research policy without publishing it",
+        "tags": [
+          "University research policy lifecycles"
+        ]
+      },
+      "get": {
+        "operationId": "UniversityResearchPolicyReadsController_drafts",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "decision_vocabularies",
+                "examiner_rules",
+                "supervision_rules",
+                "capstone_rules"
+              ]
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "programme_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before_revision",
+            "required": false,
+            "in": "query",
+            "description": "Answer drafts older than this revision.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Drafts, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchPolicyDraftListView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or Idempotency-Key header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The capability or office fact is not held (deny by default)"
+          },
+          "404": {
+            "description": "Not found in the caller’s school scope, or the operation is disabled"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          },
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the drafts of one programme and family",
+        "tags": [
+          "University research policy lifecycles"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-policies/{family}/publications": {
+      "post": {
+        "operationId": "UniversityResearchPoliciesController_publish",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "decision_vocabularies",
+                "examiner_rules",
+                "supervision_rules",
+                "capstone_rules"
+              ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Optional transport retry key; the durable replay is bound to intent_id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchPolicyWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Immutable publication receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityLifecycleView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lifecycle input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School grant or independent named approver required"
+          },
+          "404": {
+            "description": "Operation not catalogued or not admitted"
+          },
+          "409": {
+            "description": "Version or intent conflict"
+          },
+          "422": {
+            "description": "Policy or evidence unavailable"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Independently publish an exact research policy draft",
+        "tags": [
+          "University research policy lifecycles"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-policies/{family}/withdrawals": {
+      "post": {
+        "operationId": "UniversityResearchPoliciesController_withdraw",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "decision_vocabularies",
+                "examiner_rules",
+                "supervision_rules",
+                "capstone_rules"
+              ]
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Optional transport retry key; the durable replay is bound to intent_id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchPolicyWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Immutable withdrawal receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityLifecycleView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lifecycle input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School grant or independent named approver required"
+          },
+          "404": {
+            "description": "Operation not catalogued or not admitted"
+          },
+          "409": {
+            "description": "Version or intent conflict"
+          },
+          "422": {
+            "description": "Policy or evidence unavailable"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append an effective withdrawal without rewriting history",
+        "tags": [
+          "University research policy lifecycles"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-policies/programmes": {
+      "get": {
+        "operationId": "UniversityResearchPolicyReadsController_programmes",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Programmes of the school",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchProgrammeListView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or Idempotency-Key header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The capability or office fact is not held (deny by default)"
+          },
+          "404": {
+            "description": "Not found in the caller’s school scope, or the operation is disabled"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          },
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the programmes of one school",
+        "tags": [
+          "University research policy lifecycles"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-policies/{family}/current": {
+      "get": {
+        "operationId": "UniversityResearchPolicyReadsController_current",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "decision_vocabularies",
+                "examiner_rules",
+                "supervision_rules",
+                "capstone_rules"
+              ]
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "programme_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current published policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityLifecycleView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or Idempotency-Key header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The capability or office fact is not held (deny by default)"
+          },
+          "404": {
+            "description": "Not found in the caller’s school scope, or the operation is disabled"
+          },
+          "422": {
+            "description": "Refused by the structure, office or checklist rule"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          },
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the current institution publication for a new evaluation",
+        "tags": [
+          "University research policy lifecycles"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-policies/{family}/versions/{id}": {
+      "get": {
+        "operationId": "UniversityResearchPolicyReadsController_version",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "decision_vocabularies",
+                "examiner_rules",
+                "supervision_rules",
+                "capstone_rules"
+              ]
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "programme_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exact published policy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UniversityLifecycleView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or Idempotency-Key header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The capability or office fact is not held (deny by default)"
+          },
+          "404": {
+            "description": "Not found in the caller’s school scope, or the operation is disabled"
+          },
+          "422": {
+            "description": "Refused by the structure, office or checklist rule"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          },
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read an exact immutable research policy publication",
+        "tags": [
+          "University research policy lifecycles"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-decisions/appointments": {
+      "post": {
+        "operationId": "UniversityResearchDecisionsController_appoint",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Optional transport retry key; the durable replay is bound to intent_id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchDecisionWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchDecisionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lifecycle input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School grant or independent named approver required"
+          },
+          "404": {
+            "description": "Operation not catalogued or not admitted"
+          },
+          "409": {
+            "description": "Version or intent conflict"
+          },
+          "422": {
+            "description": "Policy or evidence unavailable"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append an independent panel appointment",
+        "tags": [
+          "University research panel and capability decisions"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-decisions/endings": {
+      "post": {
+        "operationId": "UniversityResearchDecisionsController_end",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Optional transport retry key; the durable replay is bound to intent_id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchDecisionWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchDecisionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lifecycle input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School grant or independent named approver required"
+          },
+          "404": {
+            "description": "Operation not catalogued or not admitted"
+          },
+          "409": {
+            "description": "Version or intent conflict"
+          },
+          "422": {
+            "description": "Policy or evidence unavailable"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append the ending of a panel appointment",
+        "tags": [
+          "University research panel and capability decisions"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-decisions/capability-issues": {
+      "post": {
+        "operationId": "UniversityResearchDecisionsController_issue",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Optional transport retry key; the durable replay is bound to intent_id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchDecisionWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchDecisionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lifecycle input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School grant or independent named approver required"
+          },
+          "404": {
+            "description": "Operation not catalogued or not admitted"
+          },
+          "409": {
+            "description": "Version or intent conflict"
+          },
+          "422": {
+            "description": "Policy or evidence unavailable"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append an independent research capability issue",
+        "tags": [
+          "University research panel and capability decisions"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-decisions/capability-revocations": {
+      "post": {
+        "operationId": "UniversityResearchDecisionsController_revoke",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Optional transport retry key; the durable replay is bound to intent_id.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchDecisionWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchDecisionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid lifecycle input"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "School grant or independent named approver required"
+          },
+          "404": {
+            "description": "Operation not catalogued or not admitted"
+          },
+          "409": {
+            "description": "Version or intent conflict"
+          },
+          "422": {
+            "description": "Policy or evidence unavailable"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Append the revocation of a research capability",
+        "tags": [
+          "University research panel and capability decisions"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-decisions/current": {
+      "get": {
+        "operationId": "UniversityResearchDecisionsController_current",
+        "parameters": [
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resource_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "action",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "appoint",
+                "issue"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Decision in force",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchDecisionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or Idempotency-Key header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The capability or office fact is not held (deny by default)"
+          },
+          "404": {
+            "description": "Not found in the caller’s school scope, or the operation is disabled"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          },
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the appointment or capability in force",
+        "tags": [
+          "University research panel and capability decisions"
+        ]
+      }
+    },
+    "/api/v1/university/governance/research-decisions/versions/{id}": {
+      "get": {
+        "operationId": "UniversityResearchDecisionsController_version",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "organization_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recorded decision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/ResearchDecisionView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, query or Idempotency-Key header"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The capability or office fact is not held (deny by default)"
+          },
+          "404": {
+            "description": "Not found in the caller’s school scope, or the operation is disabled"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          },
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read one exact recorded decision",
+        "tags": [
+          "University research panel and capability decisions"
+        ]
+      }
+    },
     "/api/v1/university/research/{id}/proposal-versions": {
       "post": {
         "operationId": "UniversityResearchProposalVersionController_createVersion",
@@ -244938,7 +246213,11 @@
                 "university.research_examiner_appointment",
                 "university.research_result_issue",
                 "university.research_data_grant_issue",
-                "cohort_section_link"
+                "cohort_section_link",
+                "decision_vocabularies",
+                "examiner_rules",
+                "supervision_rules",
+                "capstone_rules"
               ]
             }
           },
@@ -245064,7 +246343,11 @@
               "university.research_examiner_appointment",
               "university.research_result_issue",
               "university.research_data_grant_issue",
-              "cohort_section_link"
+              "cohort_section_link",
+              "decision_vocabularies",
+              "examiner_rules",
+              "supervision_rules",
+              "capstone_rules"
             ]
           },
           "person_id": {
@@ -245200,7 +246483,11 @@
               "university.research_examiner_appointment",
               "university.research_result_issue",
               "university.research_data_grant_issue",
-              "cohort_section_link"
+              "cohort_section_link",
+              "decision_vocabularies",
+              "examiner_rules",
+              "supervision_rules",
+              "capstone_rules"
             ]
           },
           "reason": {
@@ -338283,6 +339570,422 @@
           "deadline_day",
           "state",
           "rule_review_required"
+        ]
+      },
+      "LifecycleEvidenceDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "provenance"
+        ]
+      },
+      "ResearchPolicyValuesDto": {
+        "type": "object",
+        "properties": {
+          "labels": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "external_examiner_required": {
+            "type": "boolean"
+          },
+          "viva_required": {
+            "type": "boolean"
+          },
+          "qualifications": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "capacity": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "co_supervisor_allowed": {
+            "type": "boolean"
+          },
+          "requires_proposal_review": {
+            "type": "boolean"
+          },
+          "composition": {
+            "type": "string"
+          },
+          "conflict": {
+            "type": "string"
+          },
+          "continuity": {
+            "type": "string"
+          },
+          "appeal": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "examiner_requirement": {
+            "type": "string"
+          },
+          "duration_days": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "required_authorities": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "award_includes_assessment": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ResearchPolicyWriteDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string"
+          },
+          "programme_id": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "expected_head_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "draft_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LifecycleEvidenceDto"
+            }
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "values": {
+            "$ref": "#/components/schemas/ResearchPolicyValuesDto"
+          }
+        },
+        "required": [
+          "organization_id",
+          "programme_id",
+          "intent_id",
+          "reason",
+          "evidence",
+          "valid_from"
+        ]
+      },
+      "UniversityLifecycleView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "version",
+          "state",
+          "values"
+        ]
+      },
+      "ResearchProgrammeChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "code"
+        ]
+      },
+      "ResearchProgrammeListView": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchProgrammeChoiceView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "next_cursor"
+        ]
+      },
+      "ResearchPolicyDraftView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "family": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "state": {
+            "type": "string"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "expected_head_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reason": {
+            "type": "string"
+          },
+          "drafted_by_me": {
+            "type": "boolean"
+          },
+          "publishable": {
+            "type": "boolean",
+            "description": "Based on the current head, not retroactive, and drafted by another person."
+          }
+        },
+        "required": [
+          "id",
+          "family",
+          "version",
+          "state",
+          "values",
+          "expected_head_id",
+          "valid_from",
+          "valid_to",
+          "reason",
+          "drafted_by_me",
+          "publishable"
+        ]
+      },
+      "ResearchPolicyDraftListView": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResearchPolicyDraftView"
+            }
+          },
+          "head_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Latest publication or withdrawal, in force or not yet."
+          },
+          "next_before_revision": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "pagination",
+          "items",
+          "head_id",
+          "next_before_revision"
+        ]
+      },
+      "ResearchDecisionWriteDto": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string"
+          },
+          "subject_user_id": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string",
+            "enum": [
+              "research.ethics.approve",
+              "research.supervisor.assign",
+              "research.result.issue",
+              "research.examiner.appoint",
+              "research.grant.issue"
+            ]
+          },
+          "supersedes_id": {
+            "type": "string"
+          },
+          "resource_id": {
+            "type": "string",
+            "description": "Ending only: a panel or grant row recorded outside the ledger; send this or supersedes_id."
+          }
+        },
+        "required": [
+          "organization_id",
+          "subject_user_id",
+          "intent_id",
+          "reason",
+          "evidence",
+          "provenance",
+          "valid_from",
+          "valid_to"
+        ]
+      },
+      "ResearchDecisionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "organization_id": {
+            "type": "string"
+          },
+          "subject_user_id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "capability": {
+            "type": "string",
+            "nullable": true
+          },
+          "resource_id": {
+            "type": "string"
+          },
+          "supersedes_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "organization_id",
+          "subject_user_id",
+          "project_id",
+          "capability",
+          "resource_id",
+          "supersedes_id",
+          "valid_from",
+          "valid_to"
         ]
       },
       "CreateProposalVersionDto": {

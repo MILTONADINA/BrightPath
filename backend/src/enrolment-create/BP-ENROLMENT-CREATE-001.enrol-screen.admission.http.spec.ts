@@ -24,6 +24,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { PrismaService } from '../prisma/prisma.service';
 import { StudentsCoreService } from '../students/students-core.service';
+import { StudentsPickerController } from '../students/students-picker.controller';
+import { StudentsPickerService } from '../students/students-picker.service';
 import { StudentsMutationsService } from '../students/students-mutations.service';
 import { StudentsProfileService } from '../students/students-profile.service';
 import { StudentsController } from '../students/students.controller';
@@ -91,12 +93,17 @@ function seeded() {
   return world;
 }
 
-async function appOver(world: ReturnType<typeof grantWorld>) {
+async function appOver(
+  world: ReturnType<typeof grantWorld>,
+  session: Row = {},
+) {
   const module = await Test.createTestingModule({
     controllers: [
       EnrolmentPolicyController,
       EnrolmentPrerequisiteController,
       EnrolmentCreateController,
+      // Before StudentsController's `:id`, as students.module registers it.
+      StudentsPickerController,
       StudentsController,
       AcademicCohortVersionController,
     ],
@@ -108,6 +115,7 @@ async function appOver(world: ReturnType<typeof grantWorld>) {
       AuditService,
       StudentsService,
       StudentsCoreService,
+      StudentsPickerService,
       // The screen writes no student and reads no profile.
       { provide: StudentsMutationsService, useValue: {} },
       { provide: StudentsProfileService, useValue: {} },
@@ -120,6 +128,7 @@ async function appOver(world: ReturnType<typeof grantWorld>) {
         context.switchToHttp().getRequest<{ user: object }>().user = {
           sub: PERSON,
           tenant_id: TENANT,
+          ...session,
         };
         return true;
       },
@@ -151,6 +160,9 @@ describe('BP-ENROLMENT-CREATE-001 enrolment screen admission', () => {
     const http = () => request(app.getHttpServer());
     const learners = await http().get('/students?page=1&limit=100').expect(200);
     expect(learners.body.data.map((s: Row) => s.id)).toEqual([LEARNER]);
+    const picked = await http().get('/students/picker').expect(200);
+    expect(picked.body.items.map((s: Row) => s.id)).toEqual([LEARNER]);
+    await http().get('/enrolment-prerequisite-policies/published').expect(200);
     const cohorts = await http().get('/academic/cohorts?limit=100').expect(200);
     expect(cohorts.body.data.map((c: Row) => c.id)).toEqual([COHORT]);
     const draft = await http()
@@ -198,9 +210,86 @@ describe('BP-ENROLMENT-CREATE-001 enrolment screen admission', () => {
   it('refuses every read and write to a person without that grant', async () => {
     const http = () => request(app.getHttpServer());
     await http().get('/students').expect(403);
+    await http().get('/students/picker').expect(403);
     await http().get('/academic/cohorts').expect(403);
+    await http().get('/enrolment-prerequisite-policies/published').expect(403);
     await http().post('/enrolment-prerequisite-policies').send({}).expect(403);
     await http().post('/enrolment-prerequisites').send({}).expect(403);
     await http().post('/enrolment-memberships').send({}).expect(403);
   });
+
+  const writes = [
+    [
+      '/enrolment-prerequisite-policies',
+      {
+        organization_id: SCHOOL,
+        prerequisite_kinds: ['ACCEPTED_OFFER'],
+        intent_id: '95959595-9595-4959-8959-959595959595',
+      },
+    ],
+    [
+      '/enrolment-prerequisites',
+      {
+        organization_id: SCHOOL,
+        learner_id: LEARNER,
+        prerequisite_kind: 'ACCEPTED_OFFER',
+        intent_id: '96969696-9696-4969-8969-969696969696',
+      },
+    ],
+    [
+      '/enrolment-memberships',
+      {
+        organization_id: SCHOOL,
+        learner_id: LEARNER,
+        cohort_version_id: COHORT,
+        effective_from: '2026-01-19',
+        prerequisite_record_id: '97979797-9797-4979-8979-979797979797',
+        intent_id: '98989898-9898-4989-8989-989898989898',
+      },
+    ],
+  ] as const;
+
+  it("gives a holder at another school none of this school's rows and no write here", async () => {
+    world.grant({
+      role: 'school_administrator',
+      organization_id: SIBLING,
+      operations: [...ROLE_CAPABILITIES.school_administrator],
+    });
+    const http = () => request(app.getHttpServer());
+    const learners = await http().get('/students/picker').expect(200);
+    expect(learners.body.items.map((s: Row) => s.id)).not.toContain(LEARNER);
+    const cohorts = await http().get('/academic/cohorts').expect(200);
+    expect(cohorts.body.data).toEqual([]);
+    for (const [path, body] of writes) {
+      const answer = await http().post(path).send(body);
+      expect([path, [403, 404].includes(answer.status)]).toEqual([path, true]);
+    }
+    expect(world.rows('enrolment_prerequisite_records')).toEqual([]);
+  });
+
+  it.each([
+    ['an impersonation session', { impersonationSessionId: 'support-1' }],
+    ['a support actor', { actorSub: '30000000-0000-4000-8000-000000000008' }],
+  ])(
+    'refuses %s every read and write of the screen',
+    async (_case, session) => {
+      admin();
+      await app.close();
+      app = await appOver(world, session);
+      const http = () => request(app.getHttpServer());
+      for (const path of [
+        '/students',
+        '/students/picker',
+        '/academic/cohorts',
+        '/enrolment-prerequisite-policies/published',
+      ]) {
+        const answer = await http().get(path);
+        expect([path, answer.status]).toEqual([path, 403]);
+      }
+      for (const [path, body] of writes) {
+        const answer = await http().post(path).send(body);
+        expect([path, answer.status]).toEqual([path, 403]);
+      }
+    },
+  );
 });

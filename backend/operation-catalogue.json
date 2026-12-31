@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:f7d52e3de67ad16809f9ce4c93770978c66b43ee362ad4a32907000037b1851d",
-  "count": 3517,
+  "digest": "sha256:dea7a10259eb5606aa7c8e218ad3be98b756ae52b4aaba1247f2f57a6f8958e7",
+  "count": 3527,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6246,6 +6246,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/classes/classes.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/classes/form/classes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/classes/form/classes",
+      "owning_module": "classes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/classes/class-form-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/classes/form/grade-levels",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/classes/form/grade-levels",
+      "owning_module": "classes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/classes/class-form-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/classes/grade-levels",
@@ -15864,6 +15892,34 @@
       "source": "backend/src/audit/integrity/audit-integrity.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/cancellation-terms/:tenantId/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/cancellation-terms/:tenantId/versions",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/cancellation-terms.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/cancellation-terms/organizations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/cancellation-terms/organizations",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/cancellation-terms.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/changelog",
       "surface": "backend-http",
       "method": "GET",
@@ -16650,6 +16706,19 @@
       "source": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/cancellations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/cancellations",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/tenant-cancellation.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId",
       "surface": "backend-http",
       "method": "GET",
@@ -16663,6 +16732,20 @@
       "source": "backend/src/platform/tenant-lifecycle/deletion-plan.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/domain-claims",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/domain-claims",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/tenant-lifecycle/domain-claim.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/lifecycle",
       "surface": "backend-http",
       "method": "GET",
@@ -16674,6 +16757,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/lifecycle-timeline.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/slug-claims",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/slug-claims",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/tenant-lifecycle/slug-claim.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/subscription",
@@ -22039,6 +22136,20 @@
       "source": "backend/src/university/university-dvc-pending.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/dvc/pending/thesis",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/dvc/pending/thesis",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-thesis-list.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/dvc/stats",
       "surface": "backend-http",
       "method": "GET",
@@ -22064,7 +22175,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/university/university-dashboard.controller.ts"
+      "source": "backend/src/university/university-thesis-list.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/exams/clock",
@@ -22685,6 +22796,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/own/projects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/own/projects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-own-projects.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",
@@ -32646,20 +32772,6 @@
       "source": "backend/src/enrolment-read/cohort-section-link.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end",
-      "owning_module": "enrolment-read",
-      "auth_class": "supabase-session",
-      "guards": [
-        "ApproverPathSchoolGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/enrolment-read/cohort-section-link-end.controller.ts"
-    },
-    {
       "id": "backend:POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication",
       "surface": "backend-http",
       "method": "POST",
@@ -39965,6 +40077,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform-bulk.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/cancellation-terms/:tenantId/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/cancellation-terms/:tenantId/versions",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/cancellation-terms.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/cancellation-terms.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/commercial-offers",

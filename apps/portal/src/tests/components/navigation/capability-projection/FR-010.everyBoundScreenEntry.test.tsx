@@ -83,6 +83,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // Feature 96 FR-013.d: class placement is not on the enabled screen list yet, which
   // only the release profile work may change.
   '/academic/class-placement',
+  '/platform-admin/cancellation-terms',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

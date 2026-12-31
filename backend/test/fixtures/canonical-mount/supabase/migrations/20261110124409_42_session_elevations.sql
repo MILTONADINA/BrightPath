@@ -9,7 +9,7 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table session_elevations.
 --   Revert first the later migrations that mention these objects
---   (20261230025900_42_session_elevations_school_duty_purpose,
+--   (20261230031018_42_session_elevations_school_duty_purpose,
 --   20261216003252_operator_stepup_v4_bindings,
 --   20261215140000_control_plane_pending_elevations_amendment7,
 --   20261210120000_42_first_school_lifecycle_binding,

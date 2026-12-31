@@ -1,6 +1,14 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { toTimeOfDay } from '../common/time-of-day.helper';
+import {
+  effectiveEntry,
+  latestCorrection,
+  REGISTER_CORRECTIONS,
+  writesStoredMark,
+  writtenEntry,
+} from './attendance-effective-mark.helper';
 import { assertParentRegistersNotApproved } from './attendance-approved-register-guard';
 import { atTimestampVersion } from '../common/timestamp-version';
 import { distinctLeaves, leafFor } from './attendance-leaf-scope.helper';
@@ -76,15 +84,21 @@ export async function upsertSingleAttendanceEntryWithVersion(
   // FR-016: the entry's leaf is its register's leaf, never the client's.
   const organizationId = leafFor(leaves, data.attendance_record_id);
   // attendance-9: after commit a change to an existing mark is a correction.
-  const [prior] = await tx.attendance_entries.findMany({
-    where: {
-      attendance_record_id: data.attendance_record_id,
-      student_id: data.student_id,
-      tenant_id: tenantId,
-      organization_id: organizationId,
-    },
-    take: 1,
-  });
+  const [stored] = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+    tx.attendance_entries.findMany({
+      where: {
+        attendance_record_id: data.attendance_record_id,
+        student_id: data.student_id,
+        tenant_id: tenantId,
+        organization_id: organizationId,
+      },
+      include: { attendance_entry_corrections: latestCorrection(tenantId) },
+      take: 1,
+    }),
+  );
+  const prior = stored && effectiveEntry(stored, organizationId);
+  // Feature 31, rule 13: a corrected mark is never rewritten in place.
+  const writesStatus = !prior || writesStoredMark(prior, data.status);
   const corrections = planEntryCorrections(
     [input],
     new Map(
@@ -108,7 +122,7 @@ export async function upsertSingleAttendanceEntryWithVersion(
       arrival_time: toTimeOfDay(data.arrival_time),
     },
     update: {
-      status: data.status,
+      status: writesStatus ? data.status : undefined,
       notes: data.notes,
       arrival_time: toTimeOfDay(data.arrival_time),
     },
@@ -120,5 +134,5 @@ export async function upsertSingleAttendanceEntryWithVersion(
     tenantId,
     distinctLeaves(leaves),
   );
-  return saved;
+  return writtenEntry(saved, prior);
 }

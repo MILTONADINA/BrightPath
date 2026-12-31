@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { LMS_ASSIGNMENT_PENDING_OMIT } from '../../assignments/assignment-pending-schema.helper';
 import { CreatePrimaryHomeworkDto } from '../dto/create-primary-homework.dto';
+import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { resolveTenantInstant } from '../../common/tenant-timezone.util';
 import {
   ownHomeworkWhere,
@@ -96,12 +97,13 @@ export class InstitutionPrimaryHomeworkService {
     userId: string,
     classId?: string,
     status?: string,
+    granted?: ActorOrganizationScope,
   ): Promise<HomeworkAssignmentView[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     if (status && status !== 'active' && status !== 'closed') return [];
     const asOf = new Date();
-    const own = await ownHomeworkWhere(this.prisma, tenantId, userId);
+    const own = await ownHomeworkWhere(this.prisma, tenantId, userId, granted);
     const rows = await this.prisma.lms_assignments.findMany({
       // INV-TRUTH-004: status must qualify the final set before take:1000;
       // otherwise newer opposite-status homework can consume the whole page.

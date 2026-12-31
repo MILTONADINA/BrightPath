@@ -1,3 +1,8 @@
+import {
+  effectiveMarkSql,
+  REGISTER_CORRECTIONS,
+} from '../attendance/attendance-effective-mark.helper';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -40,28 +45,32 @@ export class StatsTenantAnalyticsService {
             'c.organization_id',
           )
         : Prisma.empty;
-      const records = await this.prisma.$queryRaw<
-        Array<{
-          class_id: string;
-          name: string;
-          present: bigint;
-          total: bigint;
-        }>
-      >`
-        SELECT c.id as class_id, c.name,
-          COUNT(CASE WHEN ae.status = 'present' THEN 1 END) as present,
-          COUNT(ae.id) as total
-        FROM classes c
-        LEFT JOIN attendance_records ar
-          ON ar.class_id = c.id
-         AND ar.tenant_id = c.tenant_id
-        LEFT JOIN attendance_entries ae
-          ON ae.attendance_record_id = ar.id
-         AND ae.tenant_id = ar.tenant_id
-        WHERE c.tenant_id = ${tenantId}::uuid
-          ${organizationFilter}
-        GROUP BY c.id, c.name ORDER BY c.name LIMIT 50
-      `;
+      const records = await requireAppliedSchema(
+        ...REGISTER_CORRECTIONS,
+        () =>
+          this.prisma.$queryRaw<
+            Array<{
+              class_id: string;
+              name: string;
+              present: bigint;
+              total: bigint;
+            }>
+          >`
+            SELECT c.id as class_id, c.name,
+              COUNT(CASE WHEN ${effectiveMarkSql('ae')} = 'present' THEN 1 END) as present,
+              COUNT(ae.id) as total
+            FROM classes c
+            LEFT JOIN attendance_records ar
+              ON ar.class_id = c.id
+             AND ar.tenant_id = c.tenant_id
+            LEFT JOIN attendance_entries ae
+              ON ae.attendance_record_id = ar.id
+             AND ae.tenant_id = ar.tenant_id
+            WHERE c.tenant_id = ${tenantId}::uuid
+              ${organizationFilter}
+            GROUP BY c.id, c.name ORDER BY c.name LIMIT 50
+          `,
+      );
       return records.map((r) => ({
         classId: r.class_id,
         className: r.name,

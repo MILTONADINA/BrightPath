@@ -198,6 +198,8 @@ import { AutomationWorkflowsModule } from './communication/automation-workflows.
 import { MiscModule } from './misc/misc.module';
 import { ImportModule } from './import/import.module';
 import { AcademicPublicationModule } from './academic-publication/academic-publication.module';
+import { CommAudienceModule } from './communication/audiences/comm-audience.module';
+import { CommQuietHoursPolicyModule } from './communication/quiet-hours-policy/comm-quiet-hours-policy.module';
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
@@ -420,6 +422,9 @@ import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
     AutomationWorkflowsModule,
     ImportModule,
     AcademicPublicationModule,
+    // Feature 09 (J009, J010): listing is not enabling.
+    CommAudienceModule,
+    CommQuietHoursPolicyModule,
     DomainPersistenceModule,
     // Feature 15: release activation state machine + versioned announcements.
     ReleaseActivationModule,

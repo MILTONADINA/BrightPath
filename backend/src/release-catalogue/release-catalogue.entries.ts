@@ -4863,11 +4863,11 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   //   19 BP-ACADEMIC-ASSIGNMENT-001 assign + supersede + end (academic-versions)
   //   21 BP-ENROLMENT-CREATE-001    one membership create
   //   22 BP-PROGRESSION-WITHDRAW-001 one enrolment withdrawal
-  // Row 20 (BP-ASSESSMENT-POLICY-001) has no write entry. The delegated
-  // 2026-12-11 decision selects academic-publication policy, but its draft/sign
-  // writers still lack durable intent/replay. The other assessment policy store
-  // stays out. The effect-free current publication-policy read above admits
-  // neither writer and does not resolve their missing effect contract.
+  // Row 20 (BP-ASSESSMENT-POLICY-001) cites no write. The academic-publication
+  // draft and sign writers are listed DISABLED under their own pending ids
+  // (publicationPolicyEntries below). The other assessment policy store stays
+  // out. The effect-free current publication-policy read above admits neither
+  // writer.
   // The legacy unversioned CRUD routes (/academic/grade-levels,
   // /classes/grade-levels, /academic/subjects, /academic/terms,
   // /academic-years) are not this block's rows and stay uncatalogued.
@@ -8095,6 +8095,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...SECURITY_ROUND_OPTION_CATALOGUE_ENTRIES,
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
   ...recruitmentStaffEntries(),
+  ...publicationPolicyEntries(),
+  ...commLifecycleEntries(),
 ];
 
 /**
@@ -8291,6 +8293,218 @@ function progressionPolicyEntries(): CatalogueEntry[] {
       'progression.policy.version.read',
       '/:id',
       'read one policy version of the school',
+    ),
+  ];
+}
+
+function publicationPolicyEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-242), J004: school publication policy
+  // template, pending draft, draft and sign. DISABLED: listing is not enabling,
+  // and no id here is on a release list. Draft and sign require an
+  // Idempotency-Key recorded with the effect; the drafter never signs (PPS-2).
+  const row = (
+    id: string,
+    binding: string,
+    requirement: string,
+    purpose: string,
+    duty: string,
+    projection: string,
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding,
+      client_versions: [],
+      requirement_id: `BP-${requirement}-001`,
+      acceptance_ids: [`BP-${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_ACADEMIC_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'school-capability',
+        write ? 'intent-idempotency' : 'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'append-only-record-and-audit-fact'
+        : 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: write
+        ? 'replay the same Idempotency-Key, or reload the signed policy before retrying'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope:
+        'one leaf school inside the session tenant, derived from the server-owned profile and live policy capability grants; no caller-selected school',
+      duty_separation: duty,
+      projection,
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'publication.policy.template.read',
+      'GET /api/v1/academic-publication/policy/template',
+      'ASSESSMENT-POLICY-TEMPLATE',
+      'read the v1 prefill for a school publication policy',
+      'read-only; never stores or signs a policy',
+      'the labelled v1 template values only, never a school policy',
+    ),
+    row(
+      'publication.policy.pending.read',
+      'GET /api/v1/academic-publication/policy/drafts/pending',
+      'ASSESSMENT-POLICY-PENDING',
+      'read the draft policy awaiting a second signer',
+      'read-only; the drafter is told they cannot sign',
+      'the newest signable draft of the caller school only, or none',
+    ),
+    row(
+      'publication.policy.draft.create',
+      'POST /api/v1/academic-publication/policy/drafts',
+      'ASSESSMENT-POLICY-DRAFT',
+      'record an unsigned school publication policy version',
+      'one policy capability holder; a draft is not in force until signed',
+      'the recorded draft version of the caller school only',
+    ),
+    row(
+      'publication.policy.sign',
+      'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+      'ASSESSMENT-POLICY-SIGN',
+      'sign one publication policy draft and supersede the signed version before it',
+      'a second policy capability holder; the drafter is refused',
+      'the signed version of the caller school only',
+    ),
+  ];
+}
+
+function commLifecycleEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-242), J009 and J010: communication audiences
+  // and school quiet hours. DISABLED: listing is not enabling, and no id here is
+  // on a release list.
+  const row = (
+    id: string,
+    binding: string,
+    requirement: string,
+    purpose: string,
+    duty: string,
+  ): CatalogueEntry => {
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: 'backend',
+      binding,
+      client_versions: [],
+      requirement_id: `BP-${requirement}-001`,
+      acceptance_ids: [`BP-${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_COMMUNICATION_RECORD',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        /\/(publish|sign)$/.test(binding)
+          ? 'school-named-approver'
+          : 'school-capability',
+        write ? 'intent-idempotency' : 'read-only',
+        'tenant-school-predicate',
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'append-only-record-and-audit-fact'
+        : 'denial-audited-no-payload',
+      signals: ['operation_gate_denied_total'],
+      recovery_path: write
+        ? 'intent replay returns the first answer'
+        : 'stateless read; no effect to replay',
+      purpose,
+      resource_scope:
+        'one school of the session tenant, checked against stored communication grants or the named approver',
+      duty_separation: duty,
+      projection: 'the declared fields of that school only',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'communication.audience.draft',
+      'POST /api/v1/communication/audiences/drafts',
+      'COMMS-AUDIENCE-DRAFT',
+      'draft an audience for one stated purpose',
+      'a draft is not used until another named person publishes it',
+    ),
+    row(
+      'communication.audience.publish',
+      'POST /api/v1/communication/audiences/drafts/:id/publish',
+      'COMMS-AUDIENCE-PUBLISH',
+      'publish a drafted audience',
+      'the publisher is a school-named approver and not the drafter',
+    ),
+    row(
+      'communication.audience.drafts.list',
+      'GET /api/v1/communication/audiences/drafts',
+      'COMMS-AUDIENCE-DRAFT-LIST',
+      'list the audience drafts of the school',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.audience.draft.members.list',
+      'GET /api/v1/communication/audiences/drafts/:id/members',
+      'COMMS-AUDIENCE-MEMBER-LIST',
+      'list the members of one audience draft',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.audience.versions.list',
+      'GET /api/v1/communication/audiences',
+      'COMMS-AUDIENCE-VERSION-LIST',
+      'list the published audience versions of the school',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.audience.candidates.list',
+      'GET /api/v1/communication/audiences/member-candidates',
+      'COMMS-AUDIENCE-CANDIDATE-LIST',
+      'list who an audience draft of one purpose may name',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.quiet_hours.draft',
+      'POST /api/v1/communication/quiet-hours-policies/drafts',
+      'COMMS-QUIET-HOURS-DRAFT',
+      'draft the quiet-hours policy of the school',
+      'a draft has no effect until another named person signs it',
+    ),
+    row(
+      'communication.quiet_hours.sign',
+      'POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign',
+      'COMMS-QUIET-HOURS-SIGN',
+      'sign a drafted quiet-hours policy',
+      'the signer is a school-named approver and not the drafter',
+    ),
+    row(
+      'communication.quiet_hours.drafts.list',
+      'GET /api/v1/communication/quiet-hours-policies/drafts',
+      'COMMS-QUIET-HOURS-DRAFT-LIST',
+      'list the quiet-hours drafts of the school',
+      'a read; no second actor',
+    ),
+    row(
+      'communication.quiet_hours.versions.list',
+      'GET /api/v1/communication/quiet-hours-policies',
+      'COMMS-QUIET-HOURS-VERSION-LIST',
+      'list the signed quiet-hours versions of the school',
+      'a read; no second actor',
     ),
   ];
 }

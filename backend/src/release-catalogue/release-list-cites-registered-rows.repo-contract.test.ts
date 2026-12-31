@@ -316,6 +316,117 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // PENDING REGISTRATION: school publication policy template, draft and sign
+  // (J004). Ledger BM-242. Reason: the only register row for these acts is on
+  // list A, and citing it would grow the practice release root.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-b3-enrol-setup-records-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'publication.policy.template.read',
+    requirement: 'BP-ASSESSMENT-POLICY-TEMPLATE-001',
+    binding: 'GET /api/v1/academic-publication/policy/template',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'publication.policy.pending.read',
+    requirement: 'BP-ASSESSMENT-POLICY-PENDING-001',
+    binding: 'GET /api/v1/academic-publication/policy/drafts/pending',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'publication.policy.draft.create',
+    requirement: 'BP-ASSESSMENT-POLICY-DRAFT-001',
+    binding: 'POST /api/v1/academic-publication/policy/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'publication.policy.sign',
+    requirement: 'BP-ASSESSMENT-POLICY-SIGN-001',
+    binding: 'POST /api/v1/academic-publication/policy/drafts/:id/sign',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: communication audiences and school quiet hours (J009,
+  // J010, feature 09). Ledger BM-242. Reason: no registered row names these acts.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-b3-enrol-setup-records-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.audience.draft',
+    requirement: 'BP-COMMS-AUDIENCE-DRAFT-001',
+    binding: 'POST /api/v1/communication/audiences/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.publish',
+    requirement: 'BP-COMMS-AUDIENCE-PUBLISH-001',
+    binding: 'POST /api/v1/communication/audiences/drafts/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.drafts.list',
+    requirement: 'BP-COMMS-AUDIENCE-DRAFT-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.draft.members.list',
+    requirement: 'BP-COMMS-AUDIENCE-MEMBER-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/drafts/:id/members',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.versions.list',
+    requirement: 'BP-COMMS-AUDIENCE-VERSION-LIST-001',
+    binding: 'GET /api/v1/communication/audiences',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.audience.candidates.list',
+    requirement: 'BP-COMMS-AUDIENCE-CANDIDATE-LIST-001',
+    binding: 'GET /api/v1/communication/audiences/member-candidates',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.quiet_hours.draft',
+    requirement: 'BP-COMMS-QUIET-HOURS-DRAFT-001',
+    binding: 'POST /api/v1/communication/quiet-hours-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.quiet_hours.sign',
+    requirement: 'BP-COMMS-QUIET-HOURS-SIGN-001',
+    binding: 'POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.quiet_hours.drafts.list',
+    requirement: 'BP-COMMS-QUIET-HOURS-DRAFT-LIST-001',
+    binding: 'GET /api/v1/communication/quiet-hours-policies/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.quiet_hours.versions.list',
+    requirement: 'BP-COMMS-QUIET-HOURS-VERSION-LIST-001',
+    binding: 'GET /api/v1/communication/quiet-hours-policies',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
+  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
+  // them in every list-A selector with no one choosing them. Owner confirms
+  // the id and the ledger row before main.
+  {
+    operation: 'enrolment.prerequisite.list',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisites',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'enrolment.prerequisite-policy.published-kinds',
+    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
+    ledger: 'BM-041',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,
@@ -359,18 +470,6 @@ const PENDING_REGISTRATION = [
   // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
   // them in every list-A selector with no one choosing them. Owner confirms
   // the id and the ledger row before main.
-  {
-    operation: 'enrolment.prerequisite.list',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisites',
-    ledger: 'BM-041',
-  },
-  {
-    operation: 'enrolment.prerequisite-policy.published-kinds',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
-    ledger: 'BM-041',
-  },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root

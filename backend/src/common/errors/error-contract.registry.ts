@@ -103,6 +103,130 @@ export interface ErrorRegistryEntry {
 
 const entry = (e: ErrorRegistryEntry): ErrorRegistryEntry => Object.freeze(e);
 
+/*
+ * Audience and quiet-hours lifecycle refusals (feature 09). WORKING LABEL code
+ * names until feature 53 registers them with the operations' admission.
+ */
+type Handling = Pick<
+  ErrorRegistryEntry,
+  'retryability' | 'reconciliation' | 'client_transition' | 'disclosure'
+>;
+const COMM_FORBIDDEN: Handling = {
+  retryability: 'after_user_action',
+  reconciliation: 'none',
+  client_transition: 'access_removed',
+  disclosure: 'opaque',
+};
+const COMM_CONFLICT: Handling = {
+  retryability: 'after_user_action',
+  reconciliation: 'resolve_conflict',
+  client_transition: 'review_conflict',
+  disclosure: 'opaque',
+};
+const COMM_MISSING: Handling = {
+  retryability: 'never',
+  reconciliation: 'none',
+  client_transition: 'unavailable',
+  disclosure: 'non_disclosing',
+};
+const COMM_INPUT: Handling = {
+  retryability: 'after_user_action',
+  reconciliation: 'none',
+  client_transition: 'show_field_errors',
+  disclosure: 'safe_fields_only',
+};
+const commRow = (
+  code: ErrorCode,
+  handling: Handling,
+  meaning: string,
+): ErrorRegistryEntry =>
+  entry({
+    code,
+    status: ERROR_STATUS_MAP[code],
+    meaning,
+    message_key: `error.${code.toLowerCase()}`,
+    details: [],
+    ...handling,
+  });
+
+const COMM_LIFECYCLE_ERROR_ROWS: readonly ErrorRegistryEntry[] = [
+  commRow(
+    ErrorCode.COMM_APPROVAL_APPROVER_REQUIRED,
+    COMM_FORBIDDEN,
+    'No person the school named may approve this; invite a person and name them as an approver',
+  ),
+  commRow(
+    ErrorCode.COMM_APPROVAL_SELF_REFUSED,
+    COMM_FORBIDDEN,
+    'The drafter may not approve their own draft; another named approver must',
+  ),
+  commRow(
+    ErrorCode.COMM_LIFECYCLE_INTENT_REUSED,
+    COMM_CONFLICT,
+    'This intent is already bound to different request content',
+  ),
+  commRow(
+    ErrorCode.COMM_LIFECYCLE_VERSION_CONFLICT,
+    COMM_CONFLICT,
+    'Another version was written first; read the current one and draft again',
+  ),
+  commRow(
+    ErrorCode.COMM_LIFECYCLE_SCHOOL_NOT_AVAILABLE,
+    COMM_MISSING,
+    'The school is not available to this caller',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_MEMBER_NOT_AVAILABLE,
+    COMM_INPUT,
+    'An audience member is not a current recipient for this school and purpose',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_CONVERSATION_NOT_AVAILABLE,
+    COMM_INPUT,
+    'The conversation is not available for this audience',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_LOCALE_NOT_ACTIVATED,
+    COMM_INPUT,
+    'The language is not activated for this school',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_NOT_IN_FORCE,
+    COMM_CONFLICT,
+    'The audience version to supersede is no longer in force',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_DRAFT_NOT_FOUND,
+    COMM_MISSING,
+    'No such audience draft for this school',
+  ),
+  commRow(
+    ErrorCode.COMM_AUDIENCE_ALREADY_PUBLISHED,
+    COMM_CONFLICT,
+    'This draft is already published',
+  ),
+  commRow(
+    ErrorCode.COMM_QUIET_HOURS_INVALID,
+    COMM_INPUT,
+    'The quiet-hours window or its effective period is not valid',
+  ),
+  commRow(
+    ErrorCode.COMM_QUIET_HOURS_DRAFT_NOT_FOUND,
+    COMM_MISSING,
+    'No such quiet-hours draft for this school',
+  ),
+  commRow(
+    ErrorCode.COMM_QUIET_HOURS_ALREADY_SIGNED,
+    COMM_CONFLICT,
+    'This draft is already signed',
+  ),
+  commRow(
+    ErrorCode.COMM_QUIET_HOURS_STALE_VERSION,
+    COMM_CONFLICT,
+    'A newer quiet-hours version is already signed',
+  ),
+];
+
 export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   entry({
     code: ErrorCode.IDENTITY_INVITATION_ALREADY_ACCEPTED,
@@ -359,6 +483,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   ...WAVE_A2_ERROR_ROWS,
   ...WAVE_C1_ERROR_ROWS,
   ...WAVE_B_ERROR_ROWS,
+  ...COMM_LIFECYCLE_ERROR_ROWS,
 ]);
 
 const bind = (

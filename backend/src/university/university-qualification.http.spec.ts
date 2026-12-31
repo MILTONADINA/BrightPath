@@ -148,10 +148,13 @@ function world() {
     university_qualification_facts: table([]),
     university_qualification_policies: table([]),
     $executeRaw: jest.fn(() => Promise.resolve(1)),
-    $queryRaw: jest.fn(() =>
-      Promise.resolve([
-        { epoch_ms: Date.now(), isolation: 'read committed' },
-      ] as Row[]),
+    $queryRaw: jest.fn((query?: unknown) =>
+      Promise.resolve(
+        // A tagged duty-rule read: no duty rule is published here.
+        (Array.isArray(query) && query.join('').includes('public.access_duty_')
+          ? []
+          : [{ epoch_ms: Date.now(), isolation: 'read committed' }]) as Row[],
+      ),
     ),
     $transaction: jest.fn(),
   };

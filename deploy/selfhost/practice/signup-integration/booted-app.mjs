@@ -17,7 +17,7 @@ export async function bootApplication(pg, { env, boot }) {
   const { PGLiteSocketServer } = await import(pathToFileURL(viaDev.resolve('@electric-sql/pglite-socket')).href);
   // The pg driver adapter reads now() hours off unless the database is UTC.
   await pg.exec("SET TIME ZONE 'UTC'");
-  const server = new PGLiteSocketServer({ db: pg, port: 0, host: '127.0.0.1' });
+  const server = new PGLiteSocketServer({ db: pg, port: 0, host: '127.0.0.1', maxConnections: 10 });
   await server.start();
   const port = Number(String(server.getServerConn()).split(':').pop());
   const saved = { ...process.env };

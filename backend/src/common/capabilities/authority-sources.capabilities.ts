@@ -138,6 +138,15 @@ export const AUTHORITY_SOURCES: Readonly<
   // Authority only; the effect stays refused (FR-048).
   'tenant.delete': ownerOfNamedTenant,
   'saas.suspend': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  'saas.feature_catalog.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
+  'saas.feature_catalog.publish': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
   'saas.trial.start': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.catalog.manage': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'saas.catalog.approve': {

@@ -63,6 +63,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
+  { label: "Feature catalogue", href: "/platform-admin/feature-catalogue", icon: ListAltIcon },
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },

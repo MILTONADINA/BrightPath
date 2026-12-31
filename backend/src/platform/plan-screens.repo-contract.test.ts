@@ -15,7 +15,14 @@ import request from 'supertest';
 import { AuditService } from '../audit/audit.service';
 import { MfaPolicyGuard } from '../auth/mfa-policy.guard';
 import { MFA_PROOF_MODE_KEY } from '../auth/mfa-proof.decorator';
+import { rosterFixture } from '../auth/role-grants/authority-source.spec-helper';
+import { PrismaOperatorRosterMark } from '../auth/role-grants/operator-roster-mark.store';
+import { RoleGrantTenancyLifecycleGrants } from '../auth/role-grants/role-grant-module-adapters';
+import { RoleGrantResolver } from '../auth/role-grants/role-grant.resolver';
+import { RolesGuard } from '../auth/roles.guard';
 import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
   TENANT_OWNER_RECORD_SOURCE,
   TENANT_OWNER_STEP_UP_SOURCE,
   type ActingSession,
@@ -35,6 +42,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SaasCancellationController } from '../subscriptions/lifecycle/saas-cancellation.controller';
 import { SaasCancellationService } from '../subscriptions/lifecycle/saas-cancellation.service';
 import { SubscriptionActivationService } from '../tenancy-lifecycle/subscription-activation.service';
+import { FeatureCatalogueController } from '../tenancy-lifecycle/feature-catalogue.controller';
+import { FeatureCatalogueService } from '../tenancy-lifecycle/feature-catalogue.service';
+import {
+  TENANCY_LIFECYCLE_GRANTS,
+  TENANCY_LIFECYCLE_STEP_UP,
+  TenancyLifecycleAuthority,
+} from '../tenancy-lifecycle/tenancy-lifecycle-authority.port';
 import { ReleaseOperationGuard } from '../subscriptions/release/release-operation.guard';
 import { setTenantSubscriptionFromTerms } from '../tenancy-lifecycle/subscription-entitlement.helper';
 import { OwnerContractController } from './owner-contract.controller';
@@ -307,14 +321,57 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       data: { key: 'screens.reports', name: 'Reports', is_active: true },
     });
 
+    // J111: the signed roster names the two duties; `nobody` is not on it.
+    const roster = rosterFixture({
+      issuedAt: new Date(Date.now() - DAY / 2),
+      expiresAt: new Date(Date.now() + DAY / 2),
+      rawEntries: [maker, checker].map((person_id) => ({
+        person_id,
+        capabilities: [
+          'saas.feature_catalog.draft',
+          'saas.feature_catalog.publish',
+        ],
+        effective_from: new Date(Date.now() - DAY / 2).toISOString(),
+        expires_at: new Date(Date.now() + DAY / 2).toISOString(),
+        revoked: false,
+      })),
+    }).current();
+
     const module = await Test.createTestingModule({
       controllers: [
         PlanEntitlementController,
+        FeatureCatalogueController,
         OwnerContractController,
         SaasCancellationController,
       ],
       providers: [
         PlanEntitlementService,
+        FeatureCatalogueService,
+        TenancyLifecycleAuthority,
+        RoleGrantResolver,
+        {
+          provide: TENANCY_LIFECYCLE_GRANTS,
+          useFactory: (
+            grants: RoleGrantResolver,
+            sources: AuthoritySourceResolver,
+          ) => new RoleGrantTenancyLifecycleGrants(grants, sources),
+          inject: [RoleGrantResolver, AuthoritySourceResolver],
+        },
+        {
+          provide: TENANCY_LIFECYCLE_STEP_UP,
+          useValue: {
+            hasFreshElevation: () =>
+              Promise.resolve(caller.sessionId === 'stepped-up'),
+          },
+        },
+        {
+          provide: OPERATOR_ROSTER_SOURCE,
+          useValue: { current: () => Promise.resolve(roster) },
+        },
+        {
+          provide: OPERATOR_ROSTER_MARK,
+          useValue: new PrismaOperatorRosterMark(prisma),
+        },
         OperatorGrantPriceListAuthority,
         SaasCancellationService,
         AuditService,
@@ -351,6 +408,9 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         { provide: APP_GUARD, useClass: MfaPolicyGuard },
       ],
     })
+      // The duty, grant and step-up are what these routes prove here.
+      .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(ReleaseOperationGuard)
       .useValue({ canActivate: () => true })
       .compile();
@@ -480,6 +540,108 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       await http()
         .get('/platform/plan-entitlements/choices?kind=plan')
         .expect(403);
+    });
+  });
+
+  describe('J111 feature catalogue', () => {
+    const feature = (action = 'OFFER') => ({
+      action,
+      key: 'catalogue.library',
+      name: 'Library',
+      kind: 'MODULE',
+      reason: 'Schools asked for it',
+      intent_id: randomUUID(),
+    });
+    const post = (body: object) =>
+      http().post('/platform/feature-catalogue').send(body);
+    const publish = (id: string) =>
+      http()
+        .post(`/platform/feature-catalogue/${id}/publications`)
+        .send({ intent_id: randomUUID() });
+    const offered = async () => {
+      as(maker);
+      const res = await http()
+        .get('/platform/plan-entitlements/choices')
+        .query({ kind: 'feature' })
+        .expect(200);
+      return (res.body as { items: { value: string }[] }).items.map(
+        (i) => i.value,
+      );
+    };
+
+    it('offers a published feature to a plan, which can then be published', async () => {
+      as(maker);
+      const { body: drafted } = await post(feature()).expect(201);
+      expect(await offered()).not.toContain('catalogue.library');
+      await publish(drafted.id as string).expect(403); // the drafter
+      as(checker);
+      const { body: published } = await publish(drafted.id as string).expect(
+        201,
+      );
+      expect(published).toMatchObject({
+        drafted_by: maker,
+        published_by: checker,
+        version: 1,
+      });
+      expect(await offered()).toContain('catalogue.library');
+
+      const { body: plan } = await http()
+        .post('/platform/plan-entitlements')
+        .send({
+          plan_tier: 'screens',
+          feature_key: 'catalogue.library',
+          is_enabled: true,
+          effective_at: after(DAY),
+          reason: 'Library for this tier',
+          intent_id: randomUUID(),
+        })
+        .expect(201);
+      as(checker);
+      await http()
+        .post(`/platform/plan-entitlements/${plan.id as string}/publish`)
+        .send({ intent_id: randomUUID() })
+        .expect(201);
+    });
+
+    it('refuses no duty and no step-up, and writes nothing', async () => {
+      const count = async () =>
+        (
+          await rows<{ n: number }>(
+            Prisma.sql`SELECT count(*)::int AS n FROM public.plan_feature_versions`,
+          )
+        )[0].n;
+      const before = await count();
+      as(nobody);
+      await post(feature()).expect(403);
+      as(maker, null, { sessionId: 'plain' });
+      await post(feature()).expect(403);
+      expect(await count()).toBe(before);
+    });
+
+    it('retires with a reason by two operators', async () => {
+      as(maker);
+      const { body } = await post({
+        action: 'RETIRE',
+        key: 'catalogue.library',
+        reason: 'No longer sold',
+        intent_id: randomUUID(),
+      }).expect(201);
+      expect(body).toMatchObject({ version: 2, name: 'Library' });
+      expect(await offered()).toContain('catalogue.library');
+      as(checker);
+      await publish(body.id as string).expect(201);
+      expect(await offered()).not.toContain('catalogue.library');
+    });
+
+    it('lets no one write the catalogue beside the functions', async () => {
+      await expect(
+        prisma.$transaction(async (tx) => {
+          await tx.$executeRawUnsafe('SET LOCAL ROLE service_role');
+          await tx.$executeRawUnsafe(
+            "UPDATE public.plan_feature_catalog SET is_active = true WHERE key = 'catalogue.library'",
+          );
+        }),
+      ).rejects.toThrow(/permission denied/);
     });
   });
 

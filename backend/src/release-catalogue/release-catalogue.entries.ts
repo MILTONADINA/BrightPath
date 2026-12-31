@@ -922,6 +922,58 @@ function planEntitlementEntries(): CatalogueEntry[] {
   });
 }
 
+function featureCatalogueEntries(): CatalogueEntry[] {
+  const operations = [
+    ['list', 'GET', '', 'list feature versions by cursor'],
+    ['draft', 'POST', '', 'draft a plan feature or its retirement'],
+    [
+      'publish',
+      'POST',
+      '/:id/publications',
+      'publish a feature another operator drafted',
+    ],
+  ] as const;
+  return operations.map(([action, method, path, purpose]): CatalogueEntry => {
+    const id = `platform.feature_catalogue.${action}`;
+    const write = method === 'POST';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${method} /api/v1/platform/feature-catalogue${path}`,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'PUBLICATION',
+      authentication_class: 'CONTROL_PLANE',
+      dependencies: [],
+      data_class: 'PLAN_FEATURE_VERSION',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'signed-roster-duty',
+        'live-platform-grant',
+        ...(write ? ['step-up'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'immutable-draft-or-publication-fact'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write
+        ? 'retry the same actor and intent'
+        : 'repeat the read',
+      purpose,
+      resource_scope: 'deployment catalogue only; no tenant or school data',
+      duty_separation: 'a different live platform operator must publish',
+      projection: 'feature version and publication provenance; no intent keys',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 function waveA2Entry(op: WaveA2Operation): CatalogueEntry {
   const platform = op.family === 'PLATFORM';
   return {
@@ -4480,6 +4532,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:platform.pricing.school_offer.approve',
   },
   ...planEntitlementEntries(),
+  ...featureCatalogueEntries(),
   {
     catalogue_operation_id: 'owner.billing.contract_read',
     operation_class: 'BUSINESS_HTTP',

@@ -27,7 +27,13 @@ function Choice({ kind, operator, value, choose, busy }: {
       {planError(query.error)}
     </Alert>
   );
-  if (!options.length) return <Alert severity="info">No active {kind} choices are available.</Alert>;
+  if (!options.length) return (
+    <Alert severity="info">
+      {kind === 'feature'
+        ? 'No features are published yet. Platform operators publish them on the Feature catalogue screen.'
+        : 'No active plan choices are available.'}
+    </Alert>
+  );
   return (
     <Stack spacing={1}>
       <TextField select required disabled={busy} label={kind === 'plan' ? 'Plan' : 'Feature'}

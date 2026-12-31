@@ -33,6 +33,26 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the feature catalogue (feature 36 J111). Ledger
+  // BM-346. Reason: no registered row names these operations; on no release list.
+  {
+    operation: 'platform.feature_catalogue.list',
+    requirement: 'platform.feature_catalogue.list',
+    binding: 'GET /api/v1/platform/feature-catalogue',
+    ledger: 'BM-346',
+  },
+  {
+    operation: 'platform.feature_catalogue.draft',
+    requirement: 'platform.feature_catalogue.draft',
+    binding: 'POST /api/v1/platform/feature-catalogue',
+    ledger: 'BM-346',
+  },
+  {
+    operation: 'platform.feature_catalogue.publish',
+    requirement: 'platform.feature_catalogue.publish',
+    binding: 'POST /api/v1/platform/feature-catalogue/:id/publications',
+    ledger: 'BM-346',
+  },
   // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
   // contracted plan (J108). Ledger BM-041. Reason: no registered row names
   // these operations; each is on no release list.

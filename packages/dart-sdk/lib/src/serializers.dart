@@ -909,6 +909,8 @@ import 'package:brightpath_api/src/model/attendance_policy_controller_list200_re
 import 'package:brightpath_api/src/model/attendance_policy_page_dto.dart';
 import 'package:brightpath_api/src/model/attendance_policy_view_dto.dart';
 import 'package:brightpath_api/src/model/attendance_record_response_dto.dart';
+import 'package:brightpath_api/src/model/attendance_register_correction_controller_correct201_response.dart';
+import 'package:brightpath_api/src/model/attendance_register_correction_controller_reopen201_response.dart';
 import 'package:brightpath_api/src/model/attendance_register_discard_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_report_response_dto.dart';
 import 'package:brightpath_api/src/model/attendance_session_marker_dto.dart';
@@ -1396,6 +1398,7 @@ import 'package:brightpath_api/src/model/correct_logbook_entry_dto.dart';
 import 'package:brightpath_api/src/model/correct_loss_dto.dart';
 import 'package:brightpath_api/src/model/correct_recognition_award_dto.dart';
 import 'package:brightpath_api/src/model/correct_recruitment_application_dto.dart';
+import 'package:brightpath_api/src/model/correct_register_mark_dto.dart';
 import 'package:brightpath_api/src/model/correct_result_dto.dart';
 import 'package:brightpath_api/src/model/correct_screening_observation_dto.dart';
 import 'package:brightpath_api/src/model/cost_approval_request_dto.dart';
@@ -3756,11 +3759,13 @@ import 'package:brightpath_api/src/model/refund_page_item_dto.dart';
 import 'package:brightpath_api/src/model/refund_page_response_dto.dart';
 import 'package:brightpath_api/src/model/refund_payment_summary_dto.dart';
 import 'package:brightpath_api/src/model/regenerate_backup_codes_response_dto.dart';
+import 'package:brightpath_api/src/model/register_correction_view_dto.dart';
 import 'package:brightpath_api/src/model/register_device_token_dto.dart';
 import 'package:brightpath_api/src/model/register_evidence_dto.dart';
 import 'package:brightpath_api/src/model/register_issuer_key_dto.dart';
 import 'package:brightpath_api/src/model/register_library_copy_dto.dart';
 import 'package:brightpath_api/src/model/register_library_licence_dto.dart';
+import 'package:brightpath_api/src/model/register_reopening_view_dto.dart';
 import 'package:brightpath_api/src/model/register_subject_combination_dto.dart';
 import 'package:brightpath_api/src/model/registration_coverage_mappings_dto.dart';
 import 'package:brightpath_api/src/model/registration_transition_dto.dart';
@@ -3794,6 +3799,7 @@ import 'package:brightpath_api/src/model/release_operations_page_dto.dart';
 import 'package:brightpath_api/src/model/release_verification_failure_view.dart';
 import 'package:brightpath_api/src/model/rendered_template_dto.dart';
 import 'package:brightpath_api/src/model/renew_conduct_purpose_dto.dart';
+import 'package:brightpath_api/src/model/reopen_register_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
 import 'package:brightpath_api/src/model/repeat_enrollment_dto.dart';
 import 'package:brightpath_api/src/model/replace_invigilator_dto.dart';
@@ -6327,6 +6333,8 @@ part 'serializers.g.dart';
   AttendancePolicyPageDto,
   AttendancePolicyViewDto,
   AttendanceRecordResponseDto,
+  AttendanceRegisterCorrectionControllerCorrect201Response,
+  AttendanceRegisterCorrectionControllerReopen201Response,
   AttendanceRegisterDiscardResponseDto,
   AttendanceReportResponseDto,
   AttendanceSessionMarkerDto,
@@ -6814,6 +6822,7 @@ part 'serializers.g.dart';
   CorrectLossDto,
   CorrectRecognitionAwardDto,
   CorrectRecruitmentApplicationDto,
+  CorrectRegisterMarkDto,
   CorrectResultDto,
   CorrectScreeningObservationDto,
   CostApprovalRequestDto,
@@ -9174,11 +9183,13 @@ part 'serializers.g.dart';
   RefundPageResponseDto,
   RefundPaymentSummaryDto,
   RegenerateBackupCodesResponseDto,
+  RegisterCorrectionViewDto,
   RegisterDeviceTokenDto,
   RegisterEvidenceDto,
   RegisterIssuerKeyDto,
   RegisterLibraryCopyDto,
   RegisterLibraryLicenceDto,
+  RegisterReopeningViewDto,
   RegisterSubjectCombinationDto,
   RegistrationCoverageMappingsDto,
   RegistrationTransitionDto,
@@ -9212,6 +9223,7 @@ part 'serializers.g.dart';
   ReleaseVerificationFailureView,
   RenderedTemplateDto,
   RenewConductPurposeDto,
+  ReopenRegisterDto,
   ReorderStopsDto,
   RepeatEnrollmentDto,
   ReplaceInvigilatorDto,

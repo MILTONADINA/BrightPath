@@ -34,7 +34,7 @@
   ],
   "counts": {
     "note": "head is the branch after merging dev 7901315941; base is that dev head",
-    "backend_folders (audit, auth, school-capability-grants, common, ux-journeys, security)": "head 1398 suites, 19442 tests, 38 failed; base 1397, 19427, 35 failed. The 3 extra (catalogue requirement x2, label x1) are fixed by the last code commit and rerun green; the whole set was not rerun after that fix",
+    "backend_folders (audit, auth, school-capability-grants, common, ux-journeys, security)": "final code: 1398 suites, 19442 tests, 35 failed; dev 7901315941: 35 failed; no new failure",
     "portal (capability-ids, navigation, security pages, release)": "head 257 tests, 5 failed; base 252, 1 failed. The 4 extra are the named-grant census blindness below",
     "trial join with feature/build-menu-named-ids-20261230 (local, never pushed) plus generator --write": "259 tests, 1 failed, not from this branch (useListAdmission.ts is an unaccounted ask)",
     "portal wider set (src/tests, pages/security, navigation, hooks, components/security, routes), before the dev merge": "head 27130 tests, 16 failed; base 27125, 11 failed; 5 new, the fifth being the binding snapshot since updated"

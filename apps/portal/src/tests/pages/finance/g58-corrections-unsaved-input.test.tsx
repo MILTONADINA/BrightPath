@@ -44,7 +44,11 @@ describe('G5.8 unsaved input: financial corrections', () => {
 
   it('warns on in-app navigation with typed input, and Stay keeps the correction', async () => {
     const user = userEvent.setup();
-    renderWithLeaveProbe(<WithQueries><CorrectionsPage /></WithQueries>);
+    renderWithLeaveProbe(
+      <WithQueries>
+        <CorrectionsPage />
+      </WithQueries>
+    );
     await typeCorrection(user);
 
     await user.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME }));
@@ -58,7 +62,11 @@ describe('G5.8 unsaved input: financial corrections', () => {
 
   it('Leave discards the typed correction and navigates away', async () => {
     const user = userEvent.setup();
-    renderWithLeaveProbe(<WithQueries><CorrectionsPage /></WithQueries>);
+    renderWithLeaveProbe(
+      <WithQueries>
+        <CorrectionsPage />
+      </WithQueries>
+    );
     await typeCorrection(user);
 
     await user.click(screen.getByRole('link', { name: LEAVE_PROBE_NAME }));
@@ -73,7 +81,11 @@ describe('G5.8 unsaved input: financial corrections', () => {
       failure: failure('denied', 'FINANCE.CAPABILITY.DENIED'),
     });
     const user = userEvent.setup();
-    renderWithLeaveProbe(<WithQueries><CorrectionsPage /></WithQueries>);
+    renderWithLeaveProbe(
+      <WithQueries>
+        <CorrectionsPage />
+      </WithQueries>
+    );
     await typeCorrection(user);
     await user.type(screen.getByLabelText(/^Evidence reference/), 'FORM-7');
     await user.click(screen.getByRole('button', { name: 'Send for approval' }));
@@ -89,7 +101,11 @@ describe('G5.8 unsaved input: financial corrections', () => {
   it('a prepared correction does not warn when leaving', async () => {
     api.prepareCorrection.mockResolvedValue({ ok: true, value: correction('pending') });
     const user = userEvent.setup();
-    renderWithLeaveProbe(<WithQueries><CorrectionsPage /></WithQueries>);
+    renderWithLeaveProbe(
+      <WithQueries>
+        <CorrectionsPage />
+      </WithQueries>
+    );
     await typeCorrection(user);
     await user.type(screen.getByLabelText(/^Evidence reference/), 'FORM-7');
     await user.click(screen.getByRole('button', { name: 'Send for approval' }));

@@ -15,7 +15,11 @@ No `user_roles` row and no seeded grant. Each account is made by the product:
 | School administrator | platform administrator invitation, then `POST /auth/web-session/setup/complete` |
 | Teacher | `POST /identity/invitations` by that administrator, then `setup/complete` |
 
-## Journey (run on PostgreSQL in memory, real routes, no guard overridden)
+## Journey (run on PostgreSQL in memory, no guard overridden)
+
+Every step is a real HTTP route except the operator's invitation, which calls the product
+helper `issuePlatformAdministratorInvitation` (its route is covered by
+`backend/src/identity/identity-invitation-accept.route.b1229.spec.ts`).
 
 1. JA-1: both accounts are made as above and hold `access_grants` rows only.
 2. JA-2: the administrator signs in (BP-SESSION-CREATE-001), enrols a second factor, is

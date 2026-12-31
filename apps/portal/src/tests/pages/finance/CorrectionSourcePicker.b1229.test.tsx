@@ -16,11 +16,13 @@ const listed = report({
 
 function mount() {
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <MemoryRouter>
         <CorrectionsPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
@@ -33,7 +35,9 @@ describe('b1229 correction source picker', () => {
   it('loads the source chosen from the recorded payments', async () => {
     mount();
     await screen.findByRole('option', { name: /RCPT-7/ });
-    fireEvent.change(screen.getByLabelText(/^Payment to correct/), { target: { value: IDS.settlement } });
+    fireEvent.change(screen.getByLabelText(/^Payment to correct/), {
+      target: { value: IDS.settlement },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Load source' }));
     await waitFor(() => expect(api.getSettlement).toHaveBeenCalledWith(IDS.settlement));
     expect(screen.queryByLabelText(/^Source settlement ID/)).not.toBeInTheDocument();

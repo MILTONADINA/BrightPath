@@ -710,7 +710,11 @@ describe('b1229 list-A journey on product-made accounts', () => {
       `security/sessions/${idOf(teacher.email)}/revoke-all`,
       {},
     );
+    // The target guard's refusal, not a release or routing one.
     expect(ended.status).toBe(404);
+    expect(ended.body).toMatchObject({
+      error: { message: 'User not found' },
+    });
     const after = await teacherSession.get('auth/web-session/mfa/factors');
     expect(after.status).toBe(200);
   });

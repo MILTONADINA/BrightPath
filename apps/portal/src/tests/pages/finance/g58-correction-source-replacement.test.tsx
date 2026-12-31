@@ -4,7 +4,12 @@ import CorrectionsPage from '@/pages/finance/adjustments/CorrectionsPage';
 import { settlement } from '@/tests/features/feature-18/fr-007-fixtures';
 import { expectGuardedReplacement } from '@/tests/components/unsaved-input/in-place-replacement';
 
-import { WithQueries, chooseSource, listedSources, sourceField } from '@/tests/support/correction-source';
+import {
+  WithQueries,
+  chooseSource,
+  listedSources,
+  sourceField,
+} from '@/tests/support/correction-source';
 
 const api = vi.hoisted(() => ({ getSettlement: vi.fn(), getLedgerReport: vi.fn() }));
 vi.mock('@/lib/api/financial/finance-adjustments/client', () => api);
@@ -15,7 +20,9 @@ const load = () => {
 
 describe('G5.8 correction source replacement sweep', () => {
   beforeEach(() => {
-    api.getLedgerReport.mockReset().mockResolvedValue({ ok: true, value: listedSources(settlement.id, NEXT) });
+    api.getLedgerReport
+      .mockReset()
+      .mockResolvedValue({ ok: true, value: listedSources(settlement.id, NEXT) });
     api.getSettlement
       .mockReset()
       .mockResolvedValueOnce({ ok: true, value: settlement })
@@ -23,7 +30,11 @@ describe('G5.8 correction source replacement sweep', () => {
   });
   it('warns before replacing the source of an unsaved correction', async () => {
     await expectGuardedReplacement({
-      page: <WithQueries><CorrectionsPage /></WithQueries>,
+      page: (
+        <WithQueries>
+          <CorrectionsPage />
+        </WithQueries>
+      ),
       prepare: async () => {
         await chooseSource(settlement.id);
         load();

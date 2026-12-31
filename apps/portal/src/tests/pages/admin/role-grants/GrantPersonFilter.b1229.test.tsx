@@ -15,19 +15,26 @@ function answer(candidates: () => Promise<unknown>) {
   mocks.get.mockImplementation((url: string) =>
     url === '/access/role-grants/candidates'
       ? candidates()
-      : Promise.resolve({ data: { data: [], meta: emptyMeta } }),
+      : Promise.resolve({ data: { data: [], meta: emptyMeta } })
   );
 }
-const people = (hasMore = false) => () =>
-  Promise.resolve({
-    data: { data: [{ id: PERSON, display_name: 'Maria Teacher' }], meta: { ...emptyMeta, total: 1, hasMore } },
-  });
+const people =
+  (hasMore = false) =>
+  () =>
+    Promise.resolve({
+      data: {
+        data: [{ id: PERSON, display_name: 'Maria Teacher' }],
+        meta: { ...emptyMeta, total: 1, hasMore },
+      },
+    });
 
 function mount() {
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <GrantListPanel school={SCHOOL} tenant="tenant" online canRevoke onRevoke={() => undefined} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
 }
 
@@ -43,7 +50,7 @@ describe('b1229 grant list person filter', () => {
     await waitFor(() =>
       expect(mocks.get).toHaveBeenCalledWith('/access/role-grants', {
         params: { page: 1, limit: 25, status: 'active', principalId: PERSON },
-      }),
+      })
     );
     expect(screen.queryByLabelText('Person principal ID')).not.toBeInTheDocument();
   });
@@ -55,11 +62,13 @@ describe('b1229 grant list person filter', () => {
     expect(screen.getByText(/Search by name to find others/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Person'), { target: { value: PERSON } });
     answer(() => Promise.resolve({ data: { data: [], meta: emptyMeta } }));
-    fireEvent.change(screen.getByLabelText('Find a person to filter by'), { target: { value: 'zed' } });
+    fireEvent.change(screen.getByLabelText('Find a person to filter by'), {
+      target: { value: 'zed' },
+    });
     await waitFor(() =>
       expect(mocks.get).toHaveBeenCalledWith('/access/role-grants/candidates', {
         params: { schoolId: SCHOOL, q: 'zed', page: 1, limit: 25 },
-      }),
+      })
     );
     expect(screen.getByRole('option', { name: 'Maria Teacher' })).toBeInTheDocument();
     expect(screen.getByLabelText('Person')).toHaveValue(PERSON);

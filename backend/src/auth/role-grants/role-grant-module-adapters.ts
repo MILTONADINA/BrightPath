@@ -57,11 +57,13 @@ export const ACADEMIC_PUBLICATION_LIST_A: Readonly<
   'academic-publication.grade.draft.save': 'BP-GRADE-DRAFT-001',
   // INV-AUTHZ-046: the draft operation's supporting read (roster + latest versions).
   'academic-publication.grade.draft.cohort.read': 'BP-GRADE-DRAFT-001',
+  // FR-023: the drafter's own input choices (the assessments they teach).
+  'academic-publication.grade.draft.assessments.read': 'BP-GRADE-DRAFT-001',
   'academic-publication.grade.submit': 'BP-GRADE-SUBMIT-001',
   'academic-publication.grade.decide': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.review-queue.read': 'BP-GRADE-APPROVE-001',
   'academic-publication.grade.publish': 'BP-GRADE-PUBLISH-001',
-  // FR-022: the publisher picks the approved version it is about to publish.
+  // FR-023: the publisher picks the approved version it is about to publish.
   'academic-publication.grade.awaiting-publication.read':
     'BP-GRADE-PUBLISH-001',
   // INV-AUTHZ-046: the publisher reads back the projection it published.

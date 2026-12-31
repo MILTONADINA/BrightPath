@@ -1,4 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { fetchClassTeacherStaff } from '@/lib/api/academic-setup';
 import { fetchCohortChoices, fetchStaffChoices, fetchYearChoices } from '@/lib/api/academic-choices';
 import type { VersionPage } from '@/lib/api/academic-versions';
 
@@ -7,17 +9,28 @@ export interface Choice {
   label: string;
 }
 
-/** One server list, page by page. `rows` is only meaningful once `loaded`. */
-function useServerList<T>(key: string, fetchPage: (cursor?: string) => Promise<VersionPage<T>>, online: boolean) {
+/**
+ * One server list, page by page, asked for only while admitted; `blocked` says
+ * which permission is missing. `rows` is only meaningful once `loaded`. The
+ * control is not the authorization.
+ */
+function useServerList<T>(
+  key: string,
+  fetchPage: (cursor?: string) => Promise<VersionPage<T>>,
+  online: boolean,
+  admitted: boolean,
+  permission: string,
+) {
   const query = useInfiniteQuery({
     queryKey: [key],
-    enabled: online,
+    enabled: online && admitted,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => fetchPage(pageParam),
     getNextPageParam: (last) => (last.meta?.hasMore ? (last.meta.nextCursor ?? undefined) : undefined),
     retry: false,
   });
   return {
+    blocked: admitted ? null : `Choosing from this list needs the ${permission} permission.`,
     rows: query.data?.pages.flatMap((page) => page.data) ?? [],
     loaded: query.data !== undefined,
     loading: query.isFetching,
@@ -31,7 +44,9 @@ function useServerList<T>(key: string, fetchPage: (cursor?: string) => Promise<V
 export type ServerList = Omit<ReturnType<typeof useServerList>, 'rows'>;
 
 export function useYearChoices(online: boolean) {
-  return useServerList('academic-year-choices', fetchYearChoices, online);
+  const calendar = useIsOperationAdmitted('BP-ACADEMIC-CALENDAR-001');
+  const cohort = useIsOperationAdmitted('BP-ACADEMIC-COHORT-001');
+  return useServerList('academic-year-choices', fetchYearChoices, online, calendar || cohort, 'school calendar or cohort');
 }
 
 /** Years that have a calendar published at this school; the value is that calendar version. */
@@ -44,17 +59,27 @@ export function useCalendarChoices(online: boolean) {
 }
 
 export function useStaffChoices(online: boolean) {
-  const list = useServerList('academic-staff-choices', fetchStaffChoices, online);
+  const admitted = useIsOperationAdmitted('BP-ACADEMIC-ASSIGNMENT-001');
+  const list = useServerList('academic-staff-choices', fetchStaffChoices, online, admitted, 'teaching assignment');
   const choices: Choice[] = list.rows.map((s) => ({ value: s.id, label: `${s.name} (${s.staff_number})` }));
   return { ...list, choices };
 }
 
 export function useCohortChoices(online: boolean) {
-  const list = useServerList('academic-cohort-choices', fetchCohortChoices, online);
+  const admitted = useIsOperationAdmitted('BP-ACADEMIC-COHORT-001');
+  const list = useServerList('academic-cohort-choices', fetchCohortChoices, online, admitted, 'cohort');
   const choices: Choice[] = list.rows.map((c) => ({
     value: c.id,
     label: `${c.name}, level ${c.level_code}, version ${c.version_no}`,
   }));
+  return { ...list, choices };
+}
+
+/** Who may be named class teacher: the school's live staff only. */
+export function useClassTeacherStaffChoices(online: boolean) {
+  const admitted = useIsOperationAdmitted('BP-ACADEMIC-ASSIGNMENT-001');
+  const list = useServerList('academic-class-teacher-staff', fetchClassTeacherStaff, online, admitted, 'teaching assignment');
+  const choices: Choice[] = list.rows.map((s) => ({ value: s.id, label: s.display_name ?? 'Name not recorded' }));
   return { ...list, choices };
 }
 

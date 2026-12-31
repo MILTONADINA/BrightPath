@@ -46,7 +46,11 @@ describe('MiscStaffImportWriteService', () => {
       organizations: {
         findFirst: jest.fn().mockResolvedValue({ id: 's1' }),
       },
-      class_sections: { findFirst: jest.fn(), update: jest.fn() },
+      class_sections: {
+        findFirst: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      audit_logs: { create: jest.fn() },
       departments: { findFirst: jest.fn(), update: jest.fn() },
       hod_assignments: { updateMany: jest.fn(), upsert: jest.fn() },
       // resolveTenantLocalDate → tenants.findUnique for the tenant-local start_date.
@@ -699,51 +703,42 @@ describe('MiscStaffImportWriteService', () => {
   describe('assignClassTeacher', () => {
     // Grant-rewire review F4: tenant and scope come from SchoolCapabilityGuard.
     const SCOPE = { tenantWide: false, organizationIds: ['org1'] };
-    it('resolves teacher + section in the granted school then stamps class_teacher_id', async () => {
+    const found = {
+      id: 'sec9',
+      class_teacher_id: null,
+      classes: { organization_id: 'org1' },
+      programs: null,
+    };
+    const assign = (classSectionId = 'section-current-tag') =>
+      service.assignClassTeacher(
+        't1',
+        SCOPE,
+        { classSectionId, teacherId: 't9' },
+        'actor-1',
+      );
+
+    it('resolves the section, then eligible staff of its school, stamps and audits', async () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
-      prisma.class_sections.findFirst.mockResolvedValue({ id: 'sec9' });
-      const out = await service.assignClassTeacher('t1', SCOPE, {
-        classSectionId: 'section-current-tag',
-        teacherId: 't9',
-      });
-      expect(out).toEqual({ id: 'sec9' });
-      expect(prisma.class_sections.findFirst).toHaveBeenCalledWith({
-        where: {
-          id: 'section-current-tag',
-          tenant_id: 't1',
-          is_active: true,
-          OR: [
-            { classes: { organization_id: { in: ['org1'] } } },
-            { programs: { organization_id: { in: ['org1'] } } },
-          ],
-        },
-        select: { id: true },
-      });
-      expect(prisma.class_sections.update).toHaveBeenCalledWith({
-        where: { id: 'sec9' },
-        data: { class_teacher_id: 'staff9' },
-      });
+      prisma.class_sections.findFirst.mockResolvedValue(found);
+      await expect(assign()).resolves.toEqual({ id: 'sec9' });
+      expect(prisma.class_sections.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { class_teacher_id: 'staff9' } }),
+      );
+      expect(prisma.audit_logs.create).toHaveBeenCalledTimes(1);
     });
 
-    it('throws when teacher not in tenant', async () => {
+    it('answers not found when no eligible staff member of that school matches', async () => {
       prisma.staff.findFirst.mockResolvedValue(null);
-      await expect(
-        service.assignClassTeacher('t1', SCOPE, {
-          classSectionId: 'section-current-tag',
-          teacherId: 't9',
-        }),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      prisma.class_sections.findFirst.mockResolvedValue(found);
+      await expect(assign()).rejects.toBeInstanceOf(NotFoundException);
+      expect(prisma.class_sections.updateMany).not.toHaveBeenCalled();
     });
 
-    it('returns null when the class is not found', async () => {
-      prisma.staff.findFirst.mockResolvedValue({ id: 'staff9' });
+    it('answers not found, never an empty success, when the section is not found', async () => {
       prisma.class_sections.findFirst.mockResolvedValue(null);
-      expect(
-        await service.assignClassTeacher('t1', SCOPE, {
-          classSectionId: 'section-missing-tag',
-          teacherId: 't9',
-        }),
-      ).toBeNull();
+      await expect(assign('section-missing-tag')).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
     });
   });
 

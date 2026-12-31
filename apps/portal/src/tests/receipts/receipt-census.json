@@ -9,6 +9,9 @@
     "pages/academic/enrolment-memberships/useEnrolmentWrite.ts": {
       "suites": ["tests/pages/academic/g52-enrolment-receipt.test.tsx"]
     },
+    "lib/api/classes-create.ts": {
+      "suites": ["tests/receipts/class-create.g52.test.ts"]
+    },
     "pages/identity/AdministratorInvitationPage.tsx": {
       "suites": ["tests/receipts/admin-invitation.g52.test.tsx"]
     },

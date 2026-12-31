@@ -14,7 +14,9 @@ import ListItemText from '@mui/material/ListItemText';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router-dom';
+import { useEffect } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { useStepUpLapse } from '../organization/step-up-lapse';
 import { backendApi } from '@/lib/backend-api';
 import { isDenied } from '../lifecycle-screen-shared';
 import { DENIED_COPY, formatInstant, platformRefusalMessage } from './platform-lifecycle-shared';
@@ -65,6 +67,14 @@ export default function LifecycleTimelineList({ tenantId, onLiftSuspension, onli
     },
     getNextPageParam: (last) => last.next_cursor ?? undefined,
   });
+
+  const lapsed = useStepUpLapse();
+  const readError = timeline.error;
+  useEffect(() => {
+    if (readError) lapsed(readError);
+    // One report per refused read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readError]);
 
   if (timeline.isLoading) {
     return <Skeleton variant="rounded" height={200} aria-label="Loading lifecycle timeline" />;

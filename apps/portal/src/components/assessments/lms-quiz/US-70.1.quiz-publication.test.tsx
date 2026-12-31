@@ -9,6 +9,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+const mockStepUp = vi.fn();
+vi.mock('@/components/web-session/useStepUp', () => ({
+  useStepUp: () => ({ requestStepUp: (...args: unknown[]) => mockStepUp(...args) }),
+}));
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
@@ -59,6 +63,7 @@ function allPass(cohortSize: number): LmsQuizReadiness {
 beforeEach(() => {
   mockGet.mockReset();
   mockPost.mockReset();
+  mockStepUp.mockReset();
 });
 
 describe('US-70.1 deny by default', () => {
@@ -209,6 +214,30 @@ describe('US-70.1 Publish dialog', () => {
     expect(screen.getByText(/POLICY_NOT_APPROVED/)).toBeInTheDocument();
     expect(screen.getByText(/Accessibility/).parentElement?.textContent).toContain('Failed');
     expect(screen.getByRole('button', { name: 'Publish' })).toBeDisabled();
+  });
+
+  it('asks for the second factor when the server requires it, then sends the same request again', async () => {
+    mockPost.mockRejectedValueOnce(envelopeError('SECURITY.STEP_UP.REQUIRED', 403));
+    mockPost.mockResolvedValueOnce({ data: { data: { id: 'p', cohort_size: 28 } } });
+    mockStepUp.mockResolvedValue(true);
+    const { onPublished } = renderDialog();
+    fillWindow();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and publish' }));
+    await waitFor(() => expect(onPublished).toHaveBeenCalled());
+    expect(mockStepUp).toHaveBeenCalledWith('ROLE_GRANT');
+    expect(mockPost.mock.calls[1][1].intent_id).toBe(mockPost.mock.calls[0][1].intent_id);
+  });
+
+  it('sends nothing more when the second factor is not given', async () => {
+    mockPost.mockRejectedValue(envelopeError('SECURITY.STEP_UP.REQUIRED', 403));
+    mockStepUp.mockResolvedValue(false);
+    renderDialog();
+    fillWindow();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm and publish' }));
+    expect(await screen.findByTestId('lms-quiz-error-summary')).toBeInTheDocument();
+    expect(mockPost).toHaveBeenCalledTimes(1);
   });
 
   it('reuses the intent only after an indeterminate outcome', async () => {

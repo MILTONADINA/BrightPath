@@ -10,6 +10,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import LmsQuizReadinessChecks from './LmsQuizReadinessChecks';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import { newLmsIntentId, publishLmsQuiz, type LmsQuizApiError } from './lmsQuizApi';
 import { formatSchoolWallTime } from './useLmsQuizList';
 import {
@@ -63,6 +64,8 @@ export default function LmsQuizPublishDialog(props: LmsQuizPublishDialogProps) {
     if (summary) summaryRef.current?.focus();
   }, [summary]);
 
+  const { requestStepUp } = useStepUp();
+
   const mutation = useMutation<LmsQuizPublication, LmsQuizApiError>({
     mutationFn: () =>
       publishLmsQuiz({
@@ -76,7 +79,13 @@ export default function LmsQuizPublishDialog(props: LmsQuizPublishDialogProps) {
         calendarVersionId: (context as LmsQuizPublishContext).calendarVersionId,
       }),
     onSuccess: (publication) => onPublished(publication),
-    onError: (error) => {
+    onError: async (error) => {
+      // FR-003: publishing needs a second factor. Nothing was written, so the
+      // same request, with the same intent, is sent again once it is given.
+      if (error.code === 'SECURITY.STEP_UP.REQUIRED' && (await requestStepUp('ROLE_GRANT'))) {
+        mutation.mutate();
+        return;
+      }
       setStep('form');
       // Only an indeterminate outcome may be retried with the same intent.
       if (error.kind !== 'indeterminate') intentRef.current = newLmsIntentId();

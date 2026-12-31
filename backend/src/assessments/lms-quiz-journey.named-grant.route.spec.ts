@@ -25,6 +25,7 @@ import {
 } from '../lms/lms-named-grant.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { LmsQuizJourneyModule } from './lms-quiz-journey.module';
+import { LMS_QUIZ_DRAFT_SOURCE } from './lms-quiz-journey-ports';
 import { NamedLmsQuizJourneyGrants } from './named-lms-quiz-journey-grants';
 import {
   ATTEMPT,
@@ -32,6 +33,7 @@ import {
   mockPrisma,
   OTHER_SCHOOL,
   publicationRow,
+  approvedDraft,
   QUIZ,
   SCHOOL,
   TEACHER,
@@ -71,8 +73,9 @@ function world(
 
 async function boot(
   prisma: object,
-  signed: Partial<Signed> = {},
+  signed: Partial<Signed> & { sessionId?: string } = {},
   labels: Record<string, unknown>[] = [],
+  drafts?: object,
 ) {
   const signIn: CanActivate = {
     canActivate: (context: ExecutionContext) => {
@@ -82,9 +85,12 @@ async function boot(
       return true;
     },
   };
-  const moduleRef = await Test.createTestingModule({
+  let builder = Test.createTestingModule({
     imports: [LmsQuizJourneyModule],
-  })
+  });
+  if (drafts)
+    builder = builder.overrideProvider(LMS_QUIZ_DRAFT_SOURCE).useValue(drafts);
+  const moduleRef = await builder
     .overrideProvider(PrismaService)
     .useValue(
       withPrincipalReads(prisma, labels, { tenant: TENANT, school: SCHOOL }),
@@ -174,7 +180,11 @@ describe('LMS quiz publish and reconcile on a staff role grant (FR-073)', () => 
         TEACHER,
         'lms.quiz.publish',
       );
-      await expect(holds.mock.results[0]?.value).resolves.toBe(held);
+      // Publish needs a second factor (ledger ruling, 2026-12-23) and this
+      // session has none: the holder is asked to step up.
+      const answer = holds.mock.results[0]?.value;
+      if (held) await expect(answer).rejects.toThrow('second factor');
+      else await expect(answer).resolves.toBe(false);
     },
   );
 
@@ -282,4 +292,103 @@ describe('LMS quiz publish asks the capability before anything else (FR-003)', (
       expect(w.tx.lms_quiz_publications.create).not.toHaveBeenCalled();
     },
   );
+});
+
+/**
+ * Feature 70 FR-003: publish needs a second factor, and only the server's own
+ * evidence of this session counts. The draft source is unbound in production
+ * until the quiz model is bound, so it is supplied here.
+ */
+describe('publish with the second factor of the session (FR-003)', () => {
+  const NOW_ELEVATED = {
+    factor_id: 'factor-1',
+    elevated_at: new Date(),
+    principal_epoch: 0,
+    has_verified_factor: true,
+  };
+  const NOT_ELEVATED = {
+    factor_id: null,
+    elevated_at: null,
+    principal_epoch: null,
+    has_verified_factor: true,
+  };
+  const day = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+
+  async function publish(
+    grants: Record<string, unknown>[],
+    session: typeof NOW_ELEVATED | typeof NOT_ELEVATED,
+    body: Record<string, unknown> = {},
+  ) {
+    const w = world(grants);
+    const sql: string[] = [];
+    Object.assign(w.prisma, {
+      $queryRaw: jest.fn((query: { text?: string }) => {
+        sql.push(query?.text ?? '');
+        return Promise.resolve([session]);
+      }),
+    });
+    w.tx.lms_quiz_publications.findFirst.mockResolvedValue(null);
+    w.tx.student_enrollments.findMany.mockResolvedValue([
+      { id: 'enr-1', student_id: 'learner-1' },
+    ]);
+    w.tx.lms_quiz_publications.create.mockImplementation(
+      ({ data }: { data: Record<string, unknown> }) =>
+        Promise.resolve({
+          ...publicationRow(),
+          ...data,
+          id: 'pub-1',
+          created_at: new Date(),
+        }),
+    );
+    const app = await boot(w.prisma, { sessionId: intent(9) }, [], {
+      loadDraft: jest.fn().mockResolvedValue(approvedDraft()),
+    });
+    const res = await request(app.getHttpServer())
+      .post(`/lms/quizzes/${QUIZ}/publish`)
+      .set('Idempotency-Key', intent(7))
+      .send({
+        organization_id: SCHOOL,
+        intent_id: intent(7),
+        base_version: 3,
+        window_opens_local: `${day}T08:00`,
+        window_closes_local: `${day}T17:00`,
+        timezone: 'Africa/Nairobi',
+        calendar_version_id: intent(8),
+        ...body,
+      });
+    await app.close();
+    return { res, sql, create: w.tx.lms_quiz_publications.create };
+  }
+
+  const held = [member, named('lms.quiz.publish')];
+
+  it('FR-003 the grant and a fresh second factor publish the quiz', async () => {
+    const { res, sql, create } = await publish(held, NOW_ELEVATED);
+    expect([res.status, create.mock.calls.length]).toEqual([201, 1]);
+    // Freshness is the elevation read's own window, not the client's word.
+    expect(sql.join()).toContain("interval '15 minutes'");
+  });
+
+  it('FR-003 the grant with no live elevation (none, or one past the window) is asked to step up', async () => {
+    const { res, create } = await publish(held, NOT_ELEVATED);
+    expect([res.status, JSON.stringify(res.body)]).toEqual([
+      403,
+      expect.stringContaining('SECURITY.STEP_UP.REQUIRED'),
+    ]);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('FR-003 a second factor claimed by the client counts for nothing', async () => {
+    const { res, create } = await publish(held, NOT_ELEVATED, {
+      secondFactorVerified: true,
+    });
+    expect(res.status).toBe(400);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('FR-003 a fresh second factor without the grant publishes nothing', async () => {
+    const { res, create } = await publish([member], NOW_ELEVATED);
+    expect(res.status).toBe(404);
+    expect(create).not.toHaveBeenCalled();
+  });
 });

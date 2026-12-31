@@ -59,7 +59,8 @@ const ROWLESS = '3d000000-0000-4000-8000-00000000003d';
 function world() {
   const store = grantStoreFake();
   const since = { effective_from: new Date('2020-01-01T00:00:00.000Z') };
-  seedOperator(store, since);
+  // FR-032: the price list authority also needs the capability on the grant.
+  seedOperator(store, { ...since, operations: ['saas.catalog.manage'] });
   store.profiles.rows.push({
     id: BOUND,
     tenant_id: TENANT_A,
@@ -74,6 +75,7 @@ function world() {
       organization_id: null,
       scope_kind: 'PLATFORM',
       role,
+      operations: ['saas.catalog.manage'],
     });
   platform(BOUND, 'platform_operator');
   platform(OPERATOR, 'platform_release_owner');

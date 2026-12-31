@@ -1,0 +1,17 @@
+{
+  "verdict": "FIX",
+  "head": "05a2200b590b17b9be173f5d88bc00a565804731",
+  "status": "INTERIM: pushed at once on the first HIGH finding, as the brief orders; verification continues",
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "title": "Operator price list and school offer draft/approve routes refuse every legitimate caller",
+      "evidence": [
+        "backend/src/platform-pricing/price-list-authority.ts:45-70 admits only a live tenantless grant whose operations hold saas.catalog.manage / saas.catalog.approve",
+        "backend/src/auth/role-grants/platform-grant-issue.helper.ts:172 and platform-operator-bootstrap.helper.ts:132 write only ROLE_CAPABILITIES.platform_operator, which holds neither id; no other product writer of a tenantless grant found",
+        "backend/src/platform-pricing/platform-pricing.route.b1229.spec.ts:20-22 states no product route writes saas.catalog.* and adds it to the row by hand"
+      ]
+    }
+  ]
+}

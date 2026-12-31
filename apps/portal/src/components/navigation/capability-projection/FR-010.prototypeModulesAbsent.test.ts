@@ -167,6 +167,12 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 77 FR-030): ResearchPoliciesPage calls only the research-policies routes,
+      // @AdmitsSchoolGrant('university.research_policy.*'). A named school grant, not list A.
+      ['/university/governance/research', 'university.research_policy.read'],
+      // Reviewed (feature 77 FR-031, FR-032): ResearchDecisionsPage calls only the research-decisions
+      // routes, @AdmitsSchoolGrant('university.research_decision.*'). A named school grant, not list A.
+      ['/university/governance/research-decisions', 'university.research_decision.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

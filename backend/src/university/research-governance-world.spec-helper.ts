@@ -222,11 +222,13 @@ export async function researchGovernanceWorld() {
         tenantId: IDS.tenant,
         schoolId: IDS.school,
       });
-      attachSnapshot(req, {
+      // The guard reads the request snapshot, which is wider than the helper's type.
+      const proven = {
         ...snapshot,
-        assurance: 'aal2',
+        assurance: 'aal2' as const,
         mfa: { ...snapshot.mfa, sessionProven: true },
-      });
+      };
+      attachSnapshot(req, proven);
       return true;
     },
   };

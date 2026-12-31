@@ -87,96 +87,19 @@ describe('UniversityWriteService', () => {
       });
     });
 
-    it('throws NotFound when the academic year is not in tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
+    it('FR-021.6 refuses a course that has no department, writing nothing', async () => {
       mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrisma.academic_years.findFirst.mockResolvedValue(null);
-      await expect(
-        service.createCourseOffering(ADMIN_CONTEXT, offeringDto),
-      ).rejects.toBeInstanceOf(NotFoundException);
-    });
-
-    it('throws NotFound when a supplied lecturer is not in tenant', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
-      mockPrisma.staff.findFirst.mockResolvedValue(null);
-      await expect(
-        service.createCourseOffering(ADMIN_CONTEXT, {
-          ...offeringDto,
-          lecturer_id: 'l-1',
-        }),
-      ).rejects.toBeInstanceOf(NotFoundException);
-      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
-        where: {
-          id: 'l-1',
-          tenant_id: TENANT,
-          deleted_at: null,
-          employment_status: { in: ['active', 'probation', 'on_leave'] },
-        },
-        select: { id: true },
-      });
-    });
-
-    it('creates a tenant-scoped offering with defaults for optional fields', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
-      mockPrisma.course_offerings.create.mockResolvedValue({ id: 'off-1' });
-
-      const result = await service.createCourseOffering(
-        ADMIN_CONTEXT,
-        offeringDto,
-      );
-
-      expect(result).toEqual({ id: 'off-1' });
-      expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
-      expect(mockPrisma.course_offerings.create).toHaveBeenCalledWith({
-        data: {
-          tenant_id: TENANT,
-          course_id: 'c-1',
-          academic_year_id: 'ay-1',
-          semester: 1,
-          lecturer_id: null,
-          max_enrollment: null,
-          current_enrollment: 0,
-          venue: null,
-          schedule_details: null,
-          is_active: true,
+      const refused = service.createCourseOffering(ADMIN_CONTEXT, offeringDto);
+      await expect(refused).rejects.toMatchObject({
+        status: 409,
+        provenNoEffect: true,
+        response: {
+          code: 'COURSE_HAS_NO_DEPARTMENT',
+          message:
+            'This course has no department, so its school is not known. The offering was not created.',
         },
       });
-    });
-
-    it('persists supplied optional fields and trims text', async () => {
-      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
-      mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
-      mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
-      mockPrisma.staff.findFirst.mockResolvedValue({ id: 'l-1' });
-      mockPrisma.course_offerings.create.mockResolvedValue({ id: 'off-2' });
-
-      await service.createCourseOffering(ADMIN_CONTEXT, {
-        ...offeringDto,
-        lecturer_id: 'l-1',
-        max_enrollment: 40,
-        venue: '  Hall A  ',
-        schedule_details: '  Mon 9am  ',
-        is_active: false,
-      });
-
-      expect(mockPrisma.course_offerings.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          lecturer_id: 'l-1',
-          max_enrollment: 40,
-          venue: 'Hall A',
-          schedule_details: 'Mon 9am',
-          is_active: false,
-        }),
-      });
-      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({ deleted_at: null }),
-        }),
-      );
+      expect(mockPrisma.course_offerings.create).not.toHaveBeenCalled();
     });
   });
 

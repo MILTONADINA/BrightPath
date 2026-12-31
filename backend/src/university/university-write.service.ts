@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ProvenNoEffectConflict } from '../common/errors/proven-no-effect-conflict.exception';
 import {
   CreateCourseOfferingDto,
   CreateProgramEnrollmentDto,
@@ -15,8 +16,8 @@ import {
 } from '../common/organization-scope.helper';
 
 /**
- * UniversityWriteService — tertiary write paths for the portal: create a
- * course offering and enroll a student into a degree program. Tenant is
+ * UniversityWriteService — tertiary write paths for the portal: refuse a
+ * course offering whose school is unknown, and enroll a student into a degree program. Tenant is
  * always resolved from the caller's JWT subject via profiles (never trusted
  * from the request), and every client-supplied FK is re-asserted against the
  * caller's tenant before the write so a re-pointed id can't create a row that
@@ -26,74 +27,35 @@ import {
 export class UniversityWriteService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async assertInTenant(
-    model: 'courses' | 'academic_years',
+  private async assertCourseInTenant(
     tenantId: string,
     id: string,
-    label: string,
   ): Promise<void> {
-    const delegate = (
-      this.prisma as unknown as Record<
-        string,
-        { findFirst: (args: unknown) => Promise<{ id: string } | null> }
-      >
-    )[model];
-    const row = await delegate.findFirst({
+    const row = await this.prisma.courses.findFirst({
       where: { id, tenant_id: tenantId },
       select: { id: true },
     });
-    if (!row) throw new NotFoundException(`${label} not found`);
+    if (!row) throw new NotFoundException('Course not found');
   }
 
-  private async assertLiveStaff(
-    tenantId: string,
-    id: string,
-    label: string,
-  ): Promise<void> {
-    const row = await this.prisma.staff.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        deleted_at: null,
-        employment_status: { in: ['active', 'probation', 'on_leave'] },
-      },
-      select: { id: true },
-    });
-    if (!row) throw new NotFoundException(`${label} not found`);
-  }
-
+  /**
+   * Feature 89 FR-021.6 (PROVISIONAL): the offering's school comes from the
+   * course's department. No column links a course to one, so every course is
+   * refused and nothing is written.
+   */
   async createCourseOffering(
     context: UniversityAuthorizationContext,
     dto: CreateCourseOfferingDto,
-  ) {
+  ): Promise<never> {
     assertTenantWideOrganizationScope(
       context.organizationScope,
       'Course offerings have no school key and require tenant-wide authority',
     );
-    const { tenantId } = context;
-    await this.assertInTenant('courses', tenantId, dto.course_id, 'Course');
-    await this.assertInTenant(
-      'academic_years',
-      tenantId,
-      dto.academic_year_id,
-      'Academic year',
+    await this.assertCourseInTenant(context.tenantId, dto.course_id);
+    throw new ProvenNoEffectConflict(
+      'COURSE_HAS_NO_DEPARTMENT',
+      'This course has no department, so its school is not known. The offering was not created.',
     );
-    if (dto.lecturer_id)
-      await this.assertLiveStaff(tenantId, dto.lecturer_id, 'Lecturer');
-    return this.prisma.course_offerings.create({
-      data: {
-        tenant_id: tenantId,
-        course_id: dto.course_id,
-        academic_year_id: dto.academic_year_id,
-        semester: dto.semester,
-        lecturer_id: dto.lecturer_id ?? null,
-        max_enrollment: dto.max_enrollment ?? null,
-        current_enrollment: 0,
-        venue: dto.venue?.trim() || null,
-        schedule_details: dto.schedule_details?.trim() || null,
-        is_active: dto.is_active ?? true,
-      },
-    });
   }
 
   async createEnrollment(

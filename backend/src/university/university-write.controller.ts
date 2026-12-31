@@ -38,7 +38,10 @@ export class UniversityWriteController {
   @Post('course-offerings')
   @Roles(...TERTIARY_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a university course offering' })
-  @ApiResponse({ status: 201, description: 'Course offering created' })
+  @ApiResponse({
+    status: 409,
+    description: 'The course has no department, so nothing is created',
+  })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   createCourseOffering(
     @Body() dto: CreateCourseOfferingDto,

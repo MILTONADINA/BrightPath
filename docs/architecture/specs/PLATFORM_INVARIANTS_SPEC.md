@@ -21048,7 +21048,7 @@ discovered by backend Jest.
 **Applies to:** every NestJS reader of stored school grants under `backend/src/`,
 and every write route behind one.
 
-A reader left without an explicit proof MUST take it from the session of the
+**Normative:** A reader left without an explicit proof MUST take it from the session of the
 running request, for that same person only: never outside a request, for another
 person or in an impersonated session. A holder who lacks only the factor MUST be
 refused with `SECURITY.STEP_UP.REQUIRED`, never as a missing grant and never
@@ -21058,6 +21058,15 @@ of held ids, the id is left out instead. A refusal thrown after an
 
 The factor is confirmed under its own step-up purpose, `SCHOOL_DUTY`, which is
 tenant-bound and MUST satisfy no guard that asks for another purpose.
+
+**Falsified by:** a reader of stored school grants that answers a capability
+which needs the factor when the session has no proof, an expired one, or the
+proof of another person or purpose; or a refusal before any write that leaves
+its `Idempotency-Key` reserved.
+
+**Why:** the need for the factor was decided by each caller. A reader that
+forgot to ask admitted the holder without one, and a reader that refused said
+"no grant", so the portal never offered the step that would have helped.
 
 **Enforced by:** `backend/src/auth/role-grants/second-factor-readers.INV-AUTHZ-610.spec.ts`
 (every catalogued REQUIRED id against every reader; the ids no module reader

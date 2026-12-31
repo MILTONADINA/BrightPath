@@ -176,6 +176,10 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/portal/staff/recruitment/decisions', 'recruitment.decision.record'],
       ['/portal/staff/recruitment/offers', 'recruitment.offer.issue'],
       ['/portal/staff/recruitment/conversion', 'recruitment.conversion.complete'],
+      // Feature 09 J009/J010, PROVISIONAL (owner confirms): the audience and
+      // quiet-hours screens, bound to the drafter's stored named school grant.
+      ['/communication/audiences', 'communication.dispatch'],
+      ['/communication/quiet-hours', 'communication.dispatch'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

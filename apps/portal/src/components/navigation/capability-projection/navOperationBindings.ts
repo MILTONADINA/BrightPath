@@ -159,6 +159,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/portal/staff/recruitment/decisions': 'recruitment.decision.record',
   '/portal/staff/recruitment/offers': 'recruitment.offer.issue',
   '/portal/staff/recruitment/conversion': 'recruitment.conversion.complete',
+  // Feature 09 J009/J010 (PROVISIONAL): the drafter of audiences and quiet
+  // hours holds the stored grant; the named signer's entry is NAV_ALSO_ADMITS.
+  '/communication/audiences': 'communication.dispatch',
+  '/communication/quiet-hours': 'communication.dispatch',
 });
 
 /**

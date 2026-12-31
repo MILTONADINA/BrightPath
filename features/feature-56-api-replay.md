@@ -698,3 +698,8 @@ Chain per requirement (requirement, acceptance criterion, decision, implementati
 - Operation catalogue and ADR-007 acceptance: release-authority lane, owner receipts TRUST-R1/TRUST-R2.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL holders of the reconciliation routes (the owner confirms before main)
+
+- The intent status read and the effect reconciliation are school duties: the named school capabilities `api.replay.status.read` and `api.replay.effect.reconcile`, held by a stored grant and scoped to the schools where it is held. No role admits.
+- The platform-operator reconciliation path of the actor-and-scope table is not built.

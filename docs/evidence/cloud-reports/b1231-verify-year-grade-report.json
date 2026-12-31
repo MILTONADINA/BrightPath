@@ -1,0 +1,37 @@
+{
+  "verdict": "ACCEPT",
+  "head": "e92d088e3d61261a3430930a57e769d794a758f6",
+  "scope": "origin/dev...head, merge base 9f402f1494. This verdict is NOT a verdict on a join with the current dev (a609c822ae): see follow_ups F1 and F2.",
+  "criteria": [
+    "Admit only the named grant on create, both routes: HOLDS. backend/src/academic-grade-levels.controller.ts:48 and backend/src/classes/classes-grade-levels.controller.ts:82 carry only the grant door. The reader ignores school role grants for this id (backend/src/auth/role-grants/school-capability-reader-roles.helper.ts:10).",
+    "Tenant and school boundary: HOLDS. The write takes the tenant from the grant door and the school from the granted set (backend/src/academic/grade-level-granted-school.helper.ts:18). A foreign or unknown organization_id is refused by resolveNamedOrganizations (backend/src/auth/authorization-snapshot.helper.ts:391) and again by the helper; only the same-tenant sibling is tested. The only non-test callers of the two create services are the two controllers.",
+    "Support session and supplied-tenant spoof: HOLDS. backend/src/auth/role-grants/school-grant-door.helper.ts:55-56.",
+    "Only one writer of the named row: HOLDS by reading and the sole-writer spec. The generic issue route refuses the id. The one unlisted inserter the spec reports (learner-membership/progression-policy-grants.helper.ts:148, not in this diff) writes a fixed other operation.",
+    "No weaker permission or sign-in check than the merge base: HOLDS for create (narrower). GET /academic/grade-levels newly admits the named holder, scoped to the granted schools (academic-grade-levels.controller.ts:74, academic/grade-levels.service.ts:70): a wider read, stated in feature 30, PROVISIONAL (F5).",
+    "Reader change for other ids: HOLDS. isSchoolRole selects the same four roles the old platform_operator filter did; only namedOnly ids differ.",
+    "Admitting case: HOLDS. Real controllers, RolesGuard and grant route; only the session is stubbed; no user_roles row; refusals for no grant, role label, administrator role grant, sibling school, withdrawn grant and support session (backend/src/academic/grade-level-create-named-grant.AS-YG2.spec.ts).",
+    "Money: not applicable. No finance file and no migration in the diff.",
+    "Item 'named grant creates the level', can a user really do it: through the API yes. Bar 1 (route) yes; 2 yes; 3 by reading only (no test calls GET /me/capabilities for this id; needs the release manifest or profile to list it); 4 yes; 5 NO on this head (no screen here issues the grant); 6 yes.",
+    "Item 'Grade Levels menu entry', can a user really do it: the entry and route admit a holder (pure-function test only, no rendered screen). A holder of two schools gets 400 (no picker).",
+    "Item 'AS-YG1 year creation on a school grant': spec passes, 3/3.",
+    "Spec tests: AS-YG2 backend 26/26; AS-YG1 3/3; portal AS-YG2 2/2; useGradeLevels 11/11; FR-010 7/7. Changed specs run together: 284 passed, 3 failed, all in role-grant-rebinding.spec.ts; the same three fail with the same names and listed files at 16574a0094.",
+    "school-capability.sole-writer.spec.ts (not changed by this branch): 6 passed, 1 failed on the inserter file named above; that file is not in this diff (not rerun on the base).",
+    "Type checks: backend tsc exit 0; portal typecheck PASS, 0 errors. unbounded-queries PASS (8834 files, zero unbounded); god-files PASS (8407 files)."
+  ],
+  "findings": [],
+  "follow_ups": [
+    "F1 (join blocker, CTO ruling needed): dev now carries feature 30 FR-097 and AS-SD2 (POST /classes/grade-levels admits an administrator ROLE grant and keeps the role-label path). This branch refuses both. git merge-tree shows conflicts in the capability catalogue, the classes grade-level controller and both services, two specs and feature 30. Keeping dev's @Roles beside the new door would re-admit role labels; keeping this branch's door drops dev's shipped path and, by reading, turns school-setup-doors.FR-096.spec.ts AS-SD2 red. Do not resolve by hand without the ruling.",
+    "F2 (join, by reading, not run): dev's school-capability.labels.spec.ts needs a label and group for BP-ACADEMIC-LEVEL-001 in backend/src/auth/role-grants/school-capability.labels.ts (backend, not the portal as the builder's report says). Dev's school-capability.catalogue.spec.ts pins 25 rows with a requirement, each taken from the row's own operation; this row's requirement matches no catalogue_operation_id there, so that spec needs a decision too.",
+    "F3 (not in the builder's report): a school administrator holding only the role grant is likely offered 'Grade Levels' (the projection publishes the id from role capabilities when the release lists it), and GET and POST then answer 403. The administrator cannot grant the id to themselves, so a school with one staff member cannot create a grade level.",
+    "F4: role-label administrators keep the 'Add Grade Level' button on /admin/grade-levels and the POST calls in apps/portal/src/lib/api/classes.ts:126 and lib/api/classes-import.ts:64; those creates now answer 403.",
+    "F5 (owner question): the named holder's read of the level list widens admission against brief b1229's 'admit more = deny'. A holder who also has a read role label at another school is admitted by the label and does not see the granted school's levels.",
+    "F6: role-grant-rebinding.spec.ts carve-out exempts both grade-level files from the list A label ratchet and asserts only the create handler; a later label-gated handler in either file would not be caught. Pin the other handlers' roles.",
+    "F7: AS-YG3 lacks a foreign-tenant school case, and the list refusals lack sibling and support-session cases.",
+    "F8 (already stated by the builder): no school picker; the Class Levels entry shares the id and its routes refuse a named grant."
+  ],
+  "not_done": [
+    "No join or merge with current dev; no dev spec run against a merged tree.",
+    "Three ratchets [36], [43], [44], whole touched folders and the full suites were not rerun (the brief asks for the spec tests and type checks).",
+    "No browser or rendered-screen check, no Docker, no release-restricted runtime run."
+  ]
+}

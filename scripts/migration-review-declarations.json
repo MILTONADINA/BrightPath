@@ -2118,7 +2118,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables grade_appeals, grade_conflicts, grade_current_projections, grade_publications, grade_reviews, grade_versions, academic_publication_intents, academic_publication_policies, then the function bpa_grade_versions_append_only().",
-        "Revert first the later migrations that mention these objects (20261127020000_gate73_history_no_truncate_guards, 20261127010050_gate73_guarded_history_grade_appeals_publications, 20261127010000_history_append_only_guards, 20261120160000_grade_assessment_target_expand).",
+        "Revert first the later migrations that mention these objects (20261230031020_academic_policy_latest_signature, 20261230031019_academic_publication_policy_second_signer, 20261127020000_gate73_history_no_truncate_guards, 20261127010050_gate73_guarded_history_grade_appeals_publications, 20261127010000_history_append_only_guards, 20261120160000_grade_assessment_target_expand).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

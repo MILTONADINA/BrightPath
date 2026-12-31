@@ -380,6 +380,24 @@ const PENDING_REGISTRATION = [
       'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
     ledger: 'BM-242',
   },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the read.
+  {
+    operation: 'conduct.purpose_grant.list',
+    requirement: 'BP-CONDUCT-PURPOSE-GRANT-READ-001',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/purpose-grants',
+    ledger: 'BM-242',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the read.
+  {
+    operation: 'conduct.authority_candidate.list',
+    requirement: 'BP-CONDUCT-AUTHORITY-CANDIDATE-READ-001',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/authority-candidates',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

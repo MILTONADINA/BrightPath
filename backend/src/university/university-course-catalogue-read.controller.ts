@@ -2,13 +2,13 @@ import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { CourseCataloguePageQueryDto } from './dto/university-course-catalogue.dto';
 import {
   CourseCatalogueCoursePage,
@@ -38,7 +38,7 @@ export class UniversityCourseCatalogueReadController {
   @Get('courses')
   @CourseDuties(DRAFT, PUBLISH)
   @ApiOperation({ summary: 'Published and retired courses, with figures' })
-  @ApiOkResponse({ type: CourseCatalogueCoursePage })
+  @ProjectedResponse(CourseCatalogueCoursePage)
   courses(
     @Req() req: RoleScopedRequest,
     @Query() query: CourseCataloguePageQueryDto,
@@ -49,7 +49,7 @@ export class UniversityCourseCatalogueReadController {
   @Get('drafts')
   @CourseDuties(DRAFT, PUBLISH)
   @ApiOperation({ summary: 'Open course drafts' })
-  @ApiOkResponse({ type: CourseCatalogueDraftPage })
+  @ProjectedResponse(CourseCatalogueDraftPage)
   drafts(
     @Req() req: RoleScopedRequest,
     @Query() query: CourseCataloguePageQueryDto,
@@ -60,7 +60,7 @@ export class UniversityCourseCatalogueReadController {
   @Get('departments')
   @CourseDuties(DRAFT, PUBLISH)
   @ApiOperation({ summary: 'Departments of the schools the caller acts for' })
-  @ApiOkResponse({ type: CourseCatalogueDepartmentPage })
+  @ProjectedResponse(CourseCatalogueDepartmentPage)
   departments(
     @Req() req: RoleScopedRequest,
     @Query() query: CourseCataloguePageQueryDto,

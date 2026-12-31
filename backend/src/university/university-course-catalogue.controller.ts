@@ -12,10 +12,8 @@ import {
 import {
   ApiBearerAuth,
   ApiConflictResponse,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -23,6 +21,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   CourseCatalogueRevisionDto,
   CreateCourseCatalogueDraftDto,
@@ -56,7 +55,7 @@ export class UniversityCourseCatalogueController {
   @CourseDuties(DRAFT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'Draft a course or its next version' })
-  @ApiCreatedResponse({ type: CourseCatalogueDraftView })
+  @ProjectedResponse(CourseCatalogueDraftView, { created: true })
   @ApiNotFoundResponse({ description: 'Department or course not found' })
   @ApiConflictResponse({ description: 'Code in use or a draft exists' })
   createDraft(
@@ -70,7 +69,7 @@ export class UniversityCourseCatalogueController {
   @CourseDuties(DRAFT)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'Edit an open course draft' })
-  @ApiOkResponse({ type: CourseCatalogueDraftView })
+  @ProjectedResponse(CourseCatalogueDraftView)
   @ApiConflictResponse({ description: 'Stale, not open or code in use' })
   editDraft(
     @Req() req: RoleScopedRequest,
@@ -85,7 +84,7 @@ export class UniversityCourseCatalogueController {
   @HttpCode(200)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'Publish a draft written by another person' })
-  @ApiOkResponse({ type: CourseCatalogueDraftView })
+  @ProjectedResponse(CourseCatalogueDraftView)
   @ApiNotFoundResponse({ description: 'Draft not found' })
   @ApiConflictResponse({ description: 'Stale, retired or code in use' })
   publish(
@@ -105,7 +104,7 @@ export class UniversityCourseCatalogueController {
   @HttpCode(200)
   @Throttle({ long: { limit: 60, ttl: 60_000 } })
   @ApiOperation({ summary: 'Retire a published course; history is kept' })
-  @ApiOkResponse({ type: CourseCatalogueRetiredView })
+  @ProjectedResponse(CourseCatalogueRetiredView)
   @ApiNotFoundResponse({ description: 'Course not found' })
   retire(
     @Req() req: RoleScopedRequest,

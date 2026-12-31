@@ -492,6 +492,13 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 77 FR-032: the enrolled student alone; no second actor.
+  'university.research_thesis.submit',
+  // Supporting reads of the thesis screens: read-only; no second actor.
+  'university.research_thesis.own_project_list',
+  'university.research_thesis.dvc_list',
+  'university.research_thesis.dvc_stats',
+  'university.research_thesis.dvc_pending_list',
   // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
   // one actor writes or reads; the routes name no second actor.
   'academic.grade_level.create',
@@ -823,6 +830,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.course.department_list',
   // Feature 88 FR-025: the author alone takes back an unpublished draft.
   'university.course.draft_discard',
+  // Record screens: one actor reads the choices of their own school.
+  'school.record_choices.read',
   // Lanes 4 join: one actor. Owner-only, one roster entry or one named capability; no second actor in the text.
   'organization.school.create',
   'organization.school.rename',

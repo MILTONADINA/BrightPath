@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:eb1dbeb824bab05f1851d36a928fd9acfabaa95b3458e336f5fd02c4b93d6bed",
-  "count": 3524,
+  "digest": "sha256:8de030b455193186285794e30ebf9dfe473728593942e4065f5d013920701880",
+  "count": 3518,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21899,48 +21899,6 @@
       "source": "backend/src/university/university-chair.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/university/course-catalogue/courses",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/university/course-catalogue/courses",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "UniversityCourseCatalogueGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-course-catalogue-read.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/university/course-catalogue/departments",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/university/course-catalogue/departments",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "UniversityCourseCatalogueGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-course-catalogue-read.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/university/course-catalogue/drafts",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/university/course-catalogue/drafts",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "UniversityCourseCatalogueGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-course-catalogue-read.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/university/course-offerings",
       "surface": "backend-http",
       "method": "GET",
@@ -22081,6 +22039,20 @@
       "source": "backend/src/university/university-dvc-pending.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/dvc/pending/thesis",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/dvc/pending/thesis",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-thesis-list.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/dvc/stats",
       "surface": "backend-http",
       "method": "GET",
@@ -22106,7 +22078,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/university/university-dashboard.controller.ts"
+      "source": "backend/src/university/university-thesis-list.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/exams/clock",
@@ -22727,6 +22699,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/own/projects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/own/projects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-own-projects.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",
@@ -46354,62 +46341,6 @@
       "source": "backend/src/university/university-chair-sections.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/university/course-catalogue/courses/:courseId/retire",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/university/course-catalogue/courses/:courseId/retire",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "UniversityCourseCatalogueGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-course-catalogue.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/university/course-catalogue/drafts",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/university/course-catalogue/drafts",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "UniversityCourseCatalogueGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-course-catalogue.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/university/course-catalogue/drafts/:draftId/discard",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/university/course-catalogue/drafts/:draftId/discard",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "UniversityCourseCatalogueGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-course-catalogue.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/university/course-catalogue/drafts/:draftId/publish",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/university/course-catalogue/drafts/:draftId/publish",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "UniversityCourseCatalogueGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-course-catalogue.controller.ts"
-    },
-    {
       "id": "backend:POST /api/v1/university/course-offerings",
       "surface": "backend-http",
       "method": "POST",
@@ -48372,20 +48303,6 @@
       "guards": [],
       "public_marker": false,
       "source": "backend/src/timetable/timetable-version-draft.controller.ts"
-    },
-    {
-      "id": "backend:PUT /api/v1/university/course-catalogue/drafts/:draftId",
-      "surface": "backend-http",
-      "method": "PUT",
-      "path": "/api/v1/university/course-catalogue/drafts/:draftId",
-      "owning_module": "university",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SupabaseGuard",
-        "UniversityCourseCatalogueGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/university/university-course-catalogue.controller.ts"
     },
     {
       "id": "backend:PUT /api/v1/user-roles/:id",

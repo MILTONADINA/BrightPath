@@ -8,6 +8,7 @@
  * colour alone, and announced through a live region.
  */
 
+import { useSingleFlightMutation } from '@/hooks/useSingleFlightMutation';
 import { useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
@@ -26,6 +27,7 @@ export interface PublishTopicButtonProps {
 export function PublishTopicButton({ topicId, baseVersion, onPublished }: PublishTopicButtonProps) {
   const online = useLmsOnline();
   const publish = usePublishLmsTopic();
+  const send = useSingleFlightMutation(publish.mutate);
   const [announcement, setAnnouncement] = useState('');
   const [published, setPublished] = useState<LmsTransitionView | null>(null);
   const intent = useRef<{ key: string; id: string } | null>(null);
@@ -44,7 +46,7 @@ export function PublishTopicButton({ topicId, baseVersion, onPublished }: Publis
       intent.current = { key, id: newLmsIntentId() };
     }
     setAnnouncement('Publishing topic…');
-    publish.mutate(
+    send(
       { topicId, baseVersion, intentId: intent.current.id },
       {
         onSuccess: (view) => {

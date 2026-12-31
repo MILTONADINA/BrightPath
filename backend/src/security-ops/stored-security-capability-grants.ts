@@ -7,12 +7,14 @@ import {
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
+import { securityGrantSchool } from './security-grant-school.helper';
 import type { SecurityCapabilityGrantSource } from './security-operations-capability.guard';
 
 /**
  * Feature 30 FR-073: security grants are the stored named school grants,
  * decided by the one reader at the caller's own leaf school (the school the
- * security records are scoped to). No school, no capability. A capability that
+ * security records are scoped to; PROVISIONAL: with none on the profile, the
+ * one school of their security grants). No school, no capability. A capability that
  * needs a second factor the session did not prove is left out.
  */
 @Injectable()
@@ -28,7 +30,11 @@ export class StoredSecurityCapabilityGrants implements SecurityCapabilityGrantSo
       where: { id: actorUserId, tenant_id: tenantId },
       select: { organization_id: true },
     });
-    return profile?.organization_id ?? null;
+    if (!profile) return null;
+    return (
+      profile.organization_id ??
+      securityGrantSchool(this.prisma, tenantId, actorUserId)
+    );
   }
 
   async grantedCapabilities(

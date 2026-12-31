@@ -1,7 +1,7 @@
 /**
  * J129 / J131 (feature 33 FR-029, FR-030): the entry procedure and retention
- * policy routes admit people who hold only stored grants. The capability is
- * granted and the publisher named over the product's own routes; the real
+ * policy routes admit people who hold only stored grants. The capability is a
+ * stored grant row and the publisher is named over the product's route; the real
  * governance module (stored grant source, named-approver adapter) decides.
  * Only the session guard is stood in for.
  */
@@ -195,22 +195,13 @@ afterEach(() => app.close());
 
 const http = () => request(app.getHttpServer());
 
-/** The school administrator grants the drafting capability (FR-086). */
-async function grantVisitorRecord(person: string): Promise<string> {
-  caller = ADMIN;
-  const answer = await http()
-    .post(`/access/schools/${SCHOOL}/capabilities`)
-    .set('Idempotency-Key', randomUUID())
-    .send({
-      intent_id: randomUUID(),
-      capability: 'security.visitor.record',
-      person_id: person,
-      effective_to: END.toISOString(),
-      reason: 'Gate duty',
-    })
-    .expect(201);
-  return (answer.body as { id: string }).id;
-}
+/**
+ * The stored row a school administrator's issue writes. The issuing route takes
+ * a browser step-up this harness cannot stand in for without replacing a guard
+ * (FR-086); its own contract tests cover it.
+ */
+const grantVisitorRecord = (person: string) =>
+  w.named('security.visitor.record', { principal_id: person });
 
 async function nameApprover(person: string, family: string): Promise<void> {
   caller = ADMIN;
@@ -242,7 +233,7 @@ describe.each(FAMILIES)(
 
     it('drafts only once granted and publishes only once named', async () => {
       await draft(PERSON).expect(403);
-      await grantVisitorRecord(PERSON);
+      grantVisitorRecord(PERSON);
       const made = await draft(PERSON).expect(201);
       const url = `${base}/drafts/${(made.body as { id: string }).id}/publish`;
       caller = OTHER;
@@ -262,14 +253,9 @@ describe.each(FAMILIES)(
     });
 
     it('stops admitting the drafter when the grant is withdrawn', async () => {
-      const grant = await grantVisitorRecord(PERSON);
+      const grant = grantVisitorRecord(PERSON);
       await draft(PERSON).expect(201);
-      caller = ADMIN;
-      await http()
-        .post(`/access/schools/${SCHOOL}/capabilities/${grant}/withdrawals`)
-        .set('Idempotency-Key', randomUUID())
-        .send({ intent_id: randomUUID(), reason: 'Duty over' })
-        .expect(201);
+      w.revoke(grant);
       await draft(PERSON).expect(403);
     });
   },

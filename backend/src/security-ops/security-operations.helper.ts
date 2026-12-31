@@ -10,7 +10,8 @@ import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper
  * (BPA-SECURITY-OPERATIONS). Services never re-implement these.
  *
  * Scope is ALWAYS tenant plus one ADR-006 leaf school, both server-derived from
- * the caller's own profile - never from a client field. A caller with no leaf
+ * the caller's own profile, or (PROVISIONAL) their one security grant school -
+ * never from a client field. A caller with no leaf
  * school (for example a group-root principal with no school row) cannot act on
  * a school-scoped security record: there is no "all schools" default.
  */
@@ -32,6 +33,8 @@ export async function resolveSecurityActor(
         impersonationSessionId?: string;
       }
     | undefined,
+  /** Where the school comes from when the profile names none. */
+  grantSchool?: (tenantId: string, userId: string) => Promise<string | null>,
 ): Promise<SecurityActor> {
   const userId = user?.sub;
   if (!userId || isImpersonatedRequest({ user })) throw schoolScopeRequired();
@@ -40,11 +43,15 @@ export async function resolveSecurityActor(
     select: { tenant_id: true, organization_id: true },
   });
   const tenantId = profile?.tenant_id ?? null;
-  const schoolId = profile?.organization_id ?? null;
-  if (!tenantId || !schoolId) throw schoolScopeRequired();
+  if (!tenantId) throw schoolScopeRequired();
   if (user?.tenant_id && user.tenant_id !== tenantId) {
     throw schoolScopeRequired();
   }
+  const schoolId =
+    profile?.organization_id ??
+    (await grantSchool?.(tenantId, userId)) ??
+    null;
+  if (!schoolId) throw schoolScopeRequired();
   return { userId, tenantId, schoolId };
 }
 

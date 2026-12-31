@@ -371,6 +371,32 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // J203, BM-242: no registered id for these retention acts. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'sync.retained_report.list',
+    requirement: 'BP-RETAINED-REPORT-LIST-001',
+    binding: 'GET /api/v1/sync/retained-reports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'sync.retained_report.read',
+    requirement: 'BP-RETAINED-REPORT-READ-001',
+    binding: 'GET /api/v1/sync/retained-reports/:reportId',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'sync.retained_report.create',
+    requirement: 'BP-RETAINED-REPORT-CREATE-001',
+    binding: 'POST /api/v1/sync/retained-reports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'sync.retained_report.revoke',
+    requirement: 'BP-RETAINED-REPORT-REVOKE-001',
+    binding: 'POST /api/v1/sync/retained-reports/:reportId/revocation',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: subscription policy versions (J201). Ledger BM-242.
   // Reason: no registered requirement id covers these routes.
   // Review: verifier report to be named at the join (this cloud build:

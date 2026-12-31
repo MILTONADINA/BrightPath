@@ -7,6 +7,8 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { RETAINED_READ_KIND } from './retained-report-data.guard';
+import { retainedReportView } from './sync-retained-report.service';
 import type {
   SyncRetainedReportCreateDto,
   SyncRetainedReportListQueryDto,
@@ -65,6 +67,32 @@ export class SyncRetainedReportLifecycleService {
     });
   }
 
+  private readable(actor: RetainedReportActor) {
+    return {
+      tenant_id: actor.tenantId,
+      principal_id: actor.userId,
+      organization_id: { in: actor.scope.organizationIds },
+      report_kind: RETAINED_READ_KIND,
+    };
+  }
+
+  async read(reportId: string, actor: RetainedReportActor, now: Date) {
+    const row = await this.prisma.sync_retained_reports.findFirst({
+      where: { ...this.readable(actor), id: reportId },
+    });
+    if (!row) throw new NotFoundException('Record not found');
+    const view = retainedReportView(row, now);
+    await this.audit.logAwait({
+      tenantId: actor.tenantId,
+      schoolId: row.organization_id,
+      userId: actor.userId,
+      action: 'READ',
+      resourceType: 'sync.retained_report',
+      resourceId: row.id,
+    });
+    return view;
+  }
+
   async list(
     actor: RetainedReportActor,
     query: SyncRetainedReportListQueryDto,
@@ -72,12 +100,13 @@ export class SyncRetainedReportLifecycleService {
     const limit = Math.min(query.limit ?? 25, 100);
     const rows = await this.prisma.sync_retained_reports.findMany({
       where: {
-        tenant_id: actor.tenantId,
-        principal_id: actor.userId,
-        organization_id: { in: actor.scope.organizationIds },
+        ...this.readable(actor),
+        revoked_at: null,
+        expires_at: { gt: new Date() },
         ...(query.cursor ? { id: { gt: query.cursor } } : {}),
       },
       orderBy: { id: 'asc' },
+      select: { id: true, report_kind: true, as_of_observed_at: true },
       take: limit + 1,
     });
     const items = rows.slice(0, limit);

@@ -108,6 +108,12 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'saas.catalog.offer_draft',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_list',
+      // J203, BM-242: no release identity. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'sync.retained_report.create',
+      'sync.retained_report.list',
+      'sync.retained_report.read',
+      'sync.retained_report.revoke',
     ]);
     for (const entry of retained) {
       expect(

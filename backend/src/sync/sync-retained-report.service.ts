@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { sync_retained_reports } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -55,28 +56,35 @@ export class SyncRetainedReportService {
       },
     });
     if (!report) throw new NotFoundException('Record not found');
-    if (report.revoked_at) {
-      throw new DomainException(
-        ErrorCode.SYNC_REPORT_REVOKED,
-        'Retained report access was revoked; purge the local copy',
-      );
-    }
-    if (report.expires_at.getTime() <= now.getTime()) {
-      throw new DomainException(
-        ErrorCode.SYNC_REPORT_EXPIRED,
-        'Retained report expired; purge the local copy',
-      );
-    }
-    return {
-      reportId: report.id,
-      reportKind: report.report_kind,
-      asOfIdentity: report.as_of_identity,
-      asOfObservedAt: report.as_of_observed_at.toISOString(),
-      expiresAt: report.expires_at.toISOString(),
-      readAuthority: 'NOT_RENEWED',
-      currentDataImplied: false,
-    };
+    return retainedReportView(report, now);
   }
+}
+
+export function retainedReportView(
+  report: sync_retained_reports,
+  now: Date,
+): SyncRetainedReportView {
+  if (report.revoked_at) {
+    throw new DomainException(
+      ErrorCode.SYNC_REPORT_REVOKED,
+      'Retained report access was revoked; purge the local copy',
+    );
+  }
+  if (report.expires_at.getTime() <= now.getTime()) {
+    throw new DomainException(
+      ErrorCode.SYNC_REPORT_EXPIRED,
+      'Retained report expired; purge the local copy',
+    );
+  }
+  return {
+    reportId: report.id,
+    reportKind: report.report_kind,
+    asOfIdentity: report.as_of_identity,
+    asOfObservedAt: report.as_of_observed_at.toISOString(),
+    expiresAt: report.expires_at.toISOString(),
+    readAuthority: 'NOT_RENEWED',
+    currentDataImplied: false,
+  };
 }
 
 /** Tenant-wide authority adds nothing; a school-scoped actor is confined. */

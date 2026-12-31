@@ -1445,3 +1445,10 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 ## PROVISIONAL 2026-12-29: retained report lifecycle (J203)
 
 - **FR-033** (PROVISIONAL, refines FR-005): A holder of `finance.export.generate` with second factor MAY retain a `finance.export` report for itself at a granted school for at most 72 hours, the expiry being server computed; a holder of `finance.export.retrieve` lists only its own retained reports (100 at most); a holder of `finance.export.generate` at the report's school MAY revoke it once. Each create and revoke is audited.
+
+- **FR-034** (J203, PROVISIONAL CTO ruling 2026-12-31, narrows FR-033): List and open require the named school permission `reports.retained.read` (label “Read retained reports”, second factor, nobody by default) AND the underlying `finance.export.retrieve` at the same school. Only `finance.export` is mapped; other kinds are closed. No support or impersonation. This read grant confers no write, export, renewal or offline storage authority. Creation and revocation remain FR-033 acts.
+  - AC1: From the account menu in an unrestricted build, pick an own live report without entering an identifier. Display the as-of identity, observation time and expiry, not current data. Audit each open before disclosure; no disclosure if audit fails. Handle loading, empty, failure and refusal.
+  - AC2: For both GETs refuse absent grants, split schools, wrong tenant, missing second factor and support. Exclude other principals, schools, tenants, unmapped kinds and locked rows from the picker; recheck at open, retaining typed locks.
+  - AC3: Single-reader act, no approval. All four lifecycle bindings have distinct pending registrations, not release admission.
+  - AC4: Backend and portal type checks and source caps apply.
+  - Proof: `backend/src/sync/retained-reports.route.repo-contract.test.ts` (AppModule and whole-chain PGlite), `apps/portal/src/tests/routes/retained-reports.test.tsx`, backend and portal type checks.

@@ -1185,7 +1185,81 @@ function subscriptionPolicyEntries(): CatalogueEntry[] {
   ];
 }
 
+/** J203 / feature 57 FR-033–034. No release execution identity yet. */
+function retainedReportEntries(): CatalogueEntry[] {
+  const path = '/api/v1/sync/retained-reports';
+  const row = (
+    act: string,
+    binding: string,
+    projection: string,
+  ): CatalogueEntry => {
+    const id = `sync.retained_report.${act}`;
+    const requirement = `BP-RETAINED-REPORT-${act.toUpperCase()}`;
+    const write = binding.startsWith('POST ');
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: `${requirement}-001`,
+      acceptance_ids: [`${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_FINANCE',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'aal2',
+        'stored-school-capability',
+        ...(write
+          ? ['finance.export.generate', 'intent-idempotency']
+          : ['reports.retained.read', 'finance.export.retrieve']),
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'mutation-and-denial-audited'
+        : act === 'read'
+          ? 'awaited-read-and-denial-audited'
+          : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write
+        ? 'check retained state before any retry; no release replay admitted'
+        : 'repeat online with fresh grants; never renew access',
+      purpose: `${act} retained finance export metadata`,
+      resource_scope:
+        act === 'revoke' ? 'granted school' : 'own report in granted school',
+      duty_separation: 'no approval or second actor',
+      projection,
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      deny_only: true,
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'list',
+      `GET ${path}`,
+      'live report references, kind and observation time',
+    ),
+    row(
+      'read',
+      `GET ${path}/:reportId`,
+      'as-of identity, expiry and non-renewal',
+    ),
+    row('create', `POST ${path}`, 'created retention record'),
+    row(
+      'revoke',
+      `POST ${path}/:reportId/revocation`,
+      'revoked retention record',
+    ),
+  ];
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...retainedReportEntries(),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

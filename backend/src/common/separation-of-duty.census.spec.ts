@@ -497,6 +497,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // J203, BM-242: single-actor retention. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.create',
+  'sync.retained_report.list',
+  'sync.retained_report.read',
+  'sync.retained_report.revoke',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

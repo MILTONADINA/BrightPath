@@ -16,6 +16,13 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // J203, BM-242: retained metadata, no release identity. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.list': 'GET /api/v1/sync/retained-reports',
+  'sync.retained_report.read': 'GET /api/v1/sync/retained-reports/:reportId',
+  'sync.retained_report.create': 'POST /api/v1/sync/retained-reports',
+  'sync.retained_report.revoke':
+    'POST /api/v1/sync/retained-reports/:reportId/revocation',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).

@@ -13,24 +13,29 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { SYNC_WRITE_ROLES } from '../auth/app-roles';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { Roles } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import { RequireMfaProof } from '../auth/mfa-proof.decorator';
+import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
+import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
+import { schoolGrantActor } from '../common/school-grant-actor.helper';
+import { RetainedReportDataGuard } from './retained-report-data.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SyncRetainedReportParamsDto } from './dto/sync-retained-report-params.dto';
 import { SyncRetainedReportViewDto } from './dto/sync-retained-report-view.dto';
-import { SyncRetainedReportService } from './sync-retained-report.service';
+import { SyncRetainedReportLifecycleService } from './sync-retained-report-lifecycle.service';
 
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
 @Controller('sync/retained-reports')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(...SYNC_WRITE_ROLES)
+@UseGuards(SupabaseGuard, StoredSchoolCapabilityGuard, RetainedReportDataGuard)
 export class SyncRetainedReportController {
-  constructor(private readonly service: SyncRetainedReportService) {}
+  constructor(private readonly service: SyncRetainedReportLifecycleService) {}
 
   @Get(':reportId')
+  @StoredSchoolCapability('reports.retained.read')
+  @RequireMfaProof()
   @ApiOperation({
     summary:
       'Read a retained offline report as-of identity; lock and purge at expiry or revocation (FR-005)',
@@ -38,15 +43,14 @@ export class SyncRetainedReportController {
   @ApiParam({ name: 'reportId', format: 'uuid' })
   @ApiOkResponse({ type: SyncRetainedReportViewDto })
   read(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: SchoolCapabilityRequest,
     @Param() params: SyncRetainedReportParamsDto,
   ): Promise<SyncRetainedReportViewDto> {
-    const tenantId = req.user.tenant_id;
+    const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
     return this.service.read(
       params.reportId,
-      tenantId,
-      req.user.sub,
+      schoolGrantActor(req),
       new Date(),
     );
   }

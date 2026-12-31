@@ -185,6 +185,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'finance.correction.approve': { spec: '18:246', mfa: 'REQUIRED' },
   'finance.export.generate': { spec: '18:249', mfa: 'REQUIRED' },
   'finance.export.retrieve': { spec: '18:249', mfa: 'REQUIRED' },
+  'reports.retained.read': { spec: '57:1449', mfa: 'REQUIRED' },
   'finance.fund.allocate': { spec: '48:210', mfa: 'REQUIRED' },
   'finance.fund.correct': { spec: '48:211', mfa: 'REQUIRED' },
   'finance.governance.fund.draft': { spec: '30:FR-087', mfa: 'REQUIRED' },

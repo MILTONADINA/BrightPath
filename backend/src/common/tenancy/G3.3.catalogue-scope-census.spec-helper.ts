@@ -1,5 +1,7 @@
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
+import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -45,6 +47,8 @@ export interface CatalogueScopeCensus {
 
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
+  | 'StoredSchoolCapabilityGuard'
+  | 'RetainedReportDataGuard'
   | 'SchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
@@ -123,6 +127,11 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 }
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
+  if (guards.includes(StoredSchoolCapabilityGuard)) {
+    if (guards.includes(RetainedReportDataGuard))
+      return 'RetainedReportDataGuard';
+    return 'StoredSchoolCapabilityGuard';
+  }
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
   if (
     guards.includes(RolesGuard) &&

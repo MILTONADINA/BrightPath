@@ -123,6 +123,7 @@ import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
+import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -178,6 +179,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  RETAINED_REPORT: proveRetainedReport,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -219,6 +221,14 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // J203, BM-242: stored grant and data scope. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  RETAINED_REPORT: [
+    'sync.retained_report.create',
+    'sync.retained_report.list',
+    'sync.retained_report.read',
+    'sync.retained_report.revoke',
+  ],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   SCHOOL_GRANT_DOOR: [
     'transport.handover_authority.issue',
@@ -538,6 +548,12 @@ const STEP_UP: readonly string[] = [
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
 const MFA_PROOF: readonly string[] = [
+  // J203, BM-242: retained metadata requires MFA. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.create',
+  'sync.retained_report.list',
+  'sync.retained_report.read',
+  'sync.retained_report.revoke',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',

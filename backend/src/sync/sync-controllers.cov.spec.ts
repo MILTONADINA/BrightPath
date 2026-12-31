@@ -14,20 +14,29 @@ const I = '00000000-0000-4000-8000-0000000000a4';
 describe('SyncRetainedReportController', () => {
   const service = { read: jest.fn().mockResolvedValue({ r: 1 }) };
   const ctrl = new SyncRetainedReportController(service as never);
+  const scope = { tenantWide: false, organizationIds: [O] };
   it('reads with tenant and principal from the JWT and a server clock', async () => {
     await expect(
       ctrl.read(
-        { user: { sub: U, tenant_id: T } } as any,
-        { reportId: 'rep' } as any,
+        {
+          user: { sub: U, tenant_id: T },
+          tenantId: T,
+          organizationScope: scope,
+        },
+        { reportId: 'rep' },
       ),
     ).resolves.toEqual({ r: 1 });
-    expect(service.read).toHaveBeenCalledWith('rep', T, U, expect.any(Date));
+    expect(service.read).toHaveBeenCalledWith(
+      'rep',
+      { tenantId: T, userId: U, scope },
+      expect.any(Date),
+    );
   });
   it('refuses a token without tenant', () => {
     service.read.mockClear();
-    expect(() =>
-      ctrl.read({ user: { sub: U } } as any, { reportId: 'r' } as any),
-    ).toThrow('Tenant context required');
+    expect(() => ctrl.read({ user: { sub: U } }, { reportId: 'r' })).toThrow(
+      'Tenant context required',
+    );
     expect(service.read).not.toHaveBeenCalled();
   });
 });

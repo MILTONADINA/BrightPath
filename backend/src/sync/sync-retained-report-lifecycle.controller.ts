@@ -23,6 +23,7 @@ import {
   SyncRetainedReportListQueryDto,
 } from './dto/sync-retained-report-lifecycle.dto';
 import { SyncRetainedReportLifecycleService } from './sync-retained-report-lifecycle.service';
+import { RetainedReportDataGuard } from './retained-report-data.guard';
 
 /** Feature 57 FR-005: retain, list and revoke offline-viewable reports. */
 @ApiTags('Sync')
@@ -44,7 +45,8 @@ export class SyncRetainedReportLifecycleController {
   }
 
   @Get()
-  @StoredSchoolCapability('finance.export.retrieve')
+  @StoredSchoolCapability('reports.retained.read')
+  @UseGuards(RetainedReportDataGuard)
   @RequireMfaProof()
   @ApiOperation({ summary: 'List the caller retained reports (max 100)' })
   list(

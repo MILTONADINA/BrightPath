@@ -477,6 +477,42 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/university/governance/research-decisions/choices',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: supervisor qualification and conflict records
+  // (feature 77 FR-033, FR-034). Ledger BM-242. Reason: no registered id covers
+  // the writer of these two stores; the routes stay disabled.
+  // Review: cloud-verify-b1229-q-research-grants-163dc9-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_qualifications.record',
+    requirement: 'BP-RESEARCH-QUALIFICATION-RECORD-001',
+    binding: 'POST /api/v1/university/research/staff/:staffId/qualifications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_qualifications.end',
+    requirement: 'BP-RESEARCH-QUALIFICATION-END-001',
+    binding:
+      'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_qualifications.list',
+    requirement: 'BP-RESEARCH-QUALIFICATION-READ-001',
+    binding: 'GET /api/v1/university/research/staff/:staffId/qualifications',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_conflicts.record',
+    requirement: 'BP-RESEARCH-CONFLICT-RECORD-001',
+    binding: 'POST /api/v1/university/research/staff/:staffId/conflicts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_conflicts.list',
+    requirement: 'BP-RESEARCH-CONFLICT-READ-001',
+    binding: 'GET /api/v1/university/research/staff/:staffId/conflicts',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

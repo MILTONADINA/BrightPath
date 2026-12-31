@@ -1,0 +1,134 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev 598cb9de0c (dev moved to 61347b3ffc during the run; not merged, per the verdict-first rule)",
+  "items": {
+    "J016": "already on branch feature/cloud-wave-c2-r2-fix2-joinfiles-20261222 (47d18b0f7c): service, routes, catalogue rows, generated clients. Not on dev. Its verification (feature/cloud-verify-wave-c2-joined-20261222, c0de990172) reads FIX; a merge onto dev reports 29 conflicts, so nothing was merged or rebuilt.",
+    "J017": "already on branch feature/cloud-wave-c2-r2-fix2-joinfiles-20261222 (47d18b0f7c), same state as J016. See missing_bindings.",
+    "J018": "built; admits nobody until the capability is listed (missing_bindings)",
+    "J019": "built; admits nobody until the capability is listed (missing_bindings)"
+  },
+  "spec_map": [
+    {
+      "criterion": "AS-RQ1",
+      "clause": "FR-026",
+      "test": "backend/src/university/university-research-supervisor-records.http.spec.ts :: AS-RQ1 records, lists and makes the FR-018 verdict eligible",
+      "red": "404 \"Cannot POST /university/research/staff/<id>/qualifications\" (routes absent; first run 18 tests, all of them failing)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/university/university-research-qualifications.service.ts record"
+    },
+    {
+      "criterion": "AS-RQ2",
+      "clause": "FR-026",
+      "test": "backend/src/university/university-research-supervisor-records.http.spec.ts :: AS-RQ2 ends once, and the verdict then refuses",
+      "red": "404 \"Cannot POST /university/research/staff/<id>/qualifications\" (routes absent; first run 18 tests, all of them failing)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/university/university-research-qualifications.service.ts end"
+    },
+    {
+      "criterion": "AS-RQ3",
+      "clause": "FR-026",
+      "test": "backend/src/university/university-research-supervisor-records.http.spec.ts :: the three AS-RQ3 cases",
+      "red": "404 \"Cannot POST /university/research/staff/<id>/qualifications\" (routes absent; first run 18 tests, all of them failing)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "criterion": "AS-CD1",
+      "clause": "FR-027",
+      "test": "backend/src/university/university-research-supervisor-records.http.spec.ts :: AS-CD1 records once and the FR-018 verdict then refuses the pair",
+      "red": "404 \"Cannot POST /university/research/staff/<id>/qualifications\" (routes absent; first run 18 tests, all of them failing)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/university/university-research-conflicts.service.ts record"
+    },
+    {
+      "criterion": "AS-CD2",
+      "clause": "FR-027",
+      "test": "backend/src/university/university-research-supervisor-records.http.spec.ts :: the two AS-CD2 cases",
+      "red": "404 \"Cannot POST /university/research/staff/<id>/qualifications\" (routes absent; first run 18 tests, all of them failing)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/university/university-research-conflicts.service.ts record"
+    },
+    {
+      "criterion": "release-restricted refusal",
+      "clause": "BM-242",
+      "test": "backend/src/university/university-research-supervisor-records.http.spec.ts :: a release-restricted runtime (five routes)",
+      "red": "404 \"Cannot POST /university/research/staff/<id>/qualifications\" (routes absent; first run 18 tests, all of them failing)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts RESEARCH_STAFF_RECORD_ENTRIES"
+    }
+  ],
+  "six_points": {
+    "1": "holds (real module, real RolesGuard, SupabaseGuard replaced for the session only; in-memory Prisma)",
+    "2": "does NOT hold on dev: the admitting cases list the two capability ids inside the test; with the real catalogue every route answers 403 (tested)",
+    "3": "not applicable, no screen",
+    "4": "not shown: grants are seeded, the issue route cannot issue an unlisted capability",
+    "5": "not applicable, no screen",
+    "6": "does not hold until the capabilities are listed"
+  },
+  "design_choices": [
+    "The only door is the stored school grant: the routes declare no role and no SkipRoles.",
+    "Nobody records their own qualification; ending one and declaring a conflict only narrow eligibility.",
+    "No intent column exists: a repeat is matched on the natural key, and an ended row is not revived by a replay. The catalogue schema forces idempotency INTENT_ID on an effectful row; the intent-idempotency gate is not claimed.",
+    "At most 100 rows per staff record, so the bounded readers on dev lose none."
+  ],
+  "missing_bindings": [
+    "university.research.supervisor_qualification.manage and university.research.supervisor_conflict.record are not in backend/src/auth/role-grants/school-capability.catalogue.ts (feature 30 FR-080, FR-087). Listing them is a capability change and was not made.",
+    "J017: on the integration line the research capabilities are read from school nominations (commit 755ac15fb1). The J017 writer on the wave c2 branch records research_capability_grants; the joiner must settle which store is read."
+  ],
+  "questions": [
+    "QUESTION: migration_numbers_needed = 1, to give supervisor_conflict_declarations a withdrawal (and both stores a recorded_by and intent column). No migration was added. The unique key supervisor_conflict_declarations_key also carries no school, so a declaration kept at a former school blocks declaring the same pair at the new one.",
+    "QUESTION: which authority decider may a route whose only door is @AdmitsSchoolGrant cite? The G3.3 census has none for the five new routes. SchoolCapabilityGuard would fail its test that a school role holds the capability. This is an open security review item, not a count to pin."
+  ],
+  "owner_questions": [
+    "PROVISIONAL: who may record supervisor qualifications and conflicts? Default taken: a holder of a new school capability that nobody holds yet.",
+    "PROVISIONAL: may a conflict be withdrawn? Default taken: no.",
+    "PROVISIONAL: may a staff member declare their own conflict without a grant? Default taken: no.",
+    "PROVISIONAL: should both capabilities require a second factor? The tests run with none. Safest default for the listing: require it."
+  ],
+  "observations": [
+    "For review, FR-012: backend/src/university/university-research-examiner.service.ts, which staff record's declarations are consulted. Not changed.",
+    "Wire shape: the two list bodies name their array `data`, so the response envelope answers {success, data: {data: [...]}}. The spec now runs the global ResponseInterceptor and asserts that shape. Renaming the field to `items` means regenerating every client; not done."
+  ],
+  "changed_assertions": [
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts PINNED: five id lines added",
+    "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts PENDING_REGISTRATION: five rows added (BM-242)",
+    "backend/src/university/research-controllers.impersonation-census.FR-022.spec.ts REFUSING: five routes added",
+    "backend/src/common/separation-of-duty.census.spec.ts: one two-actor and four single-actor rows added (outside the lane)"
+  ],
+  "checks": {
+    "head_university_and_release_catalogue": "Test Suites: 322 passed; Tests: 3038 passed",
+    "base_university_and_release_catalogue": "Test Suites: 321 passed; Tests: 3010 passed",
+    "common_release_authority_approver_ux_role_grants": "full run before the last commit: head 12 failed of 13952, base 3 failed of 13947. The last commit cleared the separation-of-duty and FR-006 failures; the remaining new ones are under not_done. Base also fails FR-008 projected schema, DenyAll rebinding and SEC-F18.",
+    "repo_contract": "head, whole config: 902 of 903 passed, one suite killed for memory and passed alone (2 of 2); the one failure (surface conformance, dart digest) fails on base too",
+    "tsc": "exit 0",
+    "eslint_changed_files": "exit 0",
+    "gate_36_43_44": "PASS, run with each section's --selftest half: [36] '673 Flutter test files — 0 orphans', [43] 'PASS', [44] both checkers 'PASS'",
+    "unbounded_queries": "PASS: 8615 backend files, 1778 findMany calls, zero unbounded",
+    "god_files": "PASS: 8349 source files scanned with four per-tree floors",
+    "restore_notes": "PASS: 292 notes, 0 problems",
+    "gate_72_migration_rls_release_catalogue_wire_contract": "red with the same findings as base: [72] and migration RLS name four platform pricing tables without tenant_id; release catalogue 'entries=224 failures=6 ... unmapped_new=6'; wire contract 'new unmapped field not in baseline: platform_school_offers.amount_minor' (plus its floor and stale inventory lines); check-release-catalogue-unmapped test not ok 8, 9",
+    "openapi_freshness": "PASS",
+    "operation_catalogue_check": "current",
+    "dart_sdk": "both generators run once with --write (Dart 3.14.0); no second run. The legacy SDK also picked up communication notification types that dev's openapi.json already had. Mobile SDK unchanged.",
+    "supervisor_records_spec": "after the last spec edits (no casts, ResponseInterceptor mounted): Tests: 18 passed, 18 total; tsc and eslint exit 0. src/university and src/release-catalogue rerun after them: 322 suites, 3038 tests passed."
+  },
+  "commits": [
+    "9f95e29392",
+    "32e7c6db4d",
+    "55b75533bb",
+    "0a93137841"
+  ],
+  "owner_must_add": [
+    "Register rows for BP-RESEARCH-QUALIFICATION-RECORD-001, -END-001, -READ-001, BP-RESEARCH-CONFLICT-RECORD-001, -READ-001 (ledger BM-242).",
+    "The two capability listings in missing_bindings."
+  ],
+  "not_done": [
+    "J016, J017: not on dev; need the wave c2 join and its open FIX.",
+    "Join step: backend/src/common/guards/release-operation-disabled.census.G5.5 pins (+5 compiled, +5 typed).",
+    "Join step: backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json (compiledBindings 3284 to 3289, typedCatalogueBindings 212 to 217). `node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings` was run and wrote nothing: it refuses while any catalogued tenant route has no decider.",
+    "Join step: backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json (cataloguedTenantRoutes 147 to 152; the writer also refuses this: deciderCounts.NONE 0 to 5); G3.3.first-half-operations.spec.ts rows for the five ids (each needs its own prover; the NOT_PROVEN list may not grow).",
+    "Join step: docs/security/inventories/production-mode-admission-census.{json,md} (writer: that jest spec with --updateSnapshot, then `node scripts/vendor-backend-jest-inputs.mjs --write`).",
+    "Grant-only admitting case over the real catalogue waits for the capability listing.",
+    "No pin was moved. The rules file says no pin changes; the brief says each count is moved by its writer, and the writer refused."
+  ]
+}

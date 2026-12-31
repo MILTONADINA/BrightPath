@@ -75,6 +75,12 @@ const REFUSING = [
   // FR-032: the decision screen's lists.
   'GET /',
   'GET choices',
+  // feature 77 FR-033 / FR-034 supervisor records
+  'POST staff/:staffId/qualifications',
+  'POST staff/:staffId/qualifications/:qualificationId/end',
+  'GET staff/:staffId/qualifications',
+  'POST staff/:staffId/conflicts',
+  'GET staff/:staffId/conflicts',
 ].sort();
 
 const RANK_3_OPEN = [

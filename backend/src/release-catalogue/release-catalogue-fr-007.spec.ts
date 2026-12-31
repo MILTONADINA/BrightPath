@@ -446,6 +446,16 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/university/governance/research-decisions',
   'university.research_decision.list_choices':
     'GET /api/v1/university/governance/research-decisions/choices',
+  'university.research_qualifications.record':
+    'POST /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_qualifications.end':
+    'POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end',
+  'university.research_qualifications.list':
+    'GET /api/v1/university/research/staff/:staffId/qualifications',
+  'university.research_conflicts.record':
+    'POST /api/v1/university/research/staff/:staffId/conflicts',
+  'university.research_conflicts.list':
+    'GET /api/v1/university/research/staff/:staffId/conflicts',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

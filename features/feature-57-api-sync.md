@@ -373,6 +373,25 @@ The journey a staff member walks for one offline-captured record, and what each 
 
 Proved in `apps/flutter/test/features/offline_attention/native_intent_journey_test.dart` (steps 1 to 4) and `backend/src/sync/sync-native-intent-journey.postgres.repo-contract.test.ts` (step 5). The server commit in step 5 is a service-level proof with a role-label teacher, not admission through the route.
 
+### PROVISIONAL (2026-12-31, b1231 P4-35): admission of stored intents, and attendance intents
+
+CTO ruling, recorded as given; an owner may change it. Catalogue row ids: the existing `BP-OFFLINE-*` rows; no new id is minted.
+
+**Rows and criteria**
+
+- **A-1 (BP-OFFLINE-SEND-001, BP-OFFLINE-JOURNEY-ADMISSION-001): no own right.** `sync.replay` grants nothing and needs no grant of its own on the three intent routes. A stored intent MUST be admitted by exactly the rule of its online operation (role or grant, school, record scope), checked again when it is sent. Accept: a granted teacher is admitted; without the grant, for another school, with a role the online route does not admit, or in a support session (send, batch and status) the answer refuses and nothing is written.
+- **A-2: a grant that ended.** A grant that ended between capture and send refuses; the phone keeps the intent under "Needs attention" with a plain reason.
+- **A-3: release-restricted runtime.** It keeps answering `RELEASE.OPERATION.DISABLED` on all three routes until `sync.replay` is on its admitted list.
+- **A-4: the other sync write routes are unchanged.** The generic envelope and `/sync/record` routes keep the profile gate.
+- **A-5: one effect.** One intent sent twice (retry, double tap, two requests) has one effect.
+- **B-1 (BP-OFFLINE-INTENT-001): attendance typed intents.** `apps/flutter` authors a mark and a correction of a register as one `attendance_records.upsert` intent of a whole set of marks; a correction carries the `base_version` the sender saw and never goes without one.
+- **B-2 (BP-OFFLINE-CONFLICT-001, FR-032): never overwritten silently.** A register somebody else changed meanwhile is answered as a conflict, left unchanged, and shown to the sender with a plain reason. A correction of a committed register needs a reason that an offline record does not carry, so it is a conflict too (PROVISIONAL, owner question).
+- **C-1: device proof is a launch step, not done here.** Before the native release profile is enabled, prove on a real phone: the Android Keystore / iOS Keychain custody of the local-store key, SQLCipher at rest, capture offline, process death, reconnect and send, and the "Needs attention" reasons. No host test stands in for it.
+
+**Open in this piece.** `POST /sync/intents` and `POST /sync/intents/batch` still carry the feature 56 body-keyed replay declaration, which declares no operation, so the product's global replay dispatch refuses both with `IDEMPOTENCY.KEY.UNSUPPORTED` before the handler. A-1 and A-5 are proved on the routes without that dispatch; the send of a stored intent is not available in the product until the declaration question is decided. The native release gate on the phone stays disabled.
+
+Proved in `backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts` (A-1 to A-5, B-2 server side) and `apps/flutter/test/features/attendance/attendance_intent_journey_test.dart` (A-2 and B-1, B-2 on the phone).
+
 ### Decisions applied 2026-10-09
 
 On 2026-10-09 the owner delegated every open decision raised by these specs ("for all decisions, i let you make them all using the advisor."). The decisions below are recorded in `docs/product/owner-decisions/OWNER_DECISIONS_2026-10-07.md`, section "Decisions 2026-10-09 (owner delegation via advisor)", on branch `feature/owner-decisions-2026-10-07`, with the full text, rationale and authorities of each. Every item this file labels open, every "recommended default" and every open question in this file that one of these decisions answers is closed by it: the decision id and value below govern over any older wording in this file. DECIDED-PENDING-EVIDENCE values bind as the provisional target until the named evidence exists. OWNER-ONLY items stay open and are the owner's act. None of this enables an operation: enablement still needs the signed receipts (PROFILE-R1, PROFILE-R2, TRUST-R1, TRUST-R2).

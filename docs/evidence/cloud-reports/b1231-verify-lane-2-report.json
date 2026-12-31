@@ -1,0 +1,20 @@
+{
+  "verdict": "FIX",
+  "head": "d372d48d64d6bd8faaf2e73afb01aa7397c4c723",
+  "status": "interim: pushed at the first HIGH finding; test and type-check results follow",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "kind": "unproven permission change (no boundary crossing found by reading)",
+      "title": "Staff recruitment now admits stored grant holders with no admit or refuse test",
+      "where": [
+        "backend/src/recruitment/recruitment.module.ts:70",
+        "backend/src/recruitment/recruitment-stored-grant.source.ts:48",
+        "backend/src/recruitment/recruitment-capability.guard.ts:57",
+        "backend/src/recruitment/*.controller.ts (@AdmitsSchoolGrant)"
+      ],
+      "detail": "The lane replaced the deny-all source with StoredRecruitmentGrantSource and opened the RolesGuard grant door on the staff controllers, offers and employment conversion included. No spec on this head references the source or drives a recruitment route with a stored grant: no admit, no refusal without the grant, for another school or for a support session. Release-restricted runtimes still refuse (no catalogue rows).",
+      "fix": "Add one route test on the real guard chain with a grant-only holder: admit, then refuse without the grant, for another school, for a support session and without the required second factor."
+    }
+  ]
+}

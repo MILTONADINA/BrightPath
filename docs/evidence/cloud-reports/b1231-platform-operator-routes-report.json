@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "87b8b92d4e16df1c766ffd213e79074a73206e8f (code head; the report commit follows it)",
+  "head": "43e040b5055446e5364b45382e123a21bde960e7 (code head; the report commit follows it)",
   "base": "origin/dev 7901315941 at branch creation; dev is now e2c85bb443 and was not merged again (verdict first)",
   "summary": "28 platform routes have an exact execution identity and a catalogue row, on no release list. The route spec passes (93/93). PARTIAL because generated files and pins are not rewritten, so censuses and gates fail until the join, and one route on an unnamed branch is missing.",
   "routes": [
@@ -213,7 +213,7 @@
       "clause": "feature 30 FR-101 (clause id needed)",
       "test": "backend/src/release-authority/platform-operator-admission.http.spec.ts:353 a rostered operator reaches the handler",
       "red": "with the identity stubbed to false: Tests: 17 failed, 35 passed, 52 total (first route set; the ten security routes did not exist before this branch restored them and have no separate red run)",
-      "green": "Tests: 93 passed, 93 total",
+      "green": "Tests: 94 passed, 94 total",
       "code": "backend/src/release-authority/platform-operator-execution.helper.ts:41"
     },
     {
@@ -221,7 +221,7 @@
       "clause": "feature 30 FR-101 (clause id needed)",
       "test": "backend/src/release-authority/platform-operator-admission.http.spec.ts:371 refused without a roster or a listed operation",
       "red": "no separate red run: refusal cases",
-      "green": "Tests: 93 passed, 93 total",
+      "green": "Tests: 94 passed, 94 total",
       "code": "backend/src/release-authority/platform-operator-execution.helper.ts:41"
     },
     {
@@ -229,13 +229,13 @@
       "clause": "feature 30 FR-101 (clause id needed)",
       "test": "backend/src/release-authority/platform-operator-admission.http.spec.ts:386 who is refused under a good roster; :406 drafter cannot publish; :418 identity check",
       "red": "drafter case answered 503 before the identity existed",
-      "green": "Tests: 93 passed, 93 total",
+      "green": "Tests: 94 passed, 94 total",
       "code": "backend/src/release-authority/platform-operator-identity.guard.ts"
     }
   ],
   "two_operators": "Drafter differs from approver is enforced below the identity (pricing SQL functions, schema variant database, subscription policy service, provider source author check, feature 33 governed record service). This spec proves it on the real route for subscription policy only; the others rely on their own existing specs.",
   "tests": {
-    "route_spec": "Tests: 93 passed, 93 total",
+    "route_spec": "Tests: 94 passed, 94 total",
     "retained_report_us393_custody_route_spec": "Test Suites: 4 passed; Tests: 126 passed, 126 total",
     "wave_b_wiring": "Tests: 14 passed, 14 total",
     "backend_tsc": "whole project, no errors",
@@ -246,8 +246,14 @@
     "failing_on_head_not_on_base": [
       "generated files stale (openapi.json, operation-catalogue.json not rewritten; inferred from the test sources, not proven by regenerating): G3.6 resolves every binding; admission census x3 (missing build operation lms.video_evidence.source.decide)",
       "pins to rewrite at the join: G5.5 x4; G3.3 catalogue scope x2 (tenant routes 206 pinned, 211 found; LocalePolicyCapabilityGuard 7 -> 8, PublicationNamedApprover +4); G3.3 MFA_PROOF (+locale.schema_variant.draft/publish)",
-      "owned by the merged branches: FR-001 response schema missing on operation-decision, offline-boundary-admin, subscription-policy and retained-report handlers; INV-VERIFY-202 NO_SOURCE on schema-variant in-force and both subscription-policy lists; G3.6 unvalidated TenancyLifecycleCreateOfferDto.entitlements; FR-005 loose ValidationPipe in subscription-policy.route.repo-contract.test.ts:185; FR-032 SyncModule controller list lacks SyncRetainedReportLifecycleController"
-    ]
+      "owned by the merged branches: FR-001 response schema missing on operation-decision, offline-boundary-admin, subscription-policy and retained-report handlers; INV-VERIFY-202 NO_SOURCE on schema-variant in-force and both subscription-policy lists; G3.6 unvalidated TenancyLifecycleCreateOfferDto.entitlements; FR-005 loose ValidationPipe in subscription-policy.route.repo-contract.test.ts:185; FR-032 SyncModule controller list lacks SyncRetainedReportLifecycleController",
+      "feature-24-fr-008-applicability.repo-contract.test.ts: expects 14 paths, finds 15 (the school in-force route of the merged schema-variant branch); passes on dev",
+      "G3.3 MFA_PROOF, all six new ids: locale.schema_variant.draft, .publish, platform.redirect_allowlist.draft.create, .publish, platform.security_profile.draft.create, .publish"
+    ],
+    "repo_contract_release_catalogue": "Test Suites: 5 passed; Tests: 120 passed, 120 total (includes release-list-cites-registered-rows)",
+    "release_root_selected_ids": "3 tests fail on head AND on origin/dev with the same two extra ids (enrolment.membership.list, enrolment.prerequisite-policy.read); the pin file is unchanged and this branch adds no selected id",
+    "suites_run_alone_head_and_base": "tcb-import-closure 1 failed/6 on both, same body (error-contract import); INV-AUTHZ-355 1 failed/54 on both, same extra writer (assignment-approver.runner.mjs); adr007-cohort-change 21/21, merchant-initiation-FR-014 10/10, progression-batch-run-ceiling 1/1 on both (their failures in the full run did not recur)",
+    "sync_and_wiring_folders": "head: 60 failed, 1451 passed of 1511; base: 59 failed, 1412 passed of 1471; the one new name is the FR-032 SyncModule controller census"
   },
   "gates": {
     "unbounded_queries": "PASS: 9020 backend files, 1892 findMany calls, zero unbounded",
@@ -265,9 +271,12 @@
     "common/security-content/redirect-allowlist-lifecycle.http.spec.ts and common/session-custody/security-profile-lifecycle.http.spec.ts (restored): the route guard is overridden (it has its own spec) and the refusing case passes REFUSING_PLATFORM_OPERATORS explicitly",
     "security-ops/wave-b-module-wiring.spec.ts: the two feature 33 ports are no longer the refusing default; they are asserted to refuse a person with no platform grant",
     "release-catalogue/release-catalogue-us-39.3.spec.ts: the four subscription_policy rows left the deny-only list (their stated reason was the missing identity)",
-    "release-authority/operator-roster-file.source.spec.ts (J005) fake prisma gained the key revocation read; the other roster loader spec became operator-roster-file.revocation.spec.ts"
+    "release-authority/operator-roster-file.source.spec.ts (J005) fake prisma gained the key revocation read; the other roster loader spec became operator-roster-file.revocation.spec.ts",
+    "release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts: PENDING_REGISTRATION holds the entries of the merged branches and four new rows for locale.schema_variant.* (ledger BM-242, this report)",
+    "The two restored feature 33 route specs override the route guard even on their admitting case; the admitting case through the real guard for those ten routes is release-authority/platform-operator-admission.http.spec.ts (session and services stubbed)"
   ],
   "commits": [
+    "43e040b5055446e5364b45382e123a21bde960e7 Feature 30 FR-101 spec: exact refusal status per route and a support session on the route guard",
     "87b8b92d4e16df1c766ffd213e79074a73206e8f Join repair: retained report creation stays refused as on dev; J201 rows are no longer deny-only now that an identity resolves them",
     "a1d489508893d0f97f0547db2ab54070b46444de Feature 30 FR-101: bring back the ten security profile and redirect allowlist routes on the platform operator identity",
     "8f2aaa1bd419c8cd84d83932b7708f0caf391815 Feature 30 FR-101: platform operator execution identity for the pricing, schema variant, subscription policy and provider contract routes",
@@ -304,13 +313,50 @@
     "When should J203 retained-report creation get its own route? PROVISIONAL default: none until counsel decides the retention basis (FR-032)."
   ],
   "owner_questions": [
-    "Same as questions; defaults taken as stated."
+    "Same as questions; defaults taken as stated.",
+    "Should /platform/commercial-offers get this identity, and may an operator-chain holder pass its PLATFORM_ADMIN gate? PROVISIONAL default: no change, it stays refused."
   ],
   "not_done": [
     "identity.platform_grant.candidate_list (unmerged branch, see routes)",
     "Join step: rewrite backend/openapi.json, operation-catalogue.json, packages/** and the wire-contract inventory with their writers",
     "Join step: update the G5.5, G3.3 and census pins; then classify the new adapter rows in the production admission matrix (not evaluated: the census stops on the stale inventory)",
     "Join step: the merged-branch failures and gate findings listed above",
-    "Grant-only admitting case on a real database: not run (no database in this session); session and domain services are stubbed in the route spec"
+    "Grant-only admitting case on a real database: not run (no database in this session); session and domain services are stubbed in the route spec",
+    "Publisher differs from drafter is proved on the real route for subscription policy only; the other five families rely on their service and database specs, which this spec stubs",
+    "/platform/commercial-offers execution identity (see report_search)"
+  ],
+  "report_search": [
+    {
+      "mention": "6e2aa180d6 removal: security profiles and redirect allowlist (platform-contracts report, J134 in security-ops reports)",
+      "disposition": "done here"
+    },
+    {
+      "mention": "four schema variant routes (schema-variant-screens and locale-variant-route reports, de6a762a39 restore)",
+      "disposition": "done here"
+    },
+    {
+      "mention": "platform.pricing.school_offer.approve (mount-pricing-bm244, signup-running reports)",
+      "disposition": "done here"
+    },
+    {
+      "mention": "identity.platform_grant.candidate_list (first-school-activation-finish report)",
+      "disposition": "missing: unmerged branch"
+    },
+    {
+      "mention": "integrations.webhook_event_type.list and four sibling rows, EXECUTION_IDENTITY_UNRESOLVED (connectors report)",
+      "disposition": "missing: unmerged branch not named by the brief; scope not reviewed here"
+    },
+    {
+      "mention": "J091/J135 saas.catalog.manage and approve unmapped (connectors report)",
+      "disposition": "not an identity gap: no operator operation holds the capability"
+    },
+    {
+      "mention": "GET, POST and approve on /platform/commercial-offers (merged contracts branch)",
+      "disposition": "left refusing: no report says they wait on this identity, they have no adapter, and the route also requires a PLATFORM_ADMIN row (open question in the operator-and-release report)"
+    },
+    {
+      "mention": "J132/J133 lifecycle authority, J139, unavailable-* census counts",
+      "disposition": "owner authority or unmerged work, not a platform route waiting on this identity"
+    }
   ]
 }

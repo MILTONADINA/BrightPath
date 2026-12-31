@@ -151,7 +151,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
   // Feature 09 FR-024.a: named school grants. The moderation case list is opened
-  // by triage (a view-only holder is in NAV_OPENS_BY_LINK); EmergencyConsolePage
+  // by triage (view alone opens it by link only); EmergencyConsolePage
   // opens for any emergency duty (NAV_ALSO_ADMITS). Appended last.
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
@@ -160,30 +160,42 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 /**
  * Pages other duties also open. The binding stays the page's first id; each duty
  * here reads the same page without holding it (FinanceReversals approval,
- * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
+ * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a). A key
+ * is the route, with `#<duty>` for each further duty of one page: every value
+ * stays a plain id, which the capability id census reads.
+ *
+ * `#link` is different: the duty opens the page only from a link it was sent. The
+ * route guard admits it, and no menu entry or landing page is offered for it.
  */
-export const NAV_ALSO_ADMITS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  '/finance/collection/reversals': ['BP-PAYMENT-REVERSAL-001:APPROVE'],
-  '/finance/collection/fee-drafts': ['BP-FEE-POLICY-PUBLISH-001'],
-  '/communication/emergency': [
-    'communication.emergency.confirm',
-    'communication.emergency.exception',
-    'communication.emergency.escalate',
-    'communication.emergency.cancel',
-    'communication.emergency.close',
-  ],
+export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
+  '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
+  '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/communication/emergency': 'communication.emergency.confirm',
+  '/communication/emergency#exception': 'communication.emergency.exception',
+  '/communication/emergency#escalate': 'communication.emergency.escalate',
+  '/communication/emergency#cancel': 'communication.emergency.cancel',
+  '/communication/emergency#close': 'communication.emergency.close',
+  '/communication/moderation#link': 'communication.moderation.view',
 });
 
-/**
- * Pages a duty may open only from a link it was sent: the route guard admits it,
- * and no menu entry or landing page is offered for it (feature 09 FR-024.a).
- */
-export const NAV_OPENS_BY_LINK: Readonly<Record<string, string>> = Object.freeze({
-  '/communication/moderation': 'communication.moderation.view',
-});
+const BY_LINK = 'link';
+
+/** The further ids that open `route` and offer its entry. */
+export function alsoAdmitted(route: string): string[] {
+  return Object.entries(NAV_ALSO_ADMITS)
+    .filter(([key]) => key.split('#')[0] === route && key.split('#')[1] !== BY_LINK)
+    .map(([, id]) => id);
+}
+
+/** Does `admitted` hold a by-link duty of a route that `owns` accepts? */
+export function opensByLink(admitted: ReadonlySet<string>, owns: (route: string) => boolean): boolean {
+  return Object.entries(NAV_ALSO_ADMITS).some(([key, id]) => {
+    const [route, duty] = key.split('#');
+    return duty === BY_LINK && owns(route) && admitted.has(id);
+  });
+}
 
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
-  const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : [];
-  return [bound, ...also].some((id) => admitted.has(id));
+  return [bound, ...alsoAdmitted(route)].some((id) => admitted.has(id));
 }

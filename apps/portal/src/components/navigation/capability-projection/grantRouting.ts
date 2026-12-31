@@ -11,7 +11,7 @@
  * projections admit nothing. The backend still authorizes every call.
  */
 import type { CapabilityProjection } from './capabilityProjection.types';
-import { NAV_OPENS_BY_LINK, NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
+import { NAV_OPERATION_BINDINGS, opensByLink, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
 
@@ -95,10 +95,8 @@ export function routeAdmittedByGrant(
   const admitted = admittedSet(projection, nowMs);
   if (!admitted) return false;
   if (!portalRouteInBuild(path)) return false;
-  const byLink = Object.entries(NAV_OPENS_BY_LINK).some(
-    ([route, operationId]) => admitted.has(operationId) && routeOwns(route, path),
-  );
-  return byLink || Object.entries(bindings).some(
+  if (opensByLink(admitted, (route) => routeOwns(route, path))) return true;
+  return Object.entries(bindings).some(
     ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path),
   );
 }

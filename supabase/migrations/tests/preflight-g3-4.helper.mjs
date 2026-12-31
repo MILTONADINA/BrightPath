@@ -355,7 +355,7 @@ export async function domainProof(t, domain) {
     // 190 (written by the same generator) = 189 + timetable.assignable_teacher.list.
     // Integration 3 with pull request 983: 198 operations and 338 tables, both measured by --write.
     // dev's 385 + eight FR-017b owner rows + four FR-018b terms rows.
-    assert.equal(census.operations.length, 426);
+    assert.equal(census.operations.length, 430);
     // asset.alert.list adds stock_movements to the conservative import-closure census.
     // 302 = 238 + the tables reached by the ten scheduler.* entries' import closure (INV-AUTHZ-156).
     // 303 = 302 + control_plane_pending_elevations (PR #911, ADR-007 A4 sections 6-7): its Prisma model makes the

@@ -1192,7 +1192,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables supervisor_conflict_declarations, staff_research_qualifications, supervisor_assignments, supervision_rules.",
-        "Revert first the later migrations that mention these objects (20261126235000_scoped_access_path_indexes, 20261118200000_align_bounded_text_columns_to_prisma).",
+        "Revert first the later migrations that mention these objects (20261126235000_scoped_access_path_indexes, 20261118200000_align_bounded_text_columns_to_prisma, 20261222152000_research_policy_publication_events).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -1410,7 +1410,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124350_research_review_receipts, 20261118200000_align_bounded_text_columns_to_prisma, 20261126235000_scoped_access_path_indexes, 20261127010300_gate73_research_results_survive_project_delete, 20261129120000_research_grant_issue_capability).",
+        "Revert first the later migrations that mention these objects (20261110124350_research_review_receipts, 20261118200000_align_bounded_text_columns_to_prisma, 20261126235000_scoped_access_path_indexes, 20261127010300_gate73_research_results_survive_project_delete, 20261129120000_research_grant_issue_capability, 20261222152000_research_policy_publication_events).",
         "Before the reversal: this file creates no grant, but any research_capability_grants row with capability research.examiner.appoint written since apply makes the restore of research_capability_grants_capability_check fail, so export and remove those rows first, or keep the widened check.",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: put back the earlier definition of constraint research_capability_grants_capability_check on research_capability_grants (last written in 20261110124241_research_results).",
@@ -1732,7 +1732,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables research_examination_decisions, research_defence_records, decision_vocabularies.",
-        "Revert first the later migrations that mention these objects (20261126235000_scoped_access_path_indexes, 20261118200000_align_bounded_text_columns_to_prisma).",
+        "Revert first the later migrations that mention these objects (20261126235000_scoped_access_path_indexes, 20261118200000_align_bounded_text_columns_to_prisma, 20261222152000_research_policy_publication_events).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -1923,7 +1923,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table capstone_rules.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes, 20261222152000_research_policy_publication_events).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2234,7 +2234,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables access_exit_work_items, access_exit_fences, access_custom_roles, access_duty_conflicts, access_grant_deliveries, access_grant_events, access_grants, then the function access_grant_events_append_only().",
-        "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation, 20261223121000_school_named_approver_grants, 20261223215300_30_access_write_fences, 20261229210600_admission_policy_publication, 20261229211000_conduct_grant_withdrawal_and_transitions, 20261229211100_conduct_named_approver_event_guard).",
+        "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation, 20261223121000_school_named_approver_grants, 20261223215300_30_access_write_fences, 20261229210600_admission_policy_publication, 20261229211000_conduct_grant_withdrawal_and_transitions, 20261229211100_conduct_named_approver_event_guard, 20261222151000_research_governance_decisions).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

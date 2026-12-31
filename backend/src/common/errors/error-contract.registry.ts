@@ -27,6 +27,7 @@
 import { ErrorCode, ERROR_STATUS_MAP } from './error-codes';
 import { APPROVER_LEGACY_ALIASES } from './error-contract-approver-rows';
 import { AUTH_SIBLING_ERROR_ROWS } from './error-contract-auth-sibling-rows';
+import { COHORT_CLASS_ERROR_ROWS } from './error-contract-cohort-class-rows';
 import {
   FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   FIRST_SCHOOL_PORTAL_V1_LEGACY_ALIASES,
@@ -341,6 +342,7 @@ export const ERROR_REGISTRY: readonly ErrorRegistryEntry[] = Object.freeze([
   ...FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS,
   ...AUTH_SIBLING_ERROR_ROWS,
   ...WAVE_A1_ERROR_ROWS,
+  ...COHORT_CLASS_ERROR_ROWS,
   ...WAVE_A2_ERROR_ROWS,
   ...WAVE_C1_ERROR_ROWS,
 ]);
@@ -380,6 +382,14 @@ export const LEGACY_CODE_ALIASES: Readonly<Record<string, string>> =
     ...WAVE_C1_LEGACY_ALIASES,
     ...APPROVER_LEGACY_ALIASES,
     ...WAVE_A1_LEGACY_ALIASES,
+    // Feature 17 D17-HIRE-003: a second hire conflicts with the stored record;
+    // bound to the registered conflict class without renaming the emitted code.
+    [ErrorCode.STAFF_RECORD_ALREADY_EXISTS]: ErrorCode.SYNC_CONFLICT,
+    // D17-HIRE-005: nobody records themselves.
+    [ErrorCode.STAFF_SELF_HIRE_REFUSED]: ErrorCode.OPERATION_NOT_PERMITTED,
+    // D17-HIRE-006 and 007.
+    [ErrorCode.STAFF_RECORD_OTHER_SCHOOL]: ErrorCode.SYNC_CONFLICT,
+    [ErrorCode.STAFF_HIRE_NOT_AVAILABLE]: ErrorCode.SYNC_CONFLICT,
   });
 
 const BY_CODE: ReadonlyMap<string, ErrorRegistryEntry> = new Map(

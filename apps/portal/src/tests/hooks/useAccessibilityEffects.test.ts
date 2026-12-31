@@ -31,7 +31,7 @@ installLocalStorage();
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/lib/api/analytics', () => ({
+vi.mock('@/lib/api/accessibility-preferences', () => ({
   fetchAccessibilityPreferences: vi.fn().mockResolvedValue(null),
   upsertAccessibilityPreferences: vi.fn().mockResolvedValue({}),
 }));

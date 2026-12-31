@@ -37,6 +37,16 @@ import {
   LmsQuizReorderResultDto,
   LmsQuizViewDto,
 } from './dto/lms-quiz-model-response.dto';
+import { AdmitsStaffByGrant } from '../auth/role-grants/staff-grant-route';
+import {
+  quizAnchorSchool,
+  quizSchool,
+} from '../auth/role-grants/staff-route-schools';
+import { quizCreateDenied, quizNotFound } from './lms-quiz-model.helper';
+import {
+  ApiOkBindQuizPolicy,
+  ApiCreatedDraftQuiz,
+} from './lms-quiz-model.controller.swagger';
 
 /** Provisional authoring limit (spec: 60/min per principal, LB-34 recalibrates). */
 const AUTHORING_LIMIT = { long: { limit: 60, ttl: 60000 } };
@@ -59,19 +69,15 @@ export class LmsQuizModelController {
     private readonly questions: LmsQuizQuestionsService,
   ) {}
 
+  @AdmitsStaffByGrant(quizAnchorSchool, quizCreateDenied)
   @Post()
   @Throttle(AUTHORING_LIMIT)
-  @ApiOperation({ summary: 'Create a draft quiz on exactly one anchor' })
-  @ApiResponse({
-    status: 201,
-    type: LmsQuizViewDto,
-    description: 'Draft quiz created; no attempt is allocated',
-  })
-  @ApiResponse({ status: 400, description: 'QUIZ_ANCHOR_INVALID' })
+  @ApiCreatedDraftQuiz()
   create(@Body() dto: LmsQuizCreateDto, @Req() req: RoleScopedRequest) {
     return this.authoring.create(req.user.sub, dto);
   }
 
+  @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Patch(':id')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Edit a draft quiz (compare-and-set)' })
@@ -89,20 +95,10 @@ export class LmsQuizModelController {
     return this.authoring.update(req.user.sub, id, dto);
   }
 
+  @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Put(':id/policies')
   @Throttle(AUTHORING_LIMIT)
-  @ApiOperation({ summary: 'Bind an immutable policy version' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  @ApiResponse({
-    status: 409,
-    description:
-      'LMS.ACCOMMODATION_POLICY.NOT_CONFIGURED: this school has no accommodation partition (LB-07 open)',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'accommodation_policy_ref is not a partition of this school',
-  })
-  @ApiOkResponse({ type: LmsQuizPolicyVersionViewDto })
+  @ApiOkBindQuizPolicy()
   bindPolicy(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: LmsQuizPolicyBindDto,
@@ -111,6 +107,7 @@ export class LmsQuizModelController {
     return this.authoring.bindPolicy(req.user.sub, id, dto);
   }
 
+  @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Post(':id/questions')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({ summary: 'Add a typed question with exact points' })
@@ -132,6 +129,7 @@ export class LmsQuizModelController {
     return this.questions.addQuestion(req.user.sub, id, dto);
   }
 
+  @AdmitsStaffByGrant(quizSchool, quizNotFound)
   @Put(':id/questions/order')
   @Throttle(AUTHORING_LIMIT)
   @ApiOperation({

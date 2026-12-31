@@ -125,7 +125,7 @@ describe('FR-004 library mutations write their audit in the same transaction', (
     expect(JSON.stringify(audit.mock.calls[0][0])).not.toMatch(/fine/i);
   });
 
-  it('BP-AUDIT-WRITE-001 FR-004 a return and its audit commit together, a failing audit insert rolls the return back, and the audit holds only opaque identifiers', async () => {
+  it('feature 23 BP-AUDIT-WRITE-001 FR-004 a return and its audit commit together, a failing audit insert rolls the return back, and the audit holds only opaque identifiers', async () => {
     const committed: string[] = [];
     const buildTx = (auditCreate: jest.Mock) => {
       const staged: string[] = [];

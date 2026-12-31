@@ -19,6 +19,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -27,6 +28,7 @@ import { TenancyLifecycleRenameSchoolDto } from './dto/school-rename.dto';
 import { SchoolRenameService } from './school-rename.service';
 import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 import { SchoolNameVersionView } from './dto/tenancy-lifecycle-response.dto';
+import { AdmitsRecordedTenantOwner } from '../auth/role-grants/recorded-owner-route.helper';
 
 /**
  * BP-SCHOOL-RENAME-001 (feature 36 FR-016): append a display-name version for
@@ -42,6 +44,7 @@ import { SchoolNameVersionView } from './dto/tenancy-lifecycle-response.dto';
 @Controller('organization/schools')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER, UserRole.ORG_ADMIN)
+@AdmitsRecordedTenantOwner()
 export class SchoolRenameController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -65,10 +68,10 @@ export class SchoolRenameController {
   async rename(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: TenancyLifecycleRenameSchoolDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: RoleScopedRequest & Request,
   ) {
     const actor = requestGrantPrincipalId(req);
-    await this.authority.assertGranted(actor, 'school.rename');
+    await this.authority.assertGranted(actor, 'school.rename', req);
     return this.renames.rename(
       requireTenantId(req.user?.tenant_id),
       id,

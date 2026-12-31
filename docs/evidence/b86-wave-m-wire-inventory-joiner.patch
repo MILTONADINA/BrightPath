@@ -1,0 +1,13 @@
+diff --git a/scripts/wire-contract-inventory.json b/scripts/wire-contract-inventory.json
+index 113e2a059f..9d389c072e 100644
+--- a/scripts/wire-contract-inventory.json
++++ b/scripts/wire-contract-inventory.json
+@@ -1038,7 +1038,7 @@
+       "table": "conduct_hearing_receipts",
+       "field": "delivered_on",
+       "kind": "Date",
+-      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:86"
++      "serializer": "backend/src/disciplinary/conduct/conduct-fair-process-read.service.ts:100"
+     },
+     {
+       "model": "contract_overrides",

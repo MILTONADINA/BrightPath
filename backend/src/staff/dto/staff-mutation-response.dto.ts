@@ -45,7 +45,8 @@ export class StaffHireRecordResponseDto {
   emergency_contact_phone!: string | null;
   @ApiProperty({ type: String, nullable: true })
   emergency_contact_relationship!: string | null;
-  @ApiProperty({ type: String, format: 'date-time' }) hire_date!: Date;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  hire_date!: Date | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   probation_end_date!: Date | null;
   @ApiProperty() employment_status!: string;

@@ -26,6 +26,7 @@ import {
 } from './dto/university-research-defence.dto';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { researchAuthorityContext } from './research-impersonation.helper';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import {
   UniversityResearchDefenceView,
   UniversityResearchExaminationDecisionView,
@@ -49,6 +50,7 @@ export class UniversityResearchDefenceController {
 
   @Post(':id/defences')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Record a defence against its school-local interval, attendance and vocabulary version (registrar)',
@@ -79,6 +81,7 @@ export class UniversityResearchDefenceController {
 
   @Post(':id/decisions')
   @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({
     summary:
       'Issue a reasoned decision on an attended defence (appointed examiner)',

@@ -71,6 +71,8 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const SECTION_LINK_PROOF =
+  'src/enrolment-read/cohort-section-link.service.spec.ts';
 const CAPABILITY_PROOF =
   'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
@@ -239,6 +241,16 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   { id: 'publication.grade.decide', proofs: [GRADE_APPROVAL_PROOF] },
   { id: 'publication.grade.publish', proofs: [...GRADE_PUBLICATION_PROOFS] },
   { id: 'access.role_grant.issue', proofs: ROLE_GRANT_PROOFS },
+  // Operator drafts (feature 30 FR-063): these rows are the first actor's half,
+  // as finance.correction.prepare is; the drafter never admits or approves.
+  {
+    id: 'profile.locale.evidence_submit',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
+  {
+    id: 'release.manifest.draft',
+    proofs: ['src/cohort-profiles/operator-approval.FR-063.spec.ts'],
+  },
   // Wiring wave a2: the drafter or placer never approves their own record.
   { id: 'university.programme.draft', proofs: [PROGRAMME_PROOF] },
   { id: 'university.programme.publish', proofs: [PROGRAMME_PROOF] },
@@ -255,6 +267,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // (APPROVER_SELF_NAMING in the proof, for both).
   { id: 'access.named_approver.issue', proofs: [APPROVER_PROOF] },
   { id: 'access.named_approver.withdraw', proofs: [APPROVER_PROOF] },
+  {
+    id: 'progression.policy.version.approve',
+    proofs: ['src/learner-membership/progression-policies.http.spec.ts'],
+  },
   // Wave a1: the drafter never publishes their own version (SR-003, FR-013).
   {
     id: 'staffing.department_membership.version.publish',
@@ -274,6 +290,8 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
+  // Feature 96 FR-013: the drafter of a link cannot publish it.
+  { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
@@ -316,6 +334,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'scheduler.attendance.notice_dispatch',
   // SEC-090/092: read-only lockout disclosure; no second mutation actor.
   'security.lockouts.read',
+  // Grant-only teacher by-id assessment read: read-only; no second actor.
+  'assessments.assessment.read',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',
@@ -329,6 +349,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // these two shell prerequisites only read it, with no second actor.
   'identity.self.roles.read',
   'identity.self.password_status.read',
+  'identity.self.profile.read',
+  'identity.self.capabilities.read',
   'auth.bff.web_session_refresh',
   'auth.bff.web_session_logout',
   // Amendment 4 OD-RUNTIME-4: purpose-bound prerequisites and platform
@@ -345,6 +367,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // offer authoring/approval are separate operations, no second principal here.
   'platform.tenant.activation_offers_read',
   'platform.tenant.subscription_activate',
+  // Feature 30 FR-052: a read; it writes nothing and names no second actor.
+  'profile.claims.tenant_read',
   // BP-TENANT-RESTRICT-001: feature-36-tenancy-lifecycle.md:99,199,228-229
   // and FIRST_SCHOOL_PORTAL_V1.md:89 name separate operator transitions,
   // not separate principals. The lift's distinct grant is not a second actor.
@@ -391,6 +415,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.due_policy.record',
   'finance.provider.callback',
   'publication.grade.published.read',
+  'publication.grade.awaiting.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
   // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153
@@ -423,10 +448,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.assignment.assign',
   'academic.assignment.supersede',
   'academic.assignment.end',
+  // The read of who may be assigned; a read, no second actor.
+  // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'timetable.assignable_teacher.list',
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
   'enrolment.membership.create',
+  // A draft is published by another person (the publish row); a read.
+  'enrolment.cohort_section_link.draft',
+  'enrolment.cohort_section_link.list',
+  'enrolment.cohort_section_link.section_options',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',
   'enrolment.existing_batch.read',
@@ -462,6 +495,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'timetable.policy.current_read',
   'timetable.utilization.read',
   ...TIMETABLE_SINGLE_ACTOR_BY_DOCUMENTS,
+  // A policy draft takes effect only on another person's approval; two reads.
+  'progression.policy.version.draft',
+  'progression.policy.versions.list',
+  'progression.policy.version.read',
   // Wiring wave a2: read-only lists, no second actor.
   'university.programme.draft_list',
   'university.programme.list',
@@ -485,6 +522,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // J138/J192: reading one source version has no second actor.
   'platform.provider_contract.source.read',
   'lms.video_evidence.source.read',
+  // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.existing_member.candidates.read',
+  'employment.existing_member.hire',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

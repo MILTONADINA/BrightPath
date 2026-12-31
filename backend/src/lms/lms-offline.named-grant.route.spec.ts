@@ -28,6 +28,7 @@ import {
   staffGrant,
   TEACHER,
   TENANT,
+  withPrincipalReads,
 } from './lms-named-grant.spec-helper';
 import { LmsOfflineExperienceModule } from './lms-offline-experience.module';
 import { LMS_OFFLINE_PROFILE } from './lms-offline-profile';
@@ -86,7 +87,7 @@ async function boot(prisma: object, signed: Partial<Signed> = {}) {
     imports: [AuditStubModule, LmsOfflineExperienceModule],
   })
     .overrideProvider(PrismaService)
-    .useValue(prisma)
+    .useValue(withPrincipalReads(prisma))
     .overrideProvider(LMS_OFFLINE_PROFILE)
     .useValue({ enabledOperations: new Set([REVOKE]) })
     .overrideGuard(SupabaseGuard)

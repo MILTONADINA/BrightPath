@@ -33,6 +33,7 @@ import { NotificationModule } from './notifications/notification.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { StudentsModule } from './students/students.module';
 import { StaffModule } from './staff/staff.module';
+import { StaffHireModule } from './staff/hire/hire-existing-member.module';
 import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { EnrolmentCreateModule } from './enrolment-create/enrolment-create.module';
@@ -73,6 +74,7 @@ import { VideoRecordingModule } from './lms/video-recording/video-recording.modu
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
 import { AdmissionsModule } from './admissions/admissions.module';
+import { WaveJWiringModule } from './wiring/wave-j.wiring.module';
 import { AdmissionsEvidenceModule } from './admissions/admissions-evidence.module';
 import { AdmissionsReviewModule } from './admissions/admissions-review.module';
 import { AdmissionsDecisionModule } from './admissions/admissions-decision.module';
@@ -97,6 +99,7 @@ import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
+import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
 import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
@@ -115,6 +118,7 @@ import { DepartmentsModule } from './departments/departments.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { ExamsModule } from './exams/exams.module';
 import { UniversityModule } from './university/university.module';
+import { ResearchCatalogueModule } from './university/research-catalogue/research-catalogue.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LabModule } from './lab/lab.module';
 import { SettingsModule } from './settings/settings.module';
@@ -200,12 +204,14 @@ import { ReleaseAdmissionSetModule } from './release-authority/release-admission
 import { AnnouncementVersionsModule } from './communication/announcement-versions/announcement-versions.module';
 import { IdentityModule } from './identity/identity.module';
 import { LearnerMembershipModule } from './learner-membership/learner-membership.module';
+import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { WaveLWiringModule } from './wiring/wave-l.wiring.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 import { GovernedCatalogueSourcesModule } from './integrations/governed-catalogue-sources.module';
+import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
 
 @Module({
   imports: [
@@ -255,6 +261,7 @@ import { GovernedCatalogueSourcesModule } from './integrations/governed-catalogu
     CommunicationModule,
     StudentsModule,
     StaffModule,
+    StaffHireModule,
     ClassesModule,
     AttendanceModule,
     EnrolmentCreateModule,
@@ -290,6 +297,7 @@ import { GovernedCatalogueSourcesModule } from './integrations/governed-catalogu
     LibraryModule,
     // Admissions: every route release-gated (FR-017, features/feature-04-admissions.md)
     AdmissionsModule,
+    WaveJWiringModule,
     AdmissionsEvidenceModule,
     AdmissionsReviewModule,
     AdmissionsDecisionModule,
@@ -313,6 +321,7 @@ import { GovernedCatalogueSourcesModule } from './integrations/governed-catalogu
     TertiaryModule,
     BoardingModule,
     DisciplinaryModule,
+    WaveMWiringModule,
     TvetModule,
     WaveC1WiringModule,
     ActivitiesModule,
@@ -329,7 +338,9 @@ import { GovernedCatalogueSourcesModule } from './integrations/governed-catalogu
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    ResearchCatalogueModule,
     LearnerMembershipModule,
+    WaveNWiringModule,
     UniversityStructureVersionsModule,
     TimetableModule,
     LabModule,
@@ -423,6 +434,7 @@ import { GovernedCatalogueSourcesModule } from './integrations/governed-catalogu
     WaveLWiringModule,
     WaveA2WiringModule,
     GovernedCatalogueSourcesModule,
+    EnrolmentPrerequisiteReadsWiringModule,
   ],
   controllers: [AppController],
   providers: [

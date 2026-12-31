@@ -4,6 +4,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { AFRICAN_COUNTRIES } from './african-countries';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
+import { steppedUp } from './testing/operator-write.spec-helper';
 import { DenyAllCohortProfilesCapabilityGrants } from './cohort-profiles-capability.port';
 import { ProfileClaimsController } from './profile-claims.controller';
 import { ProfileClaimsService } from './profile-claims.service';
@@ -95,6 +96,7 @@ function harness(
   prisma.profile_cells.findMany.mockResolvedValue(SIGNED_CELLS);
   const access = new CohortProfilesAccessService(
     grants(platform, tenant) as never,
+    steppedUp,
   );
   const controller = new ProfileClaimsController(
     access,

@@ -11,6 +11,7 @@ import {
   loadProjectInWriteScope,
 } from './university-research-ethics.helper';
 import { applyEthicsTransition } from './university-research-ethics-transition.helper';
+import { ethicsDrafterFor } from './university-research-ethics-drafter.helper';
 import { RESEARCH_CAPABILITY } from './research-capability.helper';
 import { UniversityResearchCapabilityService } from './university-research-capability.service';
 import type {
@@ -50,10 +51,11 @@ export class UniversityResearchEthicsService {
       context,
       projectId,
     );
-    await this.capability.requireCapability(
+    await this.capability.requireIndependentApproval(
       context,
       RESEARCH_CAPABILITY.ETHICS_APPROVE,
       project.organizationId,
+      await ethicsDrafterFor(this.prisma, context, project),
     );
     const siteIds = dto.site_ids ?? [];
     const validTo = dto.valid_to ?? null;
@@ -127,10 +129,12 @@ export class UniversityResearchEthicsService {
       context,
       projectId,
     );
+    // FR-064: withdrawing is not approving, so no drafter is needed.
     await this.capability.requireCapability(
       context,
       RESEARCH_CAPABILITY.ETHICS_APPROVE,
       project.organizationId,
+      { withdraws: true },
     );
     return applyEthicsTransition(
       this.prisma,

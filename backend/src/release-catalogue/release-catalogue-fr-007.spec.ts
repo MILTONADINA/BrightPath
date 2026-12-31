@@ -522,6 +522,22 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // Registration policy lifecycles, pending registration (ledger BM-242).
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'tertiary.registration_policy.draft':
+    'POST /api/v1/university/governance/registration-policies/:family/drafts',
+  'tertiary.registration_policy.publish':
+    'POST /api/v1/university/governance/registration-policies/:family/publications',
+  'tertiary.registration_policy.withdraw':
+    'POST /api/v1/university/governance/registration-policies/:family/withdrawals',
+  'tertiary.registration_policy.drafts.list':
+    'GET /api/v1/university/governance/registration-policies/:family/drafts',
+  'tertiary.registration_policy.current.read':
+    'GET /api/v1/university/governance/registration-policies/:family/current',
+  'tertiary.registration_policy.version.read':
+    'GET /api/v1/university/governance/registration-policies/:family/versions/:id',
+  'tertiary.registration_policy.programme_keys.list':
+    'GET /api/v1/university/governance/registration-policies/programme-keys',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

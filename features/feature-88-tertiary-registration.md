@@ -134,6 +134,17 @@
 - **FR-022** (`BP-TERTIARY-OFFERING-BROWSE-001`; atomic requirement; full-scope proposal, outside the pilot subset): An authorised learner or explicitly delegated actor MAY read and filter the currently published offerings for the learner's exact programme, period and school using only policy-selected categories and stages with truthful eligibility, capacity and freshness labels; unpublished, wrong-programme, wrong-school or unauthorised offerings affect neither rows nor counts; revoked membership or a changed query or cursor refuses or restarts explicitly; empty, unavailable and stale results stay distinct; eligibility and capacity previews are advisory and reserve nothing.
 - **FR-023** (`BP-TERTIARY-REGISTRATION-DRAFT-001`; atomic requirement; full-scope proposal, outside the pilot subset): An authorised learner or permitted allocation actor MAY create, replace or discard one versioned server-retained draft selection for an exact programme and period under its explicit choice policy; the draft shows advisory conflicts and exact load but creates no reservation, enrolment, fee or message; wrong learner or school, a forbidden choice mode, a stale draft base and concurrent replacement refuse or conflict without losing the prior draft; final submit uses `BP-BLUEPRINT-0507-001` and revalidates current catalogue, authority, load, timetable and capacity; unsupported offline persistence is not implied; later committed add or swap uses `BP-BLUEPRINT-0508-*`, never the draft operation.
 
+### Registration policy way in (b1231, PROVISIONAL, supervisor ruling 2026-12-23, owner confirms before main)
+
+No new requirement or invariant id is minted here; it states how the screens of J153, J154, J157 and J158 are reached. It admits nobody new: every route keeps asking the stored grant itself.
+
+| Act | Stored grant that admits it | How the school gives it | Menu entry answered by GET /me/capabilities |
+| --- | --- | --- | --- |
+| Draft and read | school capability `tertiary.policy.publish` (second factor), or a live nomination in a family `tertiary.policy.*` | School access, Named permissions or Approvers | `tertiary.policy.publish`, or `BP-TERTIARY-REGPOLICY-PUBLISH-001:APPROVE` |
+| Publish and withdraw | a live nomination in that family; never the drafter of the record | School access, Approvers, the server's family list | `BP-TERTIARY-REGPOLICY-PUBLISH-001:APPROVE` |
+
+A person with neither grant, a grant at another school only, or a support session is refused by the route and offered no entry. A release-restricted runtime offers none. The seven operations `tertiary.registration_policy.*` are on no release list (each cites a pending id, ledger BM-242).
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

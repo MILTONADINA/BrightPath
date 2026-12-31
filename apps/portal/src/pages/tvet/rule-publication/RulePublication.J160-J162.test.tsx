@@ -49,9 +49,21 @@ const RULES = 'BP-TVET-RULE-PUBLICATION-001:APPROVE';
 const EVIDENCE = 'BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE';
 
 let choicesFail = false;
+let voidedFail = false;
+let noCertification = false;
+
+const pending = (author: string, payload: object, extra: object = {}) => ({
+  data: { data: [{ id: 'request-1', author_id: author, payload, decision: null, ...extra }], next_cursor: null },
+});
+let ruleRequests = { data: { data: [] as object[], next_cursor: null } };
+let invalidationRequests = { data: { data: [] as object[], next_cursor: null } };
+
+const voided = (id: string, name: string, result: string) => ({
+  id, kind: 'award_decision', learner: 'A-1 - Lee Ray', name, result, recorded_by: 'Ann Assessor',
+});
 
 function backend(ids: string[]) {
-  state.get.mockImplementation(async (url: string) => {
+  state.get.mockImplementation(async (url: string, config?: unknown) => {
     if (url === '/me/capabilities') {
       return {
         data: {
@@ -65,7 +77,7 @@ function backend(ids: string[]) {
       if (choicesFail) throw { response: { status: 500, data: {} } };
       return {
         data: {
-          programmes: [{ id: 'programme-1', name: 'Welding' }],
+          programmes: noCertification ? [] : [{ id: 'programme-1', name: 'Welding' }],
           certification_rule_versions: [],
         },
       };
@@ -73,8 +85,19 @@ function backend(ids: string[]) {
     if (url === '/tvet/outcome-invalidation-choices') {
       return { data: { learners: [{ id: 'student-1', label: 'A-1 - Lee Ray' }], outcomes: [] } };
     }
-    if (url === '/tvet/competency-rule-requests' || url === '/tvet/outcome-invalidation-requests') {
-      return { data: { data: [], next_cursor: null } };
+    if (url === '/tvet/competency-rule-requests') return ruleRequests;
+    if (url === '/tvet/outcome-invalidation-requests') return invalidationRequests;
+    if (url === '/tvet/outcome-invalidation-requests/request-1/voided-results') {
+      if (voidedFail) throw { response: { status: 500, data: {} } };
+      const next = (config as { params: { after_id?: string } }).params.after_id;
+      return {
+        data: {
+          requested_by: 'Dee Drafter',
+          total: 2,
+          data: [next ? voided('r-2', 'Welding', 'award') : voided('r-1', 'theory', 'competent')],
+          next_cursor: next ? null : 'r-1',
+        },
+      };
     }
     throw new Error(`unexpected ${url}`);
   });
@@ -101,6 +124,10 @@ const entry = () => screen.queryAllByRole('link', { name: /Competency rules/i })
 beforeEach(() => {
   __resetProjectionStoreForTests();
   choicesFail = false;
+  voidedFail = false;
+  noCertification = false;
+  ruleRequests = { data: { data: [], next_cursor: null } };
+  invalidationRequests = { data: { data: [], next_cursor: null } };
   state.get.mockReset();
   state.post.mockReset();
 });
@@ -144,5 +171,82 @@ describe('J160-J162-SCREENS AC2: a failed list read', () => {
     backend([RULES]);
     open(PAGE);
     expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
+  });
+});
+
+const invalidationPayload = {
+  outcomeId: 'outcome-1',
+  reason: 'Wrong learner assessed',
+  evidenceRef: 'ref-9',
+  effectiveFrom: '2026-01-01T00:00:00.000Z',
+};
+const approve = () => screen.queryByRole('button', { name: 'Approve' });
+const fill = () => {
+  fireEvent.change(screen.getByRole('textbox', { name: /Review reason/ }), { target: { value: 'ok' } });
+  fireEvent.change(screen.getByRole('textbox', { name: /Review evidence/ }), { target: { value: 'e' } });
+};
+
+describe('J160-J162-SCREENS AC5: the approver sees what is voided', () => {
+  it('gives the number and each result by learner name, a page at a time', async () => {
+    invalidationRequests = pending('someone-else', invalidationPayload);
+    backend([EVIDENCE]);
+    open(PAGE);
+    expect(await screen.findByText('Approving voids 2 results.')).toBeInTheDocument();
+    expect(screen.getByText('A-1 - Lee Ray: theory, competent (recorded by Ann Assessor)')).toBeInTheDocument();
+    expect(screen.getByText('Asked by Dee Drafter')).toBeInTheDocument();
+    expect(screen.getByText('Reason: Wrong learner assessed')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show more results' }));
+    expect(
+      await screen.findByText('A-1 - Lee Ray: Welding, award (recorded by Ann Assessor)'),
+    ).toBeInTheDocument();
+    fill();
+    expect(approve()).toBeEnabled();
+  });
+
+  it('offers no decision when the results cannot be read', async () => {
+    voidedFail = true;
+    invalidationRequests = pending('someone-else', invalidationPayload);
+    backend([EVIDENCE]);
+    open(PAGE);
+    expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
+    fill();
+    expect(approve()).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Reject' })).toBeDisabled();
+  });
+
+  it('names the programme and certification version of a rule request', async () => {
+    ruleRequests = pending(
+      'someone-else',
+      { programmeId: 'programme-1', ruleKey: 'welding-core', definition: { a: 1 } },
+      { subject: { programme: 'Welding', certification_version: 'Version 2: doc-7' } },
+    );
+    backend([RULES]);
+    open(PAGE);
+    expect(await screen.findByText('Programme: Welding')).toBeInTheDocument();
+    expect(screen.getByText('Certification rule version: Version 2: doc-7')).toBeInTheDocument();
+    expect(screen.getByText('Rule name: welding-core')).toBeInTheDocument();
+  });
+});
+
+describe('J160-J162-SCREENS AC6: one named approver', () => {
+  it('tells the author in a sentence, with no decision button', async () => {
+    ruleRequests = pending('person-1', { ruleKey: 'welding-core' });
+    backend([RULES]);
+    open(PAGE);
+    expect(
+      await screen.findByText(/A second named approver has to decide this request/),
+    ).toBeInTheDocument();
+    expect(approve()).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
+  });
+
+  it('says so instead of offering a form nothing can complete', async () => {
+    noCertification = true;
+    backend([RULES]);
+    open(PAGE);
+    expect(
+      await screen.findByText(/no certification rule version to draft from/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit for review' })).not.toBeInTheDocument();
   });
 });

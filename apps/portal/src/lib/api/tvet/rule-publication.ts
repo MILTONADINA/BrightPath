@@ -9,6 +9,22 @@ export interface GovernedRequest {
   payload: Record<string, unknown>;
   decision: string | null;
   review_reason?: string | null;
+  /** Named for a reviewer's rule requests only. */
+  subject?: { programme: string; certification_version: string } | null;
+}
+
+export interface VoidedResults {
+  requested_by: string | null;
+  total: number;
+  data: {
+    id: string;
+    kind: 'component_outcome' | 'award_decision';
+    learner: string;
+    name: string;
+    result: string;
+    recorded_by: string | null;
+  }[];
+  next_cursor: string | null;
 }
 
 export interface RulePublication {
@@ -141,5 +157,17 @@ export async function readInvalidationChoices(
       student_id: studentId || undefined,
     },
   });
+  return data;
+}
+
+export async function readVoidedResults(
+  requestId: string,
+  organizationId: string,
+  afterId?: string,
+): Promise<VoidedResults> {
+  const { data } = await backendApi.get(
+    `/tvet/outcome-invalidation-requests/${encodeURIComponent(requestId)}/voided-results`,
+    { params: { organization_id: organizationId, after_id: afterId, limit: 25 } },
+  );
   return data;
 }

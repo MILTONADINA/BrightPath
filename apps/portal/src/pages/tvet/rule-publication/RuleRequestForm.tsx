@@ -1,6 +1,7 @@
 /** J160: draft a competency rule version and read the published history. */
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
@@ -59,6 +60,16 @@ export function RuleRequestForm({ organizationId }: { organizationId: string }) 
       await client.invalidateQueries({ queryKey: ['tvet-rule-publication'] });
     },
   });
+
+  // Every rule version binds a certification rule version the drafter recorded.
+  if (choices.data && choices.data.programmes.length === 0) {
+    return (
+      <Alert severity="info">
+        You have no certification rule version to draft from, so a competency rule cannot be drafted
+        yet.
+      </Alert>
+    );
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault();

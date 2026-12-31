@@ -6,6 +6,7 @@ import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Typography from '@mui/material/Typography';
+import { useAuth } from '@/contexts/AuthContext';
 import { ReadFailure, WriteFailure } from '@/components/tertiary/request-feedback';
 import {
   listRequests,
@@ -16,6 +17,9 @@ import {
 import { useIntentId } from '@/pages/tertiary/staff/staff-intent';
 import { formField, type Form } from './fields';
 import { InvalidationFollowUp } from './InvalidationFollowUp';
+import { RequestDetails } from './RequestDetails';
+import { useVoidedResults } from './useVoidedResults';
+import { VoidedResultList } from './VoidedResults';
 
 interface Props {
   family: RequestFamily;
@@ -24,6 +28,12 @@ interface Props {
 
 function RequestCard({ family, organizationId, request }: Props & { request: GovernedRequest }) {
   const client = useQueryClient();
+  const { user } = useAuth();
+  const pending = request.decision === null;
+  // The author never decides their own request (feature 91 FR-017).
+  const own = request.author_id === user?.id;
+  const invalidation = family === 'outcome-invalidation-requests';
+  const voided = useVoidedResults(request.id, organizationId, invalidation && pending && !own);
   const [form, setForm] = useState<Form>({});
   const [open, setOpen] = useState(false);
   const { intentId, renew } = useIntentId(JSON.stringify([request.id, form]));
@@ -41,20 +51,23 @@ function RequestCard({ family, organizationId, request }: Props & { request: Gov
       await client.invalidateQueries({ queryKey: ['tvet-rule-publication'] });
     },
   });
-  const ready = Boolean(form.reason?.trim() && form.evidence_ref?.trim());
+  // No decision on results the reviewer has not been shown.
+  const seen = !invalidation || voided.isSuccess;
+  const ready = seen && Boolean(form.reason?.trim() && form.evidence_ref?.trim());
 
   return (
     <Card variant="outlined">
       <CardContent sx={{ display: 'grid', gap: 1 }}>
-        {Object.entries(request.payload)
-          .filter(([key]) => !/id$/i.test(key))
-          .map(([key, value]) => (
-            <Typography key={key} variant="body2" sx={{ wordBreak: 'break-word' }}>
-              {`${key}: ${typeof value === 'object' ? JSON.stringify(value) : String(value)}`}
-            </Typography>
-          ))}
+        <RequestDetails request={request} />
         <Typography variant="subtitle2">{`Status: ${request.decision ?? 'awaiting review'}`}</Typography>
-        {request.decision === null && (
+        {pending && own && (
+          <Typography variant="body2">
+            You drafted this request. A second named approver has to decide this request. If your
+            school has named only you, ask your school administrator to name one more.
+          </Typography>
+        )}
+        {pending && !own && invalidation && <VoidedResultList results={voided} />}
+        {pending && !own && (
           <Box sx={{ display: 'grid', gap: 1 }}>
             {formField(form, setForm, 'reason', 'Review reason')}
             {formField(form, setForm, 'evidence_ref', 'Review evidence reference')}
@@ -79,7 +92,7 @@ function RequestCard({ family, organizationId, request }: Props & { request: Gov
             </Box>
           </Box>
         )}
-        {family === 'outcome-invalidation-requests' && request.decision === 'approve' && (
+        {invalidation && request.decision === 'approve' && (
           <>
             <Button onClick={() => setOpen((value) => !value)} aria-expanded={open} sx={{ minHeight: 48 }}>
               Follow-up review

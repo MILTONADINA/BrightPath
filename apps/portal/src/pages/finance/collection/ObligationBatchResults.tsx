@@ -8,14 +8,15 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Link from '@mui/material/Link';
-import { Link as RouterLink } from 'react-router-dom';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
 import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
+import { useQuery } from '@tanstack/react-query';
+import { listReplacementRefusals } from './fee-replacement-api';
+import { ReplacementRefusal } from './ReplacementRefusal';
 import { resumeObligationBatch } from './collection-api';
 import type { ObligationBatch, ObligationItemPage } from './collection-types';
 import { CollectionEmpty, CollectionFailureNotice } from './CollectionStates';
@@ -37,6 +38,14 @@ export function ObligationBatchResults({
   const resume = useCollectionAction((intentId) =>
     resumeObligationBatch(intentId, batch.id),
   );
+  const unrecorded = items.data.some((row) => row.refusal_reason === 'unrecorded_fee_replacement');
+  // Needs the fee drafting permission; without it the row keeps its own text.
+  const refused = useQuery({
+    queryKey: ['finance-collection', 'obligation-batch', batch.id, 'replacements'],
+    queryFn: () => listReplacementRefusals(batch.id),
+    enabled: unrecorded,
+    retry: false,
+  });
   const severity = batch.counts.pending === 0 ? 'success' : 'warning';
 
   return (
@@ -93,12 +102,11 @@ export function ObligationBatchResults({
                 <TableCell>
                   {obligationItemText(item)}
                   {item.refusal_reason === 'unrecorded_fee_replacement' && (
-                    <>
-                      {' '}
-                      <Link component={RouterLink} to="/finance/fee-structure">
-                        Record which fee it replaces
-                      </Link>
-                    </>
+                    <ReplacementRefusal
+                      school={batch.organization_id}
+                      year={batch.academic_year_id}
+                      refusal={refused.data?.find((row) => row.item_id === item.id)}
+                    />
                   )}
                 </TableCell>
               </TableRow>

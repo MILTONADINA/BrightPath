@@ -5,7 +5,8 @@
 
 import { useState } from "react";
 import { FeeStructureSummaryCards } from "./FeeStructureSummaryCards";
-import { RecordReplacement, ReplacesSelect } from "./FeeReplacement";
+import { NewFeeReplaces, RecordReplacement } from "./FeeReplacement";
+import { replacesFields } from "./collection/replacement-targets";
 import { ErrorState } from "@/components/shared/ErrorState";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import AddIcon from "@mui/icons-material/Add";
@@ -100,7 +101,7 @@ export default function FeeStructureManagement() {
         billing_frequency: newFee.frequency,
         is_mandatory: true,
         is_active: newFee.is_active,
-        ...(newFee.replaces ? { replaces_fee_structure_id: newFee.replaces } : {}),
+        ...replacesFields(newFee.replaces),
       });
       setShowCreateDialog(false);
       setNewFee(EMPTY_FEE);
@@ -182,7 +183,7 @@ export default function FeeStructureManagement() {
                   <TableRow key={fee.id}>
                     <TableCell sx={{ fontWeight: 500 }}>
                       {fee.name}
-                      <RecordReplacement fee={fee} all={feeStructures} />
+                      <RecordReplacement fee={fee} onRecorded={() => void refetchStructures()} />
                     </TableCell>
                     <TableCell>
                       <Badge sx={categoryColors[fee.category]}>
@@ -281,7 +282,7 @@ export default function FeeStructureManagement() {
                 </Select>
               </Box>
             </Box>
-            <ReplacesSelect fee={{ academic_year_id: academicYearId ?? "", category: newFee.category }} all={feeStructures ?? []}
+            <NewFeeReplaces year={academicYearId ?? ""} category={newFee.category}
               value={newFee.replaces} onChange={(replaces) => setNewFee({ ...newFee, replaces })} />
           </Box>
           <DialogFooter>

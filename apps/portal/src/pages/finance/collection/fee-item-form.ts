@@ -5,6 +5,7 @@
  * There is no default school, period, cohort, currency or due rule.
  */
 import { isUuid } from './collection-ids';
+import { replacesFields } from './replacement-targets';
 import { DUE_OFFSET_MAX, type FeePolicyDueRule } from './collection-fee-types';
 import type { FeeItem, FeeItemCreateFields, FeeItemSupersedeFields } from './fee-item-types';
 
@@ -19,6 +20,8 @@ export interface FeeItemForm {
   academic_year_id: string;
   term_id: string;
   cohort_grade_level_id: string;
+  /** "kind:id" of the fee this one replaces, or empty; create only. */
+  replaces: string;
 }
 
 export type FeeItemErrors = Partial<Record<keyof FeeItemForm, string>>;
@@ -39,6 +42,7 @@ export function initialFeeItemForm(item: FeeItem | null): FeeItemForm {
     academic_year_id: item?.academic_year_id ?? '',
     term_id: item?.term_id ?? '',
     cohort_grade_level_id: item?.cohort_grade_level_id ?? '',
+    replaces: '',
   };
 }
 
@@ -100,6 +104,7 @@ export function toCreateFields(form: FeeItemForm): FeeItemCreateFields {
     academic_year_id: form.academic_year_id.trim(),
     ...(term ? { term_id: term } : {}),
     cohort_grade_level_id: form.cohort_grade_level_id.trim(),
+    ...replacesFields(form.replaces),
   };
 }
 

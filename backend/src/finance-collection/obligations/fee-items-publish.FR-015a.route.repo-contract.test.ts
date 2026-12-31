@@ -1991,3 +1991,124 @@ it('FR-019.a two fees of one published version cannot be recorded as replacing e
   await structureOrItemPolicy({ fee_structure_ids: [a, b] });
   await patchStructure(b, { replaces_fee_structure_id: a }).expect(409);
 });
+
+const replace = (principal: string, body: object) =>
+  post(principal, 'fee-replacements', { reason: 'Price correction', ...body });
+
+it('FR-019.b BP-FEE-POLICY-DRAFT-001 a grant-only drafter records what a structure replaces, with a reason, and the refused learner is billed once', async () => {
+  const issuer = periodIssuers[17];
+  const old = await ownStructure('Grant levy', 'annual');
+  const next = await ownStructure('Grant levy revised', 'annual');
+  const run = await billedThenSwapped(
+    issuer,
+    { fee_structure_ids: [old] },
+    { fee_structure_ids: [next] },
+  );
+  const act = {
+    fee_kind: 'structure',
+    fee_id: next,
+    replaces_fee_structure_id: old,
+  };
+  await replace(labelBursar, act).expect(403);
+  await replace(preparer, { ...act, reason: '  ' }).expect(400);
+  await replace(preparer, act).expect(201);
+  await replace(preparer, act).expect(201);
+  const row = await store.fee_structures.findFirstOrThrow({
+    where: { tenant_id: tenant, id: next },
+  });
+  expect([row.lineage_id, row.lineage_reason, row.lineage_recorded_by]).toEqual(
+    [old, 'Price correction', preparer],
+  );
+  expect(
+    await store.audit_logs.count({
+      where: {
+        tenant_id: tenant,
+        resource_id: next,
+        action: 'finance.fee.replacement_recorded',
+      },
+    }),
+  ).toBe(1);
+  await replace(preparer, {
+    ...act,
+    replaces_fee_structure_id: levyStructure,
+  }).expect(409);
+  expect(await run()).toEqual(
+    refusedAs('existing_obligation', 'Grant levy revised'),
+  );
+});
+
+it('FR-019.b BP-FEE-POLICY-DRAFT-001 a published fee item is linked afterwards; a fee of another school is not found', async () => {
+  const old = await ownStructure('Item link old', 'annual');
+  const linked = await gradeItem('Item link new');
+  await structureOrItemPolicy({ fee_item_ids: [linked] });
+  await replace(preparer, {
+    fee_kind: 'item',
+    fee_id: siblingItem,
+    replaces_fee_structure_id: old,
+  }).expect(404);
+  await replace(preparer, {
+    fee_kind: 'item',
+    fee_id: linked,
+    replaces_fee_item_id: siblingItem,
+  }).expect(404);
+  await replace(preparer, {
+    fee_kind: 'item',
+    fee_id: linked,
+    replaces_fee_structure_id: old,
+  }).expect(201);
+  const row = await store.finance_fee_items.findFirstOrThrow({
+    where: { tenant_id: tenant, id: linked },
+  });
+  expect([row.lineage_id, row.lineage_reason, row.amount.toFixed(2)]).toEqual([
+    old,
+    'Price correction',
+    '30.00',
+  ]);
+});
+
+it('FR-019.c BP-FEE-POLICY-DRAFT-001 the choices are paged and hold the fee items of the school', async () => {
+  const ask = { organization_id: school, academic_year_id: year };
+  type Page = Choices & {
+    fee_items: Array<{ id: string }>;
+    has_more: boolean;
+  };
+  const one = data<Page>(
+    await choices(preparer, { ...ask, limit: 1 }).expect(200),
+  );
+  const two = data<Page>(
+    await choices(preparer, { ...ask, limit: 1, page: 2 }).expect(200),
+  );
+  expect(one.has_more).toBe(true);
+  expect(two.fee_structures[0].id).not.toBe(one.fee_structures[0].id);
+  const all = data<Page>(await choices(preparer, ask).expect(200));
+  expect(all.fee_items.length).toBeGreaterThan(0);
+  expect(all.fee_items.map((row) => row.id)).not.toContain(siblingItem);
+});
+
+it('FR-019.d BP-INVOICE-ISSUE-001 the refusal list names the billed old fee and the new one', async () => {
+  const issuer = periodIssuers[18];
+  const old = await ownStructure('Shown levy', 'annual');
+  const next = await ownStructure('Shown levy revised', 'annual');
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, undefined, issuer).expect(201);
+  const latest = await republish(working, { fee_structure_ids: [next] });
+  await moveToTerm(term2);
+  const batch = data<{ id: string }>(await issue(latest, term2, issuer));
+  const read = (principal: string, id: string) =>
+    request(server())
+      .get('/api/v1/finance/fee-replacements/refusals')
+      .query({ batch_id: id })
+      .set('Authorization', bearer(principal));
+  const shown = data<{ rows: unknown[] }>(
+    await read(preparer, batch.id).expect(200),
+  );
+  expect(shown.rows).toContainEqual(
+    expect.objectContaining({
+      new_fees: [{ kind: 'structure', id: next, name: 'Shown levy revised' }],
+      old_fees: [{ kind: 'structure', id: old, name: 'Shown levy' }],
+    }),
+  );
+  await read(labelBursar, batch.id).expect(403);
+  await read(preparer, randomUUID()).expect(404);
+});

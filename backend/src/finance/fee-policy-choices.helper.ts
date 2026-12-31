@@ -1,4 +1,3 @@
-import { UnprocessableEntityException } from '@nestjs/common';
 import { financeForbidden } from './finance-refusal';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -29,17 +28,19 @@ export async function feePolicyChoices(
   const school = query.organization_id ?? (held.length === 1 ? held[0] : null);
   const limit = query.limit ?? 100;
   const take = limit + 1;
+  const skip = ((query.page ?? 1) - 1) * limit;
   const year = query.academic_year_id
     ? { academic_year_id: query.academic_year_id }
     : {};
   const own = [{ organization_id: null }, { organization_id: school }];
-  const [schools, tenant, academicYears, terms, grades, structures] =
+  const [schools, tenant, academicYears, terms, grades, structures, items] =
     await Promise.all([
       db.organizations.findMany({
         where: { tenant_id: tenantId, id: { in: held } },
         select: { id: true, name: true },
-        orderBy: { name: 'asc' },
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
         take,
+        skip,
       }),
       db.tenants.findUnique({
         where: { id: tenantId },
@@ -48,8 +49,9 @@ export async function feePolicyChoices(
       db.academic_years.findMany({
         where: { tenant_id: tenantId },
         select: { id: true, name: true },
-        orderBy: { start_date: 'desc' },
+        orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
         take,
+        skip,
       }),
       school && drafts && query.academic_year_id
         ? db.terms.findMany({
@@ -65,6 +67,7 @@ export async function feePolicyChoices(
             select: { id: true, name: true, academic_year_id: true },
             orderBy: [{ start_date: 'desc' }, { id: 'asc' }],
             take,
+            skip,
           })
         : [],
       school
@@ -73,6 +76,7 @@ export async function feePolicyChoices(
             select: { id: true, name: true },
             orderBy: [{ level: 'asc' }, { id: 'asc' }],
             take,
+            skip,
           })
         : [],
       school && query.academic_year_id
@@ -89,22 +93,63 @@ export async function feePolicyChoices(
             },
             orderBy: [{ name: 'asc' }, { id: 'asc' }],
             take,
+            skip,
+          })
+        : [],
+      school && drafts && query.academic_year_id
+        ? db.finance_fee_items.findMany({
+            where: {
+              tenant_id: tenantId,
+              organization_id: school,
+              ...year,
+              status: 'current',
+            },
+            select: {
+              id: true,
+              name: true,
+              category: true,
+              academic_year_id: true,
+              cohort_grade_level_id: true,
+            },
+            orderBy: [{ name: 'asc' }, { id: 'asc' }],
+            take,
+            skip,
           })
         : [],
     ]);
-  const lists = [schools, academicYears, terms, grades, structures];
-  if (lists.some((list) => list.length > limit)) {
-    throw new UnprocessableEntityException(
-      'There are more choices than one read holds',
-    );
-  }
+  const lists = [schools, academicYears, terms, grades, structures, items];
+  const page = <T>(rows: T[]) => rows.slice(0, limit);
+  // An item names its grade; a grade off this page is read by id.
+  const gradeNames = new Map(
+    items.length
+      ? (
+          await db.grade_levels.findMany({
+            where: {
+              tenant_id: tenantId,
+              id: { in: items.map((row) => row.cohort_grade_level_id) },
+            },
+            select: { id: true, name: true },
+            take,
+          })
+        ).map((grade) => [grade.id, grade.name])
+      : [],
+  );
   return {
-    pagination: 'STATIC_BOUNDED',
-    schools: schools.map((s) => ({ ...s, currency: tenant?.currency ?? null })),
-    academic_years: academicYears,
-    terms,
-    grade_levels: grades,
-    fee_structures: structures.map(({ grade_levels, ...structure }) => ({
+    pagination: 'OFFSET',
+    has_more: lists.some((list) => list.length > limit),
+    schools: page(schools).map((s) => ({
+      ...s,
+      currency: tenant?.currency ?? null,
+    })),
+    academic_years: page(academicYears),
+    terms: page(terms),
+    grade_levels: page(grades),
+    fee_items: page(items).map(({ cohort_grade_level_id, ...item }) => ({
+      ...item,
+      grade_level_id: cohort_grade_level_id,
+      grade_name: gradeNames.get(cohort_grade_level_id) ?? null,
+    })),
+    fee_structures: page(structures).map(({ grade_levels, ...structure }) => ({
       ...structure,
       grade_name: grade_levels?.name ?? null,
     })),

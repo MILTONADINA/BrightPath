@@ -41,6 +41,21 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/finance/fee-policy-choices',
     ledger: 'BM-041',
   },
+  // PENDING REGISTRATION: recording what a fee replaces and showing the fees a
+  // batch refused (FR-019.b, FR-019.d); no registered id covers either.
+  // PROVISIONAL 12-31, owner confirms before main.
+  {
+    operation: 'finance.fee_replacement.record',
+    requirement: 'finance.fee_replacement.record',
+    binding: 'POST /api/v1/finance/fee-replacements',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'finance.fee_replacement.refusals',
+    requirement: 'finance.fee_replacement.refusals',
+    binding: 'GET /api/v1/finance/fee-replacements/refusals',
+    ledger: 'BM-041',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

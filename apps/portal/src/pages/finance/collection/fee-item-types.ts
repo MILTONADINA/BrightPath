@@ -52,6 +52,8 @@ export interface FeeItemCreateFields extends FeeItemValueFields {
   term_id?: string;
   cohort_grade_level_id: string;
   currency: string;
+  replaces_fee_structure_id?: string;
+  replaces_fee_item_id?: string;
 }
 
 /**

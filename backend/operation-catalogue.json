@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:49a4bc0e884fada6820db5e859f29c007808e527baf4cded88eb9208f62311a9",
-  "count": 3468,
+  "digest": "sha256:4b56d95160d59302bde1e71d38e71bc8d3c447387917a6082bd4abaecf29ebb0",
+  "count": 3470,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8795,6 +8795,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-reminders.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/fee-replacements/refusals",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/fee-replacements/refusals",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-replacements.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/fee-structures",
@@ -32993,6 +33004,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/finance/finance-fee-reminder-trigger.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/finance/fee-replacements",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/finance/fee-replacements",
+      "owning_module": "finance",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/finance/finance-fee-replacements.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/finance/fee-structures",

@@ -20,6 +20,14 @@ export class FeePolicyChoicesQueryDto {
   @Min(1)
   @Max(100)
   limit?: number;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 1000, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1000)
+  page?: number;
 }
 
 export class FeeChoiceSchoolDto {
@@ -46,10 +54,18 @@ export class FeeChoiceStructureDto extends FeeChoiceDto {
   @ApiProperty() is_active!: boolean;
 }
 
+export class FeeChoiceItemDto extends FeeChoiceDto {
+  @ApiProperty() category!: string;
+  @ApiProperty({ format: 'uuid' }) academic_year_id!: string;
+  @ApiProperty({ format: 'uuid' }) grade_level_id!: string;
+  @ApiProperty({ type: String, nullable: true }) grade_name!: string | null;
+}
+
 /** FR-015: what the fee screens choose from, for one school the caller holds. */
 export class FeePolicyChoicesResponseDto {
-  /** Every list is whole: a longer one is refused, never cut. */
-  @ApiProperty({ enum: ['STATIC_BOUNDED'] }) pagination!: 'STATIC_BOUNDED';
+  /** FR-019.c: every list is one page; `has_more` says another page holds rows. */
+  @ApiProperty({ enum: ['OFFSET'] }) pagination!: 'OFFSET';
+  @ApiProperty() has_more!: boolean;
 
   @ApiProperty({ type: [FeeChoiceSchoolDto] }) schools!: FeeChoiceSchoolDto[];
   @ApiProperty({ type: [FeeChoiceDto] }) academic_years!: FeeChoiceDto[];
@@ -57,4 +73,5 @@ export class FeePolicyChoicesResponseDto {
   @ApiProperty({ type: [FeeChoiceDto] }) grade_levels!: FeeChoiceDto[];
   @ApiProperty({ type: [FeeChoiceStructureDto] })
   fee_structures!: FeeChoiceStructureDto[];
+  @ApiProperty({ type: [FeeChoiceItemDto] }) fee_items!: FeeChoiceItemDto[];
 }

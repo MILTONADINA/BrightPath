@@ -24,6 +24,10 @@ import {
 } from './fee-policy-scope.helper';
 import { assertOneTerm, lockFeeItems } from './fee-policy-items.helper';
 import { resolveDraftLines } from './fee-policy-lines.helper';
+import {
+  findFrozenVersion,
+  findRetriedVersion,
+} from './fee-policy-frozen.helper';
 
 /**
  * BP-FEE-POLICY-PUBLISH-001: publishes one immutable version of a draft
@@ -66,7 +70,7 @@ export class FeePolicyPublishService {
         (error.code === 'P2002' || error.code === 'P2034')
       ) {
         // A concurrent publisher froze this revision first: return that version.
-        const frozen = await this.findFrozenVersion(
+        const frozen = await findFrozenVersion(
           this.prisma,
           id,
           dto.expected_revision,
@@ -78,30 +82,6 @@ export class FeePolicyPublishService {
       }
       throw error;
     }
-  }
-
-  /** The published version of this draft's policy at this revision, if one is committed and in scope. */
-  private async findFrozenVersion(
-    db: Prisma.TransactionClient | PrismaService,
-    id: string,
-    revision: number,
-    scope: ActorOrganizationScope | undefined,
-    tenantId: string,
-  ) {
-    const draft = await db.fee_policy_versions.findFirst({
-      where: { id, tenant_id: tenantId, ...feePolicyWriteScopeWhere(scope) },
-      select: { policy_id: true },
-    });
-    if (!draft) return null;
-    return db.fee_policy_versions.findFirst({
-      where: {
-        policy_id: draft.policy_id,
-        tenant_id: tenantId,
-        status: 'published',
-        revision,
-        ...feePolicyWriteScopeWhere(scope),
-      },
-    });
   }
 
   private async publishInTransaction(
@@ -124,12 +104,23 @@ export class FeePolicyPublishService {
     });
     if (!draft) throw new NotFoundException('Fee policy draft not found');
     assertSeparationOfDuties(userId, draft);
-    if (draft.revision !== expectedRevision) throw feePolicyRevisionConflict();
+    if (draft.revision !== expectedRevision) {
+      // FR-016.b: the same request again (its response was lost) is answered
+      // with the version it froze; anything else saw a stale draft.
+      const mine = await findRetriedVersion(
+        tx,
+        { id, revision: expectedRevision, userId },
+        scope,
+        tenantId,
+      );
+      if (mine) return mine;
+      throw feePolicyRevisionConflict();
+    }
 
     // The loser of a concurrent publish, once it holds the lock, sees the
     // winner's committed version and returns it: one frozen version, no second
     // version number and no second audit row.
-    const already = await this.findFrozenVersion(
+    const already = await findFrozenVersion(
       tx,
       id,
       draft.revision,

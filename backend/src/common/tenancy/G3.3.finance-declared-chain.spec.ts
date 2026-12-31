@@ -127,6 +127,18 @@ const PINNED: ReadonlyArray<readonly [string, string, string, string]> = [
     '404 RELEASE.OPERATION.DISABLED',
   ],
   [
+    'FinanceFeeReplacementsController',
+    'GET /api/v1/finance/fee-replacements/refusals',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
+    'FinanceFeeReplacementsController',
+    'POST /api/v1/finance/fee-replacements',
+    'B',
+    '404 RELEASE.OPERATION.DISABLED',
+  ],
+  [
     'FinanceFeePolicyController',
     'GET /api/v1/finance/fee-policy-drafts',
     'B',

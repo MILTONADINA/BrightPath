@@ -28,6 +28,8 @@ import { useVersionedCollectionEditor } from './use-versioned-collection-editor'
 import { useGuardedLeave } from '@/hooks/useUnsavedInputGuard';
 import { FeeChoice } from './FeeChoice';
 import { listed, useFeeChoices, useFeeSession } from './use-fee-choices';
+import { ReplacesSelect } from './ReplacesSelect';
+import { useReplacementTargets } from './replacement-targets';
 
 const DUE_RULES = [
   { value: 'day_of_month', label: 'Day of the month (1-31)' },
@@ -101,6 +103,9 @@ export function FeeItemEditor({
     && listed(grades, form.cohort_grade_level_id) && terms.status === 'ready'
     && (!form.term_id || listed(terms, form.term_id));
   const guardedLeave = useGuardedLeave();
+  const targets = useReplacementTargets(
+    item ? '' : form.organization_id, form.academic_year_id
+  );
   const [errors, setErrors] = useState<FeeItemErrors>({});
   const creating = resource === null;
   const action = useCollectionAction((intentId) =>
@@ -114,6 +119,7 @@ export function FeeItemEditor({
     if (action.phase === 'failed') action.abandon();
     if (field === 'academic_year_id' || field === 'organization_id') editor.change('term_id', '');
     if (field === 'organization_id') editor.change('cohort_grade_level_id', '');
+    if (['organization_id', 'academic_year_id', 'category'].includes(field)) editor.change('replaces', '');
     setErrors({});
     editor.change(field, value);
   };
@@ -199,6 +205,10 @@ export function FeeItemEditor({
             }}
           />
         ))}
+        {creating && (
+          <ReplacesSelect targets={targets} category={form.category}
+            value={form.replaces} onChange={(value) => change('replaces', value)} />
+        )}
       </Box>
       <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
         <Button

@@ -141,6 +141,8 @@ const FINANCE_ACCEPTANCE_BY_REQUIREMENT: Readonly<
   ],
   'BP-FEE-POLICY-DRAFT-001': ['BP-FEE-POLICY-DRAFT-AC-001'],
   'finance.fee_policy_choices.read': ['finance.fee_policy_choices.read'],
+  'finance.fee_replacement.record': ['finance.fee_replacement.record'],
+  'finance.fee_replacement.refusals': ['finance.fee_replacement.refusals'],
   'BP-FEE-POLICY-PUBLISH-001': ['BP-FEE-POLICY-PUBLISH-AC-001'],
   'BP-INVOICE-ISSUE-001': [
     'BP-INVOICE-ISSUE-AC-001',
@@ -3292,6 +3294,36 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'school names and currency, years, terms, grade levels and fee structure names',
     recovery: 'a failed read is retried; nothing was changed',
     signal: 'finance_fee_policy_choices_read_total',
+  }),
+  // PENDING REGISTRATION: what a fee replaces (FR-019.b, FR-019.d).
+  financeOperation({
+    id: 'finance.fee_replacement.record',
+    binding: 'POST /api/v1/finance/fee-replacements',
+    requirement: 'finance.fee_replacement.record',
+    effect: 'ZERO_OR_ONE',
+    gates: F19_WRITE_GATES,
+    purpose: 'record which fee one fee structure or fee item replaces',
+    resourceScope:
+      'one fee of a school where the caller holds the stored draft grant, and a fee of the same year',
+    dutySeparation:
+      'the act of the drafter grant, as the structure relation is today; it bills nothing',
+    projection: 'the fee and the lineage it now carries',
+    recovery: 'the same record again writes nothing; another target is refused',
+    signal: 'finance_fee_replacement_recorded_total',
+  }),
+  financeOperation({
+    id: 'finance.fee_replacement.refusals',
+    binding: 'GET /api/v1/finance/fee-replacements/refusals',
+    requirement: 'finance.fee_replacement.refusals',
+    effect: 'NONE',
+    gates: F18_READ_GATES,
+    purpose: 'show the old and new fees of learners a batch refused',
+    resourceScope:
+      'one batch of a school where the caller holds the stored draft grant',
+    dutySeparation: 'a read; it changes nothing',
+    projection: 'fee names and ids per refused batch item, no amount',
+    recovery: 'a failed read is retried; nothing was changed',
+    signal: 'finance_fee_replacement_refusals_read_total',
   }),
   financeOperation({
     id: 'finance.fee_policy_draft.revise',

@@ -240,6 +240,24 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
     );
   });
 
+  it('FR-016.b a repeat by the same approver after the draft moved on returns the frozen version; another approver is refused', async () => {
+    draft = draftRow({ revision: 5 });
+    committed = {
+      id: 'frozen-v1',
+      status: 'published',
+      revision: 3,
+      version_no: 1,
+      published_by: APPROVER,
+    };
+    await expect(publish()).resolves.toBe(committed);
+    committed = { ...committed, published_by: 'someone-else' };
+    await expect(publish()).rejects.toMatchObject({
+      message: 'Fee policy draft changed; reload and retry',
+    });
+    expect(tx.fee_policy_versions.create).not.toHaveBeenCalled();
+    expect(tx.audit_logs.create).not.toHaveBeenCalled();
+  });
+
   it('numbers the next version after the latest published version of the same policy', async () => {
     tx.fee_policy_versions.aggregate.mockResolvedValue({
       _max: { version_no: 2 },

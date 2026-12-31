@@ -15,12 +15,50 @@ export interface FeeChoiceStructure extends Choice {
   is_active: boolean;
 }
 
+export interface FeeChoiceItem extends Choice {
+  category: string;
+  academic_year_id: string;
+  grade_level_id: string;
+  grade_name: string | null;
+}
+
 export interface FeeChoices {
   schools: Array<Choice & { currency: string | null }>;
   academic_years: Choice[];
   terms: Array<Choice & { academic_year_id: string }>;
   grade_levels: Choice[];
   fee_structures: FeeChoiceStructure[];
+  fee_items: FeeChoiceItem[];
+}
+
+type ChoicePage = Omit<FeeChoices, 'fee_items'> & {
+  fee_items?: FeeChoiceItem[];
+  has_more?: boolean;
+};
+
+/** A school with more pages than this is a fault, not a list to cut. */
+const MAX_PAGES = 100;
+
+/** FR-019.c: every page of every list, so no fee is out of reach. */
+async function readAllPages(params: URLSearchParams): Promise<FeeChoices> {
+  const all: FeeChoices = {
+    schools: [], academic_years: [], terms: [], grade_levels: [], fee_structures: [], fee_items: [],
+  };
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    if (page > 1) params.set('page', String(page));
+    const query = params.toString();
+    const { data } = await backendApi.get<ChoicePage>(
+      `/finance/fee-policy-choices${query ? `?${query}` : ''}`,
+    );
+    all.schools.push(...data.schools);
+    all.academic_years.push(...data.academic_years);
+    all.terms.push(...data.terms);
+    all.grade_levels.push(...data.grade_levels);
+    all.fee_structures.push(...data.fee_structures);
+    all.fee_items.push(...(data.fee_items ?? []));
+    if (!data.has_more) return all;
+  }
+  throw new Error('Too many fee choices to read');
 }
 
 const inFlight = new Map<string, Promise<FeeChoices>>();
@@ -37,11 +75,7 @@ export function readFeeChoices(
   const params = new URLSearchParams();
   if (isUuid(school)) params.set('organization_id', school);
   if (isUuid(year)) params.set('academic_year_id', year);
-  const query = params.toString();
-  const request = backendApi
-    .get<FeeChoices>(`/finance/fee-policy-choices${query ? `?${query}` : ''}`)
-    .then(({ data }) => data)
-    .finally(() => inFlight.delete(key));
+  const request = readAllPages(params).finally(() => inFlight.delete(key));
   inFlight.set(key, request);
   return request;
 }

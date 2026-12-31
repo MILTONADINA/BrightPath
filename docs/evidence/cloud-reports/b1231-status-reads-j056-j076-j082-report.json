@@ -77,7 +77,8 @@
     "not_proven": [
      4,
      6
-    ]
+    ],
+    "point_3_basis": "BP-OPS-SIGNAL-001 is in ROLE_CAPABILITIES for platform_operator only, the role the guard's grant carries; GET /me/capabilities was not called live."
    },
    "self_check": "1,2,3,5,7,8 yes. 4: the telemetry read yes, the database size read no (role label). 6: admits, refuses without grant and for a support session; another school does not apply to a platform read.",
    "writers": "platform_request_telemetry: RequestTelemetryInterceptor on every tenant request that reaches a handler."
@@ -137,13 +138,19 @@
   "restore_notes": "PASS: 292 notes, 0 problems",
   "migration_rls": "FAIL on platform_* pricing tables only (from dev); nothing for telemetry",
   "persistence_contract": "FAIL on platform_* and subscription_policy_drafts findings; nothing for telemetry",
-  "wire_contract": "FAIL: floors 489<493 and 39<45, platform_school_offers.amount_minor, two stale hr_staff_assignments rows, stale inventory. Not compared with a base run (the comparison tree could not run it).",
+  "wire_contract": "FAIL: floors 489<493 and 39<45, platform_school_offers.amount_minor, two stale hr_staff_assignments rows, stale inventory. Whether any of the floor difference is from this branch is not established.",
   "release_catalogue": "entries=334 failures=30 unmapped_new=29; comparison entries=331 failures=33; no unmapped route that the comparison lacks",
   "not_run": [
    "Flutter",
-   "preflight G3.4 node tests",
-   "e2e"
-  ]
+   "supabase/migrations node tests including preflight G3.4 (not run)",
+   "e2e",
+   "semgrep ratchet (semgrep not installed)"
+  ],
+  "backend_other_specs_reading_app_module_schema_or_migrations": "173 unit suite files run: head 60 failed/3655 passed/3715; comparison 61/3651/3712; no head-only failure. Repo-contract files of that list: head 30 failed/696 passed/726; comparison 29/697/726; the one difference is staff-grant-admission 'refuses once the staff grant has ended' (429 for 403), which fails intermittently on both trees when run alone (head 3 of 4, comparison 2 of 4).",
+  "comparison_tree_note": "The comparison tree is 81d5aadd10 in a second worktree sharing head's node_modules and generated Prisma client, so it is not a clean base; its wire-contract script failed naming the new telemetry model.",
+  "migration_review": "FAIL (RESTORE_PATH_MISSING and others on 20261230003400 from dev); nothing for telemetry",
+  "rerun_on_head_13dc3643d2": "orphan tests 0 orphans; applied-schema PASS; behavioural and cross-surface proofs PASS; edge unchecked writes OK; restore notes PASS; persistence contract, migration review and migration RLS FAIL as above; portal typecheck 0 errors",
+  "j076_support_session_test": "Added after the code; passed on first run, never red."
  },
  "migration": {
   "number": "20261230010400",

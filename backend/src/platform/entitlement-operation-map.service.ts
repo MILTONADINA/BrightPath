@@ -5,8 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlanCatalogueAuthority } from './plan-catalogue-authority';
 import type {
   OperationMapChoiceQueryDto,
   OperationMapDetailDto,
@@ -35,7 +35,7 @@ const conflict = () => new ConflictException('SAAS.OPERATION_MAP.CONFLICT');
 export class EntitlementOperationMapService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly authority: OperatorGrantPriceListAuthority,
+    private readonly authority: PlanCatalogueAuthority,
   ) {}
 
   async list(
@@ -84,7 +84,7 @@ export class EntitlementOperationMapService {
   }
 
   async draft(actor: string, input: OperationMapDraftDto) {
-    await this.authority.assert(actor, 'saas.catalog.manage');
+    await this.authority.assert(actor, 'saas.catalog.manage', true);
     const pairs = new Set(
       input.entries.map((e) => `${e.entitlement_key} ${e.operation_id}`),
     );
@@ -102,7 +102,7 @@ export class EntitlementOperationMapService {
   }
 
   async publish(actor: string, version: number, intent: string) {
-    await this.authority.assert(actor, 'saas.catalog.approve');
+    await this.authority.assert(actor, 'saas.catalog.approve', true);
     const map = await this.load(this.prisma, version);
     if (map.drafted_by === actor.toLowerCase()) {
       throw new ForbiddenException(

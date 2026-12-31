@@ -5,8 +5,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlanCatalogueAuthority } from './plan-catalogue-authority';
 import type {
   PlanEntitlementDraftDto,
   PlanEntitlementPageDto,
@@ -29,7 +29,7 @@ const projection = Prisma.sql`
 export class PlanEntitlementService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly authority: OperatorGrantPriceListAuthority,
+    private readonly authority: PlanCatalogueAuthority,
   ) {}
 
   async list(
@@ -82,7 +82,7 @@ export class PlanEntitlementService {
   }
 
   async draft(actor: string, input: PlanEntitlementDraftDto) {
-    await this.authority.assert(actor, 'saas.catalog.manage');
+    await this.authority.assert(actor, 'saas.catalog.manage', true);
     return this.write(Prisma.sql`SELECT public.plan_entitlement_draft(
       ${actor}::uuid, ${input.intent_id}, ${input.plan_tier}, ${input.feature_key},
       ${input.is_enabled}, ${input.limit_value ?? null}::integer,
@@ -90,7 +90,7 @@ export class PlanEntitlementService {
   }
 
   async publish(actor: string, id: string, intent: string) {
-    await this.authority.assert(actor, 'saas.catalog.approve');
+    await this.authority.assert(actor, 'saas.catalog.approve', true);
     const draft = await this.load(this.prisma, id);
     if (draft.drafted_by === actor.toLowerCase()) {
       throw new ForbiddenException('SAAS.ENTITLEMENT.SECOND_OPERATOR_REQUIRED');

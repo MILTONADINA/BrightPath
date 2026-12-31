@@ -30,8 +30,9 @@ import {
   startChainDb,
   type SeededSchool,
 } from '../enrolment-read/enrolment-read-db.spec-helper';
-import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlanCatalogueAuthority } from './plan-catalogue-authority';
+import { rosteredGrants } from './plan-catalogue-authority.spec-helper';
 import { SaasCancellationController } from '../subscriptions/lifecycle/saas-cancellation.controller';
 import { SaasCancellationService } from '../subscriptions/lifecycle/saas-cancellation.service';
 import { ReleaseOperationGuard } from '../subscriptions/release/release-operation.guard';
@@ -285,7 +286,16 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       ],
       providers: [
         PlanEntitlementService,
-        OperatorGrantPriceListAuthority,
+        {
+          provide: PlanCatalogueAuthority,
+          useFactory: () =>
+            new PlanCatalogueAuthority(
+              rosteredGrants(
+                () => prisma,
+                () => [maker, checker],
+              ),
+            ),
+        },
         SaasCancellationService,
         AuditService,
         AuthoritySourceResolver,

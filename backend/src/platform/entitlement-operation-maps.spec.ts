@@ -18,8 +18,9 @@ import {
   seedTenant,
   startChainDb,
 } from '../enrolment-read/enrolment-read-db.spec-helper';
-import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlanCatalogueAuthority } from './plan-catalogue-authority';
+import { rosteredGrants } from './plan-catalogue-authority.spec-helper';
 import { resolveMappedOperations } from '../tenancy-lifecycle/entitlement-suspension.helper';
 import { EntitlementOperationMapController } from './entitlement-operation-map.controller';
 import { EntitlementOperationMapService } from './entitlement-operation-map.service';
@@ -136,7 +137,16 @@ describe('feature-36 J135 entitlement operation maps on the migration chain', ()
       controllers: [EntitlementOperationMapController],
       providers: [
         EntitlementOperationMapService,
-        OperatorGrantPriceListAuthority,
+        {
+          provide: PlanCatalogueAuthority,
+          useFactory: () =>
+            new PlanCatalogueAuthority(
+              rosteredGrants(
+                () => prisma,
+                () => [maker, checker, nobody],
+              ),
+            ),
+        },
         { provide: PrismaService, useValue: prisma },
         { provide: APP_GUARD, useClass: MfaPolicyGuard },
       ],

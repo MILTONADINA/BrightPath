@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
 import { OwnerContractController } from './owner-contract.controller';
 import { PlatformController } from './platform.controller';
-import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
+import { PlanCatalogueAuthority } from './plan-catalogue-authority';
 import { PlanEntitlementController } from './plan-entitlement.controller';
 import { PlanEntitlementService } from './plan-entitlement.service';
 import { EntitlementOperationMapController } from './entitlement-operation-map.controller';
@@ -82,7 +82,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     PlatformReleaseReadinessController,
   ],
   providers: [
-    OperatorGrantPriceListAuthority,
+    PlanCatalogueAuthority,
     PlanEntitlementService,
     EntitlementOperationMapService,
     PlatformService,

@@ -20492,16 +20492,18 @@ binding, never from a client value or a route marker. A school whose plan holds 
 map in force names for that operation MUST be refused with a plain sentence before the handler runs. The
 map in force is the approved version with the highest number; with no approved version the request is
 decided as before. A school's plan is its subscription's plan tier and that tier's current enabled
-entitlements; a school with no resolvable plan holds no feature. A school whose billing period began
+entitlements; a school with no resolvable plan holds no feature. PROVISIONAL (CTO default 1 of
+2026-12-31): activation of accepted terms MUST write, in the same transaction, the plan the accepted offer
+names, or no plan when the offer names none the catalogue holds; while a free trial runs by the server
+clock every mapped operation MUST be allowed; after it, a school with no plan is refused mapped writes
+only, so it can still read; and the plan map MUST NEVER refuse a read or an export. A school whose billing period began
 before the publication MUST be refused only from its next period, that is, only when the map in force at
 the start of its period also refuses it; a school with no recorded period is refused at once. A
 suspension MUST stop the mapped catalogue operations it recorded. A map MUST NOT name, and MUST NOT be
 enforced on, a read (GET or HEAD), sign-in, sign-out or account recovery, an export or download of the
 school's data, paying or disputing a payment, cancelling, withdrawing or revoking, safeguarding and
 safety, appeals, or support: the draft refuses such an operation and the boundary ignores it. A principal
-with no school is not subject to this clause. The five `platform.entitlement_maps.*` operations that
-publish the map are matched by the operator platform adapter only as exact tuples, under the same
-conditions as INV-AUTHZ-567.
+with no school is not subject to this clause.
 
 **Falsified by:** a school without the feature reaching a mapped handler after its next period began; a
 school with the feature refused; a request refused with no approved version; a school refused inside the
@@ -20511,8 +20513,24 @@ period that began before publication; a protected operation drafted into a map o
 that could name a read, a payment or a safeguarding act would let a commercial setting hold a school's
 records or a child's safety behind a paywall.
 
-**Enforced by:** `backend/src/tenancy-lifecycle/plan-operation-map.INV-AUTHZ-594.spec.ts`
-and `backend/src/release-authority/first-school-platform-execution.spec.ts`.
+**Enforced by:** `backend/src/tenancy-lifecycle/plan-operation-map.INV-AUTHZ-594.spec.ts`.
+
+### INV-AUTHZ-595 — The operation-map routes MUST be matched for execution only as exact tuples
+
+**Applies to:** the operator platform execution adapter (`ENTITLEMENT_MAP_BINDINGS`).
+
+**Normative:** Each of the five `platform.entitlement_maps.*` operations that list, offer choices for,
+read, draft and publish an operation map is matched only when the catalogue entry's id and binding are
+exactly the listed pair, under the same conditions as INV-AUTHZ-567. A prefix, another method or path, or
+another scope or authentication class MUST NOT match.
+
+**Falsified by:** an entry whose id or binding differs from the listed pair being matched; one of the five
+listed pairs not being matched.
+
+**Why:** A missing tuple leaves the screen that publishes the map unreleasable, and a wider match admits a
+route nobody reviewed.
+
+**Enforced by:** `backend/src/release-authority/first-school-platform-execution.spec.ts`.
 
 ### INV-AUTHZ-190 — A manifest-enabled operation MUST NOT be refused by a second, hard-coded admission list
 

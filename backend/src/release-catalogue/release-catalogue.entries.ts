@@ -882,7 +882,6 @@ function planEntitlementEntries(): CatalogueEntry[] {
       projection:
         'feature version, approval and pricing provenance; no intent keys',
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-      deny_only: true,
       semantic_digest: `sem.v1:${id}`,
     };
   });
@@ -940,7 +939,6 @@ function entitlementMapEntries(): CatalogueEntry[] {
         : 'read only; no second actor',
       projection: 'map version, entries and approval facts; no intent keys',
       effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-      deny_only: true,
       semantic_digest: `sem.v1:${id}`,
     };
   });
@@ -9780,7 +9778,6 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
         'live recorded owner only; no role label confers authority',
       projection,
       effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
-      deny_only: true,
       semantic_digest: `sem.v1:${id}`,
     };
   };

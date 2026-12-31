@@ -55,6 +55,11 @@ function stub(caps: string[], state: string, steps: unknown[] = []) {
   );
 }
 
+/** FR-024.a: a holder without triage has no list; the case comes from the link sent. */
+function renderSentCase() {
+  renderWithProviders(<ModerationWorkspacePage />, { route: `/?case=${REPORT}` });
+}
+
 async function openCase() {
   await userEvent.click(await screen.findByText(/Abuse · Harassment/));
 }
@@ -67,7 +72,7 @@ describe('US-09.2 moderation workspace', () => {
     setOnline(true);
   });
 
-  it('is denied without moderation.view and never lists cases', async () => {
+  it('is denied without moderation.triage or view and never lists cases', async () => {
     stub([], 'reported');
     renderWithProviders(<ModerationWorkspacePage />);
     expect(await screen.findByText('You do not have access to this area.')).toBeInTheDocument();
@@ -75,7 +80,7 @@ describe('US-09.2 moderation workspace', () => {
   });
 
   it('lists cases with the minimum projection and shows no content, only a digest', async () => {
-    stub(['communication.moderation.view'], 'reported');
+    stub(['communication.moderation.view', 'communication.moderation.triage'], 'reported');
     renderWithProviders(<ModerationWorkspacePage />);
     await openCase();
     expect(await screen.findByText(/Evidence fingerprint/)).toBeInTheDocument();
@@ -84,8 +89,7 @@ describe('US-09.2 moderation workspace', () => {
 
   it('renders no tab or button for a capability the caller lacks (absent, not disabled)', async () => {
     stub(['communication.moderation.view'], 'reported');
-    renderWithProviders(<ModerationWorkspacePage />);
-    await openCase();
+    renderSentCase();
     await screen.findByText(/Evidence fingerprint/);
     expect(screen.queryByRole('tab', { name: 'Triage' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Record triage' })).not.toBeInTheDocument();
@@ -101,8 +105,7 @@ describe('US-09.2 moderation workspace', () => {
   it('requires reasons and sends intent_id with a matching Idempotency-Key', async () => {
     stub(['communication.moderation.view', 'communication.moderation.decide'], 'triaged');
     vi.mocked(backendApi.post).mockResolvedValue({ data: { id: 's1' } } as never);
-    renderWithProviders(<ModerationWorkspacePage />);
-    await openCase();
+    renderSentCase();
     await userEvent.click(await screen.findByLabelText('The rules were broken'));
     await userEvent.click(screen.getByRole('button', { name: 'Record decision' }));
     expect(screen.getByText(/Please write the reasons/)).toBeInTheDocument();
@@ -120,8 +123,7 @@ describe('US-09.2 moderation workspace', () => {
   it('shows the conflict banner and removes the forms on a conflict code', async () => {
     stub(['communication.moderation.view', 'communication.moderation.decide'], 'triaged');
     vi.mocked(backendApi.post).mockRejectedValue(apiError('MODERATION_ACTOR_CONFLICTED'));
-    renderWithProviders(<ModerationWorkspacePage />);
-    await openCase();
+    renderSentCase();
     await userEvent.click(await screen.findByLabelText('The rules were not broken'));
     await userEvent.type(screen.getByLabelText(/Reasons/), 'No breach found.');
     await userEvent.click(screen.getByRole('button', { name: 'Record decision' }));
@@ -138,8 +140,7 @@ describe('US-09.2 moderation workspace', () => {
     expect(latestDecisionId(steps)).toBe(DECISION);
     stub(['communication.moderation.view', 'communication.moderation.restrict'], 'decided_violation', steps);
     vi.mocked(backendApi.post).mockResolvedValue({ data: {} } as never);
-    renderWithProviders(<ModerationWorkspacePage />);
-    await openCase();
+    renderSentCase();
     const form = (await screen.findByRole('heading', { name: 'Restriction' })).closest('form') as HTMLElement;
     await userEvent.click(within(form).getByRole('combobox'));
     await userEvent.click(await screen.findByRole('option', { name: 'Stop sending in this conversation' }));
@@ -155,7 +156,7 @@ describe('US-09.2 moderation workspace', () => {
 
   it('shows the offline state and does not list cases offline', async () => {
     setOnline(false);
-    stub(['communication.moderation.view'], 'reported');
+    stub(['communication.moderation.triage'], 'reported');
     renderWithProviders(<ModerationWorkspacePage />);
     expect(await screen.findByText('Online required; nothing is saved here')).toBeInTheDocument();
     expect(vi.mocked(backendApi.get).mock.calls.some(([p]) => p === '/communication/moderation/cases')).toBe(false);

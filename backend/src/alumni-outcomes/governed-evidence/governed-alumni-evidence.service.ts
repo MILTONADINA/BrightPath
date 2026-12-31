@@ -114,6 +114,7 @@ export class GovernedAlumniEvidenceService {
     );
     return {
       data: versions.flatMap((version) => version ?? []),
+      pagination: 'LIVE_KEYSET' as const,
       next_cursor: rest.length > page.length ? page[page.length - 1] : null,
     };
   }

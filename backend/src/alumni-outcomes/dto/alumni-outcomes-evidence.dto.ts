@@ -80,4 +80,5 @@ export class AlumniEvidencePageView {
   @ApiProperty({ type: () => [AlumniEvidenceSubjectVersionView] })
   data!: AlumniEvidenceSubjectVersionView[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }

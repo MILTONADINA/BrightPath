@@ -83,4 +83,5 @@ export class RestrictedFundView {
 export class RestrictedFundPageView {
   @ApiProperty({ type: [RestrictedFundView] }) data!: RestrictedFundView[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }

@@ -25,6 +25,7 @@ import {
   AlumniOutcomesOperation,
 } from './alumni-outcomes-activation.guard';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { EvidenceSubjectKeyPipe } from './evidence-subject-key.pipe';
 import { resolveAlumniOutcomesContext } from './alumni-outcomes-scope.helper';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import {
@@ -102,7 +103,7 @@ export class AlumniMetricValuesEvidenceController {
   @ApiOperation({ summary: 'The version in force for one subject' })
   @ApiResponse({ status: 200, type: AlumniEvidenceVersionView })
   read(
-    @Param('subjectKey') subjectKey: string,
+    @Param('subjectKey', EvidenceSubjectKeyPipe) subjectKey: string,
     @Query() query: AlumniEvidenceSchoolDto,
     @Req() req: RoleScopedRequest,
   ) {

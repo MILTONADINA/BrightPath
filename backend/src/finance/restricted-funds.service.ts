@@ -133,6 +133,7 @@ export class RestrictedFundsService {
     const page = rows.slice(0, limit);
     return {
       data: page.map(view),
+      pagination: 'LIVE_KEYSET' as const,
       next_cursor: rows.length > limit ? page[page.length - 1].id : null,
     };
   }

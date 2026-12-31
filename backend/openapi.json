@@ -247471,11 +247471,18 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "FinanceQuarantineRowDto": {
@@ -292852,11 +292859,18 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "AlumniEvidenceVersionView": {

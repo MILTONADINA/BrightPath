@@ -1,0 +1,74 @@
+{
+  "brief": "b1231 cloud verdict: J199 redirect allowlist",
+  "verdict": "FIX",
+  "head": "4172ed916c34fc64bc9f80a5cd0a79af244ea15e (feature/cloud-b1231-j199-redirect-allowlist; judged as is, not lifted onto origin/dev b4c62eb839)",
+  "criteria": [
+    "AC-001 draft, second operator publishes, reads back: HOLDS over the module routes with stored grant rows; redirect-allowlist-lifecycle.http.spec.ts:153; controller.ts:45-107",
+    "AC-002 no grant, school-bound account, support session: HOLDS for draft and the three reads (403, nothing written); publish is not exercised by these three cases. There is no school target on these routes, so 'another school' is the school-bound case. platform-operator-grant.guard.ts:21-26, common/request-identity.ts requestGrantPrincipalId",
+    "AC-003 no step-up and Bearer writes refused: HOLDS with a faked elevation decision; redirect-allowlist-lifecycle.http.spec.ts:190-205; elevation-purpose-routes.ts:104-107",
+    "AC-004 one catalogue row per route on a pending id: rows present (redirect-allowlist.entries.ts); deny_only missing (finding 2)",
+    "AC-005 screen, menu entry, pickers, failed read: HOLDS; navOperationBindings.ts:156, nav-bound-screens.ts:64, platform.routes.tsx:149, RedirectAllowlistPage.tsx, ReadFailure.tsx",
+    "Operator-only doors, tenant boundary: a school-bound or impersonated caller is refused; the tables are platform tables with no tenant data. Which operators are admitted: finding 1",
+    "Money: not applicable (no money path in the diff)"
+  ],
+  "two_person_acts": {
+    "1 approve carries the reviewed version": "HOLDS. The approve request names an immutable draft id (migration 20261229225400 lines 66-75); base_version is compared inside the publish transaction and unique(surface, version) settles a race, both answering 409: redirect-allowlist-publish.helper.ts:49-70",
+    "2 summary uses the applying predicate, cleared and zero included": "PARTLY. The picker shows the stored draft.origins that the reader applies (RedirectAllowlistForms.tsx PublishForm; redirect-allowlist-published.service.ts). A zero-origin draft, which the API accepts and which blocks every redirect of that surface, shows only '(0 origins' and an empty list with no words (RedirectAllowlistForms.tsx, RedirectAllowlistPage.tsx 'In force now'). Before the first version the approver is told only 'The earlier rules apply' and cannot see the legacy rows being replaced. See follow_ups",
+    "3 every editor is an author": "HOLDS. Drafts are never updated; the one author cannot approve: redirect-allowlist-publish.helper.ts refuseSelfApproval, DB CHECK migration line 57",
+    "4 existing drafts have an author": "HOLDS. drafted_by NOT NULL from creation, migration line 35; this branch adds no migration"
+  },
+  "findings": [
+    {
+      "n": 1,
+      "severity": "HIGH",
+      "title": "Any live platform operator may draft and publish; CTO default 5 names only the roster entry for that exact duty",
+      "where": "backend/src/common/security-content/redirect-allowlist-operators.ts:20-28 (ignores the family, asks only holdsLivePlatformOperator); redirect-allowlist-lifecycle.controller.ts:42 (no roster check)",
+      "rule": "defaults-cloud-1231.md point 5: 'only the roster entry naming that exact duty, never any rostered operator; another person approves' and general (a): signed roster entry plus the live grant. PROVISIONAL, owner may overrule.",
+      "context": "The build brief ordered 'bind to the existing live platform operator grant; NO new grant' and the builder followed it; the default is later. A roster duty is not a new grant. authority-operator-roster.helper.ts (operatorEntryRefusal) is the existing per-duty check.",
+      "impact": "A publication replaces the list behind the invitation, sign-up resume and recovery links of every school. Any two operators can do it, including one that leaves the portal origin out, which refuses those links platform-wide.",
+      "fix": "Require the roster entry naming the duty, in addition to the live grant, for draft and publish; test refusal of a rostered operator without that duty. If the duty id is not decided, refuse by default."
+    },
+    {
+      "n": 2,
+      "severity": "HIGH",
+      "title": "Production-mode admission census is red on this head",
+      "where": "backend/src/release-catalogue/fragments/redirect-allowlist.entries.ts (no deny_only); release-authority/production-mode-admission-census.spec.ts:627",
+      "evidence": "UNCLASSIFIED REFUSAL platform.redirect_allowlist.draft.create BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED",
+      "fix": "Default 19 (finish brief lead-b1231-j199-deny-only.md): deny_only: true, ids into the US-39.3 and G5.5 lists, census rewritten by its writer. The builder reported this red; the head cannot join as it is."
+    }
+  ],
+  "medium_findings": [
+    "The step-up test the rules require is missing: redirect-allowlist-lifecycle.http.spec.ts registers only ReleaseAdmissionGuard, fakes elevations.decide, and runs no IdempotencyInterceptor or other global guard (app.module.ts:462-556). No test shows stale step-up refused, step up, retry with the same Idempotency-Key, done exactly once. The route guard runs before the interceptor, so by reading the retry should work; it is not proved.",
+    "Stale draft dead end: after SECURITY.VERSION.STALE the screen says 'Save a new draft', but useIntent (redirect-allowlist-api.ts) keeps the same intent id for the same text and reason, so Save draft replays the old stale draft, reports 'Draft saved', and nothing appears under drafts to publish until the text or reason changes or the page reloads. redirect-allowlist-lifecycle.service.ts draft applyOnce. Found by reading the code."
+  ],
+  "can_a_user_do_it": {
+    "port bound to the operator grant": "Yes in a non-restricted runtime, for any two live operators (see finding 1)",
+    "routes mounted (5)": "Yes in a non-restricted runtime; a release-restricted runtime refuses them, and production mode refuses with EXECUTION_IDENTITY_UNRESOLVED",
+    "screen, menu entry, pickers": "Non-restricted only. The menu entry is bound to BP-OPS-SIGNAL-001, which the staging operator publication emits. enabled-screens is not edited, so a release build does not show the screen",
+    "catalogue rows (5)": "Present; not finished without deny_only"
+  },
+  "follow_ups": [
+    "Publishing accepts an empty list and a list without the deployment's own portal origin; consider refusing or requiring an explicit acknowledgement, and say 'No addresses: every redirect is refused' on screen",
+    "A first published version replaces legacy redirect_allowlist rows, including their path limits, with any path on the origin (redirect-allowlist.service.ts entriesFor); the approver does not see those rows",
+    "PROVISIONAL: step-up purpose PLATFORM_ROLE_GRANT is reused and its dialog says 'Grant or remove platform access' (step-up-purpose-labels.ts:8)",
+    "PROVISIONAL: the menu entry is bound to another duty's id (BP-OPS-SIGNAL-001)",
+    "The operator grant is read before the publish transaction, not inside it (redirect-allowlist-lifecycle.service.ts publish)",
+    "The publish picker does not show who drafted, so a drafter learns only from the refusal",
+    "INV-AUTHZ-350 gains the five routes; G5.5 pins need their writer (both reported by the builder, not rerun here)",
+    "Merge with origin/dev b4c62eb839 conflicts in: FR-010.prototypeModulesAbsent.test.ts, navOperationBindings.ts, nav-bound-screens.ts, FR-010.everyBoundScreenEntry.test.tsx, backend/operation-catalogue.json, G3.3.first-half-operations.spec.ts, release-list-cites-registered-rows.repo-contract.test.ts"
+  ],
+  "tests_run": {
+    "backend redirect allowlist http, service and catalogue fragment specs": "Test Suites: 3 passed, 3 total; Tests: 39 passed, 39 total",
+    "portal pages/platform/redirect-allowlist": "Test Files 2 passed (2); Tests 12 passed (12)",
+    "admission census, wave-b wiring, separation-of-duty, G3.3, fr-007": "Test Suites: 2 failed, 3 passed, 5 total; Tests: 2 failed, 354 passed, 356 total (census: finding 2; G3.3 enumeration names only academic.grade_level.create and conduct.safety_assignment.list, which the builder reports as unclassified on base; base not rerun here)",
+    "backend tsc": "rc 0",
+    "portal typecheck": "portal typecheck: 0 errors; PASS",
+    "packages/shared tsc": "rc 0"
+  },
+  "not_done": [
+    "gitleaks is not installed in this container; this branch adds only this JSON report over the judged head",
+    "Whole affected folders, ratchets [36] [43] [44] and the two code-quality subgates were not run (verifier scope; no product file changed)",
+    "The full global guard chain was not exercised for a tenant-less operator",
+    "PostgreSQL repo-contract tests were not run (no Docker)"
+  ]
+}

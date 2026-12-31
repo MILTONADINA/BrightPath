@@ -25,8 +25,7 @@ interface Props {
 
 export default function CancellationTermsDraftForm({ path, disabled, onSaved, onFailed }: Props) {
   const { runWithStepUp } = useStepUp();
-  // The notice preset is a suggestion the drafter can change; at least one day.
-  const [days, setDays] = useState<Record<string, string>>({ notice_period_days: '30' });
+  const [days, setDays] = useState<Record<string, string>>({});
   const [kept, setKept] = useState<string[]>([]);
   const [source, setSource] = useState('');
   const [from, setFrom] = useState('');

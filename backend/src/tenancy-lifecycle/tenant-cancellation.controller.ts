@@ -1,4 +1,6 @@
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import { requestGrantPrincipalId } from '../common/request-identity';
+import { SkipIdempotency } from '../common/skip-idempotency.decorator';
 import {
   Body,
   Controller,
@@ -25,6 +27,8 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { RequiresRecordedTenantOwner } from '../auth/roles.decorator';
 import {
   OwnerCancellationReviewDto,
   TenancyLifecycleCancelServiceDto,
@@ -59,11 +63,14 @@ export class TenantCancellationController {
   ) {}
 
   @Get()
+  @UseGuards(RolesGuard)
+  @RequiresRecordedTenantOwner()
   @ApiOperation({
     summary: 'Review the current terms before cancelling service',
   })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiOkResponse({ type: OwnerCancellationReviewDto })
+  @ProjectResponseOnto(OwnerCancellationReviewDto)
   async review(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Req() req: Request,
@@ -101,6 +108,11 @@ export class TenantCancellationController {
   }
 
   @Post(':cancellationId/withdraw')
+  @UseGuards(RolesGuard)
+  @RequiresRecordedTenantOwner()
+  // The locked transition owns replay. Never cache an owner's authority or
+  // the stop state, which can change after a successful withdrawal.
+  @SkipIdempotency()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
@@ -109,6 +121,7 @@ export class TenantCancellationController {
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'cancellationId', format: 'uuid' })
   @ApiOkResponse({ type: TenancyLifecycleCancellationResponseDto })
+  @ProjectResponseOnto(TenancyLifecycleCancellationResponseDto)
   @ApiConflictResponse({
     description: 'TENANT.CANCELLATION.CONFLICT: it has taken effect',
   })

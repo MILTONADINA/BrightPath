@@ -42,6 +42,9 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/platform/tenants/:tenantId/cancellations',
     ledger: 'BM-074',
   },
+  // FR-018c withdrawal remains disabled pending owner registration (BM-074).
+  // merge-receipts/verifier-j035-155ba26ae9.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'tenant.cancellation.withdraw',
     requirement: 'tenant.cancellation.withdraw',

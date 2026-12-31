@@ -31,16 +31,22 @@ export default function RecordedCancellation({
   const [error, setError] = useState<string | null>(null);
   const lapsed = useStepUpLapse();
   const when = formatInstant(cancellation.effective_at);
-  const billingStopped = cancellation.billing_stop_state !== 'pending';
+  const [billing, setBilling] = useState<string | null>(null);
 
   const withdraw = async () => {
     setStep('saving');
     setError(null);
     try {
-      await backendApi.post(
+      const { data } = await backendApi.post<{ state: string; billing_stop_state: string }>(
         `/platform/tenants/${tenantId}/cancellations/${cancellation.id}/withdraw`,
         {}
       );
+      if (data.state !== 'withdrawn') {
+        setError('Withdrawal could not be confirmed. Reload to check the cancellation.');
+        setStep('shown');
+        return;
+      }
+      setBilling(data.billing_stop_state);
       setStep('done');
       onWithdrawn();
     } catch (err) {
@@ -51,10 +57,13 @@ export default function RecordedCancellation({
 
   if (step === 'done') {
     return (
-      <Alert severity="success" role="status">
+      <Alert severity={billing === 'pending' ? 'success' : 'warning'} role="status">
         Cancellation withdrawn. Service continues.
-        {billingStopped &&
-          ' Billing had already been stopped or is unconfirmed; ask the platform to restart it.'}
+        {billing === 'stopped' && ' Billing had already been stopped. Ask the platform to restart it.'}
+        {billing === 'indeterminate' &&
+          ' A billing stop was already under way. Ask the platform to check whether billing needs to restart.'}
+        {billing !== 'pending' && billing !== 'stopped' && billing !== 'indeterminate' &&
+          ' Billing status is unknown. Ask the platform to check it.'}
       </Alert>
     );
   }

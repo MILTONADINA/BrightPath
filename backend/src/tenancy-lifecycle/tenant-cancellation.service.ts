@@ -139,14 +139,12 @@ export class TenantCancellationService {
     tenantId: string,
     actorUserId: string,
     cancellationId: string,
-    now = new Date(),
   ): Promise<TenantCancellationRow> {
     return withdrawCancellation(
       this.prisma,
       tenantId,
       actorUserId,
       cancellationId,
-      now,
     );
   }
 }

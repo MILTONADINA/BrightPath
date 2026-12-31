@@ -25,7 +25,7 @@ const recorded = (effective_at: string) => ({
     tenant_id: 'tenant-1',
     tenant_name: 'Hillside',
     subscription_id: '33333333-3333-4333-8333-333333333333',
-    scheduled: { id: 'c1', effective_at, billing_stop_state: 'stopped' },
+    scheduled: { id: 'c1', effective_at, billing_stop_state: 'pending' },
   },
 });
 
@@ -42,7 +42,7 @@ describe('owner withdraws a cancellation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     factor.request.mockResolvedValue(true);
-    api.backendApi.post.mockResolvedValue({ data: { state: 'withdrawn' } });
+    api.backendApi.post.mockResolvedValue({ data: { state: 'withdrawn', billing_stop_state: 'stopped' } });
     Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
   });
 
@@ -57,6 +57,15 @@ describe('owner withdraws a cancellation', () => {
     expect(api.backendApi.post.mock.calls[0][0]).toBe(
       '/platform/tenants/tenant-1/cancellations/c1/withdraw'
     );
+  });
+
+  it('warns when the answer reports a stop already under way', async () => {
+    api.backendApi.get.mockResolvedValue(recorded('2099-01-01T00:00:00.000Z'));
+    api.backendApi.post.mockResolvedValue({ data: { state: 'withdrawn', billing_stop_state: 'indeterminate' } });
+    await open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Withdraw cancellation' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm withdrawal' }));
+    expect(await screen.findByText(/stop was already under way/)).toBeTruthy();
   });
 
   it('offers no withdrawal once it has taken effect', async () => {

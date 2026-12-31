@@ -94,6 +94,10 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     activate: 'PLATFORM_TENANT_LIFECYCLE',
     activationChoices: 'PLATFORM_TENANT_LIFECYCLE',
   }),
+  CancellationTermsController: Object.freeze({
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   // Operator issues the first school administrator INVITATION into a named,
   // server-validated tenant/leaf (feature 30 V1 catalogue; INV-AUTHZ-044).
   PlatformAdministratorInvitationsController: Object.freeze({

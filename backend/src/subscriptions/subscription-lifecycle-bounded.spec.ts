@@ -116,17 +116,28 @@ it('executes oversized expiry and dunning through real Prisma and PGlite without
             return value instanceof Date ? value.toISOString() : value;
           })) };
       };
+      pool.connect = async () => Object.assign(new (require('node:events').EventEmitter)(), { query: pool.query, release() {} });
       const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
       let visited = 0;
+      let retries = 0;
       const service = new SubscriptionLifecycleService(prisma, {},
         { invalidateSubscriptionCaches: async () => {} },
-        { getSettingsForCron: async () => { visited++; return { enabled: false }; } });
+        { getSettingsForCron: async () => { visited++; return { enabled: false }; } },
+        { stop: async () => { retries++; return { outcome: 'not_configured' }; } });
       try {
         await db.exec(\`CREATE TABLE tenant_subscription (
           tenant_id uuid PRIMARY KEY, status text, trial_ends_at timestamptz,
           current_period_end timestamptz, cancel_at_period_end boolean, updated_at timestamptz,
           id uuid NOT NULL DEFAULT gen_random_uuid());
           CREATE TABLE tenants (id uuid PRIMARY KEY, timezone text);
+          CREATE TABLE tenant_cancellations (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(), tenant_id uuid, subscription_id uuid,
+            policy_id uuid, policy_version int DEFAULT 1, state text, requested_at timestamptz DEFAULT now(),
+            notice_ends_at timestamptz DEFAULT now(), appeal_ends_at timestamptz DEFAULT now(),
+            effective_at timestamptz DEFAULT now(), reactivation_eligible_until timestamptz DEFAULT now(),
+            retained_paths text[] DEFAULT '{}', billing_stop_state text, billing_stop_effect_id uuid DEFAULT gen_random_uuid(),
+            billing_stop_ref text, billing_stop_attempts int DEFAULT 0, reason text, requested_by uuid,
+            intent_id text, request_digest text, version int DEFAULT 1, created_at timestamptz DEFAULT now());
           CREATE TABLE principal_transfer_requests (id uuid, tenant_id uuid, from_principal_id uuid,
             to_principal_id uuid, reason text, effective_date date, status text);
           INSERT INTO tenant_subscription
@@ -136,24 +147,31 @@ it('executes oversized expiry and dunning through real Prisma and PGlite without
           INSERT INTO tenant_subscription VALUES
             ('20000000-0000-4000-8000-000000000001', 'trial', '2100-01-01', '2100-01-01', true, now()),
             ('20000000-0000-4000-8000-000000000002', 'cancelled', '2020-01-01', '2020-01-01', false, now());\`);
+        await db.exec(\`INSERT INTO tenants SELECT tenant_id, 'UTC' FROM tenant_subscription LIMIT 51;
+          INSERT INTO tenant_cancellations (tenant_id, subscription_id, policy_id, state, billing_stop_state, reason, requested_by, intent_id, request_digest)
+          SELECT id, gen_random_uuid(), gen_random_uuid(), 'scheduled', 'pending', 'fixture', gen_random_uuid(), id::text, 'fixture' FROM tenants;\`);
         let cursor;
         for (let run = 1; run <= 3; run++) {
           const progress = { dunning_cursor: cursor };
           const before = visited;
+          const attempted = retries;
           const old = await prisma.tenant_subscription.count({ where: { status: 'expired' } });
           await withinScheduledRun(SCHEDULED_CONTROL_PLANE_JOBS[2], () => service.handleExpiration(), progress);
           const expired = await prisma.tenant_subscription.count({ where: { status: 'expired' } });
           assert.equal(expired - old, 500);
-          assert.equal(visited - before, 500);
-          assert.ok(expired - old + visited - before + 100 <= 1100);
+          assert.equal(retries - attempted, 50);
+          assert.equal(visited - before + retries - attempted, 500);
+          assert.ok(expired - old + visited - before + retries - attempted + 100 <= 1100);
           assert.equal(progress.indeterminate, true);
           cursor = progress.dunning_cursor;
         }
         assert.equal(await prisma.tenant_subscription.count({ where: { status: 'expired' } }), 1500);
         assert.equal(await prisma.tenant_subscription.count({ where: { status: 'trial' } }), 1);
         assert.equal(await prisma.tenant_subscription.count({ where: { status: 'cancelled' } }), 1);
-        assert.equal(visited, 1500);
-        console.log('REAL_PRISMA_PGLITE expiry=1500 dunning=1500 runs=3 max_items=1100 future_and_nonrenewal_preserved=true');
+        const totals = await db.query('SELECT sum(billing_stop_attempts)::int AS attempts FROM tenant_cancellations');
+        assert.equal(totals.rows[0].attempts, 150);
+        assert.equal(visited + retries, 1500);
+        console.log('REAL_PRISMA_PGLITE expiry=1500 dunning=1350 retries=150 runs=3 max_items=1100 future_and_nonrenewal_preserved=true');
       } finally { await prisma.$disconnect(); await pool.end(); await db.close(); }
     })().catch(error => { console.error(error); process.exitCode = 1; });
   `,
@@ -161,7 +179,7 @@ it('executes oversized expiry and dunning through real Prisma and PGlite without
     { cwd: join(__dirname, '../..'), encoding: 'utf8', timeout: 120000 },
   );
   expect(output).toContain(
-    'REAL_PRISMA_PGLITE expiry=1500 dunning=1500 runs=3 max_items=1100 future_and_nonrenewal_preserved=true',
+    'REAL_PRISMA_PGLITE expiry=1500 dunning=1350 retries=150 runs=3 max_items=1100 future_and_nonrenewal_preserved=true',
   );
   process.stdout.write(output);
 }, 130000);
@@ -170,6 +188,7 @@ async function fixture(rows: Row[]) {
   const writes: string[] = [];
   const visited: string[] = [];
   const prisma = {
+    tenant_cancellations: { findMany: jest.fn().mockResolvedValue([]) },
     tenant_subscription: {
       count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn(

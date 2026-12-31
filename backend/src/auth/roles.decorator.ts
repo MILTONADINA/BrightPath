@@ -16,6 +16,15 @@ export type UserRoleType = AppRole;
 
 export const ROLES_KEY = 'roles';
 
+/** A grant-only handler has no role fallback. Its duty check still applies. */
+export const PLATFORM_GRANT_ONLY = Symbol('platform-grant-only');
+export const RequiresPlatformOperatorGrant = (): MethodDecorator =>
+  SetMetadata(PLATFORM_GRANT_ONLY, true);
+
+export const TENANT_OWNER_ONLY = Symbol('tenant-owner-only');
+export const RequiresRecordedTenantOwner = (): MethodDecorator =>
+  SetMetadata(TENANT_OWNER_ONLY, true);
+
 /**
  * Decorator to specify required roles for a route
  *

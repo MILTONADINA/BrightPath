@@ -1,3 +1,4 @@
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   Body,
   Controller,
@@ -21,7 +22,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import type { Request } from 'express';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { RequiresPlatformOperatorGrant } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestGrantPrincipalId } from '../common/request-identity';
@@ -45,7 +46,6 @@ import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 })
 @Controller('platform/cancellation-terms')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
 export class CancellationTermsController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,
@@ -53,8 +53,10 @@ export class CancellationTermsController {
   ) {}
 
   @Get('organizations')
+  @RequiresPlatformOperatorGrant()
   @ApiOperation({ summary: 'Choose an organization by name' })
   @ApiOkResponse({ type: CancellationTermsSchoolPageDto })
+  @ProjectResponseOnto(CancellationTermsSchoolPageDto)
   async organizations(
     @Query() query: CancellationTermsPageQueryDto,
     @Req() req: Request,
@@ -64,9 +66,11 @@ export class CancellationTermsController {
   }
 
   @Get(':tenantId/versions')
+  @RequiresPlatformOperatorGrant()
   @ApiOperation({ summary: 'List the latest 100 terms versions' })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiOkResponse({ type: CancellationTermsVersionPageDto })
+  @ProjectResponseOnto(CancellationTermsVersionPageDto)
   async versions(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
     @Req() req: Request,
@@ -76,9 +80,11 @@ export class CancellationTermsController {
   }
 
   @Post(':tenantId/versions')
+  @RequiresPlatformOperatorGrant()
   @ApiOperation({ summary: 'Draft a new terms version' })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiCreatedResponse({ type: CancellationTermsVersionDto })
+  @ProjectResponseOnto(CancellationTermsVersionDto)
   @ApiConflictResponse({ description: 'Intent reuse' })
   async draft(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,
@@ -91,10 +97,12 @@ export class CancellationTermsController {
   }
 
   @Post(':tenantId/versions/:versionId/publications')
+  @RequiresPlatformOperatorGrant()
   @ApiOperation({ summary: 'Publish a draft another person wrote' })
   @ApiParam({ name: 'tenantId', format: 'uuid' })
   @ApiParam({ name: 'versionId', format: 'uuid' })
   @ApiCreatedResponse({ type: CancellationTermsVersionDto })
+  @ProjectResponseOnto(CancellationTermsVersionDto)
   @ApiConflictResponse({ description: 'TENANT.CANCELLATION.CONFLICT' })
   async publish(
     @Param('tenantId', ParseUUIDPipe) tenantId: string,

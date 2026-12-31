@@ -86,12 +86,17 @@ export class SubscriptionLifecycleService {
           );
         }
       }
-      await this.processDunning(now, SCHEDULED_SUBSCRIPTION_ITEMS - expired);
+      const retries = await retryPendingBillingStops(
+        this.prisma,
+        this.billing,
+        this.logger,
+      );
+      await this.processDunning(
+        now,
+        SCHEDULED_SUBSCRIPTION_ITEMS - expired - retries,
+      );
       await this.statusService.invalidateSubscriptionCaches();
-      // The same external cron also activates approved principal transfers.
-      // Run it last so a malformed legacy transfer cannot block billing state.
       await activateDuePrincipalTransfers(this.prisma);
-      await retryPendingBillingStops(this.prisma, this.billing, this.logger);
     } catch (error) {
       this.logger.error(
         'Subscription expiration check failed',
@@ -107,11 +112,7 @@ export class SubscriptionLifecycleService {
   }
 
   private async processDunning(now: Date, budget: number): Promise<void> {
-    // Cursor-paginate the FULL past-due set: a fixed take:500 starved the tail
-    // once >500 tenants were PAST_DUE (reminder tiers don't change status, so the
-    // same 500 re-occupied the window) → some tenants never got their notice.
-    // The suspend tier is denied (FR-010); only reminders are sent.
-    // tenant_id is unique per subscription, so it is a stable id cursor.
+    // Reminders don't change status; resume by tenant_id to avoid starvation.
     const deps: DunningTenantDeps = {
       prisma: this.prisma,
       dunningSettings: this.dunningSettings,

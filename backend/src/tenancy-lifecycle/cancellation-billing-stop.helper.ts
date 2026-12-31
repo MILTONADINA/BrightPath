@@ -1,3 +1,4 @@
+import { lockTenantRow } from './tenant-restriction.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   billingStopState,
@@ -22,6 +23,33 @@ export async function attemptBillingStop(
   row: TenantCancellationRow,
   actorUserId: string | null,
 ): Promise<TenantCancellationRow> {
+  // A batch snapshot is not permission to dispatch. Commit this version's
+  // attempt under the same lock as withdrawal before crossing the network.
+  const identity = {
+    id: row.id,
+    tenant_id: row.tenant_id,
+    billing_stop_effect_id: row.billing_stop_effect_id,
+  };
+  const attempt = row.billing_stop_attempts + 1;
+  const lost = await prisma.$transaction(async (tx) => {
+    await lockTenantRow(tx, row.tenant_id);
+    const claim = await tx.tenant_cancellations.updateMany({
+      where: {
+        ...identity,
+        state: 'scheduled',
+        billing_stop_state: 'pending',
+        version: row.version,
+      },
+      data: {
+        billing_stop_attempts: { increment: 1 },
+        version: { increment: 1 },
+      },
+    });
+    return claim.count === 1
+      ? null
+      : readCancellation(tx, row.tenant_id, row.id);
+  });
+  if (lost) return lost;
   let result: BillingStopOutcome | 'threw';
   try {
     result = await billing.stop({
@@ -35,17 +63,26 @@ export async function attemptBillingStop(
   }
   const next = billingStopState(result);
   return prisma.$transaction(async (tx) => {
+    await lockTenantRow(tx, row.tenant_id);
+    const current = await readCancellation(tx, row.tenant_id, row.id);
+    // Success belongs to the stable effect, not the latest attempt. A stale
+    // timeout must never overwrite a confirmation or a withdrawal warning.
+    if (current.billing_stop_state === 'stopped') return current;
+    if (
+      next.state !== 'stopped' &&
+      (current.billing_stop_state !== 'pending' ||
+        current.billing_stop_attempts !== attempt)
+    )
+      return current;
     const won = await tx.tenant_cancellations.updateMany({
       where: {
-        id: row.id,
-        tenant_id: row.tenant_id,
-        billing_stop_state: 'pending',
-        version: row.version,
+        ...identity,
+        billing_stop_state: current.billing_stop_state,
+        version: current.version,
       },
       data: {
         billing_stop_state: next.state,
         billing_stop_ref: next.ref,
-        billing_stop_attempts: { increment: 1 },
         version: { increment: 1 },
       },
     });
@@ -55,7 +92,7 @@ export async function attemptBillingStop(
         cancellationId: row.id,
         actorUserId,
         fact: `billing_stop_${next.state}` as const,
-        detail: { attempt: row.billing_stop_attempts + 1 },
+        detail: { attempt },
       });
     }
     return readCancellation(tx, row.tenant_id, row.id);
@@ -71,7 +108,7 @@ export async function retryPendingBillingStops(
   prisma: PrismaService,
   billing: TenantBillingStopPort,
   logger?: { error: (message: string, detail: string) => void },
-): Promise<void> {
+): Promise<number> {
   // A failure here is logged and never fails the billing run that calls it.
   let rows: TenantCancellationRow[] = [];
   try {
@@ -90,4 +127,5 @@ export async function retryPendingBillingStops(
         logger?.error(`Billing stop retry failed for ${row.id}`, String(error)),
     );
   }
+  return rows.length;
 }

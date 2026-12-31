@@ -90,9 +90,11 @@ function makeDb(opts: { status?: string; policy?: boolean } = {}) {
         );
         if (!row) return Promise.resolve({ count: 0 });
         Object.assign(row, {
-          billing_stop_state: data.billing_stop_state,
-          billing_stop_ref: data.billing_stop_ref,
-          billing_stop_attempts: row.billing_stop_attempts + 1,
+          billing_stop_state: data.billing_stop_state ?? row.billing_stop_state,
+          billing_stop_ref: data.billing_stop_ref ?? null,
+          billing_stop_attempts:
+            row.billing_stop_attempts +
+            (data.billing_stop_attempts?.increment ?? 0),
           version: row.version + 1,
         });
         return Promise.resolve({ count: 1 });

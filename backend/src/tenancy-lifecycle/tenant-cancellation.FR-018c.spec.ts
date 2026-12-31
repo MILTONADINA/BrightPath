@@ -46,7 +46,21 @@ function world(effectiveAt = '2026-12-12T00:00:00Z') {
         : (row as any)[key] === want,
     );
   const tx: any = {
+    now: NOW,
     $queryRaw: jest.fn().mockResolvedValue([{ id: TENANT }]),
+    $executeRaw: jest.fn(({ values: [state, id, tenant] }) => {
+      if (
+        row.id !== id ||
+        row.tenant_id !== tenant ||
+        row.state !== 'scheduled' ||
+        row.effective_at <= tx.now
+      )
+        return Promise.resolve(0);
+      row.state = 'withdrawn';
+      row.billing_stop_state = state;
+      row.version++;
+      return Promise.resolve(1);
+    }),
     tenant_cancellations: {
       findFirst: jest.fn(({ where }) =>
         Promise.resolve(matches(where) ? { ...row } : null),
@@ -80,8 +94,8 @@ function world(effectiveAt = '2026-12-12T00:00:00Z') {
 describe('FR-018c withdrawing a recorded cancellation', () => {
   it('withdraws before the effective date and records who did it, once', async () => {
     const { row, events, service } = world();
-    await service.withdraw(TENANT, ACTOR, 'c1', NOW);
-    await service.withdraw(TENANT, ACTOR, 'c1', NOW);
+    await service.withdraw(TENANT, ACTOR, 'c1');
+    await service.withdraw(TENANT, ACTOR, 'c1');
     expect(row.state).toBe('withdrawn');
     expect(events.map((e) => [e.fact, e.actor_id])).toEqual([
       ['withdrawn', ACTOR],
@@ -90,9 +104,7 @@ describe('FR-018c withdrawing a recorded cancellation', () => {
 
   it('refuses from the effective date on and changes nothing', async () => {
     const { row, events, service } = world(NOW.toISOString());
-    await expect(
-      service.withdraw(TENANT, ACTOR, 'c1', NOW),
-    ).rejects.toMatchObject({
+    await expect(service.withdraw(TENANT, ACTOR, 'c1')).rejects.toMatchObject({
       code: ErrorCode.TENANT_CANCELLATION_CONFLICT,
     });
     expect(row.state).toBe('scheduled');
@@ -101,14 +113,76 @@ describe('FR-018c withdrawing a recorded cancellation', () => {
 
   it('does not find another organization’s cancellation', async () => {
     const { row, service } = world();
-    await expect(
-      service.withdraw(OTHER, ACTOR, 'c1', NOW),
-    ).rejects.toMatchObject({ code: ErrorCode.RESOURCE_NOT_FOUND });
+    await expect(service.withdraw(OTHER, ACTOR, 'c1')).rejects.toMatchObject({
+      code: ErrorCode.RESOURCE_NOT_FOUND,
+    });
     expect(row.state).toBe('scheduled');
   });
 });
 
 describe('FR-018c a pending billing stop is retried by the worker', () => {
+  it('checks the database clock after waiting for the lock', async () => {
+    const { service, tx, row } = world();
+    tx.$queryRaw.mockImplementationOnce(async () => {
+      tx.now = row.effective_at;
+      return [{ id: TENANT }];
+    });
+    await expect(service.withdraw(TENANT, ACTOR, 'c1')).rejects.toMatchObject({
+      code: ErrorCode.TENANT_CANCELLATION_CONFLICT,
+    });
+    expect(tx.$executeRaw.mock.calls[0][0].text).toContain('clock_timestamp()');
+  });
+
+  it('does not dispatch either stale snapshot after withdrawal', async () => {
+    const { service, stop, tx, row, retry } = world();
+    const snapshot = { ...row };
+    tx.tenant_cancellations.findMany.mockResolvedValue([snapshot]);
+    await service.withdraw(TENANT, ACTOR, 'c1');
+    await Promise.all([retry(), retry()]);
+    expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('claims a snapshot once and reconciles late success after retry and withdrawal', async () => {
+    const { service, stop, row, retry, events } = world();
+    let finish!: () => void;
+    let started!: () => void;
+    const dispatched = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    stop.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ outcome: 'stopped', ref: 'confirmed' });
+          started();
+        }),
+    );
+    const first = retry();
+    const duplicate = retry();
+    await dispatched;
+    await duplicate;
+    expect(stop).toHaveBeenCalledTimes(1);
+    expect(row.billing_stop_attempts).toBe(1);
+    stop.mockRejectedValueOnce(new Error('timeout'));
+    await retry();
+    expect(stop.mock.calls.map(([input]) => input.effectId)).toEqual([
+      'e1',
+      'e1',
+    ]);
+    const answer = await service.withdraw(TENANT, ACTOR, 'c1');
+    expect(answer.billing_stop_state).toBe('indeterminate');
+    finish();
+    await first;
+    expect(row).toMatchObject({
+      state: 'withdrawn',
+      billing_stop_state: 'stopped',
+      billing_stop_ref: 'confirmed',
+    });
+    expect(events.map((e) => e.fact)).toEqual([
+      'withdrawn',
+      'billing_stop_stopped',
+    ]);
+  });
+
   it('counts an unconfigured attempt without an event, then records the stop', async () => {
     const { row, events, stop, retry } = world();
     await retry();
@@ -127,7 +201,7 @@ describe('FR-018c a pending billing stop is retried by the worker', () => {
 
   it('never stops billing for a withdrawn cancellation', async () => {
     const { stop, service, retry } = world();
-    await service.withdraw(TENANT, ACTOR, 'c1', NOW);
+    await service.withdraw(TENANT, ACTOR, 'c1');
     await retry();
     expect(stop).not.toHaveBeenCalled();
   });

@@ -8,7 +8,14 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY } from './roles.decorator';
+import {
+  PLATFORM_GRANT_ONLY,
+  ROLES_KEY,
+  TENANT_OWNER_ONLY,
+} from './roles.decorator';
+import { PrismaTenantOwnerRecords } from './role-grants/tenant-owner-records.store';
+import { requestGrantPrincipalId } from '../common/request-identity';
+import { holdsLivePlatformOperator } from './role-grants/role-grant.resolver';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import {
@@ -136,6 +143,44 @@ export class RolesGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // FR-018b: an explicit grant-only handler never consults labels or the
+    // school fallback. Refuse support and tenant sessions before store access.
+    const handler = context.getHandler();
+    if (
+      typeof handler === 'function' &&
+      Reflect.getOwnMetadata(TENANT_OWNER_ONLY, handler) === true
+    ) {
+      const req = context
+        .switchToHttp()
+        .getRequest<RoleScopedRequest & { params: { tenantId?: string } }>();
+      const principal = requestGrantPrincipalId(req);
+      const tenant = req.user.tenant_id;
+      if (
+        !tenant ||
+        tenant !== req.params.tenantId ||
+        (await new PrismaTenantOwnerRecords(this.prisma).ownerOf(tenant))
+          ?.ownerPersonId !== principal
+      ) {
+        this.logger.warn('Recorded tenant owner required');
+        throw new ForbiddenException('Recorded tenant owner required');
+      }
+      return true;
+    }
+    if (
+      typeof handler === 'function' &&
+      Reflect.getOwnMetadata(PLATFORM_GRANT_ONLY, handler) === true
+    ) {
+      const req = context.switchToHttp().getRequest<RoleScopedRequest>();
+      const principal = requestGrantPrincipalId(req);
+      if (
+        req.user.tenant_id != null ||
+        !(await holdsLivePlatformOperator(this.prisma, principal))
+      ) {
+        this.logger.warn('Platform operator grant required');
+        throw new ForbiddenException('Platform operator grant required');
+      }
+      return true;
+    }
     try {
       return await this.admitByRole(context);
     } catch (error) {

@@ -1,0 +1,94 @@
+{
+  "verdict": "PARTIAL",
+  "head": "294ebc0b2a57588e2fd9d0021bc495a29174b142 (code head; this report commit sits on top)",
+  "branch": "feature/q-lane-2-people-20261231",
+  "base": "feature/q-join-ready-20261230 at fd336cb14a, then 08d38363fa merged",
+  "item_done": "No item meets the full DONE definition.",
+  "joined": [
+    "build-menu-named-ids c1f90f3b63",
+    "cloud-b1229-b3-security-ops-finish b4c07e3720",
+    "cloud-b1229-b3-security-ops-rest c67f25e689",
+    "cloud-b1229-b3-recruitment-finish ba84e3eb6d (catalogue rows taken out again)",
+    "cloud-b1229-b3-enrol-setup-rest 4dd283f363"
+  ],
+  "left_out": [
+    {
+      "branch": "cloud-b1229-b3-boarding-hr-rest 6f8395d5e5",
+      "items": "J049 J050 J090 J122-J126 J164",
+      "why": "Not merged and its reports not read: the trial merge on fd336cb14a showed 23 conflicts (schema.prisma, three guardian-diet-limit migration copies). No session time left for it."
+    },
+    {
+      "branch": "cloud-b1229-b3-admissions-screens-finish 5b18109b78",
+      "items": "J118-J128",
+      "why": "Not merged and its reports not read: 153 commits, 357 files. The base has since merged an admissions routes head (ee3898d5df); compare before joining."
+    },
+    {
+      "branch": "cloud-b1229-b3-schema-variant-screens",
+      "items": "J126",
+      "why": "Not on origin when checked."
+    }
+  ],
+  "items": {
+    "J129,J131": "Invited staff now take the school from their own security grant (backend/src/security-ops/security-grant-school.helper.ts; PROVISIONAL). Route test security-invited-staff-school.http.spec.ts. No menu entry: apps/portal/src/tests/release/FR-003.department-family-navigation.test.ts:33,50 refuses any binding on a specialist-family route (tried, red, reverted). No release admits the operations. Test uses the module, not AppModule.",
+    "J130,J169": "Screens joined; no menu entry. J130 operation has a disabled catalogue row.",
+    "J132,J133,J134,J140": "Unchanged: refused or unbound on the source branch.",
+    "P5-40 recruitment": "Six menu entries and the withdrawal refusal joined. No catalogue rows. No stored-holder route test. Ids are recruitment.*, not BP-*.",
+    "J004": "Second-signer flow joined.",
+    "J009": "Audience screens joined with no menu binding. Recipient links: no menu entry, route still role-only (brief's finding not closed).",
+    "J010": "Menu bindings held: scripts/generate-portal-capability-ids.mjs does not read backend/src/ux-journeys/communication-nav-publication.helper.ts, so the menu censuses refuse the ids."
+  },
+  "spec_map": [
+    {
+      "criterion": "invited staff school (brief, branch 1)",
+      "clause": "feature 30 FR-073, PROVISIONAL note in feature 33",
+      "test": "backend/src/security-ops/security-invited-staff-school.http.spec.ts",
+      "red": "Expected: 201 Received: 403; 1 failed, 6 passed",
+      "green": "7 passed",
+      "code": "security-grant-school.helper.ts, security-actor.service.ts, stored-security-capability-grants.ts"
+    }
+  ],
+  "changed_assertions": [
+    "security-governance.J129-J131.http.spec.ts: the capability grant is now a seeded stored row and revocation is a revocation row; before, both went through the product issue and withdrawal routes, which now need a browser step-up (403 CAPABILITY_GRANT_SECOND_FACTOR_REQUIRED). This file no longer proves issuance.",
+    "SecurityGovernedRecords.J129-J131.retry.test.tsx (the finish branch's copy, kept beside the rest branch's): failed version read expects 'Could not load. Try again.' instead of testid security-ops-save-unreachable.",
+    "FR-010.prototypeModulesAbsent.test.ts: six recruitment bindings added to the reviewed list (PROVISIONAL)."
+  ],
+  "other_fixes": [
+    "duplicate RolesGuard import (base later fixed it too)",
+    "apps/portal/tsconfig.app.json lists the backend catalogue the menu stand-in imports",
+    "comm lifecycle migrations renamed to 20261229232400 and 20261229232500"
+  ],
+  "red": {
+    "backend_jest": "Folders security-ops release-catalogue recruitment communication academic-publication ux-journeys common release-authority record-boundaries approver-grants: 38 failed, 18722 passed, 18760 total; 24 suites failed, one of them only an out-of-memory worker kill (fr-022.awaiting-publication, 3 passed alone). The 38 test names all fail on base 08d38363fa too (26 suites run there: 38 failed, 552 passed).",
+    "grew_under_the_same_name": "G3.3 'every catalogue entry has a row' misses 25 entries here, 11 on base. The 14 added are the communication audience and quiet-hours rows and publication.policy draft.create, pending.read, sign, template.read (J004/J009). Needs G3.3 cases.",
+    "portal_vitest": "5 failed, 732 passed (navigation, capability-ids, release, support, grades, academic, communication, routes, hooks, staff). New from J010: BP-COMMS-AUDIENCE-PUBLISH-001 and BP-COMMS-QUIET-HOURS-SIGN-001 fail two capability-id census cases (generator, above). From base: useListAdmission.ts census case; FR-039 and FR-043 enrolment retry cases (files unchanged by this branch; not run on a base worktree).",
+    "check-domain-persistence-contract": "exit 1, platform pricing tables (base)",
+    "check-migration-rls": "exit 1, platform pricing tables (base)",
+    "check-release-catalogue": "exit 1, 17 unmapped_new (same count as earlier dev reports); no stale lines",
+    "check-wire-contract-roundtrip": "exit 1: mappedFloor 39 below 45; platform_school_offers.amount_minor; two hr_staff_assignments lines",
+    "check-restore-note-dependencies": "exit 1, 31 problems; some ask older notes to name 20261229232400 and 232500. Not compared with base.",
+    "portal_release_calls": "exit 1, findings=4660; not compared with base"
+  },
+  "green": {
+    "backend_tsc": "no diagnostic",
+    "portal_typecheck": "0 errors (baseline 0)",
+    "unbounded-queries": "PASS: 9000 backend files, 1898 findMany calls, zero unbounded",
+    "god-files": "PASS: 8496 source files scanned with four per-tree floors",
+    "census-pins --check": "PASS"
+  },
+  "not_done": [
+    "Ratchets [36] [43] [44] not run",
+    "Dart client not regenerated",
+    "Recruitment catalogue rows: need G3.3 deciders and cases, and G3.6 shapes for SubmitRecruitmentApplicationDto.fields, CorrectRecruitmentApplicationDto.fields, RecordRecruitmentAssessmentDto.scores, then the six paged reads",
+    "Restore notes for the two comm migrations",
+    "A grant-only case waits for staff admission on dev",
+    "An invited named approver with no security capability and no profile school is still refused"
+  ],
+  "questions": [
+    "PROVISIONAL: may a security route take the school from the caller's one live security grant? Default taken: yes, as the brief ordered.",
+    "Should a named approver's nomination also give the school? Default: no.",
+    "May a specialist-family screen carry a menu binding (FR-003 says no)? Default: none added.",
+    "PROVISIONAL: confirm the recruitment menu entries in the reviewed list."
+  ],
+  "migration_numbers_needed": 0,
+  "owner_must_add": []
+}

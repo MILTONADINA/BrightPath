@@ -166,6 +166,17 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     await expect(
       rostered.grantedPlatformOperations('u1', 'portal', published),
     ).resolves.toEqual(new Set(['profile.claims.check']));
+    // FR-013 AC5: the publisher alone is offered the membership screen too.
+    const screen = 'release.cohort_membership.draft_list';
+    const holding = (duty: string) =>
+      new StagingUxOperationGrants(client, projection, undefined, {
+        wouldAdmit: (_person, capability) =>
+          Promise.resolve(capability === duty),
+      }).grantedPlatformOperations('u1', 'portal', new Set([screen]));
+    await expect(holding('release.cohort_membership.publish')).resolves.toEqual(
+      new Set([screen]),
+    );
+    await expect(holding('profile.claims.check')).resolves.toEqual(new Set());
   });
 
   it('INV-AUTHZ-045 the staging platform grants answer nothing its projection does not publish', async () => {

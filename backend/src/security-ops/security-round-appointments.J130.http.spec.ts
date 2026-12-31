@@ -201,6 +201,22 @@ const codeOf = (body: unknown) =>
   (body as { error: { code: string } }).error.code;
 
 describe('J130 round assignment admitted by a stored nomination', () => {
+  it('admits a holder of stored grants only: no role label anywhere', async () => {
+    (w.db.user_roles.rows as unknown[]).length = 0;
+    for (const person of [PERSON, OTHER])
+      w.seed({
+        principal_id: person,
+        organization_id: SCHOOL,
+        role: 'teacher',
+      });
+    await nameApprover(PERSON);
+    const made = await issue(PERSON).expect(201);
+    await revoke(PERSON, (made.body as { id: string }).id).expect(200);
+    expect(assignments()).toHaveLength(1);
+    expect(revocations()).toHaveLength(1);
+    expect(w.db.user_roles.rows).toEqual([]);
+  });
+
   it('assigns and revokes once the school named the person', async () => {
     await issue(PERSON).expect(403);
     expect(assignments()).toEqual([]);

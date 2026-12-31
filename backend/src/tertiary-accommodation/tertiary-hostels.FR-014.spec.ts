@@ -18,6 +18,7 @@ import {
   SIBLING,
   TENANT,
 } from './tertiary-accommodation.spec-helper';
+import { TertiaryHostelChangesService } from './tertiary-hostel-changes.service';
 import { TertiaryApprovalsService } from './tertiary-approvals.service';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
 import { TertiaryHostelRoomsService } from './tertiary-hostel-rooms.service';
@@ -50,8 +51,6 @@ function setup() {
 async function withRoom() {
   const world = setup();
   const created = await world.hostels.create(actor, hostel);
-  // FR-019: a second person approves the hostel before anybody is placed.
-  await world.approvals.hostel(second, created.id);
   const room = await world.rooms.add(actor, created.id, {
     room_number: '101',
     capacity: 2,
@@ -168,27 +167,33 @@ describe('FR-014 hostel lifecycle (J088)', () => {
 
   it('will not retire a hostel or close a room while an allocation is allocated or checked in', async () => {
     const world = await withRoom();
-    const { hostels, rooms, allocations, residency, hostelId, roomId } = world;
+    const { allocations, residency, hostelId, roomId } = world;
+    // FR-019: approved by a second person, so it changes only by proposal.
+    await world.approvals.hostel(second, hostelId);
     const held = await allocations.allocate(actor, house(roomId, 1));
     await world.approvals.allocation(second, held.id);
+    const changes = new TertiaryHostelChangesService(
+      world.store.client as never,
+    );
+    const retire = await changes.propose(actor, hostelId, { kind: 'retire' });
+    const close = await changes.propose(actor, hostelId, {
+      kind: 'room_close',
+      room_id: roomId,
+    });
 
-    await expect(hostels.retire(actor, hostelId)).rejects.toThrow(
-      ConflictException,
-    );
-    await expect(rooms.close(actor, hostelId, roomId)).rejects.toThrow(
-      ConflictException,
-    );
+    const refused = async () => {
+      for (const change of [retire, close]) {
+        await expect(changes.decide(second, change.id, true)).rejects.toThrow(
+          'still has 1 ',
+        );
+      }
+    };
+    await refused();
     await residency.checkIn(actor, held.id, { check_in_date: '2026-01-10' });
-    await expect(hostels.retire(actor, hostelId)).rejects.toThrow(
-      ConflictException,
-    );
+    await refused();
     await residency.checkOut(actor, held.id, { check_out_date: '2026-03-01' });
-    await expect(rooms.close(actor, hostelId, roomId)).resolves.toMatchObject({
-      is_available: false,
-    });
-    await expect(hostels.retire(actor, hostelId)).resolves.toMatchObject({
-      is_active: false,
-    });
+    await changes.decide(second, close.id, true);
+    expect(world.store.rows.hostel_rooms[0].is_available).toBe(false);
   });
 
   it('adds no room to a retired hostel until it is reopened', async () => {

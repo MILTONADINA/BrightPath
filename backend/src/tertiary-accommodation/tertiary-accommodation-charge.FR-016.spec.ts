@@ -45,12 +45,12 @@ async function setup() {
   // FR-019: a second person approves the hostel and the stay.
   const approvals = new TertiaryApprovalsService(prisma);
   const second = { ...actor, actorId: '30000000-0000-4000-8000-000000000002' };
-  await approvals.hostel(second, hostel.id);
   const room = await new TertiaryHostelRoomsService(prisma).add(
     actor,
     hostel.id,
     { room_number: '101', capacity: 2 },
   );
+  await approvals.hostel(second, hostel.id);
   const allocation = await new TertiaryAllocationsService(prisma).allocate(
     actor,
     {

@@ -18,6 +18,7 @@ import {
   HELD_ALLOCATION,
   recordAccommodationFact,
 } from './tertiary-accommodation.helper';
+import { recordAuthor, touchDraft } from './tertiary-stay.helper';
 import { hostelView } from './tertiary-accommodation.view';
 
 /** A repeated create is the same request only when every field agrees. */
@@ -75,6 +76,7 @@ export class TertiaryHostelsService {
           drafted_by: actor.actorId,
         },
       });
+      await recordAuthor(tx, actor, created);
       await recordAccommodationFact(tx, actor, {
         schoolId,
         action: 'tertiary.hostel.created',
@@ -92,6 +94,7 @@ export class TertiaryHostelsService {
   ): Promise<HostelViewDto> {
     return accommodationWrite(this.prisma, actor.tenantId, async (tx) => {
       const hostel = await findHostel(tx, actor, hostelId);
+      await touchDraft(tx, actor, hostel);
       const amended = await tx.university_hostels.update({
         where: { id: hostel.id, tenant_id: actor.tenantId },
         data: {
@@ -128,6 +131,7 @@ export class TertiaryHostelsService {
     return accommodationWrite(this.prisma, actor.tenantId, async (tx) => {
       const hostel = await findHostel(tx, actor, hostelId);
       if (hostel.is_active === active) return hostelView(hostel);
+      await touchDraft(tx, actor, hostel);
       if (!active) {
         const held = await tx.hostel_allocations.count({
           where: {
@@ -138,7 +142,7 @@ export class TertiaryHostelsService {
         });
         if (held > 0) {
           throw new ConflictException(
-            'The hostel still has allocated or resident learners.',
+            `The hostel still has ${held} allocated or resident learners.`,
           );
         }
       }

@@ -32,6 +32,9 @@ export type Stay = {
   awaiting_approval?: boolean;
 };
 
+export type Change = { id: string; hostel_name: string; summary: string };
+
+export const CHANGES = '/tertiary/hostel-changes';
 export const HOSTELS = '/tertiary/hostels';
 export const STAYS = '/tertiary/hostel-allocations';
 export const OPTIONS = '/tertiary/accommodation-options';

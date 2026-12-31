@@ -767,6 +767,30 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/tertiary/hostel-allocations/:id/approve',
     ledger: 'BM-074',
   },
+  {
+    operation: 'tertiary.hostel_change.list',
+    requirement: 'tertiary.hostel_change.list',
+    binding: 'GET /api/v1/tertiary/hostel-changes',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_change.propose',
+    requirement: 'tertiary.hostel_change.propose',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/changes',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_change.approve',
+    requirement: 'tertiary.hostel_change.approve',
+    binding: 'POST /api/v1/tertiary/hostel-changes/:changeId/approve',
+    ledger: 'BM-074',
+  },
+  {
+    operation: 'tertiary.hostel_change.reject',
+    requirement: 'tertiary.hostel_change.reject',
+    binding: 'POST /api/v1/tertiary/hostel-changes/:changeId/reject',
+    ledger: 'BM-074',
+  },
 ] as const;
 
 const product = (path: string): string =>

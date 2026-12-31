@@ -4,10 +4,12 @@
  * each other. A role title grants none of them.
  */
 export const HOUSING_READ = 'tertiary.accommodation.read';
+export const HOUSING_DRAFT = 'tertiary.accommodation.draft';
 export const HOUSING_APPROVE = 'tertiary.accommodation.approve';
 
 export const TERTIARY_ACCOMMODATION_CAPABILITIES = [
   HOUSING_READ,
+  HOUSING_DRAFT,
   HOUSING_APPROVE,
 ] as const;
 

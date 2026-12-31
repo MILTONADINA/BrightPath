@@ -1,9 +1,26 @@
 import { useState } from 'react';
-import { Alert, Button, CircularProgress, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Button,
+  CircularProgress,
+  MenuItem,
+  Paper,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import {
-  HOSTELS, OPTIONS, STAYS, today, useAct, useRead,
-  type Hostel, type Options, type Room, type Stay,
+  HOSTELS,
+  OPTIONS,
+  STAYS,
+  today,
+  useAct,
+  useRead,
+  type Hostel,
+  type Options,
+  type Room,
+  type Stay,
 } from './housing-api';
 
 export default function TertiaryStays() {
@@ -14,7 +31,7 @@ export default function TertiaryStays() {
 function Stays() {
   const [after, setAfter] = useState('');
   const stays = useRead<{ data: Stay[]; meta?: { next_cursor?: string | null } }>(
-    after ? `${STAYS}?after=${encodeURIComponent(after)}` : STAYS,
+    after ? `${STAYS}?after=${encodeURIComponent(after)}` : STAYS
   );
   const options = useRead<Options>(OPTIONS);
   const { act, busy, refusal } = useAct(stays.reload);
@@ -24,7 +41,9 @@ function Stays() {
 
   return (
     <Stack component="main" spacing={2} sx={{ maxWidth: 820, mx: 'auto', p: 3 }}>
-      <Typography component="h1" variant="h4">Hostel stays</Typography>
+      <Typography component="h1" variant="h4">
+        Hostel stays
+      </Typography>
       {error && <Alert severity="error">{error}</Alert>}
       {refusal && <Alert severity="warning">{refusal}</Alert>}
       {!error && (!stays.data || !can) && <CircularProgress aria-label="Loading stays" />}
@@ -40,16 +59,30 @@ function Stays() {
             {can?.can_approve && (
               <Stack direction="row" spacing={1}>
                 {stay.status === 'allocated' && stay.awaiting_approval && (
-                  <Button disabled={busy} onClick={() => void act(`${url}/approve`)}>Approve</Button>
+                  <Button disabled={busy} onClick={() => void act(`${url}/approve`)}>
+                    Approve
+                  </Button>
                 )}
                 {stay.status === 'allocated' && !stay.awaiting_approval && (
-                  <Button disabled={busy} onClick={() => void act(`${url}/check-in`, { check_in_date: today() })}>Start stay today</Button>
+                  <Button
+                    disabled={busy}
+                    onClick={() => void act(`${url}/check-in`, { check_in_date: today() })}
+                  >
+                    Start stay today
+                  </Button>
                 )}
                 {stay.status === 'allocated' && (
-                  <Button disabled={busy} onClick={() => void act(`${url}/cancel`)}>Cancel stay</Button>
+                  <Button disabled={busy} onClick={() => void act(`${url}/cancel`)}>
+                    Cancel stay
+                  </Button>
                 )}
                 {stay.status === 'checked_in' && (
-                  <Button disabled={busy} onClick={() => void act(`${url}/check-out`, { check_out_date: today() })}>End stay today</Button>
+                  <Button
+                    disabled={busy}
+                    onClick={() => void act(`${url}/check-out`, { check_out_date: today() })}
+                  >
+                    End stay today
+                  </Button>
                 )}
               </Stack>
             )}
@@ -65,7 +98,9 @@ function Stays() {
 
 function NewStay({ saved }: { saved: () => void }) {
   const [search, setSearch] = useState('');
-  const options = useRead<Options>(search.trim() ? `${OPTIONS}?search=${encodeURIComponent(search.trim())}` : OPTIONS);
+  const options = useRead<Options>(
+    search.trim() ? `${OPTIONS}?search=${encodeURIComponent(search.trim())}` : OPTIONS
+  );
   const hostels = useRead<Hostel[]>(HOSTELS);
   const [learner, setLearner] = useState('');
   const [hostel, setHostel] = useState('');
@@ -73,7 +108,9 @@ function NewStay({ saved }: { saved: () => void }) {
   const [bed, setBed] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const rooms = useRead<{ data: Room[] }>(hostel ? `${HOSTELS}/${encodeURIComponent(hostel)}/rooms?limit=100` : null);
+  const rooms = useRead<{ data: Room[] }>(
+    hostel ? `${HOSTELS}/${encodeURIComponent(hostel)}/rooms?limit=100` : null
+  );
   const { act, busy, refusal } = useAct(saved);
   const chosen = options.data?.learners.find((l) => l.id === learner);
   // A learner stays only in a hostel of their own institution.
@@ -82,28 +119,71 @@ function NewStay({ saved }: { saved: () => void }) {
 
   return (
     <Stack spacing={2}>
-      <Typography component="h2" variant="h6">Record a new stay</Typography>
+      <Typography component="h2" variant="h6">
+        Record a new stay
+      </Typography>
       {refusal && <Alert severity="warning">{refusal}</Alert>}
-      <TextField label="Search learners by name" value={search} onChange={(e) => setSearch(e.target.value)} />
-      <TextField select label="Learner" value={chosen ? learner : ''} onChange={(e) => { setLearner(e.target.value); setHostel(''); setRoom(''); }}>
-        {options.data?.learners.map((l) => <MenuItem key={l.id} value={l.id}>{l.label}</MenuItem>)}
+      <TextField
+        label="Search learners by name"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+      <TextField
+        select
+        label="Learner"
+        value={chosen ? learner : ''}
+        onChange={(e) => {
+          setLearner(e.target.value);
+          setHostel('');
+          setRoom('');
+        }}
+      >
+        {options.data?.learners.map((l) => (
+          <MenuItem key={l.id} value={l.id}>
+            {l.label}
+          </MenuItem>
+        ))}
       </TextField>
-      <TextField select label="Hostel" value={hostel} onChange={(e) => { setHostel(e.target.value); setRoom(''); }}>
-        {open.map((h) => <MenuItem key={h.id} value={h.id}>{h.hostel_name}</MenuItem>)}
+      <TextField
+        select
+        label="Hostel"
+        value={hostel}
+        onChange={(e) => {
+          setHostel(e.target.value);
+          setRoom('');
+        }}
+      >
+        {open.map((h) => (
+          <MenuItem key={h.id} value={h.id}>
+            {h.hostel_name}
+          </MenuItem>
+        ))}
       </TextField>
       <TextField select label="Room" value={room} onChange={(e) => setRoom(e.target.value)}>
-        {(hostel ? rooms.data?.data ?? [] : []).map((r) => <MenuItem key={r.id} value={r.id}>{`Room ${r.room_number}`}</MenuItem>)}
+        {(hostel ? (rooms.data?.data ?? []) : []).map((r) => (
+          <MenuItem key={r.id} value={r.id}>{`Room ${r.room_number}`}</MenuItem>
+        ))}
       </TextField>
       <TextField label="Bed label" value={bed} onChange={(e) => setBed(e.target.value)} />
-      <TextField {...date} label="First day" value={from} onChange={(e) => setFrom(e.target.value)} />
+      <TextField
+        {...date}
+        label="First day"
+        value={from}
+        onChange={(e) => setFrom(e.target.value)}
+      />
       <TextField {...date} label="Last day" value={to} onChange={(e) => setTo(e.target.value)} />
       <Button
         variant="contained"
         disabled={busy || !chosen || !room || !bed.trim() || !from || !to}
-        onClick={() => void act(STAYS, {
-          room_id: room, bed_number: bed, student_program_enrollment_id: learner,
-          stay_starts_on: from, stay_ends_on: to,
-        })}
+        onClick={() =>
+          void act(STAYS, {
+            room_id: room,
+            bed_number: bed,
+            student_program_enrollment_id: learner,
+            stay_starts_on: from,
+            stay_ends_on: to,
+          })
+        }
       >
         Save draft stay
       </Button>

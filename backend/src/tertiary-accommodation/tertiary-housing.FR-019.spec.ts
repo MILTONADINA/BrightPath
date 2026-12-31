@@ -11,6 +11,7 @@ import {
 import { StoredExamGrants } from './stored-exam-grants';
 import { TertiaryAllocationsService } from './tertiary-allocations.service';
 import { TertiaryApprovalsService } from './tertiary-approvals.service';
+import { TertiaryHostelChangesService } from './tertiary-hostel-changes.service';
 import { TertiaryHostelRoomsService } from './tertiary-hostel-rooms.service';
 import { TertiaryHostelsService } from './tertiary-hostels.service';
 import { TertiaryResidencyService } from './tertiary-residency.service';
@@ -110,13 +111,12 @@ describe('FR-019 two people and dated stays (J088, J104)', () => {
     await expect(stay(3, '2026-05-10', '2026-05-01')).rejects.toThrow(
       'ends before it starts',
     );
-    await expect(hostels.retire(approver, hostel.id)).rejects.toThrow();
   });
 
   it('refuses a stay in a closed hostel', async () => {
     const { approvals, hostels, hostel, stay } = await world();
+    await hostels.retire(drafter, hostel.id);
     await approvals.hostel(approver, hostel.id);
-    await hostels.retire(approver, hostel.id);
     await expect(stay(1, '2026-01-10', '2026-02-10')).rejects.toThrow(
       'The hostel is retired.',
     );
@@ -243,5 +243,106 @@ describe('FR-017 the live stored grant opens housing (J088, J104)', () => {
     await expect(
       reader([staff, grant()]).schoolsWith(TENANT, ACTOR, HOUSING_READ, false),
     ).rejects.toThrow('second factor');
+  });
+});
+
+describe('FR-019 an approved hostel changes only by two people (J088)', () => {
+  const EDITOR = {
+    ...drafter,
+    actorId: '30000000-0000-4000-8000-000000000003',
+  };
+
+  async function approvedWorld() {
+    const made = await world(2);
+    await made.approvals.hostel(approver, made.hostel.id);
+    const changes = new TertiaryHostelChangesService(
+      made.store.client as never,
+    );
+    const rooms = new TertiaryHostelRoomsService(made.store.client as never);
+    return { ...made, changes, rooms };
+  }
+
+  it('excludes everybody who edited a draft from approving it', async () => {
+    const { approvals, hostels, hostel } = await world();
+    await hostels.amend(EDITOR, hostel.id, { location: 'East' });
+    await expect(approvals.hostel(EDITOR, hostel.id)).rejects.toThrow(
+      'cannot approve it',
+    );
+    await expect(approvals.hostel(drafter, hostel.id)).rejects.toThrow(
+      'cannot approve it',
+    );
+    await expect(approvals.hostel(approver, hostel.id)).resolves.toBeDefined();
+  });
+
+  it('refuses every direct change to an approved hostel', async () => {
+    const { hostels, rooms, hostel, room } = await approvedWorld();
+    const direct = [
+      () => hostels.amend(drafter, hostel.id, { location: 'East' }),
+      () => hostels.retire(drafter, hostel.id),
+      () => rooms.add(drafter, hostel.id, { room_number: '2', capacity: 1 }),
+      () => rooms.close(drafter, hostel.id, room.id),
+    ];
+    for (const call of direct) {
+      await expect(call()).rejects.toThrow('propose the change');
+    }
+  });
+
+  it('keeps the approved version until a different person decides', async () => {
+    const { changes, store, hostel } = await approvedWorld();
+    const change = await changes.propose(drafter, hostel.id, {
+      kind: 'room_add',
+      room_number: '2',
+      capacity: 1,
+    });
+    expect(store.rows.hostel_rooms).toHaveLength(1);
+    await expect(changes.decide(drafter, change.id, true)).rejects.toThrow(
+      'cannot approve it',
+    );
+    await expect(
+      changes.propose(EDITOR, hostel.id, {
+        kind: 'room_add',
+        room_number: '2',
+        capacity: 3,
+      }),
+    ).rejects.toThrow('already waiting');
+    await changes.decide(approver, change.id, true);
+    expect(store.rows.hostel_rooms).toHaveLength(2);
+    await expect(changes.decide(approver, change.id, true)).rejects.toThrow(
+      'already decided',
+    );
+  });
+
+  it('refuses a proposal made on an outdated hostel', async () => {
+    const { changes, hostel } = await approvedWorld();
+    const first = await changes.propose(drafter, hostel.id, {
+      kind: 'amend',
+      location: 'East',
+    });
+    const second = await changes.propose(drafter, hostel.id, {
+      kind: 'retire',
+    });
+    await changes.decide(approver, first.id, true);
+    await expect(changes.decide(approver, second.id, true)).rejects.toThrow(
+      'has changed since',
+    );
+  });
+
+  it('will not close a hostel or room with living learners and gives the number', async () => {
+    const { changes, approvals, residency, stay, hostel, room } =
+      await approvedWorld();
+    const draft = await stay(1, '2026-01-10', '2026-02-10');
+    await approvals.allocation(approver, draft.id);
+    await residency.checkIn(approver, draft.id, {
+      check_in_date: '2026-01-10',
+    });
+    for (const dto of [
+      { kind: 'retire' as const },
+      { kind: 'room_close' as const, room_id: room.id },
+    ]) {
+      const change = await changes.propose(drafter, hostel.id, dto);
+      await expect(changes.decide(approver, change.id, true)).rejects.toThrow(
+        'still has 1 ',
+      );
+    }
   });
 });

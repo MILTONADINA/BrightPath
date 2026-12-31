@@ -26,6 +26,7 @@ import {
   recordAccommodationFact,
 } from './tertiary-accommodation.helper';
 import { roomView } from './tertiary-accommodation.view';
+import { touchDraft } from './tertiary-stay.helper';
 
 function sameRoom(row: hostel_rooms, dto: AddRoomDto): boolean {
   return (
@@ -62,6 +63,7 @@ export class TertiaryHostelRoomsService {
       if (!hostel.is_active) {
         throw new ConflictException('The hostel is retired.');
       }
+      await touchDraft(tx, actor, hostel);
       const created = await tx.hostel_rooms.create({
         data: {
           tenant_id: actor.tenantId,
@@ -151,6 +153,7 @@ export class TertiaryHostelRoomsService {
       });
       if (!room) throw new NotFoundException('Room not found');
       if ((room.is_available !== false) === available) return roomView(room);
+      await touchDraft(tx, actor, hostel);
       if (!available) {
         const held = await tx.hostel_allocations.count({
           where: {
@@ -161,7 +164,7 @@ export class TertiaryHostelRoomsService {
         });
         if (held > 0) {
           throw new ConflictException(
-            'The room still has allocated or resident learners.',
+            `The room still has ${held} allocated or resident learners.`,
           );
         }
       }

@@ -526,6 +526,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tertiary.structure.faculty_version.read': { spec: '62:78', mfa: 'REQUIRED' },
   'tertiary.waitlist.manage': { spec: '84:54', mfa: 'NONE' },
   'tertiary.accommodation.approve': { spec: '06:FR-017', mfa: 'REQUIRED' },
+  'tertiary.accommodation.draft': { spec: '06:FR-017', mfa: 'REQUIRED' },
   'tertiary.accommodation.read': { spec: '06:FR-017', mfa: 'REQUIRED' },
   'timetable.draft': {
     spec: '89:170',

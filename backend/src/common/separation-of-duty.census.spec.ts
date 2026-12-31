@@ -393,6 +393,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'tertiary.hostel_allocation.approve',
     proofs: ['src/tertiary-accommodation/tertiary-housing.FR-019.spec.ts'],
   },
+  {
+    id: 'tertiary.hostel_change.approve',
+    proofs: ['src/tertiary-accommodation/tertiary-housing.FR-019.spec.ts'],
+  },
+  {
+    id: 'tertiary.hostel_change.reject',
+    proofs: ['src/tertiary-accommodation/tertiary-housing.FR-019.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -758,6 +766,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tertiary.hostel_allocation.check_out',
   'tertiary.hostel_allocation.cancel',
   'tertiary.hostel_allocation.charge',
+  'tertiary.hostel_change.list',
+  'tertiary.hostel_change.propose',
   'tertiary.hostel.list',
   'tertiary.hostel.options',
 ];

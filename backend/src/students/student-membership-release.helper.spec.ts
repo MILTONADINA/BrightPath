@@ -197,7 +197,8 @@ describe('releaseStudentMemberships [PENDING MIGRATION — NOT DEPLOYED: transpo
     const counts = await run(tx);
     // Probed, never attempted: a missing-table error would abort the caller's
     // whole transaction.
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    // The probe, then the hostel stay statement (feature 06 FR-019).
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
     expect(tx.transport_trip_assignments.updateMany).not.toHaveBeenCalled();
     expect(counts.tripSeatsReleased).toBe(0);
     expect(counts.bedsReleased).toBe(1);

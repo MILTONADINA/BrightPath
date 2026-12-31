@@ -8,6 +8,7 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { asDate } from './tertiary-residency.helper';
 
 interface Drafted {
@@ -61,3 +62,40 @@ interface Planned {
 export const sharesDays = (row: Planned, stay: Stay): boolean =>
   (!row.stay_starts_on || row.stay_starts_on <= asDate(stay.to)) &&
   (!row.stay_ends_on || row.stay_ends_on >= asDate(stay.from));
+
+/**
+ * A direct write reaches only a draft, and whoever writes becomes its drafter.
+ * Every author stays a row, and none of them may approve it.
+ */
+export async function touchDraft(
+  tx: Prisma.TransactionClient,
+  actor: { tenantId: string; actorId: string },
+  hostel: Drafted & { id: string; organization_id: string },
+): Promise<void> {
+  if (!awaitingApproval(hostel)) {
+    throw new ConflictException(
+      'This hostel is approved: propose the change for a second person.',
+    );
+  }
+  await recordAuthor(tx, actor, hostel);
+  await tx.university_hostels.update({
+    where: { id: hostel.id, tenant_id: actor.tenantId },
+    data: { drafted_by: actor.actorId },
+  });
+}
+
+export async function recordAuthor(
+  tx: Prisma.TransactionClient,
+  actor: { tenantId: string; actorId: string },
+  hostel: { id: string; organization_id: string },
+): Promise<void> {
+  const own = {
+    tenant_id: actor.tenantId,
+    organization_id: hostel.organization_id,
+    hostel_id: hostel.id,
+    author_id: actor.actorId,
+  };
+  if (!(await tx.hostel_authors.findFirst({ where: own }))) {
+    await tx.hostel_authors.create({ data: own });
+  }
+}

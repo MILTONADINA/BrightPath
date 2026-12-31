@@ -102,7 +102,7 @@ export async function recordAccommodationFact(
   fact: {
     schoolId: string;
     action: string;
-    resourceType: 'Hostel' | 'HostelRoom' | 'HostelAllocation';
+    resourceType: 'Hostel' | 'HostelRoom' | 'HostelAllocation' | 'HostelChange';
     resourceId: string;
     changes?: { bed_number: string | null };
   },

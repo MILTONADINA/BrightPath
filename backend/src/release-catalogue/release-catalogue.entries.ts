@@ -9546,6 +9546,40 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     resourceScope: 'one allocation of a granted school',
     projection: 'allocation ids, bed, state and dates; no money',
   }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_change.list',
+    binding: 'GET /api/v1/tertiary/hostel-changes',
+    effect: 'NONE',
+    purpose: 'read the hostel changes waiting for a decision',
+    resourceScope: 'at most 100 changes of the granted schools',
+    projection: 'change identity, kind and words',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_change.propose',
+    binding: 'POST /api/v1/tertiary/hostels/:hostelId/changes',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'propose one change to an approved hostel',
+    resourceScope: 'one hostel of a granted school',
+    projection: 'change identity, kind and words',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_change.approve',
+    secondActor: true,
+    binding: 'POST /api/v1/tertiary/hostel-changes/:changeId/approve',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'approve and apply one proposed change by a second person',
+    resourceScope: 'one change of a granted school',
+    projection: 'change identity, kind and words',
+  }),
+  tertiaryAccommodationEntry({
+    id: 'tertiary.hostel_change.reject',
+    secondActor: true,
+    binding: 'POST /api/v1/tertiary/hostel-changes/:changeId/reject',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'reject one proposed change by a second person',
+    resourceScope: 'one change of a granted school',
+    projection: 'change identity, kind and words',
+  }),
 ];
 
 /**

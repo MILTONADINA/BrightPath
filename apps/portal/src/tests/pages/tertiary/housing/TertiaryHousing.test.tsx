@@ -2,6 +2,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import TertiaryHostels from '@/pages/tertiary/housing/TertiaryHostels';
 import TertiaryStays from '@/pages/tertiary/housing/TertiaryStays';
 
 const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -21,16 +22,35 @@ beforeEach(() => {
   get.mockReset();
   post.mockReset().mockResolvedValue({ data: {} });
   get.mockImplementation((url: string) => {
-    if (url.startsWith('/tertiary/accommodation-options')) return Promise.resolve({ data: options });
+    if (url.startsWith('/tertiary/accommodation-options'))
+      return Promise.resolve({ data: options });
+    if (url === '/tertiary/hostel-changes') {
+      return Promise.resolve({
+        data: [{ id: 'c1', hostel_name: 'Baobab', summary: 'close room 7' }],
+      });
+    }
     if (url.includes('/rooms')) {
-      return Promise.resolve({ data: { data: [{ id: 'r1', room_number: '7', capacity: 1, is_available: true }] } });
+      return Promise.resolve({
+        data: { data: [{ id: 'r1', room_number: '7', capacity: 1, is_available: true }] },
+      });
     }
     if (url === '/tertiary/hostels') {
-      return Promise.resolve({ data: [{ id: 'h1', organization_id: 's1', hostel_name: 'Baobab' }] });
+      return Promise.resolve({
+        data: [{ id: 'h1', organization_id: 's1', hostel_name: 'Baobab', is_active: true }],
+      });
     }
     return Promise.resolve({
       data: {
-        data: [{ id: 'a1', status: 'allocated', awaiting_approval: true, learner_name: 'Juma Ali', hostel_name: 'Baobab', room_number: '7' }],
+        data: [
+          {
+            id: 'a1',
+            status: 'allocated',
+            awaiting_approval: true,
+            learner_name: 'Juma Ali',
+            hostel_name: 'Baobab',
+            room_number: '7',
+          },
+        ],
       },
     });
   });
@@ -61,7 +81,18 @@ describe('FR-019 hostel stays screen', () => {
         student_program_enrollment_id: 'e1',
         stay_starts_on: '2027-01-10',
         stay_ends_on: '2027-03-10',
-      }),
+      })
     );
+  });
+});
+
+describe('FR-019 hostels screen', () => {
+  it('proposes a change to an approved hostel and decides a waiting one', async () => {
+    const user = userEvent.setup();
+    render(<TertiaryHostels />);
+    await user.click(await screen.findByRole('button', { name: 'Close hostel' }));
+    expect(post).toHaveBeenCalledWith('/tertiary/hostels/h1/changes', { kind: 'retire' });
+    await user.click(await screen.findByRole('button', { name: 'Approve change' }));
+    expect(post).toHaveBeenCalledWith('/tertiary/hostel-changes/c1/approve', {});
   });
 });

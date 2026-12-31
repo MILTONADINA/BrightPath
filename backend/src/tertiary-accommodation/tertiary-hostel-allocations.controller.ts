@@ -33,7 +33,7 @@ import {
 } from './dto/tertiary-accommodation-response.dto';
 import {
   HOUSING_APPROVE,
-  HOUSING_READ,
+  HOUSING_DRAFT,
 } from '../common/capabilities/tertiary-accommodation.capabilities';
 import {
   RequiresAccommodationCapability,
@@ -65,7 +65,7 @@ export class TertiaryHostelAllocationsController {
   @Post()
   @HttpCode(201)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
-  @RequiresAccommodationCapability(HOUSING_READ)
+  @RequiresAccommodationCapability(HOUSING_DRAFT)
   @ProjectResponseOnto(HostelAllocationViewDto)
   @ApiOperation({ summary: 'Allocate one bed for one semester' })
   @ApiResponse({ status: 201, type: HostelAllocationViewDto })

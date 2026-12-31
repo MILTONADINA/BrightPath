@@ -3374,8 +3374,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | ExitChecklist / /principal/access/exits/:exitId | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | ExitChecklist / /principal/access/exits/:exitId | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_readExit | GET /api/v1/access/exits/:id | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:237 |
-| ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_scheduleExit | POST /api/v1/access/exits | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:248 |
+| ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_readExit | GET /api/v1/access/exits/:id | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:239 |
+| ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_scheduleExit | POST /api/v1/access/exits | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:250 |
 | ExitChecklist / /principal/access/exits/:exitId | PrincipalAccessController_check | POST /api/v1/access/permissions/check | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:55 |
 | AccessGrants / /principal/access/grants | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | AccessGrants / /principal/access/grants | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
@@ -3392,11 +3392,11 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | AccessGrants / /principal/access/grants | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | AccessGrants / /principal/access/grants | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | AccessGrants / /principal/access/grants | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_list | GET /api/v1/access/grants | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:196 |
-| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_delegable | GET /api/v1/access/grants/delegable | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:201 |
-| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_issue | POST /api/v1/access/grants | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:216 |
-| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_narrow | POST /api/v1/access/grants/:id/narrowings | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:228 |
-| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_revoke | POST /api/v1/access/grants/:id/revocations | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:232 |
+| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_list | GET /api/v1/access/grants | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:198 |
+| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_delegable | GET /api/v1/access/grants/delegable | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:203 |
+| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_issue | POST /api/v1/access/grants | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:218 |
+| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_narrow | POST /api/v1/access/grants/:id/narrowings | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:230 |
+| AccessGrants / /principal/access/grants | PrincipalCapabilitiesController_revoke | POST /api/v1/access/grants/:id/revocations | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:234 |
 | AccessGrants / /principal/access/grants | PrincipalAccessController_check | POST /api/v1/access/permissions/check | — | no | UNCATALOGUED | apps/portal/src/pages/principal/accessCapabilities.ts:55 |
 | PrincipalDashboard / /principal/dashboard | AttendanceStatsController_getSchoolStats | GET /api/v1/attendance/stats/school | — | no | UNCATALOGUED | apps/portal/src/hooks/useAttendanceStats.ts:58 |
 | PrincipalDashboard / /principal/dashboard | AnalyticsController_getDashboardStats | GET /api/v1/analytics/dashboard/stats | — | no | UNCATALOGUED | apps/portal/src/hooks/useSchoolStats.ts:21 |

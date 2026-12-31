@@ -667,6 +667,13 @@ const PINNED: Record<string, string> = {
   'tertiary.hostel.list': 'GET /api/v1/tertiary/hostels',
   'tertiary.hostel.options': 'GET /api/v1/tertiary/accommodation-options',
   'tertiary.hostel.approve': 'POST /api/v1/tertiary/hostels/:hostelId/approve',
+  'tertiary.hostel_change.list': 'GET /api/v1/tertiary/hostel-changes',
+  'tertiary.hostel_change.propose':
+    'POST /api/v1/tertiary/hostels/:hostelId/changes',
+  'tertiary.hostel_change.approve':
+    'POST /api/v1/tertiary/hostel-changes/:changeId/approve',
+  'tertiary.hostel_change.reject':
+    'POST /api/v1/tertiary/hostel-changes/:changeId/reject',
   'tertiary.hostel_allocation.approve':
     'POST /api/v1/tertiary/hostel-allocations/:id/approve',
 };

@@ -8,6 +8,7 @@ import {
   EXAM_READ,
   EXAM_APPROVE,
   HOUSING_APPROVE,
+  HOUSING_DRAFT,
   HOUSING_READ,
   type TertiaryAccommodationCapability,
 } from '../common/capabilities/tertiary-accommodation.capabilities';
@@ -72,7 +73,11 @@ export class StoredExamGrants extends TertiaryAccommodationGrants {
   ) {
     // Housing goes through the one school-capability reader (feature 30
     // FR-072): staff membership, window, revocation and second factor.
-    if (capability === HOUSING_READ || capability === HOUSING_APPROVE) {
+    if (
+      capability === HOUSING_READ ||
+      capability === HOUSING_DRAFT ||
+      capability === HOUSING_APPROVE
+    ) {
       return schoolsWhereCapabilityHeld(
         tenantId,
         capability,

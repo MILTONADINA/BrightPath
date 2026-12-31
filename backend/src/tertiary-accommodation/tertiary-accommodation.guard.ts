@@ -15,6 +15,7 @@ import {
   EXAM_READ,
   EXAM_APPROVE,
   HOUSING_APPROVE,
+  HOUSING_DRAFT,
   HOUSING_READ,
 } from '../common/capabilities/tertiary-accommodation.capabilities';
 import { readSnapshot } from '../auth-ceremonies/authorization-snapshot.helper';
@@ -80,13 +81,14 @@ export class TertiaryAccommodationGuard implements CanActivate {
         capability === EXAM_READ ? [] : await held(EXAM_APPROVE);
       schools = [...new Set([...req.draftSchools, ...req.approvalSchools])];
     } else if (capability === 'housing-view') {
-      // One reader may hold only one of the two: a step-up refusal of the
-      // other must not hide what the first grants.
+      // A holder of any of the three sees the lists; what it may change
+      // stays with its own grant.
       const reads = await held(HOUSING_READ);
+      const drafts = await held(HOUSING_DRAFT);
       const approves = await held(HOUSING_APPROVE);
-      req.draftSchools = reads;
+      req.draftSchools = drafts;
       req.approvalSchools = approves;
-      schools = [...new Set([...reads, ...approves])];
+      schools = [...new Set([...reads, ...drafts, ...approves])];
     } else if (capability) {
       schools = await held(capability);
     }

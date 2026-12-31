@@ -8222,7 +8222,9 @@ model university_hostels {
   drafted_by                    String?   @db.Uuid
   approved_by                   String?   @db.Uuid
   approved_at                   DateTime? @db.Timestamptz(6)
+  version                       Int       @default(0)
 
+  @@unique([tenant_id, organization_id, id], map: "university_hostels_tenant_school_id_key")
   @@unique([tenant_id, organization_id, hostel_code])
   @@index([organization_id], map: "idx_university_hostels_org")
   @@index([tenant_id], map: "idx_university_hostels_tenant")
@@ -31368,5 +31370,44 @@ model provider_operation_decision_drafts {
 
   @@unique([tenant_id, intent_id], map: "provider_operation_decision_drafts_intent_key")
   @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
+  @@schema("public")
+}
+
+model hostel_authors {
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  hostel_id       String   @db.Uuid
+  author_id       String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@id([hostel_id, author_id])
+  @@schema("public")
+}
+
+model hostel_changes {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  hostel_id       String    @db.Uuid
+  kind            String
+  fact            String
+  hostel_name     String?   @db.VarChar(255)
+  hostel_type     String?   @db.VarChar(50)
+  location        String?   @db.VarChar(255)
+  mess_attached   Boolean?
+  room_id         String?   @db.Uuid
+  room_number     String?   @db.VarChar(50)
+  capacity        Int?
+  floor           Int?
+  block           String?   @db.VarChar(100)
+  room_type       String?   @db.VarChar(50)
+  base_version    Int
+  proposed_by     String    @db.Uuid
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  decision        String?
+  decided_by      String?   @db.Uuid
+  decided_at      DateTime? @db.Timestamptz(6)
+
+  @@index([tenant_id, organization_id, created_at], map: "hostel_changes_school_open_idx")
   @@schema("public")
 }

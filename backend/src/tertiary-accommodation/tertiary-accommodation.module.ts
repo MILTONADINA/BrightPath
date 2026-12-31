@@ -6,6 +6,8 @@ import { TertiaryAccommodationChargeService } from './tertiary-accommodation-cha
 import { TertiaryAccommodationGuard } from './tertiary-accommodation.guard';
 import { TertiaryAccommodationGrants } from './tertiary-accommodation.grants';
 import { StoredExamGrants } from './stored-exam-grants';
+import { TertiaryHostelChangesController } from './tertiary-hostel-changes.controller';
+import { TertiaryHostelChangesService } from './tertiary-hostel-changes.service';
 import { TertiaryHousingController } from './tertiary-housing.controller';
 import { TertiaryHousingReadsService } from './tertiary-housing-reads.service';
 import { TertiaryApprovalsService } from './tertiary-approvals.service';
@@ -30,6 +32,7 @@ export const TERTIARY_ACCOMMODATION_CONTROLLERS = [
   TertiaryHostelAllocationsController,
   TertiaryAccommodationChargeController,
   TertiaryHousingController,
+  TertiaryHostelChangesController,
 ];
 
 @Module({
@@ -58,6 +61,7 @@ class ExamAccommodationsModule {}
     TertiaryAccommodationChargeService,
     TertiaryHousingReadsService,
     TertiaryApprovalsService,
+    TertiaryHostelChangesService,
   ],
 })
 export class TertiaryAccommodationModule {}

@@ -55,23 +55,24 @@ const HOSTEL = {
 
 type Method = 'get' | 'post' | 'patch';
 const READ = ['tertiary.accommodation.read'];
+const DRAFT = ['tertiary.accommodation.draft'];
 const APPROVE = ['tertiary.accommodation.approve'];
 // A read admits either grant, so the source is asked for both.
-const VIEW = [...READ, ...APPROVE];
+const VIEW = [...READ, ...DRAFT, ...APPROVE];
 const ROUTES: Array<[Method, string, object | undefined, string[]]> = [
-  ['post', '/tertiary/hostels', HOSTEL, READ],
-  ['patch', `/tertiary/hostels/${ID}`, {}, READ],
-  ['post', `/tertiary/hostels/${ID}/retire`, {}, APPROVE],
-  ['post', `/tertiary/hostels/${ID}/reopen`, {}, APPROVE],
+  ['post', '/tertiary/hostels', HOSTEL, DRAFT],
+  ['patch', `/tertiary/hostels/${ID}`, {}, DRAFT],
+  ['post', `/tertiary/hostels/${ID}/retire`, {}, DRAFT],
+  ['post', `/tertiary/hostels/${ID}/reopen`, {}, DRAFT],
   ['get', `/tertiary/hostels/${ID}/rooms`, undefined, VIEW],
   [
     'post',
     `/tertiary/hostels/${ID}/rooms`,
     { room_number: '1', capacity: 1 },
-    READ,
+    DRAFT,
   ],
-  ['post', `/tertiary/hostels/${ID}/rooms/${ID}/close`, {}, APPROVE],
-  ['post', `/tertiary/hostels/${ID}/rooms/${ID}/reopen`, {}, APPROVE],
+  ['post', `/tertiary/hostels/${ID}/rooms/${ID}/close`, {}, DRAFT],
+  ['post', `/tertiary/hostels/${ID}/rooms/${ID}/reopen`, {}, DRAFT],
   ['get', '/tertiary/hostel-allocations', undefined, VIEW],
   [
     'post',
@@ -82,7 +83,7 @@ const ROUTES: Array<[Method, string, object | undefined, string[]]> = [
       semester_id: ID,
       student_program_enrollment_id: ID,
     },
-    READ,
+    DRAFT,
   ],
   [
     'post',
@@ -101,6 +102,10 @@ const ROUTES: Array<[Method, string, object | undefined, string[]]> = [
   ['get', '/tertiary/accommodation-options', undefined, VIEW],
   ['post', `/tertiary/hostels/${ID}/approve`, {}, APPROVE],
   ['post', `/tertiary/hostel-allocations/${ID}/approve`, {}, APPROVE],
+  ['get', '/tertiary/hostel-changes', undefined, VIEW],
+  ['post', `/tertiary/hostels/${ID}/changes`, { kind: 'retire' }, DRAFT],
+  ['post', `/tertiary/hostel-changes/${ID}/approve`, {}, APPROVE],
+  ['post', `/tertiary/hostel-changes/${ID}/reject`, {}, APPROVE],
 ];
 
 interface Session {
@@ -184,6 +189,7 @@ async function boot(
 
 const EVERY: TertiaryAccommodationCapability[] = [
   'tertiary.accommodation.read',
+  'tertiary.accommodation.draft',
   'tertiary.accommodation.approve',
 ];
 
@@ -319,6 +325,7 @@ describe('FR-018 release (J088, J104)', () => {
       'TertiaryHostelAllocationsController',
       'TertiaryAccommodationChargeController',
       'TertiaryHousingController',
+      'TertiaryHostelChangesController',
     ]);
     const saved = {
       NODE_ENV: process.env.NODE_ENV,
@@ -355,7 +362,7 @@ describe('FR-018 release (J088, J104)', () => {
           refused += 1;
         }
       }
-      expect(refused).toBe(18);
+      expect(refused).toBe(22);
     } finally {
       for (const [key, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[key];
@@ -364,7 +371,7 @@ describe('FR-018 release (J088, J104)', () => {
     }
   });
 
-  it('lists each of its eighteen routes once, behind manifest admission', () => {
+  it('lists each of its twenty-two routes once, behind manifest admission', () => {
     const listed = RELEASE_CATALOGUE_ENTRIES.filter((e) =>
       / \/api\/v1\/tertiary\/(hostel|accommodation-options)/.test(e.binding),
     );
@@ -373,6 +380,7 @@ describe('FR-018 release (J088, J104)', () => {
         `${method.toUpperCase()} /api/v1${path}`
           .replace(`/hostels/${ID}`, '/hostels/:hostelId')
           .replace(`/rooms/${ID}`, '/rooms/:roomId')
+          .replace(`/hostel-changes/${ID}`, '/hostel-changes/:changeId')
           .replace(`/hostel-allocations/${ID}`, '/hostel-allocations/:id'),
       ),
       'POST /api/v1/tertiary/hostel-allocations/:id/charge',
@@ -405,7 +413,7 @@ describe('FR-018 release (J088, J104)', () => {
       return { name, keys: dto ? declaredResponseKeys(dto) : [] };
     });
 
-    expect(handlers).toHaveLength(18);
+    expect(handlers).toHaveLength(22);
     expect(declared.filter((d) => d.keys.length === 0)).toEqual([]);
     for (const { keys } of declared) {
       for (const column of [

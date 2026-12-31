@@ -61,11 +61,11 @@ async function setup(capacity = 2) {
     hostel_name: 'Baobab Hall',
   });
   const approvals = new TertiaryApprovalsService(prisma);
-  await approvals.hostel(second, hostel.id);
   const room = await rooms.add(actor, hostel.id, {
     room_number: '101',
     capacity,
   });
+  await approvals.hostel(second, hostel.id);
   const house = (n: number, bed = 'A', semester_id = SEMESTER) => ({
     room_id: room.id,
     bed_number: bed,

@@ -38,6 +38,8 @@ const TABLES = [
   // FR-017: no grant row is stored, so the real reader admits nobody.
   'access_grants',
   'access_grant_revocations',
+  'hostel_authors',
+  'hostel_changes',
   'organizations',
   'university_hostels',
   'hostel_rooms',

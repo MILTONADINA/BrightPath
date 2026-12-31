@@ -15126,6 +15126,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/hostel-allocations',
     tags: ['Tertiary Accommodation'],
   },
+  TertiaryHostelChangesController_approve: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostel-changes/{changeId}/approve',
+    tags: ['University'],
+  },
+  TertiaryHostelChangesController_propose: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostels/{hostelId}/changes',
+    tags: ['University'],
+  },
+  TertiaryHostelChangesController_reject: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostel-changes/{changeId}/reject',
+    tags: ['University'],
+  },
+  TertiaryHostelChangesController_waiting: {
+    method: 'GET',
+    path: '/api/v1/tertiary/hostel-changes',
+    tags: ['University'],
+  },
   TertiaryHostelRoomsController_add: {
     method: 'POST',
     path: '/api/v1/tertiary/hostels/{hostelId}/rooms',
@@ -15165,6 +15185,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/tertiary/hostels/{hostelId}/retire',
     tags: ['Tertiary Accommodation'],
+  },
+  TertiaryHousingController_approveAllocation: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostel-allocations/{id}/approve',
+    tags: ['University'],
+  },
+  TertiaryHousingController_approveHostel: {
+    method: 'POST',
+    path: '/api/v1/tertiary/hostels/{hostelId}/approve',
+    tags: ['University'],
+  },
+  TertiaryHousingController_hostels: {
+    method: 'GET',
+    path: '/api/v1/tertiary/hostels',
+    tags: ['University'],
+  },
+  TertiaryHousingController_options: {
+    method: 'GET',
+    path: '/api/v1/tertiary/accommodation-options',
+    tags: ['University'],
   },
   TertiaryInvitationController_decline: {
     method: 'POST',

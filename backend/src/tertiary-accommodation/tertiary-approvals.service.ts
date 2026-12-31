@@ -20,7 +20,17 @@ export class TertiaryApprovalsService {
     return accommodationWrite(this.prisma, actor.tenantId, async (tx) => {
       const hostel = await findHostel(tx, actor, hostelId);
       if (!awaitingApproval(hostel)) return hostelView(hostel);
-      assertSecondPerson(hostel, actor.actorId);
+      const authored = await tx.hostel_authors.findFirst({
+        where: {
+          tenant_id: actor.tenantId,
+          hostel_id: hostel.id,
+          author_id: actor.actorId,
+        },
+      });
+      assertSecondPerson(
+        authored ? { drafted_by: actor.actorId } : hostel,
+        actor.actorId,
+      );
       const approved = await tx.university_hostels.update({
         where: { id: hostel.id, tenant_id: actor.tenantId },
         data: { approved_by: actor.actorId, approved_at: new Date() },

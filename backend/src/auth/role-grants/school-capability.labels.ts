@@ -512,8 +512,9 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'boarding.welfare.record': 'Record confidential boarding welfare support',
     'tertiary.accommodation.approve':
       'Approve hostels and stays, start and end stays, close hostels',
-    'tertiary.accommodation.read':
-      'See hostels and record draft hostels, rooms and stays',
+    'tertiary.accommodation.read': 'See hostels, rooms and stays',
+    'tertiary.accommodation.draft':
+      'Record draft hostels and stays and propose hostel changes',
   },
   Counselling: {
     'counseling.case.read': 'Read counselling cases',

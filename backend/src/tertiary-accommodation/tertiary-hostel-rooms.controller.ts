@@ -29,10 +29,7 @@ import {
   HostelRoomPageDto,
   HostelRoomViewDto,
 } from './dto/tertiary-accommodation-response.dto';
-import {
-  HOUSING_APPROVE,
-  HOUSING_READ,
-} from '../common/capabilities/tertiary-accommodation.capabilities';
+import { HOUSING_DRAFT } from '../common/capabilities/tertiary-accommodation.capabilities';
 import {
   RequiresAccommodationCapability,
   TertiaryAccommodationGuard,
@@ -63,7 +60,7 @@ export class TertiaryHostelRoomsController {
   @Post(':hostelId/rooms')
   @HttpCode(201)
   @Throttle({ medium: { ttl: 10000, limit: 60 } })
-  @RequiresAccommodationCapability(HOUSING_READ)
+  @RequiresAccommodationCapability(HOUSING_DRAFT)
   @ProjectResponseOnto(HostelRoomViewDto)
   @ApiOperation({ summary: 'Add one room to an active hostel' })
   @ApiResponse({ status: 201, type: HostelRoomViewDto })
@@ -79,7 +76,7 @@ export class TertiaryHostelRoomsController {
   @Post(':hostelId/rooms/:roomId/close')
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
-  @RequiresAccommodationCapability(HOUSING_APPROVE)
+  @RequiresAccommodationCapability(HOUSING_DRAFT)
   @ProjectResponseOnto(HostelRoomViewDto)
   @ApiOperation({ summary: 'Close a room with no live allocation' })
   @ApiResponse({ status: 200, type: HostelRoomViewDto })
@@ -95,7 +92,7 @@ export class TertiaryHostelRoomsController {
   @Post(':hostelId/rooms/:roomId/reopen')
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
-  @RequiresAccommodationCapability(HOUSING_APPROVE)
+  @RequiresAccommodationCapability(HOUSING_DRAFT)
   @ProjectResponseOnto(HostelRoomViewDto)
   @ApiOperation({ summary: 'Reopen a closed room' })
   @ApiResponse({ status: 200, type: HostelRoomViewDto })

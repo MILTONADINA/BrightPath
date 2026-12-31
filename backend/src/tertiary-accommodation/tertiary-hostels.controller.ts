@@ -25,10 +25,7 @@ import {
   CreateHostelDto,
 } from './dto/tertiary-accommodation.dto';
 import { HostelViewDto } from './dto/tertiary-accommodation-response.dto';
-import {
-  HOUSING_APPROVE,
-  HOUSING_READ,
-} from '../common/capabilities/tertiary-accommodation.capabilities';
+import { HOUSING_DRAFT } from '../common/capabilities/tertiary-accommodation.capabilities';
 import {
   RequiresAccommodationCapability,
   TertiaryAccommodationGuard,
@@ -46,7 +43,7 @@ export class TertiaryHostelsController {
   @Post()
   @HttpCode(201)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
-  @RequiresAccommodationCapability(HOUSING_READ)
+  @RequiresAccommodationCapability(HOUSING_DRAFT)
   @ProjectResponseOnto(HostelViewDto)
   @ApiOperation({ summary: 'Create one hostel of a school' })
   @ApiResponse({ status: 201, type: HostelViewDto })
@@ -58,7 +55,7 @@ export class TertiaryHostelsController {
 
   @Patch(':hostelId')
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
-  @RequiresAccommodationCapability(HOUSING_READ)
+  @RequiresAccommodationCapability(HOUSING_DRAFT)
   @ProjectResponseOnto(HostelViewDto)
   @ApiOperation({ summary: 'Amend a hostel' })
   @ApiResponse({ status: 200, type: HostelViewDto })
@@ -74,7 +71,7 @@ export class TertiaryHostelsController {
   @Post(':hostelId/retire')
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
-  @RequiresAccommodationCapability(HOUSING_APPROVE)
+  @RequiresAccommodationCapability(HOUSING_DRAFT)
   @ProjectResponseOnto(HostelViewDto)
   @ApiOperation({ summary: 'Retire a hostel with no live allocation' })
   @ApiResponse({ status: 200, type: HostelViewDto })
@@ -89,7 +86,7 @@ export class TertiaryHostelsController {
   @Post(':hostelId/reopen')
   @HttpCode(200)
   @Throttle({ medium: { ttl: 10000, limit: 30 } })
-  @RequiresAccommodationCapability(HOUSING_APPROVE)
+  @RequiresAccommodationCapability(HOUSING_DRAFT)
   @ProjectResponseOnto(HostelViewDto)
   @ApiOperation({ summary: 'Reopen a retired hostel' })
   @ApiResponse({ status: 200, type: HostelViewDto })

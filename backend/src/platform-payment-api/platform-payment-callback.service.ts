@@ -26,13 +26,15 @@ export class PlatformPaymentCallbackService {
     signature?: string,
     correlation?: string,
   ) {
+    let unsettled = false;
     try {
-      await this.composition.service.callback(
+      const row = await this.composition.service.callback(
         providerId,
         raw,
         signature,
         correlation,
       );
+      unsettled = row?.settlement === 'unsettled';
     } catch (error) {
       const code =
         error instanceof PlatformPaymentError ? error.code : 'UNEXPECTED';
@@ -43,6 +45,9 @@ export class PlatformPaymentCallbackService {
       if (!FINAL_REFUSALS.has(code))
         throw platformPaymentRefusal('PLATFORM_PAYMENT_CALLBACK_RETRY');
     }
+    // R-9: the money is journalled; a redelivery tries settlement again.
+    if (unsettled)
+      throw platformPaymentRefusal('PLATFORM_PAYMENT_CALLBACK_RETRY');
     return { received: true };
   }
 }

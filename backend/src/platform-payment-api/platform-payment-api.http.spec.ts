@@ -381,6 +381,26 @@ describe('platform payment routes', () => {
       expect(journal).toContain('"status":"paid"');
     });
 
+    it('PPR-AC11: asks for redelivery while a paid row is unsettled', async () => {
+      const made = await bound();
+      await start(made, expected.paymentId);
+      made.sim.stripe.intent = {
+        ...(made.sim.stripe.intent as object),
+        status: 'succeeded',
+      };
+      const raw = stripeEvent();
+      made.settlement.state = 'unsettled';
+      const first = await stripeCallback(made, raw, sign(raw));
+      expect([first.status, first.body.code]).toEqual([
+        503,
+        'PLATFORM_PAYMENT_CALLBACK_RETRY',
+      ]);
+      made.settlement.state = 'settled';
+      const again = await stripeCallback(made, raw, sign(raw));
+      expect([again.status, again.body]).toEqual([200, { received: true }]);
+      expect(made.settled).toHaveLength(2);
+    });
+
     it('takes an M-Pesa callback by its dispatch correlation', async () => {
       const made = await bound();
       await start(made, KE_ID, { intent_id: INTENT, phone_number: PHONE });

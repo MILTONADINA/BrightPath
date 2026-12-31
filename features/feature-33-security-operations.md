@@ -637,3 +637,14 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+**Menu entries for the governed security screens (J129, J131; PROVISIONAL).**
+
+- **AC-MENU** "Visitor Entry Procedures" (`/security/entry-procedures`) is
+  offered to a holder of the stored `security.visitor.record` grant, and
+  "Security Retention Policies" (`/security/retention-policies`) to a holder of
+  `security.visitor.record` or `security.round.record`; a person with neither is
+  offered no entry, and a release build offers none. A holder of
+  `security.incident.review` alone and a school-named approver open the screens
+  by address: no menu entry is bound to them yet. `/security/round-appointments`
+  is admitted by the named approver alone and has no menu entry.

@@ -43,7 +43,7 @@
   "tests": {
     "backend_folders_head": "school-capability-grants+plan-catalogue+platform-billing 1 failed/238 passed; ux-journeys+auth 18/6860; release-catalogue+release-authority 3/3325; alumni+subscriptions 0/2301; platform+finance+owner+entitlements 3/8523; common 30/10735",
     "base_comparison": "The failing files were run on both parents (54107365d5: 49 failed; 7847f83e2a: 43 failed). Head-only were 3 names (2 J175-a, 1 admission census); all 3 fixed in 0e0926483f and rerun green (alumni + restricted-funds 2065 passed; census 3 passed). The other reds exist on a parent.",
-    "portal_full": "PENDING",
+    "portal_full": "six shards on 7b6f409c75: 18 failed, 30279 passed (30297). The 7 failing files on the parents: 54107365d5 18 failed/142 passed, 7847f83e2a 13 failed/147 passed. No head-only failing name.",
     "unbounded_queries": "PASS: 9075 backend files, 1910 findMany calls, zero unbounded",
     "god_files": "PASS: 8539 source files scanned with four per-tree floors",
     "gitleaks": "8.24.3, origin/dev..HEAD: no leaks found. 8.16 (the apt package) flags one loopback test URI already in the base head because it ignores the repo allowlist."

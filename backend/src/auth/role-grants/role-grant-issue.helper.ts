@@ -1,6 +1,8 @@
 import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { ErrorCode } from '../../common/errors/error-codes';
+import { assertGrantKeepsDutiesApart } from '../duty-conflicts/duty-grant-check.helper';
+import { readHeldGrants } from '../duty-conflicts/duty-held-grants.helper';
 import {
   canonicalActor,
   canonicalPersonId,
@@ -9,7 +11,10 @@ import {
 } from '../canonical-ids.helper';
 import { lockPersonDuties } from '../person-duty-lock.helper';
 import { assertNoHeldDutyConflict } from '../principal-grant-issue.helper';
-import { createPrismaGrantStore } from '../principal-grant.store';
+import {
+  createPrismaGrantStore,
+  readDutyConflicts,
+} from '../principal-grant.store';
 import {
   isSchoolRole,
   ROLE_CAPABILITIES,
@@ -120,6 +125,22 @@ export async function writeRoleGrant(
     operations: ROLE_CAPABILITIES[w.role],
     at: w.now,
   });
+  // Feature 82 FR-019: the published duty rules, over everything the person
+  // holds where the role applies, not the role pairs alone.
+  await assertGrantKeepsDutiesApart(
+    {
+      findHeldGrants: (query) => readHeldGrants(tx, query),
+      dutyConflicts: (tenantId, organizationId) =>
+        readDutyConflicts(tx, tenantId, organizationId),
+    },
+    {
+      tenantId: w.tenantId,
+      principalId: w.principalId,
+      organizationId: w.organizationId,
+      operations: ROLE_CAPABILITIES[w.role],
+      at: w.now,
+    },
+  );
   const grant = (await tx.access_grants.create({
     data: {
       tenant_id: w.tenantId,

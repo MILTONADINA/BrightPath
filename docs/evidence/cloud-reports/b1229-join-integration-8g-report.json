@@ -1,0 +1,47 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/q-integration-7-20261229 at 714f011b3f (not merged into dev)",
+  "head": "4c712b0b033c82c06800378cfa390364f25116e4",
+  "head_note": "last merge commit; this report is the one commit after it",
+  "in": [
+    { "piece": "wave d", "source": "c12d2ffb97", "merge": "cc4358ed62" },
+    { "piece": "account status effects", "source": "8ce9897de7", "merge": "4c712b0b03" }
+  ],
+  "out": [
+    {
+      "piece": "programme identity writer",
+      "source": "0f7c0dbd80",
+      "reason": "Rules contradict: its DVC thesis list (and university-dvc-dashboard.helper.spec.ts) reads old thesis_submissions rows, which feature 77 FR-025 (O81) on this base forbids."
+    }
+  ],
+  "hand_lines": [
+    "backend/src/app.module.ts:317,333,423 (both sides' wiring modules)",
+    "backend/src/approver-grants/approver-grants-store.helper.ts:118-132 (kept the base side; its dutyRules already covers wave d's read)",
+    "backend/src/auth/principal-grant-issue.helper.ts:136,143 (both duty checks run)",
+    "backend/src/auth/role-grants/role-grant-issue.helper.ts:112,121,130 (person lock and both duty checks)",
+    "backend/src/auth/principal-grant.store.ts:180 (join-made type error),203-209 (cap refusal moved into readDutyConflicts),310",
+    "backend/src/auth/role-grants/role-grant-rules.helper.ts:39-44",
+    "backend/src/cohort-profiles/cohort-profiles.module.ts:54,63 (all controllers and providers)",
+    "backend/src/cohort-profiles/release-control-read.helper.ts:2,5,57 (merged membership read; fallback uses callerCursorArgs)",
+    "backend/src/common/errors/error-contract.registry.ts:465-470",
+    "backend/src/release-catalogue/release-catalogue.entries.ts:6988 (base rows, then waveDEntries)",
+    "backend/src/cohort-profiles/cohort-profiles.module.spec.ts:92-101 (both sides' cases; controller count now 7)",
+    "backend/src/auth/role-grants/role-grants.spec-helper.ts:172 (duplicate access_duty_conflicts key removed)",
+    "backend/src/domain-persistence/tenant-provisioning.bp-tenant-provision-001.spec.ts (both imports)",
+    "backend/src/identity: three invitation specs take wave d's $queryRaw line"
+  ],
+  "generators": "security inventories, OpenAPI export, operation catalogue, shared TS projection, census pins (compiledBindings 3292 to 3318, typedCatalogueBindings 223 to 249), both Dart SDK scripts after wave d (Dart 3.14.0; mobile output unchanged). Account status changed no OpenAPI output, so Dart was not rerun for it.",
+  "typecheck": "backend tsc exit 0 after each merged piece; packages/shared tsc exit 0",
+  "migrations": {
+    "added": 6,
+    "order": [
+      "20261222234500_access_duty_rule_versions.sql",
+      "20261222235000_release_evidence_lifecycle.sql",
+      "20261222235500_08_profile_cell_lifecycle.sql",
+      "20261222235501_08_cohort_membership_lifecycle.sql",
+      "20261223011000_comm_audience_lifecycle.sql",
+      "20261223011010_comm_quiet_hours_policy_lifecycle.sql"
+    ]
+  },
+  "not_run": "No tests, gate sections or checks, as the brief orders."
+}

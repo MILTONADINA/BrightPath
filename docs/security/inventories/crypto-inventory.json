@@ -23,7 +23,7 @@
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 273,
+      "hash": 274,
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
@@ -1549,6 +1549,22 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/auth/duty-conflicts/duty-rules.rules.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            36
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/auth/native-capability-helper.ts",
       "surface": "backend",
       "uses": [
@@ -1754,7 +1770,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            52
+            54
           ]
         }
       ],
@@ -2208,7 +2224,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            45
+            67
           ]
         }
       ],

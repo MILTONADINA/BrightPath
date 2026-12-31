@@ -4,9 +4,9 @@
     "decimal": 201,
     "date": 292,
     "mappedFields": 45,
-    "mappings": 48,
+    "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 986
+    "handlersWithResponseDto": 991
   },
   "mapped": [
     {
@@ -131,7 +131,18 @@
       "property": "price_amount",
       "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
       "projected": true,
-      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:72",
+      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:71",
+      "decimalScale": 2
+    },
+    {
+      "model": "commercial_offers",
+      "field": "price_amount",
+      "kind": "Decimal",
+      "dto": "TenancyLifecycleTrialOfferDto",
+      "property": "price_amount",
+      "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
+      "projected": true,
+      "handler": "backend/src/tenancy-lifecycle/trial-offers.controller.ts:38",
       "decimalScale": 2
     },
     {
@@ -142,7 +153,18 @@
       "property": "tax_rate",
       "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
       "projected": true,
-      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:72",
+      "handler": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts:71",
+      "decimalScale": 4
+    },
+    {
+      "model": "commercial_offers",
+      "field": "tax_rate",
+      "kind": "Decimal",
+      "dto": "TenancyLifecycleTrialOfferDto",
+      "property": "tax_rate",
+      "dtoFile": "backend/src/tenancy-lifecycle/dto/activation-offers.dto.ts",
+      "projected": true,
+      "handler": "backend/src/tenancy-lifecycle/trial-offers.controller.ts:38",
       "decimalScale": 4
     },
     {

@@ -1042,6 +1042,74 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+/** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
+function handoverAuthorityEntry(
+  id: string,
+  binding: string,
+  writes: boolean,
+  purpose: string,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
+    acceptance_ids: ['BP-TRANSPORT-HANDOVER-AUTHORITY-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_LEARNER_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-record-version-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes
+      ? 'repeat the request; revoke and issue anew, never rewrite history'
+      : 'repeat the read',
+    purpose,
+    resource_scope: 'one learner of a school the named grant covers',
+    duty_separation: 'holders of the named grant with a second factor only',
+    projection: writes
+      ? 'the one authority written'
+      : 'at most 100 authorities of one learner',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
+const HANDOVER_AUTHORITY_ENTRIES: readonly CatalogueEntry[] = [
+  handoverAuthorityEntry(
+    'transport.handover_authority.issue',
+    'POST /api/v1/transport/handover-authorities',
+    true,
+    'issue one dated handover authority',
+  ),
+  handoverAuthorityEntry(
+    'transport.handover_authority.revoke',
+    'POST /api/v1/transport/handover-authorities/:id/revocation',
+    // Revocation is idempotent on the record itself.
+    true,
+    'end one handover authority',
+  ),
+  handoverAuthorityEntry(
+    'transport.handover_authority.list',
+    'GET /api/v1/transport/handover-authorities',
+    false,
+    "list one learner's handover authorities",
+  ),
+];
+
 // Literal copy of fragments/enrolment-prerequisite-reads.entries.ts (the build
 // check refuses a runtime import here); its spec holds the two equal.
 // PENDING REGISTRATION (ledger BM-041, PROVISIONAL): the reads' own id. Not

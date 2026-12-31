@@ -1,0 +1,63 @@
+{
+  "verdict": "ACCEPT",
+  "head": "f802a1bdf9cba617ed7bd62f64d5479b2917233f",
+  "base": "origin/dev e2c85bb4437ae2602a137b62fdc034c4d47f95f4 (merge base 7901315941; dev was not merged)",
+  "scope_note": "ACCEPT covers the platform operator binding: no HIGH or CRITICAL finding. It does not mean a user can do every item, and it does not cover the join. Judged on origin/dev...HEAD.",
+  "criteria": [
+    "Exact operation id and binding, no wildcard: HOLDS (backend/src/release-authority/platform-operator-execution.helper.ts:45-73).",
+    "Identity needs a tenant-less, school-less, active, not revoked, portal-session, not impersonated caller with a live grant and a rostered entry, else refuses: HOLDS (platform-operator-execution.helper.ts:87-133; live grant requires profiles.tenant_id null, backend/src/auth/role-grants/role-grant.resolver.ts:228-253; roster, auth/role-grants/authority-source.operator.helper.ts:87-106).",
+    "Release-restricted runtime refuses with no roster or an unlisted operation: HOLDS (release-authority/platform-operator-admission.http.spec.ts:372,379; spec run 93/93).",
+    "School user, support session and ungranted person refused over HTTP: HOLDS (platform-operator-admission.http.spec.ts:398). Outside release-restricted runtimes the same refusals come from PlatformOperatorGrantGuard plus requestGrantPrincipalId (backend/src/common/request-identity.ts:35-42).",
+    "Publisher differs from drafter: HOLDS in the handlers and database (subscriptions/policies/subscription-policy.service.ts:95 and subscription-policy.route.repo-contract.test.ts:243; locale-policy/locale-policy-variant-lifecycle.helper.ts:161; common/security-content/governed-record.helper.ts:96; supabase/migrations/20261223231900_platform_price_list_lifecycle.sql:33; 20261223232200_platform_school_offer_repairs.sql:110; 20261222192001_governed_catalogue_sources.sql decisions CHECK actor_id <> author_id). NOT proven by the AC3 test of the b1231 spec (see follow_ups 1).",
+    "Second factor on writes: HOLDS (RequireMfaProof on each write controller; subscription policy also needs a purpose step-up, platform/platform-operator-acts.ts:48-86). The other families have the session second factor only.",
+    "Release lists and selected-id pins untouched by the new rows: HOLDS. release-root-selected-ids fails 3 of 4 on this head, only for enrolment.membership.list and enrolment.prerequisite-policy.read, which carry the same rows at the merge base and pending ids on dev. release-list-cites-registered-rows 89/89.",
+    "No school or tenant boundary crossed by the platform routes: HOLDS. Provider contract source is platform scope only (platform/catalogue-publication-source.helper.ts:56-63); the school video source reads carry tenant and school predicates (same lines).",
+    "Money: no route in this binding charges or records a payment. Price and offer writes go through database functions with intent ids (platform-pricing/price-list.service.ts:42-68)."
+  ],
+  "per_item": [
+    { "item": "locale schema variant, 4 routes", "six_points": "Has a portal screen and entry for the operator. Can a user do it: yes in an unrestricted runtime with a live operator grant and MFA; no in a release-restricted runtime (on no list). Portal to real database not run." },
+    { "item": "platform pricing, 6 routes", "six_points": "Can a user do it: NO. The handlers need saas.catalog.manage or approve inside the grant operations (platform-pricing/price-list-authority.ts:52-73). Operator grants are written with ROLE_CAPABILITIES.platform_operator (auth/role-grants/platform-operator-bootstrap.helper.ts:132), which has neither (first-school-role.catalogue.ts:186-195). No portal screen. Points 4, 5, 6 fail. The builder lists the missing holder under owner_must_add." },
+    { "item": "subscription policy, 4 routes", "six_points": "API only, no portal screen (point 5 fails). Admitting case with drafter and second publisher holds on the route (subscription-policy.route.repo-contract.test.ts:214, 15/15), with the roster and step-up runtime supplied by the test. Needs a roster naming the three capabilities. Also needs migration 20261230013400 at the join (follow_ups 2)." },
+    { "item": "provider contract sources, 4 routes", "six_points": "API only, no portal screen (point 5 fails). Two live operators can do it in an unrestricted runtime (integrations/governed-catalogue-sources.http.spec.ts 16/16)." },
+    { "item": "security profile and redirect allowlist, 10 routes", "six_points": "API only, no portal screen (point 5 fails). Two rostered operators can do it over the API. Their return matches the condition of CTO ruling 6e2aa180d6 (live grant plus exact platform identity). The two restored lifecycle specs override the route guard; the real guard is exercised by the b1231 spec, with domain services stubbed." },
+    { "item": "identity.platform_grant.candidate_list", "six_points": "Reported missing by the builder; not judged." }
+  ],
+  "findings": [],
+  "follow_ups": [
+    "1. MEDIUM, test proves nothing: platform-operator-admission.http.spec.ts:406 ('the drafter cannot publish') answers 403 whoever drafted, because the test roster names only platform.subscription_policy.read (line 153) and no step-up runtime is installed. Subscription draft and publish are never admitted in that spec (line 361 expects 403). The builder report says the spec proves two operators on the real route for subscription policy: it does not; the repo-contract test does.",
+    "2. JOIN ORDER: subscription-policy-drafts.helper.ts queries platform_default_subscription_policy_drafts, which only the dropped migration 20261229213500 creates here. Dev's 20261230003400 has no such table. The join needs 20261230013400_split_platform_default_subscription_policy_drafts.sql (seen on origin/feature/build-screens-three-20261231), or draft list and create fail.",
+    "3. MEDIUM, owner question: any capability on a roster entry makes a rostered operator, including a read-only subscription capability, and that admits drafting and approving security profiles and redirect allowlists (platform-operator-identity.guard.ts:49-61 ignores the family). Matches FR-031/FR-101 wording ('platform operator'). A named capability would be the narrower default.",
+    "4. 'Without an installed roster everything refuses' is true only for release-restricted runtimes and the security configuration routes. Elsewhere pricing, schema variant and provider contract routes need the live grant (pricing also the operation), no roster.",
+    "5. PlatformOperatorIdentityGuard does not check the credential channel, while FR-101 says the route guard applies the same identity (portal session) in every runtime.",
+    "6. Reads of roster-gated routes refuse until some write has recorded the roster order, so a fresh deployment's first list answers a refusal.",
+    "7. scripts/masterpiece/reachable_files.json is changed although the brief bars script edits, and the added path backend/src/auth/role-grants/operator-roster.source.ts does not exist on this head; drop or regenerate it at the join.",
+    "8. The builder's gate failures (migration RLS, persistence [72], restore notes, release catalogue, wire contract, stale generated files and pins) are join work and were not re-run here."
+  ],
+  "tests_run": {
+    "platform-operator-admission.http.spec": "93 passed",
+    "redirect-allowlist-lifecycle.http.spec": "12 passed",
+    "security-profile-lifecycle.http.spec": "12 passed",
+    "wave-b-module-wiring.spec": "14 passed",
+    "release-catalogue-us-39.3.spec": "25 passed",
+    "operator-roster-file specs": "2 suites, 18 passed",
+    "subscription-policy.route.repo-contract": "15 passed",
+    "governed-catalogue-sources.http.spec": "16 passed",
+    "platform-pricing.route.b1229.spec": "24 passed",
+    "locale-policy-variant-step-up.route.spec": "2 passed",
+    "locale-policy-school-variants.route.spec": "6 passed",
+    "release-list-cites-registered-rows": "89 passed",
+    "release-root-selected-ids": "3 failed, 1 passed (cause under criteria)",
+    "portal specs (schema variant screens, nav entries, locale routes)": "5 files, 102 passed",
+    "backend tsc whole project": "exit 0",
+    "portal typecheck": "0 errors (baseline 0); PASS",
+    "unbounded-queries": "PASS: 9020 backend files, 1892 findMany calls, zero unbounded",
+    "god-files": "PASS: 8478 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Whole touched folders, gate sections [36] [43] [44] [72] and the other gate scripts: not run.",
+    "Admitting case on a real database through the release-restricted adapter: not run.",
+    "Price and offer SQL arithmetic (migrations already on dev) not re-verified.",
+    "Non-operator work carried in the diff (operation decisions, offline boundaries, retained reports, video evidence, catalogue publication for other families) was not judged in depth.",
+    "Merge behaviour against current dev not tested; dev is 131 commits past the merge base."
+  ]
+}

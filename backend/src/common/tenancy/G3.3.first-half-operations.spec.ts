@@ -152,6 +152,7 @@ import {
   proveSecurityLockouts,
   proveSetupCompletion,
 } from './G3.3.other-rows.spec-helper';
+import { proveOwnResearch } from './G3.3.own-research-rows.spec-helper';
 import {
   proveSelfCapabilities,
   proveSelfPasswordStatus,
@@ -222,6 +223,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  OWN_RESEARCH: proveOwnResearch,
   BODY_SCHOOL_GRANT: proveBodySchoolGrant,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
@@ -287,7 +289,15 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_catalogue.activate',
     'university.research_catalogue.revoke',
   ],
+  // Feature 77 FR-032: the student's own thesis routes.
+  OWN_RESEARCH: [
+    'university.research_thesis.submit',
+    'university.research_thesis.own_project_list',
+  ],
   SCHOOL_GRANT_DOOR: [
+    'university.research_thesis.dvc_list',
+    'university.research_thesis.dvc_stats',
+    'university.research_thesis.dvc_pending_list',
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',

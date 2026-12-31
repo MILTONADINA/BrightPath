@@ -377,6 +377,24 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
     ledger: 'BM-041',
   },
+  // PENDING REGISTRATION: the two enrolment reads (feature 31 FR-041/FR-042).
+  // Reason: no register row names either read, and BP-ENROLMENT-CREATE-001 is on
+  // list A, so citing it would let a release root admit them under the create
+  // rule. Each row cites its own operation id and is on no release list.
+  // Ledger BM-224. Cloud verdict on 639d3e1383 (FIX, one HIGH).
+  // CTO ruling 2026-12-29, owner confirms before main
+  {
+    operation: 'enrolment.prerequisite-policy.read',
+    requirement: 'enrolment.prerequisite-policy.read',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published',
+    ledger: 'BM-224',
+  },
+  {
+    operation: 'enrolment.membership.list',
+    requirement: 'enrolment.membership.list',
+    binding: 'GET /api/v1/enrolment-memberships',
+    ledger: 'BM-224',
+  },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
@@ -393,6 +411,32 @@ const PENDING_REGISTRATION = [
     requirement: 'attendance.register.reopen',
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Built
+  // 2026-12-29, not yet verified: no verifier report exists.
+  {
+    operation: 'conduct.safety_assignment.list',
+    requirement: 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the school set-up doors (feature 30 FR-096, FR-097).
+  // Ledger BM-242. Reason: no registered id fits, and a list-A id would grow a
+  // release list; the routes stay disabled.
+  // Review: docs/evidence/cloud-reports/b1229-build-school-setup-doors-2-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.institution_level.set',
+    requirement: 'BP-SCHOOL-LEVEL-SET-001',
+    binding: 'PUT /api/v1/organization/institution-level',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.grade_level.create',
+    requirement: 'BP-SCHOOL-GRADE-CREATE-001',
+    binding: 'POST /api/v1/classes/grade-levels',
+    ledger: 'BM-242',
   },
 ] as const;
 

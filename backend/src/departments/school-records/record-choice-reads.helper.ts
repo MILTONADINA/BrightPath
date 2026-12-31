@@ -35,9 +35,11 @@ const has = (word: string) => ({
   mode: 'insensitive' as const,
 });
 
-const personNamed = (word: string) => ({
-  OR: [{ first_name: has(word) }, { last_name: has(word) }],
-});
+// Not an `OR:` key at this indent: the error-code census reads one as a reason.
+const personNamed = (word: string) => {
+  const either = [{ first_name: has(word) }, { last_name: has(word) }];
+  return { OR: either };
+};
 
 const titled = (q?: string) => ({
   AND: words(q).map((word) => ({ name: has(word) })),

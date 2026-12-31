@@ -410,6 +410,53 @@ describe('what the second person is shown, and a revocation', () => {
     });
   });
 
+  it('SR-002 refuses a holder of department.manage alone for a subject assignment', async () => {
+    const route = FAMILIES[1];
+    await nominate('department.manage', route.family);
+    await post(W.drafterUser, route.draftUrl, route.body()).expect(403);
+  });
+
+  it('SR-002 refuses publication by the person assigned, though named approver', async () => {
+    const route = FAMILIES[1];
+    await nominate('staffing.subject_assignment.version.draft', route.family);
+    await seeding(async () => {
+      // The assigned person signs in to the school like any approver.
+      await db.prisma.profiles.upsert({
+        where: { id: W.memberUser },
+        create: { id: W.memberUser, tenant_id: W.tenant, status: 'active' },
+        update: {},
+      });
+      await db.prisma.user_roles.create({
+        data: {
+          user_id: W.memberUser,
+          tenant_id: W.tenant,
+          organization_id: W.schoolA,
+          role: 'teacher',
+        },
+      });
+      await grant(W.memberUser, {
+        role: 'teacher',
+        operations: ['BP-GRADE-DRAFT-001'],
+      });
+    });
+    await seeding(() =>
+      grant(W.memberUser, {
+        operations: [approverOperation(route.family as never)],
+      }),
+    );
+    const drafted = await post(W.drafterUser, route.draftUrl, route.body());
+    expect(drafted.status).toBe(201);
+    const own = await post(
+      W.memberUser,
+      route.publishUrl(route.id(drafted.body as Record<string, unknown>)),
+      { intent_id: randomUUID() },
+    );
+    expect([own.status, own.text]).toEqual([
+      403,
+      expect.stringContaining('SELF'),
+    ]);
+  });
+
   it("SR-AC15 neither offers nor assigns a subject another school's version wrote", async () => {
     const route = FAMILIES[1];
     await nominate('staffing.subject_assignment.version.draft', route.family);

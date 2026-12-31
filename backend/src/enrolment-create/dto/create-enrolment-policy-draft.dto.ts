@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
@@ -19,6 +20,7 @@ export class CreateEnrolmentPolicyDraftDto {
     description: 'School (organization) the policy version belongs to',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   organization_id!: string;
 
@@ -41,6 +43,7 @@ export class CreateEnrolmentPolicyDraftDto {
       'Client intent id. A retry with the same intent returns the same draft; reusing it for different content is refused.',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   intent_id!: string;
 }

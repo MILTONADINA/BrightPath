@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
@@ -10,6 +11,7 @@ export class ListEnrolmentMembershipsQueryDto {
     description: 'A published or superseded version of the cohort to list',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   cohort_version_id!: string;
 
@@ -29,6 +31,7 @@ export class ListEnrolmentMembershipsQueryDto {
     format: 'uuid',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   cursor?: string;
 }

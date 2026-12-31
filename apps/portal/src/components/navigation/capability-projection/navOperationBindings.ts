@@ -10,6 +10,7 @@ import { TENANT_OWNER_OPERATIONS } from '@brightpath/shared/capabilities';
 export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
 
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
+  '/tvet/governed-records': 'tvet.placement_record_request.list',
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),

@@ -1,5 +1,5 @@
 /** /admin/conduct/policy: feature 60 FR-025, publish a conduct policy version of the acting school. */
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { publishConductPolicy, type ConductPolicyBody } from '@/lib/api/disciplinary/conduct-authority';
@@ -25,7 +25,7 @@ const EMPTY = {
 const instant = (day: string) => new Date(`${day}T00:00:00`).toISOString();
 
 /** Only what was filled in is sent: the server applies no default. */
-function bodyOf(schoolId: string, form: typeof EMPTY): ConductPolicyBody {
+function bodyOf(schoolId: string, form: typeof EMPTY): Omit<ConductPolicyBody, 'intent_id'> {
   const outcomes = form.outcomes
     .split('\n')
     .map((line) => line.trim())
@@ -47,6 +47,8 @@ function PolicyForm({ schoolId }: { schoolId: string }) {
   const [busy, setBusy] = useState(false);
   const [published, setPublished] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // FR-027: one intent per content, so a retry after a failure writes nothing twice.
+  const intent = useRef<{ key: string; id: string } | null>(null);
   const field = (name: keyof typeof EMPTY, label: string, extra: object = {}) => (
     <TextField
       label={label}
@@ -64,7 +66,11 @@ function PolicyForm({ schoolId }: { schoolId: string }) {
     setBusy(true);
     setError(null);
     try {
-      await publishConductPolicy(bodyOf(schoolId, form));
+      const body = bodyOf(schoolId, form);
+      const key = JSON.stringify(body);
+      if (intent.current?.key !== key) intent.current = { key, id: crypto.randomUUID() };
+      await publishConductPolicy({ intent_id: intent.current.id, ...body });
+      intent.current = null;
       setForm(EMPTY);
       setPublished(true);
     } catch (failure) {

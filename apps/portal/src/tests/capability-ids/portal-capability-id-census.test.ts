@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import { census, endpointReaders } from '../../../../../scripts/portal-capability-id-census.mjs';
 import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 import generated from '../support/capability-ids.generated.json';
-import { EMITTABLE_CAPABILITY_IDS, NAMED_ONLY_CAPABILITY_IDS, NAMED_SCHOOL_GRANTS, stagingFor } from '../support/capability-stand-in';
+import { EMITTABLE_CAPABILITY_IDS, NAMED_ONLY_CAPABILITY_IDS, stagingFor } from '../support/capability-stand-in';
 
 const SRC = path.resolve(__dirname, '../..');
 
@@ -62,11 +62,6 @@ const NOMINEE_ONLY: Record<string, string> = {
   'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE platform_operator': 'conduct.safety_appointments nominee',
 };
 
-const SCHOOL_CATALOGUE = readFileSync(
-  path.resolve(SRC, '../../../backend/src/auth/role-grants/school-capability.catalogue.ts'),
-  'utf8'
-);
-
 type Role = keyof typeof generated.staging;
 const holders = (id: string): Role[] =>
   (Object.keys(generated.roles) as Role[]).filter((role) => (generated.roles[role as keyof typeof generated.roles] as string[]).includes(id));
@@ -88,7 +83,6 @@ describe('capability ids the portal asks the projection for', () => {
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is one the server can emit', () => {
     expect(found.ids.filter(({ id }) => !EMITTABLE_CAPABILITY_IDS.has(id))).toEqual([]);
-    expect(NAMED_SCHOOL_GRANTS.filter((id) => !SCHOOL_CATALOGUE.includes(`'${id}': {`))).toEqual([]);
   });
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen', () => {
@@ -97,11 +91,7 @@ describe('capability ids the portal asks the projection for', () => {
       .map((id) => `${id} ${usersOf(id).join('+')}`)
       .sort();
     // Equality both ways: a new fault fails, and so does a listed one that is now published.
-    expect(unpublished).toEqual([
-        ...Object.keys({ ...SIGNED_PROFILE_ONLY, ...HIDDEN_ON_STAGING, ...NOMINEE_ONLY }),
-        // A school grant is held by a person, so no role's published set lists it.
-        ...NAMED_SCHOOL_GRANTS.map((id) => `${id} platform_operator`),
-      ].sort());
+    expect(unpublished).toEqual(Object.keys({ ...SIGNED_PROFILE_ONLY, ...HIDDEN_ON_STAGING, ...NOMINEE_ONLY }).sort());
     const duties: string[] = Object.values(generated.approver_duties);
     expect(Object.keys(NOMINEE_ONLY).filter((entry) => !duties.includes(entry.split(' ')[0]))).toEqual([]);
   });

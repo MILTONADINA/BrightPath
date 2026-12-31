@@ -6,17 +6,7 @@
  */
 import generated from './capability-ids.generated.json';
 
-/**
- * Named school grants (feature 30): the server emits each to a stored holder,
- * and the generated list carries no school capability id. The census checks
- * every entry against the backend catalogue.
- */
-export const NAMED_SCHOOL_GRANTS: readonly string[] = ['conduct.policy.publish'];
-
-export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set([
-  ...generated.capability_ids,
-  ...NAMED_SCHOOL_GRANTS,
-]);
+export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.capability_ids);
 
 /**
  * FR-009a: the named school grants no role and no other source holds. A

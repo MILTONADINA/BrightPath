@@ -111,6 +111,7 @@ export async function runCeremony(step: CeremonyStep, body: CeremonyBody): Promi
 
 /** Feature 60 FR-015 / FR-025: one new conduct policy version of the school. */
 export interface ConductPolicyBody {
+  intent_id: string;
   organization_id: string;
   jurisdiction: string;
   effective_from: string;

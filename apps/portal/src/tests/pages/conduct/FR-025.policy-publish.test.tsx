@@ -60,6 +60,7 @@ describe('conduct policy screen', () => {
     publish();
     await waitFor(() => expect(state.post).toHaveBeenCalledTimes(1));
     expect(state.post).toHaveBeenCalledWith('/disciplinary/conduct-policy-versions', {
+      intent_id: expect.any(String),
       organization_id: 'school-1',
       jurisdiction: 'KE',
       effective_from: new Date('2027-01-05T00:00:00').toISOString(),
@@ -67,6 +68,18 @@ describe('conduct policy screen', () => {
       allowed_outcome_types: ['counselling', 'suspension'],
     });
     expect(await screen.findByText('Policy version published.')).toBeInTheDocument();
+  });
+
+  it('FR-027 retries the same content with the same intent', async () => {
+    state.post.mockRejectedValueOnce({ response: { status: 500, data: {} } });
+    render(<PolicyVersionPage />);
+    type(/^Jurisdiction/, 'KE');
+    type(/^In force from/, '2027-01-05');
+    publish();
+    await screen.findByRole('alert');
+    publish();
+    await waitFor(() => expect(state.post).toHaveBeenCalledTimes(2));
+    expect(state.post.mock.calls[1][1].intent_id).toBe(state.post.mock.calls[0][1].intent_id);
   });
 
   it.each([

@@ -1,0 +1,76 @@
+{
+  "verdict": "PARTIAL",
+  "head": "last code commit 7b6f409c75; this report is committed after it",
+  "base": "origin/feature/q-lane-3-clean-20261231 54107365d5, with 7847f83e2a (plan screens, holds dev e2c85bb443) merged as 0e8d23a0d1",
+  "one_table_check": "Passed, not stopped. Both screens use plan_definitions for plans and plan_feature_catalog for features. Plan features writes plan_entitlement_drafts / plan_entitlements (backend/src/platform/plan-entitlement.service.ts). Plan catalogue writes plan_feature_catalog, plan_parameter_catalog, plan_addon_catalog, plan_pricing_rules (backend/src/plan-catalogue) and only reads plan_definitions (plan-instance.service.ts:36). Note: the Prisma model plan_features also exists; neither screen uses it.",
+  "items": {
+    "F1 (verifier)": "DONE. The four retired alumni.outcomes ids are out of SCHOOL_CAPABILITIES and their labels; alumni.quiet_hours.propose kept and its spec line removed.",
+    "is_active": "DONE. The list route returns active plans only and no status, so the Active/Inactive cards and Status column are removed (apps/portal/src/pages/platform/SubscriptionPlansManager.tsx).",
+    "1 plan-catalogue menu": "The wiring already stood on the base (ux-journeys/platform-operator-operations.helper.ts PLATFORM_ROUTE_OPERATION_IDS, navOperationBindings.ts, nav-bound-screens.ts:63, identity.routes.tsx:61); tests added. NOT visible to anyone today: the route is on no release list, and staging publication (staging-operator-publication.helper.ts routeGateAdmits) opens only identity requirements. plan-features from 7847 is in the same state. Nothing was widened.",
+    "3 J111-J114": "Same as item 1: screen, menu binding, route and grant-only admit/refuse tests exist; not visible in any runtime until a release publishes the list route. Not 'usable from the menu' today.",
+    "2 P8-66": "NOT DONE. PlatformBillingModule mounts only the read. BillingPeriodService needs a learner-count, a payment-evidence and a standing source (billing-period.ports.ts) and none exists; standing changes what a school may write, so no stand-in was invented (platform-billing.module.ts:6-10).",
+    "4 J176-J182, J085, J161": "NOT STARTED."
+  },
+  "self_check": {
+    "1 menu entry": "plan catalogue: present in code, not published (see items)",
+    "2 picked from lists": "plan catalogue forms type no record id (the entry id is made by the page)",
+    "3 route mounted": "plan catalogue yes; billing periods read only",
+    "4 stored grant": "plan catalogue: live platform operator grant on a tenant-less profile",
+    "5 release row": "plan catalogue rows already pending on the base; none added",
+    "6 real guard chain": "plan-catalogue.route.spec.ts: admits, refuses without grant, role label, anonymous, support session. Another school: not applicable, the catalogue is global",
+    "7 type checks": "backend tsc -p tsconfig.json: no diagnostic; portal typecheck: 0 errors",
+    "8 no made-up secrets": "yes, 'x'.repeat(40)"
+  },
+  "spec_map": [
+    { "criterion": "is_active", "clause": "INV-TRUTH-001", "test": "SubscriptionPlansManager.test.tsx 'never calls a listed plan inactive'", "red": "1 failed | 4 passed (5)", "green": "5 passed (5)", "code": "apps/portal/src/pages/platform/SubscriptionPlansManager.tsx" },
+    { "criterion": "F1", "clause": "feature 30 FR-089", "test": "school-capability.catalogue.spec.ts retired list", "red": "6 failed, 113 passed (verifier report)", "green": "file passes", "code": "backend/src/auth/role-grants/school-capability.catalogue.ts" },
+    { "criterion": "PLC-7 / PLC-AC2", "clause": "feature 93", "test": "platform-operator-operations.helper.spec.ts (17 passed); plan-catalogue.route.spec.ts (16 passed)", "red": "none: the behaviour stood on the base, these tests only pin it", "green": "17 passed; 16 passed", "code": "unchanged" }
+  ],
+  "merge_decisions": [
+    "saas-cancellation.service.ts: 7847 side (serializable, 403 mapping) plus the lane's PBR-4 rule that an existing paid end is never overwritten.",
+    "Alumni second factor: 7847's door proof for alumni.invite and alumni.event.publish, plus the lane's explicit proof for the fund routes (new query field routeSecondFactor). Neither side's admissions widen.",
+    "capability-stand-in.ts: dev's version kept (both sides had declared NAMED_ONLY_CAPABILITY_IDS).",
+    "PENDING_REGISTRATION: the duplicate pair of enrolment rows removed.",
+    "All generated files rebuilt by their generators (both Dart SDKs with Dart 3.14.0, generator 7.20.0). Traceability receipt written only by its script."
+  ],
+  "changed_assertions": [
+    "SubscriptionPlansManager.test.tsx: 'Active'/'Inactive' badge and count assertions replaced by 'never calls a listed plan inactive'",
+    "school-capability.catalogue.spec.ts: alumni.quiet_hours.propose no longer listed as refused",
+    "BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission: reviewed operator list holds both plan ids",
+    "FR-010.everyBoundScreenEntry: NOT_IN_RELEASE_BUILD is the union of both sides"
+  ],
+  "commits": ["0e8d23a0d1", "2aec038f34", "5c48f38b58", "24ffc4dd62", "0e0926483f", "7b6f409c75"],
+  "tests": {
+    "backend_folders_head": "school-capability-grants+plan-catalogue+platform-billing 1 failed/238 passed; ux-journeys+auth 18/6860; release-catalogue+release-authority 3/3325; alumni+subscriptions 0/2301; platform+finance+owner+entitlements 3/8523; common 30/10735",
+    "base_comparison": "The failing files were run on both parents (54107365d5: 49 failed; 7847f83e2a: 43 failed). Head-only were 3 names (2 J175-a, 1 admission census); all 3 fixed in 0e0926483f and rerun green (alumni + restricted-funds 2065 passed; census 3 passed). The other reds exist on a parent.",
+    "portal_full": "PENDING",
+    "unbounded_queries": "PASS: 9075 backend files, 1910 findMany calls, zero unbounded",
+    "god_files": "PASS: 8539 source files scanned with four per-tree floors",
+    "gitleaks": "8.24.3, origin/dev..HEAD: no leaks found. 8.16 (the apt package) flags one loopback test URI already in the base head because it ignores the repo allowlist."
+  },
+  "checks": {
+    "orphan_tests_36": "PASS",
+    "applied_schema_43": "RED, same on 7847: view current_plan_entitlements (20261230003700) read at platform-quota-breaches.helper.ts:64 is not seen as applied",
+    "behavioural_proofs_44": "PASS",
+    "persistence_72": "RED: platform_* pricing tables without tenant_id or closed class, subscription_policy_drafts nullable tenant_id (also on the parents)",
+    "migration_rls": "RED: platform_* pricing tables unclassified (also on the parents)",
+    "restore_notes": "RED: 38 problems (lane 33, plan branch 35)",
+    "wire_contract": "RED: baseline needs --update; platform_school_offers.amount_minor unmapped",
+    "openapi_freshness": "CANNOT RUN, same on 54107365d5: src/common/testing/app-module-routes.spec-helper.ts enters the production build through auth/role-grants/guardian-routes.census.ts. openapi.json was exported with npm run swagger:export."
+  },
+  "verifier_follow_ups_not_done": [
+    "alumni-own-registrations.controller.ts:58 has no impersonation refusal of its own. SupabaseStrategy refuses any impersonation token on every route (INV-AUTHZ-351), so it is not reachable today.",
+    "supabase/functions/generate-subscription-invoice/index.ts:465 still invoices a draft or cancelled plan instance (PLC-AC6). Money code in an edge function, outside this brief.",
+    "platform-pricing.pglite-server.mjs counted by the FR-081 sole-writer census; FR-004 authority-field list not extended; portal plan delete always refuses."
+  ],
+  "not_done": [
+    "P8-66; J176-J182; J085; J161; menu visibility of the plan screens in a released runtime",
+    "SubscriptionPlansManager still shows an unlimited user cap because the route returns no max_users",
+    "Docker battery, integration and e2e suites, migrations executed, browser"
+  ],
+  "migration_numbers_needed": "None added here. At the final join the lane's five 20261229233200-233600 files sort before files dev already has and need new numbers (5).",
+  "owner_questions": [
+    "Which release publishes platform.plan.catalogue.entry.list and platform.plan_entitlements.list? Default taken: none, so nobody is shown either entry.",
+    "P8-66: what are the learner-count, payment-evidence and standing sources? Default taken: the write side stays unmounted."
+  ]
+}

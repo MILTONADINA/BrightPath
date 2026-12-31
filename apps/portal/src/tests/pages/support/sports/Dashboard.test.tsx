@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,8 +11,15 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+  logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+vi.mock('@/lib/backend-api', () => ({
+  backendApi: { request: vi.fn(async () => ({ data: { data: [], meta: { nextCursor: null } } })) },
+}));
 const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+const teamsState = vi.hoisted(() => ({ teams: [] as any[] }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Sports data unavailable</button>,
@@ -20,9 +27,10 @@ vi.mock('@/components/shared/ErrorState', () => ({
 
 vi.mock('@/hooks/useSports', () => ({
   useSportsStats: () => ({ data: { teams: 3, athletes: 45, upcomingEvents: 2, recentWins: 5 }, isLoading: false, ...reads }),
-  useSportsTeams: () => ({ data: [], isLoading: false, ...reads }),
+  useSportsTeams: () => ({ data: teamsState.teams, isLoading: false, ...reads }),
   useSportsEvents: () => ({ data: [] }),
   useCreateSportsEvent: () => ({ mutate: vi.fn(), isPending: false }),
+  useCreateSportsTeam: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -79,6 +87,7 @@ const wrap = (ui: React.ReactElement) => render(
 afterEach(() => {
   reads.error = null;
   reads.refetch.mockClear();
+  teamsState.teams = [];
 });
 
 describe('SportsCoachDashboard', () => {
@@ -103,5 +112,18 @@ describe('SportsCoachDashboard', () => {
     expect(queryByText('Team')).toBeNull();
     expect(queryByText('Venue')).toBeNull();
     expect(getByText('Location')).toBeTruthy();
+  });
+
+  it('opens the New team form from the empty state', async () => {
+    const { getByRole } = wrap(<SportsCoachDashboard />);
+    fireEvent.click(getByRole('button', { name: 'New team' }));
+    expect(await screen.findByRole('combobox', { name: 'Coach' })).toBeInTheDocument();
+  });
+
+  it('offers New team above a filled team list', async () => {
+    teamsState.teams = [{ id: 't1', name: 'Lions FC', sport: 'football', category: null, tenant_id: 't1' }];
+    const { getByRole } = wrap(<SportsCoachDashboard />);
+    fireEvent.click(getByRole('button', { name: 'New team' }));
+    expect(await screen.findByRole('combobox', { name: 'Coach' })).toBeInTheDocument();
   });
 });

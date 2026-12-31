@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format } from "date-fns";
 import { useSportsStats, useSportsTeams, useSportsEvents, useCreateSportsEvent, SportsTeam, SportsEvent, CreateEventInput } from "@/hooks/useSports";
 import { SportsLoadError, TrainingWeekPanel } from "./TrainingWeekPanel";
+import { NewTeamDialog } from "./NewTeamDialog";
 
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -28,6 +29,7 @@ export default function SportsCoachDashboard() {
 
   const [activeTab, setActiveTab] = useState("teams");
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
+  const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [newEvent, setNewEvent] = useState<CreateEventInput>({ eventType: "match", opponent: "", location: "", date: "", notes: "" });
 
   const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useSportsStats();
@@ -67,7 +69,7 @@ export default function SportsCoachDashboard() {
 
         <TabsContent value="teams" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card><CardHeader><CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}><PeopleIcon sx={{ height: 20, width: 20 }} />Sports Teams</CardTitle><CardDescription>Manage school teams and rosters</CardDescription></CardHeader>
-            <CardContent>{teamsLoading ? (<p>Loading teams...</p>) : teams && teams.length > 0 ? (<Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>{teams.map((team: SportsTeam) => { const activeMembers = team.sports_team_members?.filter((m) => m.status === "active").length || 0; return (<Box key={team.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}><Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}><div><Box component="h4" sx={{ fontWeight: 500 }}>{team.name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textTransform: 'capitalize' }}>{team.sport} • {team.category}</Box></div><Badge variant="outline">{activeMembers} athletes</Badge></Box><Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}><Button size="sm" variant="outline" disabled title="Roster management coming soon" aria-label="Roster (coming soon)" sx={{ flex: 1 }}>Roster</Button><Button size="sm" variant="outline" onClick={() => setActiveTab("fixtures")} sx={{ flex: 1 }}>Schedule</Button></Box></Box>); })}</Box>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No teams configured</p><Button sx={{ mt: 1 }} disabled title="Team setup coming soon" aria-label="Create Team (coming soon)">Create Team</Button></Box>)}</CardContent>
+            <CardContent>{teamsLoading ? (<p>Loading teams...</p>) : teams && teams.length > 0 ? (<><Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}><Button size="sm" variant="outline" onClick={() => setIsTeamDialogOpen(true)}>New team</Button></Box><Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>{teams.map((team: SportsTeam) => { const activeMembers = team.sports_team_members?.filter((m) => m.status === "active").length || 0; return (<Box key={team.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}><Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}><div><Box component="h4" sx={{ fontWeight: 500 }}>{team.name}</Box><Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textTransform: 'capitalize' }}>{team.sport} • {team.category}</Box></div><Badge variant="outline">{activeMembers} athletes</Badge></Box><Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}><Button size="sm" variant="outline" disabled title="Roster management coming soon" aria-label="Roster (coming soon)" sx={{ flex: 1 }}>Roster</Button><Button size="sm" variant="outline" onClick={() => setActiveTab("fixtures")} sx={{ flex: 1 }}>Schedule</Button></Box></Box>); })}</Box></>) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}><PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} /><p>No teams configured</p><Button sx={{ mt: 1 }} onClick={() => setIsTeamDialogOpen(true)}>New team</Button></Box>)}</CardContent>
           </Card>
         </TabsContent>
 
@@ -102,6 +104,8 @@ export default function SportsCoachDashboard() {
           <DialogFooter><Button variant="outline" onClick={() => setIsEventDialogOpen(false)}>Cancel</Button><Button onClick={handleCreate} disabled={createEventMutation.isPending || !newEvent.date}>{createEventMutation.isPending ? "Scheduling..." : "Schedule Event"}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <NewTeamDialog open={isTeamDialogOpen} onClose={() => setIsTeamDialogOpen(false)} />
     </Box>
   );
 }

@@ -44,7 +44,11 @@
     "backend_tsc": "npx tsc --noEmit -p tsconfig.json exit 0",
     "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
     "unbounded_queries": "PASS: 9085 backend files, 1913 findMany calls, zero unbounded",
-    "god_files": "PASS: 8523 source files scanned with four per-tree floors"
+    "god_files": "PASS: 8523 source files scanned with four per-tree floors",
+    "gitleaks": "gitleaks 8.30.1 git --log-opts=origin/dev..HEAD on b66246897a against origin/dev a609c822ae: exit 0, '213 commits scanned', 'no leaks found'. Rerun on the final head before the push.",
+    "flagged_ancestors": "012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5: none is an ancestor (checked after unshallowing).",
+    "admit_cases": "The five qualification admit cases the verdict saw as 500 now answer 200 because the test double was repaired (fd1919ba91), not because of a product change. Real-database admission is still not shown.",
+    "pins": "git grep over scripts, docs, .github and backend/test found only prose references to the two edited test files; no hash or count pin."
   },
   "self_check": {
     "H1": "Points 1-6: not applicable (a test file only; no screen, route or grant). 7: yes. 8: no key-like value added.",
@@ -61,7 +65,8 @@
   },
   "design_choices": [
     "H1: of the duplicated prerequisite pair, the copy that sits where origin/dev has it (after academic.assignment.staff_choices_read) was kept. No row was lost: every operation listed by either parent of the two merges is still listed once.",
-    "H2: a sibling school's programme gets the same 404 QUALIFICATION_PROGRAMME_NOT_FOUND as a missing one, so its existence is not disclosed."
+    "H2: a sibling school's programme gets the same 404 QUALIFICATION_PROGRAMME_NOT_FOUND as a missing one, so its existence is not disclosed.",
+    "H2: academic_programs.department_id, academic_departments.faculty_id and faculties.organization_id are all required in schema.prisma, so the school predicate drops no programme for lack of an owner."
   ],
   "owner_questions": [],
   "owner_must_add": [],

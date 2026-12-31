@@ -9,9 +9,6 @@ jest.mock('./alumni-outcomes-register', () => ({
 jest.mock('./alumni-outcomes-scope.helper', () => ({
   recordAlumniOutcomesSignal: jest.fn(),
 }));
-jest.mock('../common/capabilities/alumni-outcomes.capabilities', () => ({
-  rolesHoldAlumniOutcomesCapability: jest.fn(() => false),
-}));
 
 import { rowActivationBlockers } from './alumni-outcomes-register';
 
@@ -26,7 +23,7 @@ describe('AlumniOutcomesActivationGuard', () => {
     };
   }
 
-  it('refuses an unbound operation and a caller without the capability', () => {
+  it('refuses an unbound operation everywhere and a blocked row only where restricted', () => {
     const reflector = {
       getAllAndOverride: jest.fn(() => undefined),
     } as unknown as Reflector;
@@ -47,6 +44,7 @@ describe('AlumniOutcomesActivationGuard', () => {
       row: 'CHAPTERS',
       capability: 'alumni.chapters.read',
     });
+    process.env.VERCEL_ENV = 'production';
     (rowActivationBlockers as jest.Mock).mockReturnValueOnce(['off']);
     const disabled = (() => {
       try {
@@ -60,17 +58,10 @@ describe('AlumniOutcomesActivationGuard', () => {
       ErrorCode.RELEASE_OPERATION_DISABLED,
     );
 
-    (rowActivationBlockers as jest.Mock).mockReturnValueOnce([]);
-    const denied = (() => {
-      try {
-        guard.canActivate(context({}, ['teacher']) as never);
-      } catch (e) {
-        return e;
-      }
-      return undefined;
-    })();
-    expect((denied as DomainException).code).toBe(
-      ErrorCode.OPERATION_NOT_PERMITTED,
-    );
+    delete process.env.VERCEL_ENV;
+
+    // Not restricted: the stored capability guard decides next.
+    (rowActivationBlockers as jest.Mock).mockReturnValueOnce(['off']);
+    expect(guard.canActivate(context({}, []) as never)).toBe(true);
   });
 });

@@ -21,9 +21,8 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { StoredSchoolCapabilityGuard } from '../auth/role-grants/stored-school-capability.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { ALUMNI_OUTCOMES_CAPABILITIES as CAP } from '../common/capabilities/alumni-outcomes.capabilities';
 import {
   AlumniOutcomesActivationGuard,
@@ -53,7 +52,11 @@ import {
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @ApiNotFoundResponse({ description: 'RELEASE.OPERATION.DISABLED or not found' })
 @Controller('alumni')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOutcomesActivationGuard)
+@UseGuards(
+  SupabaseGuard,
+  AlumniOutcomesActivationGuard,
+  StoredSchoolCapabilityGuard,
+)
 export class AlumniInternationalController {
   constructor(
     private readonly journeys: AlumniJourneysService,
@@ -61,7 +64,6 @@ export class AlumniInternationalController {
   ) {}
 
   @Get('journeys')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({
     row: 'BP-BLUEPRINT-0729-001',
     capability: CAP.JOURNEY_EVIDENCE_READ,
@@ -80,7 +82,6 @@ export class AlumniInternationalController {
   }
 
   @Post('international/wires')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({
     row: 'BP-BLUEPRINT-0730-001',
     capability: CAP.WIRE_INITIATE,
@@ -103,7 +104,6 @@ export class AlumniInternationalController {
   }
 
   @Get('international/wires/:intentId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @AlumniOutcomesOperation({
     row: 'BP-BLUEPRINT-0730-001',
     capability: CAP.WIRE_RECONCILE_READ,

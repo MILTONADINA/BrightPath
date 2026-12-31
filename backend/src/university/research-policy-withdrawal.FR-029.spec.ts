@@ -23,6 +23,10 @@ import {
   withdraw,
 } from './research-policy-world.spec-helper';
 import { values } from './examination-policies/policy-test.spec-helper';
+import {
+  publicationInForce,
+  recordedPublication,
+} from './examination-policies/published-policy.helper';
 import { supervisionVerdict } from './research-supervisor-facts.helper';
 import {
   capstoneAwardFor,
@@ -345,5 +349,75 @@ describe('nobody decides their own policy', () => {
       ),
     ).rejects.toThrow('RESEARCH.POLICY.SELF_APPROVAL');
     expect(built.rows('research_policy_events')).toHaveLength(2);
+  });
+});
+
+describe('a publication dated ahead can be superseded', () => {
+  const family = 'examiner_rules';
+  const programme = {
+    tenantId: TENANT,
+    organizationId: SCHOOL,
+    programId: PROGRAMME,
+  };
+
+  async function aheadDated() {
+    const built = world(family);
+    const first = await publish(built, family, '2030-01-02');
+    const ahead = await publish(built, family, '2030-06-01', {
+      head: first.id,
+    });
+    return { built, first, ahead };
+  }
+
+  const inForce = (built: GrantWorld, day: string) =>
+    publicationInForce(
+      db(built),
+      programme,
+      family,
+      new Date(`${day}T00:00:00Z`),
+    );
+
+  it('by a later approved one effective sooner; history keeps both', async () => {
+    const { built, first, ahead } = await aheadDated();
+
+    const later = await publish(built, family, '2030-01-10', {
+      head: ahead.id,
+    });
+
+    expect(await inForce(built, '2030-01-05')).toMatchObject({ id: first.id });
+    expect(await inForce(built, '2030-01-11')).toMatchObject({ id: later.id });
+    // The superseded date arrives: it still does not take force.
+    expect(await inForce(built, '2030-06-02')).toMatchObject({ id: later.id });
+    await expect(
+      recordedPublication(db(built), programme, family, ahead.id),
+    ).resolves.toMatchObject({ id: ahead.id });
+  });
+
+  it('never by one that applies retroactively', async () => {
+    const { built, ahead } = await aheadDated();
+    const before = built.rows('research_policy_events').length;
+
+    await expect(
+      publish(built, family, '2029-12-31', { head: ahead.id }),
+    ).rejects.toThrow('RESEARCH.POLICY.WINDOW_CONFLICT');
+    expect(built.rows('research_policy_events')).toHaveLength(before);
+  });
+
+  it('a withdrawal cannot be dated before the publication it ends', async () => {
+    const { built, ahead } = await aheadDated();
+
+    await expect(
+      withdraw(built, family, ahead.id, '2030-01-10'),
+    ).rejects.toThrow('RESEARCH.POLICY.WINDOW_CONFLICT');
+  });
+
+  it('a withdrawal dated ahead is not superseded', async () => {
+    const built = world(family);
+    const first = await publish(built, family, '2030-01-02');
+    const ending = await withdraw(built, family, first.id, '2030-06-01');
+
+    await expect(
+      publish(built, family, '2030-01-10', { head: ending.id }),
+    ).rejects.toThrow('RESEARCH.POLICY.WINDOW_CONFLICT');
   });
 });

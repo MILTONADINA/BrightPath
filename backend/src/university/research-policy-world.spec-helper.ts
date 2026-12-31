@@ -73,8 +73,12 @@ function withListEquals(access: ReturnType<typeof table>) {
 /** Both people hold a school role and are named approver of each family. */
 export function approverWorld(families: string[]): GrantWorld {
   const built = grantWorld();
-  built.db.$queryRaw = (query: { strings?: string[] }) => {
-    const sql = query.strings?.join('') ?? '';
+  // Prisma passes a tagged template as its string parts, `Prisma.sql` as an object.
+  built.db.$queryRaw = (query: string[] | { strings?: string[] }) => {
+    const parts = Array.isArray(query) ? query : (query.strings ?? []);
+    const sql = parts.join('');
+    // No duty-conflict rule is published in this world (feature 82 FR-017).
+    if (sql.includes('access_duty_')) return Promise.resolve([]);
     // The provider's proof of this session's second factor.
     if (sql.includes('mfa_factors'))
       return Promise.resolve([

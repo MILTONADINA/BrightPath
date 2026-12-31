@@ -38,9 +38,14 @@ export function policyTransitionPayload(
       'RESEARCH.POLICY.VERSION_CONFLICT',
       'Publication head changed; review the new version',
     );
+  // A publication whose date is still ahead may be superseded from now on
+  // (FR-029). A withdrawal, or a decision after one, keeps the head's date.
+  const afterHead =
+    head !== null &&
+    (command.transition === 'withdraw' || head.transition !== 'publish');
   if (
     command.validFrom < new Date() ||
-    (head && command.validFrom < head.valid_from)
+    (afterHead && command.validFrom < head.valid_from)
   )
     policyRefusal(
       'RESEARCH.POLICY.WINDOW_CONFLICT',

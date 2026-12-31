@@ -1,7 +1,7 @@
 {
  "verdict": "PARTIAL",
  "item": "J136 finish (lead-b1231-j136-finish)",
- "head": "81f78ca353 (last code commit; this report is one commit on top)",
+ "head": "6cd0b4d32c (last code commit; the report commits sit on top)",
  "base": "88164843ae, merged bfc713c634. None of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor of either.",
  "summary": "Menu entry and published id, two-operator draft and publication by roster + live grant + platform step-up, and the policy taking effect are built and tested. The merged head is NOT green: reds listed under reds_on_head are not closed, and the pin moves and Dart regeneration are join steps.",
  "spec_map": [
@@ -52,7 +52,8 @@
   "G3.3.commercial-policy-rows.spec-helper.ts and signup-release-refusal.spec.ts: roster authority and its new class name.",
   "backend/src/ux-journeys/staging-release-catalogue.adapter.spec.ts and apps/portal operatorPageAdmission pin: the new published id added.",
   "FR-010.prototypeModulesAbsent: only this item's pair added. FR-010.everyBoundScreenEntry: the page added to NOT_IN_RELEASE_BUILD.",
-  "backend/src/ux-journeys/staging-approve-duty-admission.spec.ts (from the merged side): the fake database gained an empty tenant_owner_records table; the base adapter reads it (8 tests answered 500 without it)."
+  "backend/src/ux-journeys/staging-approve-duty-admission.spec.ts (from the merged side): the fake database gained an empty tenant_owner_records table; the base adapter reads it (8 tests answered 500 without it).",
+  "backend/src/export/export-read-only-standing.spec.ts: the fake gained tenant_cancellations.findFirst answering null; no assertion changed."
  ],
  "commits": [
   "669a83a4e9",
@@ -63,7 +64,9 @@
   "5392868bbb",
   "2b729aad90",
   "42390e15b2",
-  "81f78ca353"
+  "81f78ca353",
+  "67e55389e2 (first report)",
+  "6cd0b4d32c"
  ],
  "merge_notes": [
   "Conflicts resolved as the union of both sides; generated files took the merged side and were regenerated.",
@@ -80,7 +83,7 @@
    "check": "G5.5 (4 tests)",
    "base_88164843ae": "green",
    "merge_parent_bfc713c634": "verifier reported 3 red",
-   "head": "counts only: compiledBindings 3427 vs pin 3422, typed 352 vs 336 (the other three fail on the same arithmetic)"
+   "head": "counts fail first (compiledBindings 3427 vs pin 3422, typed 352 vs 336), so the per-binding refusal checks did NOT run on head"
   },
   {
    "check": "FR-009e published ids are cited (staging-route-admission.spec.ts)",
@@ -107,10 +110,10 @@
    "head": "both red; neither route is this item's"
   },
   {
-   "check": "production census: communication.audience.candidates.list has no committed row",
+   "check": "production census (first mismatching row: communication.audience.candidates.list)",
    "base_88164843ae": "green",
    "merge_parent_bfc713c634": "not run",
-   "head": "red"
+   "head": "red. The assertion stops at the first mismatch, so later rows were not compared. The committed matrix has NO row for any of the four commercial-policy operations: they need the census update at the join."
   },
   {
    "check": "G3.3 every catalogue entry has a row",
@@ -129,6 +132,18 @@
    "base_88164843ae": "fails, TS2304 'jest' in app-module-routes.spec-helper.ts",
    "merge_parent_bfc713c634": "not run",
    "head": "same failure; openapi.json was written by npm run swagger:export with the gate's placeholder environment, not byte-checked by the gate"
+  },
+  {
+   "check": "FR-007 operation ids are immutable (release-catalogue-fr-007.spec.ts)",
+   "base_88164843ae": "green",
+   "merge_parent_bfc713c634": "not run",
+   "head": "red: 21 communication, enrolment, publication and research ids from the merged side are not in the pinned list; no commercial-policy id"
+  },
+  {
+   "check": "G1.6 separation-of-duty census classifies every entry",
+   "base_88164843ae": "red",
+   "merge_parent_bfc713c634": "not run",
+   "head": "red"
   }
  ],
  "tests": {
@@ -147,14 +162,16 @@
   "gate_43": "PASS (0/0/0 unapplied)",
   "gate_44": "PASS (both scripts)",
   "gate_72_migration_rls_restore_note_wire": "all four fail on base and on head; restore-note goes from 19 to 40 problems with the merged migrations. One names J136's 20261229205900 under the older 36_tenancy_lifecycle_controls note.",
-  "gitleaks": "8.24.3 built from the Go module proxy; git --log-opts=origin/dev..HEAD: no leaks found"
+  "gitleaks": "8.24.3 built from the Go module proxy; git --log-opts=origin/dev..HEAD: no leaks found",
+  "readers_outside_the_touched_folders": "19 files. First run: 12 failed, 251 passed of 263; 10 of the 12 were this item's (the export standing fake had no tenant_cancellations read, so the new exemption answered 500) and are fixed: export-read-only-standing 102/102. The other 2 are FR-007 and G1.6 above. Their repo-contract files: 123 passed. Base (the 12 files that exist there): 1 failed (G1.6), 132 passed.",
+  "operation_catalogue_node_test": "node --test scripts/operation-catalogue.test.mjs: pass 24, fail 0"
  },
  "self_check": {
   "1_menu": "Yes: Cancellation Policies.",
   "2_picked_from_lists": "Yes: tenant and draft are picked from server lists. Tenants are written by sign-up and provisioning; drafts by this page.",
   "3_route_mounted": "Yes: CommercialPolicyModule is imported by AppModule.",
   "4_stored_grant": "Yes: signed operator roster plus live stored PLATFORM grant; the real-chain test makes both operators with bootstrapFirstPlatformOperator and issuePlatformGrant.",
-  "5_catalogue_rows": "Yes for all four routes (pending requirement BP-TENANT-CANCEL-POLICY-001, on no release list).",
+  "5_catalogue_rows": "Yes for all four routes: rows in release-catalogue/fragments/commercial-policy.entries.ts with their own pending id, PINNED lines in release-list-cites-registered-rows.repo-contract.test.ts (ledger BM-242), on no release list. No commercial-policy route is in release-catalogue-unmapped.baseline. The merge removed two payroll lines from that baseline; stale lines reported by check-release-catalogue on base and head were not shrunk here.",
   "6_real_guard_chain": "Admits and refuses without the grant and for a support session (route.spec). 'Another school' has no meaning on a platform route; on the school's cancel route another school's owner and a support session are refused (takes-effect test).",
   "7_typecheck": "Yes, both pass.",
   "8_no_key_like_values": "The only placeholder secrets used are the freshness script's own, in a shell environment, not committed."
@@ -209,7 +226,8 @@
   "No export was driven over HTTP through the whole chain after cancellation. Exercised: LifecycleBoundaryGuard and SubscriptionGuard. Not exercised: release guards, SchoolReadOnlyGuard, MustChangePasswordGuard, MfaPolicyGuard, AuthorityGenerationGuard, RolesGuard, FeatureEntitlementGuard (its code exempts export handlers, feature-entitlement.guard.ts:38), ExportLifecycleGuard.",
   "cancellation-policies-api.ts still spells the paths and response shapes by hand instead of using the generated operations.",
   "The reds in reds_on_head.",
-  "Migration number 20261230000300 is unused."
+  "Migration number 20261230000300 is unused.",
+  "The takes-effect test does not repeat the policy-route refusals (own draft, approve-only operator drafting, school owner, support session) over the real chain; they are in commercial-policy.route.spec.ts over its in-memory store."
  ],
  "owner_must_add": [
   "An installed signed operator roster naming one person for saas.catalog.manage and another for saas.catalog.approve, and a platform grant for each.",
@@ -230,5 +248,29 @@
  ],
  "tooling_notes": [
   "The hook refused one command, verbatim: 'PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. It was a detached checkout inside a scratch worktree; it was not retried another way, so bfc713c634 was not run."
- ]
+ ],
+ "done_at": [
+  "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:173",
+  "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:68",
+  "backend/src/ux-journeys/platform-operator-operations.helper.ts:102",
+  "backend/src/ux-journeys/operator-screen-admission.ts:35",
+  "backend/src/commercial-policies/commercial-policy-authority.ts:23",
+  "apps/portal/src/pages/platform/cancellation-policies/DraftForm.tsx:65",
+  "apps/portal/src/pages/platform/cancellation-policies/DraftList.tsx:39",
+  "backend/src/tenancy-lifecycle/tenant-cancellation.helper.ts:105",
+  "backend/src/tenancy-lifecycle/lifecycle-boundary.guard.ts:165",
+  "backend/src/common/guards/subscription.guard.ts:183"
+ ],
+ "missing_at": [
+  "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json:2 (pins not moved)",
+  "docs/security/inventories/production-mode-admission-census.json (no commercial-policy row)",
+  "apps/portal/src/pages/platform/cancellation-policies/cancellation-policies-api.ts:10 (hand-written paths)",
+  "packages/dart-sdk (not regenerated; packages/dart-sdk/tool/regenerate_contract_apis.sh)"
+ ],
+ "earlier_report_not_done": {
+  "Menu entry and published operation id": "done",
+  "Operator grant channel for saas.catalog.*": "the base branch's channel (signed roster plus stored platform grant) is now what the routes ask",
+  "Regeneration and the withheld-controller line": "done except the Dart clients and the census, admission and count pins",
+  "Migration number 20261230000300 is unused": "still unused"
+ }
 }

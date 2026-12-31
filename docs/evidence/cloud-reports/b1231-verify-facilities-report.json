@@ -1,20 +1,45 @@
 {
  "verdict": "FIX",
  "head": "6cd577bd0a7be9944845efd000ba035d4529417d",
- "base": "origin/dev a609c822ae49cd98cae348bf8038b17129c61190 (merge-base 7901315941)",
- "status": "first push: HIGH finding; spec tests and type checks still to run",
- "criteria": [],
+ "base": "origin/dev a609c822ae49cd98cae348bf8038b17129c61190 (merge-base 7901315941). Dev has moved past the pinned base; the pinned head was judged as it is, not merged.",
+ "criteria": [
+  "Grants decided by the one reader at the caller's own school: holds. backend/src/security-ops/stored-security-capability-grants.ts:25-69",
+  "No profile school: one grant school or refusal: holds by reading; no spec test exercises it. backend/src/security-ops/security-grant-school.helper.ts:15-35",
+  "Support session refused: holds. security-operations-capability.guard.ts canActivate and security-operations.helper.ts resolveSecurityActor; tested on the three J132/J133 reads",
+  "Second factor: fails closed. stored-security-capability-grants.ts:59-68",
+  "Module without the source still refuses (legacy /security/visitors, governance drafting, offline sync): holds. security-ops.module.ts provides SECURITY_CAPABILITY_GRANTS and does not export it",
+  "School boundary on routes newly opened: FAILS for GET /security-ops/incidents (finding 1)",
+  "AC-J132-1 read admits a stored holder; refuses no grant, other school, other tenant, support session; publication 503 and writes nothing: PASS. security-screens.J132-J133.http.spec.ts, 29 passed",
+  "AC-J133-1 same for the work-order list and safety history; recording 503: PASS, same file",
+  "AC-J133-3 catalogue row for the work-order list: PASS. fragments/facility-work-order-list.release.spec.ts, 8 passed",
+  "AC-J132-2 portal: PASS. SecurityWorkOrderTypes.J132.test.tsx, 5 passed. Can a user do it: open the screen and read, yes; no version can exist, because the only writer (security-governed-configuration.service.ts:98) refuses with 503, so the list is always empty",
+  "AC-J133-2 portal: PASS. SecuritySiteSafety.J133.test.tsx, 5 passed. Can a user do it: open the screen, yes; see an order, no through the product: an order needs a published type (facility-work-orders-write.helper.ts createWorkOrder), and recording a decision is 503",
+  "AC-J140 notice: PASS. OperationEvidence.test.tsx, 6 passed. Publishing and listing: a user cannot do it (report says so)",
+  "Money: no money path in the diff",
+  "Type checks: backend tsc exit 0; portal typecheck 0 errors, PASS",
+  "Required checks: unbounded-queries PASS (8968 files, zero unbounded); god-files PASS (8464 files)"
+ ],
  "findings": [
   {
    "severity": "HIGH",
    "title": "School boundary: a sibling school's incident summaries reach a reviewer after the reporter moves school",
    "where": "backend/src/security-ops/security-record-scope.helper.ts:18-19 and 44-75 (listIncidentsInScope filters only on the reporter's CURRENT profiles.organization_id; security_incidents.organization_id is never predicated); route backend/src/security-ops/security-ops.controller.ts:99 GET /security-ops/incidents",
    "scenario": "An incident is recorded at school A (row organization_id = A). The reporter is transferred to school B (backend/src/tenancy-lifecycle/staff-transfer.helper.ts:294 moves profiles.organization_id). A person at B with an admin, principal or security role label, a stored security.incident.review grant at B and a proven second factor reads GET /security-ops/incidents and gets A's title, location, type, severity, time and status. Evidence stays closed (GET :id predicates the school). The guard's narrowing to [B] does not help, because the query scopes the reporter and not the record.",
+   "reach": "Needs a role label as well as the grant (RolesGuard), so an operator-chain grant-only person cannot reach it. Label holders can. The route is absent from release-restricted builds.",
    "why_this_head": "On dev SecurityOpsModule binds no SECURITY_CAPABILITY_GRANTS, so the route refused everyone. 68ae88513d binds it and so opens this query. feature 33 says cross-school is an empty set for lists and every query carries the leaf organization_id.",
    "fix": "Predicate incident.organization_id on the narrowed school in listIncidentsInScope (decide rows with a null organization_id fail closed), with a real-route test: an A incident whose reporter is now at B is absent for B. security_rounds has no school column and is listed by the officer's current school in the same way (helper lines 122-204): keep those reads closed, or decide the school of a round, before they open.",
    "proof": "read from the code; not reproduced by a test"
   }
  ],
- "follow_ups": [],
- "not_done": []
+ "follow_ups": [
+  "The binding opens every guarded security-ops route, writes included (visitor register, incident record/evidence/actors, rounds, work-order create/assign/complete). Spec tests cover only the three J132/J133 reads and two refused writes; no real-route grant test admits or refuses the others. The builder marks this PROVISIONAL: owner confirms.",
+  "facility-work-orders-write.helper.ts completeWorkOrder: any facility.workorder.complete holder of the school may close any order; the assignee is not checked (feature 33 FR-001 actor set). createWorkOrder stores linked_security_incident_id without checking its school (informational only).",
+  "Invited staff with no profile school: principalInSchool (security-operations.helper.ts) still reads profiles.organization_id, so they cannot be assigned a work order or added as incident actor; incidents they report are missing from the school's list (same query as finding 1).",
+  "A holder of security.incident.review without a proven second factor gets SECURITY.CAPABILITY.REQUIRED, not a step-up demand. Whether the BFF session carries the second-factor snapshot on controllers without RolesGuard was not checked."
+ ],
+ "not_done": [
+  "Whole jest and vitest folders, gates [36] [43] [44] and the census pins the builder lists as join steps were not run; the builder's counts for them are not verified.",
+  "Issuing these grants through the school-capability-grants product route was not exercised.",
+  "The finding has no reproducing test (read-only verifier)."
+ ]
 }

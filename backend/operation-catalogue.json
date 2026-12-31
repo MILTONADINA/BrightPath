@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:679928a59b789b548a8c0366ceee84deb9d406ff506616f44258fca9816d909d",
-  "count": 3455,
+  "digest": "sha256:2d56eb24aaaeb94881cec279cdbcab25b2ced69d51be3981cd44aad02db2fc39",
+  "count": 3456,
   "unclassified_count": 67,
   "operations": [
     {
@@ -22305,6 +22305,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/own/projects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/own/projects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-own-projects.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",

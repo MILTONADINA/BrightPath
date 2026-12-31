@@ -25,7 +25,7 @@ const PROJECT = { id: PROJECT_ID, title: 'Soil salinity in coastal farms', statu
 function routeGets(versions = [version(1), version(2)]) {
   get.mockImplementation((url: string) => {
     if (url === '/university/research/supervision/assigned') return Promise.resolve({ data: { items: [PROJECT], limit: 25, next_cursor: null } });
-    if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: versions, limit: 100, offset: 0 } });
+    if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: versions, limit: 100, next_cursor: null } });
     if (url.endsWith('/supervision-capacity'))
       return Promise.resolve({
         data: {

@@ -10180,6 +10180,20 @@ function researchScreenEntries(): CatalogueEntry[] {
       'read the deadline state of one research project',
       'a read; no second actor',
     ),
+    row(
+      'university.research_assigned_project.read',
+      'GET',
+      'supervision/assigned',
+      'list the research projects the caller supervises',
+      'a read; no second actor',
+    ),
+    row(
+      'university.research_proposal_version_page.read',
+      'GET',
+      ':id/proposal-versions',
+      'list the proposal versions of one research project',
+      'a read; no second actor',
+    ),
   ];
 }
 

@@ -303,6 +303,10 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/university/research/:id/decisions',
   'university.research_deadline_state.read':
     'GET /api/v1/university/research/:id/deadline-state',
+  'university.research_assigned_project.read':
+    'GET /api/v1/university/research/supervision/assigned',
+  'university.research_proposal_version_page.read':
+    'GET /api/v1/university/research/:id/proposal-versions',
   'university.research_ethics_approval.record':
     'POST /api/v1/university/research/:id/ethics-approvals',
   'university.research_ethics_approval.revoke':

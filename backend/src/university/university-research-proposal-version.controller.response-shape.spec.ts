@@ -81,7 +81,7 @@ describe('INV-CONTRACT-023 university research proposal-version responses match 
     expect(page.items).toHaveLength(1);
     const empty = await service.listVersions(researchContext(), PROJECT, {
       limit: 5,
-      offset: 10,
+      cursor: 10,
     });
     for (const body of [page, empty]) {
       expect(

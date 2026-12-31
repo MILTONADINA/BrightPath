@@ -67,10 +67,13 @@ export class ListProposalVersionsQueryDto {
   @Max(100)
   limit?: number;
 
-  @ApiPropertyOptional({ minimum: 0, default: 0 })
+  @ApiPropertyOptional({
+    minimum: 1,
+    description: 'next_cursor of the previous page: versions above it',
+  })
   @IsOptional()
   @IsInt()
-  @Min(0)
+  @Min(1)
   @Max(2147483647)
-  offset?: number;
+  cursor?: number;
 }

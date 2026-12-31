@@ -18,12 +18,14 @@ export class UniversityResearchProposalVersionView {
   @ApiProperty({ type: String, format: 'date-time' }) recorded_at!: string;
 }
 
-/** `UniversityResearchProposalVersionService.listVersions` (offset page). */
+/** `proposalVersionPage` (keyset on the version number). */
 export class UniversityResearchProposalVersionPageView {
   @ApiProperty({ type: [UniversityResearchProposalVersionView] })
   items!: UniversityResearchProposalVersionView[];
   @ApiProperty({ type: 'integer' }) limit!: number;
-  @ApiProperty({ type: 'integer' }) offset!: number;
+  @ApiProperty({ type: 'integer', nullable: true })
+  next_cursor!: number | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 
 /** `reviewView` (university-research-review.helper.ts). */

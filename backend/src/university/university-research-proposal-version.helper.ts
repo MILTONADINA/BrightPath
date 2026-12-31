@@ -41,6 +41,17 @@ export function proposalVersionView(
   };
 }
 
+/** One keyset page over `version`; `rows` holds up to `limit + 1` rows. */
+export function proposalVersionPage(rows: ProposalVersionRow[], limit: number) {
+  const items = rows.slice(0, limit).map(proposalVersionView);
+  return {
+    items,
+    limit,
+    next_cursor: rows.length > limit ? items[items.length - 1].version : null,
+    pagination: 'LIVE_KEYSET' as const,
+  };
+}
+
 /** Maps a stored row to the pure helper's shape (the helper needs the full record). */
 export function toPureVersion(row: ProposalVersionRow): ProposalVersion {
   return {

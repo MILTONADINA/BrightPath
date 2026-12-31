@@ -55,6 +55,15 @@ export function clampAssignedLimit(
  * enrolment inside the same school predicate, so a stale assignment row cannot
  * reach another school's project. Role rank is never an input.
  */
+const emptyPage = (
+  limit: number,
+): UniversityResearchAssignedProjectPageDto => ({
+  items: [],
+  limit,
+  next_cursor: null,
+  pagination: 'LIVE_KEYSET',
+});
+
 export async function loadAssignedProjectPage(
   prisma: PrismaService,
   context: UniversityAuthorizationContext,
@@ -81,8 +90,7 @@ export async function loadAssignedProjectPage(
         .filter((id): id is string => typeof id === 'string'),
     ),
   ];
-  if (staffIds.length === 0 || schools.length === 0)
-    return { items: [], limit, next_cursor: null };
+  if (staffIds.length === 0 || schools.length === 0) return emptyPage(limit);
 
   const assignments = await prisma.supervisor_assignments.findMany({
     where: {
@@ -99,7 +107,7 @@ export async function loadAssignedProjectPage(
   });
   const page = assignments.slice(0, limit);
   const hasMore = assignments.length > limit;
-  if (page.length === 0) return { items: [], limit, next_cursor: null };
+  if (page.length === 0) return emptyPage(limit);
 
   const projects = await prisma.research_projects.findMany({
     where: {
@@ -146,5 +154,6 @@ export async function loadAssignedProjectPage(
     items,
     limit,
     next_cursor: hasMore ? page[page.length - 1].project_id : null,
+    pagination: 'LIVE_KEYSET',
   };
 }

@@ -26,7 +26,7 @@ describe('US-77.3 reasoned proposal review', () => {
     get.mockReset();
     get.mockImplementation((url: string) => {
       if (url === '/university/research/supervision/assigned') return Promise.resolve({ data: { items: [PROJECT], limit: 25, next_cursor: null } });
-      if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: [version(1), version(2), version(3)], limit: 100, offset: 0 } });
+      if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: [version(1), version(2), version(3)], limit: 100, next_cursor: null } });
       if (url.endsWith('/feedback')) return Promise.reject(apiError(403, 'RESEARCH.AUTHORITY.MISSING', { pendingDecision: 'feedback audience grant' }));
       return Promise.reject(apiError(404, 'RESOURCE.NOT_FOUND'));
     });

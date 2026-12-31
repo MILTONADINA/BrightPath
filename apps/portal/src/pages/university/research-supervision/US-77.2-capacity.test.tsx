@@ -101,7 +101,7 @@ describe('US-77.2 capacity gauge and assigned students', () => {
           ? Promise.resolve({ data: { items: [project(OTHER_ID, 'Second study')], limit: 25, next_cursor: null } })
           : Promise.resolve({ data: { items: [project(PROJECT_ID, 'First study')], limit: 25, next_cursor: PROJECT_ID } });
       }
-      if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: [version(1)], limit: 100, offset: 0 } });
+      if (url.endsWith('/proposal-versions')) return Promise.resolve({ data: { items: [version(1)], limit: 100, next_cursor: null } });
       if (url.endsWith('/supervision-capacity')) return Promise.resolve({ data: capacity() });
       return Promise.reject(apiError(404, 'RESOURCE.NOT_FOUND'));
     });

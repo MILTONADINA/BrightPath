@@ -1446,9 +1446,7 @@ GET /api/v1/university/research/:id/authority-status
 GET /api/v1/university/research/:id/capstone
 GET /api/v1/university/research/:id/drafts/:draftId/capability
 GET /api/v1/university/research/:id/participant-data/access
-GET /api/v1/university/research/:id/proposal-versions
 GET /api/v1/university/research/:id/reviews/:reviewId/corrections
-GET /api/v1/university/research/supervision/assigned
 GET /api/v1/university/structure/departments
 GET /api/v1/university/structure/faculties
 GET /api/v1/university/vc/announcements

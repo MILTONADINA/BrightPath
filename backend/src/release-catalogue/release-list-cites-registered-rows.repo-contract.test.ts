@@ -481,6 +481,18 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/university/research/:id/deadline-state',
     ledger: 'BM-306',
   },
+  {
+    operation: 'university.research_assigned_project.read',
+    requirement: 'university.research_assigned_project.read',
+    binding: 'GET /api/v1/university/research/supervision/assigned',
+    ledger: 'BM-306',
+  },
+  {
+    operation: 'university.research_proposal_version_page.read',
+    requirement: 'university.research_proposal_version_page.read',
+    binding: 'GET /api/v1/university/research/:id/proposal-versions',
+    ledger: 'BM-306',
+  },
   // PENDING REGISTRATION: the research capability routes (feature 30 FR-098).
   // Reason: no registered requirement names these acts and none is borrowed;
   // every route stays disabled. Ledger BM-306; supervisor ruling 2026-12-23,

@@ -872,6 +872,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.research_proposal_version.read',
   'university.research_review_feedback.read',
   'university.research_deadline_state.read',
+  'university.research_assigned_project.read',
+  'university.research_proposal_version_page.read',
   'university.research_progress.record',
   'university.research_decision.issue',
 ];

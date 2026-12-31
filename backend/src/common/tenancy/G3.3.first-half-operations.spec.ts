@@ -518,6 +518,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'university.research_progress.record',
     'university.research_decision.issue',
     'university.research_deadline_state.read',
+    'university.research_assigned_project.read',
+    'university.research_proposal_version_page.read',
   ],
   SECTION_LINK: [
     'enrolment.cohort_section_link.publish',

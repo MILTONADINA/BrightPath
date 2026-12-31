@@ -248,13 +248,34 @@ describe('FR-003 immutable proposal versions (UniversityResearchProposalVersionS
   });
 
   it('FR-003 pages the version list at most 100 per request', async () => {
-    await service.listVersions(CONTEXT, PROJECT, { limit: 100, offset: 200 });
+    await service.listVersions(CONTEXT, PROJECT, { limit: 100, cursor: 200 });
     expect(mockPrisma.research_proposal_versions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: TENANT, project_id: PROJECT },
-        skip: 200,
-        take: 100,
+        where: {
+          tenant_id: TENANT,
+          project_id: PROJECT,
+          version: { gt: 200 },
+        },
+        take: 101,
       }),
     );
+  });
+
+  it('FR-003 pages the version list by keyset and states the mode', async () => {
+    mockPrisma.research_proposal_versions.findMany.mockResolvedValue([
+      row(1, 'submitted', DIGEST_A),
+      row(2, 'superseded', DIGEST_B),
+    ]);
+    await expect(
+      service.listVersions(CONTEXT, PROJECT, { limit: 1 }),
+    ).resolves.toMatchObject({
+      items: [{ version: 1 }],
+      limit: 1,
+      next_cursor: 1,
+      pagination: 'LIVE_KEYSET',
+    });
+    await expect(
+      service.listVersions(CONTEXT, PROJECT, { limit: 2 }),
+    ).resolves.toMatchObject({ next_cursor: null });
   });
 });

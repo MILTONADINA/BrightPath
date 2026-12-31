@@ -161081,12 +161081,12 @@
             }
           },
           {
-            "name": "offset",
+            "name": "cursor",
             "required": false,
             "in": "query",
+            "description": "next_cursor of the previous page: versions above it",
             "schema": {
-              "minimum": 0,
-              "default": 0,
+              "minimum": 1,
               "type": "number"
             }
           }
@@ -338382,14 +338382,22 @@
           "limit": {
             "type": "integer"
           },
-          "offset": {
-            "type": "integer"
+          "next_cursor": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
           "limit",
-          "offset"
+          "next_cursor",
+          "pagination"
         ]
       },
       "RecordEthicsApprovalDto": {
@@ -338657,12 +338665,19 @@
             "format": "uuid",
             "nullable": true,
             "description": "Pass as cursor for the next page; NULL on the last page"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
           "limit",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "UniversityResearchSupervisionRuleViewDto": {

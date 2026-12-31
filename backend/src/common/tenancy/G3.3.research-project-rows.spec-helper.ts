@@ -43,6 +43,8 @@ interface Case {
   /** Without the recorded relationship (role kept). */
   unrelated?: string;
   success: string;
+  /** A list with no resource in its path answers an empty page, not 404. */
+  elsewhere?: string;
 }
 
 const tables = (at: Campus) =>
@@ -93,12 +95,54 @@ function supervisedByCaller(at: Campus): void {
   });
 }
 
+type ProjectQuery = { where: { id: { in: string[] } } };
+
+/** The page read, through the same tenant and school predicates as one read. */
+function listsProjects(at: Campus): void {
+  const projects = tables(at).research_projects;
+  const one = projects.findFirst as unknown as (q: unknown) => Promise<object>;
+  Object.assign(projects, {
+    findMany: async ({ where }: ProjectQuery) =>
+      (
+        await Promise.all(
+          where.id.in.map((id) => one({ where: { ...where, id } })),
+        )
+      )
+        .filter(Boolean)
+        .map((row) => ({ title: 'Project', status: 'proposal', ...row })),
+  });
+}
+
 const CASES: Record<string, Case> = {
   'GET /api/v1/university/research/:id/proposal-versions/:version': {
     role: 'lecturer',
     path: (p) => `/university/research/${p}/proposal-versions/1`,
     seed: versions,
     success: '200',
+  },
+  'GET /api/v1/university/research/:id/proposal-versions': {
+    role: 'lecturer',
+    path: (p) => `/university/research/${p}/proposal-versions`,
+    seed: versions,
+    success: '200',
+  },
+  'GET /api/v1/university/research/supervision/assigned': {
+    role: 'lecturer',
+    path: () => '/university/research/supervision/assigned',
+    seed: (at, school, project) => {
+      ownStaff(at);
+      listsProjects(at);
+      tables(at).supervisor_assignments.rows.splice(0, Infinity, {
+        ...scope(school),
+        ...current,
+        id: randomUUID(),
+        project_id: project,
+        supervisor_id: STAFF,
+        role: 'primary',
+      });
+    },
+    success: '200 items=1',
+    elsewhere: '200 items=0',
   },
   'POST /api/v1/university/research/:id/reviews': {
     role: 'lecturer',
@@ -282,7 +326,13 @@ async function decide(row: Case, attempt: Attempt = {}): Promise<string> {
     const response = row.body
       ? await request(server).post(path).send(row.body())
       : await request(server).get(path);
-    return `${response.status} changed=${rows() !== before}`;
+    const body = response.body as {
+      items?: unknown[];
+      data?: { items?: unknown[] };
+    };
+    const items = body.items ?? body.data?.items;
+    const listed = row.elsewhere && items ? ` items=${items.length}` : '';
+    return `${response.status}${listed} changed=${rows() !== before}`;
   } finally {
     await app.close();
   }
@@ -317,8 +367,8 @@ export const proveResearchProjectScope: Prover = async (route) => {
     expected: {
       positive: `${row.success} changed=${row.body !== undefined}`,
       noRole: '403 changed=false',
-      siblingSchool: '404 changed=false',
-      foreignTenant: '404 changed=false',
+      siblingSchool: `${row.elsewhere ?? '404'} changed=false`,
+      foreignTenant: `${row.elsewhere ?? '404'} changed=false`,
       ...(row.unrelated ? { noRelationship: '403 changed=false' } : {}),
     },
   };

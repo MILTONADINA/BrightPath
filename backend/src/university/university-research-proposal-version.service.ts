@@ -21,6 +21,7 @@ import {
   proposalDenial,
   proposalDigest,
   notFoundVersion,
+  proposalVersionPage,
   proposalVersionView,
   toPureVersion,
   type ProposalVersionRow,
@@ -159,17 +160,19 @@ export class UniversityResearchProposalVersionService {
     context: UniversityAuthorizationContext,
     projectId: string,
     query: ListProposalVersionsQueryDto,
-  ): Promise<{ items: ProposalVersionView[]; limit: number; offset: number }> {
+  ): Promise<ReturnType<typeof proposalVersionPage>> {
     const project = await loadProjectForCaller(this.prisma, context, projectId);
     const limit = query.limit ?? 50;
-    const offset = query.offset ?? 0;
     const rows = await this.prisma.research_proposal_versions.findMany({
-      where: { tenant_id: context.tenantId, project_id: project.id },
+      where: {
+        tenant_id: context.tenantId,
+        project_id: project.id,
+        ...(query.cursor ? { version: { gt: query.cursor } } : {}),
+      },
       orderBy: { version: 'asc' },
-      skip: offset,
-      take: limit,
+      take: limit + 1,
     });
-    return { items: rows.map(proposalVersionView), limit, offset };
+    return proposalVersionPage(rows, limit);
   }
 
   /** A superseded version stays retrievable: no version is ever dropped. */

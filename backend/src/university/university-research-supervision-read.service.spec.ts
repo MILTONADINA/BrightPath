@@ -280,7 +280,12 @@ describe('FR-018 / FR-022 / US-77.2 supervision read (UniversityResearchSupervis
     it('returns an empty page for a caller with no staff row (role rank grants nothing)', async () => {
       mockPrisma.staff.findMany.mockResolvedValue([]);
       const page = await service.assigned(CONTEXT, {});
-      expect(page).toEqual({ items: [], limit: 25, next_cursor: null });
+      expect(page).toEqual({
+        items: [],
+        limit: 25,
+        next_cursor: null,
+        pagination: 'LIVE_KEYSET',
+      });
       expect(mockPrisma.supervisor_assignments.findMany).not.toHaveBeenCalled();
     });
 

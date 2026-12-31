@@ -34,6 +34,7 @@ export interface ResearchAssignedProjectPage {
   items: ResearchAssignedProjectView[];
   limit: number;
   next_cursor: string | null;
+  pagination: 'LIVE_KEYSET';
 }
 
 export interface ResearchSupervisionRuleView {

@@ -75,7 +75,8 @@ export interface ResearchProposalVersionView {
 export interface ResearchProposalVersionPage {
   items: ResearchProposalVersionView[];
   limit: number;
-  offset: number;
+  next_cursor: number | null;
+  pagination: 'LIVE_KEYSET';
 }
 
 export interface ResearchSupervisorAssignmentView {
@@ -183,10 +184,10 @@ export async function fetchSupervisionProjects(): Promise<ResearchSupervisionPro
 export async function fetchProposalVersionPage(
   projectId: string,
   limit = RESEARCH_VERSIONS_PAGE_MAX,
-  offset = 0,
+  cursor?: number,
 ): Promise<ResearchProposalVersionPage> {
   const response = await backendApi.get<ResearchProposalVersionPage>(`${projectPath(projectId)}/proposal-versions`, {
-    params: { limit: Math.min(Math.max(1, limit), RESEARCH_VERSIONS_PAGE_MAX), offset: Math.max(0, offset) },
+    params: { limit: Math.min(Math.max(1, limit), RESEARCH_VERSIONS_PAGE_MAX), ...(cursor ? { cursor } : {}) },
     headers: readHeaders(),
   });
   return response.data;
@@ -195,10 +196,12 @@ export async function fetchProposalVersionPage(
 /** Loads every version page (bounded) so the current version is known exactly. */
 export async function fetchAllProposalVersions(projectId: string, maxPages = 20): Promise<ResearchProposalVersionView[]> {
   const items: ResearchProposalVersionView[] = [];
+  let cursor: number | undefined;
   for (let page = 0; page < maxPages; page += 1) {
-    const result = await fetchProposalVersionPage(projectId, RESEARCH_VERSIONS_PAGE_MAX, page * RESEARCH_VERSIONS_PAGE_MAX);
+    const result = await fetchProposalVersionPage(projectId, RESEARCH_VERSIONS_PAGE_MAX, cursor);
     items.push(...result.items);
-    if (result.items.length < RESEARCH_VERSIONS_PAGE_MAX) break;
+    if (result.next_cursor === null) break;
+    cursor = result.next_cursor;
   }
   return items.sort((a, b) => a.version - b.version);
 }

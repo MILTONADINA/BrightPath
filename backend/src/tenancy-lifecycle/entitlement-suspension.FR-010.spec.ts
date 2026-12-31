@@ -17,6 +17,7 @@ import {
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const SUB = '33333333-3333-4333-8333-333333333333';
 const ACTOR = '22222222-2222-4222-8222-222222222222';
+const SECOND = '55555555-5555-4555-8555-555555555555';
 const NOW = new Date('2026-11-12T12:00:00Z');
 
 function makeDb(
@@ -242,13 +243,20 @@ describe('FR-010 entitlement suspension', () => {
       reason: 'Dispute resolved',
       intent_id: 'lift-1',
     };
-    const lifted = await svc.lift(TENANT, SUB, row.id, ACTOR, liftDto, NOW);
+    // FR-008b AC2: the operator who suspended lifts nothing.
+    await expect(
+      svc.lift(TENANT, SUB, row.id, ACTOR, liftDto, NOW),
+    ).rejects.toMatchObject({
+      response: { code: ErrorCode.OPERATION_NOT_PERMITTED },
+    });
+    expect(db.events.map((e) => e.transition)).toEqual(['suspend']);
+    const lifted = await svc.lift(TENANT, SUB, row.id, SECOND, liftDto, NOW);
     expect(lifted.state).toBe('lifted');
     const loser = await svc.lift(
       TENANT,
       SUB,
       row.id,
-      ACTOR,
+      SECOND,
       { ...liftDto, intent_id: 'lift-2' },
       NOW,
     );

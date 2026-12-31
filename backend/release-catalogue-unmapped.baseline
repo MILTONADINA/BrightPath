@@ -415,7 +415,6 @@ GET /api/v1/communication/messages/:id/thread
 GET /api/v1/communication/messages/stats
 GET /api/v1/communication/messages/student/:studentId
 GET /api/v1/communication/moderation/cases
-GET /api/v1/communication/moderation/cases/:reportId
 GET /api/v1/communication/notifications
 GET /api/v1/communication/outbox
 GET /api/v1/communication/permissions
@@ -1941,12 +1940,6 @@ POST /api/v1/communication/messages/:id/read
 POST /api/v1/communication/messages/:id/unread
 POST /api/v1/communication/messages/broadcast
 POST /api/v1/communication/messages/parent-to-school
-POST /api/v1/communication/moderation/cases/:reportId/appeal
-POST /api/v1/communication/moderation/cases/:reportId/appeal-outcome
-POST /api/v1/communication/moderation/cases/:reportId/decision
-POST /api/v1/communication/moderation/cases/:reportId/triage
-POST /api/v1/communication/moderation/decisions/:decisionId/restorations
-POST /api/v1/communication/moderation/decisions/:decisionId/restrictions
 POST /api/v1/communication/notifications/mark-read
 POST /api/v1/communication/outbox
 POST /api/v1/communication/permissions

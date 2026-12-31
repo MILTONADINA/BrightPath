@@ -1722,6 +1722,21 @@
   ],
   "native_step_up_unavailable": [
     {
+      "handler": "UniversityQualificationFactsController.record",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "UniversityQualificationPoliciesController.draft",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "UniversityQualificationPoliciesController.publish",
+      "purpose": "SCHOOL_DUTY",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "RoleGrantsController.issue",
       "purpose": "ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"

@@ -15411,6 +15411,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/section-allocations',
     tags: ['Tertiary Offerings'],
   },
+  TertiaryStaffChoicesController_catalogueItems: {
+    method: 'GET',
+    path: '/api/v1/tertiary/staff-choices/catalogue-items',
+    tags: ['Tertiary Catalogue'],
+  },
+  TertiaryStaffChoicesController_drafts: {
+    method: 'GET',
+    path: '/api/v1/tertiary/staff-choices/drafts',
+    tags: ['Tertiary Catalogue'],
+  },
+  TertiaryStaffChoicesController_offerings: {
+    method: 'GET',
+    path: '/api/v1/tertiary/staff-choices/offerings',
+    tags: ['Tertiary Catalogue'],
+  },
   TertiaryWaitlistController_join: {
     method: 'POST',
     path: '/api/v1/tertiary/waitlists/{id}/positions',

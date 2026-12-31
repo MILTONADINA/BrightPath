@@ -6,7 +6,7 @@
     "mappedFields": 45,
     "mappings": 50,
     "unmapped": 448,
-    "handlersWithResponseDto": 1049
+    "handlersWithResponseDto": 1060
   },
   "mapped": [
     {
@@ -3388,35 +3388,35 @@
       "table": "tertiary_delivery_providers",
       "field": "admitted_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-offering-publication.helper.ts:120"
+      "serializer": "NONE"
     },
     {
       "model": "tertiary_lecturer_qualifications",
       "table": "tertiary_lecturer_qualifications",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:176"
+      "serializer": "NONE"
     },
     {
       "model": "tertiary_lecturer_qualifications",
       "table": "tertiary_lecturer_qualifications",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:176"
+      "serializer": "NONE"
     },
     {
       "model": "tertiary_programme_versions",
       "table": "tertiary_programme_versions",
       "field": "effective_from",
       "kind": "Date",
-      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:133"
+      "serializer": "backend/src/university/qualifications/governed-qualification-reads.helper.ts:79"
     },
     {
       "model": "tertiary_programme_versions",
       "table": "tertiary_programme_versions",
       "field": "effective_to",
       "kind": "Date",
-      "serializer": "backend/src/university/university-catalogue-reads.helper.ts:133"
+      "serializer": "backend/src/university/qualifications/governed-qualification-reads.helper.ts:79"
     },
     {
       "model": "tertiary_registration_fee_obligations",

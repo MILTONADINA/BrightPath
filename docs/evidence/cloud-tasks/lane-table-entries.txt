@@ -1,0 +1,77 @@
+# Table review entries (reviewed 2026-12-31). Use the reason texts VERBATIM; write no new ones. Add them to the closed-class allowlist and scope-class
+# helper as described. ALLOWLIST_SIZE and ALLOWLIST_SHA256 only as the check computes them on your head; never copy a count between branches.
+# plan_entitlements has ONE writer: the two-person draft and publish functions of the plan-screens branch (on the Mac). The governed-catalogue branch
+# (L1) drops its own INSERT into plan_entitlements; if J138 or J192 needs that write it goes through those functions, else that part waits for the
+# plan branch and is named. plan_entitlement_drafts is NOT yours to enter. L3 does not touch fee publishing (replaced on the Mac).
+
+## 1. Governed catalogue (a4918c9cf9): three ENTRY OK
+M1 = 20261229214000_governed_catalogue_publications.sql, M2 = 20261229214100_governed_catalogue_sources.sql.
+
+- RLS with a restrictive deny policy for anon and authenticated; REVOKE ALL including service_role, then SELECT, INSERT; update, delete and truncate refused by triggers. Restore note and class line present.
+- Typed columns only (two text[] lists, no JSON, no money or currency). No tenant or school id; the foreign keys stay among the platform tables.
+- Writers: CataloguePublicationService stageSource, decideSource, publish. No route and no caller outside the platform module. The bound reviewer's isPlatformReviewer() returns false, so every platform stage, decision and publication is refused today. Impersonated sessions are refused. No stored grant exists for platform catalogue review.
+- Cross-school: platform rows carry no school data. A publication would reach every school by design; school sources only point at a platform connection publication.
+- Latent: before a platform reviewer is bound, require a live tenant-less grant read on each call, a second-factor proof and an audit fact.
+
+LOW (hardening): the database does not tie a publication to a reviewed source or decision (actor differs from author and reviewer differs from author are CHECKs; the source link is code only); supersedes_id is not held to the same family and key; "revoked stays revoked" is code only; reason and legal_owner are free text.
+
+Add:
+- features/feature-36-tenancy-lifecycle.md: `### Closed catalogue class CONTROL_PLANE: governed platform catalogue` naming the three tables, writers, readers, deployment scope, grants (service_role SELECT, INSERT), append-only, and the condition on binding a reviewer. Today no feature section names these tables.
+- scope-class.helper.ts: a GOVERNED_CATALOGUE_CONTRACTS list (three rows, scopeClass CONTROL_PLANE, contract = that anchor, reviewedBy this file, reviewedOn 2026-12-31), spread into reviewModelScope.
+- Allowlist (the branch has none):
+
+```json
+{"table": "governed_catalogue_publications", "class": "PLATFORM_CONTROL_PLANE", "reason": "J091/J135/J138/J193/J194/J197 immutable publication facts of platform catalogue versions (family, key, version, author and reviewer ids, references, digest); no tenant_id and no tenant data; reviewer differs from author (CHECK); no route, and the platform reviewer binding refuses everyone today; append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1231.md. PROVISIONAL, owner confirms before main."}
+```
+```json
+{"table": "governed_catalogue_sources", "class": "PLATFORM_CONTROL_PLANE", "reason": "J138/J193/J194/J197 typed import sources of platform provider, exchange and webhook catalogue versions; no tenant_id and no tenant data; commercial terms cannot be staged here; no route, and staging needs a platform reviewer that refuses everyone today; append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1231.md. PROVISIONAL, owner confirms before main."}
+```
+```json
+{"table": "governed_catalogue_source_decisions", "class": "PLATFORM_CONTROL_PLANE", "reason": "J138/J193/J194/J197 review and revocation decisions on platform catalogue sources (actor and author ids, references, reason, time); no tenant_id and no tenant data; actor differs from author (CHECK) and the decision is bound to its source and author by foreign key; refused to everyone today; append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1231.md. PROVISIONAL, owner confirms before main."}
+```
+
+## 2. Admissions (5b18109b78): four ENTRY OK, carried from 1230b
+The two migrations (20261229225800, 20261229230000), backend/src/duty-conflicts, backend/src/cohort-profiles, backend/src/auth, the operator guard, the allowlist and scope-class.helper.ts are unchanged since 97b5699cf8, which 1230b judged. The headers declare class and owner. The other copy of the profile cell tables (20261229213800) is not at this head.
+
+Use the four reason texts in review-platform-tables-1230b.md, "Entries", verbatim. They are the only texts; do not write new ones. The LOW items there stand.
+
+Add:
+- features/feature-82-security-principal-threat.md, beside line 164: `### Closed catalogue class CONTROL_PLANE: platform duty-rule drafts and draft pairs`.
+- features/feature-08-cohort-profiles.md, beside line 174: `### Closed catalogue class CONTROL_PLANE: profile cell drafts and draft cells`.
+- scope-class.helper.ts: four rows in PLATFORM_RULE_AND_CELL_CONTRACTS; correct the comment that says the drafts were refused. Remove any baseline fingerprints that the four contracts clear (the baseline only shrinks).
+
+## 4. billing_term_calendars (3a401bcbd2): ENTRY OK
+M = 20261223231300_platform_billing_period_snapshots.sql.
+
+- Platform-wide: a calendar belongs to a country. Typed columns, no money, no JSON; no overlap within a country and version (exclusion constraint); seeded empty.
+- RLS with a deny policy; service_role SELECT only; update, delete and truncate refused. No route: published by a reviewed migration only. No school can write it; a version applies to every school of that country by design.
+- Class line, restore note and contract text (feature-93 lines 155-166) are present.
+- Non-blocking: the deny policy is not AS RESTRICTIVE; "a publishing migration must not supply published_at" is a spec rule only; there is no institution-type key, so one calendar per country covers every institution type (owner note).
+
+Add:
+- scope-class.helper.ts: one CONTROL_PLANE row, contract features/feature-93-workflow-account-release-recovery.md#billing-storage-term-calendars-and-price-reading, reviewedBy this file, reviewedOn 2026-12-31.
+
+```json
+{"table": "billing_term_calendars", "class": "PLATFORM_CONTROL_PLANE", "reason": "Feature 93 published term boundaries per country used to price billing periods; no tenant_id: a calendar belongs to a country; no tenant data and no money; published by reviewed migration only, seeded empty, no route writes it; append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT only. Review: merge-receipts/review-platform-tables-1231.md. PROVISIONAL, owner confirms before main."}
+```
+
+## The four admissions reason texts and their notes (from review 1230b)
+### Entries (class PLATFORM_CONTROL_PLANE)
+```json
+{"table": "access_duty_platform_rule_drafts", "class": "PLATFORM_CONTROL_PLANE", "reason": "Feature 82 FR-015..FR-017 drafts of platform-wide duty-conflict rules (base version, pair count, reason, drafter id); pairs held in typed child rows; no tenant_id and no tenant data; platform operator with step-up only (the authority port refuses everyone today); approver differs from drafter (CHECK); append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."}
+```
+```json
+{"table": "access_duty_platform_rule_draft_pairs", "class": "PLATFORM_CONTROL_PLANE", "reason": "Feature 82 FR-015..FR-017 numbered operation-id pairs of a platform-wide duty-conflict rule draft, read by every school's grant check once published; no tenant_id and no tenant data; bound to its draft and pair count by foreign key; platform operator with step-up only (refused to everyone today); append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."}
+```
+```json
+{"table": "profile_cell_drafts", "class": "PLATFORM_CONTROL_PLANE", "reason": "Feature 08 FR-010 drafts of release profile cell sets (profile key, base version, cell count, reason, drafter id); cells held in typed child rows; no tenant_id and no tenant data; named drafter plus live operator grant and step-up, support sessions refused (all refused to everyone today); publisher differs from drafter (CHECK); append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."}
+```
+```json
+{"table": "profile_cell_draft_cells", "class": "PLATFORM_CONTROL_PLANE", "reason": "Feature 08 FR-010 numbered proposed cells of a release profile cell draft (dimension, subject, label, status, evidence reference, owner label); no tenant_id and no tenant data; bound to its draft and cell count by foreign key; copied to profile_cells only on publication by a second person; append-only and no truncate, deny-direct, PUBLIC/anon/authenticated revoked, service_role SELECT and INSERT only. Review: merge-receipts/review-platform-tables-1230b.md. PROVISIONAL, owner confirms before main."}
+```
+profile_cell_publications: the entry at this head already carries the reason text of section 4. Keep it unchanged.
+
+### To do with the four entries
+- Spec: no feature section names the four draft tables. Add them to the closed-catalogue sections of features 82 and 08 (writers, readers, scope, grants), then add a ReviewedClosedCatalogueContract for each in scope-class.helper.ts.
+- Pins: 131 entries at this head; 135 with these four. Recompute ALLOWLIST_SHA256.
+- LOW: label, owner and reason are free text where a person's name could be typed. The comment at scope-class.helper.ts (PLATFORM_RULE_AND_CELL_CONTRACTS) still says the drafts were refused.

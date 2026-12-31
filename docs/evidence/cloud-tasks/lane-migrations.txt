@@ -1,3 +1,4 @@
+# Table review entries are now in docs/evidence/cloud-tasks/lane-table-entries.txt (L1: read its plan_entitlements note; L3: no fee publishing).
 # NOTE FOR LANES (CTO): do not take c1f90f3b63 alone (portal type error). Take the HEAD of origin/feature/build-menu-named-ids-20261230, only once
 # docs/evidence/cloud-tasks/lane-menu-ready.txt exists here. If you already merged c1f90f3b63, merge that branch's head then. dev is 9f402f1494.
 # Migration version blocks per lane (CTO, 2026-12-31). Use in order; unused ones are left.

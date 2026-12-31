@@ -1,3 +1,6 @@
+## VERIFIERS: LISTS
+For every list on a screen name the PRODUCT ROUTE that writes its rows. None = the piece is not usable: say so.
+
 ## BRANCH FROM NEWEST DEV, ONE ITEM (all new sessions and finishes)
 Your branch starts from the newest origin/dev (d66c5ee934 or later) and contains only the item's own files. If your brief's base is an old lane branch, your LAST step is to lift your item onto newest dev (cherry-pick or copy of its own files), with migration numbers only as given in your brief, exact lists and the admission census green there, pushed as `<your deliver branch>-on-dev`. The verdict is given on THAT head; name it in your report. This wins over the base and deliver lines of a brief.
 

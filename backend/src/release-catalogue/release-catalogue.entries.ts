@@ -8270,6 +8270,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveBEntries(),
   ...hireExistingMemberEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...payrollBankExportEntries(),
 ];
 
 /**
@@ -8947,4 +8948,63 @@ function waveBEntries(): CatalogueEntry[] {
       };
     }),
   );
+}
+
+function payrollBankExportEntries(): CatalogueEntry[] {
+  // PENDING REGISTRATION (ledger BM-242): feature 29 AC-J167-8. The staff-id
+  // bank file cites its own id, never a list-A one; both rows are disabled.
+  const shared = {
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    client_versions: [],
+    requirement_id: 'BP-PAYROLL-STAFF-EXPORT-001',
+    acceptance_ids: ['BP-PAYROLL-STAFF-EXPORT-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_PAYROLL_RECORD',
+    signals: ['operation_gate_denied_total'],
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+  } as const;
+  const gates = [
+    'supabase-session',
+    'payroll-capability',
+    'fresh-step-up',
+    'principal-rate-limit',
+    'tenant-school-predicate',
+    'manifest-admission',
+  ];
+  return [
+    {
+      ...shared,
+      catalogue_operation_id: 'payroll.bank_export.generate',
+      binding: 'POST /api/v1/payroll/runs/:runId/bank-exports',
+      effect_class: 'ZERO_OR_ONE',
+      idempotency: 'INTENT_ID',
+      gates: [...gates, 'intent-idempotency'],
+      audit_policy: 'append-only-payroll-audit-fact',
+      recovery_path: 'intent replay returns the first export; nothing is paid',
+      purpose: 'generate the bank file of one approved run by staff id',
+      resource_scope: 'one approved payroll run of a granted school',
+      duty_separation:
+        'only a stored payroll.export holder; export pays nothing',
+      projection: 'export metadata only; no account is stored or returned',
+      semantic_digest: 'sem.v1:payroll.bank_export.generate',
+    },
+    {
+      ...shared,
+      catalogue_operation_id: 'payroll.bank_export.retrieve',
+      binding: 'GET /api/v1/payroll/runs/:runId/bank-exports/:exportId',
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+      gates: [...gates, 'read-only'],
+      audit_policy: 'denial-audited-no-payload',
+      recovery_path: 'stateless read; no effect to replay',
+      purpose: 'retrieve the sealed bank file of one export by staff id',
+      resource_scope: 'one export of a run of a granted school',
+      duty_separation: 'only a stored payroll.export holder',
+      projection: 'staff id, currency and net amount rows',
+      semantic_digest: 'sem.v1:payroll.bank_export.retrieve',
+    },
+  ];
 }

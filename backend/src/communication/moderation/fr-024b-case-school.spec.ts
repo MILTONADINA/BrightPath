@@ -57,6 +57,35 @@ describe('FR-024.b the case decides the school', () => {
     app = await moduleOver(world, [CommunicationModule], user);
     return request(app.getHttpServer() as Parameters<typeof request>[0]);
   };
+  // Global guards run before the controller's SupabaseGuard; the session is
+  // supplied first, as the bearer or cookie intake does in production.
+  const withGlobalChain = async (user: Row = {}) => {
+    await app?.close();
+    const session: CanActivate = {
+      canActivate: (context: ExecutionContext) => {
+        context.switchToHttp().getRequest<{ user: Row }>().user = {
+          sub: MODERATOR,
+          tenant_id: world.tenant,
+          sessionId: 'session-1',
+          ...user,
+        };
+        return true;
+      },
+    };
+    @Module({
+      providers: [
+        { provide: APP_GUARD, useValue: session },
+        { provide: APP_GUARD, useClass: MfaPolicyGuard },
+        { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
+      ],
+    })
+    class GlobalChain {}
+    app = await moduleOver(world, [CommunicationModule, GlobalChain], {
+      sessionId: 'session-1',
+      ...user,
+    });
+    return request(app.getHttpServer() as Parameters<typeof request>[0]);
+  };
   const list = async (user: Row = {}) => (await server(user)).get(LIST);
   const open = async (id: string, user: Row = {}) =>
     (await server(user)).get(`${LIST}/${id}`);
@@ -187,6 +216,73 @@ describe('FR-024.b the case decides the school', () => {
     expect(page.body.data).toHaveLength(1);
   });
 
+  // The appeal itself is the affected person's act and asks no grant.
+  const acts: [string, (c: string, d: string) => [string, Row]][] = [
+    ['decision', (c) => [`${LIST}/${c}/decision`, { outcome: 'violation' }]],
+    [
+      'appeal outcome',
+      (c) => [`${LIST}/${c}/appeal-outcome`, { outcome: 'upheld' }],
+    ],
+    [
+      'restriction',
+      (_c, d) => [
+        `/communication/moderation/decisions/${d}/restrictions`,
+        {
+          scope: 'conversation_send',
+          duration_hours: 1,
+          conditions: 'x',
+          notice: 'x',
+        },
+      ],
+    ],
+    [
+      'restoration',
+      (_c, d) => [
+        `/communication/moderation/decisions/${d}/restorations`,
+        { remedies: [{ kind: 'participant_access', target_ref: AUTHOR }] },
+      ],
+    ],
+  ];
+
+  it.each(acts)(
+    'the %s refuses no grant, another school and a support session',
+    async (_name, act) => {
+      const id = world.report({ conversationSchool: SCHOOL });
+      const decision = randomUUID();
+      world.rows('comm_moderation_steps').push({
+        id: decision,
+        tenant_id: world.tenant,
+        report_id: id,
+        seq: 1,
+        kind: 'DECISION',
+        outcome: 'violation',
+        actor_id: OTHER_PERSON,
+        reasons: 'x',
+        created_at: new Date(),
+      });
+      const [path, body] = act(id, decision);
+      world.stepUp();
+      const send = async (user: Row = {}) =>
+        (await withGlobalChain(user))
+          .post(path)
+          .set('Idempotency-Key', randomUUID())
+          .send({ intent_id: randomUUID(), reasons: 'seen', ...body });
+      const capabilities = [
+        DECIDE,
+        'communication.moderation.appeal.resolve',
+        'communication.moderation.restrict',
+        'communication.moderation.restore',
+      ];
+
+      expect((await send()).status).toBe(403);
+      capabilities.forEach((c) => world.named(c, { organization_id: SIBLING }));
+      expect((await send()).status).toBe(404);
+      capabilities.forEach((c) => world.named(c, { organization_id: SCHOOL }));
+      expect((await send({ actorSub: OTHER_PERSON })).status).toBe(403);
+      expect(world.rows('comm_moderation_steps')).toHaveLength(1);
+    },
+  );
+
   it('a stale second factor refuses with the step-up, then the same intent is done once', async () => {
     grantAll();
     world.named(DECIDE);
@@ -202,30 +298,7 @@ describe('FR-024.b the case decides the school', () => {
       reasons: 'x',
       created_at: new Date(),
     });
-    // Global guards run before the controller's SupabaseGuard; the session is
-    // supplied first, as the bearer or cookie intake does in production.
-    const session: CanActivate = {
-      canActivate: (context: ExecutionContext) => {
-        context.switchToHttp().getRequest<{ user: Row }>().user = {
-          sub: MODERATOR,
-          tenant_id: world.tenant,
-          sessionId: 'session-1',
-        };
-        return true;
-      },
-    };
-    @Module({
-      providers: [
-        { provide: APP_GUARD, useValue: session },
-        { provide: APP_GUARD, useClass: MfaPolicyGuard },
-        { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
-      ],
-    })
-    class GlobalChain {}
-    app = await moduleOver(world, [CommunicationModule, GlobalChain], {
-      sessionId: 'session-1',
-    });
-    const http = request(app.getHttpServer() as Parameters<typeof request>[0]);
+    const http = await withGlobalChain();
     const intent = randomUUID();
     const decide = () =>
       http

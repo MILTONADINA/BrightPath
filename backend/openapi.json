@@ -170900,6 +170900,74 @@
         ]
       }
     },
+    "/api/v1/timetables/options/offerings": {
+      "get": {
+        "operationId": "TimetableOfferingOptionsController_offerings",
+        "parameters": [
+          {
+            "name": "class_section_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TimetableOfferingOptionsView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "TIMETABLE.CAPABILITY_DENIED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Offerings mapped to one class section of the drafter school",
+        "tags": [
+          "Timetable versions"
+        ]
+      }
+    },
     "/api/v1/timetables/{id}/entries": {
       "put": {
         "operationId": "TimetableEntryReplacementController_replace",
@@ -344507,6 +344575,37 @@
           "max_slots_per_version",
           "max_slots_per_request",
           "created_at"
+        ]
+      },
+      "TimetableOfferingOptionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "TimetableOfferingOptionsView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimetableOfferingOptionView"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "ReplaceTimetableEntryDto": {

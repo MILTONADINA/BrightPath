@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:6bdb640724698893c6393e5a5173ce550d68ba8090784fd805b950072be611d3",
-  "count": 3503,
+  "digest": "sha256:343bb5e67bc912b056dbfa797037619cf30010970b438e0413bb7cb35ef33bfb",
+  "count": 3504,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20635,6 +20635,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/timetable/timetable-options.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/options/offerings",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/timetables/options/offerings",
+      "owning_module": "timetable",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/timetable/timetable-offering-options.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/timetables/options/subjects",

@@ -131,6 +131,14 @@ export interface Paged<T> {
   total: number;
 }
 
+/** The attempt and award-decision lists page by cursor. */
+export interface KeysetPage<T> {
+  data: T[];
+  pagination: 'LIVE_KEYSET';
+  limit: number;
+  next_cursor: string | null;
+}
+
 /** backendApi unwraps the { success, data } envelope; tolerate a wrapped shape too. */
 export function unwrapCompetency<T>(payload: unknown): T {
   if (payload && typeof payload === 'object' && 'success' in payload && 'data' in payload) {

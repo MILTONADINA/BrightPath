@@ -14,7 +14,7 @@ import {
   type CompetencyAwardDecision,
   type CompetencyAwardDecisionKind,
   type CompetencyAwardEligibility,
-  type Paged,
+  type KeysetPage,
 } from '@/pages/tvet/competency-attempts/competency-contract';
 
 export interface CompetencyAwardScope {
@@ -48,8 +48,7 @@ export function useCompetencyAwardEligibility(scope: CompetencyAwardScope) {
 }
 
 /**
- * Proposed read (wiring.md): GET /tvet/students/:studentId/awards/decisions,
- * newest first, at most 100. The newest row is the base for the next decision.
+ * GET /tvet/students/:studentId/awards/decisions, newest first, at most 100. The newest row is the base for the next decision.
  */
 export function useCompetencyAwardDecisions(scope: CompetencyAwardScope) {
   return useQuery({
@@ -60,7 +59,7 @@ export function useCompetencyAwardDecisions(scope: CompetencyAwardScope) {
       const res = await backendApi.get(`/tvet/students/${scope.studentId}/awards/decisions`, {
         params: { organization_id: scope.organizationId, program_id: scope.programId, limit: 100 },
       });
-      return unwrapCompetency<Paged<CompetencyAwardDecision>>(res.data);
+      return unwrapCompetency<KeysetPage<CompetencyAwardDecision>>(res.data);
     },
   });
 }

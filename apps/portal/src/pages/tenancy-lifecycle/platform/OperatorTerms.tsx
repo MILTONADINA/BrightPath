@@ -6,8 +6,8 @@ import { OFFLINE_COPY } from '../lifecycle-screen-shared';
 import OperatorTenantPicker, { type OperatorTenant } from './OperatorTenantPicker';
 import TrialStartDialog from './TrialStartDialog';
 import EntitlementSuspensionDialog from './EntitlementSuspensionDialog';
-import SuspensionList, { suspensionsKey, type ChosenSuspension } from './SuspensionList';
-import { formatInstant, useOnline } from './platform-lifecycle-shared';
+import SuspensionList, { type ChosenSuspension } from './SuspensionList';
+import { formatInstant, suspensionsKey, useOnline } from './platform-lifecycle-shared';
 
 export default function OperatorTerms() {
   const online = useOnline();

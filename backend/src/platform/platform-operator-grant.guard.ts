@@ -31,8 +31,7 @@ export class PlatformOperatorGrantGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    if (isImpersonatedRequest(req) || req.user?.tenant_id)
-      throw refusal();
+    if (isImpersonatedRequest(req) || req.user?.tenant_id) throw refusal();
     const principalId = req.user?.sub;
     if (!(await holdsLivePlatformOperator(this.prisma, principalId ?? '')))
       throw refusal();

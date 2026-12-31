@@ -266,3 +266,5 @@ export async function fetchTrialOffers(tenantId: string): Promise<{ offers: Comm
   );
   return { offers: response.data.items, truncated: response.data.truncated === true };
 }
+
+export const suspensionsKey = (tenantId: string) => ['platform', 'operator-suspensions', tenantId];

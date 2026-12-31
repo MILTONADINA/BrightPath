@@ -6,7 +6,7 @@
 import { Alert, Button, List, ListItem, ListItemText } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
-import { formatInstant, platformRefusalMessage } from './platform-lifecycle-shared';
+import { formatInstant, platformRefusalMessage, suspensionsKey } from './platform-lifecycle-shared';
 
 export interface ChosenSuspension {
   id: string;
@@ -20,8 +20,6 @@ interface SuspensionChoice {
   reason: string;
   lift_allowed: boolean;
 }
-
-export const suspensionsKey = (tenantId: string) => ['platform', 'operator-suspensions', tenantId];
 
 export default function SuspensionList({
   tenantId,

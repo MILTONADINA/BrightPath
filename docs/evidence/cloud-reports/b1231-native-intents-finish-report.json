@@ -1,0 +1,130 @@
+{
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-b1231-native-intents-finish",
+  "base": "feature/cloud-b1229-b3-native-intent-journeys at 39e9aec17922835889bab3fb7240b3fe64e3736f (the pin). origin is 2 commits ahead of the pin (f5c3978d38, daa72cab39) on files this branch also changes; not merged, a join step",
+  "head": "c39e6bffb7c7286ceabe5cc7742c39e0e1963569 (code head; this report is the commit after it)",
+  "why_partial": "A stored intent still cannot be SENT in the product: the global replay dispatch refuses POST /sync/intents and /sync/intents/batch with 400 IDEMPOTENCY.KEY.UNSUPPORTED before the handler (backend/src/sync/sync-intent-replay-policy.helper.ts:38, SYNC_INTENT_REPLAY_OPERATIONS declares no operation; controller :86 and :110). Ruling (a) is met on the guard and service chain only",
+  "spec_map": [
+    {
+      "criterion": "A-1 no own right: admitted by the online operation's rule",
+      "clause": "features/feature-57 A-1",
+      "test": "backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts",
+      "red": "5 failed (404), 1 passed, before the gate change",
+      "green": "Tests: 7 passed, 7 total",
+      "code": "backend/src/sync/sync-intent-admission.guard.ts:21; sync-operation.controller.ts:85,109,132,144; offline/offline-recovery.helper.ts"
+    },
+    {
+      "criterion": "A-2 a grant that ended refuses; needs attention with a plain reason",
+      "clause": "features/feature-57 A-2",
+      "test": "same backend file; apps/flutter/test/features/attendance/attendance_intent_journey_test.dart",
+      "red": "phone: Found 0 widgets with the reason text",
+      "green": "All tests passed",
+      "code": "apps/flutter/lib/features/offline_attention/saved_work_tile.dart:31; offline_attention_list.dart:66"
+    },
+    {
+      "criterion": "A-3 release-restricted runtime keeps refusing; A-4 other sync write routes unchanged",
+      "clause": "features/feature-57 A-3, A-4",
+      "test": "same backend file; sync-native-intent-journey and offline-signed-profile-refusal specs",
+      "red": "none: regression pins",
+      "green": "passed",
+      "code": "sync-intent-admission.guard.ts:22"
+    },
+    {
+      "criterion": "A-5 one intent sent twice has one effect",
+      "clause": "features/feature-57 A-5",
+      "test": "same backend file (concurrent double batch, then single); phone test checks a second sendNow sends nothing",
+      "red": "404 before the gate change",
+      "green": "passed",
+      "code": "existing intent claim, unchanged"
+    },
+    {
+      "criterion": "B-1 attendance mark and correct as typed intents",
+      "clause": "features/feature-57 B-1",
+      "test": "attendance_intent_journey_test.dart",
+      "red": "Method not found: markAttendanceIntent, correctAttendanceIntent",
+      "green": "All tests passed (3)",
+      "code": "apps/flutter/lib/features/attendance/screens/attendance_intent_save.dart:26,39"
+    },
+    {
+      "criterion": "B-2 a register changed by somebody else is a conflict shown to the sender, never overwritten",
+      "clause": "features/feature-57 B-2",
+      "test": "both files",
+      "red": "phone: reason text absent; server: 404 before the gate change",
+      "green": "passed",
+      "code": "attendance_intent_save.dart:39; existing server base-version check"
+    },
+    {
+      "criterion": "C-1 device and keystore proof is a launch step",
+      "clause": "features/feature-57 C-1",
+      "test": "none",
+      "red": "none",
+      "green": "recorded only",
+      "code": "features/feature-57-api-sync.md"
+    }
+  ],
+  "tests": {
+    "backend_jest_src_sync_offline": "base and head identical: 3 failed suites, 131 passed; 54 failed, 1317 passed, 1371 total",
+    "backend_repo_contract_src_sync_offline": "base 23 passed (5 suites); head 30 passed (6 suites)",
+    "backend_specs_that_read_flutter": "jest set: same output on head and base, 22 failed, 1016 passed; repo-contract set: 2 failed, 20 passed on both; node --test set: 130 pass, 6 fail on both",
+    "flutter_whole_suite_head": "5253 passed, 2 failed (local_store_plaintext_purge_test, sync_queue_sqlite_lock_test); the same two files fail on base. Run before the last change to the new test file",
+    "flutter_new_file_final": "00:02 +3: All tests passed!",
+    "flutter_analyze": "No issues found!",
+    "typecheck": "backend tsc --noEmit exit 0; portal typecheck 0 errors, PASS (no backend or portal change after these runs)",
+    "openapi": "check-openapi-freshness exits 1 on head and base alike (nest build: Cannot find name 'jest'); an in-place export of openapi.json was byte-identical",
+    "unbounded_queries": "PASS: 8833 backend files, 1846 findMany calls, zero unbounded",
+    "god_files": "PASS: 8408 source files scanned with four per-tree floors",
+    "gitleaks": "not installed here; the pre-commit secret scan passed"
+  },
+  "self_check": {
+    "1_menu": "no new screen",
+    "2_picked_not_typed": "no new input",
+    "3_route_mounted": "no new route; the three intent routes were already mounted",
+    "4_stored_grant": "attendance capture grant BP-ATTENDANCE-CAPTURE-001 in the test; role-label teachers. A grant-only holder waits for staff admission on dev",
+    "5_catalogue_row": "no row added; no screen calls a new route",
+    "6_real_guard_chain": "yes, only SupabaseGuard stubbed; admits, refuses without grant, other school, support session",
+    "7_typecheck": "pass",
+    "8_fake_secrets": "none written"
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/sync/sync-native-intent-journey.postgres.repo-contract.test.ts",
+      "old": "every intent route refuses an authorised teacher while sync.replay is unadmitted, writing nothing",
+      "new": "the same refusals, asserted in a release-restricted runtime (VERCEL set)"
+    },
+    {
+      "file": "backend/src/sync/offline-signed-profile-refusal.row-proof-57.spec.ts",
+      "old": "overrides OfflineRecoveryAdmissionGuard",
+      "new": "also overrides SyncIntentAdmissionGuard; no assertion changed"
+    }
+  ],
+  "commits": [
+    "4de0b0ae4e",
+    "29040ee0d1",
+    "92c651dddb",
+    "c39e6bffb7"
+  ],
+  "migration_numbers_needed": 0,
+  "owner_must_add": [
+    "Real-phone proof of keystore custody, SQLCipher, offline capture, process death, send and the reasons, before the native profile is enabled"
+  ],
+  "not_done": [
+    "Sending a stored intent in the product (see why_partial). The phone release gate stays disabled; if it were enabled today the 400 would mark intents REJECTED",
+    "No marking or correction screen calls the new save functions",
+    "Admitting case for a grant-only holder: waits for staff admission on dev",
+    "Two connections: the test database is a single connection, so this is not a real database race"
+  ],
+  "design_choices": [
+    "The relaxed gate is a subclass used by the three intent handlers only; a release-restricted runtime behaves as before",
+    "The status route now refuses support sessions",
+    "The reason line shows for every typed intent that needs a person, grades and patrol rounds too"
+  ],
+  "owner_questions": [
+    "QUESTION: how should the intent routes pass replay dispatch? Either rely on the FR-011 intent claim and remove @ApiSyncIntentReplay (openapi.json must be regenerated), or declare a feature 56 contract per operation with per-item binding. Default taken: left refused",
+    "QUESTION: the marking screen saves a configured-session commit and its correction is a different online-only route, not the attendance_records register these intents write. Which one should the phone's offline marking use? Default: screens not wired",
+    "QUESTION: a correction of a committed register needs a reason an offline record does not carry. Default: it stays a conflict",
+    "When a screen is wired, its Save button must block a double tap: each call of a save function authors a new intent. A second intent for a register waits behind a conflicted first one"
+  ],
+  "join_notes": [
+    "Ancestor check for the four forbidden heads is inconclusive: the clone is shallow"
+  ]
+}

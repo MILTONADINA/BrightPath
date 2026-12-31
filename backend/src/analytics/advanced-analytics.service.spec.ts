@@ -327,6 +327,7 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.findMany.mockResolvedValue([]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn().mockResolvedValue([]),
       };
       mockPrismaService.grades.groupBy.mockResolvedValue([]);
@@ -353,6 +354,7 @@ describe('AdvancedAnalyticsService', () => {
       ]);
       // Poor attendance (all 4 absent → 0% present)
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest
           .fn()
           .mockResolvedValue([
@@ -387,6 +389,7 @@ describe('AdvancedAnalyticsService', () => {
         { student_id: 's1', _avg: { percentage: 55 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn().mockResolvedValue([
           { student_id: 's1', status: 'present', _count: { _all: 8 } },
           { student_id: 's1', status: 'absent', _count: { _all: 2 } },
@@ -416,6 +419,7 @@ describe('AdvancedAnalyticsService', () => {
         { student_id: 's1', _avg: { percentage: 90 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest
           .fn()
           .mockResolvedValue([
@@ -450,6 +454,7 @@ describe('AdvancedAnalyticsService', () => {
       ]);
       // s1: 80% attendance (declining), s2: 50% attendance (poor)
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn().mockResolvedValue([
           { student_id: 's1', status: 'present', _count: { _all: 8 } },
           { student_id: 's1', status: 'absent', _count: { _all: 2 } },
@@ -480,6 +485,7 @@ describe('AdvancedAnalyticsService', () => {
       ]);
       mockPrismaService.grades.groupBy.mockResolvedValue([]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn().mockResolvedValue([]),
       };
 
@@ -528,6 +534,7 @@ describe('AdvancedAnalyticsService', () => {
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
       // present / total counted DB-side over the FULL set (3 present of 4).
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest
           .fn()
           .mockResolvedValueOnce(3) // present
@@ -563,6 +570,7 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest
           .fn()
           .mockResolvedValueOnce(10) // present
@@ -585,6 +593,7 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
       };
       mockPrismaService.grades.aggregate.mockResolvedValue({
@@ -604,6 +613,7 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.findMany.mockResolvedValue([{ id: 's1' }]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(1),
       };
       // grades.aggregate({_avg}) ignores NULL percentage, so the average is
@@ -857,7 +867,10 @@ describe('AdvancedAnalyticsService', () => {
   describe('getAdvancedAnalytics', () => {
     beforeEach(() => {
       (mockPrismaService as any).invoices = { aggregate: jest.fn() };
-      (mockPrismaService as any).attendance_entries = { count: jest.fn() };
+      (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn(),
+      };
       (mockPrismaService as any).$queryRaw = jest.fn();
     });
 
@@ -1122,6 +1135,7 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.count.mockResolvedValue(10);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
       };
       // The SQL FILTER (WHERE marks_obtained >= 0 AND max_marks > 0) excludes the
@@ -1206,7 +1220,10 @@ describe('AdvancedAnalyticsService', () => {
       .mockResolvedValueOnce(3)
       .mockResolvedValueOnce(4);
     Object.assign(mockPrismaService, {
-      attendance_entries: { count: attendanceCount },
+      attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: attendanceCount,
+      },
     });
 
     // students.findMany + 2 attendance counts + grades.aggregate.
@@ -1376,6 +1393,7 @@ describe('AdvancedAnalyticsService', () => {
         { student_id: 's1', _avg: { percentage: 20 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest
           .fn()
           .mockResolvedValue([
@@ -1398,6 +1416,7 @@ describe('AdvancedAnalyticsService', () => {
         { student_id: 's1', _avg: { percentage: 55 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn().mockResolvedValue([
           { student_id: 's1', status: 'present', _count: { _all: 20 } },
           { student_id: 's1', status: 'absent', _count: { _all: 5 } },
@@ -1443,6 +1462,7 @@ describe('AdvancedAnalyticsService', () => {
         { student_id: 's1', _avg: { percentage: 0 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest
           .fn()
           .mockResolvedValue([
@@ -1466,6 +1486,7 @@ describe('AdvancedAnalyticsService', () => {
         { student_id: 's1', _avg: { percentage: 30 } },
       ]);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn().mockResolvedValue([
           { student_id: 's1', status: 'present', _count: { _all: 24 } },
           { student_id: 's1', status: 'absent', _count: { _all: 6 } },
@@ -1489,6 +1510,7 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.count.mockResolvedValue(10);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
       };
       (mockPrismaService as any).$queryRaw = jest
@@ -1514,6 +1536,7 @@ describe('AdvancedAnalyticsService', () => {
       });
       mockPrismaService.students.count.mockResolvedValue(5);
       (mockPrismaService as any).attendance_entries = {
+        findMany: jest.fn().mockResolvedValue([]),
         count: jest.fn().mockResolvedValue(0),
       };
       (mockPrismaService as any).$queryRaw = jest

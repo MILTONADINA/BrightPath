@@ -3,6 +3,12 @@ import { createClient } from "npm:@supabase/supabase-js@2.108.1";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import { CURRENT_ENROLLMENT_STATUSES } from "../_shared/enrollment-status.ts";
+import {
+  CORRECTIONS_EMBED,
+  CORRECTIONS_TENANT,
+  type MarkRow,
+  withEffectiveMark,
+} from "../_shared/attendance-effective-mark.ts";
 import { MaterializationLimitExceededError } from "../_shared/materialization-limit.ts";
 import {
   fetchAllStableKeysetRows,
@@ -277,8 +283,9 @@ export function createAttendanceReportHandler(
             let query = supabase
               .from("attendance_entries")
               .select(
-                "id, student_id, status, attendance_records!inner(class_id, date, tenant_id)",
+                `id, student_id, status, organization_id, ${CORRECTIONS_EMBED}, attendance_records!inner(class_id, date, tenant_id)`,
               )
+              .eq(CORRECTIONS_TENANT, tenantId)
               .in("student_id", batchIds)
               .eq("tenant_id", tenantId)
               .eq("attendance_records.tenant_id", tenantId)
@@ -294,10 +301,9 @@ export function createAttendanceReportHandler(
         )
         : [];
 
-      const records = attendanceEntries as Array<{
-        student_id: string;
-        status: string;
-      }>;
+      const records = (attendanceEntries as Array<
+        MarkRow & { student_id: string }
+      >).map((entry) => withEffectiveMark(entry));
 
       // 4. Calculate statistics
       const totalStudents = (enrollments || []).length;

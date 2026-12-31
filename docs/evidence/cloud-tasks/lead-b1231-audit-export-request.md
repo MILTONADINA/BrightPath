@@ -1,5 +1,7 @@
 # b1231 P6-46 audit export: everything but the outside services
 
+> CTO 12-31 (default 21): take only the access-grant and verify routes (P6-46, map security-audit). The export part stays refused.
+
 > CLOUD FORM. Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; THIS BRIEF WINS.
 > Base `origin/feature/cloud-b1229-b3-audit-export-download` (97cc48da6d). Deliver ONE new branch `feature/cloud-b1231-audit-export-request`; if it is on origin, continue it. No push to dev or main, no pull request, no amend, rebase, force-push, stash, restore or reset. The repository is PUBLIC.
 > Report `docs/evidence/cloud-reports/b1231-audit-export-request-report.json` (verdict DONE or PARTIAL, head, done or missing with file:line, tests with last lines, questions).

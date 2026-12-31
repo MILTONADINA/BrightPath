@@ -185,6 +185,7 @@ describe('AS-FS1 the founding sign-up issues the named set-up grants', () => {
       const listed = await server().get('/academic/grade-levels');
       expect(listed.status).toBe(200);
       expect(listed.body.data).toHaveLength(1);
+      expect(listed.body.pagination).toBe('LIVE_KEYSET');
     },
   );
 });

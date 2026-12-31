@@ -25,6 +25,7 @@ import { AcademicListPageQueryDto } from './academic/dto/academic-list-page.dto'
 import { requireActorId } from './common/require-actor-id';
 import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
+import { AdmitsSchoolGrant } from './auth/role-grants/school-grant-door.helper';
 import { RolesGuard, type RoleScopedRequest } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
 import {
@@ -76,6 +77,7 @@ export class AcademicController {
     UserRole.EXAM_OFFICER,
     UserRole.OWNER,
   )
+  @AdmitsSchoolGrant('BP-ACADEMIC-LEVEL-001')
   @ApiOperation({ summary: 'List all academic years for the current tenant' })
   @ApiResponse({
     status: 200,

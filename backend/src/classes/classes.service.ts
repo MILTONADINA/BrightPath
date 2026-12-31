@@ -128,8 +128,8 @@ export class ClassesService {
     );
   }
 
-  findAllGradeLevels(userId: string) {
-    return this.gradeLevelsService.findAllGradeLevels(userId);
+  findAllGradeLevels(userId: string, grantScope?: ActorOrganizationScope) {
+    return this.gradeLevelsService.findAllGradeLevels(userId, grantScope);
   }
 
   createGradeLevel(

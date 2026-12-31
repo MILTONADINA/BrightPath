@@ -27,6 +27,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { requestRoleScope } from '../common/request-identity';
+import { grantedGrade } from '../academic/grade-level-granted-school.helper';
 import { Roles } from '../auth/roles.decorator';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import {
@@ -51,15 +52,17 @@ export class ClassesGradeLevelsController {
 
   @Get('grade-levels')
   @Roles(...CLASSES_READ_ROLES)
+  @AdmitsSchoolGrant('BP-ACADEMIC-LEVEL-001')
   @ApiOperation({ summary: 'List all grade levels' })
   @ApiResponse({
     status: 200,
     description: 'Grade levels returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  findAllGradeLevels(@Req() req: Request) {
+  findAllGradeLevels(@Req() req: RoleScopedRequest) {
     return this.classesService.findAllGradeLevels(
       requireActorId(req.user?.sub),
+      grantedGrade.list(req),
     );
   }
 

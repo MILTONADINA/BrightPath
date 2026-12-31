@@ -97,7 +97,8 @@ describe('the price list and school offer catalogue rows', () => {
       expect(enabled).not.toContain(`backend:${row.binding}`);
   });
 
-  it('refuses every row while no manifest admits its id, and only then', () => {
+  // Dev's ruling (CTO 2026-12-31): no release may run these rows yet.
+  it('refuses every row, even when a manifest admits its id', () => {
     expect(ROWS).toHaveLength(6);
     const index = buildGateIndex(RELEASE_CATALOGUE_ENTRIES);
     for (const { binding, catalogue_operation_id: id } of ROWS) {
@@ -106,7 +107,7 @@ describe('the price list and school offer catalogue rows', () => {
       ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
       expect(
         decideCatalogueGate({ binding, index, admitted: new Set([id]) }),
-      ).toMatchObject({ allow: true });
+      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
     }
   });
 

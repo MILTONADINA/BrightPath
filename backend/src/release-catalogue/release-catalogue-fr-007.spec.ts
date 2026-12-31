@@ -125,24 +125,13 @@ const PINNED: Record<string, string> = {
   'communication.capability.self.read':
     'GET /api/v1/communication/capabilities',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
-  'communication.audience.candidates.list':
-    'GET /api/v1/communication/audiences/member-candidates',
   'communication.audience.draft': 'POST /api/v1/communication/audiences/drafts',
-  'communication.audience.draft.members.list':
-    'GET /api/v1/communication/audiences/drafts/:id/members',
-  'communication.audience.drafts.list':
-    'GET /api/v1/communication/audiences/drafts',
   'communication.audience.publish':
     'POST /api/v1/communication/audiences/drafts/:id/publish',
-  'communication.audience.versions.list': 'GET /api/v1/communication/audiences',
   'communication.quiet_hours.draft':
     'POST /api/v1/communication/quiet-hours-policies/drafts',
-  'communication.quiet_hours.drafts.list':
-    'GET /api/v1/communication/quiet-hours-policies/drafts',
   'communication.quiet_hours.sign':
     'POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign',
-  'communication.quiet_hours.versions.list':
-    'GET /api/v1/communication/quiet-hours-policies',
   'publication.policy.draft.create':
     'POST /api/v1/academic-publication/policy/drafts',
   'publication.policy.pending.read':
@@ -381,6 +370,12 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/academic/assignments/staff-choices',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
   'academic.grade_level.create': 'POST /api/v1/classes/grade-levels',
+  // Feature 30 AS-GL1 (brief b1231): the Grade Levels screen's routes.
+  'academic.grade_level.add': 'POST /api/v1/academic/grade-levels',
+  'academic.grade_level.delete': 'DELETE /api/v1/academic/grade-levels/:id',
+  'academic.grade_level.list': 'GET /api/v1/academic/grade-levels',
+  'academic.grade_level.read': 'GET /api/v1/academic/grade-levels/:id',
+  'academic.grade_level.update': 'PATCH /api/v1/academic/grade-levels/:id',
   'classes.class.create': 'POST /api/v1/classes',
   'academic.institution_level.set':
     'PUT /api/v1/organization/institution-level',

@@ -1,5 +1,4 @@
 DELETE /api/v1/academic/courses/:id
-DELETE /api/v1/academic/grade-levels/:id
 DELETE /api/v1/academic/programs/:id
 DELETE /api/v1/academic/research-projects/:id
 DELETE /api/v1/academic/subjects/:id
@@ -121,8 +120,6 @@ GET /api/v1/academic/courses/:id
 GET /api/v1/academic/enrollment/current/:studentId
 GET /api/v1/academic/enrollment/history/class/:classId
 GET /api/v1/academic/enrollment/history/student/:studentId
-GET /api/v1/academic/grade-levels
-GET /api/v1/academic/grade-levels/:id
 GET /api/v1/academic/materials
 GET /api/v1/academic/materials/by-courses
 GET /api/v1/academic/program-enrollments
@@ -1468,7 +1465,6 @@ GET /api/v1/users/profiles-with-roles
 GET /api/v1/users/profiles-with-roles/page
 GET /api/v1/workflow-contract/admissions
 PATCH /api/v1/academic/courses/:id
-PATCH /api/v1/academic/grade-levels/:id
 PATCH /api/v1/academic/programs/:id
 PATCH /api/v1/academic/research-projects/:id
 PATCH /api/v1/academic/subjects/:id
@@ -1639,7 +1635,6 @@ POST /api/v1/academic/enrollment
 POST /api/v1/academic/enrollment/exit
 POST /api/v1/academic/enrollment/repeat
 POST /api/v1/academic/enrollment/transfer
-POST /api/v1/academic/grade-levels
 POST /api/v1/academic/programs
 POST /api/v1/academic/research-projects
 POST /api/v1/academic/resources

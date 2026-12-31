@@ -203,7 +203,14 @@ A grant-only school administrator needs an academic year and a grade level befor
 - **AS-YG2**: Over the real grant route, a stepped-up school administrator gives `BP-ACADEMIC-LEVEL-001` to a staff member who has only `access_grants` rows; that person creates the first grade level of the school and lists it. The administrator cannot give it to themselves, and the grant route refuses without the step-up.
 - **AS-YG3**: Both create routes and the list refuse: no grant, only a role label, only a `school_administrator` role grant, a grant at a sibling school, a withdrawn grant and a support session; nothing is written.
 
-Not built. `GET /academic/years` and `GET /classes/grade-levels` stay role-label only.
+### Grade levels screen: catalogue rows and the two reads (brief b1231, defaults 19 and 22)
+
+PROVISIONAL: build default under brief b1231 (2026-12-31); the owner confirms before main.
+
+- **AS-GL1 (rows)**: `GET`, `POST /academic/grade-levels` and `GET`, `PATCH`, `DELETE /academic/grade-levels/:id` MUST each have a release catalogue row citing its own pending requirement id (ledger BM-242), on no release list and `deny_only`, so a release-restricted runtime refuses it even with the operation id admitted. The rows enable nothing.
+- **AS-GL2 (class grade-level read)**: `GET /classes/grade-levels` MUST also admit a stored grant of `BP-ACADEMIC-LEVEL-001`, answering only the levels of the granted schools. No grant, a withdrawn grant, another tenant's grant and a support session are refused.
+- **AS-GL3 (academic year read)**: `GET /academic/years` MUST also admit a stored grant of `BP-ACADEMIC-LEVEL-001` at a school of the session tenant. A year names no school, so the holder reads the tenant's years, as every existing reader does. No grant, a withdrawn grant, another tenant's grant and a support session are refused. It admits no write.
+- **AS-GL4 (from the menu)**: A founder holding the founding set-up grants MUST be offered the "Grade Levels" menu entry, open the screen from it and create a grade level there. The server half is AS-FS1.
 
 ### Founder set-up grants (brief b1231)
 

@@ -69,6 +69,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     // The two drafts and the named-tenant claims read stay disabled until they
     // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Feature 30 AS-GL1 (brief b1231): the Grade Levels screen's routes,
+      // pending (ledger BM-242); no verifier has run.
+      'academic.grade_level.add',
+      'academic.grade_level.delete',
+      'academic.grade_level.list',
+      'academic.grade_level.read',
+      'academic.grade_level.update',
       // Wave d platform rows: no execution definition; CTO ruling 2026-12-30,
       // owner confirms before main.
       'access.duty_rules.platform.approve',

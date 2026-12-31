@@ -32,8 +32,9 @@ import { Roles, UserRole } from './auth/roles.decorator';
 import {
   AcademicCreateGradeLevelDto,
   AcademicUpdateGradeLevelDto,
+  AcademicListPageQueryDto,
+  ApiGradeLevelPageOk,
 } from './academic/dto/academic.dto';
-import { PaginationQueryDto } from './common/dto/pagination.dto';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
@@ -73,10 +74,10 @@ export class AcademicGradeLevelsController {
   )
   @AdmitsSchoolGrant('BP-ACADEMIC-LEVEL-001')
   @ApiOperation({ summary: 'List all grade levels for the current tenant' })
-  @ApiResponse({ status: 200, description: 'List of grade levels' })
+  @ApiGradeLevelPageOk()
   findAllGradeLevels(
     @Request() req: RoleScopedRequest,
-    @Query() query: PaginationQueryDto,
+    @Query() query: AcademicListPageQueryDto,
   ) {
     return this.gradeLevelsService.findAll(
       requireActorId(req.user?.sub),

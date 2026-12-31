@@ -32,6 +32,13 @@ export async function fetchCurrentPublicationPolicy(): Promise<CurrentPublicatio
   );
   return data;
 }
+/** FR-025: the unsigned draft a second person opens to read and sign. */
+export async function fetchOpenPublicationPolicyDraft(): Promise<CurrentPublicationPolicy> {
+  const { data } = await backendApi.get<CurrentPublicationPolicy>(
+    relativePath(operations.AcademicPublicationPolicyController_openDraft.path),
+  );
+  return data;
+}
 export async function fetchPublicationPolicyTemplate(): Promise<PublicationPolicyBody> {
   const { data } = await backendApi.get<PublicationPolicyBody>(
     relativePath(operations.AcademicPublicationPolicyController_template.path),

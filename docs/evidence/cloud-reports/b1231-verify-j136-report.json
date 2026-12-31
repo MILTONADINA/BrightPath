@@ -1,0 +1,76 @@
+{
+  "verdict": "FIX",
+  "item": "J136",
+  "head": "bfc713c6348c58d4c110a1af1bbc78755ff62d3b",
+  "scope_judged": "d06e85d2846c..bfc713c634 (J136's own 39 files). origin/dev...HEAD is 675 files because the base is integration 8ac3, which was not judged here. origin/dev = 216d4d59fe, merge-base = 1f5c7cc360.",
+  "summary": "No tenant or school boundary crossing, weakened check or two-operator bypass found in the J136 code. The item is not finished: nobody can use it, and the head adds red tests and a red release-catalogue check.",
+  "criteria": [
+    "Two different operators: HOLDS. commercial-policy.service.ts:97 refuses the drafter; CHECK published_by <> drafted_by in 20261229205900_commercial_policy_lifecycles.sql:53-54; route.spec 'refuses the drafter as approver, even holding both operations' passes.",
+    "Operator grant checks: HOLDS. commercial-policy.controller.ts:43 (SupabaseGuard, PlatformOperatorGrantGuard), commercial-policy-authority.ts:27-33, price-list-authority.ts:48-66 (live, tenant-less grant holding the operation).",
+    "Refusals over the real route: HOLDS for no operation, school user, support session (route.spec, 15/15). 'Another school' does not apply: platform operator routes have no school scope. Revoked grant and tenant-bound holder are covered by G3.3.commercial-policy-rows.spec-helper.ts, not by the route spec.",
+    "Admitting case with stored grants: PARTIAL. Real guard chain over an in-memory identity store, but saas.catalog.* is added to the grant rows by hand (route.spec:220-227); no product route writes it.",
+    "Tenant scope: HOLDS. No DTO names a tenant; publication takes it from the stored draft (commercial-policy.service.ts:88-92); draft list, publication join and intent replay carry the tenant predicate (commercial-policy-store.helper.ts).",
+    "Migrations: HOLDS. From the merge-base the branch only adds files; the M/D lines against origin/dev are dev having moved. 20261230000200 is the number the brief issued; both test copies match their migrations; typed columns, NOT NULL tenant, refuses to run if rows exist. Chain proof (node --import tsx): 826 migrations, 0 failures, persistence and authorization PASS.",
+    "Money: not applicable; no amount or charge. Replayed draft or publication is not recorded twice (unique tenant_id+intent_id, draft_id primary key, per-tenant advisory lock). Concurrency was read, not exercised.",
+    "Release refusal (AC3): the route spec pins 503 with no release authority and the fragment spec pins NOT_ADMITTED (4/4). The whole-app production census that would show an admitted-authority refusal is red on this head.",
+    "Portal page (AC4): behaviour spec 5/5, but it renders the component, not the routed screen."
+  ],
+  "can_a_user_do_it": {
+    "draft and publication by two operators": "No. No product route gives any operator grant saas.catalog.manage or approve (first-school-role.catalogue.ts:186-195).",
+    "real guard chain admits the holder": "Only in the test, with a hand-added operation.",
+    "typed columns / server-derived tenant": "Code holds; nothing reaches it through the product.",
+    "controller mounted": "Mounted (commercial-policy.module.ts:19-20); refuses everyone without the operation, and every caller in a release-restricted runtime.",
+    "portal page": "No. apps/portal/src/components/navigation/capability-projection/grantRouting.ts:77-78 makes the route grant-only with no nav binding, so useCapabilities.canAccessRoute is false for everyone, typed address included."
+  },
+  "six_point_bar": {
+    "1_real_route_and_routed_screen": "route holds; routed screen does not",
+    "2_stored_holder_admitted": "not shown without a hand-added operation",
+    "3_capability_id_emitted": "does not hold",
+    "4_record_written_by_designed_chain": "does not hold",
+    "5_way_in": "does not hold",
+    "6_producible_through_product": "does not hold"
+  },
+  "findings": [
+    {
+      "severity": "HIGH",
+      "id": "H1",
+      "title": "The brief's DONE is not met: no operator can reach or perform drafting or publication",
+      "detail": "Brief: 'an operator reaches draft and publication from the portal menu'. There is no menu entry, the page refuses everyone, and no product route writes saas.catalog.* into a grant. The menu part is product code and tests (backend/src/ux-journeys/platform-operator-operations.helper.ts, navOperationBindings.ts, nav-bound-screens.ts and their pins), which the rules let a builder change outside its lane; the report lists it as missing_bindings instead. capability-ids.generated.json and the staging requirement admission may still need a join step. The grant channel is a separate missing piece and needs a CTO decision."
+    },
+    {
+      "severity": "HIGH",
+      "id": "H2",
+      "title": "The head cannot be joined as is: 12 tests red that pass on d06e85d284, and check-release-catalogue fails",
+      "detail": "Re-run on head and base. production-mode-admission-census: 9 failed on head, 1 on base; the 8 new ones all read 'missing build operation platform.commercial_policy.cancellation.draft' (the census cannot build its list; no route was seen answering a wrong status). G5.5: 3 failed on head, 0 on base (count pins +4). G3.6: 'resolves every HTTP catalogue binding' new (4 unresolved; backend/openapi.json has no commercial-policies path); its other failure is on base. node scripts/check-release-catalogue.mjs: 'CommercialPolicyController is declared withheld but is registered'. The portal (cancellation-policies-api.ts) also calls those four unpublished paths, against the product rule. The builder disclosed these as join steps; the claim that steps 1 and 2 clear 7 of the 8 census cases was not verified here."
+    }
+  ],
+  "follow_ups": [
+    "20261230000200 sorts before 20261230003400-3600 already on origin/dev: check ordering or renumber at the join.",
+    "Publishing an older draft after a newer one gives it the higher version, so the older terms win. Decide whether that is wanted.",
+    "A draft whose valid_to is before effective_from is accepted and only refused at publication.",
+    "Publish dialog: after a lost response, reopening makes a new intent_id and the retry gets an intent conflict; the list is not refreshed on error. No second row is written.",
+    "An empty retained_paths list is accepted, so a tenant policy may keep nothing open after cancellation; include in the legal wording review.",
+    "INV-AUTHZ-564 text still names subscription policies, a platform default and a default binding that refuses both."
+  ],
+  "tests": {
+    "commercial-policy.route.spec.ts": "15 passed, 15 total",
+    "commercial-policy.spec.ts": "29 passed, 29 total",
+    "commercial-policy-readers.spec.ts": "11 passed, 11 total",
+    "commercial-policy.entries.spec.ts": "4 passed, 4 total",
+    "CancellationPoliciesPage.test.tsx": "5 passed (5)",
+    "signup-release-refusal / signup.entries / signup-json-extensions / json-boundary": "16/16, 7/7, 8/8, 9/9",
+    "release-list-cites-registered-rows (repo-contract)": "92 passed, 92 total",
+    "release-catalogue-fr-007": "1 failed, 5 passed on head; the added lines shown name no J136 row; not run on base",
+    "separation-of-duty census, G3.3 first half": "1 failed each on head; no J136 id in the differing lines; not run on base",
+    "typecheck": "backend tsc --noEmit exit 0; portal ratchet 0 errors PASS",
+    "unbounded-queries": "PASS: 9133 backend files, 1907 findMany calls, zero unbounded",
+    "god-files": "PASS: 8539 source files scanned with four per-tree floors",
+    "secret_scan_history": "after unshallow, merge-base --is-ancestor is rc=1 for all four banned commits"
+  },
+  "not_done": [
+    "Integration 8ac3 content under the base was not judged.",
+    "Gate sections [36], [43], [44] not re-run.",
+    "gitleaks is not installed.",
+    "Join steps were not applied in a scratch copy."
+  ]
+}

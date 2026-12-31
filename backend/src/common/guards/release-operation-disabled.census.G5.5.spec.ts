@@ -136,6 +136,10 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/commercial-offers',
+  // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+  // owner confirms before main).
+  'GET /api/v1/platform/pricing/versions',
+  'GET /api/v1/platform/pricing/versions/in-force',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
   'GET /api/v1/platform/tenants/:tenantId/lifecycle',
   // Control-plane row without an execution definition: refused in release
@@ -186,6 +190,12 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
+  // owner confirms before main).
+  'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+  'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+  'POST /api/v1/platform/pricing/versions',
+  'POST /api/v1/platform/pricing/versions/:draftId/approve',
   'POST /api/v1/platform/tenants/:tenantId/cancellations',
   'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
   'POST /api/v1/platform/tenants/:tenantId/domain-claims',

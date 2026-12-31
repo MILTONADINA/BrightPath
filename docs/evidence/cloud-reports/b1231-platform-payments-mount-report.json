@@ -57,7 +57,7 @@
   }
  ],
  "last_lines": {
-  "jest src/platform-payments src/platform-payment-settlement src/platform-payment-api src/release-catalogue": "see final run: all suites passed",
+  "jest src/platform-payments src/platform-payment-settlement src/platform-payment-api src/release-catalogue": "Test Suites: 68 passed; Tests: 1006 passed",
   "repo-contract platform-payment release-list-cites": "Test Suites: 6 passed; Tests: 144 passed",
   "jest platform-payment-api school-capability-grants auth/role-grants ux-journeys/staging": "Test Suites: 4 failed, 71 passed; Tests: 7 failed, 1251 passed (see pre_existing_reds)",
   "tsc --noEmit (8192 MB)": "exit 0",

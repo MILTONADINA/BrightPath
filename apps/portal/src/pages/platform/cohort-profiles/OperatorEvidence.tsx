@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useStepUp } from '@/components/web-session/useStepUp';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { backendApi } from '@/lib/api/backend-api-client';
 import { apiErrorCode } from '@/lib/api/step-up-signal';
 import { EvidenceFile, type Evidence } from './EvidenceFile';
 import { MeasuredBudget } from './MeasuredBudget';
-import { OperatorChoices, TenantClaims } from './OperatorChoices';
+import { OperatorChoices, TenantClaims, type Choice } from './OperatorChoices';
 import { evidenceFailure, measuredBody } from './operator-evidence-form';
 
 const tasks = {
@@ -57,7 +59,7 @@ function ClaimBlock() {
 
 function Workbench({ task }: { task: Task }) {
   const [label, success] = tasks[task];
-  const [selection, setSelection] = useState<{ title: string; value: string }>();
+  const [selection, setSelection] = useState<Choice>();
   const [file, setFile] = useState<Evidence | null>(null);
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Submission>();
@@ -113,7 +115,8 @@ function Workbench({ task }: { task: Task }) {
         <Typography sx={{ overflowWrap: 'anywhere' }}>{selection.title}</Typography>
         <Button disabled={locked} onClick={() => { setSelection(undefined); setError(''); setDone(false); }}>Change selection</Button>
       </Stack>}
-      {needsChoice && !selection ? <OperatorChoices tenants={read} pick={setSelection} />
+      {needsChoice && !selection ? <OperatorChoices schools={read} pick={setSelection} />
+        : read && selection?.noProfile ? <Alert severity="info">This school has no release profile yet.</Alert>
         : read && selection ? <TenantClaims tenant={selection.value} />
         : done ? <Alert severity="success">{success}</Alert>
         : <Box component="form" onSubmit={submit}>
@@ -133,7 +136,14 @@ function Workbench({ task }: { task: Task }) {
 export default function OperatorEvidence() {
   const { pathname } = useLocation();
   const online = useOnlineStatus();
-  const task = (Object.keys(tasks) as Task[]).find(name => pathname.replace(/\/$/, '') === `/platform-admin/${name}`);
+  const projection = useCapabilityProjection();
+  const path = pathname.replace(/\/$/, '');
+  const task = (Object.keys(tasks) as Task[]).find(name => path === `/platform-admin/${name}`);
   if (!online) return <Alert severity="warning">Connect to the internet to review evidence. Nothing is queued.</Alert>;
-  return task ? <Workbench key={task} task={task} /> : <Alert severity="warning">Operation unavailable.</Alert>;
+  if (!task) return <Alert severity="warning">Operation unavailable.</Alert>;
+  if (projection.status === 'loading') return <Typography role="status">Checking your access…</Typography>;
+  if (projection.status !== 'ready' || !projection.admitted.has(NAV_OPERATION_BINDINGS[path])) {
+    return <Alert severity="warning">This screen is not available to your account. It needs a verified operator roster entry and a live grant for this action.</Alert>;
+  }
+  return <Workbench key={task} task={task} />;
 }

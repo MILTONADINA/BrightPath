@@ -124,6 +124,8 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
+  // FR-013 AC5: the signed change picker, deny-only; ledger BM-296.
+  'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.version_list).
   'GET /api/v1/control/cohort-memberships/versions',
@@ -133,15 +135,21 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/control/manifests',
+  'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
+  'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
   'GET /api/v1/platform/pricing/versions/in-force',
+  // J035/J041/J042 owner acts (feature 36 FR-017b): deny-only, no release identity.
+  'GET /api/v1/platform/tenants/:tenantId/cancellations',
+  'GET /api/v1/platform/tenants/:tenantId/domain-claims',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): deny-only.
   'GET /api/v1/platform/tenants/:tenantId/lifecycle',
+  'GET /api/v1/platform/tenants/:tenantId/slug-claims',
   // Control-plane row without an execution definition: refused in release
   // runtimes (profile.cells.draft_list).
   'GET /api/v1/profile/cells/drafts',
@@ -153,6 +161,11 @@ const DENY_ONLY_BINDINGS = [
   // supervisor ruling 2026-12-23, owner confirms before main; review
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
+  // Feature 08 FR-013: the operator screens' list reads, deny-only; ledger
+  // BM-296, PROVISIONAL.
+  'GET /api/v1/profile/operator-choices/cohorts',
+  'GET /api/v1/profile/operator-choices/profiles',
+  'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
   // J203, BM-242: no release identity. Review: merge-receipts/verifier-j203-a0f5c956d8.json
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -188,6 +201,8 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventory-drafts',
+  'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
+  'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers',
@@ -203,7 +218,12 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/tenants/:tenantId/cancellations',
   'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
   'POST /api/v1/platform/tenants/:tenantId/domain-claims',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+  'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
   'POST /api/v1/platform/tenants/:tenantId/slug-claims',
+  'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+  'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/profile/budgets',

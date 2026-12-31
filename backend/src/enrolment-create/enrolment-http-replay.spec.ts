@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { academicSession } from '../academic-publication/academic-factor.spec-helper';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { SchoolCapabilityGuard } from '../auth/role-grants/school-capability.guard';
@@ -130,6 +131,7 @@ describe('BP-ENROLMENT-CREATE-001 HTTP replay versus durable domain-intent read-
     create = jest.spyOn(moduleRef.get(EnrolmentCreateService), 'create');
     app = moduleRef.createNestApplication();
     app.use((req: object, _res: object, next: () => void) => {
+      academicSession(req, ACTOR, TENANT);
       Object.assign(req, { user: { sub: ACTOR, tenant_id: TENANT } });
       next();
     });

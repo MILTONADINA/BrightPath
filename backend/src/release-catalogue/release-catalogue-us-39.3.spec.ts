@@ -105,11 +105,16 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'profile.locale.admit',
       'profile.locale.evidence_submit',
+      // Feature 08 FR-013 operator screen lists: no execution definition.
+      'profile.operator_choices.cohorts',
+      'profile.operator_choices.profiles',
+      'profile.operator_choices.schools',
       // Ledger BM-242, order O97; no verifier has run.
       'release.cohort.read',
       'release.cohort_membership.draft',
       'release.cohort_membership.draft_list',
       'release.cohort_membership.publish',
+      'release.cohort_membership.signed_change_list',
       'release.cohort_membership.version_list',
       'release.control.activate_manifest',
       'release.control.admit_manifest',
@@ -124,6 +129,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'release.manifest.transition',
       // Ledger BM-242, order O97; no verifier has run.
+      'saas.cancellation_terms.draft',
+      'saas.cancellation_terms.list',
+      'saas.cancellation_terms.organizations',
+      'saas.cancellation_terms.publish',
       'saas.catalog.offer_approve',
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_draft',
@@ -134,9 +143,20 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // supervisor ruling 2026-12-23, owner confirms before main
       'sync.retained_report.list',
       'sync.retained_report.read',
+      // J035/J041/J042: owner actions pending registration, not release-enabled.
+      // merge-receipts/verifier-owner-claims-ee215018e4.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'tenant.cancellation.read',
       'tenant.domain.claim',
+      'tenant.domain.read',
+      'tenant.domain.remove',
+      'tenant.domain.rotate',
+      'tenant.domain.verify',
       'tenant.lifecycle.read',
       'tenant.slug.claim',
+      'tenant.slug.confirm',
+      'tenant.slug.read',
+      'tenant.slug.release',
     ]);
     for (const entry of retained) {
       expect(

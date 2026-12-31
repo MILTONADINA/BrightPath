@@ -25,6 +25,7 @@ const PORTAL_ATTENDANCE_CONTROLLERS = [
   'attendance-correction.controller.ts',
   'attendance-markable-classes.controller.ts',
   'attendance-policy.controller.ts',
+  'attendance-register-correction.controller.ts',
   'attendance-sessions.controller.ts',
   'attendance-stats.controller.ts',
   'attendance-write.controller.ts',

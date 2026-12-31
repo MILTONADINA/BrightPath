@@ -6,7 +6,7 @@
     "mappedFields": 45,
     "mappings": 48,
     "unmapped": 448,
-    "handlersWithResponseDto": 992
+    "handlersWithResponseDto": 1000
   },
   "mapped": [
     {

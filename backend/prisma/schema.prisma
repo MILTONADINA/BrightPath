@@ -30921,15 +30921,14 @@ model course_session_batches {
   intent_id           String
   payload_digest      String
   created_by          String   @db.Uuid
-  sessions            Json
   publication_version Int?
-  publication_data    Json     @default("[]")
   created_at          DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id])
   @@unique([tenant_id, organization_id, offering_id, idempotency_key])
   @@unique([tenant_id, organization_id, id, offering_id, period_id], map: "course_session_batches_source_key")
   @@unique([tenant_id, organization_id, intent_id])
+  @@unique([tenant_id, organization_id, offering_id, period_id, publication_version], map: "course_session_batches_publication_version_key")
   @@schema("public")
 }
 
@@ -30938,6 +30937,7 @@ model course_sessions {
   tenant_id           String   @db.Uuid
   organization_id     String   @db.Uuid
   batch_id            String   @db.Uuid
+  batch_position      Int
   offering_id         String   @db.Uuid
   period_id           String   @db.Uuid
   session_kind        String
@@ -30946,7 +30946,9 @@ model course_sessions {
   timezone            String
   calendar_version    String
   staff_assignment_id String?  @db.Uuid
-  session_data        Json
+  room_id             String?  @db.Uuid
+  staff_id            String   @db.Uuid
+  timetable_version   Int
   roster_version      Int      @default(0)
   policy_version      Int      @default(0)
   base_version        Int      @default(0)
@@ -30954,6 +30956,7 @@ model course_sessions {
   created_at          DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id])
+  @@unique([tenant_id, organization_id, batch_id, batch_position], map: "course_sessions_batch_position_key")
   @@schema("public")
 }
 
@@ -30987,7 +30990,12 @@ model course_attendance {
   base_version    Int
   intent_id       String
   decided_by      String   @db.Uuid
-  capture_time    Json
+  captured_at              DateTime @db.Timestamptz(6)
+  capture_local_date       String
+  capture_local_time       String
+  capture_timezone         String
+  capture_calendar_version String
+  capture_source           String
   received_at     DateTime @default(now()) @db.Timestamptz(6)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
@@ -31008,7 +31016,12 @@ model course_attendance_corrections {
   reason          String
   intent_id       String
   corrected_by    String   @db.Uuid
-  capture_time    Json
+  captured_at              DateTime @db.Timestamptz(6)
+  capture_local_date       String
+  capture_local_time       String
+  capture_timezone         String
+  capture_calendar_version String
+  capture_source           String
   received_at     DateTime @default(now()) @db.Timestamptz(6)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
@@ -31027,7 +31040,19 @@ model attendance_capture_signals {
   method          String
   learner_id      String   @db.Uuid
   outcome         String
-  signal_data     Json
+  submitted_by             String   @db.Uuid
+  risk_flags               String[] @default([])
+  source_id                String?
+  challenge_id             String?  @db.Uuid
+  response_nonce           String?
+  correction_preserved     Boolean?
+  claimed_captured_at      String?
+  refusal_reason           String?
+  captured_at              DateTime? @db.Timestamptz(6)
+  capture_local_date       String?
+  capture_local_time       String?
+  capture_timezone         String?
+  capture_calendar_version String?
   received_at     DateTime @default(now()) @db.Timestamptz(6)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
@@ -31044,7 +31069,7 @@ model attendance_qr_challenges {
   offering_id     String   @db.Uuid
   issuer_id       String   @db.Uuid
   expires_at      DateTime @db.Timestamptz(6)
-  challenge_data  Json
+  issuer_authorised Boolean
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id])
@@ -31087,7 +31112,9 @@ model attendance_nfc_batches {
   reader_id       String   @db.Uuid
   session_id      String   @db.Uuid
   intent_id       String
-  batch_data      Json
+  submitted_by    String   @db.Uuid
+  tamper_evident  Boolean
+  verdict_code    String?
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id])
@@ -31116,6 +31143,25 @@ model attendance_remarks {
   @@schema("public")
 }
 
+model attendance_nfc_batch_taps {
+  id                   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String   @db.Uuid
+  organization_id      String   @db.Uuid
+  batch_id             String   @db.Uuid
+  tap_position         Int
+  sequence             Int
+  card_uid             String
+  claimed_principal_id String
+  claimed_session_id   String
+  challenge_id         String
+  outcome              String
+  reason               String?
+  created_at           DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, id])
+  @@unique([tenant_id, organization_id, batch_id, tap_position])
+  @@schema("public")
+}
 model course_attendance_receipts {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String   @db.Uuid
@@ -31126,7 +31172,9 @@ model course_attendance_receipts {
   intent_id       String
   idempotency_key String
   payload_digest  String
-  result          Json
+  result_id          String?   @db.Uuid
+  result_version     Int?
+  result_received_at DateTime? @db.Timestamptz(6)
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id])
@@ -31147,7 +31195,7 @@ model attendance_policy_publications {
   reason          String
   effective_from  DateTime @db.Timestamptz(6)
   effective_to    DateTime? @db.Timestamptz(6)
-  evidence        Json
+  evidence_provenance String
   intent_id       String
   created_at      DateTime @default(now()) @db.Timestamptz(6)
 

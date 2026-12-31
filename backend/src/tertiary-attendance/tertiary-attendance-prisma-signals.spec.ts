@@ -4,7 +4,6 @@ import {
   scope,
   session,
 } from './tertiary-attendance-prisma-components.spec-helper';
-import { json } from './tertiary-attendance-prisma-values.helper';
 
 const signal = {
   intentId: 'signal-1',
@@ -34,7 +33,19 @@ describe('attendance signal persistence (FR-006, FR-007)', () => {
       method: signal.method,
       learner_id: signal.learnerId,
       outcome: signal.outcome,
-      signal_data: {},
+      submitted_by: signal.submittedBy,
+      risk_flags: [],
+      source_id: null,
+      challenge_id: null,
+      response_nonce: null,
+      correction_preserved: null,
+      claimed_captured_at: null,
+      refusal_reason: null,
+      captured_at: new Date('2027-02-01T08:00:00Z'),
+      capture_local_date: '2027-02-01',
+      capture_local_time: '11:00:00',
+      capture_timezone: session.timezone,
+      capture_calendar_version: session.calendar_version,
       received_at: new Date('2027-02-01T08:00:01Z'),
       created_at: new Date('2027-02-01T08:00:01Z'),
     });
@@ -54,15 +65,11 @@ describe('attendance signal persistence (FR-006, FR-007)', () => {
         tenant_id: scope.tenantId,
         organization_id: scope.organizationId,
         session_id: session.id,
-        signal_data: expect.objectContaining({
-          submittedBy: 'actor-1',
-          captureTime: expect.objectContaining({
-            timezone: session.timezone,
-            calendarVersion: session.calendar_version,
-            captureProvenance: { source: 'manual', authoritative: false },
-            receiptProvenance: { authoritative: true },
-          }),
-        }),
+        submitted_by: 'actor-1',
+        method: 'manual',
+        capture_timezone: session.timezone,
+        capture_calendar_version: session.calendar_version,
+        received_at: expect.any(Date),
       }),
     });
     expect(db.audit_logs.create).toHaveBeenCalledWith({
@@ -74,7 +81,7 @@ describe('attendance signal persistence (FR-006, FR-007)', () => {
     expect(db.course_attendance_receipts.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         actor_id: 'actor-1',
-        result: { signalId: 'signal-row-1' },
+        result_id: 'signal-row-1',
       }),
     });
   });
@@ -135,8 +142,10 @@ describe('attendance signal persistence (FR-006, FR-007)', () => {
       actor_id: signal.submittedBy,
       intent_id: signal.intentId,
       idempotency_key: signal.idempotencyKey,
-      payload_digest: JSON.stringify(json(signal)),
-      result: { signalId: 'signal-row-1' },
+      payload_digest: JSON.stringify(signal),
+      result_id: 'signal-row-1',
+      result_version: null,
+      result_received_at: null,
       created_at: new Date(),
     });
     // Use the production canonical representation, not property insertion order.
@@ -152,7 +161,9 @@ describe('attendance signal persistence (FR-006, FR-007)', () => {
       intent_id: signal.intentId,
       idempotency_key: signal.idempotencyKey,
       payload_digest: canonicalJson(signal),
-      result: { signalId: 'signal-row-1' },
+      result_id: 'signal-row-1',
+      result_version: null,
+      result_received_at: null,
       created_at: new Date(),
     });
     await expect(

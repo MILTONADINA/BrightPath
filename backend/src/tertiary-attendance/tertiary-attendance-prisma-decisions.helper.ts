@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import type { Prisma, PrismaClient } from '@prisma/client';
+import type { PrismaClient } from '@prisma/client';
 import { auditTertiary } from '../attendance/tertiary-attendance-decisions.helper';
 import { IDEMPOTENCY_REUSE_CODE } from './tertiary-attendance-batch.helper';
 import { DomainException } from '../common/errors/domain.exception';
@@ -34,19 +34,19 @@ import {
   isAssignedLecturer,
   lockSession,
   pinnedPolicy,
-  receiptNumber,
-  receiptText,
+  receiptId,
+  receiptVersion,
   rosterMembers,
   writeReceipt,
   type AttendanceTx,
   type LockedSession,
 } from './tertiary-attendance-prisma-access.helper';
-import { remarkApprovalBody } from './tertiary-attendance-prisma-bodies.helper';
 import {
-  conflict,
-  json,
-  notFound,
-} from './tertiary-attendance-prisma-values.helper';
+  captureTime,
+  captureTimeColumns,
+} from './tertiary-attendance-prisma-capture-time.helper';
+import { remarkApprovalBody } from './tertiary-attendance-prisma-bodies.helper';
+import { conflict, notFound } from './tertiary-attendance-prisma-values.helper';
 import {
   TERTIARY_HISTORY_VERSION_CEILING,
   TERTIARY_SESSION_ROW_CEILING,
@@ -63,42 +63,6 @@ function decision(value: string): DecisionState {
   const found = DECISION_STATES.find((s) => s === value);
   if (!found) conflict();
   return found;
-}
-
-export function captureTime(value: Prisma.JsonValue): CaptureTimeRecord {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) conflict();
-  const capture = value.captureProvenance;
-  const {
-    capturedAtUtc,
-    receivedAtUtc,
-    localDate,
-    localTime,
-    timezone,
-    calendarVersion,
-  } = value;
-  if (
-    typeof capturedAtUtc !== 'string' ||
-    typeof receivedAtUtc !== 'string' ||
-    typeof localDate !== 'string' ||
-    typeof localTime !== 'string' ||
-    typeof timezone !== 'string' ||
-    typeof calendarVersion !== 'string' ||
-    !capture ||
-    typeof capture !== 'object' ||
-    Array.isArray(capture) ||
-    typeof capture.source !== 'string'
-  )
-    conflict();
-  return {
-    capturedAtUtc,
-    receivedAtUtc,
-    localDate,
-    localTime,
-    timezone,
-    calendarVersion,
-    captureProvenance: { source: capture.source, authoritative: false },
-    receiptProvenance: { authoritative: true },
-  };
 }
 
 /** Effective decision per learner: the sealed record then its corrections. */
@@ -202,8 +166,8 @@ async function insertDecision(
       base_version: session.base_version + 1,
       intent_id: input.intentId,
       decided_by: input.actorId,
-      capture_time: json(input.captureTime),
-      received_at: new Date(input.captureTime.receivedAtUtc),
+      ...captureTimeColumns(input.captureTime),
+      capture_source: input.captureTime.captureProvenance.source,
     },
   });
   await advanceBase(tx, scope, session);
@@ -243,7 +207,7 @@ async function recordRow(
     record.session_id,
     actorId,
   );
-  const time = captureTime((correction ?? record).capture_time);
+  const time = captureTime(correction ?? record);
   return {
     recordId: record.id,
     sessionId: record.session_id,
@@ -407,7 +371,7 @@ export class PrismaTertiaryAttendanceDecisions
       if (prior.status === 'different') return { status: 'intent_conflict' };
       let recordId: string;
       if (prior.status === 'replay') {
-        recordId = receiptText(prior.result, 'recordId');
+        recordId = receiptId(prior.result);
       } else {
         if (
           !ACTIVE_STATES.includes(session.state ?? '') ||
@@ -432,7 +396,7 @@ export class PrismaTertiaryAttendanceDecisions
           recordId,
           { record_id: recordId, session_id: sessionId },
         );
-        await writeReceipt(tx, scope, op, { recordId });
+        await writeReceipt(tx, scope, op, { resultId: recordId });
       }
       const row = await recordRow(tx, scope, recordId, write.decidedBy);
       if (!row) notFound();
@@ -497,8 +461,8 @@ export class PrismaTertiaryAttendanceDecisions
             reason: write.reason,
             intent_id: write.intentId,
             corrected_by: write.correctedBy,
-            capture_time: json(write.captureTime),
-            received_at: new Date(write.captureTime.receivedAtUtc),
+            ...captureTimeColumns(write.captureTime),
+            capture_source: write.captureTime.captureProvenance.source,
           },
         });
         await advanceBase(tx, scope, session);
@@ -510,7 +474,7 @@ export class PrismaTertiaryAttendanceDecisions
           recordId,
           { record_id: recordId, version: version + 1 },
         );
-        await writeReceipt(tx, scope, op, { recordId });
+        await writeReceipt(tx, scope, op, { resultId: recordId });
       }
       const row = await recordRow(tx, scope, recordId, write.correctedBy);
       if (!row) notFound();
@@ -563,7 +527,7 @@ export class PrismaTertiaryAttendanceDecisions
             'This intent id is already bound to different remark content.',
         });
       if (prior.status === 'replay')
-        return { version: receiptNumber(prior.result, 'version') };
+        return { version: receiptVersion(prior.result) };
       const policy = await pinnedPolicy(
         tx,
         scope,
@@ -607,7 +571,7 @@ export class PrismaTertiaryAttendanceDecisions
         row.id,
         { record_id: recordId, version: row.version },
       );
-      await writeReceipt(tx, scope, op, { version: row.version });
+      await writeReceipt(tx, scope, op, { resultVersion: row.version });
       return { version: row.version };
     });
   }

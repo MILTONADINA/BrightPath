@@ -4,7 +4,7 @@ import type { TertiaryAttendanceScope } from './tertiary-attendance-store.port';
 import type { AttendanceTx } from './tertiary-attendance-prisma-access.helper';
 import { staffAssignmentFacts } from './tertiary-attendance-prisma-batches.helper';
 import { PrismaTertiaryAttendanceSources } from './tertiary-attendance-prisma-sources.helper';
-import { draftSessions } from './tertiary-attendance-prisma-values.helper';
+import { batchSessions } from './tertiary-attendance-prisma-session-rows.helper';
 
 /**
  * FR-008: the publication rechecks every session's sources inside its own
@@ -16,7 +16,7 @@ export async function assertPublicationSources(
   scope: TertiaryAttendanceScope,
   batch: course_session_batches,
 ): Promise<void> {
-  const sessions = draftSessions(batch.sessions);
+  const sessions = await batchSessions(tx, scope, batch.id);
   const assignments = [...new Set(sessions.map((s) => s.staffAssignmentId))];
   // Ending an assignment now waits for this publication to commit.
   await tx.$queryRaw(Prisma.sql`

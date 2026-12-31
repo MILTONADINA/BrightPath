@@ -11,11 +11,13 @@ import type {
 } from './tertiary-attendance-store.port';
 import {
   conflict,
-  draftSessions,
-  json,
   notFound,
   same,
 } from './tertiary-attendance-prisma-values.helper';
+import {
+  batchSessions,
+  storedForm,
+} from './tertiary-attendance-prisma-session-rows.helper';
 
 export function scopeWhere(scope: TertiaryAttendanceScope) {
   return { tenant_id: scope.tenantId, organization_id: scope.organizationId };
@@ -88,7 +90,7 @@ export class PrismaTertiaryAttendanceBatches implements Pick<
         row.publication_version === null
           ? ('draft' as const)
           : ('published' as const),
-      sessions: draftSessions(row.sessions),
+      sessions: await batchSessions(this.db, scope, row.id),
     };
   }
 
@@ -121,7 +123,10 @@ export class PrismaTertiaryAttendanceBatches implements Pick<
             existing.period_id !== draft.periodId ||
             existing.timetable_version !== draft.timetableVersion ||
             existing.payload_digest !== draft.payloadDigest ||
-            !same(existing.sessions, draft.sessions)
+            !same(
+              await batchSessions(tx, scope, existing.id),
+              draft.sessions.map(storedForm),
+            )
           )
             conflict();
           return committedBatch(existing);
@@ -144,10 +149,9 @@ export class PrismaTertiaryAttendanceBatches implements Pick<
             intent_id: draft.intentId,
             payload_digest: draft.payloadDigest,
             created_by: draft.createdBy,
-            sessions: json(draft.sessions),
           },
         });
-        for (const session of draft.sessions) {
+        for (const [position, session] of draft.sessions.entries()) {
           const v = session.version;
           if (
             v.offeringId !== offeringId ||
@@ -174,6 +178,7 @@ export class PrismaTertiaryAttendanceBatches implements Pick<
             data: {
               ...scopeWhere(scope),
               batch_id: batch.id,
+              batch_position: position,
               offering_id: offeringId,
               period_id: draft.periodId,
               session_kind: session.sessionKind,
@@ -182,7 +187,9 @@ export class PrismaTertiaryAttendanceBatches implements Pick<
               timezone: v.timezone,
               calendar_version: v.calendarVersion,
               staff_assignment_id: session.staffAssignmentId,
-              session_data: json(v),
+              room_id: v.roomId,
+              staff_id: v.staffId,
+              timetable_version: v.timetableVersion,
               lifecycle_version: 1,
             },
           });

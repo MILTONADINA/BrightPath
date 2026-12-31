@@ -1,7 +1,7 @@
 import { Prisma, type course_session_batches } from '@prisma/client';
 import { notAssignedLecturer } from './tertiary-attendance-lecturer.helper';
 import type { AttendanceTx } from './tertiary-attendance-prisma-access.helper';
-import { draftSessions } from './tertiary-attendance-prisma-values.helper';
+import { batchSessions } from './tertiary-attendance-prisma-session-rows.helper';
 import type { TertiaryAttendanceScope } from './tertiary-attendance-store.port';
 
 /**
@@ -10,16 +10,13 @@ import type { TertiaryAttendanceScope } from './tertiary-attendance-store.port';
  * can end before the publication commits.
  */
 async function lockCurrentAssignments(
-  tx: Pick<AttendanceTx, '$queryRaw'>,
+  tx: Pick<AttendanceTx, '$queryRaw' | 'course_sessions'>,
   scope: TertiaryAttendanceScope,
   batch: course_session_batches,
 ): Promise<{ ids: string[]; lecturers: Map<string, string | null> }> {
+  const sessions = await batchSessions(tx, scope, batch.id);
   const ids = [
-    ...new Set(
-      draftSessions(batch.sessions).map((s) =>
-        s.staffAssignmentId.toLowerCase(),
-      ),
-    ),
+    ...new Set(sessions.map((s) => s.staffAssignmentId.toLowerCase())),
   ];
   if (ids.length === 0) return { ids, lecturers: new Map() };
   const rows = await tx.$queryRaw<
@@ -39,7 +36,7 @@ async function lockCurrentAssignments(
 
 /** The publisher still holds every assignment of the batch being published. */
 export async function assertPublisherHoldsBatch(
-  tx: Pick<AttendanceTx, '$queryRaw'>,
+  tx: Pick<AttendanceTx, '$queryRaw' | 'course_sessions'>,
   scope: TertiaryAttendanceScope,
   batch: course_session_batches,
   publisherId: string,
@@ -54,7 +51,7 @@ export async function assertPublisherHoldsBatch(
  * assignment. An ended assignment does not block its replacement.
  */
 export async function assertSupersedesOnlyOwn(
-  tx: Pick<AttendanceTx, '$queryRaw'>,
+  tx: Pick<AttendanceTx, '$queryRaw' | 'course_sessions'>,
   scope: TertiaryAttendanceScope,
   live: course_session_batches,
   publisherId: string,

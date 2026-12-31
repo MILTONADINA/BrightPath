@@ -1,7 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
-  batch,
   database,
   scope,
   session,
@@ -29,8 +28,6 @@ const next = {
   reason: 'Correct the session',
   changedAtIso: '2027-02-01T10:00:00.000Z',
 };
-
-const stored = batch.sessions[0] as { version: object };
 
 const sqlOf = (mock: jest.Mock): string[] =>
   mock.mock.calls.map(([query]) => (query as Prisma.Sql).sql);
@@ -98,16 +95,6 @@ describe('assignment recheck inside the NFC batch write', () => {
   });
 });
 
-const draft = (staffAssignmentId: string) => ({
-  sessionKind: 'lecture',
-  startsAtIso: '2027-02-01T08:00:00.000Z',
-  endsAtIso: '2027-02-01T10:00:00.000Z',
-  timezone: 'Africa/Nairobi',
-  calendarVersion: 'cal-1',
-  staffAssignmentId,
-  version: stored.version,
-});
-
 /**
  * The caller holds MINE. `current` lists the assignments still open, with their
  * user; an ended assignment is absent from it.
@@ -129,12 +116,19 @@ function publication(
       ),
     );
   }) as never);
-  const live = {
-    batchId: 'live-batch',
-    version: 1,
-    status: 'published',
-    deliveryByRecipient: {},
-  };
+  jest.spyOn(db.course_sessions, 'findMany').mockImplementation(((args: {
+    where: { batch_id: string };
+  }) =>
+    Promise.resolve([
+      {
+        ...session,
+        staff_assignment_id:
+          args.where.batch_id === 'batch-2' ? MINE : liveAssignment,
+      },
+    ])) as never);
+  jest
+    .spyOn(db.course_session_batches, 'findMany')
+    .mockResolvedValue([{ id: 'live-batch', publication_version: 1 }] as never);
   jest
     .spyOn(db.course_session_batches, 'findFirst')
     .mockImplementation(((args: { where: { id?: string } }) =>
@@ -145,13 +139,10 @@ function publication(
               offering_id: 'offering-1',
               period_id: 'period-1',
               publication_version: null,
-              sessions: [draft(MINE)],
             }
           : {
               id: 'live-batch',
               publication_version: 1,
-              publication_data: [live],
-              sessions: [draft(liveAssignment)],
             },
       )) as never);
   jest

@@ -1,7 +1,10 @@
-import { Prisma } from '@prisma/client';
 import { PrismaTertiaryAttendanceBatches } from './tertiary-attendance-prisma-batches.helper';
 import { PrismaTertiaryAttendanceEvidence } from './tertiary-attendance-prisma-evidence.helper';
 import { PrismaTertiaryAttendanceReads } from './tertiary-attendance-prisma-reads.helper';
+import {
+  batchSessions,
+  storedForm,
+} from './tertiary-attendance-prisma-session-rows.helper';
 import * as values from './tertiary-attendance-prisma-values.helper';
 import {
   database,
@@ -15,6 +18,16 @@ import {
   version,
 } from './tertiary-attendance-prisma-components.spec-helper';
 
+const captureColumns = {
+  captured_at: instant,
+  capture_local_date: '2027-02-01',
+  capture_local_time: '11:00:00',
+  capture_timezone: 'Africa/Nairobi',
+  capture_calendar_version: '1',
+  capture_source: 'manual',
+  received_at: instant,
+};
+
 describe('Prisma attendance components (unbound internal persistence)', () => {
   it('projects batches, missing keys, and nullable or ended assignments with exact predicates', async () => {
     const db = database();
@@ -27,6 +40,7 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
     ).toBeNull();
     expect(await store.findBatch(scope, 'batch-1')).toBeNull();
     batches.mockResolvedValue(batch);
+    jest.spyOn(db.course_sessions, 'findMany').mockResolvedValue([session]);
     expect(
       await store.findBatchByKey(scope, 'offering-1', 'idem-0001'),
     ).toMatchObject({ batchId: batch.id });
@@ -101,6 +115,7 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
     const versions = jest
       .spyOn(db.course_session_versions, 'create')
       .mockImplementation(jest.fn());
+    jest.spyOn(db.course_sessions, 'findMany').mockResolvedValue([session]);
     expect(
       await store.createDraftBatch(scope, version.offeringId, draft),
     ).toMatchObject({ batchId: batch.id });
@@ -240,10 +255,10 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
     await expect(store.issueQrChallenge(scope, session.id, qr)).rejects.toThrow(
       'Not found',
     );
-    lookup.mockResolvedValue({ ...qrRow, challenge_data: {} });
-    await expect(store.qrChallenge(scope, qr.challengeId)).rejects.toThrow(
-      'Version conflict',
-    );
+    lookup.mockResolvedValue({ ...qrRow, issuer_authorised: false });
+    await expect(
+      store.qrChallenge(scope, qr.challengeId),
+    ).resolves.toMatchObject({ issuerAuthorised: false });
   });
 
   it('returns exact reader and card custody state or an opaque missing value', async () => {
@@ -323,7 +338,9 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
       intent_id: 'publish-1',
       idempotency_key: 'idem-0002',
       payload_digest: 'published',
-      result: {},
+      result_id: null,
+      result_version: 1,
+      result_received_at: null,
       created_at: instant,
     });
     expect(
@@ -337,7 +354,9 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
       idempotencyKey: 'idem-0002',
       payloadDigest: 'published',
     });
-    batches.mockResolvedValue(null);
+    const published = jest
+      .spyOn(db.course_session_batches, 'findMany')
+      .mockResolvedValue([]);
     expect(
       await store.publicationVersions(
         scope,
@@ -345,36 +364,51 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
         version.periodId,
       ),
     ).toEqual([]);
-    const publications = [
-      {
-        batchId: batch.id,
-        version: 1,
-        status: 'published',
-        deliveryByRecipient: { 'actor-1': 'failed' },
-      },
-    ];
-    batches.mockResolvedValue({
-      ...batch,
-      publication_data: publications,
-      publication_version: 1,
-    });
+    // The lineage is the published batches in version order; the last is live.
+    published.mockResolvedValue([
+      { ...batch, id: 'batch-0', publication_version: 1 },
+      { ...batch, publication_version: 2 },
+    ]);
     expect(
       await store.publicationVersions(
         scope,
         version.offeringId,
         version.periodId,
       ),
-    ).toEqual(publications);
-    for (const invalid of [
-      {},
-      [null],
-      [{ ...publications[0], deliveryByRecipient: { person: 'unknown' } }],
-    ]) {
-      batches.mockResolvedValue({ ...batch, publication_data: invalid });
-      await expect(
-        store.publicationVersions(scope, version.offeringId, version.periodId),
-      ).rejects.toThrow('Version conflict');
-    }
+    ).toEqual([
+      {
+        batchId: 'batch-0',
+        version: 1,
+        status: 'superseded',
+        deliveryByRecipient: {},
+      },
+      {
+        batchId: batch.id,
+        version: 2,
+        status: 'published',
+        deliveryByRecipient: {},
+      },
+    ]);
+    expect(published).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          offering_id: version.offeringId,
+          period_id: version.periodId,
+        }),
+        take: 1001,
+      }),
+    );
+    published.mockResolvedValue(
+      Array.from({ length: 1001 }, () => ({
+        ...batch,
+        publication_version: 1,
+      })),
+    );
+    await expect(
+      store.publicationVersions(scope, version.offeringId, version.periodId),
+    ).rejects.toMatchObject({ code: 'VALIDATION.COLLECTION.TOO_LARGE' });
   });
 
   it('reads the root and append-only corrected decisions in one repeatable snapshot', async () => {
@@ -411,8 +445,7 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
       base_version: 1,
       intent_id: 'record-1',
       decided_by: 'actor-1',
-      capture_time: {},
-      received_at: instant,
+      ...captureColumns,
       created_at: instant,
     };
     records.mockResolvedValue([record]);
@@ -428,8 +461,7 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
         reason: 'Verified',
         intent_id: 'correct-1',
         corrected_by: 'actor-2',
-        capture_time: {},
-        received_at: instant,
+        ...captureColumns,
         created_at: instant,
       },
     ]);
@@ -446,35 +478,41 @@ describe('Prisma attendance components (unbound internal persistence)', () => {
     );
   });
 
-  it('validates stored JSON shapes and preserves canonical request equality', () => {
-    expect(values.json({ z: 1, a: ['v'] })).toEqual({ a: ['v'], z: 1 });
+  it('reads drafted sessions from their columns and preserves canonical request equality', async () => {
+    const db = database();
+    const read = jest
+      .spyOn(db.course_sessions, 'findMany')
+      .mockResolvedValue([{ ...session, room_id: 'room-1' }]);
+    await expect(batchSessions(db, scope, batch.id)).resolves.toEqual([
+      { ...draft.sessions[0], version: { ...version, roomId: 'room-1' } },
+    ]);
+    expect(read).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: scope.tenantId,
+          organization_id: scope.organizationId,
+          batch_id: batch.id,
+        },
+        orderBy: { batch_position: 'asc' },
+      }),
+    );
+    // A submitted offset and upper-case id compare equal to the stored form.
     expect(
-      values.json({ enabled: true, absent: null, entries: [null, false] }),
-    ).toEqual({ enabled: true, absent: null, entries: [null, false] });
-    expect(() => values.json(undefined)).toThrow('Version conflict');
+      storedForm({
+        ...draft.sessions[0],
+        version: {
+          ...version,
+          startsAtIso: '2027-02-01T11:00:00+03:00',
+          staffId: 'STAFF-1',
+        },
+      }),
+    ).toEqual(draft.sessions[0]);
+    read.mockResolvedValue([{ ...session, staff_assignment_id: null }]);
+    await expect(batchSessions(db, scope, batch.id)).rejects.toThrow(
+      'Version conflict',
+    );
     expect(values.same({ a: 1, b: 2 }, { b: 2, a: 1 })).toBe(true);
     expect(values.same({ a: 1 }, { a: 2 })).toBe(false);
-    expect(values.draftSessions(batch.sessions)).toEqual(draft.sessions);
-    expect(
-      values.sessionVersion({ ...version, roomId: 'room-1' }),
-    ).toMatchObject({ roomId: 'room-1' });
-    const invalid: Prisma.JsonValue[] = [
-      null,
-      {},
-      [],
-      { ...version, offeringId: null },
-      { ...version, timetableVersion: 1.5 },
-    ];
-    for (const value of invalid)
-      expect(() => values.sessionVersion(value)).toThrow('Version conflict');
-    for (const value of [
-      null,
-      {},
-      [null],
-      [{ sessionKind: 's', staffAssignmentId: 'a' }],
-    ]) {
-      expect(() => values.draftSessions(value)).toThrow('Version conflict');
-    }
   });
 });
 

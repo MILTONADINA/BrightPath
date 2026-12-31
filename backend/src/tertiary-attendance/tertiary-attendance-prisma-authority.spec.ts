@@ -125,7 +125,10 @@ function publication(
     .mockImplementation(returns(null));
   jest
     .spyOn(db.course_sessions, 'findMany')
-    .mockImplementation(returns([{ id: session.id }]));
+    .mockImplementation(returns([session]));
+  jest
+    .spyOn(db.course_session_batches, 'findMany')
+    .mockImplementation(returns([]));
   const moved = jest
     .spyOn(db.course_sessions, 'updateMany')
     .mockResolvedValue({ count: 1 });
@@ -198,7 +201,7 @@ describe('AC3 publication rechecks its sources inside its transaction (FR-008)',
         intent_id: commit.intentId,
         idempotency_key: commit.idempotencyKey,
         payload_digest: commit.payloadDigest,
-        result: lineage[0],
+        result_version: 1,
       }),
     );
     await expect(t.run()).resolves.toEqual(lineage[0]);
@@ -522,7 +525,7 @@ afterAll(() => {
 async function receiptRow() {
   const t = remarks();
   await t.store.writeRemark(scope, 'record-1', note);
-  return { ...t.receipts.mock.calls[0][0].data, result: { version: 2 } };
+  return { ...t.receipts.mock.calls[0][0].data, result_version: 2 };
 }
 
 describe('AC7 a replay receipt keeps no copy of the remark (FR-007)', () => {
@@ -580,7 +583,7 @@ describe('AC6 a remark is applied once and keeps intent and reason (FR-007)', ()
   });
 
   it('answers not found for a receipt that lost its version', async () => {
-    const t = remarks({ ...(await receiptRow()), result: {} });
+    const t = remarks({ ...(await receiptRow()), result_version: null });
     await expect(t.store.writeRemark(scope, 'record-1', note)).rejects.toThrow(
       'Not found',
     );

@@ -39,13 +39,7 @@ export const batch: Prisma.course_session_batchesGetPayload<
   intent_id: draft.intentId,
   payload_digest: draft.payloadDigest,
   created_by: draft.createdBy,
-  sessions: draft.sessions.map((s) => ({
-    sessionKind: s.sessionKind,
-    staffAssignmentId: s.staffAssignmentId,
-    version: { ...s.version },
-  })),
   publication_version: null,
-  publication_data: [],
   created_at: instant,
 };
 export const session: Prisma.course_sessionsGetPayload<Record<string, never>> =
@@ -54,6 +48,7 @@ export const session: Prisma.course_sessionsGetPayload<Record<string, never>> =
     tenant_id: scope.tenantId,
     organization_id: scope.organizationId,
     batch_id: batch.id,
+    batch_position: 0,
     offering_id: version.offeringId,
     period_id: version.periodId,
     session_kind: 'kind-1',
@@ -62,7 +57,9 @@ export const session: Prisma.course_sessionsGetPayload<Record<string, never>> =
     timezone: version.timezone,
     calendar_version: version.calendarVersion,
     staff_assignment_id: 'assignment-1',
-    session_data: {},
+    room_id: null,
+    staff_id: version.staffId,
+    timetable_version: 1,
     roster_version: 1,
     policy_version: 2,
     base_version: 3,
@@ -89,7 +86,7 @@ export const qrRow: Prisma.attendance_qr_challengesGetPayload<
   offering_id: version.offeringId,
   issuer_id: qr.issuerId,
   expires_at: new Date(qr.expiresAtIso),
-  challenge_data: { issuerAuthorised: true },
+  issuer_authorised: true,
   created_at: instant,
 };
 

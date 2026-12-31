@@ -27,17 +27,14 @@ import {
   findReceipt,
   isAssignedLecturer,
   lockSession,
-  receiptText,
+  receiptId,
   rosterMembers,
   writeReceipt,
   type AttendanceTx,
 } from './tertiary-attendance-prisma-access.helper';
+import { tapRows } from './tertiary-attendance-prisma-nfc-taps.helper';
 import { PrismaTertiaryAttendanceRoster } from './tertiary-attendance-prisma-roster.helper';
-import {
-  conflict,
-  json,
-  notFound,
-} from './tertiary-attendance-prisma-values.helper';
+import { conflict, notFound } from './tertiary-attendance-prisma-values.helper';
 
 /**
  * FR-012: the current lecturer of the named session, for a card whose holder is
@@ -122,7 +119,7 @@ export class PrismaTertiaryAttendanceNfc {
       const prior = await findReceipt(tx, scope, op);
       if (prior.status === 'different') conflict();
       if (prior.status === 'replay')
-        return { batchId: receiptText(prior.result, 'batchId') };
+        return { batchId: receiptId(prior.result) };
       const reader = await tx.attendance_nfc_readers.findFirst({
         where: { ...scopeWhere(scope), id: readerId },
       });
@@ -153,12 +150,17 @@ export class PrismaTertiaryAttendanceNfc {
           reader_id: readerId,
           session_id: batch.sessionId,
           intent_id: provenance.intentId,
-          batch_data: json({
-            submittedBy: provenance.submittedBy,
-            batch,
-            verdict,
-          }),
+          submitted_by: provenance.submittedBy,
+          tamper_evident: batch.tamperEvident,
+          verdict_code: verdict.code,
         },
+      });
+      await tx.attendance_nfc_batch_taps.createMany({
+        data: tapRows(batch, verdict).map((tap) => ({
+          ...scopeWhere(scope),
+          batch_id: row.id,
+          ...tap,
+        })),
       });
       const accepted = verdict.signals
         .filter((s) => s.outcome === 'review')
@@ -180,7 +182,7 @@ export class PrismaTertiaryAttendanceNfc {
         row.id,
         { batch_id: row.id, reader_id: readerId },
       );
-      await writeReceipt(tx, scope, op, { batchId: row.id });
+      await writeReceipt(tx, scope, op, { resultId: row.id });
       return { batchId: row.id };
     });
   }
@@ -241,7 +243,7 @@ export class PrismaTertiaryAttendanceNfc {
           cardId,
           { card_id: cardId, reason: write.reason },
         );
-        await writeReceipt(tx, scope, op, { cardId });
+        await writeReceipt(tx, scope, op, { resultId: cardId });
       }
       const card = await tx.attendance_nfc_cards.findFirst({
         where: { ...scopeWhere(scope), id: cardId },

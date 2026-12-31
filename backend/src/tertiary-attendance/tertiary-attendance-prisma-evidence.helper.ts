@@ -9,7 +9,6 @@ import type { TertiaryAttendanceEvidenceStore } from './tertiary-attendance-evid
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
 import {
   conflict,
-  json,
   notFound,
   same,
 } from './tertiary-attendance-prisma-values.helper';
@@ -22,16 +21,8 @@ function challenge(row: {
   offering_id: string;
   issuer_id: string;
   expires_at: Date;
-  challenge_data: Prisma.JsonValue;
+  issuer_authorised: boolean;
 }): QrChallenge {
-  const data = row.challenge_data;
-  if (
-    !data ||
-    typeof data !== 'object' ||
-    Array.isArray(data) ||
-    typeof data.issuerAuthorised !== 'boolean'
-  )
-    conflict();
   return {
     challengeId: row.id,
     tenantId: row.tenant_id,
@@ -40,7 +31,7 @@ function challenge(row: {
     offeringId: row.offering_id,
     issuerId: row.issuer_id,
     expiresAtIso: row.expires_at.toISOString(),
-    issuerAuthorised: data.issuerAuthorised,
+    issuerAuthorised: row.issuer_authorised,
   };
 }
 
@@ -104,7 +95,7 @@ export class PrismaTertiaryAttendanceEvidence
             offering_id: next.offeringId,
             issuer_id: next.issuerId,
             expires_at: new Date(next.expiresAtIso),
-            challenge_data: json(next),
+            issuer_authorised: next.issuerAuthorised,
           },
         });
         await auditTertiary(

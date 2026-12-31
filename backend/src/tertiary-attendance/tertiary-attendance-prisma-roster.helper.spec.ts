@@ -9,7 +9,9 @@ import {
   lockSession,
   pinnedPolicy,
   findReceipt,
-  receiptText,
+  receiptId,
+  receiptReceivedAtIso,
+  receiptVersion,
 } from './tertiary-attendance-prisma-access.helper';
 import {
   qrLifetimeSeconds,
@@ -121,22 +123,18 @@ describe('evidence contexts (FR-011, FR-012)', () => {
     jest
       .spyOn(t.db.attendance_qr_challenges, 'findFirst')
       .mockImplementation(jest.fn().mockResolvedValue(qrRow));
-    const signal = (outcome: string, data: unknown) => ({
-      outcome,
-      signal_data: data,
-    });
-    jest.spyOn(t.db.attendance_capture_signals, 'findMany').mockImplementation(
-      jest.fn().mockResolvedValue([
-        signal('accepted_as_evidence', {
-          challengeId: qrRow.id,
-          responseNonce: 'n1',
-          principalId: 'pa',
-        }),
-        signal('rejected', { challengeId: qrRow.id }),
-        signal('accepted_as_evidence', { challengeId: 'other' }),
-        signal('accepted_as_evidence', null),
-      ]),
-    );
+    const read = jest
+      .spyOn(t.db.attendance_capture_signals, 'findMany')
+      .mockImplementation(
+        jest.fn().mockResolvedValue([
+          {
+            outcome: 'accepted_as_evidence',
+            response_nonce: 'n1',
+            submitted_by: 'pa',
+          },
+          { outcome: 'rejected', response_nonce: null, submitted_by: 'pb' },
+        ]),
+      );
     jest
       .mocked(t.db.$queryRaw)
       .mockResolvedValueOnce([member('a', 'pa'), member('b', null)])
@@ -148,6 +146,11 @@ describe('evidence contexts (FR-011, FR-012)', () => {
       correctedLearnerIds: ['pa'],
       riskFlag: true,
     });
+    expect(read).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ challenge_id: qrRow.id }),
+      }),
+    );
   });
 
   it('returns null for a foreign challenge', async () => {
@@ -170,32 +173,25 @@ describe('evidence contexts (FR-011, FR-012)', () => {
         },
       ]),
     );
-    const data = (batch: unknown, verdict: unknown) => ({
-      batch_data: { batch, verdict },
+    jest
+      .spyOn(t.db.attendance_nfc_batches, 'findMany')
+      .mockImplementation(jest.fn().mockResolvedValue([{ id: 'b1' }]));
+    const tap = (sequence: number, outcome: string, challenge_id: string) => ({
+      batch_id: 'b1',
+      sequence,
+      outcome,
+      challenge_id,
     });
-    jest.spyOn(t.db.attendance_nfc_batches, 'findMany').mockImplementation(
-      jest.fn().mockResolvedValue([
-        data(
-          {
-            signals: [
-              { sequence: 1, challengeId: 'tap-1' },
-              { sequence: 2, challengeId: 'tap-2' },
-              null,
-            ],
-          },
-          {
-            signals: [
-              { sequence: 1, outcome: 'review' },
-              { sequence: 2, outcome: 'rejected' },
-              null,
-            ],
-          },
-        ),
-        data(null, null),
-        data({ signals: 1 }, { signals: 1 }),
-        { batch_data: null },
-      ]),
-    );
+    jest
+      .spyOn(t.db.attendance_nfc_batch_taps, 'findMany')
+      .mockImplementation(
+        jest
+          .fn()
+          .mockResolvedValue([
+            tap(1, 'review', 'tap-1'),
+            tap(2, 'rejected', 'tap-2'),
+          ]),
+      );
     jest.mocked(t.db.$queryRaw).mockResolvedValueOnce([member('a', 'pa')]);
     await expect(t.store.nfcContext(scope, session.id)).resolves.toEqual({
       cards: {
@@ -301,9 +297,15 @@ describe('shared scoped access', () => {
   });
 
   it('refuses a corrupt receipt result', () => {
-    expect(receiptText({ a: 'b' }, 'a')).toBe('b');
-    for (const value of [null, [], 'x', { a: 1 }])
-      expect(() => receiptText(value, 'a')).toThrow('Not found');
+    const none = {
+      result_id: null,
+      result_version: null,
+      result_received_at: null,
+    };
+    expect(receiptId({ ...none, result_id: 'b' })).toBe('b');
+    expect(() => receiptId(none)).toThrow('Not found');
+    expect(() => receiptVersion(none)).toThrow('Not found');
+    expect(() => receiptReceivedAtIso(none)).toThrow('Not found');
   });
 });
 
@@ -353,7 +355,7 @@ describe('evidence context ceilings', () => {
   it('refuses the context with reader batches over the ceiling', async () => {
     const t = contexts();
     t.batches.mockImplementation(
-      jest.fn().mockResolvedValue(over({ batch_data: null }, 1000)),
+      jest.fn().mockResolvedValue(over({ id: 'b' }, 1000)),
     );
     await expect(t.store.nfcContext(scope, session.id)).rejects.toMatchObject({
       code: 'VALIDATION.COLLECTION.TOO_LARGE',
@@ -371,11 +373,7 @@ describe('evidence context ceilings', () => {
     const signals = jest
       .spyOn(t.db.attendance_capture_signals, 'findMany')
       .mockImplementation(
-        jest
-          .fn()
-          .mockResolvedValue(
-            over({ outcome: 'rejected', signal_data: null }, 10_000),
-          ),
+        jest.fn().mockResolvedValue(over({ outcome: 'rejected' }, 10_000)),
       );
     await expect(
       t.store.qrLearnerContext(scope, qrRow.id),

@@ -100,7 +100,7 @@ export class PrismaTertiaryAttendancePolicies {
             input.effectiveToIso === null
               ? null
               : new Date(input.effectiveToIso),
-          evidence: input.evidence,
+          evidence_provenance: input.evidence.provenance,
           intent_id: input.intentId,
         };
         const replay = await tx.attendance_policy_publications.findFirst({

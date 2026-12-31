@@ -4,6 +4,7 @@ import {
   batch,
   database,
   scope,
+  session,
   version,
 } from './tertiary-attendance-prisma-components.spec-helper';
 
@@ -29,7 +30,7 @@ const receipt = {
   intent_id: commit.intentId,
   idempotency_key: commit.idempotencyKey,
   payload_digest: commit.payloadDigest,
-  result: lineage[0],
+  result_version: 1,
 };
 
 function setup(policies: 'effective' | 'lapsed' | 'none' = 'effective') {
@@ -77,7 +78,10 @@ function setup(policies: 'effective' | 'lapsed' | 'none' = 'effective') {
     .mockImplementation(jest.fn().mockResolvedValue(null));
   jest
     .spyOn(db.course_sessions, 'findMany')
-    .mockImplementation(jest.fn().mockResolvedValue([{ id: 'session-1' }]));
+    .mockImplementation(jest.fn().mockResolvedValue([session]));
+  const published = jest
+    .spyOn(db.course_session_batches, 'findMany')
+    .mockImplementation(jest.fn().mockResolvedValue([]));
   const sessions = jest
     .spyOn(db.course_sessions, 'updateMany')
     .mockResolvedValue({ count: 1 });
@@ -107,6 +111,7 @@ function setup(policies: 'effective' | 'lapsed' | 'none' = 'effective') {
   return {
     db,
     batches,
+    published,
     sessions,
     pins,
     receipts,
@@ -234,10 +239,13 @@ describe('batch publication (FR-004, FR-008)', () => {
             Promise.resolve(
               args.where.id
                 ? { ...batch, publication_version: null }
-                : { ...batch, publication_data: prior },
+                : { ...batch, id: 'batch-0', publication_version: 1 },
             ),
           ),
       );
+    t.published.mockImplementation(
+      jest.fn().mockResolvedValue([{ id: 'batch-0', publication_version: 1 }]),
+    );
     await expect(
       t.store.commitPublication(scope, batch.id, {
         ...commit,
@@ -257,8 +265,15 @@ describe('published-session listing (FR-008)', () => {
     batch_id: batch.id,
     publication_version: 1,
     state: 'published',
-    session_data: version,
-    publication_data: lineage,
+    offering_id: session.offering_id,
+    period_id: session.period_id,
+    starts_at: session.starts_at,
+    ends_at: session.ends_at,
+    timezone: session.timezone,
+    calendar_version: session.calendar_version,
+    room_id: session.room_id,
+    staff_id: session.staff_id,
+    timetable_version: session.timetable_version,
   });
 
   it('returns a keyset page bound to scope and actor', async () => {
@@ -270,6 +285,7 @@ describe('published-session listing (FR-008)', () => {
       offeringId: version.offeringId,
     });
     expect(page.items.map((i) => i.sessionId)).toEqual(['a']);
+    expect(page.items[0]).toMatchObject({ version, publications: lineage });
     expect(page.nextCursor).toBe('a');
     expect(jest.mocked(t.db.$queryRaw).mock.calls[0][0]).toEqual(
       expect.objectContaining({
@@ -309,6 +325,7 @@ describe('publication session ceiling', () => {
       t.store.commitPublication(scope, batch.id, commit),
     ).rejects.toMatchObject({ code: 'VALIDATION.COLLECTION.TOO_LARGE' });
     expect(read).toHaveBeenCalledWith(expect.objectContaining({ take: 101 }));
+    expect(t.batches).not.toHaveBeenCalled();
     expect(t.sessions).not.toHaveBeenCalled();
   });
 });

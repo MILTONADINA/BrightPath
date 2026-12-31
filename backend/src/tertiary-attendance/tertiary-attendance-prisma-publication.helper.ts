@@ -18,7 +18,11 @@ import {
   assertSupersedesOnlyOwn,
 } from './tertiary-attendance-prisma-lecturer.helper';
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
-import { publications } from './tertiary-attendance-prisma-reads.helper';
+import { publicationLineage } from './tertiary-attendance-prisma-reads.helper';
+import {
+  sessionVersion,
+  type SessionColumns,
+} from './tertiary-attendance-prisma-session-rows.helper';
 import {
   ATTENDANCE_POLICY_FAMILIES,
   policyUnavailable,
@@ -32,21 +36,17 @@ import {
 } from './tertiary-attendance-prisma-access.helper';
 import {
   conflict,
-  json,
   notFound,
   same,
-  sessionVersion,
 } from './tertiary-attendance-prisma-values.helper';
 import { wholeOrRefuse } from './tertiary-attendance-ceiling.helper';
 import { TERTIARY_ATTENDANCE_BATCH_MAX_SESSIONS } from './dto/session-batch.dto';
 
-interface PublishedRow {
+interface PublishedRow extends SessionColumns {
   session_id: string;
   batch_id: string;
   publication_version: number;
   state: string;
-  session_data: Prisma.JsonValue;
-  publication_data: Prisma.JsonValue;
 }
 
 interface PolicyPin {
@@ -177,8 +177,13 @@ export class PrismaTertiaryAttendancePublication implements Pick<
           prior.payload_digest !== commit.payloadDigest
         )
           conflict();
-        const [stored] = publications([prior.result]);
-        return stored;
+        if (prior.result_version === null) conflict();
+        return {
+          batchId,
+          version: prior.result_version,
+          status: 'published',
+          deliveryByRecipient: {},
+        };
       }
       const latest = await tx.course_session_batches.findFirst({
         where: {
@@ -189,7 +194,12 @@ export class PrismaTertiaryAttendancePublication implements Pick<
         },
         orderBy: { publication_version: 'desc' },
       });
-      const versions = latest ? publications(latest.publication_data) : [];
+      const versions = await publicationLineage(
+        tx,
+        scope,
+        batch.offering_id,
+        batch.period_id,
+      );
       const live = visiblePublication(versions);
       if (
         batch.publication_version !== null ||
@@ -215,10 +225,7 @@ export class PrismaTertiaryAttendancePublication implements Pick<
           id: batchId,
           publication_version: null,
         },
-        data: {
-          publication_version: next.version,
-          publication_data: json(lineage),
-        },
+        data: { publication_version: next.version },
       });
       if (changed.count !== 1) conflict();
       const sessions = await tx.course_sessions.findMany({
@@ -257,7 +264,13 @@ export class PrismaTertiaryAttendancePublication implements Pick<
         sessions.map((s) => s.id),
         policies,
       );
-      await writeReceipt(tx, scope, op, next, commit.payloadDigest);
+      await writeReceipt(
+        tx,
+        scope,
+        op,
+        { resultVersion: next.version },
+        commit.payloadDigest,
+      );
       await auditTertiary(
         tx,
         { ...scope, userId: commit.publisherId },
@@ -290,7 +303,8 @@ export class PrismaTertiaryAttendancePublication implements Pick<
       : Prisma.empty;
     const rows = await this.db.$queryRaw<PublishedRow[]>(Prisma.sql`
       SELECT s.id AS session_id, s.batch_id, b.publication_version, v.state,
-        s.session_data, b.publication_data
+        s.offering_id, s.period_id, s.starts_at, s.ends_at, s.timezone,
+        s.calendar_version, s.room_id, s.staff_id, s.timetable_version
       FROM public.course_sessions s
       JOIN public.course_session_batches b ON b.tenant_id = ${scope.tenantId}::uuid
         AND b.organization_id = ${scope.organizationId}::uuid AND b.id = s.batch_id
@@ -336,8 +350,16 @@ export class PrismaTertiaryAttendancePublication implements Pick<
         batchId: row.batch_id,
         publicationVersion: row.publication_version,
         state: row.state,
-        version: sessionVersion(row.session_data),
-        publications: publications(row.publication_data),
+        version: sessionVersion(row),
+        // The query keeps only the live batch, so its lineage head is the row's.
+        publications: [
+          {
+            batchId: row.batch_id,
+            version: row.publication_version,
+            status: 'published' as const,
+            deliveryByRecipient: {},
+          },
+        ],
       })),
       nextCursor: rows.length > limit ? page[page.length - 1].session_id : null,
     };

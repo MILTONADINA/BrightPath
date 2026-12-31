@@ -57,7 +57,7 @@ export interface AttendancePolicyPublication {
   reason: string;
   effectiveFromIso: string;
   effectiveToIso: string | null;
-  evidence: Prisma.InputJsonObject & { provenance: string };
+  evidence: { provenance: string };
   body: Prisma.InputJsonObject;
 }
 

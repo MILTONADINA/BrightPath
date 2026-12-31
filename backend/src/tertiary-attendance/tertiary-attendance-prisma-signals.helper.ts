@@ -12,22 +12,20 @@ import type {
 } from './tertiary-attendance-evidence-flow.helper';
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
 import { buildCaptureTime } from './tertiary-attendance-capture-time.helper';
+import { captureTimeColumns } from './tertiary-attendance-prisma-capture-time.helper';
 import {
   attendanceTransaction,
   findReceipt,
   isAssignedLecturer,
   lockSession,
   pinnedPolicy,
-  receiptText,
+  receiptId,
+  receiptReceivedAtIso,
   writeReceipt,
   type AttendanceTx,
 } from './tertiary-attendance-prisma-access.helper';
 import { qrLifetimeSeconds } from './tertiary-attendance-prisma-bodies.helper';
-import {
-  conflict,
-  json,
-  notFound,
-} from './tertiary-attendance-prisma-values.helper';
+import { conflict, notFound } from './tertiary-attendance-prisma-values.helper';
 
 /** Evidence only: nothing here writes or changes an attendance decision. */
 export class PrismaTertiaryAttendanceSignals
@@ -79,7 +77,7 @@ export class PrismaTertiaryAttendanceSignals
       const prior = await findReceipt(tx, scope, op);
       if (prior.status === 'different') conflict();
       if (prior.status === 'replay')
-        return { signalId: receiptText(prior.result, 'signalId') };
+        return { signalId: receiptId(prior.result) };
       const captureTime = buildCaptureTime({
         capturedAtIso: signal.claimedCapturedAtIso,
         receivedAtIso: new Date().toISOString(),
@@ -96,12 +94,10 @@ export class PrismaTertiaryAttendanceSignals
           method: signal.method,
           learner_id: signal.learnerId,
           outcome: signal.outcome,
-          signal_data: json({
-            submittedBy: signal.submittedBy,
-            riskFlags: signal.riskFlags,
-            ...(signal.sourceId ? { sourceId: signal.sourceId } : {}),
-            captureTime,
-          }),
+          submitted_by: signal.submittedBy,
+          risk_flags: [...signal.riskFlags],
+          source_id: signal.sourceId,
+          ...captureTimeColumns(captureTime),
         },
       });
       await auditTertiary(
@@ -112,7 +108,7 @@ export class PrismaTertiaryAttendanceSignals
         row.id,
         { signal_id: row.id },
       );
-      await writeReceipt(tx, scope, op, { signalId: row.id });
+      await writeReceipt(tx, scope, op, { resultId: row.id });
       return { signalId: row.id };
     });
   }
@@ -176,8 +172,8 @@ export class PrismaTertiaryAttendanceSignals
       if (prior.status === 'different') conflict();
       if (prior.status === 'replay')
         return {
-          signalId: receiptText(prior.result, 'signalId'),
-          receivedAtIso: receiptText(prior.result, 'receivedAtIso'),
+          signalId: receiptId(prior.result),
+          receivedAtIso: receiptReceivedAtIso(prior.result),
         };
       if (write.outcome === 'accepted_as_evidence')
         await assertUnused(tx, scope, sessionId, write);
@@ -195,15 +191,13 @@ export class PrismaTertiaryAttendanceSignals
           learner_id: learner?.id ?? write.learnerId,
           outcome: write.outcome,
           received_at: receivedAt,
-          signal_data: json({
-            principalId: write.learnerId,
-            challengeId: write.challengeId,
-            responseNonce: write.responseNonce,
-            riskFlags: write.riskFlags,
-            correctionPreserved: write.correctionPreserved,
-            claimedCapturedAtIso: write.claimedCapturedAtIso,
-            ...(write.reason ? { reason: write.reason } : {}),
-          }),
+          submitted_by: write.learnerId,
+          challenge_id: write.challengeId,
+          response_nonce: write.responseNonce,
+          risk_flags: [...write.riskFlags],
+          correction_preserved: write.correctionPreserved,
+          claimed_captured_at: write.claimedCapturedAtIso,
+          refusal_reason: write.reason,
         },
       });
       const result = {
@@ -218,7 +212,10 @@ export class PrismaTertiaryAttendanceSignals
         row.id,
         { signal_id: row.id },
       );
-      await writeReceipt(tx, scope, op, result);
+      await writeReceipt(tx, scope, op, {
+        resultId: row.id,
+        resultReceivedAt: receivedAt,
+      });
       return result;
     });
   }
@@ -237,21 +234,10 @@ async function assertUnused(
       session_id: sessionId,
       method: 'qr',
       outcome: 'accepted_as_evidence',
-      AND: [
-        { signal_data: { path: ['challengeId'], equals: write.challengeId } },
-        {
-          OR: [
-            {
-              signal_data: {
-                path: ['responseNonce'],
-                equals: write.responseNonce,
-              },
-            },
-            {
-              signal_data: { path: ['principalId'], equals: write.learnerId },
-            },
-          ],
-        },
+      challenge_id: write.challengeId,
+      OR: [
+        { response_nonce: write.responseNonce },
+        { submitted_by: write.learnerId },
       ],
     },
   });

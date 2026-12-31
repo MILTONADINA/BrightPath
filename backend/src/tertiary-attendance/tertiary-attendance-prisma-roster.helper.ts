@@ -24,17 +24,12 @@ import {
   wholeOrRefuse,
 } from './tertiary-attendance-ceiling.helper';
 
-function strings(value: Prisma.JsonValue, name: string): string | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const found = value[name];
-  return typeof found === 'string' ? found : null;
-}
-
 function profiles(members: readonly { profile_id: string | null }[]) {
   return members.flatMap((m) => (m.profile_id ? [m.profile_id] : []));
 }
 
-/** Read projections that depend on the roster snapshot and pinned policies. */
+/** Read projections that depend on the roster snapshot and pinned policies. */ import { usedChallenges } from './tertiary-attendance-prisma-nfc-taps.helper';
+
 export class PrismaTertiaryAttendanceRoster implements Pick<
   TertiaryAttendanceStore,
   | 'sessionRoster'
@@ -139,15 +134,17 @@ export class PrismaTertiaryAttendanceRoster implements Pick<
     if (!challenge) return null;
     const sessionId = challenge.session_id;
     const members = await rosterMembers(this.db, scope, sessionId);
-    const signals = wholeOrRefuse(
+    const answered = wholeOrRefuse(
       await this.db.attendance_capture_signals.findMany({
-        where: { ...scopeWhere(scope), session_id: sessionId, method: 'qr' },
+        where: {
+          ...scopeWhere(scope),
+          session_id: sessionId,
+          method: 'qr',
+          challenge_id: challengeId,
+        },
         take: TERTIARY_SESSION_ROW_CEILING + 1,
       }),
       TERTIARY_SESSION_ROW_CEILING,
-    );
-    const answered = signals.filter(
-      (s) => strings(s.signal_data, 'challengeId') === challengeId,
     );
     const corrected = await this.db.$queryRaw<
       { profile_id: string }[]
@@ -162,16 +159,12 @@ export class PrismaTertiaryAttendanceRoster implements Pick<
         AND r.session_id = ${sessionId}::uuid AND l.profile_id IS NOT NULL`);
     return {
       enrolledLearnerIds: profiles(members),
-      usedNonces: answered.flatMap((s) => {
-        const nonce = strings(s.signal_data, 'responseNonce');
-        return nonce ? [nonce] : [];
-      }),
-      answeredLearnerIds: answered.flatMap((s) => {
-        const principal = strings(s.signal_data, 'principalId');
-        return s.outcome === 'accepted_as_evidence' && principal
-          ? [principal]
-          : [];
-      }),
+      usedNonces: answered.flatMap((s) =>
+        s.response_nonce ? [s.response_nonce] : [],
+      ),
+      answeredLearnerIds: answered.flatMap((s) =>
+        s.outcome === 'accepted_as_evidence' ? [s.submitted_by] : [],
+      ),
       correctedLearnerIds: corrected.map((c) => c.profile_id),
       // No risk source is published. Unknown is not "clear", so review it.
       riskFlag: true,
@@ -217,7 +210,11 @@ export class PrismaTertiaryAttendanceRoster implements Pick<
     return {
       cards,
       enrolledPrincipalIds: profiles(members),
-      usedChallengeIds: batches.flatMap((b) => usedChallenges(b.batch_data)),
+      usedChallengeIds: await usedChallenges(
+        this.db,
+        scope,
+        batches.map((b) => b.id),
+      ),
     };
   }
 
@@ -234,37 +231,4 @@ export class PrismaTertiaryAttendanceRoster implements Pick<
     );
     return policy ? remarkApprovalBody(policy.body) : null;
   }
-}
-
-/** Challenges whose signal reached review; rejected taps stay reusable. */
-function usedChallenges(data: Prisma.JsonValue): string[] {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return [];
-  const { batch, verdict } = data;
-  if (
-    !batch ||
-    typeof batch !== 'object' ||
-    Array.isArray(batch) ||
-    !verdict ||
-    typeof verdict !== 'object' ||
-    Array.isArray(verdict) ||
-    !Array.isArray(batch.signals) ||
-    !Array.isArray(verdict.signals)
-  )
-    return [];
-  const accepted = new Set(
-    verdict.signals.flatMap((s) =>
-      s && typeof s === 'object' && !Array.isArray(s) && s.outcome === 'review'
-        ? [s.sequence]
-        : [],
-    ),
-  );
-  return batch.signals.flatMap((s) =>
-    s &&
-    typeof s === 'object' &&
-    !Array.isArray(s) &&
-    accepted.has(s.sequence) &&
-    typeof s.challengeId === 'string'
-      ? [s.challengeId]
-      : [],
-  );
 }

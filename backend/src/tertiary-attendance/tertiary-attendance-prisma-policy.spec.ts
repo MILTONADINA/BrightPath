@@ -52,7 +52,7 @@ const metadata: Prisma.attendance_policy_publicationsGetPayload<
   reason: input.reason,
   effective_from: instant,
   effective_to: null,
-  evidence: { provenance: 'review-1' },
+  evidence_provenance: 'review-1',
   intent_id: input.intentId,
   created_at: instant,
 };

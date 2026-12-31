@@ -2,7 +2,7 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { canonicalJson } from '../attendance/attendance-intent.helper';
 import type { TertiaryAttendanceScope } from './tertiary-attendance-store.port';
 import { scopeWhere } from './tertiary-attendance-prisma-batches.helper';
-import { json, notFound } from './tertiary-attendance-prisma-values.helper';
+import { notFound } from './tertiary-attendance-prisma-values.helper';
 import type { AttendancePolicyFamily } from './tertiary-attendance-policy.helper';
 import { attendanceReceiptDigest } from './tertiary-attendance-receipt-digest.helper';
 
@@ -206,9 +206,22 @@ function receiptDigest(op: AttendanceOperation): string {
   return op.keyed ? attendanceReceiptDigest(canonical) : canonical;
 }
 
+/** What a replay answers with, as the receipt columns hold it. */
+export interface ReceiptResult {
+  readonly resultId?: string;
+  readonly resultVersion?: number;
+  readonly resultReceivedAt?: Date;
+}
+
+export interface StoredReceiptResult {
+  readonly result_id: string | null;
+  readonly result_version: number | null;
+  readonly result_received_at: Date | null;
+}
+
 export type ReceiptLookup =
   | { status: 'none' }
-  | { status: 'replay'; result: Prisma.JsonValue }
+  | { status: 'replay'; result: StoredReceiptResult }
   | { status: 'different' };
 
 export async function findReceipt(
@@ -231,7 +244,7 @@ export async function findReceipt(
     row.intent_id === op.intentId &&
     row.idempotency_key === op.idempotencyKey &&
     row.payload_digest === digest
-    ? { status: 'replay', result: row.result }
+    ? { status: 'replay', result: row }
     : { status: 'different' };
 }
 
@@ -239,7 +252,7 @@ export async function writeReceipt(
   tx: Pick<AttendanceTx, 'course_attendance_receipts'>,
   scope: TertiaryAttendanceScope,
   op: AttendanceOperation,
-  result: unknown,
+  result: ReceiptResult,
   digest: string = receiptDigest(op),
 ): Promise<void> {
   await tx.course_attendance_receipts.create({
@@ -251,24 +264,22 @@ export async function writeReceipt(
       intent_id: op.intentId,
       idempotency_key: op.idempotencyKey,
       payload_digest: digest,
-      result: json(result),
+      result_id: result.resultId,
+      result_version: result.resultVersion,
+      result_received_at: result.resultReceivedAt,
     },
   });
 }
 
-export function receiptNumber(result: Prisma.JsonValue, name: string): number {
-  if (result && typeof result === 'object' && !Array.isArray(result)) {
-    const value = result[name];
-    if (typeof value === 'number') return value;
-  }
-  return notFound();
+/** A missing column is a corrupt receipt. */
+export function receiptId(result: StoredReceiptResult): string {
+  return result.result_id ?? notFound();
 }
 
-/** A stored receipt result field; anything else is a corrupt receipt. */
-export function receiptText(result: Prisma.JsonValue, name: string): string {
-  if (result && typeof result === 'object' && !Array.isArray(result)) {
-    const value = result[name];
-    if (typeof value === 'string') return value;
-  }
-  return notFound();
+export function receiptVersion(result: StoredReceiptResult): number {
+  return result.result_version ?? notFound();
+}
+
+export function receiptReceivedAtIso(result: StoredReceiptResult): string {
+  return result.result_received_at?.toISOString() ?? notFound();
 }

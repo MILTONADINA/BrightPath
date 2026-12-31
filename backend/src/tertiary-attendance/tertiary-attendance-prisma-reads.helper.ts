@@ -1,4 +1,4 @@
-import { type PrismaClient, type Prisma } from '@prisma/client';
+import { type PrismaClient } from '@prisma/client';
 import type {
   TertiaryAttendanceScope,
   TertiaryAttendanceStore,
@@ -15,41 +15,43 @@ import {
 } from './tertiary-attendance-prisma-batches.helper';
 import { conflict } from './tertiary-attendance-prisma-values.helper';
 import {
+  TERTIARY_HISTORY_VERSION_CEILING,
   TERTIARY_SESSION_ROW_CEILING,
   wholeOrRefuse,
 } from './tertiary-attendance-ceiling.helper';
 
-export function publications(value: Prisma.JsonValue): PublicationVersion[] {
-  if (!Array.isArray(value)) conflict();
-  return value.map((row) => {
-    if (
-      !row ||
-      typeof row !== 'object' ||
-      Array.isArray(row) ||
-      typeof row.batchId !== 'string' ||
-      typeof row.version !== 'number' ||
-      !Number.isSafeInteger(row.version) ||
-      row.version < 1 ||
-      (row.status !== 'published' && row.status !== 'superseded') ||
-      !row.deliveryByRecipient ||
-      typeof row.deliveryByRecipient !== 'object' ||
-      Array.isArray(row.deliveryByRecipient)
-    )
-      conflict();
-    const deliveryByRecipient: Record<
-      string,
-      'pending' | 'delivered' | 'failed'
-    > = {};
-    for (const [recipient, status] of Object.entries(row.deliveryByRecipient)) {
-      if (status !== 'pending' && status !== 'delivered' && status !== 'failed')
-        conflict();
-      deliveryByRecipient[recipient] = status;
-    }
+/**
+ * The publication lineage of one offering and period: its published batches in
+ * version order. The highest is live; every earlier one is superseded. Nothing
+ * records a recipient delivery, so none is reported.
+ */
+export async function publicationLineage(
+  db: Pick<PrismaClient, 'course_session_batches'>,
+  scope: TertiaryAttendanceScope,
+  offeringId: string,
+  periodId: string,
+): Promise<PublicationVersion[]> {
+  const rows = wholeOrRefuse(
+    await db.course_session_batches.findMany({
+      where: {
+        ...scopeWhere(scope),
+        offering_id: offeringId,
+        period_id: periodId,
+        publication_version: { not: null },
+      },
+      orderBy: { publication_version: 'asc' },
+      select: { id: true, publication_version: true },
+      take: TERTIARY_HISTORY_VERSION_CEILING + 1,
+    }),
+    TERTIARY_HISTORY_VERSION_CEILING,
+  );
+  return rows.map((row, index) => {
+    if (row.publication_version === null) conflict();
     return {
-      batchId: row.batchId,
-      version: row.version,
-      status: row.status,
-      deliveryByRecipient,
+      batchId: row.id,
+      version: row.publication_version,
+      status: index === rows.length - 1 ? 'published' : 'superseded',
+      deliveryByRecipient: {},
     };
   });
 }
@@ -93,21 +95,12 @@ export class PrismaTertiaryAttendanceReads implements Pick<
       : null;
   }
 
-  async publicationVersions(
+  publicationVersions(
     scope: TertiaryAttendanceScope,
     offeringId: string,
     periodId: string,
   ) {
-    const batch = await this.db.course_session_batches.findFirst({
-      where: {
-        ...scopeWhere(scope),
-        offering_id: offeringId,
-        period_id: periodId,
-        publication_version: { not: null },
-      },
-      orderBy: { publication_version: 'desc' },
-    });
-    return batch ? publications(batch.publication_data) : [];
+    return publicationLineage(this.db, scope, offeringId, periodId);
   }
 
   async recordAggregate(

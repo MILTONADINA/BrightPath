@@ -44,8 +44,7 @@ CREATE TABLE public.attendance_policy_publications (
   reason text NOT NULL CHECK (length(btrim(reason)) > 0),
   effective_from timestamptz NOT NULL,
   effective_to timestamptz CHECK (effective_to > effective_from),
-  evidence jsonb NOT NULL CHECK (jsonb_typeof(evidence) = 'object' AND evidence ? 'provenance'
-    AND jsonb_typeof(evidence->'provenance') = 'string' AND length(btrim(evidence->>'provenance')) > 0),
+  evidence_provenance text NOT NULL CHECK (length(btrim(evidence_provenance)) > 0),
   intent_id text NOT NULL CHECK (length(btrim(intent_id)) > 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (tenant_id,organization_id,policy_id,family,version),

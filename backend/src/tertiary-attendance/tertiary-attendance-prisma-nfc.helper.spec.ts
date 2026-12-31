@@ -89,8 +89,12 @@ function setup(receipt: object | null = null) {
   const stored = jest
     .spyOn(db.attendance_nfc_batches, 'create')
     .mockImplementation(returns({ id: 'batch-1' }));
+  const taps = jest
+    .spyOn(db.attendance_nfc_batch_taps, 'createMany')
+    .mockResolvedValue({ count: 1 });
   return {
     db,
+    taps,
     reader,
     advanced,
     revoked,
@@ -113,8 +117,21 @@ describe('reader batches (FR-012)', () => {
       data: expect.objectContaining({
         tenant_id: scope.tenantId,
         organization_id: scope.organizationId,
-        batch_data: expect.objectContaining({ submittedBy: 'actor-1' }),
+        submitted_by: 'actor-1',
+        tamper_evident: batch.tamperEvident,
+        verdict_code: null,
       }),
+    });
+    expect(t.taps).toHaveBeenCalledWith({
+      data: batch.signals.map((signal, position) =>
+        expect.objectContaining({
+          batch_id: 'batch-1',
+          tap_position: position,
+          sequence: signal.sequence,
+          challenge_id: signal.challengeId,
+          outcome: 'review',
+        }),
+      ),
     });
     expect(t.advanced).toHaveBeenCalledWith(
       expect.objectContaining({ data: { last_sequence: 1 } }),
@@ -177,7 +194,7 @@ describe('reader batches (FR-012)', () => {
       intent_id: provenance.intentId,
       idempotency_key: provenance.idempotencyKey,
       payload_digest: canonicalJson(batch),
-      result: { batchId: 'batch-0' },
+      result_id: 'batch-0',
     });
     await expect(
       t.store.appendNfcBatch(scope, 'reader-1', batch, provenance),
@@ -285,7 +302,8 @@ describe('QR issue context and one-use responses (FR-011)', () => {
     expect(t.create).toHaveBeenLastCalledWith({
       data: expect.objectContaining({
         learner_id: 'pa',
-        signal_data: expect.objectContaining({ reason: 'expired' }),
+        submitted_by: 'pa',
+        refusal_reason: 'expired',
       }),
     });
   });
@@ -312,11 +330,15 @@ describe('QR issue context and one-use responses (FR-011)', () => {
       intent_id: write.intentId,
       idempotency_key: write.idempotencyKey,
       payload_digest: canonicalJson({ challengeId: 'ch', responseNonce: 'n' }),
-      result: { signalId: 's0', receivedAtIso: 'then' },
+      result_id: 's0',
+      result_received_at: new Date('2027-02-01T08:00:00.000Z'),
     });
     await expect(
       t.store.appendQrResponse(scope, session.id, write),
-    ).resolves.toEqual({ signalId: 's0', receivedAtIso: 'then' });
+    ).resolves.toEqual({
+      signalId: 's0',
+      receivedAtIso: '2027-02-01T08:00:00.000Z',
+    });
     expect(t.create).not.toHaveBeenCalled();
   });
 

@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { ErrorCode } from '../common/errors/error-codes';
 import { attendanceReceiptDigest } from './tertiary-attendance-receipt-digest.helper';
+import { PrismaTertiaryAttendanceDecisions } from './tertiary-attendance-prisma-decisions.helper';
 import {
-  PrismaTertiaryAttendanceDecisions,
   captureTime,
-} from './tertiary-attendance-prisma-decisions.helper';
+  captureTimeColumns,
+} from './tertiary-attendance-prisma-capture-time.helper';
 import {
   database,
   instant,
@@ -49,7 +50,8 @@ const record = {
   base_version: 1,
   intent_id: 'i1',
   decided_by: 'actor-1',
-  capture_time: time,
+  ...captureTimeColumns(time),
+  capture_source: 'manual',
 };
 const remarkPolicy = {
   purposes: ['welfare'],
@@ -346,7 +348,7 @@ describe('capture decisions', () => {
           rosterVersion: 1,
           policyVersion: 2,
         }),
-        result: { recordId: record.id },
+        result_id: record.id,
       },
     });
     await expect(
@@ -501,7 +503,7 @@ describe('a successor cannot rewrite history or answer for a lost row', () => {
       intent_id: key === write.idempotencyKey ? 'i1' : 'c1',
       idempotency_key: key,
       payload_digest: digest,
-      result: { recordId: 'gone' },
+      result_id: 'gone',
     });
     await expect(
       setup({
@@ -542,10 +544,11 @@ describe('a successor cannot rewrite history or answer for a lost row', () => {
 });
 
 describe('stored values are read strictly', () => {
-  it('refuses a corrupt capture time and an unknown state', async () => {
-    expect(captureTime(time)).toEqual(time);
-    for (const value of [null, [], {}, { ...time, captureProvenance: null }])
-      expect(() => captureTime(value)).toThrow('Version conflict');
+  it('reads a capture time back from its columns and refuses an unknown state', async () => {
+    // NOT NULL typed columns cannot hold a partial capture time.
+    expect(
+      captureTime({ ...captureTimeColumns(time), capture_source: 'manual' }),
+    ).toEqual(time);
     await expect(
       commitAggregate(setup({ records: [{ ...record, state: 'bad' }] })),
     ).rejects.toThrow('Version conflict');

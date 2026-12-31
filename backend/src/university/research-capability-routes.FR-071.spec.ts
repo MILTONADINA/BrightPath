@@ -141,7 +141,7 @@ describe('research capability routes (feature 30 FR-070, FR-071)', () => {
 
   describe.each(ACTS.filter((row) => row.family === GRANT_FAMILY))(
     'AS-R10-AC3 $act',
-    ({ family, path, body, state, arrange }) => {
+    ({ family, path, body, arrange }) => {
       it('admits a named holder with no granting role label', async () => {
         arrange?.(at);
         at.db.user_roles.rows.forEach((row) => {

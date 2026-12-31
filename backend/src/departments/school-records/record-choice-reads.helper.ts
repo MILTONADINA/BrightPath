@@ -15,10 +15,7 @@ type Read = (
   scope: ChoiceScope,
 ) => Promise<RecordChoiceDto[]>;
 
-const page = ({ take }: ChoiceScope) => ({
-  orderBy: { id: 'asc' as const },
-  take,
-});
+const byId = { id: 'asc' as const };
 
 /** Keyset and asked rows: they only narrow the scope above them. */
 const narrowed = ({ cursor, ids }: ChoiceScope) =>
@@ -71,7 +68,8 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
         designation: true,
         users: { select: { first_name: true, last_name: true } },
       },
-      ...page(scope),
+      orderBy: byId,
+      take: scope.take,
     });
     return rows.map((row) => ({
       ...named(row.id, row.users.first_name, row.users.last_name),
@@ -88,7 +86,8 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
         AND: words(scope.q).map(personNamed),
       },
       select: { id: true, first_name: true, last_name: true },
-      ...page(scope),
+      orderBy: byId,
+      take: scope.take,
     });
     return rows.map((row) => named(row.id, row.first_name, row.last_name));
   },
@@ -102,7 +101,8 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
         ...titled(scope.q),
       },
       select: { id: true, name: true },
-      ...page(scope),
+      orderBy: byId,
+      take: scope.take,
     });
     return rows.map((row) => named(row.id, row.name));
   },
@@ -119,7 +119,8 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
         ...titled(scope.q),
       },
       select: { id: true, name: true },
-      ...page(scope),
+      orderBy: byId,
+      take: scope.take,
     });
     return rows.map((row) => named(row.id, row.name));
   },
@@ -132,7 +133,8 @@ export const RECORD_CHOICE_READS: Readonly<Record<RecordChoiceKind, Read>> = {
         ...titled(scope.q),
       },
       select: { id: true, name: true },
-      ...page(scope),
+      orderBy: byId,
+      take: scope.take,
     });
     return rows.map((row) => named(row.id, row.name));
   },

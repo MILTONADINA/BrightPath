@@ -108,6 +108,7 @@ describe('department delete / programme creation serialization', () => {
           return where.department_id === DEPARTMENT ? programs.length : 0;
         }),
       },
+      university_course_versions: { count: jest.fn(async () => 0) },
       university_courses: {
         count: jest.fn(async ({ where }: { where: Record<string, string> }) => {
           guardRead.resolve();

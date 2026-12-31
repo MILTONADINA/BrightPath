@@ -1,3 +1,4 @@
+import { deleteDepartmentLocked } from './university-department-delete.helper';
 import { type ExecutionContext, type INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
@@ -502,5 +503,37 @@ describe('FR-025 university course writer', () => {
       { code: 'DRF1', written_by_me: false },
     ]);
     await expect(figure(school)).resolves.toBe(2);
+  });
+});
+
+describe('FR-025 a department with course versions', () => {
+  it('FR-025-AC8 is refused with the number and nothing is deleted; an empty one still deletes', async () => {
+    const { tenant, school, author } = await world();
+    await as(school, author)
+      .post('/drafts', newDraft(school, 'DEL101'))
+      .expect(201);
+    const where = { department_id: school.department };
+
+    await expect(
+      deleteDepartmentLocked(prisma, tenant, school.department),
+    ).rejects.toThrow('1 course versions) is kept');
+    await expect(
+      prisma.academic_departments.deleteMany({
+        where: { id: school.department, tenant_id: tenant },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.university_course_versions.count({ where }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.academic_departments.count({
+        where: { id: school.department, tenant_id: tenant },
+      }),
+    ).resolves.toBe(1);
+
+    const empty = await newDepartment(tenant, school.id);
+    await expect(
+      deleteDepartmentLocked(prisma, tenant, empty),
+    ).resolves.toMatchObject({ success: true });
   });
 });

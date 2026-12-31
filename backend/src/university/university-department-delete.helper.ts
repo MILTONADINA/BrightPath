@@ -54,13 +54,18 @@ export function deleteDepartmentLocked(
       // Deliberately keyed on department_id alone, exactly like the unlocked
       // counts this replaces: a child row whose tenant_id drifted from its
       // department's would still be cascade-erased, so it must still block.
-      const [programCount, courseCount] = await Promise.all([
+      // Course version history (FR-025) is kept: its key is ON DELETE RESTRICT.
+      const [programCount, courseCount, versionCount] = await Promise.all([
         tx.academic_programs.count({ where: { department_id: id } }),
         tx.university_courses.count({ where: { department_id: id } }),
+        tx.university_course_versions.count({ where: { department_id: id } }),
       ]);
-      if (programCount > 0 || courseCount > 0) {
+      if (programCount > 0 || courseCount > 0 || versionCount > 0) {
+        const versions = versionCount
+          ? ` Its course history (${versionCount} course versions) is kept, so it cannot be deleted.`
+          : ' Remove them first.';
         throw new ConflictException(
-          `Cannot delete department with ${programCount} programs and ${courseCount} courses. Remove them first.`,
+          `Cannot delete department with ${programCount} programs and ${courseCount} courses.${versions}`,
         );
       }
       await tx.academic_departments.deleteMany({

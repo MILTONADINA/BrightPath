@@ -24,11 +24,11 @@ REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.university_courses FROM PUBLIC
 
 CREATE TABLE IF NOT EXISTS public.university_course_versions (
   id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  tenant_id        uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
-  organization_id  uuid NOT NULL REFERENCES public.organizations(id) ON DELETE CASCADE,
+  tenant_id        uuid NOT NULL REFERENCES public.tenants(id) ON DELETE RESTRICT,
+  organization_id  uuid NOT NULL,
   -- No foreign key: a draft of a new course exists before its course row.
   course_id        uuid NOT NULL,
-  department_id    uuid NOT NULL REFERENCES public.academic_departments(id) ON DELETE CASCADE,
+  department_id    uuid NOT NULL REFERENCES public.academic_departments(id) ON DELETE RESTRICT,
   version          integer NOT NULL CHECK (version >= 1),
   state            text NOT NULL CHECK (state IN ('draft', 'published')),
   code             text NOT NULL CHECK (btrim(code) <> ''),
@@ -46,7 +46,11 @@ CREATE TABLE IF NOT EXISTS public.university_course_versions (
   created_at       timestamptz NOT NULL DEFAULT now(),
   updated_at       timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT university_course_versions_version_key UNIQUE (tenant_id, course_id, version),
-  CONSTRAINT university_course_versions_intent_key UNIQUE (tenant_id, intent_id)
+  CONSTRAINT university_course_versions_intent_key UNIQUE (tenant_id, intent_id),
+  -- History is never erased by deleting what it belongs to.
+  CONSTRAINT university_course_versions_school_fkey
+    FOREIGN KEY (tenant_id, organization_id)
+    REFERENCES public.organizations(tenant_id, id) ON DELETE RESTRICT
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS university_course_versions_one_draft_key

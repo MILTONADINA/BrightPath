@@ -7568,7 +7568,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'assessments inside the caller tenant, narrowed to the granted or role-scoped schools, classes and subjects; at most 100 per response',
     duty_separation:
       'read-only; approve, publish, correct and withdraw are separate catalogued operations',
-    projection: 'assessment rows with class, subject and term labels and a grade count; no learner or grade row',
+    projection:
+      'assessment rows with class, subject and term labels and a grade count; no learner or grade row',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:assessments.assessment.list',
   },
@@ -7600,8 +7601,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     purpose: 'list the assessment definitions of one period to choose one',
     resource_scope:
       'definitions of one period at one school inside the session tenant; a grant-only teacher sees only assigned subject and cohort pairs; at most 100 per response',
-    duty_separation:
-      'read-only; define and change are separate operations',
+    duty_separation: 'read-only; define and change are separate operations',
     projection: 'definition version views only; no learner or grade row',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.assessment_definition.list',
@@ -7631,7 +7631,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'name the subject, cohort and holder pairs an administrator chooses from',
+    purpose:
+      'name the subject, cohort and holder pairs an administrator chooses from',
     resource_scope:
       'live subject and cohort assignments of one granted school inside the session tenant, at most 100 per response',
     duty_separation:
@@ -7640,17 +7641,21 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.assessment_assignment.list_school',
   },
-  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
-  // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'academic.assignment.list',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/academic/assignments',
     client_versions: [],
-    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-LIST-001',
-    acceptance_ids: ['BP-ACADEMIC-ASSIGNMENT-LIST-AC-001'],
-    scope_kind: 'TENANT_SCHOOL',
+    requirement_id: 'BP-ACADEMIC-ASSIGNMENT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-ASSIGNMENT-AC-001',
+      'BP-BLUEPRINT-0050-R03-AC-001',
+      'BP-BLUEPRINT-0087-R01-AC-001',
+      'BP-BLUEPRINT-0130-R03-AC-001',
+      'BP-BLUEPRINT-0178-R01-AC-001',
+    ],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
     data_class: 'TENANT_ACADEMIC_RECORD',
@@ -7659,17 +7664,18 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     gates: [
       'supabase-session',
       'school-capability',
+      'read-only',
       'tenant-school-predicate',
       'manifest-admission',
     ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'list the current assignments of the school to choose the one to change or end',
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the current teaching assignments of a school',
     resource_scope:
-      'published assignment versions of the granted school inside the session tenant, at most 100 per page',
+      'the published assignments of the one resolved school inside the session tenant, within the caller assignment grant schools',
     duty_separation:
-      'read-only; publishing, superseding and ending an assignment are separate operations',
+      'read-only; assign, supersede and end change what this read returns and this read changes nothing',
     projection: 'assignment version views only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.assignment.list',
@@ -7700,11 +7706,10 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'list the school\'s level structure versions to manage one',
+    purpose: "list the school's level structure versions to manage one",
     resource_scope:
       'level structure versions of one granted school inside the session tenant, keyset and at most 100 per page',
-    duty_separation:
-      'read-only; create and supersede are separate operations',
+    duty_separation: 'read-only; create and supersede are separate operations',
     projection: 'level structure versions with their levels',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.level_structure.list',
@@ -7735,7 +7740,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'list the school\'s subjects to manage one',
+    purpose: "list the school's subjects to manage one",
     resource_scope:
       'subject versions of one granted school inside the session tenant, keyset and at most 100 per page',
     duty_separation:
@@ -7770,12 +7775,14 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'read the curriculum variants and jurisdiction profile a school may choose from',
+    purpose:
+      'read the curriculum variants and jurisdiction profile a school may choose from',
     resource_scope:
       'one granted school inside the session tenant; the variant catalogue is narrowed to its institution type',
     duty_separation:
       'read-only; publishing a variant or a jurisdiction profile are separate operations',
-    projection: 'institution type, jurisdiction profile and curriculum variants',
+    projection:
+      'institution type, jurisdiction profile and curriculum variants',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:locale.policy.read',
   },
@@ -7804,25 +7811,27 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'list the caller\'s own subject and cohort assignments to enter marks against',
+    purpose:
+      "list the caller's own subject and cohort assignments to enter marks against",
     resource_scope:
-      'the caller\'s own live assignments at one school inside the session tenant, at most 100 per page',
+      "the caller's own live assignments at one school inside the session tenant, at most 100 per page",
     duty_separation:
       'read-only; publishing, superseding and ending an assignment are separate operations',
-    projection: 'the caller\'s assignment ids with subject and cohort labels',
+    projection: "the caller's assignment ids with subject and cohort labels",
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.assessment_assignment.list_mine',
   },
-  // PENDING REGISTRATION (ledger BM-296): its own id, on no release list, so no
-  // root selects the read. Listing is not enabling.
   {
     catalogue_operation_id: 'academic.cohort.list',
     operation_class: 'BUSINESS_HTTP',
     artifact_member: BACKEND_ARTIFACT_MEMBER,
     binding: 'GET /api/v1/academic/cohorts',
     client_versions: [],
-    requirement_id: 'BP-ACADEMIC-COHORT-LIST-001',
-    acceptance_ids: ['BP-ACADEMIC-COHORT-LIST-AC-001'],
+    requirement_id: 'BP-ACADEMIC-COHORT-001',
+    acceptance_ids: [
+      'BP-ACADEMIC-COHORT-AC-001',
+      'BP-BLUEPRINT-0050-R02-AC-001',
+    ],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -7832,18 +7841,19 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     gates: [
       'supabase-session',
       'school-capability',
+      'read-only',
       'tenant-school-predicate',
       'manifest-admission',
     ],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
-    recovery_path: 'repeat the read after session or grant refresh',
-    purpose: 'List the current cohorts of the caller school',
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the current cohorts of a school',
     resource_scope:
-      'Cohorts of the caller school',
+      'the published cohort versions of the one resolved school inside the session tenant',
     duty_separation:
-      'Read only; no second actor',
-    projection: 'current cohort versions of one school',
+      'read-only; publish and supersede change what this read returns and this read changes nothing',
+    projection: 'cohort version views only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:academic.cohort.list',
   },
@@ -7873,10 +7883,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     signals: [DENIAL_SIGNAL],
     recovery_path: 'repeat the read after session or grant refresh',
     purpose: 'Find a learner by name for a picker',
-    resource_scope:
-      'Learners of the caller school',
-    duty_separation:
-      'Read only; no second actor',
+    resource_scope: 'Learners of the caller school',
+    duty_separation: 'Read only; no second actor',
     projection: 'learner id, names and admission number',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:students.picker.list',

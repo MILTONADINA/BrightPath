@@ -395,15 +395,6 @@ const PENDING_REGISTRATION = [
   // no id of its own is registered, and citing the duty's list-A row would put
   // the read in a release root that only the owner's signed profile may widen.
   {
-    operation: 'academic.assignment.list',
-    requirement: 'BP-ACADEMIC-ASSIGNMENT-LIST-001',
-    binding: 'GET /api/v1/academic/assignments',
-    ledger: 'BM-296',
-  },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
-  // no id of its own is registered, and citing the duty's list-A row would put
-  // the read in a release root that only the owner's signed profile may widen.
-  {
     operation: 'academic.level_structure.list',
     requirement: 'BP-ACADEMIC-LEVEL-LIST-001',
     binding: 'GET /api/v1/academic/level-structures',
@@ -466,15 +457,6 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-TRANSPORT-HANDOVER-AUTHORITY-001',
     binding: 'GET /api/v1/transport/handover-authorities',
     ledger: 'BM-242',
-  },
-  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
-  // no id of its own is registered, and citing the duty's list-A row would put
-  // the read in a release root that only the owner's signed profile may widen.
-  {
-    operation: 'academic.cohort.list',
-    requirement: 'BP-ACADEMIC-COHORT-LIST-001',
-    binding: 'GET /api/v1/academic/cohorts',
-    ledger: 'BM-296',
   },
   // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
   // no id of its own is registered, and citing the duty's list-A row would put

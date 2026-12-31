@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "head": "aaab41d4977c5cd54e2e5258243f2a44acd40cc2",
+ "head": "68a97ffde06b01483d5b31f0f1ffc1587e75beab",
  "head_note": "The code head. This report is the one commit on top of it.",
  "branch": "feature/cloud-b1231-recruitment",
  "dev_merged": "1fb897599202370f03358fc45695be86b6fd38e4 (dev moved 45 commits further before the push; not merged)",
@@ -71,7 +71,7 @@
   "3_route_mounted": "yes: /portal/staff/recruitment/policy; two new backend controllers registered in recruitment.module.ts",
   "4_stored_grant": "yes: recruitment.policy.manage, .requisition.publish, .application.review, .decision.record",
   "5_catalogue_rows": "two new reads have their own pending ids (BP-RECRUITMENT-STAFF-OPTION-LIST-001, BP-RECRUITMENT-DECISION-LIST-001), PINNED lines and pending-list entries; every other route the screens call already had a row; unmapped baseline shrank by 3",
-  "6_real_guard_chain": "new routes are in recruitment-stored-grant.route.http.spec.ts: admits, refuses no grant, another school only, support session. Requisition publication has no single end-to-end route test of its own (service specs cover the rule)",
+  "6_real_guard_chain": "admit and refuse cases for the new routes; one hire journey covers policy, requisition publication, application, decision and offer",
   "7_typecheck": "backend tsc exit 0 and portal typecheck 0 errors on the code head",
   "8_no_lookalike_secrets": "gitleaks origin/dev..HEAD: no leaks found"
  },
@@ -84,7 +84,7 @@
   "offers": "Job Offers screen",
   "appeals": "NO SCREEN WRITER: the portal reads appeals but records none",
   "background checks": "NO SCREEN WRITER: the portal lists and disputes checks but records none",
-  "the admitting grants": "school named-permission screen, whose labels include every recruitment capability; not exercised end to end here"
+  "the admitting grants": "school named-permission screen (/access/schools/:id/capabilities/grants); the shared catalogue lists the recruitment capabilities (school-capability.catalogue.ts:455). UNVERIFIED here: issuing one through that route, and two people holding recruitment.policy.manage at one school"
  },
  "not_done": [
   "Department and position on a requisition: recruitment_requisitions has no columns for them (backend/prisma/schema.prisma, model recruitment_requisitions). The staff picker shows each person's department and designation only.",
@@ -92,7 +92,9 @@
   "Shortlist: feature 32 has no separate shortlist row; the proceed/decline decision is the only step built.",
   "Public application form and CV file upload: out of this piece.",
   "Retention: no period is set or applied (LB-08 undecided); nothing is deleted.",
-  "Staff, requisition and application pickers show the first 100 rows and say so."
+  "Staff, requisition and application pickers show the first 100 rows and say so.",
+  "FR-004 DTO census: CommAudienceCandidateQueryDto.organization_id (base lane, backend/src/communication/audiences/dto/comm-audience-candidate.dto.ts)",
+  "The release catalogue duty_separation text of recruitment.staff.policy.publish still names one grant and the census still classes it single actor, although FR-019 now needs two people"
  ],
  "migration_numbers_needed": 1,
  "changed_assertions": [
@@ -109,14 +111,17 @@
   "3 lines removed from release-catalogue-unmapped.baseline"
  ],
  "tests": {
-  "backend_head": "src/recruitment release-catalogue communication common ux-journeys: Test Suites 23 failed, 1024 passed; Tests 55 failed, 14766 passed, 14821 total",
+  "backend_head": "src/recruitment release-catalogue communication common ux-journeys: Test Suites 23 failed, 1024 passed; Tests 55 failed, 14766 passed, 14821 total (measured before the last two commits; after them src/recruitment and src/release-catalogue: 1135 passed)",
   "backend_dev_1fb8975992": "same folders: Tests 49 failed, 14472 passed, 14521 total",
   "backend_only_on_head": "6 pin censuses: G3.3 catalogue scope (2), G5.5 release-disabled (4). Route counts and a decider partition that the join regenerates.",
   "backend_repo_contract": "5 failed on head and on dev, same names (wire contract, INV-TIME-001, surface conformance)",
   "portal_touched_folders": "Test Files 279 passed (279); Tests 1906 passed (1906)",
   "portal_receipts_security": "3 failed, 33 passed; the same 3 names fail on dev",
-  "portal_whole_app": "not completed: stopped by its 3000 s timeout",
-  "portal_lint": "0 errors, 5 warnings in files this piece did not edit"
+  "portal_whole_app": "superseded: see portal_src_tests",
+  "portal_lint": "eslint check-only on the recruitment files and the other touched backend specs: clean after one prettier fix",
+  "backend_head_only_inside_shared_failures": "The separation-of-duty and G3.3 first-half censuses also list five rows from the base lane (communication.audience.candidates.list, publication.policy.*) that dev does not have; no recruitment id. The FR-006 count equals dev's (3166) after the last commit.",
+  "portal_src_tests": "Test Files 11 failed, 2946 passed (2957); Tests 34 failed, 27594 passed. Of the failures, 3 are head only (below); the files rerun beside dev fail the same way there",
+  "portal_head_only": "capability-ids census (2 cases: BP-COMMS-AUDIENCE-PUBLISH-001 and BP-COMMS-QUIET-HOURS-SIGN-001 from the J010 lane are unknown to scripts/generate-portal-capability-ids.mjs) and publication-policy-operations 'writes no policy path by hand' (base lane client under apps/portal/src/lib/api). Neither is from the recruitment piece"
  },
  "checks": {
   "unbounded-queries": "PASS: 9145 backend files, 1946 findMany calls, zero unbounded",
@@ -145,12 +150,13 @@
   "node scripts/check-wire-contract-roundtrip.mjs --write",
   "Regenerate packages/dart-sdk contract and mobile APIs",
   "Regenerate the PROFILE receipt with its script",
-  "Merge the current dev head"
+  "Merge the current dev head",
+  "Move recruitment.staff.policy.publish to the two-actor class of the separation-of-duty census and correct its duty_separation text in both entry files",
+  "Add the J010 communication menu vocabulary to scripts/generate-portal-capability-ids.mjs"
  ],
  "design_choices": [
   "Staff options take the school from the path, so no DTO accepts an authority field",
-  "Merge: dev's communication keyset wire shape kept; the lane's member-candidates read rebuilt on it; the lane's two duplicate comm migrations deleted",
-  "CommAudienceCandidateQueryDto.organization_id (from the base lane) is flagged by the FR-004 DTO census; left unchanged"
+  "Merge: dev's communication keyset wire shape kept; the lane's member-candidates read rebuilt on it; the lane's two duplicate comm migrations deleted"
  ],
  "guard_refusals": [
   "PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human. The command (a checkout --theirs on backend/operation-catalogue.json during a merge) did not run and was not retried in another spelling; the repository's own generator rewrote that file."
@@ -168,6 +174,23 @@
   "84f72cbc6964ba34a45e9caeb272567235e9022c Merge origin/dev into the recruitment branch",
   "5d9a468f002a42debca550f2fb1d5f94d246d8b6 Pin the base lane's publication policy rows and teach the J010 fake that no duty rule is published",
   "6370bbeadfc55d7abbe4b6452e20dfbf54d905ae J010 fake answers the duty rule reads with the shared helper",
-  "aaab41d4977c5cd54e2e5258243f2a44acd40cc2 Staff options take the school from the path, so no DTO accepts an authority field"
- ]
+  "aaab41d4977c5cd54e2e5258243f2a44acd40cc2 Staff options take the school from the path, so no DTO accepts an authority field",
+  "1d9cbf3a9306d5243672f888d559451a335fb554 Report: b1231 recruitment usable piece",
+  "169f1ffeb0c9263a9b93f5f64e8e4532e7d0774c Recruitment: one hire journey through the real routes; format the catalogue spec",
+  "68a97ffde06b01483d5b31f0f1ffc1587e75beab Recruitment picker reads project their declared response DTOs"
+ ],
+ "journey": "recruitment-usable.route.http.spec.ts, 'one hire': through the shipped module and guards, one person drafts and another publishes a policy, then staff options, requisition draft, checklist, requisition publish, application, packet, decision and offer all succeed. The database is a hand-built double (column defaults filled by the test). This supersedes the self-check 6 note that publication has no end-to-end route test.",
+ "verify_findings": {
+  "HIGH typed user ids": "closed: StaffPicker; recruitment-usable.test.tsx FR-020",
+  "HIGH no policy screen": "closed: RecruitmentPolicy.tsx; FR-019 tests and the journey",
+  "HIGH no application entry": "closed: ApplicationIntake.tsx; FR-021 portal test and the journey",
+  "note other school by id": "closed: FR-023 cases",
+  "note intent replay returns the row before the school-scoped reload (recruitment-decisions.service.ts:85-96)": "not addressed",
+  "note single-actor census": "policy publish now needs two people; publication and offer stay an owner question"
+ },
+ "second_grant_needed": {
+  "Hiring Decisions (menu: decision.record)": "also recruitment.application.review, for the requisition, inbox and packet reads; and the decider must be one of the requisition's chosen reviewers, so needs a staff record",
+  "Job Offers (menu: offer.issue)": "also recruitment.application.review for the pickers",
+  "admission": "not widened"
+ }
 }

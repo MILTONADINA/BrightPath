@@ -155,6 +155,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
+  // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
+  '/university/dvc/dashboard': 'university.research.thesis.read',
 });
 
 /**

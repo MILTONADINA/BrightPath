@@ -1,9 +1,9 @@
 {
  "verdict": "PARTIAL",
- "head": "57cb6ce6b09b",
+ "head": "fc693d77cf",
  "head_note": "Last code commit; only this report follows it.",
  "base": "feature/cloud-b1231-alumni-allocation-entry e140e854f4 (pinned c9ce46aafe plus the builder report only). origin/dev not merged.",
- "why_partial": "The backend admits a stored grant and the page reads real capabilities, but a person with the grant and no role label still cannot open /alumni/donations: it has no menu entry or route binding (see not_done[0]).",
+ "why_partial": "A holder of the grant alone now has a page and a menu entry outside release builds. Still open: no screen drafts or approves a restricted fund, one menu census row is red until the portal capability-id table is regenerated, and the release flag and catalogue rows are not admitted.",
  "spec_map": [
   {
    "criterion": "1. Stored grant bound in the real wiring; second factor passed; step-up before any write",
@@ -52,37 +52,51 @@
    "red": "part of 5 failed, 1 passed (6) before the code",
    "green": "same 514 passed",
    "code": "AllocateFundWithPicker.tsx, FundAllocationDialog.tsx, AllocateFundEntry.tsx"
+  },
+  {
+   "criterion": "Menu entry for a named-grant screen",
+   "clause": "feature 48 SL-7",
+   "test": "US-48.3.capability-entry.test.tsx 'mounts that page and puts it in the menu of the grant holder only', 'offers the action on its own page'",
+   "red": "Failed to resolve import FundAllocationPage (suite did not load)",
+   "green": "Tests 4 passed (4)",
+   "code": "pages/alumni/fund-allocation/FundAllocationPage.tsx, routes/governed.routes.tsx, navOperationBindings.ts, nav-bound-screens.ts"
   }
  ],
  "changed_assertions": [
   "restricted-fund-settlement-list.http.spec.ts: 'refuses the registered grant source which passes no second factor' (403 ALUMNI.CAPABILITY.MISSING) is now 'refuses a holder whose session proved no second factor' (403 SECURITY.STEP_UP.REQUIRED).",
   "restricted-fund-settlement-list.http.spec.ts: 'refuses a person with a grant and no role label' (403) is now 'admits a holder of the stored grant alone' (200). The stand-in grant source was replaced by the registered one.",
   "restricted-fund-allocations.controller.cov.spec.ts: resolveStaffActor is expected with a fourth argument, false.",
-  "release-catalogue-fr-007.spec.ts: PINNED grew by the two new ids, 24 ids of this branch and 7 ids already pinned on current dev (commented block)."
+  "release-catalogue-fr-007.spec.ts: PINNED grew by the two new ids, 24 ids of this branch and 7 ids already pinned on current dev (commented block).",
+  "FR-010.prototypeModulesAbsent.test.ts: the reviewed binding list gains ['/admin/fund-allocation','finance.fund.allocate']. That test is red on base and stays red (other rows are missing from its list)."
  ],
  "commits": [
   "dedc4a8c94 spec(48): stored-grant wiring, closed-fund correction, portal capability and unknown-outcome rows",
   "e46656950f fix(finance): restricted fund routes admit stored grants with the session factor; no positive correction on a fund that is not active",
   "fd850ef646 feat(catalogue): pending rows for the fund allocation writes; pin the branch's unpinned ids",
   "c18e10df2d fix(alumni): the grant query names the second factor only when it was proved",
-  "57cb6ce6b0 fix(portal): alumni capabilities come from /me/capabilities; fund writes ask for step-up and keep an unknown outcome locked"
+  "57cb6ce6b0 fix(portal): alumni capabilities come from /me/capabilities; fund writes ask for step-up and keep an unknown outcome locked",
+  "465c81c363 docs(evidence): b1231 alumni allocation finish report",
+  "fc693d77cf feat(portal): a fund allocation page with a menu entry for holders of the allocate grant"
  ],
  "design_choices": [
   "Fund routes use the existing @AdmitsSchoolGrant door (FR-072c). No new role or capability. A small guard asks for step-up before the handler and the idempotency record.",
   "Only the fund routes pass the proved second factor to the alumni grant source; other callers are unchanged.",
   "List and read routes are admitted by finance.fund.allocate at the door, so a holder of finance.fund.correct alone, with no role label, cannot list funds.",
   "On SECURITY.STEP_UP.REQUIRED the portal raises the existing AUTH.MFA.REQUIRED step-up signal.",
-  "One branch only, as the brief says; the -on-dev lift in the rules was not made (the base depends on lane b1229-b3 and dev is far ahead)."
+  "One branch only, as the brief says; the -on-dev lift in the rules was not made (the base depends on lane b1229-b3 and dev is far ahead).",
+  "Menu entry: a new page at /admin/fund-allocation, following /admin/alumni-policies. /alumni/donations stays ABSENT and unbound; the release profile is unchanged; a release build serves neither page."
  ],
  "owner_questions": [
-  "The CTO menu rule says a named-grant screen needs its menu entry and binding. /alumni/donations is ABSENT in PORTAL_RELEASE_PROFILE_ROUTES, features 44-50 say an unadmitted operation has no navigation entry, and G5.5 refuses a binding to an ABSENT route. The brief forbids editing the release profile. Default taken: no entry, no binding. May the route be admitted?",
+  "The allocation has its own page, /admin/fund-allocation, because /alumni/donations is ABSENT and G5.5 refuses a binding to it. Keep the second address, or admit /alumni/donations and drop it?",
   "CTO provisional rule applied: a fund that is not active takes no positive correction. Reopening a closed fund with two people is not built."
  ],
  "owner_must_add": [
   "Register BP-FUND-ALLOCATION-CREATE-001, BP-FUND-ALLOCATION-CORRECT-001 and BP-FUND-ALLOCATION-SETTLEMENT-LIST-001 before main (ledger BM-242)."
  ],
  "not_done": [
-  "Menu entry and route binding for /alumni/donations. After the route leaves the ABSENT list, add '/alumni/donations': 'finance.fund.allocate' to navOperationBindings.ts and an entry to nav-bound-screens.ts. FR-010.everyBoundScreenEntry and FR-010.prototypeModulesAbsent will then need the line too, and the portal capability-id table on this base does not list the id (regenerate at the join).",
+  "Join step: FR-010.everyBoundScreenEntry '/admin/fund-allocation ... sees the entry and follows it' is a new red. This base's capability-ids.generated.json has no finance.fund.allocate (dev's table has it); regenerate or take dev's at the join. Generated file not edited.",
+  "The write does not require the contribution family to be RECEIVED_SETTLED; only the list does (same as dev, verifier follow-up).",
+  "The portal step-up test covers refusal, the message and the confirmation signal, not the resend; the once-only resend is shown in the backend route spec.",
   "No portal screen drafts or approves a restricted fund, so the fund the picker offers can be produced only through the API.",
   "Join step: G3.3 rows for finance.fund_allocation.create and .correct (G3.3 is already red on base; these two add to its lists).",
   "Join step: backend/openapi.json publishes neither the settlements nor the restricted-funds paths; the portal calls them by hand-written path.",
@@ -100,27 +114,27 @@
   "grants": "named school grants, POST /access/schools/:organizationId/capabilities. Not exercised here; no portal caller found in lib/api or routes."
  },
  "six_points": {
-  "1": "Holds for role-labelled people in non-release builds only; a grant-only person cannot open the page.",
+  "1": "Holds in tests outside release builds: the page renders the action for a grant holder; the census row that follows the menu link is red for the stale id table.",
   "2": "Holds in tests with the registered grant source and a proved factor; the release flag was enabled for the test and stays off in the product.",
-  "3": "Holds: the page reads GET /me/capabilities, which emits school capability ids.",
+  "3": "Holds: GET /me/capabilities answers a named grant at the acting school (named-capability-projection.FR-009a.spec.ts, 26 passed with the staging adapter spec).",
   "4": "Not shown: the grant and fund were seeded in the double.",
-  "5": "Does not hold for a grant-only person (no menu entry).",
+  "5": "Holds outside release builds: menu entry Fund Allocation.",
   "6": "Does not hold by screen: no fund draft or approval screen."
  },
  "self_check": {
-  "1 menu": "No, see not_done[0].",
+  "1 menu": "Yes, /admin/fund-allocation.",
   "2 picked from lists": "Yes: settlement and fund are picked.",
   "3 route mounted": "Yes.",
-  "4 stored grant": "Backend yes; portal route guard no.",
+  "4 stored grant": "Yes, backend door and portal binding.",
   "5 catalogue rows": "Two write rows added as pending, PINNED lines added, two lines removed from the unmapped baseline. Unmapped new count 17, same as base.",
   "6 real guard chain": "Admit, no grant, other tenant, other school, support session on draft and list.",
-  "7 type checks": "backend tsc exit 0 (run on c18e10df2d; the later commit is portal only); portal typecheck PASS, 0 errors.",
+  "7 type checks": "backend tsc exit 0 and backend folder run were made with the last backend code in place (no backend file changed since); portal typecheck PASS on the final code commit.",
   "8 key-like values": "None added; secret scan passed."
  },
  "tests": {
-  "backend folders (finance, alumni, common/tenancy, common/validation, common/capabilities, release-catalogue, auth/role-grants)": "base 30 failed of 11784; head 29 failed of 11802; no new failure, 1 fixed. Head run at c18e10df2d.",
+  "backend folders (finance, alumni, common/tenancy, common/validation, common/capabilities, release-catalogue, auth/role-grants)": "base 30 failed of 11784; head 29 failed of 11802; no new failure, 1 fixed. No backend file changed since.",
   "backend repo-contract (whole)": "base 39 failed, 1382 passed of 1421; head 39 failed, 1384 passed of 1423; no new failure.",
-  "portal (pages/alumni, navigation, release, hooks, lib, routes)": "base 4 failed, 8940 passed of 8944; head 4 failed, 8945 passed of 8949; same four.",
+  "portal (pages/alumni, navigation, release, hooks, lib, routes)": "base 4 failed, 8940 passed of 8944; head 5 failed, 8986 passed of 8991; one new, named in not_done[0].",
   "eslint (touched portal files)": "exit 0"
  },
  "checks": {
@@ -130,8 +144,9 @@
   "release catalogue": "failures=17 unmapped_new=17, same count as base",
   "migration-rls": "6 violations, same count as base",
   "restore-note": "FAIL 292 notes, 21 problems, same as base",
-  "wire contract": "FAIL on base and head (stale inventory, floor, platform_school_offers.amount_minor)",
-  "gitleaks": "gitleaks git --log-opts=origin/dev..HEAD: no leaks found, exit 0 (rerun on the report commit before push). None of the four barred commits is an ancestor."
+  "wire contract": "FAIL on base and head with identical full output",
+  "gitleaks": "gitleaks git --log-opts=origin/dev..HEAD: no leaks found, exit 0 (rerun on the report commit before push). None of the four barred commits is an ancestor.",
+  "portal release calls": "exit 1, 4647 findings, same on base"
  },
  "generated_files": "None edited by this item."
 }

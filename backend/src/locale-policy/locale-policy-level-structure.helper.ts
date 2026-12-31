@@ -160,7 +160,6 @@ export async function listStructures(
   pagination: 'LIVE_KEYSET';
   data: LocalePolicyLevelStructureDto[];
   meta: { nextCursor: string | null; complete: boolean };
-  pagination: 'LIVE_KEYSET';
 }> {
   const rows = await db.academic_level_structures.findMany({
     where: {

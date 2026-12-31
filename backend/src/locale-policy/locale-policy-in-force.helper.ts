@@ -96,11 +96,7 @@ export async function subjectsInForce(
     take: take + 1,
   });
   const page = toPage(rows, take);
-  return {
-    data: page.data.map(toSubjectDto),
-    meta: page.meta,
-    pagination: 'LIVE_KEYSET' as const,
-  };
+  return { data: page.data.map(toSubjectDto), meta: page.meta };
 }
 
 /**
@@ -140,5 +136,5 @@ export async function subjectsInForceToday(
     limit,
     after,
   );
-  return { on_date: onDate, ...page };
+  return { on_date: onDate, pagination: 'LIVE_KEYSET' as const, ...page };
 }

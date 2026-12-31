@@ -7,12 +7,13 @@
  * thank-you routes of the institution-model messaging controller.
  * Written per the owner order of 2026-11-10; not yet run.
  */
+import {
+  overrideInstitutionAuthorityForTest,
+  provenRequest,
+} from './organization-authority.spec-fixture';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import * as IM from '../institution-model/institution-model.spec-fixture';
 import {
   InstitutionModelCompositionCreateDto,
@@ -35,8 +36,8 @@ const DISPATCHER = '91000000-0000-4000-8000-000000000002';
 const R1 = '91000000-0000-4000-8000-000000000021';
 const R2 = '91000000-0000-4000-8000-000000000022';
 const R_OTHER = '91000000-0000-4000-8000-000000000023';
-const authorReq = { user: { sub: AUTHOR, tenant_id: TENANT } } as any;
-const dispatcherReq = { user: { sub: DISPATCHER, tenant_id: TENANT } } as any;
+const authorReq = provenRequest(AUTHOR) as any;
+const dispatcherReq = provenRequest(DISPATCHER) as any;
 
 function setup() {
   const prisma = createAuthorityPrisma();

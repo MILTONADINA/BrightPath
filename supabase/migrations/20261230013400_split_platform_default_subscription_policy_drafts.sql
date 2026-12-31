@@ -7,7 +7,7 @@
 -- Scope classes (scripts/check-migration-review.mjs):
 --   subscription_policy_drafts  TENANT  owner: platform operator authority; backend subscription policy service only
 --   platform_default_subscription_policy_drafts  CONTROL_PLANE  owner: platform operator authority; backend subscription policy service only
--- Reversal: move the platform rows back with a NULL tenant_id, drop the platform
+-- Restore path: move the platform rows back with a NULL tenant_id, drop the platform
 -- table, the triggers, the guard function and the publication_whole check, and
 -- drop NOT NULL from subscription_policy_drafts.tenant_id.
 BEGIN;

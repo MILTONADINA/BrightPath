@@ -18,7 +18,6 @@ import {
   listSchools,
   listVersions,
   publishDraft,
-  refusalCode,
   type DraftBody,
 } from "./subscriptionPoliciesApi";
 
@@ -26,19 +25,10 @@ const KEY = ["platform", "subscription-policies"] as const;
 
 export default function SubscriptionPoliciesPage() {
   const queryClient = useQueryClient();
-  const { requestStepUp } = useStepUp();
+  const { runWithStepUp } = useStepUp();
   const schools = useQuery({ queryKey: [...KEY, "schools"], queryFn: listSchools, retry: false });
 
-  /** A refused step-up is opened once; the same request is then repeated. */
-  const steppedUp = async (run: () => Promise<void>) => {
-    try {
-      await run();
-    } catch (error) {
-      if (refusalCode(error) !== "LIFECYCLE.STEP_UP.REQUIRED") throw error;
-      if (!(await requestStepUp("PLATFORM_TENANT_LIFECYCLE"))) throw error;
-      await run();
-    }
-  };
+  const steppedUp = (run: () => Promise<void>) => runWithStepUp("PLATFORM_TENANT_LIFECYCLE", run);
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
   const save = useMutation({
     mutationFn: (body: DraftBody) => steppedUp(() => draftPolicy(body)),

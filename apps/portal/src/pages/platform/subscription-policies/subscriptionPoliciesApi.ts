@@ -7,13 +7,19 @@ import { backendApi } from "@/lib/api/backendApi";
 
 const BASE = "/platform/subscription-policies";
 
-/** The FR-010 paths a policy may name as minimum rights (FR-017, PROVISIONAL). */
-export const MINIMUM_RIGHTS: ReadonlyArray<readonly [string, string]> = [
-  ["authentication_recovery", "Sign-in and account recovery"],
-  ["billing_dispute", "Billing dispute"],
-  ["data_access_export", "Data access and export"],
-  ["safety_emergency_communications", "Safety and emergency messages"],
-  ["reconciliation", "Payment reconciliation"],
+/**
+ * The operations every restricted school keeps whatever a policy says (backend
+ * MINIMUM_RIGHTS_OPERATIONS, feature 93 FR-010). Shown, not chosen.
+ */
+export const ALWAYS_KEPT: readonly string[] = [
+  "Sign-in",
+  "Account recovery",
+  "Billing dispute",
+  "Reading the subscription",
+  "Reading the school's own records",
+  "Requesting the return of data",
+  "Safety and emergency messages",
+  "Reconciling a payment",
 ];
 
 export interface SchoolOption {
@@ -91,7 +97,9 @@ export function failureText(error: unknown): string {
   if (code === "RELEASE.OPERATION.DISABLED" || code === "RELEASE_AUTHORITY_UNAVAILABLE") {
     return "This is not available in this release.";
   }
-  if (code === "LIFECYCLE.STEP_UP.REQUIRED") return "Verification was not completed. Nothing was changed.";
+  if (code === "AUTH.ELEVATION.REQUIRED" || code === "LIFECYCLE.STEP_UP.REQUIRED") {
+    return "Verification was not completed. Nothing was changed.";
+  }
   if (code === "SAAS.POLICY.ALREADY_PUBLISHED") return "This draft is already published.";
   if (status === 401 || status === 403) return "You do not have access to this.";
   if (status === 400) return "Check the values. A new version must take effect after the latest one.";

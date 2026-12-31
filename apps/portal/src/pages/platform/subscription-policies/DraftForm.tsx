@@ -4,12 +4,11 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import FormGroup from "@mui/material/FormGroup";
 import MenuItem from "@mui/material/MenuItem";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { newIntentId } from "@/lib/domain-persistence/intent-id";
-import { MINIMUM_RIGHTS, type DraftBody, type SchoolOption } from "./subscriptionPoliciesApi";
+import { ALWAYS_KEPT, type DraftBody, type SchoolOption } from "./subscriptionPoliciesApi";
 
 const HOURS = [
   ["grace_period_hours", "Grace period (hours)"],
@@ -36,7 +35,6 @@ interface Props {
 
 export function DraftForm({ schools, busy, onSave }: Props) {
   const [values, setValues] = useState(EMPTY);
-  const [rights, setRights] = useState<string[]>([]);
   const [immediate, setImmediate] = useState(false);
   // One intent per saved draft, so a retry can never draft twice.
   const intent = useRef(newIntentId());
@@ -58,7 +56,7 @@ export function DraftForm({ schools, busy, onSave }: Props) {
         skew_tolerance_seconds: Number(values.skew),
         ...(values.outage ? { outage_rule: values.outage } : {}),
         allows_immediate_cancel: immediate,
-        minimum_rights: rights,
+        minimum_rights: [], // Additions to the always-kept set are not offered yet.
         effective_at: new Date(values.effective).toISOString(),
         reason: values.reason.trim(),
       });
@@ -67,7 +65,6 @@ export function DraftForm({ schools, busy, onSave }: Props) {
     }
     intent.current = newIntentId();
     setValues(EMPTY);
-    setRights([]);
     setImmediate(false);
   };
 
@@ -95,17 +92,9 @@ export function DraftForm({ schools, busy, onSave }: Props) {
       </TextField>
       <FormControlLabel label="Allows immediate cancellation"
         control={<Checkbox checked={immediate} onChange={(_, checked) => setImmediate(checked)} />} />
-      <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
-        <Typography component="legend">Minimum rights kept while past due</Typography>
-        <FormGroup>
-          {MINIMUM_RIGHTS.map(([value, label]) => (
-            <FormControlLabel key={value} label={label}
-              control={<Checkbox checked={rights.includes(value)}
-                onChange={(_, checked) =>
-                  setRights((current) => (checked ? [...current, value] : current.filter((r) => r !== value)))} />} />
-          ))}
-        </FormGroup>
-      </Box>
+      <Typography color="text.secondary">
+        Always kept while past due: {ALWAYS_KEPT.join(", ")}.
+      </Typography>
       <TextField type="datetime-local" required label="Effective from" {...field("effective")}
         slotProps={{ inputLabel: { shrink: true } }} />
       <TextField required multiline label="Reason" {...field("reason")}

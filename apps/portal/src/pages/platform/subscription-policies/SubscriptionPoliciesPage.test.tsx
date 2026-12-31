@@ -9,10 +9,11 @@ import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), stepUp: vi.fn() }));
+vi.mock("@/lib/web-session/session-mode", () => ({ isBffSessionMode: () => true }));
 vi.mock("@/lib/api/backendApi", () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
 
 import SubscriptionPoliciesPage from "./SubscriptionPoliciesPage";
-import { StepUpContext } from "@/components/web-session/stepUpContext";
+import { registerStepUpHandler } from "@/lib/web-session/step-up-broker";
 import { addPlatformOwnerNavItems } from "@/hooks/useRoleNavigation/nav-platform-owner";
 
 const BASE = "/platform/subscription-policies";
@@ -36,9 +37,7 @@ function renderPage() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <StepUpContext.Provider value={{ requestStepUp: mocks.stepUp, runWithStepUp: (_p, run) => run() }}>
-        <SubscriptionPoliciesPage />
-      </StepUpContext.Provider>
+      <SubscriptionPoliciesPage />
     </QueryClientProvider>,
   );
 }
@@ -51,7 +50,6 @@ async function fillDraft() {
   await user.click(await screen.findByRole("combobox", { name: /school/i }));
   await user.click(await screen.findByRole("option", { name: "Test School" }));
   await user.type(screen.getByRole("spinbutton", { name: /clock tolerance/i }), "60");
-  await user.click(screen.getByRole("checkbox", { name: /data access and export/i }));
   await user.type(screen.getByLabelText(/effective from/i), "2027-02-01T08:00");
   await user.type(screen.getByRole("textbox", { name: /reason/i }), "first terms");
   await user.click(screen.getByRole("button", { name: /save draft/i }));
@@ -63,10 +61,11 @@ describe("FR-017 subscription policies screen", () => {
     vi.resetAllMocks();
     mocks.post.mockResolvedValue({ data: {} });
     mocks.stepUp.mockResolvedValue(true);
+    registerStepUpHandler(mocks.stepUp);
     reads();
   });
 
-  it("drafts for the chosen school with the chosen rights", async () => {
+  it("drafts for the chosen school and adds no right of its own", async () => {
     renderPage();
     await fillDraft();
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
@@ -75,18 +74,18 @@ describe("FR-017 subscription policies screen", () => {
       expect.objectContaining({
         tenant_id: SCHOOL.id,
         skew_tolerance_seconds: 60,
-        minimum_rights: ["data_access_export"],
+        minimum_rights: [],
         reason: "first terms",
       }),
     );
   });
 
   it("steps up once and repeats the same request", async () => {
-    mocks.post.mockRejectedValueOnce(refusal("LIFECYCLE.STEP_UP.REQUIRED"));
+    mocks.post.mockRejectedValueOnce(refusal("AUTH.ELEVATION.REQUIRED"));
     renderPage();
     await fillDraft();
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
-    expect(mocks.stepUp).toHaveBeenCalledWith("PLATFORM_TENANT_LIFECYCLE");
+    expect(mocks.stepUp).toHaveBeenCalledWith("PLATFORM_TENANT_LIFECYCLE", undefined);
     expect(mocks.post.mock.calls[1]).toEqual(mocks.post.mock.calls[0]);
   });
 

@@ -79,6 +79,16 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/staff/schools/:schoolId/hr-assignments',
   'platform.tenant.subscription_activate':
     'POST /api/v1/platform/tenants/:tenantId/subscriptions',
+  'platform.pricing.version.list': 'GET /api/v1/platform/pricing/versions',
+  'platform.pricing.version.in_force_read':
+    'GET /api/v1/platform/pricing/versions/in-force',
+  'platform.pricing.version.draft': 'POST /api/v1/platform/pricing/versions',
+  'platform.pricing.version.approve':
+    'POST /api/v1/platform/pricing/versions/:draftId/approve',
+  'platform.pricing.school_offer.draft':
+    'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+  'platform.pricing.school_offer.approve':
+    'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
   'platform.tenant.activation_offers_read':
     'GET /api/v1/platform/tenants/:tenantId/activation-offers',
   // Amendment 6: exact scheduler trigger bindings; no neighbouring route inherits admission.

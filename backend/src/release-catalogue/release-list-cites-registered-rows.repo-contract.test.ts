@@ -512,6 +512,48 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  // PENDING REGISTRATION: the six platform pricing routes (feature 36 FR-031,
+  // FR-032, FR-034). Ledger BM-242 (mounted under BM-244). Reason: the only
+  // registered ids are BP-SAAS-CATALOG-001 and BP-SAAS-ACTIVATE-001, which a
+  // provisional row never borrows; each route has its own id and stays
+  // disabled. Review: the verifier's report file, not yet written.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.pricing.version.list',
+    requirement: 'BP-PRICING-LIST-001',
+    binding: 'GET /api/v1/platform/pricing/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.version.in_force_read',
+    requirement: 'BP-PRICING-READ-001',
+    binding: 'GET /api/v1/platform/pricing/versions/in-force',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.version.draft',
+    requirement: 'BP-PRICING-DRAFT-001',
+    binding: 'POST /api/v1/platform/pricing/versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.version.approve',
+    requirement: 'BP-PRICING-APPROVE-001',
+    binding: 'POST /api/v1/platform/pricing/versions/:draftId/approve',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.school_offer.draft',
+    requirement: 'BP-SCHOOL-OFFER-DRAFT-001',
+    binding: 'POST /api/v1/platform/pricing/schools/:schoolId/offers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.pricing.school_offer.approve',
+    requirement: 'BP-SCHOOL-OFFER-APPROVE-001',
+    binding: 'POST /api/v1/platform/pricing/school-offers/:offerId/approve',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

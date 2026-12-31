@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:43d2f4a35435650cd42bc8028419d1743cb3b07f9b000a6157b74becd331b315",
-  "count": 3529,
+  "digest": "sha256:62aba7e554107f42f9255fe633c642fd56387ac800c2f05c5ec040f56cd8b4b1",
+  "count": 3534,
   "unclassified_count": 67,
   "operations": [
     {
@@ -8014,20 +8014,6 @@
       "source": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/enrolment/learners",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/enrolment/learners",
-      "owning_module": "enrolment-read",
-      "auth_class": "supabase-session",
-      "guards": [
-        "SchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/enrolment-read/enrolment-learner.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/enrolment/schools/:organizationId/cohort-section-links",
       "surface": "backend-http",
       "method": "GET",
@@ -15126,6 +15112,19 @@
       "source": "backend/src/owner/owner-analytics.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/owner/billing/contract",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/owner/billing/contract",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/owner-contract.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/owner/context",
       "surface": "backend-http",
       "method": "GET",
@@ -16222,6 +16221,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-entitlements",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-entitlements/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements/:id",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/plan-entitlements/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-entitlements/choices",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/plans",
@@ -19455,6 +19496,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/students/students.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/students/picker",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/students/picker",
+      "owning_module": "students",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/students/students-picker.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/students/stats",
@@ -32786,20 +32840,6 @@
       "source": "backend/src/enrolment-read/cohort-section-link.controller.ts"
     },
     {
-      "id": "backend:POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/end",
-      "owning_module": "enrolment-read",
-      "auth_class": "supabase-session",
-      "guards": [
-        "ApproverPathSchoolGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/enrolment-read/cohort-section-link-end.controller.ts"
-    },
-    {
       "id": "backend:POST /api/v1/enrolment/schools/:organizationId/cohort-section-links/:linkId/publication",
       "surface": "backend-http",
       "method": "POST",
@@ -40328,6 +40368,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/offline/offline-boundary-admin.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-entitlements",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-entitlements",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-entitlements/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-entitlements/:id/publish",
+      "owning_module": "platform",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform/plan-entitlement.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/policies",

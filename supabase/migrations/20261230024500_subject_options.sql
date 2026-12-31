@@ -1,4 +1,10 @@
 -- J081. A publication is an append-only fact about a sealed draft.
+-- Additive only: every object here is new; no existing row or object is changed.
+--
+-- Forward recovery: to withdraw the feature, first deploy the code without the subject option routes, then
+-- ship a new migration that drops the school_option_* tables (export their rows first). A wrong
+-- publication is corrected by publishing a new version, never by editing rows.
+
 create table public.school_option_drafts (
  id uuid primary key, tenant_id uuid not null references public.tenants(id),
  organization_id uuid not null references public.organizations(id),

@@ -1,3 +1,4 @@
+import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
 import {
   Body,
   Controller,
@@ -5,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   Param,
-  ParseUUIDPipe,
   Post,
   Req,
   UseGuards,
@@ -73,7 +73,7 @@ export class EnrolmentExitController {
   @ProjectResponseOnto(EnrolmentExitView)
   async withdraw(
     @Req() req: RoleScopedRequest,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
     @Body() dto: WithdrawEnrollmentDto,
   ) {
     return this.exits.withdraw(domainPersistenceActor(req), id, dto);
@@ -91,7 +91,7 @@ export class EnrolmentExitController {
   @ProjectResponseOnto(EnrolmentExitView)
   async read(
     @Req() req: RoleScopedRequest,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
   ) {
     return this.exits.read(domainPersistenceActor(req), id);
   }

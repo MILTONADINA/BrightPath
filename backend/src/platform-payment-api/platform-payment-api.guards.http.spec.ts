@@ -29,6 +29,7 @@ const STAFF = '10000000-0000-4000-8000-000000000003';
 const BURSAR = '10000000-0000-4000-8000-000000000004';
 const OWNER = '10000000-0000-4000-8000-000000000005';
 const OPERATOR = '10000000-0000-4000-8000-000000000006';
+const LABEL_ONLY = '10000000-0000-4000-8000-000000000007';
 
 const store = grantStoreFake();
 store.organizations.rows.push(
@@ -42,6 +43,7 @@ for (const [id, tenant_id] of [
   [BURSAR, TENANT],
   [OWNER, TENANT],
   [OPERATOR, null],
+  [LABEL_ONLY, null],
 ] as const)
   store.profiles.rows.push({ id, tenant_id, status: 'active' });
 
@@ -73,7 +75,16 @@ const labels = table(
   [
     { user_id: OWNER, tenant_id: TENANT, role: 'owner' },
     { user_id: BURSAR, tenant_id: TENANT, role: 'bursar' },
-  ].map((row) => ({ ...row, organization_id: ORG_A })),
+  ]
+    .map((row) => ({ ...row, organization_id: ORG_A as string | null }))
+    .concat(
+      [OPERATOR, LABEL_ONLY].map((user_id) => ({
+        user_id,
+        tenant_id: null as never,
+        role: 'platform_admin',
+        organization_id: null,
+      })),
+    ),
   [],
 );
 
@@ -81,10 +92,7 @@ let secondFactor = true;
 const prisma = asPrisma(
   Object.assign(store, {
     user_roles: labels,
-    tenants: table(
-      [{ id: TENANT, status: 'active', is_active: true }],
-      [],
-    ),
+    tenants: table([{ id: TENANT, status: 'active', is_active: true }], []),
     tenant_security_settings: table([], []),
     schools: table([], []),
     user_sessions: table([], []),
@@ -114,7 +122,7 @@ const session: CanActivate = {
     if (!sub) throw new UnauthorizedException();
     req.user = {
       sub,
-      tenant_id: sub === OPERATOR ? null : TENANT,
+      tenant_id: sub === OPERATOR || sub === LABEL_ONLY ? null : TENANT,
       sessionId: 'session-1',
       ...(req.headers['x-support'] ? { actorSub: OPERATOR } : {}),
     };
@@ -168,6 +176,13 @@ describe('PPR-AC10 the stored grant admits at its own school', () => {
 
   it('role-label case: a bursar label alone admits nothing', async () => {
     expect((await read(BURSAR)).status).toBe(403);
+  });
+
+  it('PPR-AC7: admits a live operator grant and refuses the label alone', async () => {
+    const list = (who: string) =>
+      request(app.getHttpServer()).get(REVIEW).set('x-person', who);
+    expect((await list(OPERATOR)).status).toBe(200);
+    expect((await list(LABEL_ONLY)).status).toBe(403);
   });
 
   it('keeps the operator review list from every school person', async () => {

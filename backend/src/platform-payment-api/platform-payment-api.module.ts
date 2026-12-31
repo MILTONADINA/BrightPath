@@ -5,7 +5,6 @@ import { SubscriptionCacheService } from '../subscriptions/subscription-cache.se
 import {
   PLATFORM_PAYMENT_BINDING,
   PLATFORM_PAYMENT_STORES,
-  UNBOUND_PLATFORM_PAYMENT_PROVIDERS,
 } from './platform-payment-api.ports';
 import { PlatformPaymentCallbackController } from './platform-payment-callback.controller';
 import { PlatformPaymentCallbackService } from './platform-payment-callback.service';
@@ -13,6 +12,7 @@ import { PlatformPaymentComposition } from './platform-payment-composition';
 import { PlatformPaymentEvidence } from './platform-payment-evidence';
 import { PlatformPaymentReviewController } from './platform-payment-review.controller';
 import { PlatformPaymentReviewService } from './platform-payment-review.service';
+import { platformPaymentSandboxBinding } from './platform-payment-sandbox.binding';
 import { PlatformPaymentSchoolService } from './platform-payment-school.service';
 import {
   PlatformPaymentDatabase,
@@ -21,8 +21,8 @@ import {
 import { PlatformPaymentController } from './platform-payment.controller';
 
 /**
- * Platform payment routes. No provider is bound and every route is catalogued
- * DISABLED, so registering this enables nothing.
+ * Platform payment routes, all catalogued DISABLED. A provider is bound only in
+ * a practice runtime that asks for the sandbox (R-10).
  */
 @Module({
   controllers: [
@@ -39,7 +39,7 @@ import { PlatformPaymentController } from './platform-payment.controller';
     },
     {
       provide: PLATFORM_PAYMENT_BINDING,
-      useValue: UNBOUND_PLATFORM_PAYMENT_PROVIDERS,
+      useFactory: () => platformPaymentSandboxBinding(process.env),
     },
     PlatformOperatorGrantGuard,
     SubscriptionCacheService,

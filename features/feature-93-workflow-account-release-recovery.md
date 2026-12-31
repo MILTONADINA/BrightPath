@@ -120,9 +120,9 @@ This is the step from "the platform journal reads paid" to "the school's subscri
 - **S-9** A card settlement's key mode comes from the platform path's own custody, which is sandbox only (the adapter refuses any report that is not `livemode: false`). It MUST NOT depend on the school-finance `STRIPE_SECRET_KEY`: with that variable absent or of the other mode, a paid card attempt still settles. The mode is a server-side argument, never a request field; a school-finance caller that supplies none is still checked against its own key.
 - **PROVISIONAL (owner question, F1)** A held M-Pesa payment with a review reason keeps its claim: the release stays refused and no money moves. An operator resolution (actor, evidence, fresh terminal-failure query, no paid report, receipt or differing amount) is not built and needs the owner's money-rule decision.
 
-### Platform payment routes (a school pays the platform, `BP-SAAS-RENEW-001`)
+### Platform payment routes (a school pays the platform, pending `BP-PLATFORM-PAYMENT-COLLECT-001`)
 
-The routes are mounted and every one is catalogued DISABLED, so a release runtime refuses all of them. No provider is bound: a route that would reach a provider refuses until the host binds one. The billing lane publishes the quote; nothing here prices anything.
+The routes are mounted and every one is catalogued DISABLED, so a release runtime refuses all of them. A provider is bound only as R-10 says; otherwise a route that would reach one refuses. The billing lane publishes the quote; nothing here prices anything.
 
 - **R-1** Unbound provider: start, card checkout and both callbacks MUST refuse `PROVIDER_NOT_CONFIGURED` (503) with nothing written and no provider call.
 - **R-2** The tenant comes from the signed-in principal and the school from the server-held quote, limited to the schools the caller may pay for (FR-015). A quote of another tenant or school MUST answer exactly like a missing one (404). A request that names a school, tenant, amount, currency or provider is refused (400). An impersonating (support) session is refused (403) before any read.
@@ -133,6 +133,7 @@ The routes are mounted and every one is catalogued DISABLED, so a release runtim
 - **R-7** The operator review list needs `platform_admin` and a live platform-operator grant. It is `LIVE_KEYSET`, at most 100 rows, with an integrity-bound cursor, and lists every attempted payment that is not yet settled or failed, plus every contradicted one and every released one later reported paid. It changes nothing.
 - **R-8** Self sign-up reads payment evidence through `reserved(scope)` and `reconcile(scope, provider)`.
 - **R-9** A callback whose payment reads paid but is still `unsettled` MUST answer 503, so the provider redelivers and settlement is tried again (S-2). The journalled observation stays.
+- **R-10** (PROVISIONAL) The sandbox providers are bound only when `PLATFORM_PAYMENT_SANDBOX` is exactly `true` in a runtime that is not release-restricted; otherwise none is bound. Sandbox keys only; a live key or a missing part refuses on use.
 - **FR-015** (PROVISIONAL, ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main) The school routes admit the school's owner, or a person holding the stored school grant `platform.payment.school_start` at the quote's school with a proven second factor. No other role label admits.
 
 Acceptance criteria:

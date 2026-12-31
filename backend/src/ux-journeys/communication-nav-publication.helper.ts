@@ -4,6 +4,7 @@
  * the routes' guards and services decide every request.
  */
 import { NamedApproverService } from '../approver-grants/named-approver.service';
+import { NAMED_SIGNER_SCREENS } from '../auth/role-grants/pending-route-admissions';
 import type { SchoolCapabilityClient } from '../auth/role-grants/school-capability-grants.helper';
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -13,16 +14,9 @@ const DRAFT_IDS = [
   'BP-COMMS-AUDIENCE-DRAFT-001',
   'BP-COMMS-QUIET-HOURS-DRAFT-001',
 ];
-const SIGNER_IDS = [
-  {
-    family: 'communication.audience',
-    id: 'BP-COMMS-AUDIENCE-PUBLISH-001',
-  },
-  {
-    family: 'communication.quiet_hours',
-    id: 'BP-COMMS-QUIET-HOURS-SIGN-001',
-  },
-] as const;
+const SIGNER_IDS = (
+  Object.keys(NAMED_SIGNER_SCREENS) as (keyof typeof NAMED_SIGNER_SCREENS)[]
+).map((family) => ({ family, id: NAMED_SIGNER_SCREENS[family].id }));
 
 export function communicationNavVocabulary(): string[] {
   return isReleaseRestrictedRuntime(process.env)

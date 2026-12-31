@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsUUID } from 'class-validator';
-import { CommKeysetQueryDto } from '../comm-keyset';
+import { CommKeysetPageDto, CommKeysetQueryDto } from '../comm-keyset.helper';
 import {
   COMM_AUDIENCE_PURPOSES,
   type CommAudiencePurpose,
@@ -22,11 +22,7 @@ export class CommAudienceCandidateDto {
   @ApiProperty() learner_name!: string;
 }
 
-export class CommAudienceCandidatePageDto {
+export class CommAudienceCandidatePageDto extends CommKeysetPageDto {
   @ApiProperty({ type: [CommAudienceCandidateDto] })
   items!: CommAudienceCandidateDto[];
-  @ApiProperty({ enum: ['LIVE_KEYSET'] })
-  pagination!: 'LIVE_KEYSET';
-  @ApiProperty() has_more!: boolean;
-  @ApiProperty({ nullable: true, type: String }) next_cursor!: string | null;
 }

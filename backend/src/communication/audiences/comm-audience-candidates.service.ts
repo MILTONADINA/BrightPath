@@ -6,7 +6,7 @@ import {
   type CommCapabilityGrantSource,
 } from '../outbox/comm-capability-grants';
 import { ACTIVE_STATES } from '../recipient-link-rules.helper';
-import { COMM_PAGE_DEFAULT, keysetPage } from './comm-keyset';
+import { commPage } from './comm-keyset.helper';
 import {
   requireCommAuthor,
   requireCommSchool,
@@ -42,23 +42,20 @@ export class CommAudienceCandidatesService {
     const { organization_id: schoolId, purpose } = query;
     await requireCommSchool(this.prisma, actor.tenantId, schoolId);
     await requireCommAuthor(this.grants, actor, schoolId);
-    const limit = query.limit ?? COMM_PAGE_DEFAULT;
+    const limit = query.limit ?? 25;
     // The row after the cursor's, looked up inside this tenant and school.
-    const after = query.after
+    const after = query.cursor
       ? Prisma.sql`AND (s.last_name, s.first_name, r.id) > (
           SELECT cs.last_name, cs.first_name, cr.id
             FROM public.comm_recipient_relationships cr
             JOIN public.students cs
               ON cs.id = cr.learner_ref AND cs.tenant_id = cr.tenant_id
-           WHERE cr.id = ${query.after}::uuid
+           WHERE cr.id = ${query.cursor}::uuid
              AND cr.tenant_id = ${actor.tenantId}::uuid
              AND cs.organization_id = ${schoolId}::uuid)`
       : Prisma.empty;
     const now = new Date();
-    const rows = await this.prisma.$queryRaw<CandidateRow[]>(Prisma.sql`
-      SELECT r.id AS relationship_id,
-             concat_ws(' ', g.first_name, g.last_name) AS guardian_name,
-             concat_ws(' ', s.first_name, s.last_name) AS learner_name
+    const members = Prisma.sql`
         FROM public.comm_recipient_relationships r
         JOIN public.students s
           ON s.id = r.learner_ref AND s.tenant_id = r.tenant_id
@@ -70,10 +67,20 @@ export class CommAudienceCandidatesService {
          AND r.purpose = ${purpose}
          AND r.state IN (${Prisma.join(ACTIVE_STATES)})
          AND r.effective_from <= ${now}
-         AND (r.effective_to IS NULL OR r.effective_to > ${now})
+         AND (r.effective_to IS NULL OR r.effective_to > ${now})`;
+    const [rows, [{ total }]] = await Promise.all([
+      this.prisma.$queryRaw<CandidateRow[]>(Prisma.sql`
+      SELECT r.id AS relationship_id,
+             concat_ws(' ', g.first_name, g.last_name) AS guardian_name,
+             concat_ws(' ', s.first_name, s.last_name) AS learner_name
+      ${members}
          ${after}
        ORDER BY s.last_name, s.first_name, r.id
-       LIMIT ${limit + 1}`);
-    return keysetPage(rows, limit, (row) => row.relationship_id);
+       LIMIT ${limit + 1}`),
+      this.prisma.$queryRaw<{ total: bigint }[]>(
+        Prisma.sql`SELECT count(*) AS total ${members}`,
+      ),
+    ]);
+    return commPage(rows, Number(total), limit, (row) => row.relationship_id);
   }
 }

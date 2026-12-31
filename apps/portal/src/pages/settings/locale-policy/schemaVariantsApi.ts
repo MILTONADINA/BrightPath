@@ -30,17 +30,17 @@ export interface Publication extends Pick<SchoolVariant, 'id' | 'kind' | 'code' 
 }
 
 type Envelope<T> = T | { success: true; data: T };
-async function page<T>(path: string, after?: string, organizationId?: string) {
+async function page<T>(path: string, after?: string, organizationId?: string, limit = 25) {
   const { data } = await backendApi.get<Envelope<LocalePolicyPage<T>>>(path.replace('/api/v1', ''), {
-    params: { limit: 25, after, organization_id: organizationId },
+    params: { limit, after, organization_id: organizationId },
   });
   const result = 'success' in data ? data.data : data;
   if (!Array.isArray(result.data) || !result.meta) throw new Error('Incomplete page');
   return result;
 }
 
-export const schoolVariants = (organizationId: string, after?: string) =>
-  page<SchoolVariant>(API_OPERATIONS.LocalePolicySchoolVariantsController_list.path, after, organizationId);
+export const schoolVariants = (organizationId: string, after?: string, limit?: number) =>
+  page<SchoolVariant>(API_OPERATIONS.LocalePolicySchoolVariantsController_list.path, after, organizationId, limit);
 export const drafts = (after?: string) =>
   page<VariantDraft>(API_OPERATIONS.LocalePolicyVariantLifecycleController_drafts.path, after);
 export const publications = (after?: string) =>

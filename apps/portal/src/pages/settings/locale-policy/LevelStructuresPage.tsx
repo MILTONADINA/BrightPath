@@ -25,6 +25,7 @@ import { EmptyState, FailureState, LoadingState, OfflineBanner } from './LocaleP
 import { writeOutcomeUnknown } from './degradedRules';
 import { useLevelReads } from './useLevelReads';
 import { LevelSupersedeAction } from './LocaleTransitionActions';
+import { variantError } from './schemaVariantsApi';
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -63,7 +64,7 @@ export default function LevelStructuresPage() {
   const [intentId, setIntentId] = useState(newLocalePolicyIntentId);
 
   const reads = useLevelReads(organizationId);
-  const { online, structures, inForce, rows, listCurrent } = reads;
+  const { online, structures, inForce, rows, listCurrent, choices, variantsCurrent } = reads;
 
   const view = useQuery({
     queryKey: ['locale-policy-view', organizationId],
@@ -71,8 +72,6 @@ export default function LevelStructuresPage() {
     queryFn: () => fetchLocalePolicyView(organizationId as string),
     retry: false,
   });
-  const available = (view.data?.variants ?? []).filter((v) => v.availability === 'available');
-
   const reread = () => {
     void queryClient.invalidateQueries({ queryKey: ['locale-level-structures', organizationId] });
     void queryClient.invalidateQueries({ queryKey: ['locale-level-in-force', organizationId] });
@@ -159,6 +158,21 @@ export default function LevelStructuresPage() {
           Checking which version is in force today…
         </Typography>
       )}
+      {online && reads.variants.isError && (
+        <Box sx={{ mb: 2 }}>
+          <Alert severity="error" role="alert">
+            {variantError(reads.variants.error, 'Could not load. Try again.')}
+          </Alert>
+          <Button size="small" onClick={() => void reads.variants.refetch()}>
+            Load variants again
+          </Button>
+        </Box>
+      )}
+      {reads.moreVariants && (
+        <Typography variant="body2" role="status" sx={{ mb: 2 }}>
+          Showing the first 100 variants.
+        </Typography>
+      )}
       {/* One alert when both reads fail: the list's own says it. */}
       {reads.failed && !structures.isError && (
         <Box sx={{ mb: 2 }}>
@@ -205,7 +219,7 @@ export default function LevelStructuresPage() {
       )}
       {/* Outside the list, which is hidden offline: an open draft must stay on screen. */}
       {current && organizationId && <LevelSupersedeAction key={current.id} row={current}
-        organizationId={organizationId} online={listCurrent} variants={available} onUnknown={reread}
+        organizationId={organizationId} online={listCurrent && variantsCurrent} variants={choices} onUnknown={reread}
         // The dialog is keyed by the current row and goes with it: the page keeps the confirmation.
         onConfirmed={(row) => { setSavedVersion(row.version_no); reread(); }} />}
       {structures.isSuccess && rows.length === 0 && (
@@ -219,9 +233,9 @@ export default function LevelStructuresPage() {
               label="Adopted variant"
               value={variantId}
               onChange={(e) => setVariantId(e.target.value)}
-              helperText={available.length === 0 ? 'No variant is available for this institution type yet.' : ' '}
+              helperText={variantsCurrent && choices.length === 0 ? 'No variant is available for this institution type yet.' : ' '}
             >
-              {available.map((v) => (
+              {choices.map((v) => (
                 <MenuItem key={v.id} value={v.id}>
                   {v.name} (version {v.version})
                 </MenuItem>

@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "head": "6118f4a3509bce41d50e490bb65a2ee6b792c7d8 (code head; this report is one commit on top)",
+  "head": "f202bcbee8734501b2feac0d81273b6fd902f047 (code head; this report is committed on top)",
   "spec_map": [
     {
       "criterion": "rostered operator with a live grant is admitted; fresh step-up on writes; replay by intent",
@@ -100,7 +100,12 @@
     {
       "file": "platform-pricing.app.repo-contract.test.ts",
       "old": "operators holding only a grant list versions, draft and approve versions (self-approve 409), price an offer (37035 of 3 learners, archived sibling excluded), see unavailable, get 404 for an absent school",
-      "new": "a grant alone is 403 on all six; every dropped behaviour is asserted with roster and step-up in price-list.authority.repo-contract.test.ts (unused seed rows removed from platform-pricing.pglite-server.mjs)"
+      "new": "a grant alone is 403 on all six; the listing page shape, unavailable body, exact price, approved body, self-approval 409 and absent-school 404 are asserted with roster and step-up in price-list.authority.repo-contract.test.ts (unused seed rows removed from platform-pricing.pglite-server.mjs)"
+    },
+    {
+      "file": "common/guards/release-operation-disabled.census.G5.5.spec.ts",
+      "old": "six pricing bindings DEFER (not in DENY_ONLY_BINDINGS)",
+      "new": "the six are in DENY_ONLY_BINDINGS and answer 404 RELEASE.OPERATION.DISABLED"
     }
   ],
   "commits": [
@@ -110,7 +115,9 @@
     "511c3dad74 admission",
     "e631d1ed38 deny_only and regenerated census/pins/receipt",
     "deb08ae0c7 portal",
-    "6118f4a350 one authority instance, offer cases"
+    "6118f4a350 one authority instance, offer cases",
+    "docs(evidence): first version of this report",
+    "f202bcbee8 test(pricing): deny_only census rows, production pipe, remaining offer assertions"
   ],
   "done": "The authority ruling, deny_only and the screen sentence, proved at module level (real controllers, route guards, lifecycle authority, installed signed roster, elevation store, migration chain; the BFF session is supplied).",
   "not_done": [
@@ -147,7 +154,7 @@
     "2_pickers": "Price list versions are picked from the list; no typed id on that screen. School offers have no screen.",
     "3_mounted": "Yes: six routes in the built application (app repo-contract test); screen in apps/portal/src/routes/platform.routes.tsx:156.",
     "4_stored_grant": "Signed roster plus a live access_grants platform_operator row (written by the operator bootstrap or platform grant routes).",
-    "5_catalogue_rows": "Six rows with pending BM-242 ids, on no release list, now deny_only.",
+    "5_catalogue_rows": "Six rows with their own pending BM-242 ids, on no release list, now deny_only; their pinned lines are release-list-cites-registered-rows.repo-contract.test.ts:535-565 (already on base); no baseline file changed.",
     "6_real_chain": "Admits and refuses (no grant, no roster, revoked, school account, support session) in the module-level test. Another-school does not apply to a platform control plane; an absent school is 404.",
     "7_types": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck 0 errors.",
     "8_secrets": "Test values are 'x'.repeat(40); gitleaks no leaks found."
@@ -156,7 +163,7 @@
     "platform_price_drafts / platform_price_approvals": "rostered operators through the price list screen (POST versions, POST approve)",
     "platform_school_offers": "the school-offer POST routes only; no screen",
     "operator roster": "a signed owner act, installed as the file named by BRIGHTPATH_PLATFORM_OPERATOR_ROSTER_FILE",
-    "platform operator grant": "operator bootstrap CLI or platform grant routes"
+    "platform operator grant": "first operator: auth/role-grants/platform-operator-bootstrap.helper.ts:88; later operators: POST /access/role-grants/platform (role-grants.controller.ts:103, platform-grant-issue.helper.ts:171). Whether that route is screened or release-enabled was not checked."
   },
   "tests": {
     "backend whole folders": {
@@ -169,17 +176,41 @@
       "tenancy-lifecycle": "507 passed, 507",
       "cohort-profiles": "279 passed, 279"
     },
-    "comparison": "No failing test name in this run is absent from the two parents. The files that failed were run on both: base 05a2200b59 56 failed of 1224; claims 88164843ae 15 failed of 702.",
+    "comparison": "No failing test name in this run is absent from the two parents. The files that failed were run on both: base 05a2200b59 56 failed of 1224; claims 88164843ae 15 failed of 702. Failure diffs were also compared by content with both parents; the pricing-caused differences found (a pipe finding, the G5.5 deny-only list) are fixed, and the rest were changed line counts from the union of both parents.",
     "repo-contract (release-catalogue, role-grants, platform-pricing)": "head 1 failed, 224 passed, 225; base 1 failed, 208 passed, 209; same quiz-list test (FR-003, staff grant ended).",
     "portal folders": "1 failed | 389 passed; the failure (capability-id census, pages/academic/enrolment-memberships/useListAdmission.ts not listed) comes from the base.",
     "ratchets [36] [43] [44] (without merging current dev)": "all PASS, exit 0",
     "unbounded-queries": "PASS: 9171 backend files, 1918 findMany calls, zero unbounded",
     "god-files": "PASS: 8562 source files scanned with four per-tree floors",
-    "gitleaks origin/dev..HEAD": "118 commits scanned, no leaks found, exit 0"
+    "gitleaks origin/dev..HEAD": "run again on the final head before the push; no leaks found, exit 0",
+    "after the last test commit": "src/platform-pricing repo-contract: 12 passed, 12; G5.5 census file passes; the FR-002 pipe census stays red with five findings, none from this branch (the finding this branch had added is fixed). The whole-folder counts above are from 6118f4a350."
   },
   "checks": {
     "forbidden heads": "none of the four is an ancestor of HEAD",
-    "migrations": "none written here; against 88164843ae the only changes to existing files come from the base branch, and are comment lines against origin/dev for SQL"
+    "migrations": "None written here. git diff --no-renames origin/dev HEAD -- supabase/migrations against current dev (b4c62eb839): 14 A, 7 D, 19 M, because dev moved past the merge base and was not merged. Against merge base 88164843ae: 39 A, 6 M, all identical to base 05a2200b59 (5 SQL files with comment-only differences from dev, and tests/preflight-g3-4.helper.mjs). git diff ef3e8f5535 HEAD -- supabase/migrations is empty."
   },
-  "guard_refusal": "During the merge the guard refused \"git checkout --ours -- backend/operation-catalogue.json ...\" (git checkout/restore overwrites uncommitted work). It was not respelled: conflict hunks in generated files were edited to one side and the files rewritten by their generators."
+  "guard_refusal": "During the merge the guard refused \"git checkout --ours -- backend/operation-catalogue.json ...\" (git checkout/restore overwrites uncommitted work). It was not respelled: conflict hunks in generated files were edited to one side and the files rewritten by their generators.",
+  "rule_departures": [
+    "RULES say no change to pins and generated inventories, and the brief says no edit to receipts: e631d1ed38 nevertheless commits the regenerated admission census (docs and canonical-mount fixture), and the merge/that commit carry regenerated capability-id and G5.5 pin files and PROFILE-R2-PER-ID-TRACEABILITY.md, all written by their generators, because the deny_only rows and the merge changed their inputs. The joiner should re-run the generators.",
+    "backend/src/tenancy-lifecycle/tenancy-lifecycle.module.ts is outside the lane (one export line)."
+  ],
+  "route_parity": "The pricing writes keep @RequireMfaProof (price-list.controller.ts:62,71; school-offer.controller.ts:43,57); commercial-offer.controller.ts has none. By reading auth/mfa-policy.guard.ts:47-72, anyone able to hold the step-up has a verified factor and so already needs a proven session on every route, so this should add no refusal. Not tested through the full AppModule.",
+  "six_point_bar": {
+    "price list screen": {
+      "1_real_route": "yes (module-level real chain; screen test mocks the API)",
+      "2_stored_holder": "yes",
+      "3_capability_id": "menu uses the existing presentation id; /me/capabilities unchanged, not re-proved",
+      "4_product_written_record": "grant yes (bootstrap / platform grant route); roster is a signed owner act; the test seeds the grant row and a test roster",
+      "5_way_in": "existing Price List entry",
+      "6_record_producible": "yes, two rostered operators draft and approve; not available in a release-restricted runtime (deny_only)"
+    },
+    "school offer routes": {
+      "1_real_route": "yes, module level",
+      "2_stored_holder": "yes",
+      "3_capability_id": "no screen",
+      "4_product_written_record": "as above",
+      "5_way_in": "no: no screen",
+      "6_record_producible": "through the routes only"
+    }
+  }
 }

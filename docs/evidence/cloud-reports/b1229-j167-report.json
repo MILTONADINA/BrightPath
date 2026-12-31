@@ -1,0 +1,27 @@
+{
+  "verdict": "PARTIAL",
+  "head": "d4a7322d1fb6b65982bd879832f19b7a3ab1baea",
+  "base": "origin/dev 2fd083dc0f",
+  "built": [
+    "Feature 29 AC-J167-8/9 (spec first).",
+    "Two release catalogue rows, payroll.bank_export.generate and payroll.bank_export.retrieve, citing pending BP-PAYROLL-STAFF-EXPORT-001 (AC BP-PAYROLL-STAFF-EXPORT-AC-001), on no release list; listed in PENDING_REGISTRATION (BM-242).",
+    "fragments/payroll-bank-export.entries.spec.ts: red before the rows 3 failed, 2 passed; green 5 passed. The row case is the true red. The two no-grant cases already passed on the base. The two release-restricted cases first failed on a wrong expected code; they answer RELEASE_AUTHORITY_UNAVAILABLE with or without the rows, so they pin the refusal and do not prove the rows.",
+    "Already on dev, not rebuilt: the bank export routes, their records and the portal documents panel (staff id only)."
+  ],
+  "missing": [
+    "No payee-account writer, reader, screen or record: it would break D29-NOPAYEE-001 (see questions).",
+    "Admitting case: dev binds DenyAllPayrollGrantSource (backend/src/staff/staff.module.ts). The stored-grant binding and a [J167] route test are on feature/cloud-b1229-join-payroll; waits for that join.",
+    "Way in (bar point 5) and BP capability ids (point 3): no menu entry for /staff/payroll; needs a registered requirement and a navOperationBindings decision. Bar points 6 (a screen that freezes a run and grants payroll.export) also open. Points 1 (refusal only), 2, 3, 4, 5, 6 not held by this branch.",
+    "JOIN STEP 1: remove 'GET /api/v1/payroll/runs/:runId/bank-exports/:exportId' and 'POST /api/v1/payroll/runs/:runId/bank-exports' from backend/release-catalogue-unmapped.baseline. check-release-catalogue: base failures=17, head failures=19 (the two STALE_UNMAPPED_BASELINE lines).",
+    "JOIN STEP 2: regenerate docs/security/inventories/production-mode-admission-census.{json,md} in the census update mode. production-mode-admission-census.spec.ts is red on head, green on base.",
+    "JOIN STEP 3: G3.3 census pins. G3.3.catalogue-scope-census.spec-helper.ts deciderOf needs PayrollCapabilityGuard for PayrollExportController; PINS.cataloguedTenantRoutes +2 and deciderCounts; the two ids need rows or NOT_PROVEN entries in G3.3.first-half-operations.spec.ts. Two tests newly red on head.",
+    "JOIN STEP 4: add the two ids to the immutable id map in release-catalogue-fr-007.spec.ts (that test is already red on base for two enrolment ids).",
+    "Folder counts. release-catalogue plus census: base 2 failed, 602 passed of 604; head 3 failed, 606 passed of 609 (the 2 base reds plus the census red). Repo-contract and G3.3 set: base 8 failed, 279 passed; head 10 failed, 277 passed.",
+    "Red with no migration or table in this branch, not compared by a base run: check-domain-persistence-contract and check-migration-rls (platform_trial_term_versions), check-restore-note-dependencies (20 problems), check-wire-contract-roundtrip (floors below measured; unmapped platform_school_offers.amount_minor).",
+    "No independent verifier. No Docker or PostgreSQL run."
+  ],
+  "questions": [
+    "Should payee accounts be stored after all (J167 'governed payroll_payee_accounts lifecycle')? PROVISIONAL default taken: no. D29-NOPAYEE-001 stands, the export carries the staff id only, payment initiation stays disabled. Recommend closing the J167 writer as not to be built.",
+    "Should the bank-file rows cite the registered BP-PAYROLL-BANK-EXPORT-001 later? PROVISIONAL default: own pending id; the owner registers it and corrects the register wording that still names a payee projection."
+  ]
+}

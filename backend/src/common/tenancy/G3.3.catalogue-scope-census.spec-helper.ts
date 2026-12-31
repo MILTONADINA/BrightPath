@@ -51,6 +51,7 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
+import { OwnerContractController } from '../../platform/owner-contract.controller';
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -117,7 +118,10 @@ type Decider =
   // one-school scope and, to publish or observe, the school-named approver.
   | 'ReportCardDeliveryRolesGuard'
   // requireNamedApprover / the publisher's naming grant, in all three methods:
-  | 'AdmissionsNamedApproverHandler';
+  | 'AdmissionsNamedApproverHandler'
+  // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
+  // J108), the current tenant owner of the session's tenant after step-up.
+  | 'OwnerContractAuthorityResolver';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -269,6 +273,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     guards.includes(RolesGuard)
   )
     return 'ReportCardDeliveryRolesGuard';
+  if (r.handler === OwnerContractController.prototype.read)
+    return 'OwnerContractAuthorityResolver';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

@@ -480,6 +480,8 @@ BLUEPRINT.md spans behind this feature are section 2.4 (L435-442, versioned acad
 
 ## Acceptance Criteria (Gherkin)
 
+**AC-OWN-ASSIGNMENTS-CATALOGUE (own-assignment read, PROVISIONAL, ledger BM-296; owner confirms before main)**: `GET /academic/assessment-assignments` is the catalogued operation `academic.assessment_assignment.list_mine`. A release-restricted runtime MUST refuse it until an active manifest admits that exact id. It cites `BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001`, pending registration, so it is on no release list, and it states its keyset paging mode (INV-VERIFY-202). *Verified by:* `backend/src/release-catalogue/release-catalogue-last-piece-reads.spec.ts`.
+
 ### US-02.1 — Publish or supersede a grading and assessment rule version
 
 #### Scenario: Assessment policy: invalid weights, float error, changed scale and in-use supersession keep the exact prior interpretation (`BP-ASSESSMENT-POLICY-AC-001`, `BP-ASSESSMENT-POLICY-001`)

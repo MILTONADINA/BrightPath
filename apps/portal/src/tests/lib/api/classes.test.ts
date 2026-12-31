@@ -131,7 +131,7 @@ describe('api/classes', () => {
       grade_level_id: 'gl2',
       academic_year_id: 'ay1',
     });
-    expect(mockPost).toHaveBeenCalledWith('/classes', expect.objectContaining({ name: 'Form 2B' }));
+    expect(mockPost).toHaveBeenCalledWith('/classes', expect.objectContaining({ name: 'Form 2B' }), { headers: { 'Idempotency-Key': expect.any(String) } });
     expect(result.id).toBe('c2');
   });
 

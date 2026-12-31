@@ -38,6 +38,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Academic Calendar", href: "/academic/calendar-versions", icon: CalendarMonthIcon },
   { label: "Class Levels", href: "/settings/locale-policy/level-structures", icon: LayersIcon },
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
+  // Listed once: an administrator's dashboard block adds "Classes" first.
+  { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
   { label: "Subject option groups", href: "/academic/options", icon: GroupsIcon },
   { label: "Learner subject choices", href: "/academic/selections", icon: GroupsIcon },
@@ -64,6 +66,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
+  { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
@@ -75,8 +78,11 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Admit locale", href: "/platform-admin/admit-locale", icon: FactCheckIcon },
   { label: "Draft inventory", href: "/platform-admin/draft-inventory", icon: EditNoteIcon },
   { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
+  { label: "Cancellation terms", href: "/platform-admin/cancellation-terms", icon: RuleIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
+  { label: "Billing", href: "/owner/billing", icon: ReceiptLongIcon },
+  { label: "Subscription standing", href: "/settings/billing/standing", icon: ReceiptLongIcon },
   { label: "Web address", href: "/owner/settings/domain", icon: DomainIcon },
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },

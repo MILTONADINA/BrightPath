@@ -108,3 +108,19 @@ function pathOf(step: CeremonyStep): string {
 export async function runCeremony(step: CeremonyStep, body: CeremonyBody): Promise<void> {
   await backendApi.post(pathOf(step), body, { headers: { 'Idempotency-Key': body.intent_id } });
 }
+
+/** Feature 60 FR-015 / FR-025: one new conduct policy version of the school. */
+export interface ConductPolicyBody {
+  organization_id: string;
+  jurisdiction: string;
+  effective_from: string;
+  effective_until?: string;
+  proof_standard?: string;
+  appeal_window_days?: number;
+  aggregate_min_cell_size?: number;
+  allowed_outcome_types?: string[];
+}
+
+export async function publishConductPolicy(body: ConductPolicyBody): Promise<void> {
+  await backendApi.post('/disciplinary/conduct-policy-versions', body);
+}

@@ -154,6 +154,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // answered this duty (APPROVER_DUTY_FAMILIES); the reads ask the same rule.
   '/admin/conduct/purpose-grants': 'BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE',
   '/admin/conduct/safety-assignments': 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE',
+  // Feature 60 FR-025: the stored school grant that publishes a policy version.
+  '/admin/conduct/policy': 'conduct.policy.publish',
 });
 
 /**

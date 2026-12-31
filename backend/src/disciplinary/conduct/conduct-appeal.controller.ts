@@ -33,9 +33,14 @@ import {
 } from '../dto/conduct-appeal.dto';
 import { requireTenantId } from '../../common/require-tenant-id';
 import { requireActorId } from '../../common/require-actor-id';
+import { requestGrantPrincipalId } from '../../common/request-identity';
+import { AdmitsSchoolGrant } from '../../auth/role-grants/school-grant-door.helper';
 import { ConductAppealService } from './conduct-appeal.service';
 import { ConductAppealDecisionService } from './conduct-appeal-decision.service';
-import { ConductPolicyVersionService } from './conduct-policy-version.service';
+import {
+  ConductPolicyVersionService,
+  grantedSchools,
+} from './conduct-policy-version.service';
 import {
   CONDUCT_MUTATION_THROTTLE,
   CONDUCT_READ_THROTTLE,
@@ -70,6 +75,7 @@ export class ConductAppealController {
   @Post('conduct-policy-versions')
   @Throttle(CONDUCT_MUTATION_THROTTLE)
   @Roles(...DISCIPLINE_MANAGE_ROLES)
+  @AdmitsSchoolGrant('conduct.policy.publish')
   @ApiOperation({ summary: 'Record a versioned conduct policy for a school' })
   @ApiResponse({
     status: 201,
@@ -82,8 +88,8 @@ export class ConductAppealController {
     @Req() req: Request,
   ) {
     const tenantId = requireTenantId(req.user?.tenant_id);
-    const actorId = requireActorId(req.user?.sub);
-    return this.policies.create(tenantId, actorId, dto);
+    const actorId = requestGrantPrincipalId(req);
+    return this.policies.create(tenantId, actorId, dto, grantedSchools(req));
   }
 
   @Post('hearings/:id/appeals')

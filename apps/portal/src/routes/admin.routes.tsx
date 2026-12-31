@@ -116,6 +116,7 @@ const ConductCaseList = lazyWithRetry(() => import("@/pages/conduct/ConductCaseL
 const ConductCaseDetail = lazyWithRetry(() => import("@/pages/conduct/ConductCaseDetail"), "ConductCaseDetail");
 const PurposeGrantsPage = lazyWithRetry(() => import("@/pages/conduct/authority/PurposeGrantsPage"), "PurposeGrantsPage");
 const SafetyAssignmentsPage = lazyWithRetry(() => import("@/pages/conduct/authority/SafetyAssignmentsPage"), "SafetyAssignmentsPage");
+const PolicyVersionPage = lazyWithRetry(() => import("@/pages/conduct/authority/PolicyVersionPage"), "PolicyVersionPage");
 const HearingScheduler = lazyWithRetry(() => import("@/pages/conduct/HearingScheduler"), "HearingScheduler");
 
 // HR
@@ -183,6 +184,7 @@ export const adminRoutes: RouteObject[] = [
   rbacRoute("/admin/conduct/hearings/:hearingId", HearingScheduler),
   rbacRoute("/admin/conduct/purpose-grants", PurposeGrantsPage),
   rbacRoute("/admin/conduct/safety-assignments", SafetyAssignmentsPage),
+  rbacRoute("/admin/conduct/policy", PolicyVersionPage),
   rbacRoute("/admin/activities", ActivitiesManagement),
   rbacRoute("/admin/boarding", BoardingManagement),
   rbacRoute("/admin/exams", ExamManagement),

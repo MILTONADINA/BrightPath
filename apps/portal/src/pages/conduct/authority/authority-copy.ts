@@ -18,6 +18,7 @@ export const COPY = {
   refused: 'You are not allowed to make this change.',
   saveFailed: 'Could not save. Try again.',
   more: 'Load more',
+  stepUp: 'Confirm your sign-in with your second factor, then try again.',
 } as const;
 
 export function ceremonyErrorText(error: unknown): string {
@@ -26,6 +27,13 @@ export function ceremonyErrorText(error: unknown): string {
   const status = (error as { response?: { status?: number } } | null)?.response?.status;
   if (status === 409) return COPY.conflict;
   return info.kind === 'denied' ? COPY.refused : COPY.saveFailed;
+}
+
+export function policyErrorText(error: unknown): string {
+  const code = (error as { response?: { data?: { code?: string; error?: { code?: string } } } } | null)?.response
+    ?.data;
+  if ((code?.error?.code ?? code?.code) === 'SECURITY.STEP_UP.REQUIRED') return COPY.stepUp;
+  return ceremonyErrorText(error);
 }
 
 export function formatDay(iso: string | null, none: string): string {

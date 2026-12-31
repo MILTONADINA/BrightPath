@@ -5,7 +5,7 @@
   {
    "severity": "HIGH",
    "title": "A positive correction adds money to a CLOSED restricted fund",
-   "where": "backend/src/finance/restricted-fund-allocation.helper.ts correctFundAllocation (never reads restricted_funds); backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts correctionVerdict (no fund status); close route added by this diff in backend/src/finance/restricted-funds.service.ts close",
+   "where": "backend/src/finance/restricted-fund-allocation.helper.ts correctFundAllocation (never reads restricted_funds); backend/src/common/graph-alumni-onboarding-events-contribution-policy-helper.ts correctionVerdict (no fund status); close route added by this diff in backend/src/finance/restricted-funds.service.ts close; the database trigger checks only currency and scope on insert, not fund status (supabase/migrations/20261110124445_48_alumni_onboarding_events_contribution.sql:384-415)",
    "scenario": "Allocate 100 of a 1000 settlement to fund F, close F, then POST /finance/fund-allocations/{id}/corrections with delta_minor=+90000. Headroom allows it and a new row books 900 more to the closed fund. Feature 48 says a closed fund denies new allocations (features/feature-48-alumni-onboarding-events-contribution.md:147). Found by reading the code; no probe was run.",
    "repair": "In the correction transaction, lock the original fund FOR SHARE and refuse delta_minor > 0 unless its status is ACTIVE; negative deltas stay allowed. Add the case on the real route. Safest default: moves no money."
   },
@@ -13,15 +13,22 @@
    "severity": "HIGH",
    "title": "The FR-007 catalogue pin, a spec test of this feature, is red and 24 of the missing ids come from this diff",
    "where": "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts PINNED; named by features/feature-48-alumni-onboarding-events-contribution.md:244",
-   "scenario": "jest of that file: 1 failed, 5 passed; 31 ids received and not pinned. 24 are rows this diff adds (6 finance.restricted_fund.*, 4 alumni.quiet_hours_policy.*, 12 alumni.*_evidence.*, 2 alumni.event_feedback_grant.*). The other 7 (4 enrolment, 3 research catalogue) are already pinned on current dev. A join is red. No release list grew: none of the 24 appears in the release-root-selected-ids diff.",
+   "scenario": "jest of that file: 1 failed, 5 passed; 31 ids received and not pinned. 24 are rows this diff adds (6 finance.restricted_fund.*, 4 alumni.quiet_hours_policy.*, 12 alumni.*_evidence.*, 2 alumni.event_feedback_grant.*). The other 7 (4 enrolment, 3 research catalogue) are already pinned on current dev. A join is red. No release list grew: none of the 24 appears in the release-root-selected-ids diff. The builder's \"same names on base\" compares with ba33a1fc50, which is itself inside the judged diff.",
    "repair": "Add the 24 id/binding lines to PINNED, then rerun on the joined head."
   },
   {
    "severity": "HIGH",
-   "title": "The restricted fund lifecycle routes (J175: draft, edit, second-person approve, close, list, read) have no test",
+   "title": "The restricted fund lifecycle routes (J175: draft, edit, second-person approve, close, list, read) have no route test",
    "where": "backend/src/finance/restricted-funds.controller.ts and restricted-funds.service.ts; no spec imports either (only restricted-fund-currency.spec.ts covers the two DTOs' currency field)",
-   "scenario": "Nothing proves that a creator cannot approve their own fund, that a holder without the grant, of another school or in a support session is refused, or that a closed fund takes no allocation. These decide where money may be booked. The code reads correctly (service.ts:97 excludes the creator; scope is tenant and school); this is a missing proof, not an observed hole.",
-   "repair": "One http spec over the real route: admit with stored grants, refuse without, other school, support session, self-approval, stale version, allocate after close."
+   "scenario": "Not proven through the routes: a creator cannot approve their own fund, the allocate and correct grants open different acts, a stale version is refused, close works, and a closed fund then refuses an allocation (the pure verdict for CLOSED is tested in graph-alumni-onboarding-events-contribution-policy-helper.edges.spec.ts:305). Other-school and support-session refusal come from resolveStaffActor, which the settlement-list spec proves on a sibling route. The code reads correctly (restricted-funds.service.ts:97 excludes the creator); this is a missing proof, not an observed hole.",
+   "repair": "One http spec over the real route with stored grants: the cases above."
+  },
+  {
+   "severity": "HIGH",
+   "title": "The screen can drop an unknown allocation outcome, so the same decision can be booked twice",
+   "where": "apps/portal/src/pages/alumni/fund-allocation/AllocateFundWithPicker.tsx (picker stays enabled); FundAllocationDialog.tsx key={settlement.id}; AllocateFundEntry.tsx key={opened}",
+   "scenario": "The POST commits but the answer is lost. The person picks another donation and comes back, or closes and reopens the dialog. The panel remounts, the intent id is gone, and submitting again books a second allocation. Bounded by the settlement's remainder. Read in code, not run; unreachable today because the entry renders for nobody.",
+   "repair": "Keep the intent id and payload above the remounting parts, or lock the picker and ask for a status check while the outcome is unknown. Add the screen test."
   }
  ],
  "base": "Judged origin/dev (e2c85bb443)...feature/cloud-b1231-alumni-allocation-entry (e140e854f4). The head differs from the pinned c9ce46aafe only in the builder report. Dev is not merged into the head (merge base 9f402f1494).",
@@ -31,7 +38,7 @@
   "SL-3 over-remainder and race: holds in code. Payment FOR UPDATE (allocation.helper.ts:55) and fund FOR SHARE (:179), both on the transaction client with tenant and school, sum and insert in the same transaction (:165). Race proven against a double only, not PostgreSQL. Corrections do not recheck the fund (HIGH 1).",
   "SL-4 TND and LYD: holds, refused by exponent against two stored decimals, not by a code list (restricted-fund-settlement.helper.ts:14-18); allocation:158 and correction:271. Nothing rounded.",
   "SL-5 screen: holds in component tests with a mocked client. Not reachable by a person.",
-  "Recorded once: unique (tenant_id, settlement_id, intent_id) in 20261110124445 plus the replay check (allocation.helper.ts:146, :259), as on dev.",
+  "Recorded once, server side: unique (tenant_id, settlement_id, intent_id) in 20261110124445 plus the replay check (allocation.helper.ts:146, :259), as on dev. The screen side does not hold (HIGH 4).",
   "Can a user allocate: NO. finance.fund.allocate needs a second factor (school-capability.catalogue.ts:189) and the registered source passes none (alumni-stored-grant.sources.ts:115-130, pinned by the spec); the flag is off (alumni-oec.providers.ts:29); the portal resolves no capability (apps/portal/src/pages/alumni/capabilities.ts:23-27), so the button renders for nobody.",
   "Can a user use J175 funds: NO (same grant source and flag). J176 feedback grant: NO (the policy ports admit only three families). J177-J179 evidence: NO for submit and publish (the controller states nobody holds the capability).",
   "J137, J173, J174 policies: grant-only holder specs pass; the binding admits only in a runtime that is not release-restricted. Not checked in a browser.",
@@ -47,7 +54,7 @@
   "governed-policy-publish.http": "2 passed",
   "release-list-cites-registered-rows": "77 passed",
   "release-catalogue-fr-007": "1 failed, 5 passed (HIGH 2)",
-  "release-root-selected-ids": "3 failed, 1 passed; the differing ids shown are enrolment.membership.list and enrolment.prerequisite-policy.read, not rows of this diff; the builder reports the same on base (not rerun by me)",
+  "release-root-selected-ids": "3 failed, 1 passed; the only differing ids are enrolment.membership.list and enrolment.prerequisite-policy.read, not rows of this diff",
   "portal US-48.3.settlement-pick / mount / ledger-minor-digits / CostOwnerTab": "7 / 4 / 11 / 6 passed",
   "backend tsc": "exit 0",
   "portal typecheck": "0 errors, PASS",
@@ -57,7 +64,6 @@
  "follow_ups": [
   "Allocation amount_minor changed unit for zero-decimal currencies (dev stored x100 for every currency). Confirm no rows exist before the flag is turned on; an old row would make new allocations refuse, not over-allocate.",
   "The write does not require the contribution family to be RECEIVED_SETTLED (the list does). Same as dev.",
-  "The settlement picker stays enabled while an allocation outcome is unknown; choosing another donation remounts the panel and drops the intent id, so a repeat can be booked twice (within the remainder).",
   "RolesGuard reads user_roles only, so a grant-only holder gets 403 on the fund routes. Dev now has per-route grant admission (NamedGrantAdmits, AdmitsStaffByGrant); these routes declare neither.",
   "The portal calls fund, settlement and policy paths that backend/openapi.json does not publish (join step).",
   "One migration (20261229213400) is new against dev and needs its number checked at the join.",

@@ -119,6 +119,38 @@ describe('RedirectAllowlistPage', () => {
     expect(api.post.mock.calls[0][1]).toMatchObject({ reason: 'checked' });
   });
 
+  it('saves the same list as a new intent once a newer version is published', async () => {
+    serve();
+    api.post.mockImplementation(async () => {
+      // Another operator publishes: the draft just saved is now stale.
+      serve({ [`${BASE}/versions`]: page([{ ...version, id: 'version-2', version: 2, reason: 'newer' }]) });
+      return { data: {} };
+    });
+    show();
+    await screen.findByText('https://a.example.org');
+    await userEvent.type(screen.getByLabelText(/Allowed origins/), 'https://c.example.org');
+    await userEvent.type(screen.getByLabelText(/Why this list changes/), 'add c');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByText(/: newer$/);
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    expect(api.post.mock.calls[1][1].intent_id).not.toBe(api.post.mock.calls[0][1].intent_id);
+  });
+
+  it('resends an unchanged draft under the same intent', async () => {
+    serve();
+    api.post.mockRejectedValue(new Error('network'));
+    show();
+    await screen.findByText('https://a.example.org');
+    await userEvent.type(screen.getByLabelText(/Allowed origins/), 'https://c.example.org');
+    await userEvent.type(screen.getByLabelText(/Why this list changes/), 'add c');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+    expect(api.post.mock.calls[1][1].intent_id).toBe(api.post.mock.calls[0][1].intent_id);
+  });
+
   it('tells the drafter that another operator must publish', async () => {
     serve();
     api.post.mockRejectedValue({ response: { status: 403, data: { error: { code: 'SECURITY.VERSION.SELF_APPROVAL' } } } });

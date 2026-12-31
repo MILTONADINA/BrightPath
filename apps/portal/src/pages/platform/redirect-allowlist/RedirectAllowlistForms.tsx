@@ -8,7 +8,7 @@ interface Props {
   send: (write: Write) => void;
 }
 
-export function DraftForm({ surface, busy, send }: Props) {
+export function DraftForm({ surface, baseVersion, busy, send }: Props & { baseVersion: number }) {
   const [text, setText] = useState('');
   const [reason, setReason] = useState('');
   const intent = useIntent();
@@ -17,7 +17,8 @@ export function DraftForm({ surface, busy, send }: Props) {
     <Box component="form" aria-label="New draft" onSubmit={(event) => {
       event.preventDefault();
       const body = { surface, origins, reason: reason.trim() };
-      send({ kind: 'draft', body: { intent_id: intent(body), ...body } });
+      // A newer version makes an earlier draft stale: the same list is then a new intent.
+      send({ kind: 'draft', body: { intent_id: intent([baseVersion, body]), ...body } });
     }}>
       <Stack spacing={2}>
         <Typography variant="h5" component="h2">New draft</Typography>

@@ -77,7 +77,7 @@ export default function RedirectAllowlistPage() {
                 <Typography>No published list. The earlier rules apply.</Typography>
               )}
             </Box>
-            <DraftForm key={`draft-${surface}`} surface={surface} busy={write.isPending} send={write.mutate} />
+            <DraftForm key={`draft-${surface}`} surface={surface} baseVersion={latest} busy={write.isPending} send={write.mutate} />
             {open.length === 0 && <Typography>No drafts are waiting to be published.</Typography>}
             <PublishForm key={`publish-${surface}`} drafts={open} busy={write.isPending} send={write.mutate} />
             {drafts.hasNextPage && (

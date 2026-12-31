@@ -630,6 +630,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'security.retention_policy.in_force.read',
   'facility.workorder_type.publish',
   'facility.workorder_type.read',
+  // Ledger BM-242: a list read, no second actor.
+  'facility.workorder.read',
   'facility.workorder.safety.read',
   'security.round.assignment.read',
   'audit.operation_evidence.read',

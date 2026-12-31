@@ -603,6 +603,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SECURITY_CAPABILITY: [
     'facility.workorder_type.publish',
     'facility.workorder_type.read',
+    // Ledger BM-242: the J133 screen's work-order list, own pending row.
+    'facility.workorder.read',
     'facility.workorder.safety.record',
     'facility.workorder.safety.read',
   ],

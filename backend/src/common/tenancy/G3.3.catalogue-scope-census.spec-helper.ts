@@ -1,5 +1,6 @@
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -60,6 +61,8 @@ export interface CatalogueScopeCensus {
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
   | 'SchoolCapabilityGuard'
+  // The route's declared named school grant; no declaration admits nobody.
+  | 'StoredSchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'FinanceCollectionCapabilityGuard'
@@ -172,6 +175,8 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&
@@ -228,6 +233,18 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'CapabilityIssuerAuthority';
   if (guards.includes(HiringAdministratorGuard))
     return 'HiringAdministratorGuard';
+  // Reason: any route of this controller behind the path school guard counts as
+  // decided by the capability issuer; today all three go through admit, which
+  // asks assertCapabilityReader on the canonical school id. A new catalogued
+  // route still needs its own driven row. Member named grant reads
+  // (4c4af65916). Ledger BM-172.
+  // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  if (
+    r.controller === SchoolCapabilityReadsController &&
+    guards.includes(ApproverPathSchoolGuard)
+  )
+    return 'CapabilityIssuerAuthority';
   if (guards.includes(InstitutionRulesCapabilityGuard))
     return 'InstitutionRulesCapabilityGuard';
   if (r.handler === AcademicProgrammeController.prototype.publish)

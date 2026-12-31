@@ -111,6 +111,7 @@ import {
 } from './G3.3.row-kit.spec-helper';
 import {
   proveAcademicRead,
+  proveDrafterRead,
   proveLocalePolicy,
   proveSchoolCapability,
   proveTimetable,
@@ -123,7 +124,10 @@ import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
-import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
+import {
+  proveBodySchoolGrant,
+  proveSchoolGrantDoor,
+} from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
@@ -154,7 +158,10 @@ import {
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
-import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
+import {
+  proveAssessmentListRead,
+  proveTeacherGrantRead,
+} from './G3.3.teacher-grant-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
@@ -199,6 +206,7 @@ const PROVERS = {
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
   ACADEMIC_READ: proveAcademicRead,
+  DRAFTER_READ: proveDrafterRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   PROGRESSION_POLICY: proveProgressionPolicy,
@@ -209,6 +217,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  BODY_SCHOOL_GRANT: proveBodySchoolGrant,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
@@ -230,6 +239,7 @@ const PROVERS = {
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
   TEACHER_GRANT_READ: proveTeacherGrantRead,
+  ASSESSMENT_LIST_READ: proveAssessmentListRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
@@ -274,6 +284,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
   ],
+  BODY_SCHOOL_GRANT: ['classes.class.create'],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -361,9 +372,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: ['assessments.assessment.read'],
+  TEACHER_GRANT_READ: [
+    'attendance.class.markable_list',
+    'assessments.assessment.read',
+  ],
+  ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
+    'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
@@ -387,6 +403,18 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
     // supervisor ruling 2026-12-23, owner confirms before main
     'timetable.assignable_teacher.list',
+    // Reason: school-scoped rows of members reads 2b (87a23b6c71) and class
+    // teacher (edb1da921a). Ledger BM-172.
+    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'academic.assignment.staff_choices',
+    'academic.calendar.list',
+    'academic.calendar.validation',
+    'academic.cohort.list',
+    'academic.assignment.list',
+    'academic.class_teacher.list',
+    'academic.class_teacher.assign',
+    'academic.class_teacher.clear',
     'enrolment.prerequisite-policy.draft',
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
@@ -455,6 +483,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.published.read',
     'publication.grade.history.read',
   ],
+  // Reason: the draft assessment read of the grade chain member (76c8b93981).
+  // Ledger BM-172. Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  DRAFTER_READ: ['publication.grade.draft.assessments.read'],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
   PROGRESSION_POLICY: [
     'progression.policy.version.draft',

@@ -78,7 +78,7 @@ function world(): TeacherWorld {
 async function list(
   w: TeacherWorld,
   over: RequestOver = {},
-  page = { page: 1, limit: 100 },
+  page = { limit: 100 },
 ) {
   const req = teacherRequest(w, over);
   await admit(
@@ -103,7 +103,6 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
     const result = await list(w);
     expect(ids(result)).toEqual(OWN);
     expect(result.meta).toEqual({
-      page: 1,
       limit: 100,
       hasMore: false,
       nextCursor: null,
@@ -141,7 +140,7 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
   it('FR-002 pages by the class-id cursor', async () => {
     const w = world();
     seedTeacherGrant(w);
-    const first = await list(w, {}, { page: 1, limit: 2 });
+    const first = await list(w, {}, { limit: 2 });
     expect(ids(first)).toEqual(OWN.slice(0, 2));
     expect(first.meta).toMatchObject({ hasMore: true, nextCursor: OWN[1] });
     const controller = new AttendanceMarkableClassesController(
@@ -155,13 +154,11 @@ describe('FR-002 markable classes for a grant-only teacher', () => {
       w.prisma,
     );
     const rest = await controller.findMarkableClasses(req as never, {
-      page: 1,
       limit: 2,
       cursor: OWN[1],
     });
     expect(ids(rest)).toEqual(OWN.slice(2));
     expect(rest.meta).toMatchObject({ hasMore: false, nextCursor: null });
-    expect(ids(await list(w, {}, { page: 2, limit: 2 }))).toEqual(OWN.slice(2));
   });
 
   it('FR-002 an assigned-nowhere grant holder lists nothing', async () => {

@@ -1,5 +1,7 @@
+import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import type { PrismaService } from '../prisma/prisma.service';
-import { fromDbDate } from './academic-version-common.helper';
+import { eligibleStaffWhere } from './academic-setup-reads.helper';
+import { fromDbDate, toDbDate } from './academic-version-common.helper';
 import type { RecordBoundaryChoiceQueryDto } from './dto/record-boundary-choices.dto';
 
 const DEFAULT_PAGE = 25;
@@ -84,11 +86,12 @@ export async function listStaffChoices(
   query: RecordBoundaryChoiceQueryDto,
 ) {
   const { limit, after, orderBy, take } = pageArgs(query);
+  const today = toDbDate(await resolveTenantLocalDate(prisma, tenantId));
   const rows = await prisma.staff.findMany({
     where: {
+      // Only the people the assignment write accepts on the school date.
+      ...eligibleStaffWhere(tenantId, organizationId, today),
       tenant_id: tenantId,
-      organization_id: organizationId,
-      deleted_at: null,
       ...after,
     },
     select: {

@@ -7,10 +7,8 @@
  * the row follows the server's CorrectionView.
  *
  * Only the facts the server returned are used: the commit id comes from the
- * commit response and the marks are the ones that commit carried. No backend
- * read returns a commit id or mark version for an already committed session,
- * so after a reload this list is not offered (the server would refuse a guessed
- * base version as a conflict anyway).
+ * commit response and the marks are the ones that commit carried. A session
+ * committed earlier is read back by ReopenedRegister instead.
  */
 import { useCallback, useMemo } from 'react';
 import type { CorrectionHttp } from '@/components/corrections';

@@ -106,7 +106,6 @@ DELETE /api/v1/university/departments/:id
 DELETE /api/v1/university/faculties/:id
 DELETE /api/v1/users/:id
 GET /api/v1
-GET /api/v1/academic-publication/grades/review-queue
 GET /api/v1/academic-publication/policy/template
 GET /api/v1/academic/assessment-assignments
 GET /api/v1/academic/assessment-assignments/holders
@@ -115,11 +114,7 @@ GET /api/v1/academic/assessment-policies
 GET /api/v1/academic/assessment-policies/:id
 GET /api/v1/academic/assessments
 GET /api/v1/academic/assessments/:id/versions
-GET /api/v1/academic/assignments
 GET /api/v1/academic/assignments/:assignmentKey/versions
-GET /api/v1/academic/calendars
-GET /api/v1/academic/calendars/:id/validation
-GET /api/v1/academic/cohorts
 GET /api/v1/academic/cohorts/:cohortKey/versions
 GET /api/v1/academic/courses
 GET /api/v1/academic/courses/:id
@@ -272,7 +267,6 @@ GET /api/v1/analytics/validation-rules
 GET /api/v1/announcements/:id/versions
 GET /api/v1/api-replay/effects/indeterminate
 GET /api/v1/api-replay/intents/:intentId
-GET /api/v1/assessments
 GET /api/v1/assessments/:id/grades
 GET /api/v1/assessments/:id/statistics
 GET /api/v1/assets
@@ -323,7 +317,6 @@ GET /api/v1/assignments/submissions/:attemptId/results
 GET /api/v1/assignments/submissions/:id
 GET /api/v1/assignments/submissions/student/:studentId
 GET /api/v1/attendance/exports/:id
-GET /api/v1/attendance/markable-classes
 GET /api/v1/attendance/projections/cohorts/:cohortId/learners
 GET /api/v1/attendance/projections/learners/:studentId/courses
 GET /api/v1/attendance/records
@@ -1933,7 +1926,6 @@ POST /api/v1/calendar/academic-year
 POST /api/v1/calendar/conflicts/check
 POST /api/v1/calendar/events
 POST /api/v1/calendar/events/:eventId/attendees
-POST /api/v1/classes
 POST /api/v1/clinic-visits
 POST /api/v1/clinical/consent-policies
 POST /api/v1/clinical/emergency-actions

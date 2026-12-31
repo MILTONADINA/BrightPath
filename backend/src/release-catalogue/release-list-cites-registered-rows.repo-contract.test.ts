@@ -619,6 +619,39 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/control/cohorts',
     ledger: 'BM-242',
   },
+  {
+    operation: 'classes.class.create',
+    requirement: 'BP-SCHOOL-CLASS-CREATE-001',
+    binding: 'POST /api/v1/classes',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'assessments.assessment.list',
+    requirement: 'BP-ASSESSMENT-LIST-READ-001',
+    binding: 'GET /api/v1/assessments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'attendance.class.markable_list',
+    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    binding: 'GET /api/v1/attendance/markable-classes',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:
+  // no id of its own is registered, and citing the duty's list-A row would put
+  // the read in a release root that only the owner's signed profile may widen.
+  {
+    operation: 'publication.grade.review_queue.read',
+    requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
+    binding: 'GET /api/v1/academic-publication/grades/review-queue',
+    ledger: 'BM-296',
+  },
 ] as const;
 
 const product = (path: string): string =>

@@ -57,13 +57,13 @@ describe('AttendanceMarkableClassesService', () => {
       'teacher-a',
       'tenant-a',
       ['teacher'],
-      1,
       100,
     );
 
     expect(result).toEqual({
       data: [{ id: 'class-homeroom' }, { id: 'class-subject' }],
-      meta: { page: 1, limit: 100, hasMore: false, nextCursor: null },
+      pagination: 'LIVE_KEYSET',
+      meta: { limit: 100, hasMore: false, nextCursor: null },
     });
     expect(prisma.classes.findMany).toHaveBeenCalledWith({
       where: {
@@ -91,12 +91,12 @@ describe('AttendanceMarkableClassesService', () => {
       'tenant-a',
       ['teacher'],
       2,
-      2,
     );
 
     expect(result).toEqual({
       data: [],
-      meta: { page: 2, limit: 2, hasMore: false, nextCursor: null },
+      pagination: 'LIVE_KEYSET',
+      meta: { limit: 2, hasMore: false, nextCursor: null },
     });
   });
 
@@ -122,13 +122,13 @@ describe('AttendanceMarkableClassesService', () => {
       'teacher-a',
       'tenant-a',
       ['teacher'],
-      1,
       2,
     );
 
     expect(result).toEqual({
       data: [{ id: 'class-valid-a' }, { id: 'class-valid-b' }],
-      meta: { page: 1, limit: 2, hasMore: false, nextCursor: null },
+      pagination: 'LIVE_KEYSET',
+      meta: { limit: 2, hasMore: false, nextCursor: null },
     });
     expect(prisma.classes.findMany).toHaveBeenNthCalledWith(2, {
       where: {
@@ -146,7 +146,7 @@ describe('AttendanceMarkableClassesService', () => {
   // C2: the actor's role rows are a per-caller fact. Resolving them once per
   // candidate class made a page of N classes cost N role-row queries.
   it('resolves the caller role rows once for the whole candidate scan', async () => {
-    await service.findPage('teacher-a', 'tenant-a', ['teacher'], 1, 100);
+    await service.findPage('teacher-a', 'tenant-a', ['teacher'], 100);
 
     expect(prisma.classes.findFirst.mock.calls.length).toBeGreaterThan(1);
     expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(1);

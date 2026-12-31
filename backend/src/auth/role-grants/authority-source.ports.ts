@@ -89,6 +89,8 @@ export interface OperatorRoster {
   record: string;
   /** The installed, already verified release boot policy. */
   anchors: BootPolicy;
+  /** ADR-007 D-CP-7: the keys revoked at runtime for this deployment. */
+  revokedKeyIds: ReadonlySet<string>;
 }
 
 export interface OperatorRosterSource {

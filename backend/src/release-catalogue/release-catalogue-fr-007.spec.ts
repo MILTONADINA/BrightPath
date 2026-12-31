@@ -18,6 +18,21 @@ import { catalogueDigest } from './release-catalogue.tokens';
 const PINNED: Record<string, string> = {
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
+  // Operator-roster operations (ledger BM-242, order O97).
+  'saas.catalog.offer_list': 'GET /api/v1/platform/commercial-offers',
+  'saas.catalog.offer_draft': 'POST /api/v1/platform/commercial-offers',
+  'saas.catalog.offer_approve':
+    'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  'profile.claims.check': 'POST /api/v1/profile/claims/check',
+  'profile.budget.record': 'POST /api/v1/profile/budgets',
+  'profile.locale.admit': 'POST /api/v1/profile/locales/:locale/admission',
+  'ops.signal_inventory.approve': 'POST /api/v1/ops/signal-inventories',
+  'ops.signal_inventory.draft': 'POST /api/v1/ops/signal-inventory-drafts',
+  'release.manifest.admit': 'POST /api/v1/control/manifests',
+  'release.manifest.transition':
+    'POST /api/v1/control/manifests/:id/transitions',
+  'release.manifest.read': 'GET /api/v1/control/manifests',
+  'release.cohort.read': 'GET /api/v1/control/cohorts',
   'publication.policy.current.read':
     'GET /api/v1/academic-publication/policy/current',
   'identity.self.roles.read': 'GET /api/v1/auth/roles',
@@ -535,6 +550,15 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // J201 (ledger BM-242): listed, deny-only.
+  'platform.subscription_policy.version.list':
+    'GET /api/v1/platform/subscription-policies',
+  'platform.subscription_policy.draft.list':
+    'GET /api/v1/platform/subscription-policies/drafts',
+  'platform.subscription_policy.draft.create':
+    'POST /api/v1/platform/subscription-policies/drafts',
+  'platform.subscription_policy.draft.publish':
+    'POST /api/v1/platform/subscription-policies/drafts/:draftId/publication',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

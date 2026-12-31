@@ -43620,6 +43620,217 @@
         ]
       }
     },
+    "/api/v1/finance/operation-decisions": {
+      "get": {
+        "operationId": "OperationDecisionController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List provider operation decisions (max 100)",
+        "tags": [
+          "Provider Operation Decisions"
+        ]
+      }
+    },
+    "/api/v1/finance/operation-decisions/drafts": {
+      "get": {
+        "operationId": "OperationDecisionController_drafts",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List provider operation decision drafts",
+        "tags": [
+          "Provider Operation Decisions"
+        ]
+      },
+      "post": {
+        "operationId": "OperationDecisionController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OperationDecisionDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a provider operation decision",
+        "tags": [
+          "Provider Operation Decisions"
+        ]
+      }
+    },
+    "/api/v1/finance/operation-decisions/drafts/{draftId}/publication": {
+      "post": {
+        "operationId": "OperationDecisionController_publish",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft as a second person",
+        "tags": [
+          "Provider Operation Decisions"
+        ]
+      }
+    },
+    "/api/v1/finance/operation-decisions/{id}/revocation": {
+      "post": {
+        "operationId": "OperationDecisionController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke a provider operation decision",
+        "tags": [
+          "Provider Operation Decisions"
+        ]
+      }
+    },
     "/api/v1/finance/settlements/manual": {
       "post": {
         "operationId": "FinanceSettlementsController_record",
@@ -132473,6 +132684,77 @@
         ]
       }
     },
+    "/api/v1/ops/signal-inventory-drafts": {
+      "post": {
+        "operationId": "OperatorDraftsController_draftSignalInventory",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortProfilesApproveSignalInventoryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CohortProfilesOperatorDraftView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "PROFILE.CAPABILITY.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED"
+          },
+          "409": {
+            "description": "PROFILE.INTENT.CONFLICT"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a signal inventory for another operator to approve",
+        "tags": [
+          "Cohort Profiles"
+        ]
+      }
+    },
     "/api/v1/control/manifest-drafts": {
       "post": {
         "operationId": "OperatorDraftsController_draftManifest",
@@ -190363,6 +190645,130 @@
         ]
       }
     },
+    "/api/v1/sync/retained-reports": {
+      "post": {
+        "operationId": "SyncRetainedReportLifecycleController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncRetainedReportCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Retain a report for the caller until expiry",
+        "tags": [
+          "Sync"
+        ]
+      },
+      "get": {
+        "operationId": "SyncRetainedReportLifecycleController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the caller retained reports (max 100)",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
+    "/api/v1/sync/retained-reports/{reportId}/revocation": {
+      "post": {
+        "operationId": "SyncRetainedReportLifecycleController_revoke",
+        "parameters": [
+          {
+            "name": "reportId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Revoke a retained report",
+        "tags": [
+          "Sync"
+        ]
+      }
+    },
     "/api/v1/sync/repair-advisories": {
       "post": {
         "operationId": "SyncRepairAdvisoryController_acknowledge",
@@ -191408,6 +191814,237 @@
         "summary": "Disabled: generic table envelopes are not accepted; submit a generated intent to POST /sync/intents",
         "tags": [
           "Sync"
+        ]
+      }
+    },
+    "/api/v1/platform/subscription-policies": {
+      "get": {
+        "operationId": "SubscriptionPolicyController_versions",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionPolicyPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List published policy versions (max 100)",
+        "tags": [
+          "Subscription Policies"
+        ]
+      }
+    },
+    "/api/v1/platform/subscription-policies/drafts": {
+      "get": {
+        "operationId": "SubscriptionPolicyController_drafts",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SubscriptionPolicyPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List policy drafts (max 100)",
+        "tags": [
+          "Subscription Policies"
+        ]
+      },
+      "post": {
+        "operationId": "SubscriptionPolicyController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionPolicyDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft a subscription policy",
+        "tags": [
+          "Subscription Policies"
+        ]
+      }
+    },
+    "/api/v1/platform/subscription-policies/drafts/{draftId}/publication": {
+      "post": {
+        "operationId": "SubscriptionPolicyController_publish",
+        "parameters": [
+          {
+            "name": "draftId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish a draft as a second operator",
+        "tags": [
+          "Subscription Policies"
         ]
       }
     },
@@ -197856,6 +198493,140 @@
         "summary": "Offline boundary manifest for one surface",
         "tags": [
           "Offline"
+        ]
+      }
+    },
+    "/api/v1/platform/offline-boundaries": {
+      "get": {
+        "operationId": "OfflineBoundaryAdminController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List offline boundary rows (max 100)",
+        "tags": [
+          "Offline Boundaries"
+        ]
+      },
+      "post": {
+        "operationId": "OfflineBoundaryAdminController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineBoundaryCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Add an offline boundary row",
+        "tags": [
+          "Offline Boundaries"
+        ]
+      }
+    },
+    "/api/v1/platform/offline-boundaries/{id}/end": {
+      "post": {
+        "operationId": "OfflineBoundaryAdminController_end",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineBoundaryEndDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "End an open offline boundary row",
+        "tags": [
+          "Offline Boundaries"
         ]
       }
     },
@@ -228235,6 +229006,12 @@
       "CommercialOfferPageView": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -228248,6 +229025,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor"
         ]
@@ -251977,6 +252755,82 @@
           "school_local_date",
           "reason",
           "needs_review"
+        ]
+      },
+      "OperationDecisionDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "organization_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "COLLECTION",
+              "REFUND",
+              "PAYOUT",
+              "MANDATE",
+              "TOKENIZE",
+              "PROMPT"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "product_version": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "account_ref": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "Reference only, never a secret"
+          },
+          "environment": {
+            "type": "string",
+            "enum": [
+              "SANDBOX"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "example": "KE"
+          },
+          "currency": {
+            "type": "string",
+            "example": "KES"
+          },
+          "evidence_digest": {
+            "type": "string",
+            "description": "SHA-256 of the approval evidence"
+          },
+          "valid_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "valid_to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "intent_id",
+          "organization_id",
+          "operation",
+          "provider",
+          "product_version",
+          "account_ref",
+          "environment",
+          "country",
+          "evidence_digest",
+          "valid_from",
+          "valid_to"
         ]
       },
       "FinanceAdjustmentsRecordSettlementDto": {
@@ -316557,6 +317411,12 @@
       "ReleaseManifestPageView": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -316576,6 +317436,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor",
           "verification_failures"
@@ -316614,6 +317475,12 @@
       "CohortMemberPageView": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
@@ -316627,6 +317494,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor"
         ]
@@ -353698,6 +354566,41 @@
           "currentDataImplied"
         ]
       },
+      "SyncRetainedReportCreateDto": {
+        "type": "object",
+        "properties": {
+          "organizationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reportKind": {
+            "type": "string",
+            "enum": [
+              "finance.export"
+            ]
+          },
+          "asOfIdentity": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "asOfObservedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ttlHours": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 72
+          }
+        },
+        "required": [
+          "organizationId",
+          "reportKind",
+          "asOfIdentity",
+          "asOfObservedAt",
+          "ttlHours"
+        ]
+      },
       "SyncRepairAdvisoryDto": {
         "type": "object",
         "properties": {
@@ -354965,6 +355868,100 @@
           "status",
           "operation_id",
           "record_id"
+        ]
+      },
+      "SubscriptionPolicyPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "maxItems": 100
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "SubscriptionPolicyDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenant_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Omitted: the platform default"
+          },
+          "grace_period_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8760
+          },
+          "notice_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8760
+          },
+          "appeal_window_hours": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 8760
+          },
+          "skew_tolerance_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 3600
+          },
+          "outage_rule": {
+            "type": "string",
+            "enum": [
+              "extend_grace",
+              "retain_access"
+            ]
+          },
+          "allows_immediate_cancel": {
+            "type": "boolean",
+            "default": false
+          },
+          "minimum_rights": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "skew_tolerance_seconds",
+          "minimum_rights",
+          "effective_at",
+          "reason"
         ]
       },
       "LmsMaterialCourseRefDto": {
@@ -359419,6 +360416,74 @@
           "pwa_mode",
           "retains_nothing",
           "journeys"
+        ]
+      },
+      "OfflineBoundaryCreateDto": {
+        "type": "object",
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "surface": {
+            "type": "string",
+            "enum": [
+              "marketing",
+              "portal",
+              "pwa",
+              "native"
+            ]
+          },
+          "journey_id": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "catalogue_operation_id": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "custody_class": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "retention_rule": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "purge_rule": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "profile_id",
+          "surface",
+          "journey_id",
+          "catalogue_operation_id",
+          "custody_class",
+          "retention_rule",
+          "purge_rule",
+          "effective_from"
+        ]
+      },
+      "OfflineBoundaryEndDto": {
+        "type": "object",
+        "properties": {
+          "effective_to": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "effective_to"
         ]
       },
       "PreloadDatasetPolicyView": {

@@ -119,9 +119,14 @@ function prisma() {
         ),
     },
     platform_operator_roster_marks: table,
+    release_authority_key_revocations: {
+      findMany: () => Promise.resolve([]),
+    },
     $transaction: (cb: (t: typeof tx) => unknown) => Promise.resolve(cb(tx)),
   };
 }
+
+const db = prisma();
 
 beforeAll(async () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -137,7 +142,7 @@ beforeAll(async () => {
         provide: COHORT_PROFILE_CAPABILITY_GRANTS,
         useExisting: RoleGrantCohortProfilesGrants,
       },
-      { provide: PrismaService, useValue: prisma() },
+      { provide: PrismaService, useValue: db },
       { provide: RELEASE_AUTHORITY_BOOT, useValue: source },
       { provide: ReleaseControlReadService, useValue: { manifests } },
       { provide: ReleaseManifestAdmissionService, useValue: {} },
@@ -213,7 +218,7 @@ describe('AS-J005-AC2 no roster, so the route refuses', () => {
     await record();
     await read().expect(200);
     arrange();
-    await expect(loader().current({})).resolves.toBeNull();
+    await expect(loader().current(db)).resolves.toBeNull();
     await read().expect(403);
     expect(manifests).toHaveBeenCalledTimes(1);
   });
@@ -225,7 +230,7 @@ it('AS-J005-AC2 a failing boot source answers no roster', async () => {
       throw new Error('unavailable');
     },
   } as never);
-  await expect(failing.current()).resolves.toBeNull();
+  await expect(failing.current(db as never)).resolves.toBeNull();
 });
 
 describe('AS-J005-AC3 who is refused under a good roster', () => {

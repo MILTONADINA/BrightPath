@@ -21,6 +21,9 @@ import { OfflineEnvelopeAdmissionHelper } from '../offline/offline-envelope-admi
 
 import { SyncRetainedReportController } from './sync-retained-report.controller';
 import { SyncRetainedReportService } from './sync-retained-report.service';
+import { SyncRetainedReportLifecycleController } from './sync-retained-report-lifecycle.controller';
+import { SyncRetainedReportLifecycleService } from './sync-retained-report-lifecycle.service';
+import { AuditModule } from '../audit/audit.module';
 import { SyncConflictResolutionService } from './sync-conflict-resolution.service';
 import { SyncOperationStatusService } from './sync-operation-status.service';
 import { SyncRepairAdvisoryController } from './sync-repair-advisory.controller';
@@ -34,7 +37,7 @@ import { SyncRecordController } from './sync-record.controller';
 @Module({
   // ReleaseDisableStateService (emergency disable) feeds the PROFILE fact of
   // the typed-operation intake (feature 39 FR-009).
-  imports: [ReleaseControlModule],
+  imports: [ReleaseControlModule, AuditModule],
   // Every controller with a specific single-segment POST under /sync
   // (/sync/operations, /sync/intents, /sync/offline-pack, /sync/record/:table)
   // is listed before SyncController so its route registers before the
@@ -44,6 +47,7 @@ import { SyncRecordController } from './sync-record.controller';
     SyncConflictReadController,
     NativeOfflineJourneysController,
     SyncRetainedReportController,
+    SyncRetainedReportLifecycleController,
     SyncRepairAdvisoryController,
     SyncDatasetPreloadController,
     SyncOfflineController,
@@ -70,6 +74,7 @@ import { SyncRecordController } from './sync-record.controller';
     SyncOperationStatusService,
     SyncRepairAdvisoryService,
     SyncRetainedReportService,
+    SyncRetainedReportLifecycleService,
     SyncDatasetPreloadService,
     SyncAuthorizationLeaseService,
     SyncLeaseTokenService,

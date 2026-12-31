@@ -207,6 +207,13 @@ export function authorityWorld() {
           code: ErrorCode.RESEARCH_AUTHORITY_MISSING,
         });
       }
+      // PlatformOperatorActs asks the source directly, naming no drafter.
+      if (capability.startsWith('platform.')) {
+        if (await resolver.holdsForCaller(personId, capability)) return;
+        throw Object.assign(new Error('refused'), {
+          code: ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,
+        });
+      }
       if (!isCohort(capability))
         return tenancy.assertGranted(
           personId,
@@ -221,7 +228,7 @@ export function authorityWorld() {
     refusalCode(capability: string): ErrorCode {
       if (capability.startsWith('research.'))
         return ErrorCode.RESEARCH_AUTHORITY_MISSING;
-      return isCohort(capability)
+      return isCohort(capability) || capability.startsWith('platform.')
         ? ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED
         : ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED;
     },

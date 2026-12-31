@@ -655,6 +655,8 @@ const MFA_PROOF: readonly string[] = [
   'platform.pricing.version.approve',
   'platform.pricing.school_offer.draft',
   'platform.pricing.school_offer.approve',
+  'platform.subscription_policy.draft.create',
+  'platform.subscription_policy.draft.publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

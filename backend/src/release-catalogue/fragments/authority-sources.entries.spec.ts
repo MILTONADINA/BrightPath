@@ -30,7 +30,7 @@ const routes = Object.getOwnPropertyNames(OperatorDraftsController.prototype)
 
 describe('authority-sources catalogue entries', () => {
   it('map exactly the routes this group added', () => {
-    expect(routes).toHaveLength(2);
+    expect(routes).toHaveLength(3);
     expect(
       AUTHORITY_SOURCES_CATALOGUE_ENTRIES.map((e) => e.binding).sort(),
     ).toEqual([...routes].sort());
@@ -46,7 +46,7 @@ describe('authority-sources catalogue entries', () => {
     const catalogued = RELEASE_CATALOGUE_ENTRIES.filter((e) =>
       ids.has(e.catalogue_operation_id),
     );
-    expect(catalogued).toHaveLength(2);
+    expect(catalogued).toHaveLength(3);
     expect(
       [...catalogued, ...AUTHORITY_SOURCES_CATALOGUE_ENTRIES]
         .filter((e) => listed.has(e.requirement_id))

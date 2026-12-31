@@ -2,12 +2,12 @@
  "brief": "lead-b1231-j160-grants-finish",
  "verdict": "PARTIAL",
  "why_partial": [
-  "No -on-dev head. The item depends on the unmerged base lane origin/feature/cloud-b1231-j160-finish (0ef6978a72): stored-grant admission (institution-rules-stored-grants.ts) is absent on origin/dev, as are tvet-producer-choices.helper.ts and pages/tvet/rule-publication/. A lift of only this item's files would fail there.",
+  "No -on-dev head. origin/dev (fbcd9cab08) binds no INSTITUTION_RULES_CAPABILITY_GRANTS provider (institution-rules.module.ts there: 'No INSTITUTION_RULES_CAPABILITY_GRANTS provider is bound (OWNER-GRANT-001), so every route refuses until a grant source exists'). The source, institution-rules-stored-grants.ts, is in the unmerged base lane origin/feature/cloud-b1231-j160-finish (0ef6978a72), as are tvet-producer-choices.helper.ts and pages/tvet/rule-publication/. A lift of only this item's files cannot admit a stored holder.",
   "Newest dev moved to fbcd9cab08 after the merge made at the start (1fb8975992); it is not merged again.",
-  "Gates that are red are listed in gates."
+  "Red gates and tests are listed in gates, final_checks and not_done."
  ],
  "branch": "feature/cloud-b1231-j160-grants-finish",
- "head": "b6f544619051439eab52a0b29283906108087040",
+ "head": "6c5d26049df558a033958647fbd29d03d64301d2",
  "hand_written_lines": 3360,
  "hand_written_lines_note": "approximate: git diff --numstat a95952cffe..HEAD without generated files; includes the literal copy of the 10 release rows (~260) and tests",
  "migration_numbers_needed": 1,
@@ -15,7 +15,8 @@
   "file": "supabase/migrations/20261231010000_tvet_authority_version_drafts.sql",
   "number": "PROVISIONAL, chosen by this session because the brief gives none",
   "why_unavoidable": "two-person publication needs an append-only draft table; the two version tables had no document date column",
-  "diff_vs_dev": "new files only after the start merge (this one and the base lane's 20261229213900)"
+  "diff_vs_dev": "new files only after the start merge (this one and the base lane's 20261229213900)",
+  "diff_vs_dev_now": "against fbcd9cab08 the diff also shows 20261230013104 and migrations/tests/preflight-g3-4.helper.mjs, only because dev moved after the merge"
  },
  "spec_map": [
   {
@@ -72,7 +73,7 @@
   "3_route_mounted": "apps/portal/src/routes/support.routes.tsx (already on dev)",
   "4_stored_grant": "yes: school_capability grants given through the product routes in the whole-way test",
   "5_release_rows": "10 rows, deny_only, pending requirement BP-TVET-AUTHORITY-DATA-001, PINNED, US-39.3, G5.5, unmapped baseline shrunk by 4",
-  "6_guard_chain_test": "admits; refuses without grant, for another school, and where the actor differs from the principal (support)",
+  "6_guard_chain_test": "admits; refuses without grant and for another school. Support: the test sets actorSub on its stub; production refuses any support token at authentication (backend/src/auth/supabase.strategy.ts:276-279, INV-AUTHZ-351), so the guard's own support check is defence in depth",
   "7_typechecks": "see final_checks",
   "8_no_secret_shapes": "yes"
  },
@@ -113,7 +114,8 @@
   "migration_rls": "red on platform_price_* only (pre-existing)",
   "domain_persistence_72": "red on platform_* and subscription_policy_drafts only (pre-existing)",
   "migration_review": "red on files of other items; none names this migration",
-  "restore_notes": "1 problem caused by this migration: 20261110124526 note must say revert first 20261231010000"
+  "restore_notes": "1 problem caused by this migration: 20261110124526 note must say revert first 20261231010000",
+  "spec_traceability_41": "PASS (also masterpiece lifecycle and release authority readiness)"
  },
  "join_steps": [
   "merge the base lane first (or together), then newest dev; regenerate openapi, operation catalogue, shared projection, capability ids and the production-mode admission census by their writers there",
@@ -136,7 +138,8 @@
   "no reject act for an authority draft; a stale draft stays listed with current=false",
   "J059 writers (other lane)",
   "Dart SDK",
-  "authorityDraftsApi.ts posts without minting an intent in the same file, so tests/receipts/g52-receipt-census.test.ts is red for it: add a receipt suite and census entry (or name it in intentless-writers.json as the base lane did for its API module)"
+  "authorityDraftsApi.ts posts without minting an intent in the same file, so tests/receipts/g52-receipt-census.test.ts is red for it: add a receipt suite and census entry (or name it in intentless-writers.json as the base lane did for its API module)",
+  "UNPROVEN: a publish retried with the same Idempotency-Key after it completed answered 503 'Server has closed the connection' on PGlite; not diagnosed (PGlite harness limit or a defect). The portal reuses draft.id as that key, so this needs a check on a real Postgres"
  ],
  "design_choices": [
   "two-person drafts in a separate append-only table",
@@ -152,11 +155,14 @@
   "Should a second person be able to reject an authority draft, with a reason?",
   "Should certification rule versions get the same two-person screen next?"
  ],
- "owner_must_add": [],
+ "owner_must_add": [
+  "register pending requirement id BP-TVET-AUTHORITY-DATA-001 (and its criterion) used by the new release rows",
+  "BP-CURRICULUM-RULE-READ-001 (pending id cited by the curriculum read row)",
+  "a migration version number for 20261231010000_tvet_authority_version_drafts.sql"
+ ],
  "incidents": [
   "one git checkout -- of my own uncommitted 6-line edit was issued and refused by guard-dangerous-bash (Refusing: git checkout/restore overwrites uncommitted work); not retried in another spelling; the file was then edited normally",
   "gitleaks over origin/dev..HEAD (origin/dev fbcd9cab08) was run before the first push and again at this head: 35 commits, no leaks; the pushes between had the pre-commit secret scan only",
-  "a completed Idempotency-Key replay answered 503 'Server has closed the connection' on PGlite; not diagnosed. The test covers step-up retry with the same key and a same-intent resend with a new key",
   "the container restarted once while a portal test run was in progress; the run was repeated",
   "one Prettier run also reformatted the untouched AuthorityRules.US-62.4.test.tsx; that change is not committed"
  ],
@@ -171,7 +177,24 @@
   "openapi": "byte-identical to a fresh export (export needs a local types shim: common/testing/app-module-routes.spec-helper.ts fails TS2304 on jest; scripts/check-openapi-freshness.mjs itself fails that way)",
   "gitleaks": "exit 0",
   "backend_whole_folders": "jest institution-rules, tvet, auth/role-grants, school-capability-grants, approver-grants, common, release-catalogue: head 23 suites / 48 tests failed, 15170 passed of 15218; base (a95952cffe) 23 / 47 failed, 15161 passed of 15208. One head-only failure: G5.5 'each non-catalogued compiled binding answers 404' (pin arithmetic expects 3051, finds 3047: this item's rows catalogue 4 formerly unmapped reads). Fix is the pins writer, not edited here",
-  "backend_repo_contract_folders": "head 29 failed / 513 passed of 542; base 29 failed / 496 passed of 525; no head-only failure name"
+  "backend_repo_contract_folders": "head 29 failed / 513 passed of 542; base 29 failed / 496 passed of 525; no head-only failure name",
+  "after_key_fix": "authority-rules vitest 16/16, whole-way repo-contract 7/7, portal typecheck PASS, eslint clean; the whole-folder backend counts above were taken before this portal/test/spec-wording commit"
  },
- "head_note": "last code commit; the commits after it change only this report"
+ "head_note": "last code commit; the commits after it change only this report",
+ "commits": [
+  "a95952cffe Merge origin/dev into the J160 grants finish (additions of both sides kept; generated files rewritten)",
+  "c170962aca fix(tvet): offer only outcomes whose invalidation can be approved; specify J160 authority data (INV-AUTHZ-600)",
+  "1a7aa641ce feat(tvet): regulator authority and accreditor vocabulary versions drafted by one person, published by another (J160-AUTHORITY-DATA, INV-AUTHZ-600)",
+  "677146753b test(tvet): no secret-shaped literals in the J160 authority test",
+  "008fc134f5 test(tvet): pin refusal codes, a second school and a stale draft on the J160 whole-way test",
+  "d67cf655bf feat(tvet): release rows for the authority rules screen (pending, deny-only), paging mode on its list reads, generated files rewritten",
+  "8a428851de feat(portal): draft and publish authority versions, menu entry, recorded-by-the-school wording (J160-AUTHORITY-DATA)",
+  "d6e5563d1b fix(tvet): literal catalogue rows for the build check, shrink the unmapped baseline, portal census and lint clean",
+  "e8fe9779d4 fix(tvet): project the authority version lists, publish a nullable document date, keep the draft query readable to the schema gate",
+  "b6f5446190 fix(portal): a section the person cannot read sends no request (J160-AUTHORITY-DATA)",
+  "f00ba15f0d docs(evidence): b1231 J160 grants finish report",
+  "af279de0eb docs(evidence): b1231 J160 grants finish, whole-folder counts beside base",
+  "6c5d26049d fix(portal): send the Idempotency-Key the draft and publish routes require; prove it with the portal's own keys (J160-AUTHORITY-DATA)"
+ ],
+ "bug_found_and_fixed": "the save and publish calls sent no Idempotency-Key, which the routes require (400 'Idempotency-Key header is required'). The portal tests had mocked the transport and the backend test always sent a key. Fixed in 6c5d26049d; the whole-way test now uses the portal's keys"
 }

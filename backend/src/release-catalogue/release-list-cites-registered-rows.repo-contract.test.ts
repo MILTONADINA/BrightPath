@@ -659,6 +659,42 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   {
+    operation: 'finance.fee_draft.list',
+    requirement: 'BP-FEE-DRAFT-LIST-001',
+    binding: 'GET /api/v1/finance/fee-policy-drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.fee_item.list',
+    requirement: 'BP-FEE-ITEM-LIST-001',
+    binding: 'GET /api/v1/finance/fee-items',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.obligation_batch_item.list',
+    requirement: 'BP-INVOICE-BATCH-ITEM-LIST-001',
+    binding: 'GET /api/v1/finance/obligation-batches/:id/items',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.settlement_allocation.list',
+    requirement: 'BP-PAYMENT-ALLOCATION-LIST-001',
+    binding: 'GET /api/v1/finance/settlements/:id/allocations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.outstanding_invoice.list',
+    requirement: 'BP-PAYMENT-OUTSTANDING-LIST-001',
+    binding: 'GET /api/v1/finance/students/:studentId/invoices/unpaid',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.statement_student.list',
+    requirement: 'BP-STATEMENT-STUDENT-LIST-001',
+    binding: 'GET /api/v1/finance/students/list-for-statements',
+    ledger: 'BM-242',
+  },
+  {
     operation: 'classes.class.create',
     requirement: 'BP-SCHOOL-CLASS-CREATE-001',
     binding: 'POST /api/v1/classes',

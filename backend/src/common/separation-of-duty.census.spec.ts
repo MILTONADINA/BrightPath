@@ -477,6 +477,15 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Finance screen reads (B1231): read-only; no second actor.
+  'finance.fee_draft.read',
+  'finance.obligation_batch.read',
+  'finance.fee_draft.list',
+  'finance.fee_item.list',
+  'finance.obligation_batch_item.list',
+  'finance.settlement_allocation.list',
+  'finance.outstanding_invoice.list',
+  'finance.statement_student.list',
   // Feature 77 FR-032: the enrolled student alone; no second actor.
   'university.research_thesis.submit',
   // Supporting reads of the thesis screens: read-only; no second actor.

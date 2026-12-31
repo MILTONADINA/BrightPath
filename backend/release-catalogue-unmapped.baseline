@@ -547,8 +547,6 @@ GET /api/v1/finance/credits
 GET /api/v1/finance/disputes
 GET /api/v1/finance/due-policies/current
 GET /api/v1/finance/due-policies/evaluations/:invoiceId
-GET /api/v1/finance/fee-items
-GET /api/v1/finance/fee-policy-drafts
 GET /api/v1/finance/fee-reminders/logs
 GET /api/v1/finance/fee-reminders/rules
 GET /api/v1/finance/fee-reminders/stats
@@ -571,7 +569,6 @@ GET /api/v1/finance/ledger/reconciliation
 GET /api/v1/finance/ledger/settlements/:id/receipt
 GET /api/v1/finance/message-templates
 GET /api/v1/finance/mpesa/status/:checkoutRequestId
-GET /api/v1/finance/obligation-batches/:id/items
 GET /api/v1/finance/operations
 GET /api/v1/finance/operations/:id
 GET /api/v1/finance/organizations/:orgId/available-tenants
@@ -609,7 +606,6 @@ GET /api/v1/finance/reports/export
 GET /api/v1/finance/settings/gateways/:provider
 GET /api/v1/finance/settings/mpesa
 GET /api/v1/finance/settings/stripe
-GET /api/v1/finance/settlements/:id/allocations
 GET /api/v1/finance/statement-receipts/:id
 GET /api/v1/finance/statement-receipts/deliveries/:deliveryId
 GET /api/v1/finance/statements/:studentId
@@ -619,13 +615,11 @@ GET /api/v1/finance/students/:studentId/fees/detailed
 GET /api/v1/finance/students/:studentId/invoices
 GET /api/v1/finance/students/:studentId/invoices/:invoiceId/pdf
 GET /api/v1/finance/students/:studentId/invoices/:invoiceId/receipts
-GET /api/v1/finance/students/:studentId/invoices/unpaid
 GET /api/v1/finance/students/:studentId/payments
 GET /api/v1/finance/students/:studentId/payments/:paymentId/receipt-pdf
 GET /api/v1/finance/students/:studentId/statement
 GET /api/v1/finance/students/:studentId/summary
 GET /api/v1/finance/students/list-basic
-GET /api/v1/finance/students/list-for-statements
 GET /api/v1/finance/students/search
 GET /api/v1/finance/subscription-addons
 GET /api/v1/finance/subscription-billing-summary

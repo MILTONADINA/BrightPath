@@ -2,6 +2,10 @@ import { RequestMethod } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { FinanceFeePolicyController } from '../../finance/finance-fee-policy.controller';
 import { FinanceObligationBatchController } from '../../finance-collection/obligations/finance-obligation-batch.controller';
+import { FinanceFeeItemController } from '../../finance-collection/fee-policy/finance-fee-item.controller';
+import { FinanceLedgerAllocationController } from '../../finance-collection/ledger/ledger-allocation.controller';
+import { FinanceStudentUnpaidInvoicesController } from '../../finance/finance-student-unpaid-invoices.controller';
+import { FinanceStudentsController } from '../../finance/finance-students.controller';
 import { validateCatalogueEntry } from '../../common/release-operation-catalogue.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue.entries';
 import {
@@ -28,6 +32,15 @@ describe('the finance screen read catalogue rows (B1231)', () => {
     expect(ROWS.map((row) => row.binding)).toEqual([
       bindingOf(FinanceFeePolicyController, 'getFeePolicy'),
       bindingOf(FinanceObligationBatchController, 'read'),
+      bindingOf(FinanceFeePolicyController, 'listFeePolicies'),
+      bindingOf(FinanceFeeItemController, 'list'),
+      bindingOf(FinanceObligationBatchController, 'items'),
+      bindingOf(FinanceLedgerAllocationController, 'list'),
+      bindingOf(
+        FinanceStudentUnpaidInvoicesController,
+        'getStudentUnpaidInvoices',
+      ),
+      bindingOf(FinanceStudentsController, 'listForStatements'),
     ]);
   });
 
@@ -47,11 +60,13 @@ describe('the finance screen read catalogue rows (B1231)', () => {
     for (const row of ROWS) {
       expect(validateCatalogueEntry(row)).toEqual([]);
       expect(row.boot_rule).toBeUndefined();
+      expect(row.deny_only).toBe(true);
       expect(
         decideCatalogueGate({
           binding: row.binding,
           index,
-          admitted: new Set(),
+          // Listed by mistake: still refused (deny-only).
+          admitted: new Set([row.catalogue_operation_id]),
         }),
       ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
     }

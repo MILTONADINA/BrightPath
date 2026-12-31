@@ -659,6 +659,16 @@ const PINNED: Record<string, string> = {
   // B1231 finance screen reads (BM-242, PENDING REGISTRATION): listed, not admitted.
   'finance.fee_draft.read': 'GET /api/v1/finance/fee-policy-drafts/:id',
   'finance.obligation_batch.read': 'GET /api/v1/finance/obligation-batches/:id',
+  'finance.fee_draft.list': 'GET /api/v1/finance/fee-policy-drafts',
+  'finance.fee_item.list': 'GET /api/v1/finance/fee-items',
+  'finance.obligation_batch_item.list':
+    'GET /api/v1/finance/obligation-batches/:id/items',
+  'finance.settlement_allocation.list':
+    'GET /api/v1/finance/settlements/:id/allocations',
+  'finance.outstanding_invoice.list':
+    'GET /api/v1/finance/students/:studentId/invoices/unpaid',
+  'finance.statement_student.list':
+    'GET /api/v1/finance/students/list-for-statements',
   // Lanes 4 join: feature 82 duty rules, release evidence, feature 08 lifecycles, communications.
   'access.duty_rules.platform.draft_list':
     'GET /api/v1/access/duty-rules/platform/drafts',

@@ -75,6 +75,16 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // Finance screen reads (B1231): ledger BM-242, supervisor ruling
+      // 2026-12-23, owner confirms before main; no verifier has run.
+      'finance.fee_draft.list',
+      'finance.fee_draft.read',
+      'finance.fee_item.list',
+      'finance.obligation_batch.read',
+      'finance.obligation_batch_item.list',
+      'finance.outstanding_invoice.list',
+      'finance.settlement_allocation.list',
+      'finance.statement_student.list',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

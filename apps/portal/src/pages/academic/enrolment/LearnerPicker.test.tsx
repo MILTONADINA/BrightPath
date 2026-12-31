@@ -25,6 +25,6 @@ describe('FR-039 learner picker', () => {
     fireEvent.change(screen.getByLabelText('Find a learner'), { target: { value: 'Ami' } });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     await screen.findByRole('option', { name: 'Otieno, Amina (1)' });
-    expect(get.mock.calls.at(-1)).toEqual(['/students/picker', { params: { limit: 50, search: 'Ami' } }]);
+    expect(get.mock.calls[get.mock.calls.length - 1]).toEqual(['/students/picker', { params: { limit: 50, search: 'Ami' } }]);
   });
 });

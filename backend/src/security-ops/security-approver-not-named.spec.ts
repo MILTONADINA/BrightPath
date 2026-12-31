@@ -23,7 +23,7 @@ describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)'
     const f = lifecycleFixture();
     const source = {
       ...f.authority,
-      hasNamedApprover: jest.fn().mockResolvedValue(false),
+      hasAppointee: jest.fn().mockResolvedValue(false),
     };
     const types = new SecurityGovernedConfigurationService(
       asPrisma(f.db),
@@ -44,11 +44,9 @@ describe('a school that has named nobody is told so (FR-027, feature 55 FR-018)'
         'facility.workorder.safety.record',
       ),
     );
-    expect(source.hasNamedApprover).toHaveBeenCalledWith(
+    expect(source.hasAppointee).toHaveBeenCalledWith(
       ACTOR.schoolId,
       'facility.workorder_type.publish',
-      undefined,
-      undefined,
     );
     expect(f.db.writtenTables()).toEqual([]);
   });

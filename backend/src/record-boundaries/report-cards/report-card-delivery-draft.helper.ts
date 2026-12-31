@@ -24,7 +24,7 @@ export type DeliveryPublicationInput = Pick<
   'intentId' | 'baseVersion' | 'reason' | 'evidence' | 'provenance'
 > & { draftId: string };
 
-/** FR-045: one append-only draft per intent, with its audit fact. */
+/** FR-050: one append-only draft per intent, with its audit fact. */
 export async function saveDeliveryDraft(
   tx: Prisma.TransactionClient,
   actor: DeliveryActor,

@@ -28,7 +28,7 @@ function admitted() {
     .mockReturnValue(true);
 }
 
-describe('FR-040 the service refuses without a named approver', () => {
+describe('FR-045 the service refuses without a named approver', () => {
   it('policy publication refuses before any transaction', async () => {
     admitted();
     const s = deliveryStore({ policies: [] });
@@ -60,7 +60,7 @@ describe('FR-040 the service refuses without a named approver', () => {
   });
 });
 
-describe('FR-041 and FR-042 invalid input is refused before a write', () => {
+describe('FR-046 and FR-047 invalid input is refused before a write', () => {
   it('the service refuses a provider-confirmed state from a manual observation', async () => {
     admitted();
     const s = deliveryStore();
@@ -122,7 +122,7 @@ describe('FR-041 and FR-042 invalid input is refused before a write', () => {
   });
 });
 
-describe('FR-042 only the current published issue takes an observation', () => {
+describe('FR-047 only the current published issue takes an observation', () => {
   it.each([
     ['a withdrawn issue', [{ ...issueRow, publication_state: 'WITHDRAWN' }]],
     [
@@ -141,7 +141,7 @@ describe('FR-042 only the current published issue takes an observation', () => {
   });
 });
 
-describe('FR-043 a delivery decision is applied once', () => {
+describe('FR-048 a delivery decision is applied once', () => {
   it('an exact repeat of an observation stores one record and one audit fact', async () => {
     const s = deliveryStore();
     const first = await writeDeliveryObservation(s.db, actor, observation, NOW);

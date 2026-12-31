@@ -29,7 +29,7 @@ const correction = { ...observation, supersedesId: PREV };
 describe.each([
   ['another tenant', { tenant_id: T2 }, { tenant_id: T2 }],
   ['a sibling school', { organization_id: O2 }, { school_id: O2 }],
-])('FR-044 delivery isolation from %s', (_label, foreign, foreignAudit) => {
+])('FR-049 delivery isolation from %s', (_label, foreign, foreignAudit) => {
   it('issue lookup: a foreign issue is not found and nothing is written', async () => {
     const s = deliveryStore({ issues: [{ ...issueRow, ...foreign }] });
     await expect(
@@ -133,7 +133,7 @@ describe.each([
   });
 });
 
-describe('FR-044 guardian link and request scope', () => {
+describe('FR-049 guardian link and request scope', () => {
   it.each([
     ['link of another tenant', { tenant_id: T2 }],
     [

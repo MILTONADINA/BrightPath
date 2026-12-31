@@ -55,7 +55,7 @@ export class ReportCardDeliveryLifecycleService {
     );
   }
 
-  /** FR-045: saving a draft needs no approval; publishing it does. */
+  /** FR-050: saving a draft needs no approval; publishing it does. */
   async prepare(caller: DeliveryCaller, input: DeliveryDraftInput, now: Date) {
     assertOfflineOperationAdmitted(
       isReportCardDeliveryLifecycleAdmitted(),
@@ -67,7 +67,7 @@ export class ReportCardDeliveryLifecycleService {
     );
   }
 
-  /** FR-045: content and preparer come from the stored draft, never the request. */
+  /** FR-050: content and preparer come from the stored draft, never the request. */
   async publishDraft(
     caller: DeliveryCaller,
     input: DeliveryPublicationInput,
@@ -95,7 +95,7 @@ export class ReportCardDeliveryLifecycleService {
     return this.publish(actor, publication, now);
   }
 
-  /** FR-045/FR-046: the stored issue names the school and the issuer. */
+  /** FR-050/FR-051: the stored issue names the school and the issuer. */
   async observe(
     caller: DeliveryCaller,
     input: Omit<DeliveryObservationInput, 'subjectId'>,

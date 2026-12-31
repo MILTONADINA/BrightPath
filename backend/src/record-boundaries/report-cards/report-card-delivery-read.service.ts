@@ -26,7 +26,7 @@ function unknownCursor(): never {
   throw new BadRequestException('Invalid pagination cursor');
 }
 
-/** FR-046: the delivery lists, scoped to one school, as live keyset pages. */
+/** FR-051: the delivery lists, scoped to one school, as live keyset pages. */
 @Injectable()
 export class ReportCardDeliveryReadService {
   constructor(private readonly prisma: PrismaService) {}

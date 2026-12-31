@@ -41,7 +41,7 @@ import { ReportCardDeliveryReadService } from './report-card-delivery-read.servi
 import { versionView } from './report-card-delivery.view.helper';
 
 /**
- * FR-045 / FR-046 delivery policy. Deny by default: no role holds these grants
+ * FR-050 / FR-051 delivery policy. Deny by default: no role holds these grants
  * and no operation is catalogued, so every route refuses today.
  */
 @ApiTags('Report card deliveries')

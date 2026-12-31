@@ -1,3 +1,4 @@
+import { isImpersonatedRequest } from '../common/request-identity';
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -23,10 +24,17 @@ type ProfileReader = Pick<PrismaService, 'profiles'>;
 
 export async function resolveSecurityActor(
   prisma: ProfileReader,
-  user: { sub?: string; tenant_id?: string } | undefined,
+  user:
+    | {
+        sub?: string;
+        tenant_id?: string;
+        actorSub?: string;
+        impersonationSessionId?: string;
+      }
+    | undefined,
 ): Promise<SecurityActor> {
   const userId = user?.sub;
-  if (!userId) throw schoolScopeRequired();
+  if (!userId || isImpersonatedRequest({ user })) throw schoolScopeRequired();
   const profile = await prisma.profiles.findFirst({
     where: { id: userId },
     select: { tenant_id: true, organization_id: true },

@@ -40,7 +40,7 @@ import { ReportCardDeliveryLifecycleService } from './report-card-delivery-lifec
 import { ReportCardDeliveryReadService } from './report-card-delivery-read.service';
 import { draftView } from './report-card-delivery.view.helper';
 
-/** FR-045 / FR-046 delivery policy drafts. Deny by default, like publication. */
+/** FR-050 / FR-051 delivery policy drafts. Deny by default, like publication. */
 @ApiTags('Report card deliveries')
 @ApiBearerAuth('supabase-jwt')
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })

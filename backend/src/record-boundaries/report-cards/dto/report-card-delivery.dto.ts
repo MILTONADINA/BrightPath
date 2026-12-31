@@ -20,7 +20,7 @@ import {
 const CHANNEL = /^[a-z][a-z0-9_]{0,39}$/;
 const NOT_BLANK = /\S/;
 
-/** Common to every delivery write: the intent and why. FR-046: no school. */
+/** Common to every delivery write: the intent and why. FR-051: no school. */
 class DeliveryDecisionBodyDto {
   @ApiProperty({
     format: 'uuid',

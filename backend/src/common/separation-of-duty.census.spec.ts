@@ -291,21 +291,21 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'reportcard.delivery.policy.draft.create',
     proofs: [
-      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-051.spec.ts',
       'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
     ],
   },
   {
     id: 'reportcard.delivery.policy.publish',
     proofs: [
-      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-051.spec.ts',
       'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
     ],
   },
   {
     id: 'reportcard.delivery.observation.record',
     proofs: [
-      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-046.spec.ts',
+      'src/record-boundaries/report-cards/report-card-delivery.controller.FR-051.spec.ts',
       'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
     ],
   },

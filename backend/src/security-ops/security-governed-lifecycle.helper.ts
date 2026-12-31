@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { isUUID } from 'class-validator';
+import type { ApproverFamily } from '../approver-grants/approver-families';
 import {
   principalInSchool,
   securityIntentDigest,
@@ -23,7 +24,12 @@ export type SecurityLifecycleOperation =
  * Resolves a CURRENT school appointment on this transaction, including the
  * grantor's current delegation ceiling. No adapter is bound by this change.
  */
-export interface SecurityLifecycleAuthoritySource extends NamedApproverDirectory {
+export interface SecurityLifecycleAuthoritySource {
+  /** An appointment is for an operation, not an approver-grant family. */
+  hasAppointee?(
+    schoolId: string,
+    operation: SecurityLifecycleOperation,
+  ): Promise<boolean>;
   resolve(
     tx: Prisma.TransactionClient,
     actor: SecurityActor,
@@ -76,7 +82,7 @@ export interface NamedApproverDirectory {
 export async function requireSomeoneNamed(
   source: NamedApproverDirectory,
   schoolId: string,
-  family: string,
+  family: ApproverFamily,
   code: string,
   personId?: string,
   tx?: Prisma.TransactionClient,
@@ -85,14 +91,18 @@ export async function requireSomeoneNamed(
     source.hasNamedApprover &&
     !(await source.hasNamedApprover(schoolId, family, personId, tx))
   )
-    // Code and message are what reach a screen: the filter drops other fields.
-    throw new ForbiddenException({
-      code,
-      message:
-        'No approver named yet. Invite a person and name them as an approver.',
-      prompt: 'name_approver',
-      family,
-    });
+    nobodyNamed(code, family);
+}
+
+/** Code and message are what reach a screen: the filter drops other fields. */
+function nobodyNamed(code: string, family: string): never {
+  throw new ForbiddenException({
+    code,
+    message:
+      'No approver named yet. Invite a person and name them as an approver.',
+    prompt: 'name_approver',
+    family,
+  });
 }
 
 export async function requireLifecycleAuthority(
@@ -104,12 +114,11 @@ export async function requireLifecycleAuthority(
 ): Promise<string> {
   if (!source)
     lifecycleUnavailable('SECURITY_LIFECYCLE_AUTHORITY_NOT_AVAILABLE');
-  await requireSomeoneNamed(
-    source,
-    actor.schoolId,
-    operation,
-    'SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED',
-  );
+  if (
+    source.hasAppointee &&
+    !(await source.hasAppointee(actor.schoolId, operation))
+  )
+    nobodyNamed('SECURITY_LIFECYCLE_APPOINTEE_NOT_NAMED', operation);
   const grant = await source.resolve(tx, actor, operation, now);
   if (
     !grant ||

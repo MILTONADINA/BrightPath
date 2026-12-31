@@ -45,7 +45,7 @@ export function deliveryRecordActor<R extends { organization_id: string }>(
 }
 
 /**
- * FR-046: with no record to name it, the one school of the caller's scope. A
+ * FR-051: with no record to name it, the one school of the caller's scope. A
  * group is not a school (ADR-006). Several schools are refused, never guessed.
  */
 export async function deliveryOwnSchoolActor(

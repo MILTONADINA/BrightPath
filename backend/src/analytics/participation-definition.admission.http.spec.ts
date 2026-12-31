@@ -213,15 +213,15 @@ const WRITTEN = [
   'participation_indicator_definitions',
 ] as const;
 
-const rowsWritten = async (database: Database) => {
-  const tables = database as unknown as Record<
-    string,
-    { findMany: (query: object) => Promise<unknown[]> }
-  >;
-  return Promise.all(
-    WRITTEN.map(async (name) => (await tables[name].findMany({})).length),
+const rowsWritten = async (database: Database) =>
+  Promise.all(
+    WRITTEN.map(async (name) => {
+      const table = database[name] as {
+        findMany: (query: object) => Promise<unknown[]>;
+      };
+      return (await table.findMany({})).length;
+    }),
   );
-};
 
 /** One request against a fresh store. */
 async function answer(
@@ -262,13 +262,18 @@ describe('Feature 63 FR-013/FR-017 participation definition admission', () => {
         });
       });
 
+      // APPROVER_NOT_NAMED: the school asked for has nobody who could approve.
       it.each([
-        ['without the nomination', { unnamed: true }],
-        ['for another school of the tenant', { school: SIBLING }],
-        ['in a support session', { support: 'support-1' }],
-      ])('refuses %s and writes nothing', async (_name, change) => {
+        ['without the nomination', { unnamed: true }, 'APPROVER_REQUIRED'],
+        [
+          'for another school of the tenant',
+          { school: SIBLING },
+          'APPROVER_NOT_NAMED',
+        ],
+        ['in a support session', { support: 'x' }, 'APPROVER_REQUIRED'],
+      ])('refuses %s and writes nothing', async (_name, change, code) => {
         const result = await answer(route, change);
-        expect(result.answer).toMatch(/^403 /);
+        expect(result.answer).toBe(`403 INDICATOR.DEFINITION.${code}`);
         expect(result.wrote).toBe(false);
       });
     },

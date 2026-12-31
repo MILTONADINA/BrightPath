@@ -13,6 +13,7 @@ const mockGet = vi.fn();
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: (...a: unknown[]) => mockGet(...a), post: vi.fn() } }));
 // The page asks the capability projection whether to offer the invitation link.
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: null }) }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => true }));
 
 import PlatformTenantLifecyclePage from '../PlatformTenantLifecyclePage';
 import { SUSPENSION_ID, TENANT_ID, TENANT_NAME, refusal, renderWithClient } from './render-helpers';

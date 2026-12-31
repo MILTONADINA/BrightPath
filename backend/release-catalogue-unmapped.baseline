@@ -2573,9 +2573,6 @@ POST /api/v1/platform/tenants/:tenantId/slug-claims
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm
 POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release
 POST /api/v1/platform/tenants/:tenantId/subscription
-POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions
-POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift
-POST /api/v1/platform/tenants/:tenantId/trials
 POST /api/v1/platform/transfer-requests/:id/review
 POST /api/v1/platform/webhooks/:id/test
 POST /api/v1/preprimary/students/:studentId/daily-report

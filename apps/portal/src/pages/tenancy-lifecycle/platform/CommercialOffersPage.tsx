@@ -18,12 +18,14 @@ import TableHead from '@mui/material/TableHead';
 import TableRow from '@mui/material/TableRow';
 import Typography from '@mui/material/Typography';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { useAuth } from '@/contexts/AuthContext';
 import { backendApi } from '@/lib/backend-api';
 import { OFFLINE_COPY, isDenied } from '../lifecycle-screen-shared';
 import OfferApprovalDialog from './OfferApprovalDialog';
 import OfferCreateDialog from './OfferCreateDialog';
 import {
-  DENIED_COPY,
+  offerReadFailure,
   OFFER_STATUS_LABEL,
   formatInstant,
   offerStatus,
@@ -41,6 +43,10 @@ const VISUALLY_HIDDEN = {
 
 export default function CommercialOffersPage() {
   const online = useOnline();
+  const { profile } = useAuth();
+  const list = useIsOperationAdmitted('saas.catalog.offer_list');
+  const draft = useIsOperationAdmitted('saas.catalog.offer_draft');
+  const approve = useIsOperationAdmitted('saas.catalog.offer_approve');
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [approving, setApproving] = useState<CommercialOffer | null>(null);
@@ -53,7 +59,9 @@ export default function CommercialOffersPage() {
   }, [notice]);
 
   const offers = useInfiniteQuery({
-    queryKey: QUERY_KEY,
+    queryKey: [...QUERY_KEY, profile?.id],
+    enabled: online && list,
+    gcTime: 0,
     retry: false,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
@@ -76,9 +84,9 @@ export default function CommercialOffersPage() {
     <Box sx={{ p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, flexWrap: 'wrap' }}>
         <Typography variant="h4" component="h1">Commercial offers</Typography>
-        <Button variant="contained" onClick={() => setCreating(true)} disabled={!online}>
+        {draft && <Button variant="contained" onClick={() => setCreating(true)} disabled={!online}>
           Draft an offer
-        </Button>
+        </Button>}
       </Box>
       <Typography variant="body2">
         Only an approved, current offer addressed to a tenant can become its subscription terms.
@@ -90,11 +98,11 @@ export default function CommercialOffersPage() {
           {notice}
         </Alert>
       )}
-      {offers.isLoading ? (
+      {!online || !list ? null : offers.isLoading ? (
         <Skeleton variant="rounded" height={240} aria-label="Loading offers" />
       ) : offers.isError ? (
         <Alert severity={isDenied(offers.error) ? 'info' : 'error'}>
-          {isDenied(offers.error) ? DENIED_COPY : platformRefusalMessage(offers.error)}
+          {offerReadFailure(offers.error)}
         </Alert>
       ) : rows.length === 0 ? (
         <Alert severity="info" role="status">No offers have been drafted yet.</Alert>
@@ -132,7 +140,7 @@ export default function CommercialOffersPage() {
                         {offer.approved_at ? ` (approved ${formatInstant(offer.approved_at)})` : ''}
                       </TableCell>
                       <TableCell>
-                        {offer.state === 'draft' && (
+                        {approve && profile?.id && offer.authored_by !== profile.id && offer.state === 'draft' && (
                           <Button size="small" variant="outlined" disabled={!online} onClick={() => setApproving(offer)}>
                             Review and approve
                           </Button>
@@ -156,15 +164,15 @@ export default function CommercialOffersPage() {
       {offers.isFetchNextPageError && (
         <Alert severity="error">{platformRefusalMessage(offers.error)}</Alert>
       )}
-      <OfferCreateDialog
+      {draft && <OfferCreateDialog
         open={creating}
         onClose={() => setCreating(false)}
         onDone={(offer) => {
           setCreating(false);
           refresh(`Draft ${offer.offer_key} v${offer.version} saved. A different operator must approve it.`);
         }}
-      />
-      <OfferApprovalDialog
+      />}
+      {list && approve && approving && profile?.id && approving.authored_by !== profile.id && <OfferApprovalDialog
         open={approving !== null}
         offer={approving}
         onClose={() => setApproving(null)}
@@ -172,7 +180,7 @@ export default function CommercialOffersPage() {
           setApproving(null);
           refresh(`Offer ${offer.offer_key} v${offer.version} approved.`);
         }}
-      />
+      />}
     </Box>
   );
 }

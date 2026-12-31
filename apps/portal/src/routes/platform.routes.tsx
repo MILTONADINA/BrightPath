@@ -84,6 +84,9 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
+// operator release control
+const OperatorTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/OperatorTerms"), "OperatorTerms");
+
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),
   rbacRoute("/platform-admin/dashboard", PlatformAdminDashboard),
@@ -174,4 +177,6 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform/saas-lifecycle/subscriptions", SaasSubscriptionConsole),
   rbacRoute("/platform/saas-lifecycle/release-operations", ReleaseOperationsViewer),
   rbacRoute("/platform/job-schedules", JobSchedulesPage),
+  // operator release control
+  rbacRoute("/platform-admin/operator-terms", OperatorTerms),
 ];

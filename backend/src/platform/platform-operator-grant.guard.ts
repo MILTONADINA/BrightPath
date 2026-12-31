@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
+import { isImpersonatedRequest } from '../common/request-identity';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
 import { PrismaService } from '../prisma/prisma.service';
@@ -20,6 +21,8 @@ export class PlatformOperatorGrantGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    if (isImpersonatedRequest(req) || req.user?.tenant_id)
+      throw new ForbiddenException('Platform operator authority required');
     const principalId = req.user?.sub;
     if (!(await holdsLivePlatformOperator(this.prisma, principalId ?? '')))
       throw new ForbiddenException('Platform operator authority required');

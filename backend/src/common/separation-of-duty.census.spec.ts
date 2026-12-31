@@ -264,6 +264,43 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
+  // operator release control: BM-242 roster operations; classify required actors without enabling.
+  // merge-receipts/verifier-operator-release-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'profile.locale.admit',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'ops.signal_inventory.draft',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'ops.signal_inventory.approve',
+    proofs: [
+      'src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts',
+    ],
+  },
+  {
+    id: 'release.manifest.admit',
+    proofs: ['src/auth/role-grants/operator-release.http.spec.ts'],
+  },
+  {
+    id: 'release.manifest.transition',
+    proofs: ['src/auth/role-grants/operator-release.http.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_draft',
+    proofs: ['src/auth/role-grants/operator-release.http.spec.ts'],
+  },
+  {
+    id: 'saas.catalog.offer_approve',
+    proofs: ['src/auth/role-grants/operator-release.http.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -489,6 +526,18 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // operator release control: BM-242 roster operations; classify required actors without enabling.
+  // merge-receipts/verifier-operator-release-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  // Reads, checks and individual lifecycle acts do not approve their own draft.
+  'profile.claims.check',
+  'profile.budget.record',
+  'release.cohort.read',
+  'release.manifest.read',
+  'saas.catalog.offer_list',
+  'saas.trial.start',
+  'saas.suspend.apply',
+  'saas.suspend.lift',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

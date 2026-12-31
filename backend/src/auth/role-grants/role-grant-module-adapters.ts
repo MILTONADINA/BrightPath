@@ -11,6 +11,7 @@ import type {
   ApprovalCapability,
   RoleCapability,
 } from './first-school-role.catalogue';
+import { operatorReleaseDecision } from './operator-release-decision.helper';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { RoleGrantResolver } from './role-grant.resolver';
 
@@ -192,6 +193,22 @@ export class RoleGrantTenancyLifecycleGrants implements TenancyLifecycleGrantPor
     const operation = TENANCY_LIFECYCLE_LIST_A[capability];
     if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);
     if (!this.sources) return Promise.resolve(false);
+    if (
+      [
+        'saas.catalog.manage',
+        'saas.catalog.approve',
+        'saas.trial.start',
+        'saas.suspend',
+      ].includes(capability)
+    ) {
+      return this.sources
+        .decide({
+          personId: actorUserId,
+          capability,
+          records: acting?.records,
+        })
+        .then(operatorReleaseDecision);
+    }
     return this.sources.holdsForCaller(actorUserId, capability, acting);
   }
 }
@@ -212,6 +229,11 @@ export class RoleGrantCohortProfilesGrants implements CohortProfilesCapabilityGr
     const operation = COHORT_PROFILES_LIST_A[capability];
     if (operation) return this.resolver.holdsOnPlatform(actorUserId, operation);
     if (!this.sources) return Promise.resolve(false);
+    if (capability.startsWith('release.')) {
+      return this.sources
+        .decide({ personId: actorUserId, capability, drafterId })
+        .then(operatorReleaseDecision);
+    }
     return this.sources.holdsForCaller(actorUserId, capability, { drafterId });
   }
 

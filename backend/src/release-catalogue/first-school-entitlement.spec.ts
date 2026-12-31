@@ -43,11 +43,22 @@ describe('FIRST-SCHOOL-ENTITLEMENT G1 exact activation bindings', () => {
     },
   );
 
-  it('leaves trials uncatalogued and the prototype outside the typed catalogue', () => {
+  it('keeps trials out of activatable bindings and the prototype outside the catalogue', () => {
     const bindings = RELEASE_CATALOGUE_ENTRIES.map((entry) => entry.binding);
-    expect(bindings).not.toContain(
-      'POST /api/v1/platform/tenants/:tenantId/trials',
+    const trial = RELEASE_CATALOGUE_ENTRIES.filter(
+      (e) => e.binding === 'POST /api/v1/platform/tenants/:tenantId/trials',
     );
+    expect(trial).toEqual([
+      expect.objectContaining({
+        deny_only: true,
+        requirement_id: 'BP-OPERATOR-START-TRIAL-001',
+      }),
+    ]);
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.filter((e) => !e.deny_only).map(
+        (e) => e.binding,
+      ),
+    ).not.toContain('POST /api/v1/platform/tenants/:tenantId/trials');
     expect(bindings).not.toContain('POST /api/v1/entitlements/subscription');
   });
 });

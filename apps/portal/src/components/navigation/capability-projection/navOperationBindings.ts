@@ -150,6 +150,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // operator release control
+  '/platform-admin/release-control': 'release.manifest.read',
+  '/platform-admin/commercial-offers': 'saas.catalog.offer_list',
+  '/platform-admin/operator-terms': 'saas.trial.start',
 });
 
 /**
@@ -165,5 +169,16 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
 /** Does `admitted` open `route`, whose binding is `bound`? */
 export function opensRoute(route: string, bound: string, admitted: ReadonlySet<string>): boolean {
   const also = Object.prototype.hasOwnProperty.call(NAV_ALSO_ADMITS, route) ? NAV_ALSO_ADMITS[route] : undefined;
-  return [bound, also].some((id) => id !== undefined && admitted.has(id));
+  const alternatives = additionalOperatorDuties(route);
+  return [bound, also, ...alternatives].some((id) => id !== undefined && admitted.has(id));
+}
+
+// operator release control: only the corresponding panel opens inside a shared page.
+export function additionalOperatorDuties(route: string): readonly string[] {
+  switch (route) {
+    case '/platform-admin/release-control': return ['release.cohort.read', 'release.manifest.draft', 'release.manifest.admit'];
+    case '/platform-admin/commercial-offers': return ['saas.catalog.offer_draft'];
+    case '/platform-admin/operator-terms': return ['saas.suspend.apply', 'saas.suspend.lift'];
+    default: return [];
+  }
 }

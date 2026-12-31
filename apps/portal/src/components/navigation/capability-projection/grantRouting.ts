@@ -70,7 +70,13 @@ function routeOwns(root: string, path: string): boolean {
 }
 
 /** Pages no role label opens: only a live grant's own operation does (INV-AUTHZ-343). */
-const GRANT_ONLY_ROUTES: readonly string[] = ['/platform-admin/administrator-invitations'];
+const GRANT_ONLY_ROUTES: readonly string[] = [
+  '/platform-admin/administrator-invitations',
+  // operator release control
+  '/platform-admin/release-control',
+  '/platform-admin/commercial-offers',
+  '/platform-admin/operator-terms',
+];
 
 export function isGrantOnlyRoute(path: string): boolean {
   return GRANT_ONLY_ROUTES.some((root) => routeOwns(root, path));

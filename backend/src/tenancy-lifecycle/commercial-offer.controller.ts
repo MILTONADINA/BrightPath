@@ -22,8 +22,7 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import {
   TenancyLifecycleApproveOfferDto,
   TenancyLifecycleCreateOfferDto,
@@ -44,8 +43,7 @@ import {
   description: 'LIFECYCLE.OPERATION.NOT_GRANTED or LIFECYCLE.STEP_UP.REQUIRED',
 })
 @Controller('platform/commercial-offers')
-@UseGuards(SupabaseGuard, RolesGuard)
-@Roles(UserRole.PLATFORM_ADMIN)
+@UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
 export class CommercialOfferController {
   constructor(
     private readonly authority: TenancyLifecycleAuthority,

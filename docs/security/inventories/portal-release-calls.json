@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 245,
+  "catalogue_entry_count": 248,
   "counts": {
     "OK": 90,
-    "UNCATALOGUED": 3981,
-    "NOT-ENABLED": 656
+    "UNCATALOGUED": 3980,
+    "NOT-ENABLED": 659
   },
-  "failures": 4637,
+  "failures": 4639,
   "screens": [
     {
       "route": "/teacher/home",
@@ -384,7 +384,7 @@
         "BP-SAAS-ACTIVATE-001"
       ],
       "reason": "List A rows 1-3: operator first-school provisioning, containment and activation; include mixed-action existing screens without assuming every action is enabled.",
-      "call_sites": 29
+      "call_sites": 30
     },
     {
       "route": "/platform-admin/subscriptions",
@@ -75198,6 +75198,46 @@
     {
       "screen": "PlatformTenantLifecycle",
       "route": "/platform-admin/tenants/:id/lifecycle",
+      "operation": "PlatformSubscriptionsController_getTenantSubscription",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/subscription",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/EntitlementSuspensionDialog.tsx:100",
+      "column": 30,
+      "source_path": "/platform/tenants/{*}/subscription",
+      "expression": "backendApi.get<{ id: string; tenant_id: string; status: string } | null>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:28",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/EntitlementSuspensionDialog.tsx:52"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "PlatformTenantLifecycle",
+      "route": "/platform-admin/tenants/:id/lifecycle",
+      "operation": "TenantPlatformLifecycleController_status",
+      "binding": "GET /api/v1/platform/tenants/provision/:intentId",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/EntitlementSuspensionDialog.tsx:100",
+      "column": 30,
+      "source_path": "/platform/tenants/{*}/subscription",
+      "expression": "backendApi.get<{ id: string; tenant_id: string; status: string } | null>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:28",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/EntitlementSuspensionDialog.tsx:52"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "PlatformTenantLifecycle",
+      "route": "/platform-admin/tenants/:id/lifecycle",
       "operation": "LifecycleTimelineController_list",
       "binding": "GET /api/v1/platform/tenants/:tenantId/lifecycle",
       "catalogue_id": null,
@@ -75244,7 +75284,7 @@
       "requirement_id": "BP-SAAS-OFFER-LIST-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:229",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:236",
       "column": 28,
       "source_path": "/platform/commercial-offers",
       "expression": "backendApi.get<OfferPage>('/platform/commercial-offers', { params })",
@@ -75252,8 +75292,8 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:223"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:39",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:230"
       ],
       "allowlist_reason": null
     },
@@ -75266,7 +75306,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:254",
       "column": 26,
       "source_path": "/platform/tenants/{*}/activation-offers",
       "expression": "backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>(",
@@ -75274,8 +75314,8 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:246"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:39",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:253"
       ],
       "allowlist_reason": null
     },
@@ -75288,7 +75328,7 @@
       "requirement_id": "BP-SAAS-ACTIVATE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:247",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:254",
       "column": 26,
       "source_path": "/platform/tenants/{*}/activation-offers",
       "expression": "backendApi.get<{ items: CommercialOffer[]; truncated: boolean }>(",
@@ -75296,8 +75336,8 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/SubscriptionActivationDialog.tsx:52",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:40",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:246"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/OfferChoiceField.tsx:39",
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:253"
       ],
       "allowlist_reason": null
     },
@@ -75310,7 +75350,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:90",
       "column": 26,
       "source_path": "/platform/tenants/{*}/deletion-plans",
       "expression": "backendApi.post<T>(",
@@ -75318,7 +75358,7 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:89"
       ],
       "allowlist_reason": null
     },
@@ -75327,11 +75367,11 @@
       "route": "/platform-admin/tenants/:id/lifecycle",
       "operation": "EntitlementSuspensionController_lift",
       "binding": "POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "saas.suspend.lift",
+      "requirement_id": "BP-OPERATOR-LIFT-TERMS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:90",
       "column": 26,
       "source_path": "/platform/tenants/{*}/subscriptions/{*}/suspensions/{*}/lift",
       "expression": "backendApi.post<T>(",
@@ -75339,7 +75379,7 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:89"
       ],
       "allowlist_reason": null
     },
@@ -75348,11 +75388,11 @@
       "route": "/platform-admin/tenants/:id/lifecycle",
       "operation": "EntitlementSuspensionController_suspend",
       "binding": "POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "saas.suspend.apply",
+      "requirement_id": "BP-OPERATOR-SUSPEND-TERMS-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:90",
       "column": 26,
       "source_path": "/platform/tenants/{*}/subscriptions/{*}/suspensions",
       "expression": "backendApi.post<T>(",
@@ -75360,7 +75400,7 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:89"
       ],
       "allowlist_reason": null
     },
@@ -75373,7 +75413,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:90",
       "column": 26,
       "source_path": "/platform/tenants/{*}/cancellations",
       "expression": "backendApi.post<T>(",
@@ -75381,7 +75421,7 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:89"
       ],
       "allowlist_reason": null
     },
@@ -75394,7 +75434,7 @@
       "requirement_id": "BP-SAAS-ACTIVATE-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:90",
       "column": 26,
       "source_path": "/platform/tenants/{*}/subscriptions",
       "expression": "backendApi.post<T>(",
@@ -75402,7 +75442,7 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:89"
       ],
       "allowlist_reason": null
     },
@@ -75411,11 +75451,11 @@
       "route": "/platform-admin/tenants/:id/lifecycle",
       "operation": "TenantSubscriptionTermsController_startTrial",
       "binding": "POST /api/v1/platform/tenants/:tenantId/trials",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "catalogue_id": "saas.trial.start",
+      "requirement_id": "BP-OPERATOR-START-TRIAL-001",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:83",
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:90",
       "column": 26,
       "source_path": "/platform/tenants/{*}/trials",
       "expression": "backendApi.post<T>(",
@@ -75423,7 +75463,7 @@
         "apps/portal/src/routes/platform.routes.tsx:28",
         "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:40",
         "apps/portal/src/pages/tenancy-lifecycle/platform/DeletionPlanViewer.tsx:33",
-        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:82"
+        "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts:89"
       ],
       "allowlist_reason": null
     },
@@ -75436,7 +75476,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:55",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:58",
       "column": 30,
       "source_path": "/platform/tenants/{*}",
       "expression": "backendApi.get<{ id: string; name?: string | null }>(`/platform/tenants/${tenantId}`)",
@@ -75455,7 +75495,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:55",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:58",
       "column": 30,
       "source_path": "/platform/tenants/{*}",
       "expression": "backendApi.get<{ id: string; name?: string | null }>(`/platform/tenants/${tenantId}`)",
@@ -75474,7 +75514,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:55",
+      "location": "apps/portal/src/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage.tsx:58",
       "column": 30,
       "source_path": "/platform/tenants/{*}",
       "expression": "backendApi.get<{ id: string; name?: string | null }>(`/platform/tenants/${tenantId}`)",

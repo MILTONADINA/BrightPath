@@ -63,6 +63,17 @@ function routeGateAdmits(
   const entry = RELEASE_CATALOGUE_ENTRIES.find(
     (row) => `backend:${row.binding}` === executionId,
   );
+  // operator release control: this helper is reached only for a non-release
+  // runtime. Publish screen candidates, never a release admission. The caller
+  // intersects these with a live platform grant; each route checks its roster.
+  if (
+    entry?.deny_only &&
+    entry.gates.includes('operator-roster') &&
+    (entry.catalogue_operation_id.startsWith('release.manifest.') ||
+      entry.catalogue_operation_id === 'release.cohort.read' ||
+      entry.catalogue_operation_id.startsWith('saas.'))
+  )
+    return true;
   const requirement = IDENTITY_REQUIREMENT_IDS.find(
     (id) => id === entry?.requirement_id,
   );

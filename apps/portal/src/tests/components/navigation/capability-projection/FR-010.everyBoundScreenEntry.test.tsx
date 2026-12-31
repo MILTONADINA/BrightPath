@@ -50,7 +50,7 @@ import generated from '@/tests/support/capability-ids.generated.json';
 import { EMITTABLE_CAPABILITY_IDS, emittable, pendingId } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
-import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { additionalOperatorDuties, NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 
@@ -65,7 +65,15 @@ const NO_ENTRY: Record<string, string> = {
  * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
  * their routes. Enabling one fails the check below and takes it off this list.
  */
-const NOT_IN_RELEASE_BUILD: readonly string[] = ['/owner/schools/topology', '/owner/settings/domain'];
+const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  '/owner/schools/topology', '/owner/settings/domain',
+  // operator release control: BM-242 J028–J034, distinct pending bindings, no List C admission.
+  // merge-receipts/verifier-operator-release-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/platform-admin/release-control',
+  '/platform-admin/commercial-offers',
+  '/platform-admin/operator-terms',
+];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)
@@ -196,7 +204,7 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it.each(SCREENS)('$href: a person holding everything but $id does not see the entry', async ({ href, id }) => {
     signIn(href);
-    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && held !== NAV_ALSO_ADMITS[href]));
+    serves([...EMITTABLE_CAPABILITY_IDS].filter((held) => held !== id && held !== NAV_ALSO_ADMITS[href] && !additionalOperatorDuties(href).includes(held)));
     app();
     await waitFor(() => expect(linked().length).toBeGreaterThan(5));
     expect(linked()).not.toContain(href);

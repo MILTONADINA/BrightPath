@@ -19,6 +19,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ManifestTransitionAuthority } from '../auth/role-grants/manifest-transition-authority';
 import { CohortProfilesAccessService } from './cohort-profiles-access.service';
@@ -53,7 +54,7 @@ type IdentityRequest = { user?: { sub?: string | null } };
 @ApiUnauthorizedResponse({ description: 'Unauthorized' })
 @ApiForbiddenResponse({ description: RELEASE_CONTROL_REFUSALS })
 @Controller('control')
-@UseGuards(SupabaseGuard)
+@UseGuards(SupabaseGuard, PlatformOperatorGrantGuard)
 export class CohortProfileReleaseControlController {
   constructor(
     private readonly access: CohortProfilesAccessService,

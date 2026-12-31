@@ -9,6 +9,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
 import { PrismaService } from '../../prisma/prisma.service';
+import { operatorReleaseDecision } from './operator-release-decision.helper';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 
 @Injectable()
@@ -25,7 +26,7 @@ export class ManifestTransitionAuthority {
     const drafterId = await this.drafterOf(personId, manifestId);
     const capability = 'release.manifest.transition';
     const question = { capability, personId, drafterId };
-    return (await this.sources.decide(question)).granted;
+    return operatorReleaseDecision(await this.sources.decide(question));
   }
 
   /** FR-057: the route's refusal; anything but `true` is a refusal. */

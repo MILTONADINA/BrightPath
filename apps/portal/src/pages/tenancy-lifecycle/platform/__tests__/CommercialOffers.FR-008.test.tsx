@@ -9,6 +9,10 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'approver-2' } }) }));
+const elevated = vi.hoisted(() => vi.fn(async () => true));
+vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ requestStepUp: elevated }) }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({ useIsOperationAdmitted: () => true }));
 vi.mock('@/lib/backend-api', () => ({
   backendApi: { get: (...a: unknown[]) => mockGet(...a), post: (...a: unknown[]) => mockPost(...a) },
 }));
@@ -51,6 +55,8 @@ describe('FR-008 commercial offer catalogue', () => {
     fireEvent.change(screen.getByLabelText('Confirmation'), { target: { value: 'first-school v3' } });
     fireEvent.click(approve);
     await waitFor(() => expect(mockPost).toHaveBeenCalled());
+    expect(elevated).toHaveBeenCalledWith('PLATFORM_TENANT_LIFECYCLE');
+    expect(elevated.mock.invocationCallOrder[0]).toBeLessThan(mockPost.mock.invocationCallOrder[0]);
     const [path, body, config] = mockPost.mock.calls[0];
     expect(path).toBe(`/platform/commercial-offers/${draft.id}/approve`);
     expect(config.headers['Idempotency-Key']).toBe(body.intent_id);

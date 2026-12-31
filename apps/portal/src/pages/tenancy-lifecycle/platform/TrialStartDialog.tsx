@@ -42,10 +42,13 @@ interface TrialStartDialogProps {
   onDone: (trial: StartedTrial) => void;
 }
 
+import { useOperatorConfirmation } from './useOperatorConfirmation';
+
 export default function TrialStartDialog({ open, tenantId, tenantName, onClose, onDone }: TrialStartDialogProps) {
   const [offer, setOffer] = useState<CommercialOffer | null>(null);
   const [confirmation, setConfirmation] = useState('');
   const [intentId, setIntentId] = useState(newIntentId);
+  const confirmOperator = useOperatorConfirmation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const draft = { offer, confirmation };
@@ -75,6 +78,7 @@ export default function TrialStartDialog({ open, tenantId, tenantName, onClose, 
     setSaving(true);
     setError(null);
     try {
+      await confirmOperator();
       const digest = await offerTermsDigest(offer);
       const trial = await postIntent<StartedTrial>(
         `/platform/tenants/${tenantId}/trials`,

@@ -33,6 +33,7 @@ function build() {
     tenants: { findUnique: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn(async (fn: any) => fn(tx)),
   };
+  tx.commercial_offers.updateMany = prisma.commercial_offers.updateMany;
   return { tx, prisma, service: new CommercialOfferService(prisma) };
 }
 

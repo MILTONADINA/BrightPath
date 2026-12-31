@@ -1,10 +1,8 @@
-/**
- * Release Control (feature 08 US-08.5, FR-005, FR-009; Screen Requirements:
- * platform-admin manifests, cohorts). Read-only: state, transition history,
- * receipts and "verification failed" reason codes. No edit-in-place and no
- * action control renders, because no release-control operation is enabled
- * while ADR-007 is Proposed (INV-TRUTH-003). Online-only.
- */
+/** Online-only release control. Each read and action requires its own projection. */
+import { useIsOperationAdmitted } from "@/components/navigation/capability-projection/useCapabilityProjection";
+import { refusalCode } from "@/pages/tenancy-lifecycle/lifecycle-screen-shared";
+import { ROSTER_NOTICE } from "@/pages/tenancy-lifecycle/platform/platform-lifecycle-shared";
+import { ManifestActions } from "./ManifestActions";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -61,6 +59,7 @@ function MoreButton({ label, onClick, busy }: { label: string; onClick: () => vo
 function ManifestsSection({ enabled }: { enabled: boolean }) {
   const m = useReleaseManifests(enabled);
   if (m.isLoading) return <CohortLoading label="Loading manifests" />;
+  if (refusalCode(m.error) === "OPERATOR_ROSTER_UNVERIFIED") return <Alert severity="warning">{ROSTER_NOTICE}</Alert>;
   if (m.errorKind) return <CohortError kind={m.errorKind} onRetry={() => void m.refetch()} />;
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -127,6 +126,7 @@ function ManifestsSection({ enabled }: { enabled: boolean }) {
                   </TableCell>
                   <TableCell>
                     <TransitionHistory manifest={item} />
+                    <ManifestActions row={item} />
                   </TableCell>
                 </TableRow>
               ))}
@@ -144,6 +144,7 @@ function ManifestsSection({ enabled }: { enabled: boolean }) {
 function CohortsSection({ enabled }: { enabled: boolean }) {
   const c = useCohortMembers(enabled);
   if (c.isLoading) return <CohortLoading label="Loading cohorts" />;
+  if (refusalCode(c.error) === "OPERATOR_ROSTER_UNVERIFIED") return <Alert severity="warning">{ROSTER_NOTICE}</Alert>;
   if (c.errorKind) return <CohortError kind={c.errorKind} onRetry={() => void c.refetch()} />;
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -187,19 +188,18 @@ function CohortsSection({ enabled }: { enabled: boolean }) {
 
 const ReleaseControlPage = () => {
   const online = useOnlineStatus();
+  const manifests = useIsOperationAdmitted("release.manifest.read");
+  const cohorts = useIsOperationAdmitted("release.cohort.read");
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       <PageHeader
         title="Release control"
-        description="Signed manifests, transitions and cohorts. Read-only: changes happen only through signed transitions."
+        description="Signed manifests, transitions and cohorts. Changes require separate approval and verified signatures."
       />
       <OnlineOnlyNotice offline={!online} />
-      <Typography variant="body2" role="note">
-        No release-control action is available here while the signed release authority (ADR-007)
-        is proposed.
-      </Typography>
-      {online && <ManifestsSection enabled={online} />}
-      {online && <CohortsSection enabled={online} />}
+      {online && <ManifestActions />}
+      {online && manifests && <ManifestsSection enabled />}
+      {online && cohorts && <CohortsSection enabled />}
     </Box>
   );
 };

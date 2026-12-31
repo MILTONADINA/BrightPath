@@ -412,6 +412,14 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // operator release control: BM-242 J032/J034, distinct pending bindings, no List C admission.
+  // merge-receipts/verifier-operator-release-192eb45455.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'saas.trial.start': 'POST /api/v1/platform/tenants/:tenantId/trials',
+  'saas.suspend.apply':
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions',
+  'saas.suspend.lift':
+    'POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

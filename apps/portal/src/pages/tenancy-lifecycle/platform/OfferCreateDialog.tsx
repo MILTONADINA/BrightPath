@@ -30,7 +30,6 @@ type FieldSpec = { name: keyof OfferFormValues; label: string; type?: string; mu
 const FIELDS: FieldSpec[] = [
   { name: 'offer_key', label: 'Offer key', help: 'Stable key; each new draft of the key is a new version.' },
   { name: 'plan_code', label: 'Plan code' },
-  { name: 'eligible_tenant_id', label: 'Eligible tenant id', help: 'The single tenant this offer is addressed to.' },
   { name: 'country_code', label: 'Country (ISO 3166-1 alpha-2)' },
   { name: 'currency', label: 'Currency (ISO 4217)' },
   { name: 'price_amount', label: 'Price', help: 'Exact amount; 0 only for an approved no-charge agreement.' },
@@ -43,10 +42,14 @@ const FIELDS: FieldSpec[] = [
   { name: 'entitlements', label: 'Entitlements (JSON object)', multiline: true },
 ];
 
+import OperatorTenantPicker from './OperatorTenantPicker';
+import { useOperatorConfirmation } from './useOperatorConfirmation';
+
 export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreateDialogProps) {
   const [values, setValues] = useState<OfferFormValues>(emptyOfferForm);
   const [touched, setTouched] = useState(false);
   const [intentId, setIntentId] = useState(newIntentId);
+  const confirmOperator = useOperatorConfirmation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,6 +76,7 @@ export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreate
     setSaving(true);
     setError(null);
     try {
+      await confirmOperator();
       const offer = await postIntent<CommercialOffer>('/platform/commercial-offers', offerBody(values), intentId);
       onDone(offer);
     } catch (err) {
@@ -93,6 +97,10 @@ export default function OfferCreateDialog({ open, onClose, onDone }: OfferCreate
           </DialogContentText>
           {error && <Alert severity="error" role="alert" sx={{ mb: 2 }}>{error}</Alert>}
           <Grid container spacing={2}>
+            <Grid size={{ xs: 12 }}>
+              <OperatorTenantPicker value={values.eligible_tenant_id} disabled={saving}
+                onChange={tenant => set('eligible_tenant_id', tenant?.id ?? '')} />
+            </Grid>
             {FIELDS.map((field) => {
               const message = touched ? errors[field.name] : undefined;
               return (

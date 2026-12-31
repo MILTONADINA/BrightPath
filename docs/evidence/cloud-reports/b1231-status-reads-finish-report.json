@@ -1,10 +1,10 @@
 {
  "verdict": "DONE",
- "verdict_note": "All three items are built and verified against the dev commit the branch starts from. dev moved during the session and the join is not done; the gaps below are stated, not closed.",
- "head": "1df0ab7c1134c1d24052619dd317a4c85923493e",
+ "verdict_note": "All three items are built and verified against the dev commit the branch starts from. The 'grant through the product, then open from the menu' test reads the real menu route (GET /me/capabilities) for J076 and J082; J056 does the same in its own repo-contract test with the grant written by the bootstrap CLI. Menu id to page is proved by portal tests with a stubbed transport. The join with the newer dev is not done.",
+ "head": "d1370152f445659ccfe8951a1eb7ae0df68260f7",
  "head_is": "last code commit; this report is one commit on top",
  "base": "origin/dev 2315b5d90a (newest when the branch was started). The item's own commits were cherry-picked from the base branch onto it, so no separate -on-dev branch was made.",
- "hand_written_lines": 3738,
+ "hand_written_lines": 3801,
  "hand_written_lines_note": "added lines against dev, without openapi.json, operation catalogue, generated files, census inventories and the wire inventory",
  "items": {
   "J056": "DONE. GET /api/v1/platform/performance and GET /api/v1/analytics/performance/metrics admit only the duty ops.platform_performance.read (signed roster entry plus live platform_operator grant); uptime, p95, p99, page loads and averages with no sample read 'not measured' with the reason; a 403 reads as refused.",
@@ -31,7 +31,7 @@
   {
    "criterion": "J076/J082 grant written through the product opens the reads",
    "clause": "AC-J082-1, AC-J082-3; feature 19 FR-013",
-   "test": "backend/src/finance/payment-status/status-reads-grant-chain.repo-contract.test.ts",
+   "test": "backend/src/finance/payment-status/status-reads-grant-chain.repo-contract.test.ts (now also asks GET /me/capabilities, which lists neither id before the grant and both after)",
    "red": "none: the code already did this; only the test was added",
    "green": "1 passed",
    "code": "payment-status.controller.ts:37,52; employment-current-transition.controller.ts:39; employment-exit-subjects.controller.ts:36"
@@ -44,14 +44,36 @@
   }
  ],
  "self_check": {
-  "menu": "Payment Status, Employment Status and Platform Performance each have an entry (nav-bound-screens.ts).",
-  "picked_from_lists": "Yes: payments and staff are picked; no id is typed or pasted. The performance screen takes no input.",
-  "route_mounted": "app.module.ts:345-347; portal platform.routes.tsx:144 and the two page routes.",
-  "admitted_by": "J076/J082 stored school grant; J056 signed roster duty plus live platform_operator grant.",
-  "release_rows": "All six routes the screens read have a pending-id row with deny_only (ledger BM-242); unmapped baseline shrank by one line.",
-  "guard_chain_tests": "Admit, no grant, other school or other duty, and support session are covered (two test files above and payment-status.http.spec.ts).",
-  "typecheck": "backend npx tsc --noEmit -p tsconfig.json: clean. portal typecheck: PASS, 0 errors.",
-  "no_key_like_values": "gitleaks git --log-opts=origin/dev..HEAD: no leaks found (run before the last commits and again before the push)."
+  "J056": {
+   "1_menu": "Platform Performance, id platform.performance.read (navOperationBindings '/platform-admin/performance')",
+   "2_picked_not_typed": "the screen takes no input",
+   "3_route_mounted": "app.module.ts:347; analytics module; portal platform.routes.tsx:144",
+   "4_admitted_by": "PlatformPerformanceDutyGuard: signed roster entry naming ops.platform_performance.read plus a live platform_operator grant",
+   "5_release_rows": "BP-PLATFORM-PERFORMANCEREAD-001 and BP-PLATFORM-DATABASESIZEREAD-001, deny_only",
+   "6_guard_chain_tests": "platform-performance-duty.repo-contract.test.ts: admits, refuses without grant, without the duty and for a support session. 'Another school' does not apply: platform scope, no school.",
+   "7_typecheck": "backend tsc --noEmit -p tsconfig.json clean on head; portal typecheck PASS 0 errors",
+   "8_no_key_like_values": "gitleaks git --log-opts=origin/dev..HEAD: no leaks found"
+  },
+  "J076": {
+   "1_menu": "Payment Status (nav-bound-screens.ts:59)",
+   "2_picked_not_typed": "the payment is picked from the list; no reference is typed",
+   "3_route_mounted": "app.module.ts:345",
+   "4_admitted_by": "@AdmitsSchoolGrant('finance.payment_status.read') payment-status.controller.ts:37,52",
+   "5_release_rows": "BP-PAYMENT-STATUSLIST-001 and BP-PAYMENT-STATUSREAD-001, deny_only",
+   "6_guard_chain_tests": "status-reads-grant-chain.repo-contract.test.ts and payment-status.http.spec.ts: admit, no grant, other school, support session",
+   "7_typecheck": "backend tsc --noEmit -p tsconfig.json clean on head; portal typecheck PASS 0 errors",
+   "8_no_key_like_values": "gitleaks git --log-opts=origin/dev..HEAD: no leaks found"
+  },
+  "J082": {
+   "1_menu": "Employment Status (nav-bound-screens.ts:60)",
+   "2_picked_not_typed": "the staff member is picked from the list",
+   "3_route_mounted": "app.module.ts:346",
+   "4_admitted_by": "@AdmitsSchoolGrant('employment.exit.read') on both reads",
+   "5_release_rows": "BP-EMPLOYMENT-EXITSUBJECTLIST-001 and BP-EMPLOYMENT-CURRENTREAD-001, deny_only; the current read is catalogued under employment.exit.read so the published id is cited",
+   "6_guard_chain_tests": "status-reads-grant-chain.repo-contract.test.ts and the two http specs: admit, no grant, other school, support session",
+   "7_typecheck": "backend tsc --noEmit -p tsconfig.json clean on head; portal typecheck PASS 0 errors",
+   "8_no_key_like_values": "gitleaks git --log-opts=origin/dev..HEAD: no leaks found"
+  }
  },
  "who_writes_the_list": {
   "payments (J076)": "the payment initiation routes (mpesa, airtel, mtn)",
@@ -59,12 +81,13 @@
   "employment_transitions (J082)": "POST /staff/:id/employment-transitions",
   "school grants": "POST /access/schools/:organizationId/capabilities by a school administrator",
   "platform_request_telemetry (J056)": "RequestTelemetryInterceptor",
-  "platform operator grant and roster (J056)": "the bootstrap CLI or POST /access/role-grants/platform; the roster is a signed file installed on the deployment"
+  "platform operator grant and roster (J056)": "the bootstrap CLI or POST /access/role-grants/platform; the roster is a signed file installed on the deployment",
+  "platform_operator_roster_marks (J056)": "raised only by an operator capability write (authority-source.resolver.ts:226, authority-source.operator.helper.ts:50); the performance reads never raise it"
  },
  "tests": {
-  "backend_folders": "jest src/{analytics,auth,ux-journeys,common,release-catalogue,release-authority,finance,staff,platform,school-capability-grants,platform-performance}: head 2444 suites (30 failed), 32471 tests, 56 failed. dev 2439 suites (30 failed), 32394 tests, 56 failed. No failing test name is new. Run before the last openapi re-export.",
-  "portal_whole": "vitest: head 30946 tests, 29 failed; dev 30929 tests, 32 failed. No failing test name is new.",
-  "repo_contract": "jest -c jest.repo-contract.config.js src/{platform-performance,finance/payment-status,release-catalogue,school-capability-grants}: the one head-only failure found (FR-088 list shadowed) is fixed; school-capability-grants then 61 passed.",
+  "backend_folders": "final head: 2444 suites (30 failed), 32472 tests, 56 failed. dev: 2439 suites (30 failed), 32394 tests, 56 failed. Differences by message only: SEC-F18 timing, and line positions in the separation-of-duty census.",
+  "portal_whole": "vitest before the last two fixes: head 30946 tests, 29 failed; dev 30929, 32 failed; no new failing name. After the not-measured fix: bindings, platform pages and the performance hook, 627 tests, 2 failed (PB-10, failing on dev too).",
+  "repo_contract": "whole folders src/{auth,common,ux-journeys,staff,analytics,release-authority,release-catalogue,finance,school-capability-grants,platform,cohort-profiles,platform-performance}: head 810 tests, 29 failed; dev 792, 31 failed. It found one head-only failure (INV-TIME-001 in the J082 service), fixed afterwards and re-run: the only violation left is dev's attendance helper.",
   "shared": "4 files, 25 tests passed"
  },
  "checks": {
@@ -120,7 +143,10 @@
   "a1187b3f6f docs: keep the J056 duty note from shadowing the FR-088 addendum list",
   "30467d4e97 test: state the six new operations in the production-mode admission census, all refused",
   "40e1a47792 test: restore the class-list row dropped while lifting the G3.3 rows onto dev",
-  "1df0ab7c11 chore: re-export openapi after the reads declare their response projection"
+  "1df0ab7c11 chore: re-export openapi after the reads declare their response projection",
+  "a01c66edfb docs: b1231 status reads finish report",
+  "26f0f63535 fix: a route with no sample reads not measured, the menu read joins the grant test, and the J082 current read is catalogued under its grant id",
+  "d1370152f4 fix: the current employment transition counts from the school's own calendar day"
  ],
  "owner_must_add": [
   "BP-PAYMENT-STATUSLIST-001",
@@ -133,17 +159,39 @@
  "not_done": [
   "Join: origin/dev moved to fbcd9cab08 during the session. A trial merge (merge-tree, nothing written) conflicts in navigation bindings, G3.3/G5.5/separation-of-duty censuses, operation catalogue, admission census and wire inventory. Not merged: rules say a join is a later ordered step.",
   "Migration 20261230010400 (the number from the earlier brief) sorts before migrations dev now holds; the join must confirm the order. The G3.4 preflight table count was not updated.",
-  "employment.exit.read is published and cited by no catalogue row; it adds one id to the already-failing staging-route-admission 'every published id is cited' test (47 on dev, 48 here). Its ledger is shrink-only and FR-080 forbids naming a requirement, so it needs a ruling.",
-  "The 'grant through the product, then open from the menu' test is in two halves: the backend proves grant to reads (J076/J082) or CLI grant to menu id and reads (J056); the portal tests prove menu to page with a stubbed transport. No single test crosses both.",
-  "Dart client not regenerated."
+  "Dart client not regenerated.",
+  "No single test crosses both the server and the browser: menu id to page uses a stubbed transport.",
+  "merge-receipts/verifier-platform-performance-duty.json is named by the duty route list and does not exist; no verifier has run."
  ],
  "owner_questions": [
   "PROVISIONAL: duty name ops.platform_performance.read.",
   "PROVISIONAL: the reads admit only a roster whose mark a product write recorded, so a fresh deployment shows no entry until an operator write.",
   "PROVISIONAL: requests with no tenant are not recorded; telemetry has no retention purge; percentiles are not computed.",
-  "PROVISIONAL: current transition = latest effective date not after today (UTC); no second factor for the two new school capabilities."
+  "PROVISIONAL: current transition = latest effective date not after today in the tenant's timezone; no second factor for the two new school capabilities."
  ],
  "guard_refusals": [
   "A compound command containing 'rm -rf dist' in backend/ was refused: \"[guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human\". The deletion was not retried in any form; the same export was then run without any deletion."
- ]
+ ],
+ "design_choices": [
+  "No separate -on-dev branch: the deliver branch was started on dev and the item's commits picked onto it.",
+  "All six new catalogue rows are deny_only, including the four school reads.",
+  "The new controllers declare ProjectedResponse (wire-contract rule).",
+  "Migration 20261230010400 reused from the earlier brief: telemetry cannot be measured without a table.",
+  "J082 current transition uses the tenant's calendar day (INV-TIME-001), not the UTC day.",
+  "Performance page: a route with no sample reads 'Not measured', never 0ms or 0%.",
+  "Censuses, pins and the wire inventory re-measured against dev."
+ ],
+ "ratchets": {
+  "[36] --selftest": "PASS: classifier selftest — 45 shapes classified correctly",
+  "[36]": "PASS: 683 Flutter test files — 0 orphans",
+  "[43] --selftest": "PASS: 29 selftest cases",
+  "[43]": "PASS",
+  "[44] behavioural --selftest": "PASS: behavioural-proof selftest — 32 shapes classified correctly",
+  "[44] behavioural": "PASS",
+  "[44] cross-surface --selftest": "PASS: 34 cross-surface source-proof selftest cases",
+  "[44] cross-surface": "PASS",
+  "unbounded-queries": "PASS: 9152 backend files, 1944 findMany calls, zero unbounded",
+  "god-files": "PASS: 8591 source files scanned with four per-tree floors",
+  "note": "measured before the last one-file service fix"
+ }
 }

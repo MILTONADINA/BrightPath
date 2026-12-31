@@ -114,3 +114,18 @@ export function assertReviewed(current: number | null, reviewed: number): void {
     throw new ConflictException('This changed since you opened it.');
   }
 }
+
+/** Only an approved stay that is still to come or running is billed. */
+export function assertChargeable(
+  row: Drafted & { status: string | null },
+): void {
+  if (row.status === 'cancelled') {
+    throw new ConflictException('A cancelled allocation cannot be charged.');
+  }
+  if (row.status === 'checked_out') {
+    throw new ConflictException('An ended stay cannot be charged.');
+  }
+  if (awaitingApproval(row)) {
+    throw new ConflictException('The stay is not approved yet.');
+  }
+}

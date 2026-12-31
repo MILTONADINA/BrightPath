@@ -195,6 +195,11 @@ describe('FR-014 hostel lifecycle (J088)', () => {
     await residency.checkOut(actor, held.id, { check_out_date: '2026-03-01' });
     await changes.decide(second, close.id, true, close.version);
     expect(world.store.rows.hostel_rooms[0].is_available).toBe(false);
+    // The retire proposal is now outdated: rejected, proposed again, approved.
+    await changes.decide(second, retire.id, false);
+    const again = await changes.propose(actor, hostelId, { kind: 'retire' });
+    await changes.decide(second, again.id, true, again.version);
+    expect(world.store.rows.university_hostels[0].is_active).toBe(false);
   });
 
   it('adds no room to a retired hostel until it is reopened', async () => {

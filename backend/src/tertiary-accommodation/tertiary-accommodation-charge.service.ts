@@ -1,3 +1,4 @@
+import { assertChargeable } from './tertiary-stay.helper';
 import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { lockLiveBoardingStudent } from '../boarding/boarding-student-lock.helper';
@@ -79,11 +80,7 @@ export class TertiaryAccommodationChargeService {
           'The allocation already has a live accommodation invoice.',
         );
       }
-      if (allocation.status === 'cancelled') {
-        throw new ConflictException(
-          'A cancelled allocation cannot be charged.',
-        );
-      }
+      assertChargeable(allocation);
       if (issued >= ACCOMMODATION_INVOICE_LIMIT) {
         throw new ConflictException(
           'The allocation has reached its invoice limit.',

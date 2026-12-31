@@ -154,7 +154,10 @@ it.each(['absent', 'tenant', 'support', 'mfa', 'revoked', 'school'])(
     support = mode === 'support';
     elevated = mode !== 'mfa';
     revoked = mode === 'revoked';
-    if (mode === 'school') await request(server).get(path).expect(200, { data: [], pagination: 'LIVE_KEYSET' });
+    if (mode === 'school')
+      await request(server)
+        .get(path)
+        .expect(200, { data: [], pagination: 'LIVE_KEYSET' });
     else await request(server).get(path).expect(403);
     const status = mode === 'school' ? 404 : 403;
     await request(server).get(`${path}/${id}`).expect(status);

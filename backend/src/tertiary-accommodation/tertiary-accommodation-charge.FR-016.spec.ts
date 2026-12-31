@@ -361,6 +361,11 @@ describe('FR-016 the accommodation charge (J104, O81)', () => {
       semester_id: NEXT_SEMESTER,
       student_program_enrollment_id: enrolment(1),
     });
+    await new TertiaryApprovalsService(asPrisma(store.client)).allocation(
+      { ...actor, actorId: '30000000-0000-4000-8000-000000000002' },
+      next.id,
+      0,
+    );
 
     await expect(charges.charge(actor, next.id, bill)).resolves.toMatchObject({
       invoice_number: `ACC-${next.id}-1`,
@@ -386,5 +391,20 @@ describe('FR-016 the accommodation charge (J104, O81)', () => {
       amount_paid: null,
     });
     expect(store.rows.hostel_allocations[0]).not.toHaveProperty('amount_due');
+  });
+});
+
+describe('FR-016 only an approved, live stay is billed (J104)', () => {
+  it.each([
+    ['unapproved', { approved_by: null }, 'not approved yet'],
+    ['cancelled', { status: 'cancelled' }, 'cancelled allocation'],
+    ['ended', { status: 'checked_out' }, 'ended stay'],
+  ])('issues nothing for an %s allocation', async (_name, over, said) => {
+    const { store, charges, allocationId } = await setup();
+    Object.assign(store.rows.hostel_allocations[0], over);
+    await expect(charges.charge(actor, allocationId, bill)).rejects.toThrow(
+      said,
+    );
+    expect(store.rows.invoices).toHaveLength(0);
   });
 });

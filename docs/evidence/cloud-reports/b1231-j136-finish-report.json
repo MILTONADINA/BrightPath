@@ -1,0 +1,234 @@
+{
+ "verdict": "PARTIAL",
+ "item": "J136 finish (lead-b1231-j136-finish)",
+ "head": "81f78ca353 (last code commit; this report is one commit on top)",
+ "base": "88164843ae, merged bfc713c634. None of 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 is an ancestor of either.",
+ "summary": "Menu entry and published id, two-operator draft and publication by roster + live grant + platform step-up, and the policy taking effect are built and tested. The merged head is NOT green: reds listed under reds_on_head are not closed, and the pin moves and Dart regeneration are join steps.",
+ "spec_map": [
+  {
+   "criterion": "Menu entry bound to platform.commercial_policy.cancellation.tenants_read, answered only to a live grant plus a roster entry for manage or approve",
+   "clause": "INV-AUTHZ-045",
+   "test": "backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts; apps/portal/src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+   "red": "projection spec 7 failed, 21 passed; snapshot 1 failed",
+   "green": "projection spec 28/28",
+   "code": "backend/src/ux-journeys/operator-screen-admission.ts; backend/src/ux-journeys/platform-operator-operations.helper.ts; apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts"
+  },
+  {
+   "criterion": "Drafter and publisher are two operators with saas.catalog.manage and saas.catalog.approve; writes need the platform step-up",
+   "clause": "INV-AUTHZ-564",
+   "test": "backend/src/commercial-policies/commercial-policy.route.spec.ts",
+   "red": "7 failed, 11 passed (obtained by putting the old authority and module back for one run)",
+   "green": "18/18",
+   "code": "backend/src/commercial-policies/commercial-policy-authority.ts"
+  },
+  {
+   "criterion": "The page takes the step-up before each write",
+   "clause": "clause id needed",
+   "test": "apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.test.tsx",
+   "red": "2 failed, 3 passed",
+   "green": "5/5",
+   "code": "apps/portal/src/pages/platform/cancellation-policies/DraftForm.tsx; DraftList.tsx"
+  },
+  {
+   "criterion": "A school that cancels gets the published notice; the end is never before the paid period; export is retained",
+   "clause": "INV-AUTHZ-565",
+   "test": "backend/src/commercial-policies/commercial-policy.takes-effect.repo-contract.test.ts (replayed migration chain; jest -c jest.repo-contract.config.js)",
+   "red": "2 failed, 2 passed (end 2027-01-30 where the paid period ran to 2027-07-19)",
+   "green": "4/4",
+   "code": "backend/src/tenancy-lifecycle/tenant-cancellation.helper.ts; backend/src/tenancy-lifecycle/tenant-cancellation.service.ts"
+  },
+  {
+   "criterion": "A cancelled school can still export",
+   "clause": "INV-AUTHZ-558 (extension PROVISIONAL, clause id needed)",
+   "test": "backend/src/tenancy-lifecycle/cancellation-export.FR-018.spec.ts",
+   "red": "3 failed, 3 passed",
+   "green": "6/6",
+   "code": "backend/src/tenancy-lifecycle/lifecycle-boundary.guard.ts; backend/src/common/guards/subscription.guard.ts"
+  }
+ ],
+ "changed_assertions": [
+  "backend/src/commercial-policies/commercial-policy.spec.ts: authority call assertions gained a trailing expect.anything() (the request is now passed).",
+  "backend/src/commercial-policies/commercial-policy.route.spec.ts: old capability_not_held / 503 expectations replaced by LIFECYCLE.OPERATION.NOT_GRANTED, LIFECYCLE.STEP_UP.REQUIRED and roster/grant/mark cases.",
+  "G3.3.commercial-policy-rows.spec-helper.ts and signup-release-refusal.spec.ts: roster authority and its new class name.",
+  "backend/src/ux-journeys/staging-release-catalogue.adapter.spec.ts and apps/portal operatorPageAdmission pin: the new published id added.",
+  "FR-010.prototypeModulesAbsent: only this item's pair added. FR-010.everyBoundScreenEntry: the page added to NOT_IN_RELEASE_BUILD.",
+  "backend/src/ux-journeys/staging-approve-duty-admission.spec.ts (from the merged side): the fake database gained an empty tenant_owner_records table; the base adapter reads it (8 tests answered 500 without it)."
+ ],
+ "commits": [
+  "669a83a4e9",
+  "ebf4efffb7",
+  "78d6486d5d",
+  "458687e945",
+  "059d7a5454",
+  "5392868bbb",
+  "2b729aad90",
+  "42390e15b2",
+  "81f78ca353"
+ ],
+ "merge_notes": [
+  "Conflicts resolved as the union of both sides; generated files took the merged side and were regenerated.",
+  "Outside the item: removed CommercialPolicyController from WITHHELD_CONTROLLERS in scripts/generate-operation-catalogue.mjs and from the withheld list line in PLATFORM_INVARIANTS_SPEC.md (verifier H2: declared withheld but registered).",
+  "scripts/run-preflight-g3-4-postgres.mjs, supabase/migrations/tests/preflight-g3-4.helper.mjs (303 operations, 439 tables) and the G5.5 pins (3422/336) carry the merged side's values. NOT re-measured.",
+  "No commit after the merge touches supabase/. From the merge-base with origin/dev the migrations are 17 added files only. Differences against the origin/dev tip are dev having moved."
+ ],
+ "verifier_findings": {
+  "H1": "Menu entry done. The grant channel is on the base branch (roster plus stored platform grant).",
+  "H2": "PARTIAL. Closed: the withheld-controller line, the four unpublished paths (G3.6 'resolves every binding' passes), the census 'missing build operation' failures. Open: G5.5 count pins. The brief says fix it and the rules forbid pin edits; the safe choice was taken and the pin writer was not run."
+ },
+ "reds_on_head": [
+  {
+   "check": "G5.5 (4 tests)",
+   "base_88164843ae": "green",
+   "merge_parent_bfc713c634": "verifier reported 3 red",
+   "head": "counts only: compiledBindings 3427 vs pin 3422, typed 352 vs 336 (the other three fail on the same arithmetic)"
+  },
+  {
+   "check": "FR-009e published ids are cited (staging-route-admission.spec.ts)",
+   "base_88164843ae": "green",
+   "merge_parent_bfc713c634": "not run",
+   "head": "red: ids from the merged side's school capabilities. The id this item adds is cited. The uncited ledger is the same blob on base, merge parent and head and is shrink-only."
+  },
+  {
+   "check": "FR-004 attendance controllers",
+   "base_88164843ae": "green",
+   "merge_parent_bfc713c634": "the controller is tagged and not listed there (file evidence)",
+   "head": "red"
+  },
+  {
+   "check": "FR-010.prototypeModulesAbsent",
+   "base_88164843ae": "green 7/7",
+   "merge_parent_bfc713c634": "carries the capture-settings, audiences and quiet-hours bindings with no snapshot entry (file evidence)",
+   "head": "red; a reviewed list, the three merged pairs were not added"
+  },
+  {
+   "check": "G3.6 keyed params (payroll bank exports) and nested shape (commercial-offers entitlements)",
+   "base_88164843ae": "keyed params green; nested shape red",
+   "merge_parent_bfc713c634": "not run",
+   "head": "both red; neither route is this item's"
+  },
+  {
+   "check": "production census: communication.audience.candidates.list has no committed row",
+   "base_88164843ae": "green",
+   "merge_parent_bfc713c634": "not run",
+   "head": "red"
+  },
+  {
+   "check": "G3.3 every catalogue entry has a row",
+   "base_88164843ae": "red (12 ids)",
+   "merge_parent_bfc713c634": "not run",
+   "head": "red (42 ids); none is a commercial-policy id"
+  },
+  {
+   "check": "check-release-catalogue.mjs",
+   "base_88164843ae": "27 failures",
+   "merge_parent_bfc713c634": "not run",
+   "head": "36 failures; no commercial-policy route"
+  },
+  {
+   "check": "check-openapi-freshness.mjs",
+   "base_88164843ae": "fails, TS2304 'jest' in app-module-routes.spec-helper.ts",
+   "merge_parent_bfc713c634": "not run",
+   "head": "same failure; openapi.json was written by npm run swagger:export with the gate's placeholder environment, not byte-checked by the gate"
+  }
+ ],
+ "tests": {
+  "folders_head": "ux-journeys, commercial-policies, tenancy-lifecycle, common/guards, signup-integration: Tests: 6 failed, 1690 passed, 1696 total",
+  "folders_base": "same folders: Tests: 1466 passed, 1466 total",
+  "G3.3_first_half_alone": "Tests: 1 failed, 321 passed, 322 total (the common/tenancy run at 3 workers had this suite killed for memory once)",
+  "release_census_and_G3.6": "Tests: 3 failed, 17 passed, 20 total (base: 1 failed, 19 passed including G5.5)",
+  "repo_contract": "takes-effect and tenant-owner-routes: Tests: 23 passed, 23 total",
+  "portal_head": "navigation, layout, hooks, pages/platform, routes: Tests 1 failed | 488 passed (489)",
+  "portal_base": "Tests 468 passed (468)",
+  "shared": "Tests 25 passed (25)",
+  "tsc": "backend npx tsc --noEmit -p tsconfig.json: exit 0, no output; portal typecheck: PASS",
+  "unbounded_queries": "PASS: 9138 backend files, 1907 findMany calls, zero unbounded",
+  "god_files": "PASS: 8544 source files scanned with four per-tree floors",
+  "gate_36": "PASS (0 orphans)",
+  "gate_43": "PASS (0/0/0 unapplied)",
+  "gate_44": "PASS (both scripts)",
+  "gate_72_migration_rls_restore_note_wire": "all four fail on base and on head; restore-note goes from 19 to 40 problems with the merged migrations. One names J136's 20261229205900 under the older 36_tenancy_lifecycle_controls note.",
+  "gitleaks": "8.24.3 built from the Go module proxy; git --log-opts=origin/dev..HEAD: no leaks found"
+ },
+ "self_check": {
+  "1_menu": "Yes: Cancellation Policies.",
+  "2_picked_from_lists": "Yes: tenant and draft are picked from server lists. Tenants are written by sign-up and provisioning; drafts by this page.",
+  "3_route_mounted": "Yes: CommercialPolicyModule is imported by AppModule.",
+  "4_stored_grant": "Yes: signed operator roster plus live stored PLATFORM grant; the real-chain test makes both operators with bootstrapFirstPlatformOperator and issuePlatformGrant.",
+  "5_catalogue_rows": "Yes for all four routes (pending requirement BP-TENANT-CANCEL-POLICY-001, on no release list).",
+  "6_real_guard_chain": "Admits and refuses without the grant and for a support session (route.spec). 'Another school' has no meaning on a platform route; on the school's cancel route another school's owner and a support session are refused (takes-effect test).",
+  "7_typecheck": "Yes, both pass.",
+  "8_no_key_like_values": "The only placeholder secrets used are the freshness script's own, in a shell environment, not committed."
+ },
+ "six_point_bar": {
+  "draft_and_publish": {
+   "real_route_and_routed_screen": "route yes; screen is routed and in the menu in a development build, tested as a component",
+   "stored_holder_admitted": "yes",
+   "capability_id_emitted": "yes",
+   "record_by_designed_chain": "yes",
+   "way_in": "menu entry",
+   "producible_through_product": "yes, given the installed roster file; not in a release-restricted runtime"
+  },
+  "cancellation_takes_effect": {
+   "real_route_and_routed_screen": "route yes; no portal screen for the school's cancel",
+   "stored_holder_admitted": "recorded owner",
+   "capability_id_emitted": "not changed",
+   "record_by_designed_chain": "yes",
+   "way_in": "none in the portal",
+   "producible_through_product": "by API only"
+  },
+  "export_after_cancellation": {
+   "real_route_and_routed_screen": "nine existing export routes; not driven over HTTP",
+   "stored_holder_admitted": "their own guards decide",
+   "capability_id_emitted": "not changed",
+   "record_by_designed_chain": "audit row LIFECYCLE_RETAINED_PATH_USED",
+   "way_in": "existing export screens",
+   "producible_through_product": "not shown end to end"
+  }
+ },
+ "newly_admitted_after_cancellation_PROVISIONAL": [
+  "POST /finance/exports",
+  "POST /alumni/directory/exports",
+  "POST /exchange/export-snapshots",
+  "POST /exports",
+  "POST /exports/:id/retrievals",
+  "GET /export/students/:format",
+  "POST /audit-logs/exports",
+  "POST /gdpr/data-export",
+  "POST /backup/export"
+ ],
+ "what_is_still_inert": [
+  "A release-restricted runtime refuses the four policy routes (pending requirement).",
+  "The operator roster is a signed act installed as a file. On a deployment where no operator write has yet recorded the roster order mark, the page's reads are refused, and the page cannot draft without the tenant list.",
+  "No portal screen lets a school cancel or read which policy version is in force.",
+  "GET /export/students/:format says BP-EXPORT-001 is disabled in release 1.",
+  "Retained-path policy and grants still deny all, so retained classes other than the export handlers open nothing."
+ ],
+ "not_done": [
+  "G5.5 pins: node scripts/census-pins.mjs --write g55 compiledBindings typedCatalogueBindings at the join, after review of the added bindings.",
+  "Dart clients are stale for the four policy routes (no dart in this container): packages/dart-sdk/tool/regenerate_contract_apis.sh --write and scripts/mobile-dart-sdk.sh --write.",
+  "No export was driven over HTTP through the whole chain after cancellation. Exercised: LifecycleBoundaryGuard and SubscriptionGuard. Not exercised: release guards, SchoolReadOnlyGuard, MustChangePasswordGuard, MfaPolicyGuard, AuthorityGenerationGuard, RolesGuard, FeatureEntitlementGuard (its code exempts export handlers, feature-entitlement.guard.ts:38), ExportLifecycleGuard.",
+  "cancellation-policies-api.ts still spells the paths and response shapes by hand instead of using the generated operations.",
+  "The reds in reds_on_head.",
+  "Migration number 20261230000300 is unused."
+ ],
+ "owner_must_add": [
+  "An installed signed operator roster naming one person for saas.catalog.manage and another for saas.catalog.approve, and a platform grant for each.",
+  "The policy wording and periods, reviewed by counsel (launch check)."
+ ],
+ "design_choices": [
+  "The policy routes ask the same authority as the commercial-offer routes: roster plus live grant, plus step-up on writes.",
+  "Export is added to the recorded retained paths even when the published policy omits it.",
+  "The export exemption is narrow: under the cancellation boundary only; restriction and suspension boundaries are unchanged."
+ ],
+ "owner_questions": [
+  "PROVISIONAL: the SubscriptionGuard exemption applies to export handlers as soon as a cancellation is scheduled, so it also covers a suspended or lapsed subscription before the effective date. Wanted?",
+  "PROVISIONAL: may the G5.5 pins move in the builder lane, or only at the join?",
+  "Publishing an older draft after a newer one gives the older terms the higher version. Wanted?",
+  "A draft with valid_to before effective_from is accepted and refused only at publication; the publish dialog uses a new intent_id when reopened after a lost response.",
+  "INV-AUTHZ-564 still speaks of subscription policies and a default binding that refuses both.",
+  "20261230000200 sorts before 20261230003400-3600 already on origin/dev: check ordering at the join."
+ ],
+ "tooling_notes": [
+  "The hook refused one command, verbatim: 'PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. It was a detached checkout inside a scratch worktree; it was not retried another way, so bfc713c634 was not run."
+ ]
+}

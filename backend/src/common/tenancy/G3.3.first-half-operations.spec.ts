@@ -335,6 +335,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'auth.bff.web_session_mfa_factors',
     'auth.bff.web_session_mfa_enroll',
     'auth.bff.web_session_mfa_replace',
+    // J063 FR-027: own capability read, decided by the live session guard.
+    'communication.capability.self.read',
   ],
   CONTROL: [
     'release.authority.admit_artifact',

@@ -1255,6 +1255,8 @@ import 'package:brightpath_api/src/model/comm_preference_controller_set200_respo
 import 'package:brightpath_api/src/model/comm_preference_list_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_preference_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_preference_set_dto.dart';
+import 'package:brightpath_api/src/model/comm_safety_capabilities_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/comm_safety_capabilities_response_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_announcement_dto.dart';
 import 'package:brightpath_api/src/model/comm_update_message_dto.dart';
 import 'package:brightpath_api/src/model/commercial_offer_controller_create201_response.dart';
@@ -3056,6 +3058,8 @@ import 'package:brightpath_api/src/model/offering_capacity_dto.dart';
 import 'package:brightpath_api/src/model/offline_boundaries_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/offline_boundaries_journey_dto.dart';
 import 'package:brightpath_api/src/model/offline_boundaries_manifest_dto.dart';
+import 'package:brightpath_api/src/model/offline_boundary_create_dto.dart';
+import 'package:brightpath_api/src/model/offline_boundary_end_dto.dart';
 import 'package:brightpath_api/src/model/offline_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/offline_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/offline_pack_request_dto.dart';
@@ -3076,6 +3080,7 @@ import 'package:brightpath_api/src/model/open_case_dto.dart';
 import 'package:brightpath_api/src/model/open_configured_session_dto.dart';
 import 'package:brightpath_api/src/model/open_employment_investigation_dto.dart';
 import 'package:brightpath_api/src/model/open_roll_call_dto.dart';
+import 'package:brightpath_api/src/model/operation_decision_draft_dto.dart';
 import 'package:brightpath_api/src/model/operation_evidence_publication_page.dart';
 import 'package:brightpath_api/src/model/operation_evidence_publication_view.dart';
 import 'package:brightpath_api/src/model/operation_evidence_publications_controller_list200_response.dart';
@@ -4269,6 +4274,7 @@ import 'package:brightpath_api/src/model/subscription_invoice_cursor_page_dto.da
 import 'package:brightpath_api/src/model/subscription_mpesa_initiation_response_dto.dart';
 import 'package:brightpath_api/src/model/subscription_payment_cursor_item_dto.dart';
 import 'package:brightpath_api/src/model/subscription_payment_cursor_page_dto.dart';
+import 'package:brightpath_api/src/model/subscription_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/subscription_stripe_intent_response_dto.dart';
 import 'package:brightpath_api/src/model/suggest_message_dto.dart';
 import 'package:brightpath_api/src/model/supersede_assessment_policy_dto.dart';
@@ -6734,6 +6740,8 @@ part 'serializers.g.dart';
   CommPreferenceListResponseDto,
   CommPreferenceResponseDto,
   CommPreferenceSetDto,
+  CommSafetyCapabilitiesControllerRead200Response,
+  CommSafetyCapabilitiesResponseDto,
   CommUpdateAnnouncementDto,
   CommUpdateMessageDto,
   CommercialOfferControllerCreate201Response,
@@ -8535,6 +8543,8 @@ part 'serializers.g.dart';
   OfflineBoundariesControllerPublish201Response,
   OfflineBoundariesJourneyDto,
   OfflineBoundariesManifestDto,
+  OfflineBoundaryCreateDto,
+  OfflineBoundaryEndDto,
   OfflineControllerCreate201Response,
   OfflineControllerList200Response,
   OfflinePackRequestDto,
@@ -8555,6 +8565,7 @@ part 'serializers.g.dart';
   OpenConfiguredSessionDto,
   OpenEmploymentInvestigationDto,
   OpenRollCallDto,
+  OperationDecisionDraftDto,
   OperationEvidencePublicationPage,
   OperationEvidencePublicationView,
   OperationEvidencePublicationsControllerList200Response,
@@ -9748,6 +9759,7 @@ part 'serializers.g.dart';
   SubscriptionMpesaInitiationResponseDto,
   SubscriptionPaymentCursorItemDto,
   SubscriptionPaymentCursorPageDto,
+  SubscriptionPolicyDraftDto,
   SubscriptionStripeIntentResponseDto,
   SuggestMessageDto,
   SupersedeAssessmentPolicyDto,

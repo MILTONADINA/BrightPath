@@ -1,0 +1,84 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "Default 14 is built and tested: every intent goes through the replay dispatcher. A shipped build still cannot send one until the owner configures BP_API_REPLAY_RETENTION_MS (O-56-1, no value decided) and the phone's release gate is enabled. backend/openapi.json is not regenerated.",
+  "branch": "feature/cloud-b1231-native-intents-replay",
+  "head": "803660a9955ea9adce3a45030f531708b8e89d61 (code head; this report commit follows it)",
+  "base": "origin/feature/cloud-b1231-lift-native-intents (79678e32dc) with origin/dev e8dfb020fb merged in (8d5ab46afd)",
+  "hand_written_lines": {
+    "against": "git diff --numstat 8d5ab46afd 803660a995",
+    "product": "backend/src/common/api-replay 149 added, 1 removed; backend/src/sync (non-test) 101 added, 44 removed",
+    "tests": "4 test files under backend/src/sync, 168 added, 83 removed",
+    "docs": "INV-AUTHZ-597 19 added; features/feature-57-api-sync.md 8 added, 2 removed"
+  },
+  "done": [
+    "One replay contract per catalogue operation: backend/src/sync/sync-intent-replay-policy.helper.ts",
+    "Per-intent dispatch for the single and the batch route (the phone sends batch only, with no Idempotency-Key header): backend/src/common/api-replay/api-replay-per-intent.helper.ts, hooked in api-replay-dispatch.interceptor.ts",
+    "Reservation, effect and completion commit in one SERIALIZABLE transaction; admission checks run before it and a conflict is retained after it rolls back: backend/src/sync/sync-operation.service.ts",
+    "A single send with no key, another key, or no intent_id is refused before any read of the record",
+    "A batch item answers PENDING while the replay window is not configured, so the phone keeps the intent: sync-operation-batch.classify.ts"
+  ],
+  "spec_map": [
+    {
+      "criterion": "A-6: a stored intent is sent, applied once, replayed once",
+      "clause": "INV-AUTHZ-597",
+      "test": "backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts, 'INV-AUTHZ-597: a stored intent is sent, applied once and replayed once'",
+      "red": "Expected: 201 Received: 400 (file: 9 failed, 3 passed, before the code)",
+      "green": "Test Suites: 6 passed, 6 total; Tests: 35 passed, 35 total (repo-contract, src/sync and src/common/api-replay)",
+      "code": "backend/src/common/api-replay/api-replay-per-intent.helper.ts (bindApiReplayRun); backend/src/sync/sync-operation.controller.ts"
+    }
+  ],
+  "no_second_way_in": "The table and record write routes refuse a granted teacher: sync-intent-admission.postgres.repo-contract.test.ts, 'the other sync write routes keep the profile gate'. The dispatcher is global: api-replay.module.ts providers (pinned in sync-intent-replay-policy.spec.ts), imported at backend/src/app.module.ts:443. Conflict resolution (POST /sync/conflicts/:id/resolution) is a different act on a stored conflict and was not changed.",
+  "changed_assertions": [
+    { "file": "sync-intent-admission.postgres.repo-contract.test.ts", "old": "the replay dispatch of the product still refuses a submit, writing nothing; admitting cases ran without the dispatcher", "new": "every case runs through the dispatcher; the last case is replaced by the send, replay, refusal, conflict and unconfigured-window cases" },
+    { "file": "sync-intent-replay-fr-001-fr-009.spec.ts", "old": "attendance and grades operations are refused before any write", "new": "they replay as AGGREGATE_REPLACE (upsert) and STATE_TRANSITION (delete) under base_version" },
+    { "file": "sync-intent-replay-policy.spec.ts", "old": "no sync operation declares a contract; every operation and a batch body is refused", "new": "every catalogue operation declares one; a value outside the catalogue is refused" },
+    { "file": "sync-operation.controller.spec.ts", "old": "submit and submitBatch forwarded 4 and 5 arguments", "new": "they also forward the dispatch argument" }
+  ],
+  "tests": {
+    "jest_src_sync_and_api_replay": "head: 4 failed suites, 126 passed; 56 failed, 1310 passed, 1366 total. Base 8d5ab46afd: 4 failed, 126 passed; 56 failed, 1309 passed, 1365 total (same failing names)",
+    "repo_contract_src_sync_and_api_replay": "head: 35 passed, 35 total. Base: 31 passed, 31 total",
+    "jest_specs_elsewhere_that_read_these_files": "26 suites passed, 647 passed (run before the last test-only commit)",
+    "node_tests_that_read_these_files": "pass 225, fail 1 ('every current migration semantic suite is pinned', 204 !== 199), the same on base",
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "0 errors, PASS (no portal file changed)",
+    "gates_36_43_44": "[36] PASS; [43] PASS; [44] both checkers PASS",
+    "spec_traceability": "PASS, 0 UNENFORCED",
+    "unbounded_queries": "PASS: 9141 backend files, 1942 findMany calls, zero unbounded",
+    "god_files": "PASS: 8582 source files scanned with four per-tree floors",
+    "gitleaks": "8.16.0 (detect --log-opts=origin/dev..HEAD): no leaks found. Ancestor check for the four forbidden heads: none is an ancestor, but the clone is shallow",
+    "openapi_freshness": "exits 1 on the nest build (Cannot find name 'jest', src/common/testing/app-module-routes.spec-helper.ts:69), as the lift report found on dev",
+    "flutter": "not rerun; no Flutter file changed"
+  },
+  "self_check": {
+    "1_menu": "no new screen",
+    "2_picked_not_typed": "no new input",
+    "3_route_mounted": "no new route",
+    "4_stored_grant": "capture grant BP-ATTENDANCE-CAPTURE-001 with a role-label teacher; a grant-only holder waits for staff admission",
+    "5_catalogue_row": "no route added",
+    "6_real_guard_chain": "only SupabaseGuard stubbed: admits; refuses without the grant, for another school and for a support session",
+    "7_typecheck": "backend and portal pass",
+    "8_fake_secrets": "none written",
+    "who_writes_the_list": "no list or picker added"
+  },
+  "design_choices": [
+    "PROVISIONAL: upsert is AGGREGATE_REPLACE, delete is STATE_TRANSITION, base version field base_version",
+    "PROVISIONAL: catalogueOperationId is SYNC.<OPERATION_ID> until ADR-007 assigns ids",
+    "PROVISIONAL: the reservation names no school; the operation service derives and checks it from the record",
+    "A new perIntent form of the body declaration, because a refusal must reserve nothing and a conflict must be retained after rollback",
+    "A controller mounted in a test without the dispatcher still works, as for every declared replay route; the product mounts it globally"
+  ],
+  "migration_numbers_needed": 0,
+  "owner_must_add": [
+    "BP_API_REPLAY_RETENTION_MS (longer than the 24 h window) in each environment that is to accept intents",
+    "Real-phone proof before the native profile is enabled"
+  ],
+  "join_steps": [
+    "Regenerate backend/openapi.json (the x-brightpath-replay extension of the two intent routes changed) and the client projections, once the export builds"
+  ],
+  "not_done": [
+    "Grant-only admitting case: waits for staff admission on dev",
+    "No marking screen calls the phone's attendance intent save functions (from the lifted item)",
+    "Carried from the lift verification: the sync attendance upsert has no tenant-day future bound. Sending is now possible once configured, so fix this before the window is configured",
+    "Two connections: the test database is one connection, so the concurrent double send is not a real database race"
+  ]
+}

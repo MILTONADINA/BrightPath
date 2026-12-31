@@ -119413,10 +119413,59 @@
       },
       "get": {
         "operationId": "TertiaryHousingController_hostels",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HostelPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -120638,10 +120687,59 @@
     "/api/v1/tertiary/hostel-changes": {
       "get": {
         "operationId": "TertiaryHostelChangesController_waiting",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/HostelChangePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -120658,7 +120756,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Changes waiting for a decision (max 100)",
+        "summary": "Changes waiting for a decision (cursor, max 100)",
         "tags": [
           "University"
         ]
@@ -313556,6 +313654,31 @@
           "status"
         ]
       },
+      "HostelPageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostelViewDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AccommodationPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
       "HousingChoiceDto": {
         "type": "object",
         "properties": {
@@ -313629,6 +313752,74 @@
         },
         "required": [
           "version"
+        ]
+      },
+      "HostelChangeViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hostel_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "hostel_name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "amend",
+              "retire",
+              "reopen",
+              "room_add",
+              "room_close",
+              "room_reopen"
+            ]
+          },
+          "summary": {
+            "type": "string",
+            "description": "What would change, in words"
+          },
+          "version": {
+            "type": "number",
+            "description": "Send it back with the approval"
+          }
+        },
+        "required": [
+          "id",
+          "hostel_id",
+          "hostel_name",
+          "kind",
+          "summary",
+          "version"
+        ]
+      },
+      "HostelChangePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HostelChangeViewDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/AccommodationPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
         ]
       },
       "ProposeHostelChangeDto": {

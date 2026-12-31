@@ -280,7 +280,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
   ],
-  BODY_SCHOOL_GRANT: ['classes.class.create'],
+  BODY_SCHOOL_GRANT: ['classes.class.create', 'conduct.policy.publish'],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',

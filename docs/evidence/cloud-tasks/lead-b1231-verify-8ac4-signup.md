@@ -1,0 +1,8 @@
+# b1231 cloud verdict: integration 8ac4 plus sign-up finish (money)
+
+> CLOUD FORM. Rules: `git show origin/chore/b86-cloud-briefs-20261222:docs/evidence/cloud-tasks/b86-cloud-RULES.md`; this brief decides base, branch and delivery.
+> Base branch `feature/cloud-b1231-signup-delta` (it holds 8ac4 and the sign-up delta); name the head you judged. Deliver ONE new branch `feature/cloud-verify-b1231-8ac4-signup` holding ONLY `docs/evidence/cloud-reports/b1231-verify-8ac4-signup-report.json`. Push only that; no pull request; merge nothing. The repository is PUBLIC.
+
+You are an independent, READ-ONLY verifier of money, sign-in, permission and tenant-scope behaviour. Read lead-b1231-8ac-finish.md and lead-b1231-signup-delta.md (same folder, briefs branch) and their reports on the base. Judge the diff `origin/dev...HEAD`, limited to money, sign-up, billing, permission and tenant code (8ac4 hand-merged lines first): no tenant or school boundary can be crossed; no permission or sign-in check is weaker than on dev; money is exact and never charged or recorded twice; admitting cases go over the real route with stored grants; each of INV-AUTHZ-590..593 has a test that would fail without it; renumbered migrations have unchanged contents and no two files with the same name part. Run the spec tests and the type check of each changed package.
+
+Report `verdict` (ACCEPT or FIX), `head`, `criteria` (one line each, file and line), `findings` (HIGH or CRITICAL only: wrong money, boundary crossed, permission or sign-in bypass, a route that refuses every legitimate caller), `follow_ups`, `not_done`. A HIGH finding: commit and push the report at once, then go on. Final message: one line starting with the verdict.

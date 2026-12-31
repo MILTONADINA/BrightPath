@@ -19,6 +19,8 @@ const SRC = path.resolve(__dirname, '../..');
 
 /** Asks whose id arrives from a caller, and what covers that caller. */
 const PASSED_THROUGH: Record<string, string> = {
+  'components/communication-safety/hooks.ts capability':
+    'useCommCapabilities().has calls, moderation and emergency ids only (feature 09 FR-024.a)',
   'components/corrections/CorrectWithReason.tsx props.correctionOperationId': 'CorrectWithReason props',
   // Reason: a route opened by two duties is checked in one helper (opensRoute), which replaces the
   // two entries for filterNavigation and grantRouting. Ledger BM-171.

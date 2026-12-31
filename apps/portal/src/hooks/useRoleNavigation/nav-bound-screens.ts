@@ -9,6 +9,7 @@ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import DomainIcon from "@mui/icons-material/Domain";
+import GavelIcon from "@mui/icons-material/Gavel";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
@@ -31,6 +32,7 @@ import ReceiptLongIcon from "@mui/icons-material/ReceiptLong";
 import RuleIcon from "@mui/icons-material/Rule";
 import SummarizeIcon from "@mui/icons-material/Summarize";
 import UndoIcon from "@mui/icons-material/Undo";
+import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 
 import type { AddItemFn, CanAccessRouteFn, NavItem } from "./types";
 
@@ -63,6 +65,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
+  { label: "Moderation", href: "/communication/moderation", icon: GavelIcon },
+  { label: "Emergency Console", href: "/communication/emergency", icon: WarningAmberIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

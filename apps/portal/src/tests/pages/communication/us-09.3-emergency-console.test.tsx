@@ -13,9 +13,12 @@ import { ORG_ID, UUID_RE, apiError, getStub, renderWithProviders, setOnline } fr
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
 }));
-// No backend communication capability projection exists, so the real function asks
-// nothing and grants nothing (comm-safety-capabilities.test.ts). Stand in for the
-// future projection with the list each case hands to getStub.
+// The named school grants come from GET /me/capabilities (FR-024.a), answered by
+// getStub with the list each case hands it. The stand-in below is for the ids
+// that are not named grants, which nothing publishes.
+vi.mock('@/lib/backend-api', async () => ({
+  backendApi: (await import('@/lib/api/backendApi')).backendApi,
+}));
 vi.mock('@/lib/api/comm-safety', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/api/comm-safety')>()),
   fetchCommCapabilities: async () => {
@@ -35,6 +38,7 @@ vi.mock('@/hooks/useConversations', () => ({
 }));
 
 import { backendApi } from '@/lib/api/backendApi';
+import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import EmergencyConsolePage from '@/pages/communication/emergency/EmergencyConsolePage';
 import { MessageThread } from '@/pages/messaging/MessageThread';
 
@@ -65,6 +69,7 @@ const step = (kind: string, state: string) => ({
 
 describe('US-09.3 emergency console', () => {
   beforeEach(() => {
+    __resetProjectionStoreForTests();
     vi.mocked(backendApi.get).mockReset();
     vi.mocked(backendApi.post).mockReset();
     setOnline(true);

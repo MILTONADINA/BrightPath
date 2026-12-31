@@ -93,6 +93,31 @@ export function OfflineBanner() {
   );
 }
 
+/** The caller's grants could not be read: never shown as "no access" (INV-TRUTH-001). */
+export function GrantReadFailure({
+  status,
+  onRetry,
+}: {
+  status: 'failed' | 'release_unavailable';
+  onRetry: () => void;
+}) {
+  return (
+    <Alert
+      severity="error"
+      role="alert"
+      action={
+        status === 'failed' ? (
+          <Button color="inherit" onClick={onRetry} sx={TOUCH_TARGET}>
+            Retry
+          </Button>
+        ) : undefined
+      }
+    >
+      {status === 'failed' ? 'Could not load. Try again.' : "This is not available in your school's release."}
+    </Alert>
+  );
+}
+
 /** A plain-language error for a failed mutation, announced to screen readers. */
 /** The failure of a save: unconfirmed when no answer, a 408 or an uncoded 5xx arrived. */
 export function MutationError({ error }: { error: unknown }) {

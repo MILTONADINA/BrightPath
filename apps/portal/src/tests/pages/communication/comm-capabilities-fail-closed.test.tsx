@@ -1,17 +1,20 @@
 /**
- * Fail-closed proof of what the product does today (join c00df39095, commit
- * 4fd4b0f218): no backend projection publishes communication capabilities, so
- * fetchCommCapabilities grants none, the screens show their not-available state
- * and nothing is requested. No stand-in for the function here, on purpose: the
- * us-09 suites stand in for a future projection to exercise the screens.
+ * Fail-closed proof: a person whose capability projection names no
+ * communication grant sees the not-available state on every screen and nothing
+ * is requested. fetchCommCapabilities (the ids that are not named school grants)
+ * grants none. No stand-in for that function here, on purpose.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen } from '@testing-library/react';
 import { fetchCommCapabilities } from '@/lib/api/comm-safety';
-import { ORG_ID, getStub, renderWithProviders, setOnline } from './comm-test-utils';
+import { ORG_ID, getStub, projectionBody, renderWithProviders, setOnline } from './comm-test-utils';
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: vi.fn(), post: vi.fn(), patch: vi.fn() },
+}));
+vi.mock('@/lib/backend-api', () => ({
+  // The projection answers an unrelated grant only (FR-024.a).
+  backendApi: { get: vi.fn(async () => ({ data: projectionBody(['BP-GRANT-REVOKE-001']) })) },
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'me' }, getCurrentOrganizationId: () => ORG_ID }),
@@ -31,6 +34,7 @@ vi.mock('@/hooks/useConversations', () => ({
 }));
 
 import { backendApi } from '@/lib/api/backendApi';
+import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import EmergencyConsolePage from '@/pages/communication/emergency/EmergencyConsolePage';
 import DispatchStatusPage from '@/pages/communication/dispatch/DispatchStatusPage';
 import ModerationWorkspacePage from '@/pages/communication/moderation/ModerationWorkspacePage';
@@ -55,6 +59,7 @@ function expectNoRequest() {
 describe('fail-closed proof: no communication capability is granted and no request is made', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetProjectionStoreForTests();
     vi.mocked(backendApi.get).mockImplementation(getStub(EVERYTHING) as never);
     setOnline(true);
   });

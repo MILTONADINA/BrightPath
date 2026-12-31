@@ -2,8 +2,8 @@
  * features/feature-09 US-09.3. Emergency console at /communication/emergency:
  * a separate route with a distinct visual identity. No ordinary compose path
  * links here. The whole workflow stays disabled until a release profile admits
- * it and a grant source names the authority; until then the backend refuses
- * and this page shows the denied state. Online only.
+ * it; authority is a named school grant read from the capability projection
+ * (FR-024.a), and without one this page shows the denied state. Online only.
  */
 
 import { useState } from 'react';
@@ -17,6 +17,7 @@ import type { CommCapability } from '@/lib/api/comm-safety';
 import { useCommCapabilities, useOnline } from '@/components/communication-safety/hooks';
 import {
   DeniedState,
+  GrantReadFailure,
   LoadingState,
   OfflineBanner,
 } from '@/components/communication-safety/SafetyStates';
@@ -63,7 +64,17 @@ export default function EmergencyConsolePage() {
     </Box>
   );
 
-  if (caps.isLoading) return <LoadingState label="Checking your authority…" />;
+  if (caps.named === 'loading') return <LoadingState label="Checking your authority…" />;
+  if (caps.named !== 'ready') {
+    return (
+      <Box>
+        {header}
+        <Box sx={{ p: 3 }}>
+          <GrantReadFailure status={caps.named} onRetry={caps.retryNamed} />
+        </Box>
+      </Box>
+    );
+  }
   if (!anyAuthority || !orgId) {
     return (
       <Box>

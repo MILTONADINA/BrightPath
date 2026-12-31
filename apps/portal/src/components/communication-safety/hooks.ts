@@ -11,6 +11,8 @@ import {
   fetchCommCapabilities,
   newIntentId,
 } from '@/lib/api/comm-safety';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
+import { purgeProjection } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
 /** True while the browser reports a network connection. */
 export function useOnline(): boolean {
@@ -49,11 +51,22 @@ export interface CommCapabilityState {
   has: (capability: CommCapability) => boolean;
   isLoading: boolean;
   organizationId: string | null;
+  /** The read of the named school grants (moderation and emergency ids). */
+  named: NamedGrantsStatus;
+  /** Reads the capability projection again after a failed read. */
+  retryNamed: () => void;
 }
+
+export type NamedGrantsStatus = 'loading' | 'ready' | 'failed' | 'release_unavailable';
+
+/** FR-024.a: named school grants, published by GET /me/capabilities. */
+const NAMED_GRANT = /^communication\.(moderation|emergency)\./;
 
 /**
  * The caller's communication capabilities for the current school. Empty (deny)
  * while loading, on failure, or without a school, so controls stay absent.
+ * Named school grants come from the capability projection only; report, block,
+ * preference and outbox ids are not named grants and nothing publishes them.
  */
 export function useCommCapabilities(): CommCapabilityState {
   const { getCurrentOrganizationId } = useAuth();
@@ -65,9 +78,18 @@ export function useCommCapabilities(): CommCapabilityState {
     staleTime: 60_000,
   });
   const set = query.data;
+  const projection = useCapabilityProjection();
+  const admitted = projection.status === 'ready' ? projection.admitted : null;
+  let named: NamedGrantsStatus = projection.status === 'loading' ? 'loading' : 'ready';
+  if (projection.status === 'unavailable' && projection.failure !== 'no_context') {
+    named = projection.failure === 'release_unavailable' ? 'release_unavailable' : 'failed';
+  }
   return {
-    has: (capability) => !!set && set.has(capability),
+    has: (capability) =>
+      NAMED_GRANT.test(capability) ? !!admitted?.has(capability) : !!set && set.has(capability),
     isLoading: !!organizationId && query.isLoading,
     organizationId,
+    named,
+    retryNamed: purgeProjection,
   };
 }

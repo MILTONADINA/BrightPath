@@ -227,4 +227,29 @@ describe('which school a security grant acts for', () => {
     expect(schoolsOf(await http.get(LIST))).toEqual([]);
     expect((await http.get(DRAFTS)).status).toBe(403);
   });
+
+  it('a support session never drafts at a school a nomination names', async () => {
+    const w = invited();
+    nominatedAt(w, SIBLING);
+    const http = await open(w, {
+      actorSub: '30000000-0000-4000-8000-000000000009',
+      impersonationSessionId: '50000000-0000-4000-8000-000000000001',
+    });
+    const response = await http
+      .post(DRAFTS)
+      .send({ ...BODY, school_id: SIBLING });
+    expect(response.status).toBe(403);
+    expect((await http.get(`${DRAFTS}?school_id=${SIBLING}`)).status).toBe(403);
+    expect(written(w)).toEqual([]);
+  });
+
+  // PROVISIONAL: with no school named, the profile's school is the one acted at.
+  it('a profile school is acted at when the request names none', async () => {
+    const w = twoSchools();
+    w.rows<{ organization_id: string | null }>('profiles')[0].organization_id =
+      SCHOOL;
+    const response = await (await open(w)).post(DRAFTS).send(BODY);
+    expect(response.status).toBe(201);
+    expect(written(w)).toEqual([SCHOOL]);
+  });
 });

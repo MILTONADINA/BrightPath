@@ -8,6 +8,8 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
+import { Link as RouterLink } from 'react-router-dom';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -88,7 +90,17 @@ export function ObligationBatchResults({
                     ? `${item.currency} ${item.amount}`
                     : 'No amount'}
                 </TableCell>
-                <TableCell>{obligationItemText(item)}</TableCell>
+                <TableCell>
+                  {obligationItemText(item)}
+                  {item.refusal_reason === 'unrecorded_fee_replacement' && (
+                    <>
+                      {' '}
+                      <Link component={RouterLink} to="/finance/fee-structure">
+                        Record which fee it replaces
+                      </Link>
+                    </>
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>

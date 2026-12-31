@@ -135,6 +135,8 @@ export interface CreateFeeStructureInput {
     is_mandatory?: boolean;
     is_active?: boolean;
     description?: string;
+    /** FR-019.a: the fee this one replaces; recorded once. */
+    replaces_fee_structure_id?: string;
 }
 
 export interface FeeStats {

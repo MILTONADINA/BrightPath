@@ -1,0 +1,131 @@
+{
+ "verdict": "PARTIAL",
+ "head": "5cbde2b14c84021cb730ac536bef23f9b3778dea (last code commit; only this report follows it)",
+ "base": "origin/feature/cloud-b1229-b3-unavailable-tvet-options (5d73640260); origin/dev e2c85bb443 merged in a03aa7a663 (19 conflicts). 813493518a was already inside dev. 012b1416b8, 2b1a9d22df, a432f79de9 and fd6f990fd5 are not ancestors.",
+ "done": [
+  "Named school grants tvet.accommodation.read and tvet.accommodation.approve: backend/src/auth/role-grants/school-capability.catalogue.ts, labels in school-capability.labels.ts.",
+  "Two-person chain (approver differs from enterer): backend/src/tvet/competency/tvet-accommodation-approval.helper.ts:63.",
+  "Reason returned only by GET /tvet/accommodation-requests/:id, never in a list, approval record or audit payload: backend/src/tvet/tvet-accommodation-requests.controller.ts. No export or notification exists for it.",
+  "Assigned assessor (the attempt's recorded opener) sees the approved adjustment only: backend/src/tvet/tvet-accommodation-assigned.controller.ts; portal CompetencyAssessmentDialog.tsx.",
+  "Screen /tvet/accommodations with pick lists: apps/portal/src/pages/tvet/accommodations/; route routes/support.routes.tsx:126; menu hooks/useRoleNavigation/nav-bound-screens.ts:60.",
+  "Migration 20261230004600_91_tvet_accommodation_requests.sql (version 20261230004600): new table, tenant_id not null, row security, restore note; nullable request_id on competency_accommodations.",
+  "Eight release catalogue rows with pending ids, refused in the release-restricted runtime (tvet-accommodation.release.spec.ts)."
+ ],
+ "not_done": [
+  "Six-bar point 6: a record cannot be produced through the product from an empty school. TVET_COMPETENCY_GRANTS is empty, so no one can create unit versions or rules (nothing to pick) or open attempts (the assessor view cannot be reached). Tests seed these rows.",
+  "Point 3: not proven through /me/capabilities. The two catalogue rows name no release requirement, so no release profile publishes them; the portal test stubs the projection.",
+  "Point 4: the grants are in the named-permission catalogue; issuing them through that screen was not tested end to end.",
+  "The old 'Record accommodation' button in the assessment dialog still calls the deny-all POST /tvet/accommodations.",
+  "Withdrawing an approved adjustment is not built. Dart clients are not regenerated. J081 untouched (its b1229 report line stands)."
+ ],
+ "self_check": {
+  "J059": {
+   "1_menu_entry": "yes, one screen: nav-bound-screens.ts:60; the assessor view is inside the assessment dialog",
+   "2_picked_from_lists": "yes: learner, unit version, adjustment; approval_reference and reason are free text, not ids",
+   "3_route_mounted": "yes: support.routes.tsx:126",
+   "4_stored_grant_or_recorded_owner": "yes: TvetAccommodationGrantGuard; assessor route = recorded opener of the attempt",
+   "5_catalogue_rows": "yes, all 8 routes; unmapped baseline unchanged",
+   "6_real_guard_chain": "fr-023.accommodation-requests.spec.ts and G3.3.tvet-accommodation-rows.spec-helper.ts (other school, other tenant, support session, revoked grant); only SupabaseGuard stubbed",
+   "7_type_checks": "backend tsc --noEmit: pass (no output); portal: 'portal typecheck: 0 errors (baseline 0, syntax-class 0) ... PASS'",
+   "8_no_key_like_values": "yes; gitleaks on origin/dev..HEAD: no leaks found"
+  }
+ },
+ "spec_map": [
+  {
+   "criterion": "BP-TVET-ACCOMMODATION-READ-AC-001",
+   "clause": "features/feature-91 FR-022",
+   "test": "backend/src/tvet/competency/fr-022.accommodation-list.spec.ts",
+   "red": "not recorded for this rewrite of the harness",
+   "green": "7 passed",
+   "code": "backend/src/tvet/tvet-competency-accommodations.controller.ts"
+  },
+  {
+   "criterion": "two-person chain, reason secrecy, assessor view, pick lists",
+   "clause": "features/feature-91 FR-023",
+   "test": "backend/src/tvet/competency/fr-023.accommodation-requests.spec.ts",
+   "red": "21 failed, 1 passed (stubs)",
+   "green": "22 passed",
+   "code": "backend/src/tvet/"
+  },
+  {
+   "criterion": "refused in release-restricted runtime",
+   "clause": "features/feature-91 FR-023",
+   "test": "backend/src/release-catalogue/tvet-accommodation.release.spec.ts",
+   "red": "failed before the catalogue rows",
+   "green": "16 passed",
+   "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
+  },
+  {
+   "criterion": "portal screen and menu",
+   "clause": "features/feature-91 FR-023",
+   "test": "apps/portal/src/tests/pages/tvet/J059.accommodation-requests.test.tsx",
+   "red": "7 failed (stubs)",
+   "green": "7 passed",
+   "code": "apps/portal/src/pages/tvet/accommodations/"
+  },
+  {
+   "criterion": "a save is stated done only on 2xx; retry keeps the intent",
+   "clause": "INV-VERIFY-191 / INV-VERIFY-217",
+   "test": "apps/portal/src/tests/pages/tvet/g52-accommodation-receipt.test.tsx",
+   "red": "added after the census flagged the writer",
+   "green": "8 passed",
+   "code": "apps/portal/src/pages/tvet/accommodations/save-failure.ts"
+  }
+ ],
+ "changed_assertions": [
+  "fr-022.accommodation-list.spec: spy on assertTvetCompetencyCapability -> real grant guard with a read-grant holder; role-label refusal CAPABILITY_NOT_GRANTED -> OPERATION.NOT_PERMITTED; school not covered 404 'School not found' -> 403.",
+  "OWNER TO REVIEW: FR-010.prototypeModulesAbsent reviewed-bindings snapshot gains ['/tvet/accommodations','tvet.accommodation.read']; FR-010 otherwise calls TVET prototype entries absent.",
+  "G3.3 census helper: decider TvetCompetencyServiceCapability replaced by TvetAccommodationGrantGuard and TvetRecordedAssessorHandler.",
+  "G3.3 first-half-operations: new TVET_ACCOMMODATION rows for the 8 operations.",
+  "separation-of-duty census: create and approve two-actor, six single-actor.",
+  "authority-field-denylist: four organization_id fields declared SCHOOL_LEAF_SELECTOR.",
+  "release-catalogue-fr-007 PINNED and release-list PENDING_REGISTRATION: new ids.",
+  "receipt-census.json: lib/api/tvet-accommodations.ts with its receipt suite.",
+  "ProjectResponseOnto added to the 8 routes (unprojected count 3169; base 3170; ceiling 3151)."
+ ],
+ "checks": {
+  "backend_jest": "Full unit suite on an earlier head: 64 failed suites, 235 failed tests of 83663 (two suites were killed for memory and re-run). The failing files were then run on the merge commit a03aa7a663 (236 failed) and, after the fixes, on the head with the new specs: 235 failed of 1723, the same names as the base minus the separation-of-duty one. The full suite was not re-run after the fixes.",
+  "portal_vitest": "Full suite before the last fixes: 38 failed of 30834, one of them new (FR-010, fixed). The failing files plus tvet and navigation folders afterwards: 37 failed, the same names as on a03aa7a663.",
+  "comparison_note": "The base runs used a worktree of a03aa7a663 sharing node_modules and the generated Prisma client.",
+  "ratchets": {
+   "[36]": "PASS: 682 Flutter test files — 0 orphans",
+   "[43]": "PASS",
+   "[44]": "PASS",
+   "unbounded-queries": "PASS: 9021 backend files, 1905 findMany calls, zero unbounded",
+   "god-files": "PASS: 8525 source files scanned with four per-tree floors"
+  },
+  "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
+  "release_catalogue": "entries=324 failures=30 unmapped_new=29 (base: failures=31, unmapped_new=29)",
+  "migration_rls": "FAIL, same output as the base (platform pricing tables)",
+  "migration_review": "FAIL; no finding for 20261230004600 after its restore note",
+  "persistence_contract_[72]": "FAIL, same output as the base",
+  "restore_note_dependencies": "FAIL: 292 notes, 32 problems (base 31). The new one: 20261110124405 must say to revert 20261230004600 first; an applied migration was not edited.",
+  "wire_contract": "FAIL on floors, platform_school_offers.amount_minor and hr_staff_assignments entries, none from this branch; inventory refreshed.",
+  "preflight_g3_4": "FAIL: pins 307 operations, 324 measured; already stale before this branch's rows. Pins not edited."
+ },
+ "owner_must_add": [
+  "Join: re-measure the census pins (G5.5, G3.3, G3.4 preflight) on the joined head.",
+  "Join: the restore note on 20261110124405 naming 20261230004600.",
+  "Join: features/feature-09 has two FR-027 entries and feature-31 two FR-039 after the dev merge."
+ ],
+ "design_choices": [
+  "PROVISIONAL: both grants need a second factor.",
+  "PROVISIONAL: entering needs the approve grant; approval must be by a different person.",
+  "PROVISIONAL: the assigned assessor is the staff member recorded as opening the attempt.",
+  "Separate request table; the existing accommodation record stays the approved adjustment."
+ ],
+ "questions": [
+  "Should someone without the approve grant be able to enter a request? Default: no.",
+  "Is the attempt opener the 'assigned assessor'? Default: yes.",
+  "Who creates TVET unit versions, rules and attempts? Until a grant exists this feature has nothing to work on."
+ ],
+ "commits": [
+  "5cbde2b14c chore(tvet): refresh the wire contract inventory (J059)",
+  "5abdad6217 fix(tvet): an unanswered accommodation save is not stated as unsaved; receipt suite and reviewed menu binding (J059)",
+  "9739fa2071 style(tvet): format the accommodation tenancy rows (J059)",
+  "6de2c32c65 test(tvet): tenancy rows, duty classes, school selector declarations and response projection for accommodations (J059)",
+  "d9f82fd088 chore(tvet): regenerate contract files, name the accommodation deciders, restore note (J059)",
+  "6ca4e53c4f feat(portal): accommodation requests screen, menu entry and pickers (J059)",
+  "492d397ecd feat(tvet): two-person accommodation requests under named school grants (J059)"
+ ]
+}

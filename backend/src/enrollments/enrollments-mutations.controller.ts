@@ -1,3 +1,4 @@
+import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
 import {
   Controller,
   Post,
@@ -7,7 +8,6 @@ import {
   Param,
   UseGuards,
   Req,
-  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -71,7 +71,7 @@ export class EnrollmentsMutationsController {
   @ApiConflictState()
   async update(
     @Req() req: Request,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
     @Body() dto: UpdateEnrollmentDto,
   ) {
     const { tenant_id: tenantId, actorId } = mutationIdentity(req);
@@ -88,7 +88,7 @@ export class EnrollmentsMutationsController {
   @ApiConflictState()
   async transfer(
     @Req() req: Request,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
     @Body() dto: EnrollmentsTransferEnrollmentDto,
   ) {
     const { tenant_id: tenantId, actorId } = mutationIdentity(req);
@@ -109,7 +109,10 @@ export class EnrollmentsMutationsController {
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
   @ApiConflictState()
-  async complete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+  async complete(
+    @Req() req: Request,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
+  ) {
     const { tenant_id, actorId } = mutationIdentity(req);
     return this.enrollmentsService.complete(tenant_id, id, actorId);
   }
@@ -121,7 +124,10 @@ export class EnrollmentsMutationsController {
   @ApiBadRequestUnauthorized()
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   @ApiResponse({ status: 404, description: 'Enrollment not found' })
-  async delete(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+  async delete(
+    @Req() req: Request,
+    @Param('id', CanonicalParseUUIDPipe) id: string,
+  ) {
     const { tenant_id, actorId } = mutationIdentity(req);
     return this.enrollmentsService.delete(tenant_id, id, actorId);
   }

@@ -1,9 +1,35 @@
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 import { Prisma } from '@prisma/client';
 import type { AuditService } from '../audit/audit.service';
+import { hasMembershipStore } from '../enrolment-read/membership-store';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { HELD_BY_MEMBERSHIP, heldRowIds } from './enrollment-held-year.helper';
 import { auditEnrollmentChange } from './enrollment-status-audit.helper';
 
 type BatchWithdrawClient = Prisma.TransactionClient;
+
+/** The owned rows whose learner-year the membership store holds. */
+async function heldAmong(
+  tx: BatchWithdrawClient,
+  tenantId: string,
+  ids: string[],
+): Promise<Set<string>> {
+  if (!hasMembershipStore(tx) || ids.length === 0) return new Set();
+  const rows = await tx.student_enrollments.findMany({
+    where: { id: { in: ids }, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, student_id: true, academic_year_id: true },
+    take: ids.length,
+  });
+  await lockLearnerYears(
+    tx,
+    tenantId,
+    rows.map((row) => ({
+      learnerId: row.student_id,
+      academicYearId: row.academic_year_id,
+    })),
+  );
+  return heldRowIds(tx, tenantId, rows);
+}
 
 /**
  * Withdraw the active subset and report one result per requested id.
@@ -38,12 +64,15 @@ export async function batchWithdrawActiveEnrollments(
     take: enrollmentIds.length,
   });
   const ownedIds = new Set(owned.map((e) => e.id));
+  // FR-021: a row of a held learner-year is refused, never changed.
+  const held = await heldAmong(tx, tenantId, [...ownedIds]);
+  const changeable = [...ownedIds].filter((id) => !held.has(id));
   const withdrawn =
-    owned.length === 0
+    changeable.length === 0
       ? []
       : await tx.student_enrollments.updateManyAndReturn({
           where: {
-            id: { in: [...ownedIds] },
+            id: { in: changeable },
             tenant_id: tenantId,
             deleted_at: null,
             status: { in: ENROLLED_STATUSES },
@@ -70,12 +99,11 @@ export async function batchWithdrawActiveEnrollments(
   }
   return enrollmentIds.map((id) => {
     if (withdrawnIds.has(id)) return { enrollmentId: id, success: true };
-    return {
-      enrollmentId: id,
-      success: false,
-      error: ownedIds.has(id)
+    const reason = held.has(id)
+      ? HELD_BY_MEMBERSHIP
+      : ownedIds.has(id)
         ? 'Enrollment is not active'
-        : 'Enrollment not found',
-    };
+        : 'Enrollment not found';
+    return { enrollmentId: id, success: false, error: reason };
   });
 }

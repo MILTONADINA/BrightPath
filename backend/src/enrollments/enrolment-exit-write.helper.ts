@@ -232,8 +232,8 @@ async function activeMembershipFacts(
   const facts: LearnerRecordFact[] = [
     { kind: 'enrolment', id: ctx.enrolmentId, active: true },
   ];
-  const superseded =
-    ctx.store === 'membership' ? await yearsEndedBy(tx, ctx) : [];
+  // An old row the membership store hides is no other active enrolment.
+  const superseded = hasMembershipStore(tx) ? await yearsEndedBy(tx, ctx) : [];
   const otherActive = await tx.student_enrollments.count({
     where: excludingSuperseded(
       {
@@ -288,10 +288,13 @@ async function closeMembership(
   const learner = { tenant_id: w.ctx.tenantId, student_id: w.ctx.studentId };
   if (kind === 'enrolment') {
     // Status-scoped compare-and-set: a terminal enrolment answers 409.
-    await applyActiveTransition(tx, w.ctx.tenantId, id, {
-      status: 'withdrawn',
-      updated_at: w.now,
-    });
+    await applyActiveTransition(
+      tx,
+      w.ctx.tenantId,
+      id,
+      { status: 'withdrawn', updated_at: w.now },
+      'allow',
+    );
   } else if (kind === 'bed') {
     await tx.bed_allocations.updateMany({
       where: { ...learner, id, status: 'occupied' },
@@ -321,6 +324,9 @@ export async function writeEnrolmentExit(
   w: EnrolmentExitWrite,
 ): Promise<{ exit: StoredExit; events: StoredEndEvent[] }> {
   if (w.ctx.store === 'membership') return writeMembershipExit(tx, audit, w);
+  if (hasMembershipStore(tx)) {
+    await lockLearnerEnds(tx, w.ctx, w.ctx.studentId);
+  }
   const { close } = partitionWithdrawal(await activeMembershipFacts(tx, w.ctx));
   for (const record of close) {
     await closeMembership(tx, w, record.kind as MembershipKind, record.id);

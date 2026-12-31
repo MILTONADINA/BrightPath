@@ -1,12 +1,24 @@
 {
+  "red_log_lines": [
+    "\u25cf institution set-up by stored school grants \u203a admits only a holder, at that school, after the second factor, once",
+    "expected 200 \"OK\", got 403 \"Forbidden\"",
+    "\u25cf institution set-up by stored school grants \u203a lets only the recorded tenant owner create an institution, after step-up",
+    "\u25cf country profile: two operators publish, a school holder selects \u203a publishes with two operators and admits a school holder",
+    "expected 403 \"Forbidden\", got 503 \"Service Unavailable\"",
+    "Tests:       3 failed, 3 total"
+  ],
+  "join_steps": [
+    "Not merged with current origin/dev. git merge-tree reports conflicts in: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts; apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts; backend/src/common/capabilities/authority-sources.capabilities.ts; backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json; G5.5.spec.ts; backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json; release-catalogue-fr-007.spec.ts; release-catalogue-us-39.3.spec.ts; release-list-cites-registered-rows.repo-contract.test.ts",
+    "Review at the join the files written by their own writer scripts: G5.5 and G3.3 pins (scripts/census-pins.mjs), production-mode-admission-census .json/.md (its spec with --updateSnapshot, then vendor-backend-jest-inputs.mjs --write), capability-ids.generated.json (scripts/generate-portal-capability-ids.mjs)"
+  ],
   "verdict": "PARTIAL",
   "base": "1fb897599202370f03358fc45695be86b6fd38e4 (origin/dev at start; dev has moved since and was not merged, per 'verdict first')",
-  "head": "d8553dbd095a7fa9c6aae5e390969147fa4ed379",
+  "head": "f8f3898e212e5bda78d25ae3d2507f8888606890",
   "head_note": "head of the product code; this report is the one commit after it",
   "hand_written_lines": {
-    "added": 2042,
-    "removed": 669,
-    "excludes": "generated capability id list and census pin files"
+    "added": 2111,
+    "removed": 673,
+    "excludes": "generated files: capability id list, census pins, admission census and its vendored copy, and this report"
   },
   "commits": [
     "8d842b6f51 feat(P5-44): institution set-up by stored school grants and recorded owner",
@@ -14,7 +26,10 @@
     "d6fe1e9f20 feat(P5-44): catalogue rows for the institution and country routes",
     "aa6aac9898 refactor(P5-44): keep the country controller and service under their caps",
     "67f9ed1836 feat(P5-44): menu entries and screen fixes for institution and country set-up",
-    "d8553dbd09 chore(P5-44): lint fixes in the census helper and the set-up actor"
+    "d8553dbd09 chore(P5-44): lint fixes in the census helper and the set-up actor",
+    "9b57cec843 docs(P5-44): builder report, PARTIAL",
+    "5952c95262 test(P5-44): admission census by its writer; step-up refusal read from the server envelope",
+    "f8f3898e21 fix(P5-44): country profile routes refuse a support session; drive the school reads"
   ],
   "spec_map": [
     {
@@ -56,8 +71,8 @@
     "3_route_mounted": "routes/owner.routes.tsx:57; routes/shared.routes.tsx:255,257",
     "4_admitted_by_stored_grant": "school duties: named school capability; creation: recorded owner; publishing: signed roster entry + live platform_operator grant + proven second factor",
     "5_catalogue_row_every_route": "NOT MET: 11 of 14 routes have a deny_only row. Missing: GET organization/institutions/:id/taxonomy-versions, GET organization/institutions/:id/policy/history, GET settings/country-profiles (no paging mode in their responses, INV-VERIFY-202). The screens also reach routes outside this piece (role-grants list, tenant settings, cohort claims) which were not checked.",
-    "6_real_guard_chain": "Admits and refuses without grant, at another school and in a support session for policy, selection and labels. Not driven: GET operations/:operation/access, the catalogue reads, the two locale checks. Stand-ins beyond SupabaseGuard: BFF intake check (jest.mock) and a browser-session step-up runtime, because school.create reads only a BFF session; grants are issued through the product writer grantCapability because the panel route answers only BFF sessions.",
-    "7_type_checks": "backend npx tsc --noEmit: exit 0; portal typecheck: PASS, 0 errors (last portal change before the final backend-only lint commit)",
+    "6_real_guard_chain": "Admits and refuses without grant, at another school and in a support session for policy, selection and labels. Not driven: GET operations/:operation/access, the catalogue reads, the two locale checks. Stand-ins beyond SupabaseGuard: BFF intake check (jest.mock) and a browser-session step-up runtime, because school.create reads only a BFF session; grants are issued through the product writer grantCapability because the panel route answers only BFF sessions. School reads without a capability guard (GET country-profile, validate-contact): any staff member of that school is admitted (role or grant rows), a non-staff person of the tenant gets 404, a sibling-school header 404, a support session 403. validate-name reads no stored record; its row has PUBLICATION scope, so the G3.3 census does not cover it.",
+    "7_type_checks": "backend npx tsc --noEmit: exit 0 on the final code commit; portal typecheck: PASS, 0 errors after the last portal change",
     "8_no_secret_like_values": "test secrets are 'x'.repeat(40); gitleaks git --log-opts=origin/dev..HEAD: 'no leaks found'"
   },
   "who_writes_the_list": {
@@ -86,6 +101,7 @@
     "god-files": "PASS: 8568 source files scanned with four per-tree floors",
     "census-pins --check": "PASS: compiledBindings=3431 typedCatalogueBindings=389 cataloguedTenantRoutes=228",
     "gate [36] [43] [44]": "PASS",
+    "importers outside those folders": "backend 47 specs: 4 failed head, 3 base; the extra one was the admission census, since regenerated and passing. Repo-contract importers plus release-root-selected-ids: 3 failed on head and on base with identical diffs; pinned ids unchanged. Portal 77 files: 4 failed head and base, no new name.",
     "gate [72], wire contract, migration RLS, release catalogue": "each exits 1 on head and on base with the same findings (release catalogue: 24 failures, unmapped_new=23 on both; unmapped total 3047 -> 3036)",
     "restore-note dependencies": "PASS: 292 notes, 0 problems"
   },
@@ -103,6 +119,7 @@
     "portal FR-010.prototypeModulesAbsent: three reviewed bindings added; portal-capability-id-census: PASSED_THROUGH gains school.create"
   ],
   "design_choices": [
+    "A support session is now refused on the country-profile school reads too (before, the selection read and contact check answered it).",
     "Policy publication is single-person: no draft table exists and no reader consumes a published policy.",
     "Institution creation stays with the recorded tenant owner, with step-up.",
     "Country publication needs two operators: a proposal, then an exact restatement by one who never edited it.",

@@ -69,6 +69,8 @@ const NO_ENTRY: Record<string, string> = {
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // J160/J162: its requirement ids are pending registration and on no release list (BM-242).
   '/tvet/units/rule-publication',
+  // J160: the authority rule capabilities' routes are on no release list (BM-242).
+  '/tvet/authority-rules',
   '/owner/schools/topology',
   '/owner/settings/domain',
   '/owner/settings/custom-domain',

@@ -67,6 +67,7 @@ export function RegulatorAuthoritySelector({ organizationId, value, onChange }: 
           </MenuItem>
         ))}
       </Select>
+      <FormHelperText>Every version here is recorded by the school.</FormHelperText>
       <FormHelperText>
         No regulator is chosen for you. Certification uses only the version you select.
       </FormHelperText>

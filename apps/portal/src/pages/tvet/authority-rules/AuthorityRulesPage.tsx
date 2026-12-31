@@ -13,11 +13,15 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Typography from '@mui/material/Typography';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useAuth } from '@/contexts/AuthContext';
 import { AccreditorVocabularySelector } from './AccreditorVocabularySelector';
+import { AuthorityDraftList } from './AuthorityDraftList';
 import { CompositionRuleDisplay } from './CompositionRuleDisplay';
 import { CurriculumRuleHistory } from './CurriculumRuleHistory';
 import { RegulatorAuthoritySelector } from './RegulatorAuthoritySelector';
+import { RegulatorDraftForm } from './RegulatorDraftForm';
+import { VocabularyDraftForm } from './VocabularyDraftForm';
 import type { RegulatorVersion, VocabularyVersion } from './authorityRulesApi';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,6 +42,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default function AuthorityRulesPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
+  const projection = useCapabilityProjection();
+  const holds = (id: string) => projection.status === 'ready' && projection.admitted.has(id);
   const [searchParams] = useSearchParams();
   const tvetProgramme = searchParams.get('programme');
   const universityProgramme = searchParams.get('universityProgramme');
@@ -69,6 +75,12 @@ export default function AuthorityRulesPage() {
           value={vocabulary?.id ?? null}
           onChange={setVocabulary}
         />
+        {holds('tvet.accreditor_vocabulary.version') && (
+          <>
+            <VocabularyDraftForm organizationId={organizationId} />
+            <AuthorityDraftList family="accreditor-vocabulary" organizationId={organizationId} />
+          </>
+        )}
       </Section>
 
       <Section title="Regulator authority">
@@ -77,6 +89,12 @@ export default function AuthorityRulesPage() {
           value={regulator?.id ?? null}
           onChange={setRegulator}
         />
+        {holds('tvet.regulator_authority.version') && (
+          <>
+            <RegulatorDraftForm organizationId={organizationId} />
+            <AuthorityDraftList family="regulator-authority" organizationId={organizationId} />
+          </>
+        )}
       </Section>
 
       <Section title="Certification rule (theory and practical composition)">

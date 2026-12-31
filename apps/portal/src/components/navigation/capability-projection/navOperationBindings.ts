@@ -178,6 +178,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
   // J160/J162: RulePublicationPage, for the person the school named (FR-009e).
   '/tvet/units/rule-publication': 'BP-TVET-RULE-PUBLICATION-001:APPROVE',
+  // J160-AUTHORITY-DATA: AuthorityRulesPage, for the people the school gave it.
+  '/tvet/authority-rules': 'tvet.regulator_authority.read',
 });
 
 /**
@@ -203,6 +205,14 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
   ],
   // J162: a person named for invalidations only opens the same page.
   '/tvet/units/rule-publication': 'BP-TVET-EVIDENCE-INVALIDATION-001:APPROVE',
+  // Every other capability whose records the authority rules screen shows.
+  '/tvet/authority-rules': [
+    'tvet.regulator_authority.version',
+    'tvet.accreditor_vocabulary.read',
+    'tvet.accreditor_vocabulary.version',
+    'tvet.certification_rule.read',
+    'university.curriculum_rule.read',
+  ],
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

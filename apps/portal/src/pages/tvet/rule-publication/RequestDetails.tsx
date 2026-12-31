@@ -38,6 +38,9 @@ export function RequestDetails({ request }: { request: GovernedRequest }) {
           {`${label}: ${value}`}
         </Typography>
       ))}
+      {request.subject && (
+        <Typography variant="body2">The certification rule is recorded by the school.</Typography>
+      )}
     </>
   );
 }

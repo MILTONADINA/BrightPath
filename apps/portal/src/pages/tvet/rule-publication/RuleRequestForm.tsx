@@ -75,11 +75,17 @@ export function RuleRequestForm({ organizationId }: { organizationId: string }) 
     event.preventDefault();
     save.mutate();
   };
-  const select = (key: string, label: string, options: { id: string; label: string }[]) => (
+  const select = (
+    key: string,
+    label: string,
+    options: { id: string; label: string }[],
+    helperText?: string,
+  ) => (
     <TextField
       select
       required
       label={label}
+      helperText={helperText}
       value={form[key] ?? ''}
       onChange={(e) => setForm({ ...form, [key]: e.target.value })}
     >
@@ -113,6 +119,7 @@ export function RuleRequestForm({ organizationId }: { organizationId: string }) 
           id: row.id,
           label: `Version ${row.version_no}: ${row.source}`,
         })),
+        'Recorded by the school.',
       )}
       {formField(form, setForm, 'accreditor_ref', 'Accreditor reference')}
       {formField(form, setForm, 'mapping_evidence_ref', 'Mapping evidence reference')}

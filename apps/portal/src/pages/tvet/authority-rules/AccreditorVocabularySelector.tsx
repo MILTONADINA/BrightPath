@@ -70,6 +70,7 @@ export function AccreditorVocabularySelector({ organizationId, value, onChange }
             </MenuItem>
           ))}
         </Select>
+        <FormHelperText>Every version here is recorded by the school.</FormHelperText>
         <FormHelperText>No accreditor is chosen for you.</FormHelperText>
       </FormControl>
       {selected && (

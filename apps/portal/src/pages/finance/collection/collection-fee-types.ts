@@ -67,6 +67,8 @@ export interface FeePolicyVersionRead extends FeePolicyVersion {
   school_name: string | null;
   /** Get only: a batch of this version needs one of these terms. */
   requires_term?: boolean;
+  /** Get only, drafts: who would be billed what (FR-019.i). */
+  billing_notes?: string[];
   term_choices?: { id: string; name: string }[];
 }
 

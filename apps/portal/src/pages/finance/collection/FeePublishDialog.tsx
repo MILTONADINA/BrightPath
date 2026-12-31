@@ -5,13 +5,14 @@
  * conflict instead of retrying with a new intent; a lost response keeps the
  * same intent for a safe retry.
  */
+import { useEffect, useState } from 'react';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
-import { publishFeeDraft } from './collection-api';
+import { getFeePolicy, publishFeeDraft } from './collection-api';
 import type { FeePolicyVersion } from './collection-types';
 import { CollectionFailureNotice } from './CollectionStates';
 import { TARGET_SX } from './CollectionStates.helpers';
@@ -33,6 +34,22 @@ export function FeePublishDialog({
   );
   // Only a draft row can publish; a frozen version is listed but never edited.
   const blocked = draft.status !== 'draft';
+
+  // FR-019.i: who would be billed what is on the single read, not on list rows.
+  const [notes, setNotes] = useState<string[]>([]);
+  useEffect(() => {
+    if (!open || blocked) return undefined;
+    let live = true;
+    const read = async () => (await getFeePolicy(draft.id)).billing_notes ?? [];
+    read()
+      .catch(() => ['Who would be billed could not be read. Check before publishing.'])
+      .then((found) => {
+        if (live) setNotes(found);
+      });
+    return () => {
+      live = false;
+    };
+  }, [draft.id, draft.revision, open, blocked]);
 
   const close = () => {
     // A kept intent for an unconfirmed publish stays valid only while open.
@@ -69,6 +86,12 @@ export function FeePublishDialog({
             draft first.
           </DialogContentText>
         )}
+        {!blocked &&
+          notes.map((note) => (
+            <DialogContentText key={note} role="note" sx={{ mt: 2 }}>
+              {note}
+            </DialogContentText>
+          ))}
         {action.failure && (
           <CollectionFailureNotice
             failure={action.failure}

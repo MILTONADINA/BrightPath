@@ -34412,6 +34412,17 @@
               "default": 100,
               "type": "number"
             }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 1,
+              "type": "number"
+            }
           }
         ],
         "responses": {
@@ -34463,6 +34474,167 @@
           }
         ],
         "summary": "Choices of the fee screens for the caller's school",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/fee-replacements": {
+      "post": {
+        "operationId": "FinanceFeeReplacementsController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordFeeReplacementDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeeReplacementResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation, contract or fee-availability error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The finance capability for this operation is missing, or the approver drafted the policy"
+          },
+          "404": {
+            "description": "Not found in this tenant and school scope"
+          },
+          "409": {
+            "description": "Stale revision or concurrent change; reload and retry"
+          },
+          "503": {
+            "description": "The requirement row is not admitted by an approved release profile"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Record which fee a fee replaces",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
+    "/api/v1/finance/fee-replacements/refusals": {
+      "get": {
+        "operationId": "FinanceFeeReplacementsController_refusals",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FeeReplacementRefusalPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation, contract or fee-availability error"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The finance capability for this operation is missing, or the approver drafted the policy"
+          },
+          "404": {
+            "description": "Not found in this tenant and school scope"
+          },
+          "503": {
+            "description": "The requirement row is not admitted by an approved release profile"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Old and new fees of the learners a batch refused (max 100)",
         "tags": [
           "Finance"
         ]
@@ -247240,6 +247412,14 @@
               }
             },
             "description": "Get only: the terms of the version year, empty unless a term is needed."
+          },
+          "billing_notes": {
+            "maxItems": 100,
+            "description": "Get only, drafts: who would be billed what if this draft is published.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
@@ -247503,14 +247683,52 @@
           "is_active"
         ]
       },
+      "FeeChoiceItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grade_level_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "grade_name": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "category",
+          "academic_year_id",
+          "grade_level_id",
+          "grade_name"
+        ]
+      },
       "FeePolicyChoicesResponseDto": {
         "type": "object",
         "properties": {
           "pagination": {
             "type": "string",
             "enum": [
-              "STATIC_BOUNDED"
+              "OFFSET"
             ]
+          },
+          "has_more": {
+            "type": "boolean"
           },
           "schools": {
             "type": "array",
@@ -247541,15 +247759,156 @@
             "items": {
               "$ref": "#/components/schemas/FeeChoiceStructureDto"
             }
+          },
+          "fee_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeeChoiceItemDto"
+            }
           }
         },
         "required": [
           "pagination",
+          "has_more",
           "schools",
           "academic_years",
           "terms",
           "grade_levels",
-          "fee_structures"
+          "fee_structures",
+          "fee_items"
+        ]
+      },
+      "RecordFeeReplacementDto": {
+        "type": "object",
+        "properties": {
+          "fee_kind": {
+            "type": "string",
+            "enum": [
+              "structure",
+              "item"
+            ]
+          },
+          "fee_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replaces_fee_structure_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "replaces_fee_item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "fee_kind",
+          "fee_id",
+          "reason"
+        ]
+      },
+      "FeeReplacementResponseDto": {
+        "type": "object",
+        "properties": {
+          "fee_kind": {
+            "type": "string",
+            "enum": [
+              "structure",
+              "item"
+            ]
+          },
+          "fee_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lineage_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "fee_kind",
+          "fee_id",
+          "lineage_id"
+        ]
+      },
+      "NamedFeeDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "structure",
+              "item"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
+        ]
+      },
+      "FeeReplacementRefusalDto": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "new_fees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedFeeDto"
+            }
+          },
+          "old_fees": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedFeeDto"
+            }
+          }
+        },
+        "required": [
+          "item_id",
+          "new_fees",
+          "old_fees"
+        ]
+      },
+      "FeeReplacementRefusalPageDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeeReplacementRefusalDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "complete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "rows",
+          "next_cursor",
+          "complete"
         ]
       },
       "InvoiceItemDto": {

@@ -69,7 +69,13 @@ export function createFinanceFeeStructureSerialized(
         ? await replacementLineage(
             tx,
             tenantId,
-            { organizationId, academicYearId: dto.academic_year_id },
+            {
+              organizationId,
+              academicYearId: dto.academic_year_id,
+              category: dto.category,
+              grade: dto.grade_level_id ?? null,
+              currency: null,
+            },
             dto,
           )
         : null;

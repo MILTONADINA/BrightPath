@@ -143,7 +143,17 @@ export async function createFeeItemInTx(
   await assertFeeItemScope(tx, itemScope);
   await assertNoOverlap(tx, itemScope, dto);
   const lineage = namesReplaced(dto)
-    ? await replacementLineage(tx, actor.tenantId, itemScope, dto)
+    ? await replacementLineage(
+        tx,
+        actor.tenantId,
+        {
+          ...itemScope,
+          category: dto.category,
+          grade: dto.cohort_grade_level_id,
+          currency: dto.currency,
+        },
+        dto,
+      )
     : null;
   const id = randomUUID();
   const row = await tx.finance_fee_items.create({

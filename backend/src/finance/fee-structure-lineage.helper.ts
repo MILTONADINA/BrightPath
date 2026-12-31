@@ -4,6 +4,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import {
+  mayBeSameFee,
+  sameCurrency,
+  type FeeScope,
+} from './fee-component.helper';
+import { assertRecordable } from './fee-replacement-guard.helper';
 
 /** The fee a person says is replaced: a structure or an item, not both. */
 export interface Replaces {
@@ -14,6 +20,24 @@ export interface Replaces {
 export const namesReplaced = (dto: Replaces) =>
   !!(dto.replaces_fee_structure_id || dto.replaces_fee_item_id);
 
+/** The fee that replaces: where it is and what kind of fee it is. */
+export interface ReplacingFee extends FeeScope {
+  organizationId: string | null;
+  academicYearId: string;
+}
+
+/** FR-019.f: one category, one currency, grades one learner can be in. */
+function assertSameKind(fee: FeeScope, replaced: FeeScope & { name: string }) {
+  if (
+    !mayBeSameFee(fee, replaced) ||
+    !sameCurrency(fee.currency, replaced.currency)
+  ) {
+    throw new ConflictException(
+      `This fee cannot replace '${replaced.name}': a fee replaces only a fee of the same category and currency, for the same grade`,
+    );
+  }
+}
+
 /**
  * features/feature-19 FR-019.a: the lineage a fee takes when a person records
  * that it replaces another one of the same school and year. It is the id of
@@ -22,7 +46,7 @@ export const namesReplaced = (dto: Replaces) =>
 export async function replacementLineage(
   tx: Prisma.TransactionClient,
   tenantId: string,
-  target: { organizationId: string | null; academicYearId: string },
+  target: ReplacingFee,
   dto: Replaces,
 ): Promise<string> {
   if (dto.replaces_fee_structure_id && dto.replaces_fee_item_id) {
@@ -37,11 +61,19 @@ export async function replacementLineage(
             organization_id: target.organizationId,
             academic_year_id: target.academicYearId,
           },
-          select: { item_key: true, lineage_id: true },
+          select: {
+            item_key: true,
+            lineage_id: true,
+            name: true,
+            category: true,
+            cohort_grade_level_id: true,
+            currency: true,
+          },
         })
       : null;
     if (!item)
       throw new NotFoundException('The replaced fee item was not found');
+    assertSameKind(target, { ...item, grade: item.cohort_grade_level_id });
     return item.lineage_id ?? item.item_key;
   }
   const replaced = await tx.fee_structures.findFirst({
@@ -54,52 +86,20 @@ export async function replacementLineage(
         { organization_id: null },
       ],
     },
-    select: { id: true, lineage_id: true },
+    select: {
+      id: true,
+      lineage_id: true,
+      name: true,
+      category: true,
+      grade_level_id: true,
+      currency: true,
+    },
   });
   if (!replaced) {
     throw new NotFoundException('The replaced fee structure was not found');
   }
+  assertSameKind(target, { ...replaced, grade: replaced.grade_level_id });
   return replaced.lineage_id ?? replaced.id;
-}
-
-/** Two fees one published version holds are two fees, not a replacement. */
-async function assertNeverPublishedTogether(
-  tx: Prisma.TransactionClient,
-  tenantId: string,
-  id: string,
-  dto: Replaces,
-): Promise<void> {
-  const replaced = dto.replaces_fee_item_id
-    ? await tx.finance_fee_items.findFirst({
-        where: { id: dto.replaces_fee_item_id, tenant_id: tenantId },
-        select: { item_key: true },
-      })
-    : null;
-  const items = replaced
-    ? await tx.finance_fee_items.findMany({
-        where: { item_key: replaced.item_key, tenant_id: tenantId },
-        select: { id: true },
-        take: 1_000,
-      })
-    : [];
-  const together = await tx.fee_policy_versions.findFirst({
-    where: {
-      tenant_id: tenantId,
-      status: { not: 'draft' },
-      fee_structure_ids: {
-        hasEvery: [id, ...[dto.replaces_fee_structure_id ?? []].flat()],
-      },
-      ...(dto.replaces_fee_item_id
-        ? { fee_item_ids: { hasSome: items.map((row) => row.id) } }
-        : {}),
-    },
-    select: { id: true },
-  });
-  if (together) {
-    throw new ConflictException(
-      'A published fee version holds both fees, so one cannot replace the other',
-    );
-  }
 }
 
 /**
@@ -108,21 +108,27 @@ async function assertNeverPublishedTogether(
  */
 export async function recordReplacement(
   tx: Prisma.TransactionClient,
-  tenantId: string,
+  who: { tenantId: string; actorId: string | undefined },
   current: {
     id: string;
     lineage_id: string | null;
     organization_id: string | null;
     academic_year_id: string;
+    category: string;
+    grade_level_id: string | null;
+    currency: string | null;
   },
   dto: Replaces,
 ): Promise<string> {
   const lineage = await replacementLineage(
     tx,
-    tenantId,
+    who.tenantId,
     {
       organizationId: current.organization_id,
       academicYearId: current.academic_year_id,
+      category: current.category,
+      grade: current.grade_level_id,
+      currency: current.currency,
     },
     dto,
   );
@@ -132,9 +138,14 @@ export async function recordReplacement(
       'What this fee replaces is recorded once and cannot go in a circle',
     );
   }
-  await assertNeverPublishedTogether(tx, tenantId, current.id, dto);
+  await assertRecordable(
+    tx,
+    { ...who, organizationId: current.organization_id },
+    { key: current.id },
+    lineage,
+  );
   await tx.fee_structures.updateMany({
-    where: { tenant_id: tenantId, lineage_id: current.id },
+    where: { tenant_id: who.tenantId, lineage_id: current.id },
     data: { lineage_id: lineage },
   });
   return lineage;

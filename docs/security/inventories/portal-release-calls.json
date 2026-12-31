@@ -14,10 +14,10 @@
   "catalogue_entry_count": 310,
   "counts": {
     "OK": 93,
-    "UNCATALOGUED": 3993,
+    "UNCATALOGUED": 3994,
     "NOT-ENABLED": 678
   },
-  "failures": 4671,
+  "failures": 4672,
   "screens": [
     {
       "route": "/teacher/home",
@@ -981,7 +981,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 21
+      "call_sites": 22
     },
     {
       "route": "/finance/collection/issue",
@@ -45769,8 +45769,29 @@
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:20",
+        "apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:21",
         "apps/portal/src/pages/finance/collection/collection-api.ts:115"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeDraftsPage",
+      "route": "/finance/collection/fee-drafts",
+      "operation": "FinanceFeePolicyController_getFeePolicy",
+      "binding": "GET /api/v1/finance/fee-policy-drafts/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/pages/finance/collection/collection-api.ts:134",
+      "column": 5,
+      "source_path": "/finance/fee-policy-drafts/{*}",
+      "expression": "backendApi.get<FeePolicyVersionRead>(COLLECTION_PATHS.feePolicy(versionId))",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
+        "apps/portal/src/pages/finance/collection/FeePublishDialog.tsx:21",
+        "apps/portal/src/pages/finance/collection/collection-api.ts:132"
       ],
       "allowlist_reason": null
     },
@@ -46346,7 +46367,7 @@
     {
       "screen": "FeeItemsPage",
       "route": "/finance/collection/fee-items",
-      "operation": "(no generated operation)",
+      "operation": "FinanceFeeReplacementsController_record",
       "binding": "POST /api/v1/finance/fee-replacements",
       "catalogue_id": "finance.fee_replacement.record",
       "requirement_id": "finance.fee_replacement.record",
@@ -46920,7 +46941,7 @@
     {
       "screen": "ObligationIssuePage",
       "route": "/finance/collection/issue",
-      "operation": "(no generated operation)",
+      "operation": "FinanceFeeReplacementsController_record",
       "binding": "POST /api/v1/finance/fee-replacements",
       "catalogue_id": "finance.fee_replacement.record",
       "requirement_id": "finance.fee_replacement.record",
@@ -46944,8 +46965,8 @@
     {
       "screen": "ObligationIssuePage",
       "route": "/finance/collection/issue",
-      "operation": "(no generated operation)",
-      "binding": "GET /api/v1/finance/fee-replacements/refusals?:dynamic",
+      "operation": "FinanceFeeReplacementsController_refusals",
+      "binding": "GET /api/v1/finance/fee-replacements/refusals",
       "catalogue_id": "finance.fee_replacement.refusals",
       "requirement_id": "finance.fee_replacement.refusals",
       "enabled_in_profile": false,

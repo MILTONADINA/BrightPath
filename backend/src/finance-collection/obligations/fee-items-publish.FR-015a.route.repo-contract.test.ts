@@ -137,6 +137,10 @@ const secondPreparer = randomUUID();
 const labelBursar = randomUUID();
 /** A third issuer, for the same batch limit. */
 const thirdPreparer = randomUUID();
+/** Holds both the drafting and the publishing permission. */
+const linker = randomUUID();
+/** The role label of the structure route, with the publishing permission. */
+const labelPublisher = randomUUID();
 /** Enrolled in grade 1 only after the first run has billed the others. */
 const lateLearner = randomUUID();
 /** An issuer for each year-wide case, for the same batch limit. */
@@ -235,6 +239,8 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     secondPreparer,
     thirdPreparer,
     labelBursar,
+    linker,
+    labelPublisher,
     ...yearIssuers,
     ...periodIssuers,
   ];
@@ -256,6 +262,9 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
     [approver, 'finance_approver'],
     [secondPreparer, 'finance_preparer'],
     [thirdPreparer, 'finance_preparer'],
+    [linker, 'finance_preparer'],
+    [linker, 'finance_approver'],
+    [labelPublisher, 'finance_approver'],
     ...yearIssuers.map((id) => [id, 'finance_preparer'] as const),
     ...periodIssuers.map((id) => [id, 'finance_preparer'] as const),
   ] as const) {
@@ -278,7 +287,8 @@ async function seed(sql: ReleaseAuthorityDb['prisma']) {
   }
   await sql.$executeRaw`INSERT INTO public.user_roles
     (user_id, tenant_id, organization_id, role)
-    VALUES (${labelBursar}::uuid, ${tenant}::uuid, ${school}::uuid, 'finance')`;
+    VALUES (${labelBursar}::uuid, ${tenant}::uuid, ${school}::uuid, 'finance'),
+      (${labelPublisher}::uuid, ${tenant}::uuid, ${school}::uuid, 'finance')`;
   await sql.$executeRaw`INSERT INTO public.tenant_subscription
     (tenant_id, status) VALUES (${tenant}::uuid, 'active')`;
   for (const [id, name, from, to] of [
@@ -1593,9 +1603,14 @@ it('FR-019.a BP-INVOICE-ISSUE-001 BP-FEE-POLICY-PUBLISH-001 a monthly structure 
 });
 
 const replaces = (id: string, replaced: string) =>
-  updateFinanceFeeStructureSerialized(store as never, tenant, id, {
-    replaces_fee_structure_id: replaced,
-  });
+  updateFinanceFeeStructureSerialized(
+    store as never,
+    tenant,
+    id,
+    { replaces_fee_structure_id: replaced },
+    undefined,
+    approver,
+  );
 
 const refusedAs = (reason: string, name: string) => ({
   outcome: 'refused',
@@ -1780,7 +1795,7 @@ it('FR-019.a recording the replacement on the real route leaves the refused lear
   );
   await request(server())
     .patch(`/api/v1/finance/fee-structures/${corrected}`)
-    .set('Authorization', bearer(labelBursar))
+    .set('Authorization', bearer(labelPublisher))
     .set('Idempotency-Key', randomUUID())
     .send({ replaces_fee_structure_id: old })
     .expect(200);
@@ -1835,7 +1850,7 @@ const gradeItem = (name: string, replaced: Record<string, string> = {}) =>
 const patchStructure = (id: string, body: object) =>
   request(server())
     .patch(`/api/v1/finance/fee-structures/${id}`)
-    .set('Authorization', bearer(labelBursar))
+    .set('Authorization', bearer(labelPublisher))
     .set('Idempotency-Key', randomUUID())
     .send(body);
 
@@ -2011,13 +2026,15 @@ it('FR-019.b BP-FEE-POLICY-DRAFT-001 a grant-only drafter records what a structu
   };
   await replace(labelBursar, act).expect(403);
   await replace(preparer, { ...act, reason: '  ' }).expect(400);
-  await replace(preparer, act).expect(201);
-  await replace(preparer, act).expect(201);
+  // The new fee is published: the draft permission alone is not enough.
+  await replace(preparer, act).expect(403);
+  await replace(linker, act).expect(201);
+  await replace(linker, act).expect(201);
   const row = await store.fee_structures.findFirstOrThrow({
     where: { tenant_id: tenant, id: next },
   });
   expect([row.lineage_id, row.lineage_reason, row.lineage_recorded_by]).toEqual(
-    [old, 'Price correction', preparer],
+    [old, 'Price correction', linker],
   );
   expect(
     await store.audit_logs.count({
@@ -2051,7 +2068,7 @@ it('FR-019.b BP-FEE-POLICY-DRAFT-001 a published fee item is linked afterwards; 
     fee_id: linked,
     replaces_fee_item_id: siblingItem,
   }).expect(404);
-  await replace(preparer, {
+  await replace(linker, {
     fee_kind: 'item',
     fee_id: linked,
     replaces_fee_structure_id: old,
@@ -2111,4 +2128,150 @@ it('FR-019.d BP-INVOICE-ISSUE-001 the refusal list names the billed old fee and 
   );
   await read(labelBursar, batch.id).expect(403);
   await read(preparer, randomUUID()).expect(404);
+});
+
+const levy = (name: string) => ownStructure(name, 'annual');
+const link = (who: string, id: string, replaced: string) =>
+  replace(who, {
+    fee_kind: 'structure',
+    fee_id: id,
+    replaces_fee_structure_id: replaced,
+  });
+const lineageOf = async (id: string) =>
+  (await store.fee_structures.findFirstOrThrow({ where: { id } })).lineage_id;
+
+it('FR-019.e BP-FEE-POLICY-DRAFT-001 two fees of one version are not joined through a third, in either order', async () => {
+  for (const [name, order] of [
+    ['Chain one', 'lower first'],
+    ['Chain two', 'upper first'],
+  ]) {
+    const [a, b, c] = [
+      await levy(`${name} A`),
+      await levy(`${name} B`),
+      await levy(`${name} C`),
+    ];
+    await structureOrItemPolicy({ fee_structure_ids: [a, c] });
+    const [first, second] =
+      order === 'lower first'
+        ? [
+            [b, a],
+            [c, b],
+          ]
+        : [
+            [c, b],
+            [b, a],
+          ];
+    await link(linker, first[0], first[1]).expect(201);
+    const refused = await link(linker, second[0], second[1]).expect(409);
+    expect(JSON.stringify(refused.body)).toContain(`${name} A`);
+    expect(JSON.stringify(refused.body)).toContain(`${name} C`);
+  }
+});
+
+it('FR-019.e BP-FEE-POLICY-PUBLISH-001 a version cannot hold a structure and an item joined through a third fee', async () => {
+  const [a, b] = [await levy('Mixed A'), await levy('Mixed B')];
+  const x = await gradeItem('Mixed X', { replaces_fee_structure_id: b });
+  await link(linker, b, a).expect(201);
+  const working = await draft({
+    fee_structure_ids: [a],
+    fee_item_ids: [x],
+    cohort_all_grades: false,
+    cohort_grade_level_id: grade3,
+  });
+  const response = await publish(working);
+  expect(response.status).toBe(400);
+  expect(JSON.stringify(response.body)).toContain(
+    'keep only one of them in this version',
+  );
+  // A is an ancestor of X: it cannot be recorded as replacing X.
+  await replace(linker, {
+    fee_kind: 'structure',
+    fee_id: a,
+    replaces_fee_item_id: x,
+  }).expect(409);
+});
+
+it('FR-019.e BP-FEE-POLICY-DRAFT-001 two recordings sent at once cannot join two fees of one version', async () => {
+  // One PGlite connection: this shows the outcome, not the database locking.
+  const [a, b, c] = [
+    await levy('Race A'),
+    await levy('Race B'),
+    await levy('Race C'),
+  ];
+  await structureOrItemPolicy({ fee_structure_ids: [a, c] });
+  const answers = await Promise.all([link(linker, c, b), link(linker, b, a)]);
+  expect(answers.map((answer) => answer.status).sort()).toEqual([201, 409]);
+});
+
+it('FR-019.f BP-FEE-POLICY-DRAFT-001 a fee replaces only one of its category, currency and grade', async () => {
+  const old = await levy('Kind old');
+  const change = (id: string, data: object) =>
+    store.fee_structures.update({ where: { id }, data });
+  for (const data of [
+    { category: 'transport' },
+    { currency: 'USD' },
+    { grade_level_id: grade1 },
+  ]) {
+    const next = await levy(`Kind ${JSON.stringify(data)}`);
+    await change(old, { currency: 'KES', grade_level_id: grade3 });
+    await change(next, data);
+    await link(linker, next, old).expect(409);
+    expect(await lineageOf(next)).toBeNull();
+  }
+  await expect(
+    gradeItem('Kind item', { replaces_fee_structure_id: old, currency: 'USD' }),
+  ).rejects.toThrow();
+});
+
+it('FR-019.g BP-FEE-POLICY-PUBLISH-001 recording on a published fee needs the publishing permission too', async () => {
+  const [old, next] = [await levy('Right old'), await levy('Right new')];
+  await structureOrItemPolicy({ fee_structure_ids: [next] });
+  await link(preparer, next, old).expect(403);
+  await patchStructure(next, { replaces_fee_structure_id: old }).expect(200);
+});
+
+it('FR-019.h BP-FEE-POLICY-PUBLISH-001 a yearly fee cannot take the place of a per-term fee already billed this year', async () => {
+  const issuer = periodIssuers[19];
+  const old = await ownStructure('Termly levy', 'per_term');
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, term1, issuer).expect(201);
+  const next = await levy('Termly levy now yearly');
+  await link(linker, next, old).expect(201);
+  const revised = await request(server())
+    .patch(`/api/v1/finance/fee-policy-drafts/${working.id}`)
+    .set('Authorization', bearer(preparer))
+    .set('Idempotency-Key', randomUUID())
+    .send({
+      expected_revision: working.revision,
+      fee_structure_ids: [next],
+    });
+  const response = await publish(data<Version>(revised));
+  expect(response.status).toBe(400);
+  expect(JSON.stringify(response.body)).toContain('billed per term');
+});
+
+it('FR-019.i BP-FEE-POLICY-PUBLISH-001 a draft that adds a fee says who would be billed the fee already billed', async () => {
+  const issuer = periodIssuers[7];
+  const old = await ownStructure('Told levy', 'per_term');
+  const { working, first } = await structurePolicy(old);
+  await moveToTerm(term1);
+  await issue(first, term1, issuer).expect(201);
+  const next = await levy('Told levy extra');
+  const revised = await request(server())
+    .patch(`/api/v1/finance/fee-policy-drafts/${working.id}`)
+    .set('Authorization', bearer(preparer))
+    .set('Idempotency-Key', randomUUID())
+    .send({
+      expected_revision: working.revision,
+      fee_structure_ids: [old, next],
+    })
+    .expect(200);
+  const read = await request(server())
+    .get(`/api/v1/finance/fee-policy-drafts/${data<Version>(revised).id}`)
+    .set('Authorization', bearer(preparer))
+    .expect(200);
+  const notes = data<{ billing_notes: string[] }>(read).billing_notes;
+  expect(notes).toEqual([expect.stringMatching(/'Told levy'.*\d+ learner/)]);
+  expect(notes[0]).toContain('charges it again next term');
 });

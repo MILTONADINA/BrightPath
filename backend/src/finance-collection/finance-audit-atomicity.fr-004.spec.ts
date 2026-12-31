@@ -751,6 +751,7 @@ describe('FR-004 behaviour: the fee and policy writers audit on their transactio
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         aggregate: jest.fn().mockResolvedValue({ _max: { version_no: 1 } }),
       },
+      finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
       fee_structures: {
         findMany: jest.fn().mockResolvedValue([
           {

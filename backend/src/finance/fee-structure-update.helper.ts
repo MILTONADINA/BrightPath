@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { withFeeCatalogRecording } from './fee-catalog-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
@@ -124,10 +124,10 @@ export function updateFinanceFeeStructureSerialized(
   scope?: ActorOrganizationScope,
   actorId?: string,
 ) {
-  return withNaturalKeyLock(
+  return withFeeCatalogRecording(
     prisma,
-    'fee-structure-catalog',
-    [tenantId],
+    tenantId,
+    namesReplaced(dto),
     async (tx) => {
       const current = await tx.fee_structures.findFirst({
         where: {
@@ -197,11 +197,13 @@ export function updateFinanceFeeStructureSerialized(
       const lineage = namesReplaced(dto)
         ? await recordReplacement(
             tx,
-            tenantId,
+            { tenantId, actorId },
             {
               ...current,
               organization_id: organizationId,
               academic_year_id: academicYearId,
+              category: dto.category ?? current.category,
+              grade_level_id: gradeLevelId,
             },
             dto,
           )

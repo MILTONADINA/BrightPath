@@ -5795,6 +5795,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/fee-reminders/rules/{id}',
     tags: ['Finance'],
   },
+  FinanceFeeReplacementsController_record: {
+    method: 'POST',
+    path: '/api/v1/finance/fee-replacements',
+    tags: ['Finance'],
+  },
+  FinanceFeeReplacementsController_refusals: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-replacements/refusals',
+    tags: ['Finance'],
+  },
   FinanceFeeStructuresController_createFeeStructure: {
     method: 'POST',
     path: '/api/v1/finance/fee-structures',

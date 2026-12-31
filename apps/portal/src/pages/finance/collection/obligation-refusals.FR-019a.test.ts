@@ -42,7 +42,7 @@ describe('feature 19 refusal text', () => {
     } as ObligationBatchItem;
 
     expect(obligationItemText(refused)).toBe(
-      'Not issued: Levy revised may replace a fee this learner was already billed. Record which fee it replaces, or publish both fees together.'
+      'Not issued: Levy revised may replace a fee this learner was already billed. Record which fee it replaces.'
     );
   });
 

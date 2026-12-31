@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=93 UNCATALOGUED=3993 NOT-ENABLED=678; unsuppressed failures=4671. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=93 UNCATALOGUED=3994 NOT-ENABLED=678; unsuppressed failures=4672. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -1923,6 +1923,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_updateFeePolicy | PATCH /api/v1/finance/fee-policy-drafts/:id | finance.fee_policy_draft.revise | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:105 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_publishFeePolicy | POST /api/v1/finance/fee-policy-drafts/:id/publish | finance.fee_policy.publish | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:122 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_getFeePolicy | GET /api/v1/finance/fee-policy-drafts/:id | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:134 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_listFeePolicies | GET /api/v1/finance/fee-policy-drafts | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:78 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_createFeePolicy | POST /api/v1/finance/fee-policy-drafts | finance.fee_policy_draft.create | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:89 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:50 |
@@ -1947,7 +1948,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_list | GET /api/v1/finance/fee-items | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/fee-item-api.ts:27 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_create | POST /api/v1/finance/fee-items | finance.fee_item.create | yes | OK | apps/portal/src/pages/finance/collection/fee-item-api.ts:35 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_supersede | POST /api/v1/finance/fee-items/:id/supersede | finance.fee_item.supersede | yes | OK | apps/portal/src/pages/finance/collection/fee-item-api.ts:47 |
-| FeeItemsPage / /finance/collection/fee-items | (no generated operation) | POST /api/v1/finance/fee-replacements | finance.fee_replacement.record | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeeReplacementsController_record | POST /api/v1/finance/fee-replacements | finance.fee_replacement.record | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | ObligationIssuePage / /finance/collection/issue | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -1971,8 +1972,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | ObligationIssuePage / /finance/collection/issue | FinanceObligationBatchController_items | GET /api/v1/finance/obligation-batches/:id/items | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-batch-api.ts:86 |
 | ObligationIssuePage / /finance/collection/issue | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:50 |
 | ObligationIssuePage / /finance/collection/issue | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:50 |
-| ObligationIssuePage / /finance/collection/issue | (no generated operation) | POST /api/v1/finance/fee-replacements | finance.fee_replacement.record | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25 |
-| ObligationIssuePage / /finance/collection/issue | (no generated operation) | GET /api/v1/finance/fee-replacements/refusals?:dynamic | finance.fee_replacement.refusals | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-replacement-api.ts:42 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeeReplacementsController_record | POST /api/v1/finance/fee-replacements | finance.fee_replacement.record | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-replacement-api.ts:25 |
+| ObligationIssuePage / /finance/collection/issue | FinanceFeeReplacementsController_refusals | GET /api/v1/finance/fee-replacements/refusals | finance.fee_replacement.refusals | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-replacement-api.ts:42 |
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ReversalsPage / /finance/collection/reversals | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | ReversalsPage / /finance/collection/reversals | FinanceLedgerReportsController_view | GET /api/v1/finance/ledger-reports/:kind | finance.report.view | yes | OK | apps/portal/src/lib/api/financial/finance-adjustments/client.ts:171 |

@@ -132,6 +132,7 @@ describe('FeePolicyPublishService (BP-FEE-POLICY-PUBLISH-001)', () => {
         updateMany: jest.fn(),
         delete: jest.fn(),
       },
+      finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
       fee_structures: {
         findMany: jest.fn().mockResolvedValue([
           {

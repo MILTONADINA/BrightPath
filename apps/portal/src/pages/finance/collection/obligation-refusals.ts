@@ -37,7 +37,7 @@ export function obligationItemText(item: ObligationBatchItem): string {
   const billed = item.already_billed_lines ?? [];
   if (item.refusal_reason === 'unrecorded_fee_replacement') {
     // Here the names are the fees refused, not fees already billed.
-    return `Not issued: ${billed.join(', ')} may replace a fee this learner was already billed. Record which fee it replaces, or publish both fees together.`;
+    return `Not issued: ${billed.join(', ')} may replace a fee this learner was already billed. Record which fee it replaces.`;
   }
   const text = outcomeText(item);
   if (billed.length === 0) return text;

@@ -67,6 +67,7 @@ function prismaMock(frozen: unknown = null) {
       updateMany: jest.fn(),
       aggregate: jest.fn().mockResolvedValue({ _max: { version_no: 1 } }),
     },
+    finance_fee_items: { findMany: jest.fn().mockResolvedValue([]) },
     fee_structures: {
       findMany: jest.fn().mockResolvedValue([
         {

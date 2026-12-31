@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { billingPeriod } from './fee-billing-period.helper';
+import { loadFeeComponents } from './fee-component.helper';
+import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 import { usableFeeItemsWhere } from './fee-policy-items.helper';
 import {
   snapshotFeeLines,
@@ -17,7 +19,7 @@ import type { FeePolicyDraftShape } from './fee-policy-validation.helper';
 
 type LineReader = Pick<
   Prisma.TransactionClient,
-  'fee_structures' | 'finance_fee_items'
+  'fee_structures' | 'finance_fee_items' | 'invoice_items'
 >;
 
 export type DraftForLines = FeePolicyDraftShape & {
@@ -44,6 +46,53 @@ const scopeKey = (draft: DraftForLines) =>
   ]);
 
 const distinct = (ids: readonly string[]) => [...new Set(ids)].sort();
+
+/**
+ * features/feature-19 FR-019.h: a yearly fee whose component holds a per-term
+ * fee already billed this year would bill nothing for the rest of the year.
+ */
+async function billedPerTermBefore(
+  db: LineReader,
+  tenantId: string,
+  draft: DraftForLines,
+  { refs, find }: Awaited<ReturnType<typeof loadFeeComponents>>,
+  yearly: Array<{ name: string; key: string }>,
+): Promise<string[]> {
+  const refused: string[] = [];
+  for (const fee of yearly) {
+    const before = [...refs].filter(
+      ([, old]) =>
+        old.perTerm && old.key !== fee.key && find(old.key) === find(fee.key),
+    );
+    if (before.length === 0 || !draft.organization_id) continue;
+    const ids = before.map(([id]) => id);
+    const billed = await db.invoice_items.findFirst({
+      where: {
+        tenant_id: tenantId,
+        OR: [
+          { fee_structure_id: { in: ids } },
+          { source_fee_item_id: { in: ids } },
+        ],
+        invoices: {
+          is: {
+            tenant_id: tenantId,
+            organization_id: draft.organization_id,
+            academic_year_id: draft.academic_year_id,
+            deleted_at: null,
+            status: { notIn: TERMINAL_CREDIT_STATUSES },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    if (billed) {
+      refused.push(
+        `${fee.name} (replaces '${before[0][1].name}', already billed per term this year, so nothing would be billed for the rest of the year: keep the per-term fee this year and use the yearly one from next year)`,
+      );
+    }
+  }
+  return refused;
+}
 
 /**
  * Names of unresolved fees. `find` carries the school predicate, so another
@@ -121,15 +170,32 @@ async function readGroup(
     );
     // FR-019.a: two fees of one lineage, of either kind, are one fee.
     const named = [...billable, ...chosen];
-    const lineages = [
-      ...billable.map((fee) => fee.lineage_id ?? fee.id),
-      ...chosen.map((item) => item.lineage_id ?? item.item_key),
+    const keys = [
+      ...billable.map((fee) => fee.id),
+      ...chosen.map((item) => item.item_key),
     ];
+    const components = await loadFeeComponents(
+      db,
+      { tenantId, organizationId: draft.organization_id },
+      { keys },
+    );
+    const lineages = keys.map(components.find);
     const doubled = named.filter(
       (fee, at) => lineages.indexOf(lineages[at]) !== at,
     );
     const missing = [
-      ...doubled.map((fee) => `${fee.name} (replaces another fee listed)`),
+      ...doubled.map(
+        (fee) =>
+          `${fee.name} (replaces another fee listed). The two count as one fee: keep only one of them in this version, and to charge different amounts by grade do it with next year's fees`,
+      ),
+      ...(await billedPerTermBefore(db, tenantId, draft, components, [
+        ...billable
+          .filter((fee) => billingPeriod(fee.billing_frequency) !== 'TERM')
+          .map((fee) => ({ name: fee.name, key: fee.id })),
+        ...chosen
+          .filter((item) => !item.term_id)
+          .map((item) => ({ name: item.name, key: item.item_key })),
+      ])),
       ...own
         .filter((fee) => !billable.includes(fee))
         .map((fee) => `${fee.name} (${fee.billing_frequency})`),

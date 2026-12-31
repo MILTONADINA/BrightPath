@@ -107,6 +107,14 @@ export class FeePolicyVersionReadResponseDto extends FeePolicyVersionResponseDto
       'Get only: the terms of the version year, empty unless a term is needed.',
   })
   term_choices?: { id: string; name: string }[];
+
+  @ApiPropertyOptional({
+    type: [String],
+    maxItems: 100,
+    description:
+      'Get only, drafts: who would be billed what if this draft is published.',
+  })
+  billing_notes?: string[];
 }
 
 export class FeePolicyPageMetaResponseDto {

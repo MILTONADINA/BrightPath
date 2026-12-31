@@ -127,6 +127,8 @@ import { StaffTransferService } from './staff-transfer.service';
     StaffTransferService,
   ],
   exports: [
+    // FR-032: the price list is admitted by this same authority, not a copy.
+    TenancyLifecycleAuthority,
     QuotaReservationService,
     AuthorityGenerationService,
     AuthorityGenerationGuard,

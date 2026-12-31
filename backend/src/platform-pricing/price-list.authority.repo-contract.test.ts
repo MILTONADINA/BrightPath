@@ -102,6 +102,27 @@ async function operator(grant: 'ACTIVE' | 'REVOKED' | 'NONE') {
   return id;
 }
 
+/**
+ * FR-034: three current learners at the offered school and two at an archived
+ * sibling of the same tenant, without the academic graph above them.
+ */
+async function enrol(tenant: string, offered: string) {
+  await db.prisma.$transaction(async (tx) => {
+    const sibling = randomUUID();
+    await tx.$executeRaw`INSERT INTO public.organizations(id, tenant_id, name, type) VALUES (${sibling}::uuid, ${tenant}::uuid, 'Archived school', 'school')`;
+    await tx.$executeRaw`INSERT INTO public.schools(tenant_id, organization_id, name, archived_at) VALUES (${tenant}::uuid, ${sibling}::uuid, 'Archived school', now())`;
+    await tx.$executeRawUnsafe('SET LOCAL session_replication_role = replica');
+    const [home] = await tx.$queryRaw<{ id: string }[]>`
+      SELECT organization_id::text AS id FROM public.schools
+       WHERE id = ${offered}::uuid`;
+    for (const organization of [home.id, home.id, home.id, sibling, sibling]) {
+      const student = randomUUID();
+      await tx.$executeRaw`INSERT INTO public.students(id, tenant_id, organization_id, admission_number, first_name, last_name) VALUES (${student}::uuid, ${tenant}::uuid, ${organization}::uuid, ${student}, 'T', 'T')`;
+      await tx.$executeRaw`INSERT INTO public.student_enrollments(tenant_id, student_id, academic_year_id, grade_level_id, class_section_id, status, enrollment_date) VALUES (${tenant}::uuid, ${student}::uuid, ${randomUUID()}::uuid, ${randomUUID()}::uuid, ${randomUUID()}::uuid, 'enrolled', current_date)`;
+    }
+  });
+}
+
 beforeAll(async () => {
   // Read at construction by the client module; no call leaves the process.
   Object.assign(process.env, {
@@ -121,6 +142,7 @@ beforeAll(async () => {
     SELECT id::text AS id FROM public.schools
      WHERE tenant_id = ${school.tenantId}::uuid`;
   schoolId = found.id;
+  await enrol(school.tenantId, schoolId);
   roster = await installEvidenceRoster(
     [author, reviewer, rosterOnly, revoked],
     CAPABILITIES,
@@ -236,7 +258,7 @@ const price = {
   currency: 'KES',
   period: 'term',
   unit_minor: '12345',
-  minimum_minor: '700000',
+  minimum_minor: '1',
   prepaid: true,
   all_modules: true,
   setup_fee_minor: '0',
@@ -308,6 +330,18 @@ describe('FR-032 price list and school offer authority', () => {
     expect(replay.body).toEqual(made.body);
     expect(await written()).toBe('1,0,0,0');
     for (const path of reads) await call(path).expect(200);
+    const inForce = await call(`${BASE}/versions/in-force`).expect(200);
+    expect(inForce.body).toMatchObject({
+      status: 'unavailable',
+      price_list: null,
+    });
+    await elevate();
+    const early = await call(
+      `${BASE}/schools/${schoolId}/offers`,
+      offerDraft(),
+    ).expect(409);
+    expect(JSON.stringify(early.body)).toContain('SAAS.OFFER.UNAVAILABLE');
+    expect(JSON.stringify(early.body)).not.toContain('price_amount');
   });
 
   it('refuses the drafter as approver and admits a second rostered operator', async () => {
@@ -389,11 +423,48 @@ describe('FR-032 price list and school offer authority', () => {
       setTimeout(done, Date.parse(effective) - Date.now() + 500),
     );
     userId = author;
+    // A newer price that only one operator has written counts for nothing.
+    const newer = soon();
+    await elevate();
+    await call(`${BASE}/versions`, {
+      kind: 'price_list',
+      prices: {
+        KENYA: { ...price, unit_minor: '99999' },
+        AFRICA: price,
+        WORLD: price,
+      },
+      effective_at: newer,
+      intent_id: randomUUID(),
+    }).expect(201);
+    await new Promise((done) =>
+      setTimeout(done, Date.parse(newer) - Date.now() + 500),
+    );
+    const listed = await call(`${BASE}/versions?kind=price_list`).expect(200);
+    expect(
+      (listed.body as { items: { state: string }[] }).items
+        .map((item) => item.state)
+        .sort(),
+      // With the version the migration seeded, which carries no approval.
+    ).toEqual(['approved', 'draft', 'unapproved']);
+    await elevate();
+    const elsewhere = await call(
+      `${BASE}/schools/${randomUUID()}/offers`,
+      offerDraft(),
+    ).expect(404);
+    expect(JSON.stringify(elsewhere.body)).not.toContain('price_amount');
     await elevate();
     const offer = await call(
       `${BASE}/schools/${schoolId}/offers`,
       offerDraft(),
     ).expect(201);
+    expect(offer.body).toMatchObject({
+      state: 'draft',
+      school_id: schoolId,
+      currency: 'KES',
+      active_students: '3',
+      amount_minor: '37035',
+      price_amount: '370.35',
+    });
     const path = `${BASE}/school-offers/${(offer.body as { offer_id: string }).offer_id}/approve`;
     await call(path, { intent_id: randomUUID() }).expect(409);
     userId = reviewer;

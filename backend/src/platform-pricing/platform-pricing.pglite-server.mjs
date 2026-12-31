@@ -96,41 +96,6 @@ const schoolId = await db.transaction(async (tx) => {
   );
   return rows[0].id;
 });
-// An archived sibling school of the same tenant. Archiving leaves enrolments
-// open, so its two learners stay current.
-const siblingOrganizationId = randomUUID();
-await db.transaction(async (tx) => {
-  await tx.query(
-    "INSERT INTO public.organizations(id,tenant_id,name,type) VALUES ($1,$2,'Archived school','school')",
-    [siblingOrganizationId, tenantId],
-  );
-  await tx.query(
-    "INSERT INTO public.schools(tenant_id,organization_id,name,archived_at) VALUES ($1,$2,'Archived school',now())",
-    [tenantId, siblingOrganizationId],
-  );
-});
-// Current enrolments, without the academic graph above them: three at the
-// offered school and two at the archived sibling.
-await db.exec('SET session_replication_role = replica');
-for (const learnerSchool of [
-  organizationId,
-  organizationId,
-  organizationId,
-  siblingOrganizationId,
-  siblingOrganizationId,
-]) {
-  const studentId = randomUUID();
-  await db.query(
-    "INSERT INTO public.students(id,tenant_id,organization_id,admission_number,first_name,last_name) VALUES ($1,$2,$3,$1::uuid::text,'T','T')",
-    [studentId, tenantId, learnerSchool],
-  );
-  await db.query(
-    "INSERT INTO public.student_enrollments(tenant_id,student_id,academic_year_id,grade_level_id,class_section_id,status,enrollment_date) VALUES ($1,$2,$3,$4,$5,'enrolled',current_date)",
-    [tenantId, studentId, randomUUID(), randomUUID(), randomUUID()],
-  );
-}
-await db.exec('SET session_replication_role = origin');
-
 // The tenant pays, so the subscription gate lets its account reach the routes.
 await db.query(
   "INSERT INTO public.tenant_subscription(tenant_id,status,current_period_start,current_period_end) VALUES ($1,'active',now() - interval '1 day',now() + interval '30 days')",
@@ -143,9 +108,7 @@ await elevate(schoolUser, `session-${schoolUser}`);
 
 const seeded = {
   drafter: await operator(),
-  approver: await operator(),
   schoolUser,
-  tenantId,
   schoolId,
 };
 

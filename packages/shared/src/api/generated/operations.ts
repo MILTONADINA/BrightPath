@@ -10885,6 +10885,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/owner/principal-transfer-requests',
     tags: ['Owner'],
   },
+  OwnerContractController_read: {
+    method: 'GET',
+    path: '/api/v1/owner/billing/contract',
+    tags: ['Entitlements'],
+  },
   OwnerController_findOrganization: {
     method: 'GET',
     path: '/api/v1/owner/organizations/{id}',
@@ -11259,6 +11264,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/payroll/runs',
     tags: ['Payroll'],
+  },
+  PlanEntitlementController_choices: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/choices',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements/{id}/publish',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/{id}',
+    tags: ['Platform Pricing'],
   },
   PlanTemplatesController_create: {
     method: 'POST',

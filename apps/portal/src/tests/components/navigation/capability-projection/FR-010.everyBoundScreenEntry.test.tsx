@@ -64,8 +64,15 @@ const NO_ENTRY: Record<string, string> = {
  * Bound screens that are not in a production build: no release requirement names
  * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
  * their routes. Enabling one fails the check below and takes it off this list.
+ * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
-const NOT_IN_RELEASE_BUILD: readonly string[] = ['/owner/schools/topology', '/owner/settings/domain'];
+const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  '/owner/billing',
+  '/owner/schools/topology',
+  '/owner/settings/domain',
+  '/platform-admin/plan-features',
+  '/settings/billing/standing',
+];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */
 const SCREENS = Object.entries(NAV_OPERATION_BINDINGS)

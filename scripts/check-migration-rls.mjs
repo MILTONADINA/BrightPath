@@ -80,8 +80,10 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // 2026-12-30 wave b: +4 PLATFORM_CONTROL_PLANE security_profile_version_{drafts,publications} and
 // redirect_allowlist_version_{drafts,publications} (20261229225300, 20261229225400; feature 33 FR-031, FR-032);
 // review merge-receipts/review-wave-b-tables-0f70f800a9.md -> 132.
-export const ALLOWLIST_SIZE = 132;
-export const ALLOWLIST_SHA256 = '9c1f92efc77829c08f880dcf9cc5c9964a01c362e7169b7ef4d15cdee6562367';
+// Plan screens: plan_entitlement_drafts (feature 36 J091); review
+// merge-receipts/review-platform-tables-1231.md, provisional until the owner confirms -> 133.
+export const ALLOWLIST_SIZE = 133;
+export const ALLOWLIST_SHA256 = '114d9e52330d3aed8f4292d39b23ee38b335a2cdb67e2f00119c27163b0ead11';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

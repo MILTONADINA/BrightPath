@@ -149,6 +149,7 @@ import 'package:brightpath_api/src/api/plan_templates_api.dart';
 import 'package:brightpath_api/src/api/platform_api.dart';
 import 'package:brightpath_api/src/api/platform_admin_api.dart';
 import 'package:brightpath_api/src/api/platform_job_schedules_api.dart';
+import 'package:brightpath_api/src/api/platform_pricing_api.dart';
 import 'package:brightpath_api/src/api/platform_privacy_incidents_api.dart';
 import 'package:brightpath_api/src/api/platform_release_api.dart';
 import 'package:brightpath_api/src/api/platform_release_activation_api.dart';
@@ -1115,6 +1116,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   PlatformJobSchedulesApi getPlatformJobSchedulesApi() {
     return PlatformJobSchedulesApi(dio, serializers);
+  }
+
+  /// Get PlatformPricingApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  PlatformPricingApi getPlatformPricingApi() {
+    return PlatformPricingApi(dio, serializers);
   }
 
   /// Get PlatformPrivacyIncidentsApi instance, base route and serializer can be overridden by a given but be careful,

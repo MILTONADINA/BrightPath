@@ -72,6 +72,8 @@ async function heldWithLiveGrant<Id extends string>(
  */
 export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
+  // Feature 36 J091: the menu entry of /platform-admin/plan-features.
+  'platform.plan_entitlements.list',
 ]);
 
 /**

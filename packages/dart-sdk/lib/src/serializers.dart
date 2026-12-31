@@ -3118,6 +3118,8 @@ import 'package:brightpath_api/src/model/overage_invoice_item_dto.dart';
 import 'package:brightpath_api/src/model/owner_aggregated_report_response_dto.dart';
 import 'package:brightpath_api/src/model/owner_analytics_controller_get_aggregated_report200_response.dart';
 import 'package:brightpath_api/src/model/owner_billing_controller_list_plan_instances200_response.dart';
+import 'package:brightpath_api/src/model/owner_contract_controller_read200_response.dart';
+import 'package:brightpath_api/src/model/owner_contract_dto.dart';
 import 'package:brightpath_api/src/model/owner_controller_get_aggregated_metrics200_response.dart';
 import 'package:brightpath_api/src/model/owner_controller_get_network_stats200_response.dart';
 import 'package:brightpath_api/src/model/owner_enrollment_trend_response_dto.dart';
@@ -3272,6 +3274,14 @@ import 'package:brightpath_api/src/model/placement_result_projection_response_dt
 import 'package:brightpath_api/src/model/placement_result_publish_dto.dart';
 import 'package:brightpath_api/src/model/placement_result_version_response_dto.dart';
 import 'package:brightpath_api/src/model/placement_supervisor_assignment_dto.dart';
+import 'package:brightpath_api/src/model/plan_choice_dto.dart';
+import 'package:brightpath_api/src/model/plan_choice_page_dto.dart';
+import 'package:brightpath_api/src/model/plan_entitlement_controller_choices200_response.dart';
+import 'package:brightpath_api/src/model/plan_entitlement_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/plan_entitlement_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/plan_entitlement_draft_dto.dart';
+import 'package:brightpath_api/src/model/plan_entitlement_page_dto.dart';
+import 'package:brightpath_api/src/model/plan_entitlement_version_dto.dart';
 import 'package:brightpath_api/src/model/platform_admin_controller_get_transfer_requests200_response.dart';
 import 'package:brightpath_api/src/model/platform_administrator_invitation_issue_dto.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
@@ -3334,6 +3344,7 @@ import 'package:brightpath_api/src/model/preload_dataset_policy_view.dart';
 import 'package:brightpath_api/src/model/prepare_delivery_policy_draft_dto.dart';
 import 'package:brightpath_api/src/model/preview_assessment_dto.dart';
 import 'package:brightpath_api/src/model/preview_check_result_dto.dart';
+import 'package:brightpath_api/src/model/price_list_approve_dto.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_check200_response.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_compose201_response.dart';
 import 'package:brightpath_api/src/model/principal_access_controller_composer_options200_response.dart';
@@ -4004,6 +4015,7 @@ import 'package:brightpath_api/src/model/school_capability_grants_controller_gra
 import 'package:brightpath_api/src/model/school_capability_reads_controller_catalogue200_response.dart';
 import 'package:brightpath_api/src/model/school_capability_reads_controller_grants200_response.dart';
 import 'package:brightpath_api/src/model/school_capability_reads_controller_people200_response.dart';
+import 'package:brightpath_api/src/model/school_contract_dto.dart';
 import 'package:brightpath_api/src/model/school_create_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_move201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_topology200_response.dart';
@@ -8606,6 +8618,8 @@ part 'serializers.g.dart';
   OwnerAggregatedReportResponseDto,
   OwnerAnalyticsControllerGetAggregatedReport200Response,
   OwnerBillingControllerListPlanInstances200Response,
+  OwnerContractControllerRead200Response,
+  OwnerContractDto,
   OwnerControllerGetAggregatedMetrics200Response,
   OwnerControllerGetNetworkStats200Response,
   OwnerEnrollmentTrendResponseDto,
@@ -8760,6 +8774,14 @@ part 'serializers.g.dart';
   PlacementResultPublishDto,
   PlacementResultVersionResponseDto,
   PlacementSupervisorAssignmentDto,
+  PlanChoiceDto,
+  PlanChoicePageDto,
+  PlanEntitlementControllerChoices200Response,
+  PlanEntitlementControllerDraft201Response,
+  PlanEntitlementControllerList200Response,
+  PlanEntitlementDraftDto,
+  PlanEntitlementPageDto,
+  PlanEntitlementVersionDto,
   PlatformAdminControllerGetTransferRequests200Response,
   PlatformAdministratorInvitationIssueDto,
   PlatformControllerGetPaymentIssues200Response,
@@ -8822,6 +8844,7 @@ part 'serializers.g.dart';
   PrepareDeliveryPolicyDraftDto,
   PreviewAssessmentDto,
   PreviewCheckResultDto,
+  PriceListApproveDto,
   PrincipalAccessControllerCheck200Response,
   PrincipalAccessControllerCompose201Response,
   PrincipalAccessControllerComposerOptions200Response,
@@ -9492,6 +9515,7 @@ part 'serializers.g.dart';
   SchoolCapabilityReadsControllerCatalogue200Response,
   SchoolCapabilityReadsControllerGrants200Response,
   SchoolCapabilityReadsControllerPeople200Response,
+  SchoolContractDto,
   SchoolCreateControllerCreate201Response,
   SchoolMoveControllerMove201Response,
   SchoolMoveControllerTopology200Response,

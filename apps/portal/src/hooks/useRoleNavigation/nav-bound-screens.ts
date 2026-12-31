@@ -58,10 +58,13 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
+  { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
+  { label: "Billing", href: "/owner/billing", icon: ReceiptLongIcon },
+  { label: "Subscription standing", href: "/settings/billing/standing", icon: ReceiptLongIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
 ];
 

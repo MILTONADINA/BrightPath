@@ -5088,7 +5088,14 @@ model plan_entitlements {
   updated_at       DateTime         @default(now()) @db.Timestamptz(6)
   plan_definitions plan_definitions @relation(fields: [plan_tier], references: [tier], onDelete: Cascade, onUpdate: NoAction)
 
-  @@unique([plan_tier, feature_key])
+  draft_id           String?   @unique @db.Uuid
+  published_by       String?   @db.Uuid
+  publication_intent String?   @unique @db.VarChar(128)
+  version            Int?
+  effective_at       DateTime? @db.Timestamptz(6)
+
+  @@unique([plan_tier, feature_key, version], map: "entitlement_version")
+  @@unique([plan_tier, feature_key, effective_at], map: "entitlement_effective")
   @@index([feature_key], map: "idx_plan_entitlements_feature")
   @@index([plan_tier], map: "idx_plan_entitlements_tier")
   @@schema("public")
@@ -9751,6 +9758,10 @@ model subscription_addons {
 model plan_instances {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid
+  school_id          String?   @db.Uuid
+  subscription_id    String?   @db.Uuid
+  activation_terms_id String?  @unique @db.Uuid
+  price_list_version_id String? @db.Uuid
   plan_definition_id String?   @db.Uuid
   status             String?   @default("active")
   started_at         DateTime? @default(now()) @db.Timestamptz(6)
@@ -9761,6 +9772,7 @@ model plan_instances {
   updated_at         DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
+  @@index([tenant_id, school_id, subscription_id], map: "plan_instance_school_scope")
   @@schema("public")
 }
 

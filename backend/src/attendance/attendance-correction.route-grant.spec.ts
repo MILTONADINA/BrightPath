@@ -11,6 +11,7 @@ import {
   OTHER_TENANT,
   PAST,
   SCHOOL,
+  SIBLING,
   TENANT,
   type GrantWorld,
   type Row,
@@ -77,6 +78,14 @@ describe('POST attendance/commits/:id/corrections', () => {
     const response = await post(seed);
     expect(response.status).toBe(403);
     expect(corrections.correct).not.toHaveBeenCalled();
+  });
+
+  it('a grant at a sibling school never widens to this school', async () => {
+    const response = await post(holder({ organization_id: SIBLING }));
+    expect(response.status).toBe(201);
+    const scope = JSON.stringify(corrections.correct.mock.calls[0][2]);
+    expect(scope).toContain(SIBLING);
+    expect(scope).not.toContain(SCHOOL);
   });
 
   it('refuses a support session', async () => {

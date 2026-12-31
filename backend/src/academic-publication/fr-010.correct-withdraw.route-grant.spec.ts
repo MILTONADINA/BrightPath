@@ -12,6 +12,7 @@ import {
   OTHER_TENANT,
   PAST,
   SCHOOL,
+  SIBLING,
   type GrantWorld,
   type Row,
 } from '../auth/role-grants/named-grant-route.spec-helper';
@@ -89,6 +90,17 @@ describe.each([
     const response = await post(path, seed);
     expect(response.status).toBe(403);
     expect(effect).not.toHaveBeenCalled();
+  });
+
+  it('a grant at a sibling school never widens to this school', async () => {
+    const response = await post(
+      path,
+      administrator({ organization_id: SIBLING }),
+    );
+    expect(response.status).toBe(201);
+    const actor = JSON.stringify(effect.mock.calls[0][0]);
+    expect(actor).toContain(SIBLING);
+    expect(actor).not.toContain(SCHOOL);
   });
 
   it('refuses a support session', async () => {

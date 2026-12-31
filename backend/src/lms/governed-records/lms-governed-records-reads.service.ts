@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { unavailable } from '../access-grants/access-governance';
+import { canonicalLmsId } from '../lms-canonical-id';
 import { headRecord, unexpired } from './lms-governed-in-force.helper';
 import { governedView, governedViews } from './lms-governed-records.view';
 import {
@@ -18,6 +19,10 @@ import {
   type HistoryWindow,
 } from '../lms-history-page';
 
+/** Two families chain on a record id, matched in one case (a proof's is text). */
+const chainKey = (family: GovernedFamily, chainId: string) =>
+  family === 'offline-quiz-proofs' ? chainId : canonicalLmsId(chainId);
+
 /** Records for the family's named approver: in force, history, exact, draft. */
 @Injectable()
 export class LmsGovernedRecordsReads {
@@ -34,7 +39,7 @@ export class LmsGovernedRecordsReads {
       actor.tenantId,
       actor.schoolId,
       GOVERNED[family].stored,
-      chainId,
+      chainKey(family, chainId),
     );
     // A release or withdrawal is in the history, not in force.
     if (
@@ -59,7 +64,7 @@ export class LmsGovernedRecordsReads {
           tenant_id: actor.tenantId,
           organization_id: actor.schoolId,
           family: GOVERNED[family].stored,
-          chain_id: chainId,
+          chain_id: chainKey(family, chainId),
           stage: 'published',
           version_no: olderThan(window),
         },
@@ -78,7 +83,7 @@ export class LmsGovernedRecordsReads {
   ) {
     await this.allow(actor, family);
     return this.one(actor, family, {
-      chain_id: chainId,
+      chain_id: chainKey(family, chainId),
       version_no: version,
       stage: 'published',
     });

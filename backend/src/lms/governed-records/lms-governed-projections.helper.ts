@@ -9,6 +9,7 @@ import {
   type GovernedFamily,
   type GovernedRow,
 } from './lms-governed-records.contract';
+import { canonicalLmsId } from '../lms-canonical-id';
 
 const ITEM_KINDS = ['contribution', 'safeguarding_evidence'];
 /** A request bound, not a retention value. */
@@ -41,13 +42,17 @@ export function normalize(
   if (family === 'discussion-holds') {
     const { contributionId, holdRef } = payload;
     if (!filled(contributionId) || !filled(holdRef)) invalid();
-    return {
-      chainId: contributionId as string,
-      payload: { contributionId, holdRef },
-    };
+    const id = canonicalLmsId(contributionId as string);
+    return { chainId: id, payload: { contributionId: id, holdRef } };
   }
   if (family === 'discussion-retention') {
-    const { planKey, policyRef, items } = payload;
+    const { planKey, policyRef } = payload;
+    const items = payload.items?.map(({ kind, contributionId }) => ({
+      kind,
+      contributionId: filled(contributionId)
+        ? canonicalLmsId(contributionId)
+        : contributionId,
+    }));
     if (
       !filled(planKey) ||
       !filled(policyRef) ||
@@ -61,16 +66,10 @@ export function normalize(
         .size !== items.length
     )
       invalid();
+    const key = canonicalLmsId(planKey as string);
     return {
-      chainId: planKey as string,
-      payload: {
-        planKey,
-        policyRef,
-        items: (items as PlanItem[]).map(({ kind, contributionId }) => ({
-          kind,
-          contributionId,
-        })),
-      },
+      chainId: key,
+      payload: { planKey: key, policyRef, items: items as PlanItem[] },
     };
   }
   const { profileId, proofKind, receiptRef } = payload;

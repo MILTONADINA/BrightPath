@@ -166,6 +166,7 @@ import {
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
+import { proveConductAuthority } from './G3.3.conduct-rows.spec-helper';
 import {
   proveEvidenceCollector,
   proveNamedApprover,
@@ -189,6 +190,7 @@ const PROVERS = {
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  CONDUCT_AUTHORITY: proveConductAuthority,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
@@ -455,6 +457,19 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.team_membership_record.version.draft',
     'learner.record.version.publish',
     'learner.record.version.list',
+  ],
+  // Feature 60: the school-named conduct approver, proven by
+  // G3.3.conduct-rows.spec-helper.ts.
+  CONDUCT_AUTHORITY: [
+    'conduct.purpose_grant.list',
+    'conduct.safety_assignment.list',
+    'conduct.authority_candidate.list',
+    'conduct.purpose_grant.issue',
+    'conduct.purpose_grant.renew',
+    'conduct.purpose_grant.withdraw',
+    'conduct.safety_assignment.appoint',
+    'conduct.safety_assignment.revoke',
+    'conduct.safety_assignment.reinstate',
   ],
   ASSIGNMENT_APPROVER: [
     'boarding.welfare_assignments.decide',

@@ -358,9 +358,14 @@ export async function findReadableAssessments(
         limit,
         legacyPage,
       )),
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
-  return { success: true, ...(await legacyPage(filters.after)) };
+  return {
+    success: true,
+    ...(await legacyPage(filters.after)),
+    pagination: 'LIVE_KEYSET' as const,
+  };
 }
 
 export async function findReadableGrades(

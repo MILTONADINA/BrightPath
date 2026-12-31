@@ -13,17 +13,23 @@ import {
 } from '../auth/role-grants/school-capability.catalogue';
 import { grantRowWriters } from './testing/grant-row-writer-census';
 
-const root = resolve(__dirname, '..');
+const backend = resolve(__dirname, '../..');
 const ids = Object.keys(SCHOOL_CAPABILITIES);
 
-const sources = readdirSync(root, { recursive: true, encoding: 'utf8' })
-  .filter((file) => file.endsWith('.ts'))
-  .filter((file) => !/(\.spec|\.test|\.fixtures?|spec-helper)\.ts$/.test(file))
-  .filter((file) => !file.split(sep).includes('testing'))
-  .map((file) => ({
-    file: relative(root, join(root, file)).split(sep).join('/'),
-    text: readFileSync(join(root, file), 'utf8'),
-  }));
+// The application source with its .cjs and .mjs test runners, and the scripts
+// that run against a database. Specs and fixtures are not writers in service.
+const sources = ['src', 'scripts'].flatMap((tree) =>
+  readdirSync(join(backend, tree), { recursive: true, encoding: 'utf8' })
+    .filter((file) => /\.(ts|mjs|cjs|js)$/.test(file))
+    .filter((file) => !/(\.spec|\.test|\.fixtures?|spec-helper)\./.test(file))
+    .filter((file) => !file.split(sep).includes('testing'))
+    .map((file) => ({
+      file: relative(backend, join(backend, tree, file))
+        .split(sep)
+        .join('/'),
+      text: readFileSync(join(backend, tree, file), 'utf8'),
+    })),
+);
 const census = grantRowWriters(sources);
 
 describe('FR-081 no other writer makes a capability grant', () => {
@@ -63,14 +69,22 @@ describe('FR-081 no other writer makes a capability grant', () => {
   });
 
   it('grant rows are inserted only by these files', () => {
+    // The first two entries are new with the catalogue addendum (ledger BM-155):
+    // the census now also reads backend/scripts and the test runners.
+    // Review: merge-receipts/verifier-catalogue-addendum-da5f9caf5b.json
+    // supervisor ruling 2026-12-23, owner confirms before main
     expect(census.inserts).toEqual([
+      // Operator bootstrap: platform role rows only, no school.
+      'scripts/bootstrap-hosted-operator.mjs',
+      // A test runner: its role-less row names fixture.read, no capability.
+      'src/auth/principal-exit-fence.count.pglite-runner.cjs',
       // The grant store: every role-less row goes through it.
-      'auth/principal-grant.store.ts',
+      'src/auth/principal-grant.store.ts',
       // Role grants only: each writes a role.
-      'auth/role-grants/platform-grant-issue.helper.ts',
-      'auth/role-grants/platform-operator-bootstrap.helper.ts',
-      'auth/role-grants/release-owner-grant.helper.ts',
-      'auth/role-grants/role-grant-issue.helper.ts',
+      'src/auth/role-grants/platform-grant-issue.helper.ts',
+      'src/auth/role-grants/platform-operator-bootstrap.helper.ts',
+      'src/auth/role-grants/release-owner-grant.helper.ts',
+      'src/auth/role-grants/role-grant-issue.helper.ts',
     ]);
   });
 
@@ -78,31 +92,31 @@ describe('FR-081 no other writer makes a capability grant', () => {
     expect(census.updates).toEqual([
       // Revoke, reinstate and narrow. The generic routes refuse a grant with an
       // operation the actor cannot delegate, and nobody delegates a capability.
-      'auth/principal-grant.store.ts',
+      'src/auth/principal-grant.store.ts',
       // Erasure: ends rows, never opens or moves one.
-      'gdpr/gdpr-canonical-membership.helper.ts',
+      'src/gdpr/gdpr-canonical-membership.helper.ts',
     ]);
   });
 
   it('the grant store is asked to create only by these files', () => {
     expect(census.storeCreates).toEqual([
       // The approver-naming store, which the capability route writes through.
-      'approver-grants/approver-grants-store.helper.ts',
-      'auth/principal-grant-issue.helper.ts',
+      'src/approver-grants/approver-grants-store.helper.ts',
+      'src/auth/principal-grant-issue.helper.ts',
       // A narrowing copies a row it was given and may only remove access.
-      'auth/principal-grant-transition.helper.ts',
+      'src/auth/principal-grant-transition.helper.ts',
       // A research funding grant, not an access grant.
-      'university/university-research-grants.controller.ts',
+      'src/university/university-research-grants.controller.ts',
     ]);
   });
 
   it('and the issue helper is called only by these three', () => {
     expect(census.issues).toEqual([
       // Approver naming: operations are school.named_approver.<family>.
-      'approver-grants/approver-grants-lifecycle.helper.ts',
+      'src/approver-grants/approver-grants-lifecycle.helper.ts',
       // The generic route: refuses a capability id before any read (above).
-      'auth/principal-capabilities.service.ts',
-      'school-capability-grants/school-capability-grants.lifecycle.helper.ts',
+      'src/auth/principal-capabilities.service.ts',
+      'src/school-capability-grants/school-capability-grants.lifecycle.helper.ts',
     ]);
   });
 });

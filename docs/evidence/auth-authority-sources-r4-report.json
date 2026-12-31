@@ -205,7 +205,7 @@
       "test": "authority-source.operator-drafts.repo-contract.test.ts (whole chain on PGlite); operator-approval.FR-063.spec.ts; authority-source.no-drafter.spec.ts :: AS-R4-AC3",
       "red": "before code: Cannot find module; transition draft lookup removed: Expected: false, Received: true; own-draft check removed: Received promise resolved instead of rejected; access drafter check removed: 4 failed, 4 passed",
       "green": "Tests: 19 passed, 19 total (chain); 8 passed, 8 total (access rule)",
-      "code": "cohort-profiles/operator-draft.helper.ts, operator-drafts.service.ts, operator-drafts.controller.ts, auth/role-grants/manifest-transition-authority.ts, supabase/migrations/20261223030000_platform_operator_drafts.sql"
+      "code": "cohort-profiles/operator-draft.helper.ts, operator-drafts.service.ts, operator-drafts.controller.ts, auth/role-grants/manifest-transition-authority.ts, supabase/migrations/20261223230400_platform_operator_drafts.sql"
     },
     {
       "criterion": "AC4 (J011)",
@@ -281,8 +281,8 @@
     }
   ],
   "migrations": [
-    "supabase/migrations/20261223014000_operator_roster_marks.sql (round 3)",
-    "supabase/migrations/20261223030000_platform_operator_drafts.sql"
+    "supabase/migrations/20261223230300_operator_roster_marks.sql (round 3)",
+    "supabase/migrations/20261223230400_platform_operator_drafts.sql"
   ],
   "picks_for_the_owner": [
     "The tenant owner sees a filtered timeline and plan: no other person's id or reason, no hold reference. No operator HTTP route reads these records today, so the operator view exists at service level only.",

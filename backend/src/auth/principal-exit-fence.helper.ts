@@ -8,6 +8,7 @@ import {
   endNominations,
   isApproverNomination,
 } from '../approver-grants/approver-grants-ending.helper';
+import { isSchoolCapability } from './role-grants/school-capability.catalogue';
 import { revokeAllUserSessions } from './session-tracking.helper';
 import {
   createPrismaGrantStore,
@@ -58,8 +59,16 @@ const EXIT_TRANSACTION_TIMEOUT_MS = 60_000;
 
 /** Splits one live grant into what the exit removes and what it must keep. */
 export function exitDisposition(
-  grant: GrantRecord,
+  grant: GrantRecord & { role?: string | null },
 ): 'REVOKE' | 'KEEP' | 'NARROW' {
+  // A named school capability (no role, one catalogued id) ends at exit, a
+  // preserved id included (FR-085). A role grant is split as before.
+  if (
+    !grant.role &&
+    grant.operations.length === 1 &&
+    isSchoolCapability(grant.operations[0])
+  )
+    return 'REVOKE';
   const kept = grant.operations.filter((o) => EXIT_PRESERVED_OPERATIONS.has(o));
   if (kept.length === 0) return 'REVOKE';
   return kept.length === grant.operations.length ? 'KEEP' : 'NARROW';

@@ -68,7 +68,9 @@ describe('evidence flow helper', () => {
   it('evidenceActor derives identity from the request, never the body', () => {
     const a = evidenceActor({
       user: { sub: USER, tenant_id: TENANT },
-      authorizedRoles: ['lecturer'],
+      // The held rows carry the ids; RolesGuard's labels are not read.
+      authorizedRoles: ['teacher'],
+      authorizedRoleRows: [{ role: 'lecturer', organization_id: null }],
       organizationScope: { tenantWide: true, organizationIds: [] },
     } as never);
     expect(a).toEqual({

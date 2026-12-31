@@ -94,7 +94,7 @@ export function evidenceActor(req: RoleScopedRequest): EvidenceActor {
   return {
     actorId: requestActorId(req),
     tenantId: requestTenantId(req),
-    roles: req.authorizedRoles ?? [],
+    roles: (req.authorizedRoleRows ?? []).map((row) => row.role),
     roleScope: requestRoleScope(req),
   };
 }

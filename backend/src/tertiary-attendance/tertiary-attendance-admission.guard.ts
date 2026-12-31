@@ -37,7 +37,6 @@ export class TertiaryAttendanceAdmissionGuard implements CanActivate {
     const rows = await heldTertiaryAttendance(this.prisma, request, operation);
     if (rows.length === 0) this.admission.denyGrant(operation);
     request.authorizedRoleRows = rows;
-    request.authorizedRoles = [...new Set(rows.map((row) => row.role))];
     request.organizationScope = {
       tenantWide: false,
       organizationIds: [...new Set(rows.map((row) => row.organization_id!))],

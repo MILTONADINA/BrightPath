@@ -1,5 +1,5 @@
 /**
- * INV-TENANCY-099: the cohort-to-section link publication and list rows, both
+ * INV-TENANCY-099: the cohort-to-section link publication, end and list rows, all
  * decided inside the service (the drafting row is a capability-guard row).
  */
 import { randomUUID } from 'node:crypto';
@@ -17,6 +17,8 @@ import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-sch
 import { NamedApproverService } from '../../approver-grants/named-approver.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { CohortSectionLinkController } from '../../enrolment-read/cohort-section-link.controller';
+import { CohortSectionLinkEndController } from '../../enrolment-read/cohort-section-link-end.controller';
+import { CohortSectionLinkEndService } from '../../enrolment-read/cohort-section-link-end.service';
 import { CohortSectionLinkService } from '../../enrolment-read/cohort-section-link.service';
 import { CohortSectionOptionsService } from '../../enrolment-read/cohort-section-options.service';
 import {
@@ -49,6 +51,8 @@ function links(rows: Row[]) {
   return {
     findFirst: ({ where }: { where: Row }) =>
       Promise.resolve(hit(where)[0] ?? null),
+    findFirstOrThrow: ({ where }: { where: Row }) =>
+      Promise.resolve(hit(where)[0]),
     findMany: ({ where }: { where: Row }) => Promise.resolve(hit(where)),
     updateMany: ({ where, data }: { where: Row; data: Row }) => {
       const found = hit(where);
@@ -66,14 +70,17 @@ function links(rows: Row[]) {
 export const proveSectionLink: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
   requireGuard(route, ApproverPathSchoolGuard);
-  requireHandler(route, CohortSectionLinkController, 'publish', 'list');
+  const ending = route.controller === CohortSectionLinkEndController;
+  if (ending) requireHandler(route, CohortSectionLinkEndController, 'end');
+  else requireHandler(route, CohortSectionLinkController, 'publish', 'list');
   const publishing = route.handler.name === 'publish';
+  const writing = publishing || ending;
   const decide = async (attempt: Attempt = {}) => {
     const w = world();
     const school = attempt.school ?? SCHOOL;
-    // The named approver publishes; the seeded administrator holds the
+    // The named approver publishes and ends; the seeded administrator holds the
     // enrolment capability and lists.
-    const caller = publishing ? PERSON : ADMIN;
+    const caller = writing ? PERSON : ADMIN;
     const nomination = w.nominated({
       operations: [approverOperation('cohort_section_link')],
     });
@@ -90,7 +97,7 @@ export const proveSectionLink: Prover = async (route) => {
       w.db.access_grant_revocations.rows.push({
         tenant_id: TENANT,
         organization_id: SCHOOL,
-        grant_id: publishing ? nomination.id : w.db.access_grants.rows[0].id,
+        grant_id: writing ? nomination.id : w.db.access_grants.rows[0].id,
       });
     const rows: Row[] = [
       {
@@ -99,7 +106,7 @@ export const proveSectionLink: Prover = async (route) => {
         organization_id: school,
         cohort_version_id: randomUUID(),
         class_section_id: randomUUID(),
-        status: 'draft',
+        status: ending ? 'published' : 'draft',
         drafted_by: attempt.own ? PERSON : ADMIN,
       },
     ];
@@ -124,17 +131,31 @@ export const proveSectionLink: Prover = async (route) => {
       ),
       new CohortSectionOptionsService(w.prisma),
     );
+    const endController = new CohortSectionLinkEndController(
+      new CohortSectionLinkEndService(
+        w.prisma,
+        new NamedApproverService(w.prisma, req),
+      ),
+    );
     const answer = await outcome(() =>
-      publishing
-        ? controller.publish(
+      ending
+        ? endController.end(
             school,
             String(rows[0].id),
             { intent_id: randomUUID() },
             req,
           )
-        : controller.list(school, {}, req),
+        : publishing
+          ? controller.publish(
+              school,
+              String(rows[0].id),
+              { intent_id: randomUUID() },
+              req,
+            )
+          : controller.list(school, {}, req),
     );
-    const effects = rows.filter((row) => row.status === 'published').length;
+    const done = ending ? 'superseded' : 'published';
+    const effects = rows.filter((row) => row.status === done).length;
     return `${answer} effects=${effects}`;
   };
   const cases: Record<string, Attempt> = {
@@ -151,7 +172,7 @@ export const proveSectionLink: Prover = async (route) => {
   return {
     actual,
     expected: {
-      positive: `ADMIT effects=${publishing ? 1 : 0}`,
+      positive: `ADMIT effects=${writing ? 1 : 0}`,
       siblingSchool: '403 effects=0',
       foreignTenant: '403 effects=0',
       impersonated: '403 effects=0',

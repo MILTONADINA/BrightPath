@@ -4,7 +4,7 @@
  * BP-ENROLMENT-CREATE-001 nothing is rendered and nothing is read. The backend
  * authorizes every call.
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, CircularProgress, Stack } from '@mui/material';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
@@ -17,7 +17,12 @@ import { EnrolLearnerForm } from './EnrolLearnerForm';
 import { useActingSchool } from './useActingSchool';
 import { ENROLMENT_CREATE_OPERATION, LOAD_FAILED, readProblem } from './enrolment-acts.strings';
 
-type SectionProps = { cohorts: CohortVersion[]; online: boolean };
+type SectionProps = {
+  cohorts: CohortVersion[];
+  online: boolean;
+  /** Shown above the members of the chosen cohort. */
+  renderClass?: (cohortId: string, organizationId: string) => ReactNode;
+};
 
 export function CohortEnrolSection(props: SectionProps) {
   const projection = useCapabilityProjection();
@@ -25,7 +30,7 @@ export function CohortEnrolSection(props: SectionProps) {
   return <EnrolmentActs {...props} />;
 }
 
-function EnrolmentActs({ cohorts, online }: SectionProps) {
+function EnrolmentActs({ cohorts, online, renderClass }: SectionProps) {
   const { ownGrants, organizationId } = useActingSchool();
   const policy = useQuery({
     queryKey: ['enrol-published-policy', organizationId],
@@ -93,6 +98,7 @@ function EnrolmentActs({ cohorts, online }: SectionProps) {
         onCohort={setCohortId}
         onEnrolled={() => void queryClient.invalidateQueries({ queryKey: ['enrol-members'] })}
       />
+      {cohortId && renderClass?.(cohortId, organizationId)}
       {cohortId && <CohortMembers cohortId={cohortId} />}
     </Stack>
   );

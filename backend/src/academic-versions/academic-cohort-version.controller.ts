@@ -46,11 +46,6 @@ const COHORT_READ_CAPABILITIES = [
   'BP-ACADEMIC-COHORT-001',
   'BP-LEARNER-ONBOARD-001',
 ] as const;
-/** Feature 96 FR-013.d: the placement screen picks a cohort from the list only. */
-const COHORT_LIST_CAPABILITIES = [
-  ...COHORT_READ_CAPABILITIES,
-  'BP-ENROLMENT-CREATE-001',
-] as const;
 
 /**
  * Class/cohort versions (BP-ACADEMIC-COHORT-001, FR-005). Admission is the
@@ -115,7 +110,7 @@ export class AcademicCohortVersionController {
   }
 
   @Get()
-  @SchoolCapability(...COHORT_LIST_CAPABILITIES)
+  @SchoolCapability(...COHORT_READ_CAPABILITIES)
   @ApiOperation({
     summary: 'Current cohorts of this school (max 100 per page)',
   })

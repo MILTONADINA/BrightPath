@@ -23,14 +23,21 @@ const StaffAssignmentsPage = lazyWithRetry(
   "StaffAssignmentsPage"
 );
 
+const ClassPlacementPage = lazyWithRetry(
+  () => import("@/pages/academic/placement/ClassPlacementPage"),
+  "ClassPlacementPage"
+);
+
 export const ACADEMIC_VERSION_PATHS = {
   calendars: "/academic/calendar-versions",
   cohorts: "/academic/cohort-versions",
   assignments: "/academic/staff-assignments",
+  placement: "/academic/class-placement",
 } as const;
 
 export const academicVersionRoutes: RouteObject[] = [
   rbacRoute(ACADEMIC_VERSION_PATHS.calendars, CalendarVersionsPage),
   rbacRoute(ACADEMIC_VERSION_PATHS.cohorts, CohortVersionsPage),
   rbacRoute(ACADEMIC_VERSION_PATHS.assignments, StaffAssignmentsPage),
+  rbacRoute(ACADEMIC_VERSION_PATHS.placement, ClassPlacementPage),
 ];

@@ -14,6 +14,8 @@ vi.mock('@/contexts/AuthContext', () => ({
 }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'ready', admitted: who.admitted }),
+  // The shared cohort list asks for its own capability.
+  useIsOperationAdmitted: (operation: string) => who.admitted.has(operation),
 }));
 vi.mock('@/components/navigation/capability-projection/capabilityProjectionStore', () => ({
   isProjectionStale: () => false,

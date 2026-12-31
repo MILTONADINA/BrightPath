@@ -5,23 +5,24 @@
  * every call, and alone knows who the school named to publish.
  */
 import { useState } from 'react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, CircularProgress, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
-import { fetchSectionLinks, linksPath, type SectionLink } from '@/lib/api/cohort-section-links';
+import { linksPath, type SectionLink } from '@/lib/api/cohort-section-links';
 import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { CohortLinkDraftForm } from './CohortLinkDraftForm';
 import { ENROLMENT_CREATE_OPERATION, readProblem } from './enrolment-acts.strings';
 import { useActingSchool } from './useActingSchool';
 import { useEnrolmentWrite } from './useEnrolmentWrite';
+import { useSectionLinks } from './useSectionLinks';
 
 const COHORT_OPERATION = 'BP-ACADEMIC-COHORT-001';
-const STATUS = { draft: 'Draft', published: 'Published', superseded: 'Replaced' } as const;
+const STATUS = { draft: 'Draft', published: 'Published', superseded: 'No longer in force' } as const;
 
-export function CohortLinkSection({ online }: { online: boolean }) {
+export function CohortLinkSection({ online, startOpen = false }: { online: boolean; startOpen?: boolean }) {
   const projection = useCapabilityProjection();
   const canDraft = projectionAdmits(projection, ENROLMENT_CREATE_OPERATION);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   // A named approver reaches this screen with the cohort capability.
   if (!canDraft && !projectionAdmits(projection, COHORT_OPERATION)) return null;
   // Nothing is read until asked for.
@@ -40,14 +41,7 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
   const queryClient = useQueryClient();
   const write = useEnrolmentWrite<unknown>();
   const [message, setMessage] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
-  const links = useInfiniteQuery({
-    queryKey: ['cohort-section-links', organizationId],
-    enabled: online && !!organizationId,
-    initialPageParam: undefined as string | undefined,
-    queryFn: ({ pageParam }) => fetchSectionLinks(organizationId as string, pageParam),
-    getNextPageParam: (last) => (last.meta.hasMore ? (last.meta.nextCursor ?? undefined) : undefined),
-    retry: false,
-  });
+  const links = useSectionLinks(organizationId, online);
   const rows = links.data?.pages.flatMap((page) => page.data) ?? [];
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ['cohort-section-links'] });
   const nameOf = (link: SectionLink) =>
@@ -59,6 +53,15 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
     if (!result) return;
     if (result.saved === false) return setMessage({ severity: 'error', text: result.problem });
     setMessage({ severity: 'success', text: `Published ${nameOf(link)}.` });
+    refresh();
+  }
+
+  async function end(link: SectionLink, school: string) {
+    setMessage(null);
+    const result = await write.send(`${linksPath(school)}/${encodeURIComponent(link.id)}/end`, {}, true);
+    if (!result) return;
+    if (result.saved === false) return setMessage({ severity: 'error', text: result.problem });
+    setMessage({ severity: 'success', text: `Ended ${nameOf(link)}. Its learners are no longer on that class roster.` });
     refresh();
   }
 
@@ -103,6 +106,17 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
                   sx={{ minHeight: 48 }}
                 >
                   Publish
+                </Button>
+              )}
+              {link.status === 'published' && (
+                <Button
+                  variant="outlined"
+                  disabled={!online || write.state === 'busy'}
+                  aria-label={`End ${nameOf(link)}`}
+                  onClick={() => void end(link, organizationId as string)}
+                  sx={{ minHeight: 48 }}
+                >
+                  End link
                 </Button>
               )}
             </ListItem>

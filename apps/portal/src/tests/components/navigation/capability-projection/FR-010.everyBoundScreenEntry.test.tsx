@@ -62,9 +62,9 @@ const NO_ENTRY: Record<string, string> = {
 };
 
 /**
- * Bound screens that are not in a production build: no release requirement names
- * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
- * their routes. Enabling one fails the check below and takes it off this list.
+ * Bound screens that are not in a production build: the tenant owner screens have no
+ * release requirement (feature 41 FR-009d/e), so the release runtime refuses their
+ * routes. Enabling one fails the check below and takes it off this list.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/schools/topology',
@@ -72,6 +72,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/settings/custom-domain',
   '/owner/settings/lifecycle',
   '/owner/settings/cancellation',
+  // Feature 96 FR-013.d: class placement is not on the enabled screen list yet, which
+  // only the release profile work may change.
+  '/academic/class-placement',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

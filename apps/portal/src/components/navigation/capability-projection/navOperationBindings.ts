@@ -123,6 +123,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/settings/locale-policy/subjects': 'BP-ACADEMIC-SUBJECT-001',
   '/academic/cohort-versions': 'BP-ACADEMIC-COHORT-001',
   '/academic/staff-assignments': 'BP-ACADEMIC-ASSIGNMENT-001',
+  // Feature 96 FR-013.d: the placement screen posts /enrolment-memberships and
+  // the link draft, both @SchoolCapability('BP-ENROLMENT-CREATE-001').
+  '/academic/class-placement': 'BP-ENROLMENT-CREATE-001',
   // List A teacher entry: ConfiguredSessionMark -> useConfiguredMarking ->
   // openConfiguredSession calls POST /attendance/configured-sessions,
   // @SchoolCapability('BP-ATTENDANCE-SESSION-001') in

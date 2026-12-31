@@ -14,6 +14,7 @@ const REFUSALS: Record<string, string> = {
   ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED:
     'The school has not named you to approve class links. A school administrator names approvers under School access.',
   ENROLMENT_SECTION_LINK_SECOND_PERSON_REQUIRED: 'A different person must publish the link.',
+  ENROLMENT_SECTION_LINK_NOT_PUBLISHED: 'This link is not published, so there is nothing to end.',
   ENROLMENT_SECTION_LINK_NOT_DRAFT: 'This link is no longer a draft.',
   ENROLMENT_SECTION_LINK_TARGET_INVALID: 'That section cannot take this cohort. Choose another section.',
   'RELEASE.OPERATION.DISABLED': RELEASE_UNAVAILABLE,

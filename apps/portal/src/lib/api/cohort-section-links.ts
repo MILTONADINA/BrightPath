@@ -7,6 +7,7 @@ import { unwrapEnvelope, type VersionPage } from './academic-versions';
 
 export interface SectionLink {
   id: string;
+  cohort_version_id: string;
   cohort_name: string | null;
   class_section_name: string | null;
   status: 'draft' | 'published' | 'superseded';

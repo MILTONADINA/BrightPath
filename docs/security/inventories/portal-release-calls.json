@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 384,
+  "catalogue_entry_count": 385,
   "counts": {
     "OK": 109,
     "UNCATALOGUED": 3955,
@@ -9800,8 +9800,8 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:21",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:38",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
         "apps/portal/src/pages/academic/enrolment/CohortLinkDraftForm.tsx:15",
         "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:68",
         "apps/portal/src/lib/api/academic-choices.ts:35"
@@ -9932,16 +9932,17 @@
       "requirement_id": "BP-ENROLMENT-SECTION-LINK-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/cohort-section-links.ts:26",
+      "location": "apps/portal/src/lib/api/cohort-section-links.ts:27",
       "column": 26,
       "source_path": "/enrolment/schools/{*}/cohort-section-links",
       "expression": "backendApi.get(linksPath(school), { params: cursor ? { cursor } : {} })",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:21",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:38",
-        "apps/portal/src/lib/api/cohort-section-links.ts:25"
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/useSectionLinks.ts:5",
+        "apps/portal/src/lib/api/cohort-section-links.ts:26"
       ],
       "allowlist_reason": null
     },
@@ -9954,17 +9955,17 @@
       "requirement_id": "BP-ENROLMENT-SECTION-LINK-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/cohort-section-links.ts:32",
+      "location": "apps/portal/src/lib/api/cohort-section-links.ts:33",
       "column": 26,
       "source_path": "/enrolment/schools/{*}/cohort-section-links/section-options",
       "expression": "backendApi.get(`${linksPath(school)}/section-options`, { params })",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:21",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:38",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
         "apps/portal/src/pages/academic/enrolment/CohortLinkDraftForm.tsx:15",
-        "apps/portal/src/lib/api/cohort-section-links.ts:30"
+        "apps/portal/src/lib/api/cohort-section-links.ts:31"
       ],
       "allowlist_reason": null
     },
@@ -10007,8 +10008,8 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:28",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:27",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:33",
         "apps/portal/src/pages/academic/enrolment/EnrolLearnerForm.tsx:22",
         "apps/portal/src/pages/academic/enrolment/LearnerPicker.tsx:17",
         "apps/portal/src/lib/api/students/list.ts:54",
@@ -10345,15 +10346,15 @@
       "requirement_id": "enrolment.prerequisite-policy.read",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:33",
+      "location": "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:38",
       "column": 14,
       "source_path": "/enrolment-prerequisite-policies/published",
       "expression": "backendApi.get<{ policy: PolicyView | null }>('/enrolment-prerequisite-policies/published')",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:28"
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:27",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:33"
       ],
       "allowlist_reason": null
     },
@@ -10373,8 +10374,8 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:28",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:27",
+        "apps/portal/src/pages/academic/enrolment/CohortEnrolSection.tsx:33",
         "apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:28"
       ],
       "allowlist_reason": null
@@ -10395,8 +10396,8 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:21",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:38",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
         "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:16"
       ],
       "allowlist_reason": null
@@ -10417,8 +10418,8 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:21",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:38",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
         "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:16"
       ],
       "allowlist_reason": null
@@ -10439,8 +10440,8 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:21",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:38",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
         "apps/portal/src/pages/academic/enrolment/useActingSchool.ts:10",
         "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],

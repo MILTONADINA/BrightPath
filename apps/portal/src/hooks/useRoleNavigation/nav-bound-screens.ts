@@ -40,6 +40,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Subject Versions", href: "/settings/locale-policy/subjects", icon: MenuBookIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
   { label: "Teaching Assignments", href: "/academic/staff-assignments", icon: AssignmentIndIcon },
+  { label: "Class Placement", href: "/academic/class-placement", icon: GroupsIcon },
   { label: "Students", href: "/students", icon: PeopleIcon },
   { label: "Add Learner", href: "/students/onboard", icon: HowToRegIcon },
   { label: "Grading Policy", href: "/academic/assessment-policies", icon: GradingIcon },

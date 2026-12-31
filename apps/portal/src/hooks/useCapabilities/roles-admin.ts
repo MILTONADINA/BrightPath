@@ -162,6 +162,7 @@ export const ADMIN_ROLES: Record<string, RoleCapabilities> = {
       '/academic/calendar-versions',
       '/academic/cohort-versions',
       '/academic/staff-assignments',
+      '/academic/class-placement',
     ],
     features: ['manage_students', 'manage_staff', 'manage_structure', 'manage_settings', 'manage_users_roles', 'manage_integrations', 'bulk_import_export', 'manage_finance', 'view_all_data'],
     actions: ['create_student', 'create_staff', 'edit_structure', 'configure_settings', 'invite_users', 'assign_roles', 'configure_integrations', 'bulk_import', 'bulk_export', 'create_invoice', 'record_payment'],

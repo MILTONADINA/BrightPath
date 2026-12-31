@@ -88,6 +88,34 @@ const COMMERCIAL: Row[] = [
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
+// INV-AUTHZ-596: one roster duty drafts, another approves.
+const CONFIGURATION: Row[] = [
+  [
+    'platform.security_profile.draft',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
+  [
+    'platform.security_profile.approve',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
+  [
+    'platform.redirect_allowlist.draft',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
+  [
+    'platform.redirect_allowlist.approve',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
+];
+
 const ROWS: Row[] = [
   ...RESEARCH,
   ...PROFILE,
@@ -95,6 +123,7 @@ const ROWS: Row[] = [
   ...RELEASE,
   ...LIFECYCLE,
   ...COMMERCIAL,
+  ...CONFIGURATION,
 ];
 
 beforeAll(() => {

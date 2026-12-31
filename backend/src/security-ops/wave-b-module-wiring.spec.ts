@@ -27,6 +27,7 @@ import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard'
 import {
   PLATFORM_OPERATORS,
   REFUSING_PLATFORM_OPERATORS,
+  type PlatformOperatorPort,
 } from '../common/security-content/governed-record.helper';
 import { RedirectAllowlistLifecycleModule } from '../common/security-content/redirect-allowlist-lifecycle.module';
 import { SecurityProfileLifecycleModule } from '../common/session-custody/security-profile-lifecycle.module';
@@ -100,14 +101,18 @@ describe('AC2 every wave controller is registered in its feature module', () => 
 });
 
 describe('AC3 a port with no owner stays refusing', () => {
+  // INV-AUTHZ-596: the operator port is bound; with no roster it admits nobody.
   it.each([
-    ['security profile operator', SecurityProfileLifecycleModule],
-    ['redirect allowlist operator', RedirectAllowlistLifecycleModule],
-  ])('keeps the refusing %s', async (_name, module) => {
+    ['platform.security_profile', SecurityProfileLifecycleModule],
+    ['platform.redirect_allowlist', RedirectAllowlistLifecycleModule],
+  ] as const)('binds %s to the roster duty', async (family, module) => {
     const testing = await compile(module);
-    expect(testing.get(PLATFORM_OPERATORS, { strict: false })).toBe(
-      REFUSING_PLATFORM_OPERATORS,
-    );
+    const port = testing.get<PlatformOperatorPort>(PLATFORM_OPERATORS, {
+      strict: false,
+    });
+    expect(port).not.toBe(REFUSING_PLATFORM_OPERATORS);
+    await expect(port.mayDraft(family, 'person')).resolves.toBe(false);
+    await expect(port.mayApprove(family, 'person')).resolves.toBe(false);
   });
 
   it('keeps the refusing report-card delivery approver: no grant family names it', async () => {

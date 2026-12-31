@@ -1,5 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import type { Request } from 'express';
+import type { SecurityConfigurationDuty } from '../common/capabilities/platform-security-configuration.capabilities';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import type { TenancyLifecycleCapability } from '../common/capabilities/tenancy-lifecycle.capabilities';
 import {
@@ -22,7 +23,9 @@ import type { TenancyLifecycleStepUpPort } from './tenancy-lifecycle-authority.p
  * writes take the same platform purpose (FR-061).
  */
 export type ElevatedCapability =
-  TenancyLifecycleCapability | CohortProfileCapability;
+  | TenancyLifecycleCapability
+  | CohortProfileCapability
+  | SecurityConfigurationDuty;
 
 export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   Partial<Record<ElevatedCapability, ElevationPurpose>>
@@ -36,6 +39,10 @@ export const TENANCY_LIFECYCLE_ELEVATION_PURPOSES: Readonly<
   'release.manifest.draft': 'PLATFORM_TENANT_LIFECYCLE',
   'release.manifest.admit': 'PLATFORM_TENANT_LIFECYCLE',
   'release.manifest.transition': 'PLATFORM_TENANT_LIFECYCLE',
+  'platform.security_profile.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'platform.security_profile.approve': 'PLATFORM_TENANT_LIFECYCLE',
+  'platform.redirect_allowlist.draft': 'PLATFORM_TENANT_LIFECYCLE',
+  'platform.redirect_allowlist.approve': 'PLATFORM_TENANT_LIFECYCLE',
   'tenant.restrict': 'PLATFORM_TENANT_LIFECYCLE',
   'tenant.restrict.lift': 'PLATFORM_TENANT_LIFECYCLE',
   'saas.activate': 'PLATFORM_TENANT_LIFECYCLE',

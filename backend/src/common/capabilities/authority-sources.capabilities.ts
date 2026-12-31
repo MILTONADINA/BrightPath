@@ -5,6 +5,7 @@
  * admits nothing to a release.
  */
 import type { CohortProfileCapability } from './cohort-profiles.capabilities';
+import type { SecurityConfigurationDuty } from './platform-security-configuration.capabilities';
 import type { ResearchCapabilityId } from './research-supervision.capabilities';
 import type { TenancyLifecycleCapability } from './tenancy-lifecycle.capabilities';
 
@@ -13,7 +14,10 @@ export type AuthorityHolderClass =
 export type AuthorityScope = 'SCHOOL' | 'TENANT' | 'PLATFORM';
 
 export type SourcedCapability =
-  CohortProfileCapability | ResearchCapabilityId | TenancyLifecycleCapability;
+  | CohortProfileCapability
+  | ResearchCapabilityId
+  | SecurityConfigurationDuty
+  | TenancyLifecycleCapability;
 
 export interface AuthoritySourceEntry {
   holder: AuthorityHolderClass;
@@ -124,6 +128,26 @@ export const AUTHORITY_SOURCES: Readonly<
   },
   'release.manifest.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
   'release.cohort.read': { holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' },
+  // INV-AUTHZ-596: one duty drafts, another approves. No `writes`: the reads
+  // ask these too, so the route guard says when to record the roster order.
+  'platform.security_profile.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
+  'platform.security_profile.approve': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
+  'platform.redirect_allowlist.draft': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+  },
+  'platform.redirect_allowlist.approve': {
+    holder: 'PLATFORM_OPERATOR',
+    scope: 'PLATFORM',
+    approves: true,
+  },
   // The routes of these take the tenant from the verified principal.
   'school.rename': ownerOfCallerTenant,
   'school.create': ownerOfCallerTenant,

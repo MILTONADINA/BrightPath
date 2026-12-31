@@ -104,12 +104,7 @@ export class CancellationTermsController {
   ) {
     const actor = requestGrantPrincipalId(req);
     await this.authority.assert(actor, 'saas.cancellation_terms.publish', req);
-    return this.terms.publish(
-      actor,
-      tenantId,
-      versionId,
-      dto.reviewed_version,
-    );
+    return this.terms.publish(actor, tenantId, versionId, dto.reviewed_version);
   }
 
   /** Reads admit a holder of either duty: the publisher must see the draft. */

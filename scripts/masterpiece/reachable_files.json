@@ -12234,6 +12234,7 @@
 "backend/src/tenancy-lifecycle/authority-generation.helper.ts",
 "backend/src/tenancy-lifecycle/authority-generation.service.ts",
 "backend/src/tenancy-lifecycle/bff-session-authority.helper.ts",
+"backend/src/tenancy-lifecycle/cancellation-terms-publish.helper.ts",
 "backend/src/tenancy-lifecycle/cancellation-terms.controller.ts",
 "backend/src/tenancy-lifecycle/cancellation-terms.service.ts",
 "backend/src/tenancy-lifecycle/collection-evidence.port.ts",

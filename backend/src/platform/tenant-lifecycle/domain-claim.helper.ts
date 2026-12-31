@@ -55,7 +55,12 @@ export const expiredBefore = (now = new Date()): Date =>
 
 /** The platform's own names: the fixed ones and those this runtime serves. */
 export function assertNotPlatformHost(domain: string): void {
-  const own = ['brightpath.app', 'brightpath.africa', 'vercel.app', 'supabase.co'];
+  const own = [
+    'brightpath.app',
+    'brightpath.africa',
+    'vercel.app',
+    'supabase.co',
+  ];
   for (const url of [
     process.env.FRONTEND_URL,
     process.env.API_PUBLIC_URL,

@@ -62,6 +62,7 @@ export class DnsTxtDomainProof implements DomainProofPort {
   }
 
   async issueChallenge(subject: DomainClaimSubject): Promise<DomainChallenge> {
+    await Promise.resolve(); // a refusal below is a rejection, as the port says
     assertPublic(subject.domain);
     const issuedAt = new Date();
     return {

@@ -18,7 +18,10 @@ function domains() {
   proof.clock = () => T0;
   const service = new DomainClaimService(db.prisma, proof);
   const request = (domain: string, tenant = TENANT) =>
-    service.request(tenant, ACTOR, { domain, intent_id: `i-${tenant}-${domain}` });
+    service.request(tenant, ACTOR, {
+      domain,
+      intent_id: `i-${tenant}-${domain}`,
+    });
   const age = (days: number) =>
     db.domainClaims.rows.forEach((row) => {
       row.created_at = new Date(Date.now() - days * DAY);

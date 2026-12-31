@@ -31,9 +31,8 @@ import type {
  * the exact outstanding provider challenge; stale or replayed proof, a swapped
  * tenant or claim and conflicting ownership are refused with one code.
  * Provider calls run outside the transaction; the bind re-reads under the
- * domain lock. Verification writes the claim only (no tenant, session,
- * membership or routing authority). Removal is the audited loss/recovery path
- * and works even with no provider configured.
+ * domain lock. It writes the claim only (no tenant, session, membership or
+ * routing authority). Removal is the audited loss path, provider or not.
  */
 @Injectable()
 export class DomainClaimService {

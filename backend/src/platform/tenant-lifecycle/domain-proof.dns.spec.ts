@@ -38,9 +38,7 @@ describe('DnsTxtDomainProof (feature 36 FR-021)', () => {
       bound_tenant_id: 'tenant-1',
       bound_claim_id: 'claim-1',
     });
-    expect(resolveTxt).toHaveBeenCalledWith(
-      `${DNS_PROOF_LABEL}.school.ac.ke`,
-    );
+    expect(resolveTxt).toHaveBeenCalledWith(`${DNS_PROOF_LABEL}.school.ac.ke`);
   });
 
   it.each([
@@ -79,9 +77,9 @@ describe('DnsTxtDomainProof (feature 36 FR-021)', () => {
   ])('refuses %s before any lookup', async (domain) => {
     expect(isPublicHostName(domain)).toBe(false);
     await expect(observe(domain)).rejects.toThrow('public domain name');
-    await expect(
-      proof.issueChallenge({ ...subject, domain }),
-    ).rejects.toThrow('public domain name');
+    await expect(proof.issueChallenge({ ...subject, domain })).rejects.toThrow(
+      'public domain name',
+    );
     expect(resolveTxt).not.toHaveBeenCalled();
   });
 });

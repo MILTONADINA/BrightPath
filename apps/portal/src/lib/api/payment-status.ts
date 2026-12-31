@@ -12,6 +12,7 @@ export interface PaymentInitiation {
 }
 
 export interface PaymentInitiationPage {
+  pagination: 'LIVE_KEYSET';
   items: PaymentInitiation[];
   next_cursor: string | null;
 }

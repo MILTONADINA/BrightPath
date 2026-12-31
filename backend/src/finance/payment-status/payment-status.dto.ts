@@ -58,7 +58,10 @@ export class PaymentStatusView {
 }
 
 export class PaymentInitiationPageDto {
-  @ApiProperty({ type: [PaymentStatusView] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [PaymentStatusView], maxItems: 100 })
   items!: PaymentStatusView[];
 
   @ApiProperty({ type: String, nullable: true })

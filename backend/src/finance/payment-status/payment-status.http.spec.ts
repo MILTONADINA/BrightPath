@@ -113,7 +113,9 @@ describe('J076 payment status by initiation identity', () => {
     const body = response.body as {
       items: { reference: string }[];
       next_cursor: string | null;
+      pagination: string;
     };
+    expect(body.pagination).toBe('LIVE_KEYSET');
     expect(body.items.map((item) => item.reference).sort()).toEqual([
       'ref-1',
       'ref-2',

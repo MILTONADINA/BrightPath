@@ -1,0 +1,71 @@
+{
+  "verdict": "FIX",
+  "head": "a73ba7ab82c74e8f1b4805aea97f2000db2e68e8",
+  "code_head": "ceaf512747 (a73ba7ab82 adds only the builder's report)",
+  "base_note": "Judged as origin/dev...HEAD. Merge base e2c85bb443. origin/dev is now a609c822ae and differs from the merge base in product code (academic pieces, two migrations). dev was not merged.",
+  "summary": "No cross-tenant or cross-school leak, weaker check on an existing dev route, or money effect found by reading the diff. FIX is for the admitting-case rule (F1).",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "kind": "proof gap, not an observed leak",
+      "title": "Admitting and refusing cases over the real guard chain exist for one route only",
+      "detail": "Only backend/src/lms/lms-lifecycle-grant-holder.route.spec.ts:23 keeps the real RolesGuard, and it exercises only the access-policy publish and current read, with LMS_ACCESS_ADMISSION faked (lms-lifecycle-routes.spec-helper.ts:223) and grants seeded into an in-memory double. The governed-record routes have no admission port, so they are live outside a release-restricted runtime (discussion holds, retention plans, quiz proofs), yet no test drives them over HTTP through the guards: governed-records/lms-governed-routes.spec.ts:86-91 stubs both guards and calls the handlers, and lifecycleApp does not import that module (lms-lifecycle-routes.spec-helper.ts:196). The governance and evidence route cases run with RolesGuard replaced (lms-lifecycle-routes.spec-helper.ts:228-229, lms-lifecycle-routes.spec.ts:87). The b86 rules make a stubbed guard or a direct controller call a FIX.",
+      "fix": "Add real-RolesGuard cases for the governed-record draft, publish and read routes with a stored grant holder: admitted; refused without the grant, for a sibling school, for another tenant and for a support session. Run the governance and evidence admitting cases with the real guard too."
+    }
+  ],
+  "criteria": [
+    "Tenant and school boundary on the new routes: HOLDS by reading. lms-lifecycle-scope.service.ts:38-68 checks a live school of the request tenant, then role scope or an lms.* grant at that school; the queries I read in the four new folders carry tenant and school.",
+    "Support session refused: HOLDS. lms-lifecycle-scope.service.ts (requestGrantPrincipalId) and approver-grants/named-approver.service.ts decision().",
+    "No check weaker than on dev for an existing route: HOLDS. LmsLifecycleScope is used only by new controllers. The completion override adds a capability re-read under the school lock, self-override and stale-evidence refusals (lms-unlocking-override.service.ts). Guardian reads only narrow (lms-guardian-grant.helper.ts).",
+    "FR-009.c widens school scope for a named approver on NEW routes only: HOLDS as described, PROVISIONAL, owner question stays open. Its spec row was written after the code, as the builder says.",
+    "Money: no money column in the five migrations and no charge or record-of-payment path in the new code.",
+    "Five migrations: RLS enabled with deny policies on every new table; composite tenant and school keys; the four SECURITY DEFINER functions pin search_path and revoke execute. Not applied to a real Postgres by me (PGlite replay through the two repo-contract tests).",
+    "Four older migrations changed against dev: comment lines only. HOLDS.",
+    "Catalogue: 36 rows cite pending BP-LMS-* ids (fragments/wave-f.entries.ts), listed with BM-242, the ruling and owner-confirms words; refused in a production runtime (lms-lifecycle-release.spec.ts). No release-authority or docs/product file changed.",
+    "DONE 'governance pieces joined': code is joined; a real user CANNOT use it. noGovernanceAdmission and noGovernanceSource refuse everyone (governance/lms-governance.module.ts:28-29). Bar points 2, 3, 5, 6 fail.",
+    "DONE 'access-grant pieces joined': code is joined; a real user CANNOT use it. REFUSE_ACCESS_ADMISSION (access-grants/lms-access-grants.module.ts:29) refuses all 12 routes. Bar points 2, 3, 5, 6 fail.",
+    "DONE 'evidence pieces joined': code is joined; a real user CANNOT use it. isOperationAdmitted returns false (lms-lifecycle-approvers.ts:62) and the proposal, outcome and media sources are empty. Bar points 2, 3, 5, 6 fail.",
+    "DONE 'grant holder reaches the routes through the real guard chain': OVERSTATED. Shown for one route with admission faked. In shipped wiring 28 of the 36 routes answer not-available to every holder; only the 8 governed-record routes can complete an act.",
+    "DONE 'catalogue rows, PENDING_REGISTRATION and PINNED': HOLDS. wave-f.entries.spec 39 passed, release-list-cites-registered-rows 95 passed, release-catalogue-fr-007 6 passed.",
+    "DONE 'HIGH and MEDIUM verifier findings': their specs that I ran pass; I did not re-read every earlier q-lms verifier report.",
+    "Governed records, can a user really do it: API only. It needs an approver named by POST /api/v1/access/schools/{organizationId}/approvers and a drafter with current staff authority; there is no screen and no menu entry (bar points 3 and 5 fail; point 1 fails, see F1)."
+  ],
+  "tests": {
+    "lms-lifecycle-grant-holder.route.spec": "Tests: 4 passed, 4 total",
+    "G3.6.release-route-validation-census.spec": "Tests: 11 passed, 11 total",
+    "portal fr-014-us-67-6-module-access.test.tsx": "Tests 7 passed (7)",
+    "lms-typed-storage.repo-contract (jest.repo-contract.config.js)": "Tests: 3 passed, 3 total",
+    "lms-source-custody.repo-contract": "Tests: 1 passed, 1 total",
+    "lms-lifecycle-routes.spec": "Tests: 90 passed, 90 total",
+    "lms-lifecycle-release.spec": "Tests: 37 passed, 37 total",
+    "lms-lifecycle-wiring.spec": "Tests: 15 passed, 15 total",
+    "lms-governed-records.spec": "Tests: 17 passed, 17 total",
+    "wave-f.entries.spec": "Tests: 39 passed, 39 total",
+    "release-list-cites-registered-rows.repo-contract": "Tests: 95 passed, 95 total",
+    "release-catalogue-fr-007.spec": "Tests: 6 passed, 6 total",
+    "tsc backend": "exit 0",
+    "portal typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0) PASS",
+    "shared typecheck": "exit 0",
+    "unbounded-queries": "PASS: 9077 backend files, 1912 findMany calls, zero unbounded",
+    "god-files": "PASS: 8500 source files scanned with four per-tree floors",
+    "check-migration-rls": "reports platform_* violations; no line names an lms table"
+  },
+  "follow_ups": [
+    "JOIN BLOCKER: versions 20261230003500 and 20261230003600 now exist on dev (academic_class_teacher_intent, class_section_teacher_scope) and on this branch (lms_governance_versions, lms_access_decisions). Renumber all five LMS migrations from main and update the restore notes and declarations.",
+    "JOIN: a trial merge with origin/dev conflicts in backend/operation-catalogue.json (generated: regenerate).",
+    "MEDIUM, before access admission is bound: a draft needs no authority of its own. Anyone inside the school scope (any role label, or any lms.* grant) can store an access policy, guardian or accommodation draft (access-grants/lms-access.controller.ts:123, access-draft.service.ts:63).",
+    "MEDIUM, read not run: governed chain ids are not canonicalised (lms-governed-projections.helper.ts:45,65). The same UUID in another letter case starts a second chain, so a second retention plan or hold can stand beside the first.",
+    "LOW: 20261230003600_lms_access_decisions does not REVOKE ALL from anon, authenticated and service_role as its sibling migrations do, and the trigger function lms_access_decision_immutable pins no search_path.",
+    "LOW, read not run: the governance and access-decision tables have no cascade from organizations and refuse deletes, unlike lms_governed_records; an organisation removal with rows would fail.",
+    "The three governance read routes admit any material-author role with no named-approver check; dormant today.",
+    "guardian-access goes through the school scope, so a guardian with no user_roles row at that school is refused; check before admission.",
+    "Catalogue pending ids are one per record family, not one per operation as the CTO rule words it."
+  ],
+  "not_done": [
+    "No screens or menu entries for any of the 36 routes.",
+    "Grant-only holder with no staff role grant waits for staff admission on dev.",
+    "Not run: whole folders, ci-local-gates sections, restore-note, migration-review, wire-contract, persistence-contract and release-catalogue checks, lms-evidence-persistence repo contract, Docker verification.",
+    "Flagged secret-scan commits are not present in this shallow clone, so their ancestry could not be tested."
+  ]
+}

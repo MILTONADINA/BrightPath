@@ -28,6 +28,7 @@ export interface SchoolCapabilityEntry {
 export const SCHOOL_CAPABILITIES: Readonly<
   Record<string, SchoolCapabilityEntry>
 > = Object.freeze({
+  'access.duty_conflicts.draft': { spec: '82:101', mfa: 'REQUIRED' },
   CLINICAL_CONTENT_READ: { spec: '07:171', mfa: 'REQUIRED' },
   CLINICAL_ENCOUNTER_CREATE: { spec: '07:172', mfa: 'REQUIRED' },
   CLINICAL_ENCOUNTER_LIST: { spec: '07:171', mfa: 'REQUIRED' },

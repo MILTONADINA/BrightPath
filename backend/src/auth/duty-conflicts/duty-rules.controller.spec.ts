@@ -133,7 +133,19 @@ describe('J168 AC2 duty-rule HTTP handoff', () => {
       controllers: CONTROLLERS,
       providers: [
         { provide: DutyRulesService, useValue: service },
-        { provide: PrismaService, useValue: {} },
+        {
+          provide: PrismaService,
+          useValue: {
+            profiles: {
+              findUnique: () => ({ tenant_id: null }),
+              findMany: () => [{ id: DRAFTER }],
+            },
+            access_grants: {
+              findMany: () => [{ id: 'grant', principal_id: DRAFTER }],
+            },
+            platform_grant_revocations: { findMany: () => [] },
+          },
+        },
       ],
     })
       .overrideGuard(SupabaseGuard)

@@ -29,6 +29,7 @@ export async function approveDutyDraft(
   if (prior) return replay(prior, digest);
   const draft = (await repo.findDraft(draftId)) ?? notFound();
   if (draft.drafted_by === actor.principalId) denied('OWN_DRAFT');
+  await assertCurrent(repo, draftId, draft.base_version);
   if (await repo.findApproval(draftId)) stale('ALREADY_APPROVED');
   const row = await repo.insertApproval({
     draft_id: draftId,
@@ -65,9 +66,7 @@ export async function publishDutyDraft(
   const draft = (await repo.findDraft(draftId)) ?? notFound();
   const approval = (await repo.findApproval(draftId)) ?? stale('NOT_APPROVED');
   await assertMayPublish(authority, actor, scope, draft, approval, tx);
-  if (draft.base_version !== (await repo.latestVersionNo())) {
-    stale('BASE_VERSION');
-  }
+  await assertCurrent(repo, draftId, draft.base_version);
   const row = await repo.insertPublication({
     draft_id: draftId,
     drafted_by: draft.drafted_by,
@@ -83,4 +82,14 @@ export async function publishDutyDraft(
   if (row) return { ...row, replayed: false };
   const winner = await repo.findPublicationByIntent(input.intent_id);
   return winner ? replay(winner, digest) : stale('CONCURRENT_WRITE');
+}
+
+async function assertCurrent(
+  repo: DutyRuleRepository,
+  id: string,
+  base: number,
+) {
+  if (base !== (await repo.latestVersionNo())) stale('BASE_VERSION');
+  const [latest] = await repo.listDrafts({ take: 1 });
+  if (latest?.id !== id) stale('NEWER_DRAFT');
 }

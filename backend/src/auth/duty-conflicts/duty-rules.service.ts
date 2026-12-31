@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { trackDutyWrite } from './duty-write.helper';
 import { type Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
@@ -66,27 +67,33 @@ export class DutyRulesService {
       pairs: DutyPair[];
     },
   ) {
-    const repo = await this.authorized(actor, scope, 'draft');
-    const content = {
-      base_version: input.base_version,
-      pairs: canonicalPairs(input.pairs),
-      reason: input.reason,
-    };
-    const digest = digestOf([actor.principalId, content]);
-    const prior = await repo.findDraftByIntent(input.intent_id);
-    if (prior) return replay(prior, digest);
-    if (input.base_version !== (await repo.latestVersionNo())) {
-      stale('BASE_VERSION');
-    }
-    const row = await repo.insertDraft({
-      ...content,
-      drafted_by: actor.principalId,
-      intent_id: input.intent_id,
-      request_digest: digest,
-    });
-    if (row) return { ...row, replayed: false };
-    const winner = await repo.findDraftByIntent(input.intent_id);
-    return winner ? replay(winner, digest) : stale('CONCURRENT_WRITE');
+    return this.deciding(
+      actor,
+      scope,
+      async (repo) => {
+        const content = {
+          base_version: input.base_version,
+          pairs: canonicalPairs(input.pairs),
+          reason: input.reason,
+        };
+        const digest = digestOf([actor.principalId, content]);
+        const prior = await repo.findDraftByIntent(input.intent_id);
+        if (prior) return replay(prior, digest);
+        if (input.base_version !== (await repo.latestVersionNo())) {
+          stale('BASE_VERSION');
+        }
+        const row = await repo.insertDraft({
+          ...content,
+          drafted_by: actor.principalId,
+          intent_id: input.intent_id,
+          request_digest: digest,
+        });
+        if (row) return { ...row, replayed: false };
+        const winner = await repo.findDraftByIntent(input.intent_id);
+        return winner ? replay(winner, digest) : stale('CONCURRENT_WRITE');
+      },
+      'draft',
+    );
   }
 
   approve(
@@ -156,19 +163,21 @@ export class DutyRulesService {
       repo: DutyRuleRepository,
       tx: Prisma.TransactionClient,
     ) => Promise<T>,
+    step: DutyRuleStep = 'decide',
   ): Promise<T> {
     return this.prisma.$transaction(async (tx) => {
       const repo = this.repository(scope, tx);
-      const { authority } = this;
-      await assertMayActOnDutyRules(
-        authority,
-        repo,
-        actor,
-        scope,
-        'decide',
-        tx,
-      );
-      return write(repo, tx);
+      return trackDutyWrite(repo, async (tracked) => {
+        await assertMayActOnDutyRules(
+          this.authority,
+          repo,
+          actor,
+          scope,
+          step,
+          tx,
+        );
+        return write(tracked, tx);
+      });
     });
   }
 

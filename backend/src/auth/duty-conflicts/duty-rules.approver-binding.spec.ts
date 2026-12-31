@@ -31,6 +31,11 @@ import {
  */
 async function registered(tenantId = TENANT) {
   const data = world();
+  Object.assign(data.db, {
+    session_reauth_proofs: {
+      findFirst: () => ({ authenticated_at: new Date() }),
+    },
+  });
   for (const principal_id of [PERSON, ADMIN]) {
     data.nominated({
       principal_id,

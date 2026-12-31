@@ -121,6 +121,9 @@
     "academic_structure.policy.publish",
     "academic_structure.policy.read",
     "academic_structure.policy.supersede",
+    "access.duty_conflicts.draft",
+    "access.duty_rules.platform.draft_list",
+    "access.duty_rules.school.draft_list",
     "activity.event.schedule",
     "activity.media.publish",
     "activity.media.withdraw",
@@ -639,6 +642,7 @@
       "academic_structure.policy.publish",
       "academic_structure.policy.read",
       "academic_structure.policy.supersede",
+      "access.duty_conflicts.draft",
       "activity.event.schedule",
       "activity.media.publish",
       "activity.media.withdraw",
@@ -988,6 +992,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "access.duty_rules.school.draft_list",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",
       "learner.record.version.list",
@@ -1007,6 +1012,7 @@
       "BP-OPS-SIGNAL-001",
       "BP-SAAS-ACTIVATE-001",
       "BP-TENANT-PROVISION-001",
+      "access.duty_rules.platform.draft_list",
       "identity.platform_administrator.invitation_issue",
       "ops.signal_inventory.approve",
       "ops.signal_inventory.draft",
@@ -1134,6 +1140,7 @@
       "academic_structure.policy.publish",
       "academic_structure.policy.read",
       "academic_structure.policy.supersede",
+      "access.duty_conflicts.draft",
       "activity.event.schedule",
       "activity.media.publish",
       "activity.media.withdraw",
@@ -1483,6 +1490,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "access.duty_rules.school.draft_list",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",
       "learner.record.version.list",

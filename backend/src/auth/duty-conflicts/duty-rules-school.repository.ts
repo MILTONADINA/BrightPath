@@ -161,8 +161,11 @@ export function createSchoolDutyRuleRepository(
         SELECT d.*, ${PAIRS} FROM public.access_duty_school_rule_drafts d
          WHERE tenant_id = ${tenantId}::uuid
            AND organization_id = ${organizationId}::uuid
-           AND (${cursor ?? null}::uuid IS NULL OR id > ${cursor ?? null}::uuid)
-         ORDER BY id
+           AND (${cursor ?? null}::uuid IS NULL OR (d.drafted_at, d.id) < (
+             SELECT c.drafted_at, c.id FROM public.access_duty_school_rule_drafts c
+              WHERE c.tenant_id = ${tenantId}::uuid AND c.organization_id = ${organizationId}::uuid
+                AND c.id = ${cursor ?? null}::uuid))
+         ORDER BY d.drafted_at DESC, d.id DESC
          LIMIT ${take}::int`;
     },
   };

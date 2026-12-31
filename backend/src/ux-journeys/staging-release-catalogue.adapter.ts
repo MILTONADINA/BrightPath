@@ -163,6 +163,9 @@ export class StagingUxOperationGrants implements UxOperationGrantPort {
       ...named,
       ...pending,
       ...records,
+      ...(ownSession && named.includes('access.duty_conflicts.draft')
+        ? ['access.duty_rules.school.draft_list']
+        : []),
       ...owned,
       ...duties,
     ]);

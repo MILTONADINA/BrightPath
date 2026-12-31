@@ -13,6 +13,9 @@ export interface SchoolCapabilityLabel {
 }
 
 const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'Duty rules': {
+    'access.duty_conflicts.draft': 'Draft school duty-conflict rules',
+  },
   Examinations: {
     EXAM_ACCOMMODATION_DECIDE: 'Decide exam accommodation requests',
     EXAM_ATTENDANCE_RECORD: 'Record attendance at exams',

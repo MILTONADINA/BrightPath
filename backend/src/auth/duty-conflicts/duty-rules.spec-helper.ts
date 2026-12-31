@@ -152,8 +152,11 @@ export class MemoryDutyRuleRepository implements DutyRuleRepository {
   listDrafts({ take, cursor }: { take: number; cursor?: string }) {
     return Promise.resolve(
       this.drafts
-        .filter((d) => !cursor || d.id > cursor)
-        .sort((a, b) => a.id.localeCompare(b.id))
+        .slice(
+          0,
+          cursor ? this.drafts.findIndex((d) => d.id === cursor) : undefined,
+        )
+        .reverse()
         .slice(0, take),
     );
   }

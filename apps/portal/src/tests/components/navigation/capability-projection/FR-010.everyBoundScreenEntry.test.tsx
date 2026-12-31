@@ -68,6 +68,10 @@ const NO_ENTRY: Record<string, string> = {
  * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
+  // J168: disabled duty-rule operations. merge-receipts/verifier-duty-rules-7e919396be.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/platform-admin/duty-rules',
+  '/admin/duty-rules',
   '/owner/billing',
   '/owner/schools/topology',
   '/owner/settings/cancellation',

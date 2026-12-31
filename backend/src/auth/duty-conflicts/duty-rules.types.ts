@@ -75,6 +75,6 @@ export interface DutyRuleRepository {
   insertDraft(input: NewDraft): Promise<DraftRecord | null>;
   insertApproval(input: NewApproval): Promise<ApprovalRecord | null>;
   insertPublication(input: NewPublication): Promise<PublicationRecord | null>;
-  /** Drafts in id order after `cursor`. */
+  /** Newest draft first, with id as tie-breaker. */
   listDrafts(input: { take: number; cursor?: string }): Promise<DraftRecord[]>;
 }

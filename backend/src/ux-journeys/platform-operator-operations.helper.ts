@@ -91,6 +91,7 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
   // Feature 36 J091: the menu entry of /platform-admin/plan-features.
   'platform.plan_entitlements.list',
+  'access.duty_rules.platform.draft_list',
   // operator claims and signals: J023–J027 menu vocabulary only; answered
   // per person by the roster and stored grant (operator-screen-admission.ts).
   'profile.claims.tenant_read',

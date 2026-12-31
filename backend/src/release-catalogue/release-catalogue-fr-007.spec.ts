@@ -36,6 +36,27 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
+  // Feature 58 journeys (ledger BM-242).
+  'procurement.commitment.record':
+    'POST /api/v1/finance/procurement/requisitions/:id/commitments',
+  'asset.receipt.record': 'POST /api/v1/assets/receipts',
+  'asset.class.activate': 'POST /api/v1/assets/class-activations',
+  'asset.handover.create': 'POST /api/v1/assets/handovers',
+  'asset.handover.acknowledge':
+    'POST /api/v1/assets/handovers/:id/acknowledgement',
+  'asset.reservation.create': 'POST /api/v1/assets/:id/reservations',
+  'asset.assignment.transition':
+    'POST /api/v1/assets/:id/assignment-transitions',
+  'maintenance.fault.report': 'POST /api/v1/maintenance/faults',
+  'maintenance.workorder.issue': 'POST /api/v1/maintenance/work-orders',
+  'maintenance.acceptance.record':
+    'POST /api/v1/maintenance/work-orders/:id/acceptance',
+  'asset.disposal.request': 'POST /api/v1/assets/disposals',
+  'asset.disposal.approve': 'POST /api/v1/assets/disposals/:id/approval',
+  'asset.disposal.complete': 'POST /api/v1/assets/disposals/:id/evidence',
+  'asset.disposal.reverse': 'POST /api/v1/assets/disposals/:id/reversal',
+  'asset.disposal.correct': 'POST /api/v1/assets/disposals/:id/corrections',
+  'asset.scan.intents': 'POST /api/v1/assets/scan-intents',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).

@@ -33,6 +33,109 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the feature 58 asset and stock journey routes (P5-39).
+  // The seven report and advisory reads wait for a paging mode in their contract.
+  // Reason: no registered id covers them and none is on a release list; each
+  // row is deny-only. Ledger BM-242. Review: verifier report to be named at the
+  // join (this cloud build:
+  // docs/evidence/cloud-reports/b1231-map-assets-stock-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'procurement.commitment.record',
+    requirement: 'BP-ASSET-JOURNEY-COMMITMENT-001',
+    binding: 'POST /api/v1/finance/procurement/requisitions/:id/commitments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.receipt.record',
+    requirement: 'BP-ASSET-JOURNEY-RECEIPT-001',
+    binding: 'POST /api/v1/assets/receipts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.class.activate',
+    requirement: 'BP-ASSET-JOURNEY-CLASS-001',
+    binding: 'POST /api/v1/assets/class-activations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.handover.create',
+    requirement: 'BP-ASSET-JOURNEY-HANDOVER-001',
+    binding: 'POST /api/v1/assets/handovers',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.handover.acknowledge',
+    requirement: 'BP-ASSET-JOURNEY-ACKNOWLEDGE-001',
+    binding: 'POST /api/v1/assets/handovers/:id/acknowledgement',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.reservation.create',
+    requirement: 'BP-ASSET-JOURNEY-RESERVE-001',
+    binding: 'POST /api/v1/assets/:id/reservations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.assignment.transition',
+    requirement: 'BP-ASSET-JOURNEY-TRANSITION-001',
+    binding: 'POST /api/v1/assets/:id/assignment-transitions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'maintenance.fault.report',
+    requirement: 'BP-ASSET-JOURNEY-FAULT-001',
+    binding: 'POST /api/v1/maintenance/faults',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'maintenance.workorder.issue',
+    requirement: 'BP-ASSET-JOURNEY-WORKORDER-001',
+    binding: 'POST /api/v1/maintenance/work-orders',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'maintenance.acceptance.record',
+    requirement: 'BP-ASSET-JOURNEY-ACCEPTANCE-001',
+    binding: 'POST /api/v1/maintenance/work-orders/:id/acceptance',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.disposal.request',
+    requirement: 'BP-ASSET-JOURNEY-DISPOSAL-001',
+    binding: 'POST /api/v1/assets/disposals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.disposal.approve',
+    requirement: 'BP-ASSET-JOURNEY-APPROVAL-001',
+    binding: 'POST /api/v1/assets/disposals/:id/approval',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.disposal.complete',
+    requirement: 'BP-ASSET-JOURNEY-EVIDENCE-001',
+    binding: 'POST /api/v1/assets/disposals/:id/evidence',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.disposal.reverse',
+    requirement: 'BP-ASSET-JOURNEY-REVERSAL-001',
+    binding: 'POST /api/v1/assets/disposals/:id/reversal',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.disposal.correct',
+    requirement: 'BP-ASSET-JOURNEY-CORRECTION-001',
+    binding: 'POST /api/v1/assets/disposals/:id/corrections',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'asset.scan.intents',
+    requirement: 'BP-ASSET-JOURNEY-SCAN-001',
+    binding: 'POST /api/v1/assets/scan-intents',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

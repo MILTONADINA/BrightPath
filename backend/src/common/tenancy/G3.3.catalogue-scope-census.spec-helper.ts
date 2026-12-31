@@ -18,7 +18,11 @@ import { AcademicPublicationReadsController } from '../../academic-publication/a
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
-import { AssetJourneyAdmissionGuard } from '../../assets/journeys/asj-admission.guard';
+import {
+  AssetJourneyAdmissionGuard,
+  ASSET_JOURNEY_OPERATION_KEY,
+} from '../../assets/journeys/asj-admission.guard';
+import { ASSET_JOURNEY_DOORS } from '../../assets/journeys/asj-doors';
 import { AssetStockLedgerController } from '../../assets/asset-stock-ledger.controller';
 import { AcademicProgrammeController } from '../../institution-rules/academic-programme.controller';
 import { InstitutionRulesCapabilityGuard } from '../../institution-rules/institution-rules-capability.guard';
@@ -71,6 +75,7 @@ type Decider =
   | 'RoleGrantsController' // grantor authority read by the issue/revoke helpers
   | 'AcademicHandlerAdmission' // admitAcademicOperation: schoolCapabilityGrants
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
+  | 'AssetJourneyGrantDoor' // the admission guard reads the stored stage grant
   | 'AssetCapabilityHandler' // resolveAssetCapability: school-scoped role rows for one named capability
   | 'LegacyRefundDelegation' // LEGACY_REFUND_CAPABILITY grant-store source
   // Wave c1: no route capability grant; a school-named approver grant decides,
@@ -171,6 +176,16 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 }
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
+  const journey = Reflect.getMetadata(
+    ASSET_JOURNEY_OPERATION_KEY,
+    r.handler,
+  ) as string | undefined;
+  if (
+    guards.includes(AssetJourneyAdmissionGuard) &&
+    journey &&
+    ASSET_JOURNEY_DOORS[journey]
+  )
+    return 'AssetJourneyGrantDoor';
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
   if (
     guards.includes(RolesGuard) &&

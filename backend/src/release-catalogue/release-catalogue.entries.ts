@@ -362,6 +362,171 @@ function academicPublicationRead(
 }
 
 /** Row 55 is independently admitted, never an alias of learner onboarding. */
+/**
+ * Feature 58 journeys (PROVISIONAL, default 19 of the 2026-12-31 cloud
+ * defaults). Each route cites a pending requirement id of its own, is on no
+ * release list and is deny-only, so no release runtime runs it.
+ */
+function assetJourneyEntries(): CatalogueEntry[] {
+  const rows: ReadonlyArray<
+    readonly [string, string, string, 'R' | 'W' | 'B', string]
+  > = [
+    [
+      'procurement.commitment.record',
+      'POST /api/v1/finance/procurement/requisitions/:id/commitments',
+      'COMMITMENT',
+      'W',
+      'record an exact purchase commitment with no payment effect',
+    ],
+    [
+      'asset.receipt.record',
+      'POST /api/v1/assets/receipts',
+      'RECEIPT',
+      'W',
+      'record an inspected delivery',
+    ],
+    [
+      'asset.class.activate',
+      'POST /api/v1/assets/class-activations',
+      'CLASS',
+      'W',
+      'record the inputs that activate an asset class',
+    ],
+    [
+      'asset.handover.create',
+      'POST /api/v1/assets/handovers',
+      'HANDOVER',
+      'W',
+      'hand a reserved asset over',
+    ],
+    [
+      'asset.handover.acknowledge',
+      'POST /api/v1/assets/handovers/:id/acknowledgement',
+      'ACKNOWLEDGE',
+      'W',
+      'the named recipient acknowledges a handover',
+    ],
+    [
+      'asset.reservation.create',
+      'POST /api/v1/assets/:id/reservations',
+      'RESERVE',
+      'W',
+      'reserve an asset for one recipient',
+    ],
+    [
+      'asset.assignment.transition',
+      'POST /api/v1/assets/:id/assignment-transitions',
+      'TRANSITION',
+      'W',
+      'record a return, loss, revocation or reassignment',
+    ],
+    [
+      'maintenance.fault.report',
+      'POST /api/v1/maintenance/faults',
+      'FAULT',
+      'W',
+      'report a fault and place the asset out of service',
+    ],
+    [
+      'maintenance.workorder.issue',
+      'POST /api/v1/maintenance/work-orders',
+      'WORKORDER',
+      'W',
+      'issue a maintenance work order',
+    ],
+    [
+      'maintenance.acceptance.record',
+      'POST /api/v1/maintenance/work-orders/:id/acceptance',
+      'ACCEPTANCE',
+      'W',
+      'record the independent acceptance of maintenance',
+    ],
+    [
+      'asset.disposal.request',
+      'POST /api/v1/assets/disposals',
+      'DISPOSAL',
+      'W',
+      'request a disposal with its reviews',
+    ],
+    [
+      'asset.disposal.approve',
+      'POST /api/v1/assets/disposals/:id/approval',
+      'APPROVAL',
+      'W',
+      'approve a disposal requested by another person',
+    ],
+    [
+      'asset.disposal.complete',
+      'POST /api/v1/assets/disposals/:id/evidence',
+      'EVIDENCE',
+      'W',
+      'record the evidence that completes a disposal',
+    ],
+    [
+      'asset.disposal.reverse',
+      'POST /api/v1/assets/disposals/:id/reversal',
+      'REVERSAL',
+      'W',
+      'reverse a disposal while custody is recoverable',
+    ],
+    [
+      'asset.disposal.correct',
+      'POST /api/v1/assets/disposals/:id/corrections',
+      'CORRECTION',
+      'W',
+      'append a forward correction to a disposal',
+    ],
+    [
+      'asset.scan.intents',
+      'POST /api/v1/assets/scan-intents',
+      'SCAN',
+      'B',
+      'replay a bounded batch of typed offline scans',
+    ],
+  ];
+  return rows.map(([id, binding, name, kind, purpose]) => {
+    const read = kind === 'R';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: `BP-ASSET-JOURNEY-${name}-001`,
+      acceptance_ids: [`BP-ASSET-JOURNEY-${name}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_ASSET_STOCK_RECORD',
+      effect_class:
+        kind === 'B' ? 'BOUNDED_GRAPH' : read ? 'NONE' : 'ZERO_OR_ONE',
+      ...(kind === 'B' ? { effect_bound: 100 } : {}),
+      idempotency: read ? 'NONE' : 'INTENT_ID',
+      gates: [
+        'supabase-session',
+        'school-capability',
+        'tenant-school-predicate',
+        ...(read ? ['read-only'] : ['intent-idempotency']),
+        'manifest-admission',
+      ],
+      audit_policy: 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: read
+        ? 'stateless read; re-request'
+        : 'replay the same intent; a changed body under it is refused',
+      purpose,
+      resource_scope:
+        'records of the authenticated tenant at the named leaf school',
+      duty_separation:
+        'the stage capability of this act only; requester never approves or accepts their own',
+      projection: 'the journey rows of this act, bounded to 100 per page',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      deny_only: true,
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 function enrolmentBatchEntry(
   id: string,
   binding: string,
@@ -7568,6 +7733,8 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection: 'report; complete only when no source is omitted or stale',
     recovery_path: 'stateless read; re-request',
   }),
+  // Feature 58 journey routes.
+  ...assetJourneyEntries(),
   {
     // Feature 58 FR-016 / O-58-8: item 39's row proof names
     // BP-BLUEPRINT-0761-001. Listing this advisory read never admits it.

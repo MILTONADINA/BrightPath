@@ -75,6 +75,21 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      'asset.assignment.transition', // feature 58 journey, BM-242
+      'asset.class.activate', // feature 58 journey, BM-242
+      'asset.disposal.approve', // feature 58 journey, BM-242
+      'asset.disposal.complete', // feature 58 journey, BM-242
+      'asset.disposal.correct', // feature 58 journey, BM-242
+      'asset.disposal.request', // feature 58 journey, BM-242
+      'asset.disposal.reverse', // feature 58 journey, BM-242
+      'asset.handover.acknowledge', // feature 58 journey, BM-242
+      'asset.handover.create', // feature 58 journey, BM-242
+      'asset.receipt.record', // feature 58 journey, BM-242
+      'asset.reservation.create', // feature 58 journey, BM-242
+      'asset.scan.intents', // feature 58 journey, BM-242
+      'maintenance.acceptance.record', // feature 58 journey, BM-242
+      'maintenance.fault.report', // feature 58 journey, BM-242
+      'maintenance.workorder.issue', // feature 58 journey, BM-242
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
@@ -91,6 +106,7 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // never enabled by a restricted runtime.
       'platform.tenant.cancel',
       'platform.tenant.delete',
+      'procurement.commitment.record', // feature 58 journey, BM-242
       // Ledger BM-242, order O97; no verifier has run.
       'profile.budget.record',
       'profile.cells.draft',

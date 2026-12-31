@@ -152,6 +152,7 @@ import {
   proveSecurityLockouts,
   proveSetupCompletion,
 } from './G3.3.other-rows.spec-helper';
+import { proveAssetDoor } from './G3.3.asset-door-rows.spec-helper';
 import {
   proveSelfCapabilities,
   proveSelfPasswordStatus,
@@ -222,6 +223,7 @@ const PROVERS = {
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
+  ASSET_DOOR: proveAssetDoor,
   SECURITY_LOCKOUTS: proveSecurityLockouts,
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
@@ -366,9 +368,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
@@ -597,6 +597,24 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   ASSET_ALERTS: ['asset.alert.list'],
   ASSET_LOT: ['asset.stock.lot.quarantine_expired'],
+  ASSET_DOOR: [
+    'procurement.commitment.record',
+    'asset.receipt.record',
+    'asset.class.activate',
+    'asset.handover.create',
+    'asset.handover.acknowledge',
+    'asset.reservation.create',
+    'asset.assignment.transition',
+    'maintenance.fault.report',
+    'maintenance.workorder.issue',
+    'maintenance.acceptance.record',
+    'asset.disposal.request',
+    'asset.disposal.approve',
+    'asset.disposal.complete',
+    'asset.disposal.reverse',
+    'asset.disposal.correct',
+    'asset.scan.intents',
+  ],
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],

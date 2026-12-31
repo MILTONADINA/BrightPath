@@ -163,6 +163,18 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.publish).
   'POST /api/v1/access/duty-rules/platform/drafts/:id/publications',
+  'POST /api/v1/assets/:id/assignment-transitions', // feature 58 journey, BM-242
+  'POST /api/v1/assets/:id/reservations', // feature 58 journey, BM-242
+  'POST /api/v1/assets/class-activations', // feature 58 journey, BM-242
+  'POST /api/v1/assets/disposals', // feature 58 journey, BM-242
+  'POST /api/v1/assets/disposals/:id/approval', // feature 58 journey, BM-242
+  'POST /api/v1/assets/disposals/:id/corrections', // feature 58 journey, BM-242
+  'POST /api/v1/assets/disposals/:id/evidence', // feature 58 journey, BM-242
+  'POST /api/v1/assets/disposals/:id/reversal', // feature 58 journey, BM-242
+  'POST /api/v1/assets/handovers', // feature 58 journey, BM-242
+  'POST /api/v1/assets/handovers/:id/acknowledgement', // feature 58 journey, BM-242
+  'POST /api/v1/assets/receipts', // feature 58 journey, BM-242
+  'POST /api/v1/assets/scan-intents', // feature 58 journey, BM-242
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft).
   'POST /api/v1/control/cohort-memberships/drafts',
@@ -178,6 +190,10 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/control/manifests/:id/transitions',
+  'POST /api/v1/finance/procurement/requisitions/:id/commitments', // feature 58 journey, BM-242
+  'POST /api/v1/maintenance/faults', // feature 58 journey, BM-242
+  'POST /api/v1/maintenance/work-orders', // feature 58 journey, BM-242
+  'POST /api/v1/maintenance/work-orders/:id/acceptance', // feature 58 journey, BM-242
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/ops/signal-inventories',

@@ -74,6 +74,7 @@ export async function fetchAssignedSupervisionPage(
     items: Array.isArray(data?.items) ? data.items : [],
     limit: typeof data?.limit === 'number' ? data.limit : bounded,
     next_cursor: typeof data?.next_cursor === 'string' ? data.next_cursor : null,
+    pagination: 'LIVE_KEYSET',
   };
 }
 

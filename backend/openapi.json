@@ -159145,14 +159145,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Course offering created"
-          },
           "401": {
             "description": "Unauthorized"
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "The course has no department, so nothing is created"
           },
           "503": {
             "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
@@ -163703,6 +163703,445 @@
         "summary": "Resolve the academic period version effective on a calendar date (FR-002)",
         "tags": [
           "Tertiary Academic Periods"
+        ]
+      }
+    },
+    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}": {
+      "get": {
+        "operationId": "TertiaryOfferingSectionMappingController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OfferingSectionMappingPageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No named grant, or support session"
+          },
+          "404": {
+            "description": "Not found in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the mappings in force of one school (FR-021)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      },
+      "post": {
+        "operationId": "TertiaryOfferingSectionMappingController_create",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOfferingSectionMappingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OfferingSectionMappingView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No named grant, or support session"
+          },
+          "404": {
+            "description": "Not found in this school"
+          },
+          "409": {
+            "description": "Already mapped or reused intent"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Map an offering to a class section (FR-021)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
+    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/offerings": {
+      "get": {
+        "operationId": "TertiaryOfferingSectionMappingController_offerings",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MappingChoicePageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No named grant, or support session"
+          },
+          "404": {
+            "description": "Not found in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the offerings that can be mapped (FR-021)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
+    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/class-sections": {
+      "get": {
+        "operationId": "TertiaryOfferingSectionMappingController_classSections",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "next_cursor",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MappingChoicePageView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No named grant, or support session"
+          },
+          "404": {
+            "description": "Not found in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the class sections that can be mapped (FR-021)",
+        "tags": [
+          "Tertiary Offerings"
+        ]
+      }
+    },
+    "/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/{id}/end": {
+      "post": {
+        "operationId": "TertiaryOfferingSectionMappingController_end",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndOfferingSectionMappingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OfferingSectionMappingView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No named grant, or support session"
+          },
+          "404": {
+            "description": "Not found in this school"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "End a mapping; a repeat answers it (FR-021)",
+        "tags": [
+          "Tertiary Offerings"
         ]
       }
     },
@@ -170963,6 +171402,74 @@
         "summary": "Paginated teacher options for timetable editing",
         "tags": [
           "Timetables"
+        ]
+      }
+    },
+    "/api/v1/timetables/options/offerings": {
+      "get": {
+        "operationId": "TimetableOfferingOptionsController_offerings",
+        "parameters": [
+          {
+            "name": "class_section_id",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TimetableOfferingOptionsView"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "TIMETABLE.CAPABILITY_DENIED"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Offerings mapped to one class section of the drafter school",
+        "tags": [
+          "Timetable versions"
         ]
       }
     },
@@ -340925,6 +341432,153 @@
           "version"
         ]
       },
+      "OfferingSectionMappingView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "offering_label": {
+            "type": "string"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "offering_id",
+          "offering_label",
+          "class_section_id",
+          "class_section_name",
+          "created_at",
+          "ended_at"
+        ]
+      },
+      "OfferingSectionMappingPageView": {
+        "type": "object",
+        "properties": {
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferingSectionMappingView"
+            }
+          }
+        },
+        "required": [
+          "next_cursor",
+          "pagination",
+          "items"
+        ]
+      },
+      "MappingChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "MappingChoicePageView": {
+        "type": "object",
+        "properties": {
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MappingChoiceView"
+            }
+          }
+        },
+        "required": [
+          "next_cursor",
+          "pagination",
+          "items"
+        ]
+      },
+      "CreateOfferingSectionMappingDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Replay key of this act"
+          },
+          "offering_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "class_section_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "intent_id",
+          "offering_id",
+          "class_section_id"
+        ]
+      },
+      "EndOfferingSectionMappingDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "maxLength": 128,
+            "description": "Replay key of this act"
+          }
+        },
+        "required": [
+          "intent_id"
+        ]
+      },
       "TertiaryRegistrationAccommodationClaimDto": {
         "type": "object",
         "properties": {
@@ -347237,6 +347891,37 @@
           "max_slots_per_version",
           "max_slots_per_request",
           "created_at"
+        ]
+      },
+      "TimetableOfferingOptionView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ]
+      },
+      "TimetableOfferingOptionsView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimetableOfferingOptionView"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "ReplaceTimetableEntryDto": {

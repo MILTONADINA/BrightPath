@@ -15121,6 +15121,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/tertiary/offering-publications',
     tags: ['Tertiary Offerings'],
   },
+  TertiaryOfferingSectionMappingController_classSections: {
+    method: 'GET',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/class-sections',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_create: {
+    method: 'POST',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_end: {
+    method: 'POST',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/{id}/end',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_list: {
+    method: 'GET',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}',
+    tags: ['Tertiary Offerings'],
+  },
+  TertiaryOfferingSectionMappingController_offerings: {
+    method: 'GET',
+    path: '/api/v1/tertiary/offering-section-mappings/schools/{organizationId}/offerings',
+    tags: ['Tertiary Offerings'],
+  },
   TertiaryPolicyController_list: {
     method: 'GET',
     path: '/api/v1/tertiary/policies',
@@ -15400,6 +15425,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/timetables/{id}/activate',
     tags: ['Timetables'],
+  },
+  TimetableOfferingOptionsController_offerings: {
+    method: 'GET',
+    path: '/api/v1/timetables/options/offerings',
+    tags: ['Timetable versions'],
   },
   TimetableOptionsController_classes: {
     method: 'GET',

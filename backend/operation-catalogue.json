@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:db36be0fddd2f921b10b79ccffbbea8edb6184e8efe598a255013502de0624c1",
-  "count": 3522,
+  "digest": "sha256:08d68f4dde4c5c2e4dfdddec53cbb713ae8d887b308571389cbf0217b90f92e2",
+  "count": 3528,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20508,6 +20508,48 @@
       "source": "backend/src/university/tertiary-offering-browse.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId/class-sections",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId/offerings",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tertiary/policies",
       "surface": "backend-http",
       "method": "GET",
@@ -20738,6 +20780,17 @@
       ],
       "public_marker": false,
       "source": "backend/src/timetable/timetable-options.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/timetables/options/offerings",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/timetables/options/offerings",
+      "owning_module": "timetable",
+      "auth_class": "none-declared",
+      "guards": [],
+      "public_marker": false,
+      "source": "backend/src/timetable/timetable-offering-options.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/timetables/options/subjects",
@@ -44719,6 +44772,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/tertiary-offering-publication.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/offering-section-mappings/schools/:organizationId/:id/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-offering-section-mapping.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tertiary/offers/:id/responses",

@@ -318,7 +318,7 @@ Accessibility: WCAG 2.2 AA; register grid operable by keyboard and screen reader
 
 ### Enrol learner screen (b1229, J002; BP-ENROLMENT-CREATE-001, FR-021)
 
-Portal path `/students/enrol`, menu entry "Enrol Learner". Online only; nothing is queued. PROVISIONAL (owner questions, not owner-signed): the screen records the prerequisite authorization (J003's existing route) as the first step of an enrolment,.
+Portal path `/students/enrol`, menu entry "Enrol Learner". Online only; nothing is queued. PROVISIONAL (owner questions, not owner-signed): the screen records the prerequisite authorization (J003's existing route) as the first step of an enrolment.
 
 - **B1229-ENR-AC1**: the entry and the page open only when `GET /me/capabilities` admits `BP-ENROLMENT-CREATE-001`; no role label opens them.
 - **B1229-ENR-AC2**: learner and class (with its level code) are chosen from `GET /students/picker` (server search, further pages on request, FR-039-AC-PICKER-KEYSET) and `GET /academic/cohorts`; no id is typed. The school is the profile's school, else the single school of the caller's own active grants.

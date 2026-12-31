@@ -197,6 +197,18 @@ describe('b1229 enrol learner screen', () => {
     expect(screen.queryByText(/no published prerequisite policy/i)).not.toBeInTheDocument();
   });
 
+  it('B1229-ENR-AC7: publishing from the panel on this screen offers the new kinds at once', async () => {
+    reads([LEARNER], null);
+    http.post.mockResolvedValueOnce({ data: { ...POLICY, status: 'draft' } }).mockResolvedValueOnce({ data: POLICY });
+    mount();
+    await screen.findByText(/no published prerequisite policy/i);
+    fireEvent.change(screen.getByRole('textbox', { name: /prerequisite kinds/i }), { target: { value: 'ACCEPTED_OFFER' } });
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+    await screen.findByText(/draft saved/i);
+    fireEvent.click(screen.getByRole('button', { name: /publish draft/i }));
+    expect(await screen.findByRole('option', { name: 'ACCEPTED_OFFER' })).toBeInTheDocument();
+  });
+
   it('B1229-ENR-AC6: the existing policy panel is on the screen', () => {
     mount();
     expect(screen.getByRole('heading', { name: /enrolment prerequisites/i })).toBeInTheDocument();

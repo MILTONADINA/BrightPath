@@ -1,13 +1,9 @@
 import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOkResponse,
-  ApiOperation,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requestSchoolScope } from '../common/guards/school-scoped-resource.guards';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   StudentPickerPageDto,
   StudentPickerQueryDto,
@@ -27,7 +23,7 @@ export class StudentsPickerController {
   @Get()
   @StudentListRead()
   @ApiOperation({ summary: 'Learners matching a name, keyset paged' })
-  @ApiOkResponse({ type: StudentPickerPageDto })
+  @ProjectedResponse(StudentPickerPageDto)
   list(
     @Request() req: StudentsListReadRequest,
     @Query() query: StudentPickerQueryDto,

@@ -32,6 +32,8 @@ export class ProfileCellDraftPageView {
   items!: ProfileCellDraftView[];
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }
 
 export class ProfileCellPublicationPageView {
@@ -39,4 +41,6 @@ export class ProfileCellPublicationPageView {
   items!: ProfileCellPublicationView[];
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
 }

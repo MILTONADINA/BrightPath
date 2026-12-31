@@ -33,6 +33,7 @@ import {
   CohortMembershipVersionPageView,
   CohortMembershipVersionView,
 } from './dto/cohort-profiles-membership-response.dto';
+import { statingMode } from './stating-mode.helper';
 
 type IdentityRequest = { user?: { sub?: string | null } };
 
@@ -97,7 +98,9 @@ export class CohortMembershipsController {
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesMembershipListQueryDto,
   ) {
-    return this.members.listDrafts(requestGrantPrincipalId(req), query);
+    return statingMode(
+      this.members.listDrafts(requestGrantPrincipalId(req), query),
+    );
   }
 
   @Get('versions')
@@ -107,6 +110,8 @@ export class CohortMembershipsController {
     @Req() req: IdentityRequest,
     @Query() query: CohortProfilesMembershipListQueryDto,
   ) {
-    return this.members.listVersions(requestGrantPrincipalId(req), query);
+    return statingMode(
+      this.members.listVersions(requestGrantPrincipalId(req), query),
+    );
   }
 }

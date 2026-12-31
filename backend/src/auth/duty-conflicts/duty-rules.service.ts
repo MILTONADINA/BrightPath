@@ -135,6 +135,7 @@ export class DutyRulesService {
       current_version: await repo.latestVersionNo(),
       items,
       next_cursor: rows.length > take ? page[page.length - 1].id : null,
+      pagination: 'LIVE_KEYSET' as const,
     };
   }
 

@@ -48,9 +48,7 @@ export async function resolveSecurityActor(
     throw schoolScopeRequired();
   }
   const schoolId =
-    profile?.organization_id ??
-    (await grantSchool?.(tenantId, userId)) ??
-    null;
+    profile?.organization_id ?? (await grantSchool?.(tenantId, userId)) ?? null;
   if (!schoolId) throw schoolScopeRequired();
   return { userId, tenantId, schoolId };
 }

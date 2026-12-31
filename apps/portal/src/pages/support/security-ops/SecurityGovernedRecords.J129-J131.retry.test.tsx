@@ -116,7 +116,7 @@ describe.each(screens)('$name screen', ({ Screen, base, fill, body }) => {
         : Promise.resolve(keyset([draft]))
     );
     renderSecurityOps(<Screen />);
-    expect(await screen.findByTestId('security-ops-save-unreachable')).toBeInTheDocument();
+    expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(screen.queryByText('Nothing has been published yet.')).not.toBeInTheDocument();
   });

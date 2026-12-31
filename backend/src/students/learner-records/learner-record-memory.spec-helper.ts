@@ -143,6 +143,7 @@ export function memoryPrisma(world: LearnerWorld) {
     learner_certificate_details: certificates,
     learner_team_membership_details: memberships,
     tenants: { ...tenants, findUnique: tenants.findFirst },
+    staff: table({}),
     sports_events: table({}),
     sports_team_members: roster,
     sports_teams: table({

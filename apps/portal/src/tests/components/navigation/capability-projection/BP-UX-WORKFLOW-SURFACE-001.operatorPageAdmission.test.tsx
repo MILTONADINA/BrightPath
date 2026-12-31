@@ -85,7 +85,6 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
 
   it('binds the invitation page to the operation the backend publishes for it', () => {
     // operator claims and signals: J023–J027 exact publication vocabulary.
-    // supervisor ruling 2026-12-23, owner confirms before main
     expect(routeOperations()).toEqual([INVITE_OPERATION,
       'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
       'profile.locale.evidence_submit', 'profile.locale.admit',

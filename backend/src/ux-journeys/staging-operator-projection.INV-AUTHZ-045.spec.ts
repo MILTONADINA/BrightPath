@@ -101,8 +101,7 @@ const BOOTSTRAP_OPERATOR = [
   'BP-SAAS-ACTIVATE-001',
   'BP-TENANT-PROVISION-001',
   INVITE,
-  // operator claims and signals: J023–J027 grant navigation, exact routes.
-  // supervisor ruling 2026-12-23, owner confirms before main
+  // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
   'profile.budget.record',
@@ -269,7 +268,7 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       },
     ],
   }).current();
-  const marks = memoryRosterMark();
+  let marks = memoryRosterMark();
   // As an earlier write left it: a read admits only the recorded roster.
   beforeAll(async () => {
     const verified = verifyOperatorRoster(roster, new Date());
@@ -342,6 +341,24 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     } finally {
       installed = roster;
     }
+  });
+
+  it('FR-094 AS-R10-AC2: before any write records the roster, the write screens are answered, the read screen is not, and nothing is recorded', async () => {
+    const recorded = marks;
+    marks = memoryRosterMark();
+    try {
+      await expect(answered(operator)).resolves.toEqual(
+        BOOTSTRAP_OPERATOR.filter((id) => id !== 'profile.claims.tenant_read'),
+      );
+      await expect(marks.read({} as never)).resolves.toBeNull();
+    } finally {
+      marks = recorded;
+    }
+  });
+
+  it('FR-094 AS-R10-AC2: a support session of the rostered operator is answered no operator screen', async () => {
+    const ids = await answered({ ...operator, actorSub: ADMIN });
+    expect(ids.filter((id) => id in OPERATOR_SCREEN_CAPABILITIES)).toEqual([]);
   });
 
   it('INV-AUTHZ-045 FR-009b: a bootstrap operator is answered its own screens', async () => {

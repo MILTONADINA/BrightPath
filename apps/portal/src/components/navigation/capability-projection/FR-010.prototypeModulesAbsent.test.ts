@@ -168,7 +168,6 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
       // operator claims and signals: J023–J027 exact operator routes, not school grants.
-      // supervisor ruling 2026-12-23, owner confirms before main
       ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
       ['/platform-admin/check-claims', 'profile.claims.check'],
       ['/platform-admin/record-budget', 'profile.budget.record'],

@@ -91,7 +91,6 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
   // operator claims and signals: J023–J027 menu vocabulary only; answered
   // per person by the roster and stored grant (operator-screen-admission.ts).
-  // supervisor ruling 2026-12-23, owner confirms before main
   'profile.claims.tenant_read',
   'profile.claims.check',
   'profile.budget.record',

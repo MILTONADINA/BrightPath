@@ -325812,11 +325812,18 @@
           "next_cursor": {
             "type": "string",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "RegistrationPolicyDraftViewDto": {
@@ -325885,13 +325892,20 @@
           "next_cursor": {
             "type": "number",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "data",
           "head_id",
           "head_state",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "CreateFacultyDto": {

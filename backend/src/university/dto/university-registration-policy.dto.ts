@@ -116,6 +116,7 @@ export class RegistrationPolicyDraftPageDto {
   @ApiProperty({ type: String, nullable: true }) head_id!: string | null;
   @ApiProperty({ type: String, nullable: true }) head_state!: string | null;
   @ApiProperty({ type: Number, nullable: true }) next_cursor!: number | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
 export class RegistrationProgrammeKeyDto {
   @ApiProperty() programme_key!: string;
@@ -126,4 +127,5 @@ export class RegistrationProgrammeKeyPageDto {
   @ApiProperty({ type: [RegistrationProgrammeKeyDto] })
   data!: RegistrationProgrammeKeyDto[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }

@@ -64,6 +64,7 @@ export class UniversityPolicyQueriesService {
         head_state: head?.kind ?? null,
         rows: rows.slice(0, limit),
         next_cursor: rows.length > limit ? rows[limit - 1].revision : null,
+        pagination: 'LIVE_KEYSET' as const,
       };
     });
   }
@@ -111,6 +112,7 @@ export class UniversityPolicyQueriesService {
         }),
         next_cursor:
           rows.length > limit ? page[page.length - 1].programme_key : null,
+        pagination: 'LIVE_KEYSET' as const,
       };
     });
   }

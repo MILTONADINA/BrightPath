@@ -76,7 +76,8 @@ function buildPrisma(options: { prior?: unknown; links?: unknown[] } = {}) {
         id: AUDIENCE,
         tenant_id: TENANT,
         organization_id: SCHOOL,
-        sender_principal_id: ACTOR,
+        // The drafter; ACTOR dispatches after the publication.
+        sender_principal_id: 'a4a4a4a4-a4a4-4a4a-8a4a-a4a4a4a4a4a4',
         conversation_id: CONVERSATION,
         purpose: 'guardian_messaging',
         locale: 'en',

@@ -32,10 +32,11 @@ export type DispatchContextClient = Pick<
 >;
 
 /**
- * FR-023: audience_ref is a backend-held, sender-bound definition, not a recipient
- * list. Its conversation, school, purpose and locale are immutable stored facts.
+ * FR-023: audience_ref is a backend-held definition, not a recipient list. Its
+ * drafter, conversation, school, purpose and locale are immutable stored facts.
  * A definition is written only by the feature-09 audience lifecycle, after a
  * second, school-named person publishes it; there is no prototype fallback.
+ * The drafter is the author of the content and never the person who sends it.
  */
 export async function resolveDispatchContext(
   tx: DispatchContextClient,
@@ -44,18 +45,15 @@ export async function resolveDispatchContext(
   dto: CommDispatchDto,
 ) {
   const audience = await tx.comm_dispatch_audiences.findFirst({
-    where: {
-      id: dto.audience_ref,
-      tenant_id: tenantId,
-      sender_principal_id: actorId,
-    },
+    where: { id: dto.audience_ref, tenant_id: tenantId },
   });
-  if (!audience) refuseDispatch();
+  if (!audience || audience.sender_principal_id === actorId) refuseDispatch();
+  const authorId = audience.sender_principal_id;
   const message = await tx.conversation_messages.findFirst({
     where: {
       id: dto.message_ref,
       tenant_id: tenantId,
-      sender_id: actorId,
+      sender_id: authorId,
       conversation_id: audience.conversation_id,
       is_deleted: false,
     },
@@ -70,7 +68,7 @@ export async function resolveDispatchContext(
     where: {
       tenant_id: tenantId,
       conversation_id: audience.conversation_id,
-      user_id: actorId,
+      user_id: authorId,
       left_at: null,
     },
     select: { id: true },
@@ -90,6 +88,13 @@ export async function resolveDispatchContext(
   const now = new Date();
   if (
     (await isMessageRestricted(tx, tenantId, message.id, now)) ||
+    (await isConversationSendRestricted(
+      tx,
+      tenantId,
+      authorId,
+      audience.conversation_id,
+      now,
+    )) ||
     (await isConversationSendRestricted(
       tx,
       tenantId,

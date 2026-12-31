@@ -167,6 +167,15 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Feature 32, PROVISIONAL (owner confirms): the staff recruitment screens, each
+      // bound to the stored named school grant its act needs. Named grants only; no
+      // release runtime answers them.
+      ['/portal/staff/recruitment/requisitions', 'recruitment.requisition.publish'],
+      ['/portal/staff/recruitment/applications', 'recruitment.application.review'],
+      ['/portal/staff/recruitment/interviews', 'recruitment.interview.score'],
+      ['/portal/staff/recruitment/decisions', 'recruitment.decision.record'],
+      ['/portal/staff/recruitment/offers', 'recruitment.offer.issue'],
+      ['/portal/staff/recruitment/conversion', 'recruitment.conversion.complete'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

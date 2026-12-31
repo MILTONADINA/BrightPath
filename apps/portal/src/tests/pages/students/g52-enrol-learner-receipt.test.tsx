@@ -41,7 +41,8 @@ async function fillAndSave() {
   await screen.findByRole('option', { name: /Grade 4/ });
   fireEvent.change(screen.getByRole('combobox', { name: /^learner/i }), { target: { value: 'learner-1' } });
   fireEvent.change(screen.getByRole('combobox', { name: /class/i }), { target: { value: 'cohort-1' } });
-  fireEvent.change(screen.getByLabelText(/prerequisite kind code/i), { target: { value: 'ACCEPTED_OFFER' } });
+  await screen.findByRole('option', { name: 'ACCEPTED_OFFER' });
+  fireEvent.change(screen.getByRole('combobox', { name: /prerequisite kind/i }), { target: { value: 'ACCEPTED_OFFER' } });
   save();
 }
 
@@ -52,8 +53,10 @@ describe('G5.2 enrolment: enrolled only with the membership receipt', () => {
     http.post.mockReset();
     http.get.mockImplementation((path: string) =>
       Promise.resolve(
-        path === '/students'
-          ? { data: [{ id: 'learner-1', first_name: 'Amani', last_name: 'Otieno', admission_number: 'A1' }] }
+        path === '/students/picker'
+          ? { data: { items: [{ id: 'learner-1', first_name: 'Amani', last_name: 'Otieno', admission_number: 'A1' }], next_cursor: null } }
+          : path === '/enrolment-prerequisite-policies/published'
+          ? { data: { policy: { id: 'p-1', version_no: 1, status: 'published', prerequisite_kinds: ['ACCEPTED_OFFER'] } } }
           : { data: { data: [{ id: 'cohort-1', name: 'Grade 4', level_code: 'G4' }], meta: { hasMore: false } } },
       ),
     );

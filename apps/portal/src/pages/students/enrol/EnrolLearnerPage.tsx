@@ -18,16 +18,17 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { projectionAdmits, soleGrantSchool } from '@/pages/admin/role-grants/grant-access';
 import { fetchGrants } from '@/pages/admin/role-grants/grants-api';
-import { EnrolmentPolicyPanel } from '@/pages/academic/EnrolmentPolicyPanel';
+import { EnrolmentPolicyPanel, type PolicyView } from '@/pages/academic/EnrolmentPolicyPanel';
+import { backendApi } from '@/lib/api/backend-api-client';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
 import { EnrolChoices } from './EnrolChoices';
+import { KindChoice } from './KindChoice';
 import { ReadFailure } from './ReadFailure';
 import { useEnrolLearner, type EnrolDetails } from './useEnrolLearner';
 import { ENROL_COPY as C } from './enrol.strings';
 
 const OPERATION = 'BP-ENROLMENT-CREATE-001';
-const KIND_PATTERN = /^[A-Z][A-Z0-9_]{0,63}$/;
 const targetSx = { minBlockSize: 48 } as const;
 
 function deviceToday(): string {
@@ -50,6 +51,17 @@ export default function EnrolLearnerPage() {
     staleTime: 0,
   });
   const organizationId = profileSchool ?? (ownGrants.data ? soleGrantSchool(ownGrants.data.data) : null);
+  const policy = useQuery({
+    queryKey: ['enrol-published-policy', organizationId],
+    queryFn: async () =>
+      (await backendApi.get<{ policy: PolicyView | null }>('/enrolment-prerequisite-policies/published')).data,
+    enabled: allowed && !!organizationId,
+    staleTime: 0,
+    retry: false,
+  });
+  const [justPublished, setJustPublished] = useState<PolicyView | null>(null);
+  const inForce = justPublished ?? policy.data?.policy ?? null;
+  const kinds = inForce?.prerequisite_kinds ?? [];
   const online = useOnlineStatus();
   const flow = useEnrolLearner(allowed ? organizationId : null);
   const [details, setDetails] = useState<EnrolDetails>(emptyDetails);
@@ -87,7 +99,7 @@ export default function EnrolLearnerPage() {
     if (flow.state.kind === 'problem') flow.reset();
   };
   const complete =
-    !!details.learnerId && !!details.cohortId && KIND_PATTERN.test(details.kind) && !!details.effectiveFrom;
+    !!details.learnerId && !!details.cohortId && kinds.includes(details.kind) && !!details.effectiveFrom;
   const another = () => {
     setDetails(emptyDetails());
     flow.reset();
@@ -108,13 +120,12 @@ export default function EnrolLearnerPage() {
             onLearner={(learnerId) => change({ learnerId })}
             onCohort={(cohortId) => change({ cohortId })}
           />
-          <TextField
-            label={C.kind}
-            helperText={C.kindHelp}
+          <KindChoice
+            read={policy}
+            kinds={kinds}
             value={details.kind}
-            error={details.kind.length > 0 && !KIND_PATTERN.test(details.kind)}
             disabled={busy || enrolled}
-            onChange={(event) => change({ kind: event.target.value.trim() })}
+            onKind={(kind) => change({ kind })}
           />
           <TextField
             type="date"
@@ -145,7 +156,7 @@ export default function EnrolLearnerPage() {
             </Button>
           )}
           <Divider />
-          <EnrolmentPolicyPanel organizationId={organizationId} />
+          <EnrolmentPolicyPanel organizationId={organizationId} onPublished={setJustPublished} />
         </Stack>
       </Paper>
     </Box>

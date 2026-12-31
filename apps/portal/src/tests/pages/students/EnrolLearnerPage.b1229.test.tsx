@@ -40,10 +40,15 @@ const COHORT = {
   level_code: 'G4', capacity: 30, status: 'published', published_at: '2026-01-01T00:00:00Z',
 };
 
-function reads(learners: unknown[] = [LEARNER]) {
+const POLICY = { id: 'policy-1', version_no: 1, status: 'published', prerequisite_kinds: ['ACCEPTED_OFFER'] };
+
+function reads(learners: unknown[] = [LEARNER], policy: typeof POLICY | null = POLICY) {
   http.get.mockImplementation((path: string) => {
-    if (path === '/students') {
-      return Promise.resolve({ data: learners, meta: { total: learners.length, page: 1, limit: 100, hasMore: false } });
+    if (path === '/students/picker') {
+      return Promise.resolve({ data: { items: learners, next_cursor: null } });
+    }
+    if (path === '/enrolment-prerequisite-policies/published') {
+      return Promise.resolve({ data: { policy } });
     }
     return Promise.resolve({ data: { data: [COHORT], meta: { limit: 100, hasMore: false, nextCursor: null } } });
   });
@@ -61,11 +66,12 @@ function mount() {
 }
 
 async function fill() {
-  await screen.findByRole('option', { name: /Amani Otieno/ });
+  await screen.findByRole('option', { name: /Otieno, Amani/ });
   await screen.findByRole('option', { name: /Grade 4 East.*G4/ });
   fireEvent.change(screen.getByRole('combobox', { name: /^learner/i }), { target: { value: LEARNER.id } });
   fireEvent.change(screen.getByRole('combobox', { name: /class/i }), { target: { value: COHORT.id } });
-  fireEvent.change(screen.getByLabelText(/prerequisite kind code/i), { target: { value: 'ACCEPTED_OFFER' } });
+  await screen.findByRole('option', { name: 'ACCEPTED_OFFER' });
+  fireEvent.change(screen.getByRole('combobox', { name: /prerequisite kind/i }), { target: { value: 'ACCEPTED_OFFER' } });
   fireEvent.change(screen.getByLabelText(/effective from/i), { target: { value: '2026-01-19' } });
 }
 
@@ -165,6 +171,30 @@ describe('b1229 enrol learner screen', () => {
     const [a, b] = posts('/enrolment-memberships');
     expect(b.intent_id).toBe(a.intent_id);
     expect(posts('/enrolment-prerequisites')[1].intent_id).toBe(posts('/enrolment-prerequisites')[0].intent_id);
+  });
+
+  it('B1229-ENR-AC7: the kind is chosen from the published policy, never typed', async () => {
+    mount();
+    expect(await screen.findByRole('option', { name: 'ACCEPTED_OFFER' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: /prerequisite kind code/i })).not.toBeInTheDocument();
+  });
+
+  it('B1229-ENR-AC7: with no published policy it says so and cannot save', async () => {
+    reads([LEARNER], null);
+    mount();
+    expect(await screen.findByText(/no published prerequisite policy/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^enrol learner$/i })).toBeDisabled();
+  });
+
+  it('B1229-ENR-AC7: a failed policy read is shown as failed, never as no policy', async () => {
+    reads();
+    const answer = http.get.getMockImplementation() as (path: string) => Promise<unknown>;
+    http.get.mockImplementation((path: string) =>
+      path === '/enrolment-prerequisite-policies/published' ? Promise.reject(refusal(500, 'X')) : answer(path),
+    );
+    mount();
+    expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
+    expect(screen.queryByText(/no published prerequisite policy/i)).not.toBeInTheDocument();
   });
 
   it('B1229-ENR-AC6: the existing policy panel is on the screen', () => {

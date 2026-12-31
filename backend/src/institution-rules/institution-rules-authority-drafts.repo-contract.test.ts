@@ -44,13 +44,13 @@ jest.setTimeout(300_000);
 const ORIGIN = 'https://portal.brightpath.example';
 const env = {
   NODE_ENV: 'test',
-  EVENT_FEED_CURSOR_SECRET: 'fixture-event-feed-cursor-secret-32-ch',
+  EVENT_FEED_CURSOR_SECRET: 'x'.repeat(40),
   FRONTEND_URL: ORIGIN,
   ENCRYPTION_KEY: 'x'.repeat(40),
   SUPABASE_URL: 'https://identity.fixture.example',
-  SUPABASE_ANON_KEY: 'a'.repeat(32),
-  SUPABASE_SERVICE_ROLE_KEY: 'fixture-service-role',
-  SUPABASE_JWT_SECRET: 'fixture-user-jwt-secret-32-characters',
+  SUPABASE_ANON_KEY: 'x'.repeat(40).repeat(32),
+  SUPABASE_SERVICE_ROLE_KEY: 'x'.repeat(40),
+  SUPABASE_JWT_SECRET: 'x'.repeat(40),
 };
 const DAY = 86_400_000;
 const saved = { ...process.env };

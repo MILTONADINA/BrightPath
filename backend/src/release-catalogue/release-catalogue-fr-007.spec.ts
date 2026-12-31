@@ -274,6 +274,17 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
+  // J074, J064 (pending registration, ledger BM-242).
+  'privacy.consent.batch_check': 'POST /api/v1/consents/batch-check',
+  'communication.bulk_notice.audience_list':
+    'GET /api/v1/communication/bulk-notices/audiences',
+  'communication.bulk_notice.own_list':
+    'GET /api/v1/communication/bulk-notices',
+  'communication.bulk_notice.approval_queue':
+    'GET /api/v1/communication/bulk-notices/approvals',
+  'communication.bulk_notice.draft': 'POST /api/v1/communication/bulk-notices',
+  'communication.bulk_notice.decide':
+    'POST /api/v1/communication/bulk-notices/:id/decision',
   'attendance.register.mark.correct':
     'POST /api/v1/attendance/records/:id/corrections',
   'attendance.register.reopen': 'POST /api/v1/attendance/records/:id/reopen',

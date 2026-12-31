@@ -64,6 +64,7 @@ export class BulkNoticeService {
     });
     const page = pageOf(rows, query.limit ?? DEFAULT_PAGE);
     return {
+      pagination: 'LIVE_KEYSET' as const,
       items: page.items.map((c) => ({ class_id: c.id, class_name: c.name })),
       next_cursor: page.next_cursor,
     };
@@ -87,6 +88,7 @@ export class BulkNoticeService {
     });
     const page = pageOf(rows, query.limit ?? DEFAULT_PAGE);
     return {
+      pagination: 'LIVE_KEYSET' as const,
       items: await toBulkNoticeViews(
         this.prisma,
         actor.tenantId,

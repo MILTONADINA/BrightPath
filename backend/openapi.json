@@ -52291,7 +52291,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -52369,7 +52369,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -52435,7 +52435,7 @@
         },
         "responses": {
           "201": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -52513,7 +52513,7 @@
         ],
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -52590,7 +52590,7 @@
         },
         "responses": {
           "200": {
-            "description": "",
+            "description": "Success",
             "content": {
               "application/json": {
                 "schema": {
@@ -253309,7 +253309,14 @@
       "BulkNoticeAudiencePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BulkNoticeAudienceDto"
@@ -253322,6 +253329,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor"
         ]
@@ -253386,7 +253394,14 @@
       "BulkNoticePageDto": {
         "type": "object",
         "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BulkNoticeDto"
@@ -253399,6 +253414,7 @@
           }
         },
         "required": [
+          "pagination",
           "items",
           "next_cursor"
         ]

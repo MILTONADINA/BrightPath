@@ -268,6 +268,15 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
+  // J064 (feature 09 FR-030): the author of a bulk notice never decides it.
+  {
+    id: 'communication.bulk_notice.draft',
+    proofs: ['src/communication/bulk-notice/bulk-notice.FR-029.spec.ts'],
+  },
+  {
+    id: 'communication.bulk_notice.decide',
+    proofs: ['src/communication/bulk-notice/bulk-notice.FR-029.spec.ts'],
+  },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -287,6 +296,11 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // J074, J064 reads: the text names no second person.
+  'privacy.consent.batch_check',
+  'communication.bulk_notice.audience_list',
+  'communication.bulk_notice.own_list',
+  'communication.bulk_notice.approval_queue',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
   'tvet.placement_record_request.list',

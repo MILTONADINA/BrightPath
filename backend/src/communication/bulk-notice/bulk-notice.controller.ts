@@ -13,9 +13,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -27,6 +25,7 @@ import {
   requestGrantPrincipalId,
   requestTenantId,
 } from '../../common/request-identity';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import { BulkNoticeService } from './bulk-notice.service';
 import {
   BulkNoticeAudiencePageDto,
@@ -64,7 +63,7 @@ export class BulkNoticeController {
   @Get('audiences')
   @AdmitsSchoolGrant(DRAFTS)
   @ApiOperation({ summary: 'List the stored classes a notice can address' })
-  @ApiOkResponse({ type: BulkNoticeAudiencePageDto })
+  @ProjectedResponse(BulkNoticeAudiencePageDto)
   audiences(
     @Req() req: RoleScopedRequest,
     @Query() query: BulkNoticePageQueryDto,
@@ -75,7 +74,7 @@ export class BulkNoticeController {
   @Get()
   @AdmitsSchoolGrant(DRAFTS)
   @ApiOperation({ summary: 'List the bulk notices the caller drafted' })
-  @ApiOkResponse({ type: BulkNoticePageDto })
+  @ProjectedResponse(BulkNoticePageDto)
   listOwn(
     @Req() req: RoleScopedRequest,
     @Query() query: BulkNoticePageQueryDto,
@@ -86,7 +85,7 @@ export class BulkNoticeController {
   @Get('approvals')
   @AdmitsSchoolGrant(APPROVES)
   @ApiOperation({ summary: 'List the bulk notices waiting for a decision' })
-  @ApiOkResponse({ type: BulkNoticePageDto })
+  @ProjectedResponse(BulkNoticePageDto)
   listPending(
     @Req() req: RoleScopedRequest,
     @Query() query: BulkNoticePageQueryDto,
@@ -97,7 +96,7 @@ export class BulkNoticeController {
   @Post()
   @AdmitsSchoolGrant(DRAFTS)
   @ApiOperation({ summary: 'Draft a bulk notice for approval' })
-  @ApiCreatedResponse({ type: BulkNoticeDto })
+  @ProjectedResponse(BulkNoticeDto, { created: true })
   draft(@Req() req: RoleScopedRequest, @Body() dto: CreateBulkNoticeDto) {
     return this.notices.draft(actorOf(req), dto);
   }
@@ -108,7 +107,7 @@ export class BulkNoticeController {
   @ApiOperation({
     summary: 'Approve or reject a bulk notice as a second person (test send)',
   })
-  @ApiOkResponse({ type: BulkNoticeDto })
+  @ProjectedResponse(BulkNoticeDto)
   decide(
     @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,

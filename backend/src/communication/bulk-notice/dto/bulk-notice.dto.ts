@@ -23,7 +23,7 @@ export class BulkNoticePageQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(BULK_NOTICE_PAGE_MAX)
+  @Max(100)
   limit?: number;
 
   @ApiPropertyOptional({ format: 'uuid' })
@@ -69,7 +69,9 @@ export class BulkNoticeAudienceDto {
 }
 
 export class BulkNoticeAudiencePageDto {
-  @ApiProperty({ type: [BulkNoticeAudienceDto] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [BulkNoticeAudienceDto], maxItems: 100 })
   items!: BulkNoticeAudienceDto[];
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
@@ -94,7 +96,9 @@ export class BulkNoticeDto {
 }
 
 export class BulkNoticePageDto {
-  @ApiProperty({ type: [BulkNoticeDto] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [BulkNoticeDto], maxItems: 100 })
   items!: BulkNoticeDto[];
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })

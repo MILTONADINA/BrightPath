@@ -226,6 +226,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
     'transport.handover_authority.list',
+    // J074, J064: no role; the stored named grant alone admits.
+    'privacy.consent.batch_check',
+    'communication.bulk_notice.audience_list',
+    'communication.bulk_notice.own_list',
+    'communication.bulk_notice.approval_queue',
+    'communication.bulk_notice.draft',
+    'communication.bulk_notice.decide',
   ],
   COLLECTION: [
     'finance.fee_item.create',

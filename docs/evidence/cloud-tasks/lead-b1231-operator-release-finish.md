@@ -40,3 +40,6 @@ Migrations: you pick no number; if one is needed, ask in the report (`migration_
 8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
 Prefer finishing WHOLE items over touching many.
 
+
+## CTO (06:15): J005 belongs to this piece
+"Authorize commercial offer drafting and independent approval." It lacks: a real-route test; an operator with a live grant and roster entry (no PLATFORM_ADMIN user_roles row) admitted by the commercial offer routes; the ids published by GET /me/capabilities; a menu entry for /platform-admin/commercial-offers; every record it needs producible through the product. Report J005 on its own line. (The signed roster and boot policy on the host are the owner's.) Do NOT bring the roster loader of c79602a6d3: dev has its own.

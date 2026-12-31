@@ -24,6 +24,13 @@ import {
   uxOperationGrantsFor,
   uxReleaseCatalogueFor,
 } from './verified-release-catalogue.adapter';
+import {
+  OPERATOR_ROSTER_MARK,
+  OPERATOR_ROSTER_SOURCE,
+} from '../auth/role-grants/authority-source.ports';
+import { PrismaOperatorRosterMark } from '../auth/role-grants/operator-roster-mark.store';
+import { InstalledOperatorRosterSource } from '../auth/role-grants/operator-roster.source';
+import { RosterOperatorScreenAdmission } from './operator-screen-admission';
 
 /**
  * Feature 41: capability projection and manual support handoffs. The release
@@ -49,6 +56,13 @@ import {
       useFactory: uxReleaseCatalogueFor,
     },
     PrismaTenantOwnerRecords,
+    // Feature 30 FR-094: the operator screens' roster check, as the routes read it.
+    {
+      provide: OPERATOR_ROSTER_SOURCE,
+      useClass: InstalledOperatorRosterSource,
+    },
+    { provide: OPERATOR_ROSTER_MARK, useClass: PrismaOperatorRosterMark },
+    RosterOperatorScreenAdmission,
     {
       provide: UX_OPERATION_GRANTS,
       inject: [
@@ -56,6 +70,7 @@ import {
         ReleaseAuthorityProfileReader,
         RELEASE_ADMISSION_SET,
         PrismaTenantOwnerRecords,
+        RosterOperatorScreenAdmission,
       ],
       useFactory: uxOperationGrantsFor,
     },

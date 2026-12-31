@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { backendApi } from "@/lib/api/backendApi";
+import { fetchPerformanceMetrics } from "@/lib/api/analytics/tracking";
 
 export interface PerformanceMetric {
   endpoint: string;
@@ -38,7 +38,7 @@ export interface PlatformPerformance {
 
 const EMPTY_PERFORMANCE: PlatformPerformance = {
   telemetryAvailable: false,
-  unavailableReason: "Platform performance telemetry is not configured for this deployment.",
+  unavailableReason: "Platform performance telemetry is not available for this deployment.",
   hourlyData: [],
   endpoints: [],
   pageLoads: [],
@@ -49,40 +49,24 @@ const EMPTY_PERFORMANCE: PlatformPerformance = {
 };
 
 /**
- * Real APM/performance telemetry for the platform. The portal calls the
- * backend metrics endpoint; until a telemetry pipeline is wired the backend
- * returns empty series, which we surface as an honest "no data" state rather
- * than fabricating latency/request numbers. We never invent metrics here.
+ * No approved platform telemetry producer exists. Keep unavailable distinct
+ * from measured zero and do not probe a speculative backend route.
  */
 export function usePlatformPerformance() {
   return useQuery<PlatformPerformance>({
     queryKey: ["platform-performance"],
+    queryFn: async () => EMPTY_PERFORMANCE,
+  });
+}
+
+/** FR-019: the one measured value the backend publishes for this screen; null means unmeasured. */
+export function usePlatformDatabaseSize() {
+  return useQuery({
+    queryKey: ["platform-database-size"],
+    retry: false,
     queryFn: async () => {
-      try {
-        const { data } = await backendApi.get<Partial<PlatformPerformance>>(
-          "/platform/performance"
-        );
-        return {
-          telemetryAvailable: true,
-          hourlyData: data?.hourlyData ?? [],
-          endpoints: data?.endpoints ?? [],
-          pageLoads: data?.pageLoads ?? [],
-          avgLatency: data?.avgLatency ?? null,
-          totalRequests: data?.totalRequests ?? null,
-          avgErrorRate: data?.avgErrorRate ?? null,
-          uptime: data?.uptime ?? null,
-        };
-      } catch (err) {
-        // No telemetry endpoint / pipeline yet: degrade to an honest empty
-        // state instead of fabricated metrics. A 404/501 is expected until
-        // the backend exposes real APM data.
-        const status = (err as { response?: { status?: number } })?.response
-          ?.status;
-        if (status === 404 || status === 501) {
-          return EMPTY_PERFORMANCE;
-        }
-        throw err;
-      }
+      const data: { databaseSize: string } = await fetchPerformanceMetrics();
+      return data.databaseSize === "unknown" ? null : data.databaseSize;
     },
   });
 }

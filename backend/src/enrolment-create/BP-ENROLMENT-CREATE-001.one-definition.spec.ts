@@ -13,12 +13,13 @@ import {
 import * as learnerBatchConstants from '../enrollments/learner-batch/learner-batch.constants';
 
 let mockTx: unknown;
-jest.mock('../common/natural-key-lock.helper', () => ({
-  withNaturalKeyLock: jest.fn(
-    (_p: unknown, _n: unknown, _k: unknown, fn: (t: unknown) => unknown) =>
-      fn(mockTx),
-  ),
-}));
+/** A client whose serializable transaction is the fake one. */
+const lockingPrisma = () =>
+  asPrisma({
+    $transaction: (run: (tx: unknown) => unknown) => run(mockTx),
+    // A refused create re-reads its intent outside the transaction (FR-023).
+    enrolment_memberships: { findFirst: () => Promise.resolve(null) },
+  });
 jest.mock('../auth/role-grants/school-capability-grants.helper', () => ({
   ...jest.requireActual('../auth/role-grants/school-capability-grants.helper'),
   schoolCapabilityGrants: jest
@@ -62,8 +63,13 @@ function dto(): CreateEnrolmentMembershipDto {
 function txWithLearner(learnerStatus: string | null) {
   return {
     ...openPeriodReads(),
+    enrolment_membership_ends: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    student_enrollments: { count: jest.fn().mockResolvedValue(0) },
     enrolment_memberships: {
       findFirst: jest.fn().mockResolvedValue(null),
+      findMany: jest.fn().mockResolvedValue([]),
       create: jest.fn().mockResolvedValue({
         id: 'mem-1',
         organization_id: SCHOOL,
@@ -122,7 +128,7 @@ describe('feature-96 BP-ENROLMENT-CREATE-001 FR-022: one enrolment-prerequisite 
     'a single create for a learner with status %s writes one membership',
     async (status) => {
       mockTx = txWithLearner(status);
-      const result = await new EnrolmentCreateService(asPrisma({})).create(
+      const result = await new EnrolmentCreateService(lockingPrisma()).create(
         TENANT,
         ACTOR,
         dto(),
@@ -139,7 +145,7 @@ describe('feature-96 BP-ENROLMENT-CREATE-001 FR-022: one enrolment-prerequisite 
     mockTx = txWithLearner('withdrawn');
     const tx = mockTx as ReturnType<typeof txWithLearner>;
     await expect(
-      new EnrolmentCreateService(asPrisma({})).create(TENANT, ACTOR, dto()),
+      new EnrolmentCreateService(lockingPrisma()).create(TENANT, ACTOR, dto()),
     ).rejects.toMatchObject({
       response: { code: 'ENROLMENT_PREREQUISITE_NOT_AUTHORIZED' },
     });
@@ -151,7 +157,7 @@ describe('feature-96 BP-ENROLMENT-CREATE-001 FR-022: one enrolment-prerequisite 
     const loader = jest.spyOn(createHelper, 'loadPublishedPolicy');
     try {
       mockTx = txWithLearner('active');
-      await new EnrolmentCreateService(asPrisma({})).create(
+      await new EnrolmentCreateService(lockingPrisma()).create(
         TENANT,
         ACTOR,
         dto(),

@@ -54,22 +54,32 @@ Future<Set<String>?> markableAttendanceClassIds(ApiClient api) async {
   try {
     const pageSize = 100;
     final ids = <String>{};
-    for (var page = 1; page <= 100000; page += 1) {
+    String? cursor;
+    for (var read = 0; read < 1000; read += 1) {
       final response = await api.get<dynamic>(
         '/attendance/markable-classes',
-        queryParameters: {'page': page, 'limit': pageSize},
+        queryParameters: {
+          'limit': pageSize,
+          if (cursor != null) 'cursor': cursor,
+        },
       );
-      final body = response.data;
-      if (body is! Map || body['data'] is! List || body['meta'] is! Map) {
+      // The envelope's `data` is one LIVE_KEYSET page: `data` and `meta`.
+      final envelope = response.data;
+      final page = envelope is Map ? envelope['data'] : null;
+      if (page is! Map || page['data'] is! List || page['meta'] is! Map) {
         return null;
       }
-      for (final item in body['data'] as List) {
+      for (final item in page['data'] as List) {
         if (item is! Map) return null;
         final id = item['id'];
         if (id is! String || id.isEmpty) return null;
         ids.add(id);
       }
-      if ((body['meta'] as Map)['hasMore'] != true) return ids;
+      final meta = page['meta'] as Map;
+      if (meta['hasMore'] != true) return ids;
+      final next = meta['nextCursor'];
+      if (next is! String || next.isEmpty) return null;
+      cursor = next;
     }
     return null;
   } on Object catch (error) {

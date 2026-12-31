@@ -48,7 +48,7 @@ const SOURCE_LABEL: Record<string, string> = {
 
 interface LifecycleTimelineListProps {
   tenantId: string;
-  onLiftSuspension: (suspensionId: string) => void;
+  onLiftSuspension?: (suspensionId: string) => void;
   online: boolean;
 }
 
@@ -96,7 +96,7 @@ export default function LifecycleTimelineList({ tenantId, onLiftSuspension, onli
                 </>
               }
             />
-            {entry.source === 'restriction' && (
+            {onLiftSuspension && entry.source === 'restriction' && (
               <Link
                 component={RouterLink}
                 to={`/platform-admin/tenants/${tenantId}/restriction?restriction=${entry.subject_id}`}
@@ -105,7 +105,7 @@ export default function LifecycleTimelineList({ tenantId, onLiftSuspension, onli
                 Open restriction
               </Link>
             )}
-            {entry.source === 'suspension' && (
+            {onLiftSuspension && entry.source === 'suspension' && (
               <Button
                 size="small"
                 sx={{ ml: 2, whiteSpace: 'nowrap', alignSelf: 'center' }}

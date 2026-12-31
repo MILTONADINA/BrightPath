@@ -498,20 +498,22 @@ describe('AC5 and AC6 audience reads', () => {
     foreign(w.rows.comm_audience_draft_members);
     const query = { organization_id: IDS.school, limit: 1 };
     const drafts = await w.reads.listDrafts(DRAFTER, query);
-    expect(drafts).toMatchObject({
-      pagination: 'LIVE_KEYSET',
-      has_more: false,
-    });
+    expect(drafts).toMatchObject({ total: 1, limit: 1, next_cursor: null });
     expect(drafts.items).toHaveLength(1);
     await expect(
       w.reads.listPublished(APPROVER, { organization_id: IDS.school }),
-    ).resolves.toMatchObject({ has_more: false, next_cursor: null });
+    ).resolves.toMatchObject({ total: 1, limit: 25 });
+    const first = await w.reads.listDraftMembers(
+      APPROVER,
+      audience.draft_id as string,
+      query,
+    );
     const members = await w.reads.listDraftMembers(
       APPROVER,
       audience.draft_id as string,
-      { organization_id: IDS.school, limit: 1, after: IDS.link },
+      { ...query, cursor: first.next_cursor as string },
     );
-    expect(members).toMatchObject({ has_more: false, next_cursor: null });
+    expect(members).toMatchObject({ total: 2, next_cursor: null });
     expect(members.items.map((m) => m.recipient_relationship_id)).toEqual([
       IDS.secondLink,
     ]);

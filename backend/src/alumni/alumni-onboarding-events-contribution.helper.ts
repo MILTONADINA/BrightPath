@@ -1,4 +1,5 @@
 import { domainError, requestDigest } from './alumni-domain-error.helper';
+import { alumniSecondFactorProven } from './alumni-second-factor.helper';
 import type { AuditService } from '../audit/audit.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -124,6 +125,9 @@ export async function resolveStaffActor(
     tenantId,
     organizationId,
     userId,
+    ...(alumniSecondFactorProven(req, userId) && {
+      secondFactorVerified: true,
+    }),
   });
   return { tenantId, organizationId, userId, capabilities };
 }

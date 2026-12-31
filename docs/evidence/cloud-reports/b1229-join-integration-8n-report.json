@@ -1,0 +1,26 @@
+{
+  "verdict": "DONE",
+  "head": "f879c93ca0f1360ec9c458c3113856a806238ee2",
+  "head_note": "the head of the two merges; the only commit after it adds this report",
+  "base": "origin/feature/q-integration-7-20261229 714f011b3f (not yet in origin/dev f673a99282)",
+  "in": [
+    { "piece": "school set-up doors", "commit": "e1a14450977a1284788a836c86f2108857e2d67b", "merge": "0c9c3b3005" },
+    { "piece": "hr conduct drafter bind", "commit": "255964f38b46238ffd9c2cf20d2df04c97d05067", "merge": "f879c93ca0" }
+  ],
+  "out": [],
+  "hand_lines": [
+    "backend/src/auth/role-grants/route-admission.helper.ts:4-32: both sides kept in admitOnRoleRefusal: admitRecordedTenantOwner (not for an impersonated session), then admitStaffByGrant, then admitSchoolGrant",
+    "backend/src/auth/roles.guard.ts:260: comment above admittedOtherwise names both FR-075a and FR-095",
+    "backend/src/auth/roles.guard.ts:49: removed the second import of admitOnRoleRefusal that the merge added (duplicate identifier)",
+    "scripts/masterpiece/reachable_files.json: conflict settled by taking the base file and rerunning its writer"
+  ],
+  "migrations_added": 0,
+  "type_check": "backend tsc exit 0 after each piece; packages/shared tsc exit 0",
+  "tests_sections_checks": "none run (brief rule 1)",
+  "known_red": [
+    "BP-GRANT-REBIND-RATCHET: red as reported by the school set-up doors builder; not rerun; allowlist and spec untouched (ledger BM-280, blocks main)"
+  ],
+  "not_done": [
+    "backend/src/common/surface-repo-conformance.baseline.json projectionTreeDigests.dart was not re-measured: the Dart SDK changed with piece 2, no writer exists for this pin and it was not edited by hand. The surface conformance contract test is expected to report it stale until a join step re-pins it (as 82cef269ce did)."
+  ]
+}

@@ -10,14 +10,27 @@ import { schoolCapabilityGrants } from './school-capability-grants.helper';
 
 export const SCHOOL_GRANT_ROUTE = 'schoolGrantRoute';
 
+interface SchoolGrantDeclaration {
+  readonly capability: RoleCapability;
+  /** The body field that names the school. */
+  readonly schoolField: 'organization_id' | 'organizationId';
+}
+
 /**
- * Feature 30 FR-095: where the role gate would refuse, a live school grant
- * holding `capability` at the school the body names as `organization_id`
+ * Feature 30 FR-095, FR-096: where the role gate would refuse, a live school
+ * grant holding `capability` at the school the body names in `schoolField`
  * admits. Declared per handler; the handler must keep its queries inside
- * `request.organizationScope`.
+ * `request.schoolGrantSchool`, which only this path sets.
  */
-export const AdmitsBySchoolGrant = (capability: RoleCapability) =>
-  SetMetadata(SCHOOL_GRANT_ROUTE, capability);
+export const AdmitsBySchoolGrant = (
+  capability: RoleCapability,
+  schoolField: SchoolGrantDeclaration['schoolField'] = 'organization_id',
+) => SetMetadata(SCHOOL_GRANT_ROUTE, { capability, schoolField });
+
+/** Set only when a school grant admitted: the one school it admitted for. */
+export type SchoolGrantRequest = RoleScopedRequest & {
+  schoolGrantSchool?: string;
+};
 
 /**
  * False leaves the role gate's own refusal in place, so a sibling school, an
@@ -30,13 +43,14 @@ export async function admitSchoolGrant(
   request: RoleScopedRequest,
   principal: { userId: string; tenantId: string | undefined },
 ): Promise<boolean> {
-  const capability = deps.reflector.getAllAndOverride<
-    RoleCapability | undefined
+  const declared = deps.reflector.getAllAndOverride<
+    SchoolGrantDeclaration | undefined
   >(SCHOOL_GRANT_ROUTE, [context.getHandler()]);
   const { userId, tenantId } = principal;
-  if (!capability || !tenantId || isImpersonatedRequest(request)) return false;
-  const body = request.body as { organization_id?: unknown } | undefined;
-  const school = body?.organization_id;
+  if (!declared || !tenantId || isImpersonatedRequest(request)) return false;
+  const { capability, schoolField } = declared;
+  const body = request.body as Record<string, unknown> | undefined;
+  const school = body?.[schoolField];
   if (typeof school !== 'string' || !isUUID(school)) return false;
   // Every school the request names must be the one the grant is shown for.
   const named = getNamedOrganizationIds(request, []);
@@ -50,5 +64,6 @@ export async function admitSchoolGrant(
   request.tenantId = tenantId;
   request.organizationScope = { tenantWide: false, organizationIds: [school] };
   request.authorizedRoleRows = [];
+  (request as SchoolGrantRequest).schoolGrantSchool = school;
   return true;
 }

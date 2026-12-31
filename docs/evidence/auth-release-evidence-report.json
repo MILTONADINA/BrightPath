@@ -1,0 +1,117 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane_first": [
+    "OUT-OF-LANE: backend/operation-catalogue.json is STALE on this branch because of the new route (count 3326 -> 3327); regenerate it only together with a release-catalogue entry, or check-release-catalogue fails with unmapped_new=1",
+    "OUT-OF-LANE: backend/src/app.module.ts must import ReleaseEvidenceModule (with the catalogue entry)",
+    "OUT-OF-LANE: backend/src/security/dto/security-settings-response.dto.ts and security-enforcement.ts need a per-control evidence state field before NOT_AVAILABLE appears on the wire as its own value"
+  ],
+  "items": {
+    "J200": "The in-lane work is complete (record lifecycle, append-only supersession, in-force readers, release refusal); everything remaining is outside the lane: module registration and catalogue entry, a bound producer authority, a release that can be admitted, a real running artifact identity, and the wire field for the not-available state."
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "J200 trace; features/feature-80-security-keys-supply-chain.md FR-023",
+      "test": "docs/evidence/auth-release-evidence-trace.md (trace, not an executable test)",
+      "red": "N/A: a trace; conclusion 'No production writer of release_evidence exists'",
+      "green": "git grep for create/upsert/update/delete/INSERT INTO on release_evidence: no output on base 6224309197",
+      "code": "none"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-023, features/feature-80-security-keys-supply-chain.md",
+      "test": "backend/src/security/release-evidence/release-evidence-record.service.spec.ts :: AC2 *",
+      "red": "Cannot find module './record-release-evidence.dto' (suite failed to run); mutants: 'AC2 a digest that is not the release's artifact is refused' 1 failed; 'AC2 the default producer authority refuses and nothing is read or written' 1 failed",
+      "green": "Tests:       28 passed, 28 total",
+      "code": "backend/src/security/release-evidence/release-evidence-record.service.ts, release-evidence-record.helper.ts, release-evidence-producer.port.ts, record-release-evidence.dto.ts, release-evidence.controller.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-024, features/feature-80-security-keys-supply-chain.md",
+      "test": "release-evidence-record.service.spec.ts :: AC3 * ; docs/evidence/auth-release-evidence-probe.test.mjs :: AC3 *",
+      "red": "PROBE_MUTATE=drop_guards: 'AC3 update, delete and truncate are refused' AssertionError: Missing expected rejection; newest-record check mutant: 3 failed, 25 passed; PROBE_UPTO=before: column \"release_manifest_digest\" of relation \"release_evidence\" does not exist",
+      "green": "node --test docs/evidence/auth-release-evidence-probe.test.mjs: tests 8, pass 8, fail 0 (includes the audit-fact insert)",
+      "code": "supabase/migrations/20261222235000_release_evidence_lifecycle.sql, release-evidence-record.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-025, features/feature-80-security-keys-supply-chain.md",
+      "test": "backend/src/security/release-evidence/release-evidence-in-force.spec.ts :: AC4 *",
+      "red": "Tests: 9 failed, 2 passed, 11 total (supplyChainEvidenceStates is not a function); mutant default PASS: 'AC4 no record is NOT_AVAILABLE for every control, never a pass' 2 failed, 9 passed",
+      "green": "Tests:       12 passed, 12 total (the 12th records through the service and reads through both readers; a planted wrong catalogue digest: 1 failed, 11 passed)",
+      "code": "release-evidence-in-force.helper.ts, backend/src/security/security-supply-chain-posture.helper.ts, backend/src/auth/security-release-evidence.service.ts"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-026, features/feature-80-security-keys-supply-chain.md",
+      "test": "backend/src/security/release-evidence/release-evidence-release-gate.spec.ts :: AC5 *",
+      "red": "mutant (handler marked @ReleaseAuthorityProbe): Tests: 3 failed, 3 total. The refusal is the existing global guards, so there was no pre-code red",
+      "green": "Tests:       3 passed, 3 total",
+      "code": "release-evidence.controller.ts (no exempting marker); existing ReleaseOperationGuard and ReleaseAdmissionGuard"
+    }
+  ],
+  "checks": {
+    "tsc": "npx tsc --noEmit --incremental false: exit 0, no diagnostics",
+    "eslint": "changed backend files with --max-warnings=0: no output",
+    "repo_contract": "jest -c jest.repo-contract.config.js: Tests: 516 passed, 516 total",
+    "catalogue_and_census_specs": "src/release-catalogue + 3 census specs: 458 passed, 1 failed (projection ratchet 3152 > 3151, fixed in 6dfde16fba); that spec rerun: 3 passed",
+    "preflight_g3_4": "tests 319, pass 319, fail 0",
+    "prisma_parity": "whole_chain_prisma_parity.test.mjs: pass 3, fail 0",
+    "coverage_changed_files": "final: Stmts 99.55, Funcs 100, Lines 100 (130 tests, 9 suites); uncovered branches only in the posture helper are pre-existing defaults. Module-wide base comparison not run (machine load)",
+    "type_check_count": "run twice in the foreground at the end: the release binding changed after the first one; both exit 0",
+    "gates": "check-migration-rls PASS; check-migration-review PASS; check-migration-only-ddl PASS; domain persistence 554 = 554 recorded; tenancy 114 current = 114 recorded; security inventories current; jest mount scope PASS; check-release-catalogue (committed inventory) unmapped_new=0",
+    "expected_red": "generate-operation-catalogue --check: STALE (this branch's new route)"
+  },
+  "commits": [
+    "244f7b36a8",
+    "f6ddf93eab",
+    "e24a0ab4f2",
+    "0dd302cddb",
+    "df2e32caf3",
+    "6dfde16fba",
+    "b22b85242b",
+    "e16290d4f6",
+    "dbed9b336d"
+  ],
+  "migrations": ["supabase/migrations/20261222235000_release_evidence_lifecycle.sql"],
+  "ports": [
+    {
+      "port": "ReleaseEvidenceProducerAuthority (RELEASE_EVIDENCE_PRODUCER_AUTHORITY)",
+      "refusing_default": "RefusingReleaseEvidenceProducerAuthority returns null -> SECURITY.CAPABILITY.DENIED",
+      "who_binds": "The owner of the platform-operator grant and of the release pipeline identity. The binding also decides step-up. The route sits behind SupabaseGuard, so a pipeline identity without a user session needs a machine-credential guard as well."
+    }
+  ],
+  "picks_for_the_owner": [
+    "Append-only records; a correction supersedes and only the newest record of its release, surface, artifact and kind can be superseded.",
+    "Only an authorised producer records, behind a refusing port; no new capability name was added.",
+    "A 'release' is a manifest release control admitted (release_profile_manifests, feature 39), named by its manifest digest, because the posture reader asks for that manifest's artifact and catalogue digests. The repository has a second 'release manifest' (release_manifests, feature 08: artifact_set_digest, operation_catalogue_digest) and a third (release_authority_manifests, ADR-007); evidence does not bind to either. One artifact per release, so evidence for a second surface's own artifact cannot be recorded until a manifest names it.",
+    "tree_hash is the producer's assertion (well formed only); the manifest carries a commit sha, not a tree hash.",
+    "Rows without a recorder (none can have a production writer) still count as in force. Stricter option: ignore them; it needs the fixtures of security-settings.service.spec.ts, security.controller.spec.ts, security-supply-chain-posture.helper.spec.ts and security-release-evidence.service.spec.ts to change.",
+    "Correcting an older artifact's record does not make that artifact the newest on the evidence endpoint."
+  ],
+  "catalogue_entries_needed": [
+    "backend:POST /api/v1/security/release-evidence (controller ReleaseEvidenceController.record, platform control-plane write); move the G3.4 census pin (supabase/migrations/tests/preflight-g3-4.helper.mjs census.operations.length) in the same commit"
+  ],
+  "module_registration_needed": ["ReleaseEvidenceModule in backend/src/app.module.ts"],
+  "pins_to_move": [
+    "backend/operation-catalogue.json: count 3326 -> 3327, digest sha256:030ce0a11de08162a0d34d8df52950a76019b7191fdefefaf0eea8c808b93ecf -> sha256:684afc35884f646bf980722ed31f518769dc8281506d160e95b843fba9d17b5a",
+    "backend/openapi.json and generated clients: not regenerated; they change once the module is registered"
+  ],
+  "proposed_invariant_clause": "Release evidence MUST be written only by an authorised producer behind a default-refusing authority, MUST name an admitted release whose artifact digest it matches, MUST be append-only with corrections superseding the newest record of their lineage (database-enforced), and a reader MUST use only records in force and report absence as not available, never as a pass. Enforced by: the three release-evidence specs and the replay probe (register it under supabase/migrations/tests/).",
+  "lessons": [
+    "check-release-catalogue reads the committed inventory and reported unmapped_new=0 for a new route | ran it against a regenerated temp inventory | scripts/check-release-catalogue.mjs | proposed: refuse a stale inventory | committed: 0, regenerated: 1",
+    "writer bound to a different release manifest than the reader, tests green | rebound, added record-then-read test | two tables called release manifest | that test | planted digest fails it",
+    "new route exceeded the unprojected-route ceiling | declared ProjectedResponse | undecorated routes are unprojected | existing census spec | 3152>3151 then pass",
+    "check-migration-order passed with 0 added for an untracked migration | reran after commit | script counts committed files only | proposed: fail on untracked migrations | 0 added then 1 added"
+  ],
+  "not_done": [
+    "No record can be written in any real runtime today: the module is unregistered, the producer authority refuses, and release control can admit no manifest (empty trusted key registry, release-control-runtime.helper.ts:25-28), so no release exists.",
+    "The service's mapping of the database lineage refusal to RELEASE.STATE.CONFLICT is proven only against a fake error; the database refusal itself is proven by the probe.",
+    "currentArtifactIdentity() returns 'unknown' (release-control-runtime.helper.ts:54-64), so the posture reads no evidence in any real runtime; no end-to-end posture claim is made.",
+    "The posture wire shows booleans and static notes; the PASS/FAIL/NOT_AVAILABLE state is exported by the helper but is not a DTO field.",
+    "No producer client (release pipeline step or portal form) was built; scripts/verify-vercel-deployment.mjs does not record the DEPLOYMENT row the evidence service comment credits it with.",
+    "scripts/run-r124-finance-postgres-regression.sh not run: it needs Docker, which this job forbids. Persistence proved on PGlite only, so multi-connection locking of the lineage trigger is not proven.",
+    "docs/evidence/auth-release-evidence-probe.test.mjs is not registered in any gate (lane); move it to supabase/migrations/tests/ and register it.",
+    "The /verify canonical battery (Docker) and the independent verification gatekeeper were not run."
+  ]
+}

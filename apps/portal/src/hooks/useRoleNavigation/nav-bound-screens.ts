@@ -65,7 +65,10 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
-  { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },
+  { label: "Web address", href: "/owner/settings/domain", icon: DomainIcon },
+  { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
+  { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
+  { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
   { label: "Job Requisitions", href: "/portal/staff/recruitment/requisitions", icon: EditNoteIcon },
   { label: "Job Applications", href: "/portal/staff/recruitment/applications", icon: ListAltIcon },
   { label: "Interview Scorecards", href: "/portal/staff/recruitment/interviews", icon: GradingIcon },

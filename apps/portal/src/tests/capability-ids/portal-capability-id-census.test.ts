@@ -77,8 +77,6 @@ describe('capability ids the portal asks the projection for', () => {
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen', () => {
     const unpublished = [...new Set(found.ids.map(({ id }) => id))]
-      // FR-009a: a named grant is published to its holder, and to no role.
-      .filter((id) => !NAMED_ONLY_CAPABILITY_IDS.has(id))
       .filter((id) => !usersOf(id).some((role) => stagingFor(role).has(id)))
       .map((id) => `${id} ${usersOf(id).join('+')}`)
       .sort();
@@ -119,7 +117,7 @@ describe('capability ids the portal asks the projection for', () => {
     expect(planted.ids.map(({ id }) => id).filter((id) => !EMITTABLE_CAPABILITY_IDS.has(id)))
       .toEqual(['invented.school.act', 'academic.cohort.supersede']);
     expect(NAMED_ONLY_CAPABILITY_IDS.size).toBeGreaterThan(0);
-    const roles = Object.keys(generated.staging) as Role[];
+    const roles = (Object.keys(generated.staging) as Role[]).filter((role) => role !== 'school_grant_holder');
     expect(roles.flatMap((role) => [...stagingFor(role)]).filter((id) => NAMED_ONLY_CAPABILITY_IDS.has(id))).toEqual([]);
   });
 });

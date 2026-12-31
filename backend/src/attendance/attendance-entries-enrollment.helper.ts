@@ -1,3 +1,4 @@
+import { canonicalId } from '../common/validation/canonical-uuid';
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -120,7 +121,7 @@ export async function validateStudentEnrollmentsForClass(
           learnerIds: studentIds,
           asOf: attendanceDate,
         },
-        (m) => m.classId === classId,
+        (m) => m.classId === canonicalId(classId),
       )
     : { superseded: [], placed: [] };
   const enrolled = await prisma.student_enrollments.findMany({
@@ -156,7 +157,7 @@ export async function validateStudentEnrollmentsForClass(
     ...enrolled.map((e) => e.student_id),
     ...members.placed.map((m) => m.learnerId),
   ]);
-  const missing = studentIds.filter((id) => !found.has(id));
+  const missing = studentIds.filter((id) => !found.has(canonicalId(id)));
   if (missing.length) {
     throw new DomainException(
       ErrorCode.STUDENT_NOT_ENROLLED,

@@ -39,6 +39,19 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'university.curriculum_rule.version':
       'Publish new university curriculum rule versions',
   },
+  'Institution and country set-up': {
+    'institution_model.operation_access.read':
+      'Check whether an institution operation is available',
+    'institution_model.policy_version.publish':
+      'Publish institution policy versions',
+    'institution_model.policy_version.read': 'View institution policy history',
+    'institution_model.taxonomy_version.append':
+      'Change how the institution is classified',
+    'institution_model.taxonomy_version.read':
+      'View institution classification history',
+    'settings.country_profile.select': "Choose the school's country profile",
+    'settings.labels.manage': 'Set up the form labels and why they are asked',
+  },
   'Academic setup': {
     'institution.milestone_definition.version.draft':
       'Draft developmental milestones',

@@ -1,13 +1,16 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
+import { TenancyLifecycleModule } from '../tenancy-lifecycle/tenancy-lifecycle.module';
+import { PrismaService } from '../prisma/prisma.service';
 import {
-  DEFAULT_INSTITUTION_SETUP_GRANTS,
-  INSTITUTION_SETUP_GRANTS,
-} from '../common/capabilities/institution-model-setup.capabilities';
-import {
-  DEFAULT_INSTITUTION_ACTIVATION_SOURCE,
   INSTITUTION_ACTIVATION_SOURCE,
+  SETUP_ACTIVATION_SOURCE,
 } from './organization-activation-applicability.helper';
+import { InstitutionCreateGuard } from './organization-institution-create.guard';
+import {
+  INSTITUTION_SETUP_AUTHORITY,
+  StoredInstitutionSetupAuthority,
+} from './organization-institutions-authority';
 import { OrganizationInstitutionsController } from './organization-institutions.controller';
 import { OrganizationInstitutionsService } from './organization-institutions.service';
 import { OrganizationInstitutionsTaxonomyService } from './organization-institutions-taxonomy.service';
@@ -17,12 +20,11 @@ import { OrganizationInstitutionPolicyService } from './organization-institution
 /**
  * Feature 62 institution setup: FR-003 (taxonomy never enables), FR-004 (one
  * school leaf per institution), FR-005 (policy by subject and relationship) and
- * FR-021 (activation applicability). Grants and the release-profile source are
- * the deny-by-default values until an owner decision / signed profile replaces
- * these providers.
+ * FR-021 (activation applicability). Authority is stored: named school
+ * capabilities and the recorded tenant owner (P5-44).
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, TenancyLifecycleModule],
   controllers: [
     OrganizationInstitutionsController,
     OrganizationInstitutionPolicyController,
@@ -31,13 +33,16 @@ import { OrganizationInstitutionPolicyService } from './organization-institution
     OrganizationInstitutionsService,
     OrganizationInstitutionsTaxonomyService,
     OrganizationInstitutionPolicyService,
+    InstitutionCreateGuard,
     {
-      provide: INSTITUTION_SETUP_GRANTS,
-      useValue: DEFAULT_INSTITUTION_SETUP_GRANTS,
+      provide: INSTITUTION_SETUP_AUTHORITY,
+      useFactory: (prisma: PrismaService) =>
+        new StoredInstitutionSetupAuthority(prisma),
+      inject: [PrismaService],
     },
     {
       provide: INSTITUTION_ACTIVATION_SOURCE,
-      useValue: DEFAULT_INSTITUTION_ACTIVATION_SOURCE,
+      useValue: SETUP_ACTIVATION_SOURCE,
     },
   ],
   exports: [OrganizationInstitutionPolicyService],

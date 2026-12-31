@@ -1,12 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  INSTITUTION_SETUP_AUTHORITY,
+  type InstitutionSetupAuthority,
+} from './organization-institutions-authority';
 import { requireAppliedSchema } from '../common/pending-schema.helper';
 import {
   INSTITUTION_SETUP_CAPABILITIES as CAP,
-  INSTITUTION_SETUP_GRANTS,
   INSTITUTION_SETUP_OPERATION_ROW as ROW,
   type InstitutionSetupCapability,
-  type InstitutionSetupGrants,
 } from '../common/capabilities/institution-model-setup.capabilities';
 import {
   INSTITUTION_ACTIVATION_SOURCE,
@@ -20,7 +22,6 @@ import {
 import {
   type LeafContext,
   type SetupActor,
-  authorizeSetup,
   keysetPage,
   loadLeaf,
 } from './organization-institutions-scope.helper';
@@ -49,8 +50,8 @@ const [feature, migration] = INSTITUTION_SETUP_SCHEMA;
 export class OrganizationInstitutionPolicyService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(INSTITUTION_SETUP_GRANTS)
-    private readonly grants: InstitutionSetupGrants,
+    @Inject(INSTITUTION_SETUP_AUTHORITY)
+    private readonly authority: InstitutionSetupAuthority,
     @Inject(INSTITUTION_ACTIVATION_SOURCE)
     private readonly activation: InstitutionActivationSource,
   ) {}
@@ -65,13 +66,7 @@ export class OrganizationInstitutionPolicyService {
       this.activation,
       organizationId,
     );
-    await authorizeSetup(
-      this.prisma,
-      this.grants,
-      actor,
-      capability,
-      organizationId,
-    );
+    await this.authority.assert(actor, capability, organizationId);
     const ctx: LeafContext = { ...actor, organizationId };
     await loadLeaf(this.prisma, ctx);
     return ctx;

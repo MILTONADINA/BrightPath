@@ -3,9 +3,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GLOBAL_AC_CELLS } from '../common/graph-institution-model-policy-helper';
 import {
   INSTITUTION_SETUP_CAPABILITIES,
-  type InstitutionSetupGrants,
+  TENANT_LEVEL_SETUP_CAPABILITIES,
 } from '../common/capabilities/institution-model-setup.capabilities';
+import { ForbiddenException } from '@nestjs/common';
+import {
+  assertActorScopedToOrganization,
+  assertTenantWideOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import type { InstitutionSetupAuthority } from './organization-institutions-authority';
 import { UserRole } from '../auth/roles.decorator';
+import type { AppRole } from '../auth/app-roles';
 import type { InstitutionActivationSource } from './organization-activation-applicability.helper';
 import { OrganizationInstitutionsService } from './organization-institutions.service';
 import { OrganizationInstitutionsTaxonomyService } from './organization-institutions-taxonomy.service';
@@ -15,7 +23,7 @@ import type {
   InstitutionModelPublishPolicyDto,
 } from './dto/organization-institutions.dto';
 
-/** Shared fixture for the feature-62 setup behaviour specs (not run yet). */
+/** Shared fixture for the feature-62 setup behaviour specs. */
 export const TENANT = '11111111-1111-4111-8111-111111111111';
 export const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
 export const GROUP_ROOT = '22222222-2222-4222-8222-222222222222';
@@ -24,13 +32,50 @@ export const actor = { tenantId: TENANT, userId: USER };
 
 type Row = Record<string, unknown>;
 
-/** Test-only grant table: an owner decision would supply the real one. */
+/** Who the service specs' stand-in authority admits, by stored role row. */
+export type InstitutionSetupGrants = Partial<Record<string, AppRole[]>>;
+
+/**
+ * Test-only authority for the service behaviour specs. The stored authority is
+ * proved by P5-44.institution-country-setup.repo-contract.test.ts.
+ */
+function testAuthority(
+  prisma: PrismaService,
+  grants: InstitutionSetupGrants,
+): InstitutionSetupAuthority {
+  return {
+    async assert(actor, capability, organizationId) {
+      const roles = grants[capability] ?? [];
+      if (roles.length === 0) throw new ForbiddenException('Not granted');
+      if (TENANT_LEVEL_SETUP_CAPABILITIES.includes(capability)) {
+        const scope = await resolveActorCapabilityOrganizationScope(
+          prisma,
+          actor.tenantId,
+          actor.userId,
+          roles,
+        );
+        assertTenantWideOrganizationScope(scope, 'Needs a tenant-level grant');
+        return;
+      }
+      await assertActorScopedToOrganization(
+        prisma,
+        actor.tenantId,
+        actor.userId,
+        organizationId,
+        roles,
+        'that institution',
+      );
+    },
+  };
+}
+
+/** Test-only grant table. */
 export const TEST_GRANTS: InstitutionSetupGrants = Object.fromEntries(
   Object.values(INSTITUTION_SETUP_CAPABILITIES).map((cap) => [
     cap,
     [UserRole.OWNER, UserRole.SCHOOL_ADMIN],
   ]),
-) as unknown as InstitutionSetupGrants;
+);
 
 /**
  * Test-only activation source: every cell carries a decision receipt and the
@@ -201,21 +246,22 @@ export function buildServices(
   grants: InstitutionSetupGrants = TEST_GRANTS,
 ) {
   const fake = createFakePrisma(roles);
+  const authority = testAuthority(fake.prisma, grants);
   return {
     ...fake,
     institutions: new OrganizationInstitutionsService(
       fake.prisma,
-      grants,
+      authority,
       source,
     ),
     taxonomy: new OrganizationInstitutionsTaxonomyService(
       fake.prisma,
-      grants,
+      authority,
       source,
     ),
     policy: new OrganizationInstitutionPolicyService(
       fake.prisma,
-      grants,
+      authority,
       source,
     ),
   };

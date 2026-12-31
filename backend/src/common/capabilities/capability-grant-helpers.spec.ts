@@ -246,12 +246,10 @@ describe('injected grant tables are the only authority', () => {
       timetable.roleHoldsTimetableCapability({} as never, 'c' as never, 'a'),
     ).toBe(false);
 
-    expect(
-      institutionSetup.rolesGrantedFor({ c: ['a'] } as never, 'c' as never),
-    ).toEqual(['a']);
-    expect(institutionSetup.rolesGrantedFor({} as never, 'c' as never)).toEqual(
-      [],
-    );
+    // Creating an institution is the one tenant-level set-up duty.
+    expect(institutionSetup.TENANT_LEVEL_SETUP_CAPABILITIES).toEqual([
+      institutionSetup.INSTITUTION_SETUP_CAPABILITIES.CREATE,
+    ]);
   });
 
   it('employment relationships: explicit grants only, partition read ids are exact', () => {

@@ -346854,6 +346854,10 @@
           "retained": {
             "type": "boolean"
           },
+          "section_notice": {
+            "type": "string",
+            "description": "Set when a registered offering has no section mapped"
+          },
           "version_conflicts": {
             "type": "array",
             "items": {

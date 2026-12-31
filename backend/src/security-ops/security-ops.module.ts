@@ -21,6 +21,16 @@ import {
   SecurityOperationsIncidentsHelper,
 } from './security-operations-incidents.helper';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
+import { SecurityGovernedController } from './security-governed.controller';
+import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
+import { FacilitySafetyDecisionsController } from './facility-safety-decisions.controller';
+import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
+import { FacilitySafetyDecisionService } from './facility-safety-decision.service';
+import { SecurityRoundAssignmentLifecycleService } from './security-round-assignment-lifecycle.service';
+import { SECURITY_ROUND_APPROVERS } from './security-round-assignment-lifecycle.helper';
+import { roundApproversFrom } from './security-approver-bindings.helper';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 
 /**
  * Feature 13 FR-003 (LB-06-F15): the security family (BP-DEPT-SECURITY-001) is
@@ -35,6 +45,9 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityRoundObservationsController,
     SecurityIncidentRecordsController,
     FacilityWorkOrdersController,
+    SecurityGovernedController,
+    FacilitySafetyDecisionsController,
+    SecurityRoundAssignmentsController,
   ],
 );
 
@@ -45,7 +58,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
  * capability-gated feature-33 route refuses until a grant source exists.
  */
 @Module({
-  imports: [PrismaModule],
+  imports: [PrismaModule, ApproverGrantsModule],
   // Feature 81: the privacy-incident register is a separate record family
   // (privacy_incidents*) from the patrol/campus-incident log above. It is a
   // platform register, not a department family, so it stays registered.
@@ -66,6 +79,17 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityOperationsIncidentsHelper,
     PrivacyIncidentCapabilitySource,
     PrivacyIncidentProfileGuard,
+    // Feature 33 FR-019: round appointments take the school-named approver.
+    // FR-016: SECURITY_LIFECYCLE_AUTHORITY stays unbound and refuses; a named
+    // approver grant states no delegation ceiling and may have no end date.
+    {
+      provide: SECURITY_ROUND_APPROVERS,
+      useFactory: roundApproversFrom,
+      inject: [NamedApproverService],
+    },
+    SecurityGovernedConfigurationService,
+    FacilitySafetyDecisionService,
+    SecurityRoundAssignmentLifecycleService,
   ],
   exports: [SecurityRoundsService, SecurityIncidentsService],
 })

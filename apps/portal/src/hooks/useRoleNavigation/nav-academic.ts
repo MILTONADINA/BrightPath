@@ -176,6 +176,9 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
       href: "/student/announcements",
       icon: ChatIcon,
     });
+    if (canAccessRoute("/student/thesis")) {
+      addItem({ label: "Thesis", href: "/student/thesis", icon: DescriptionIcon });
+    }
   }
 
   // Vice Chancellor (University)

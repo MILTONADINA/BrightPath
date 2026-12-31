@@ -35,6 +35,14 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
   'tenant.domain.remove':
     'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+  'university.research_thesis.submit':
+    'POST /api/v1/university/research/:id/submissions',
+  'university.research_thesis.own_project_list':
+    'GET /api/v1/university/research/own/projects',
+  'university.research_thesis.dvc_list': 'GET /api/v1/university/dvc/thesis',
+  'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
+  'university.research_thesis.dvc_pending_list':
+    'GET /api/v1/university/dvc/pending/thesis',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',
@@ -319,6 +327,19 @@ const PINNED: Record<string, string> = {
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
+  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_mine':
+    'GET /api/v1/academic/assessment-assignments',
+  'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
+  'classes.class_form.grade_level_list':
+    'GET /api/v1/classes/form/grade-levels',
+  'enrolment.batch.create': 'POST /api/v1/enrollments/batches',
+  'enrolment.batch.commit': 'POST /api/v1/enrollments/batches/:batchId/commit',
+  'enrolment.batch.cancel': 'POST /api/v1/enrollments/batches/:batchId/cancel',
+  'enrolment.batch.item.supersede':
+    'POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede',
+  'enrolment.batch.read': 'GET /api/v1/enrollments/batches/:batchId',
+  'enrolment.batch.item.list': 'GET /api/v1/enrollments/batches/:batchId/items',
   'admissions.evidence_criteria.record.list':
     'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',
   'admissions.evidence_criteria.record.create':

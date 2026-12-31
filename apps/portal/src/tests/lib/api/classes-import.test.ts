@@ -196,8 +196,7 @@ describe('api/classes-import', () => {
         academic_year_id: 'ay1',
         capacity: 30,
         class_teacher_id: 'teacher1',
-      })
-    );
+      }), { headers: { 'Idempotency-Key': expect.any(String) } });
     // the wizard's program_id must NOT leak through as a raw field
     const body = mockPost.mock.calls[0][1] as Record<string, unknown>;
     expect(body).not.toHaveProperty('program_id');

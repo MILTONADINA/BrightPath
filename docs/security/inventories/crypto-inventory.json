@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 703,
+    "files": 705,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,9 +27,9 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 520,
+      "random": 521,
       "signature": 17,
-      "webcrypto": 49
+      "webcrypto": 50
     },
     "findings": 35,
     "unreviewed_findings": 0
@@ -6059,7 +6059,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            96
+            91
           ]
         },
         {
@@ -6068,7 +6068,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            73
+            69
           ]
         }
       ],
@@ -7196,7 +7196,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            109
+            110
           ]
         }
       ],
@@ -8480,7 +8480,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            119
+            120
           ]
         }
       ],
@@ -9099,8 +9099,8 @@
           "algorithm": null,
           "count": 2,
           "lines": [
-            77,
-            79
+            92,
+            94
           ]
         }
       ],
@@ -9749,7 +9749,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            123
+            89
           ]
         }
       ],
@@ -9839,6 +9839,22 @@
           "count": 1,
           "lines": [
             26
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/lib/api/classes-create.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            12
           ]
         }
       ],
@@ -10472,6 +10488,22 @@
             159,
             163,
             167
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/lib/api/university/thesis-submission.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "webcrypto",
+          "operation": "subtle",
+          "algorithm": "SHA-256",
+          "count": 1,
+          "lines": [
+            35
           ]
         }
       ],
@@ -11684,9 +11716,9 @@
           "algorithm": null,
           "count": 3,
           "lines": [
-            33,
-            53,
-            63
+            30,
+            47,
+            57
           ]
         }
       ],

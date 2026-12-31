@@ -1,0 +1,191 @@
+/**
+ * P5-43, over HTTP: the eight offering, prerequisite, section, workload and
+ * waitlist routes over the real UniversityModule with its real guards and
+ * services. The holder has a stored named grant and only a `teacher` role row,
+ * which none of these routes admits. Only the session is stubbed. A holder is
+ * proven to pass both the door and the service's own capability check by the
+ * answer the empty school gives.
+ */
+import request = require('supertest');
+import {
+  grantWorld,
+  moduleOver,
+  refusals,
+  SCHOOL,
+  SIBLING,
+  TENANT,
+  type GrantWorld,
+  type Row,
+} from '../auth/role-grants/named-grant-route.spec-helper';
+import { UniversityModule } from './university.module';
+
+const ID = '40000000-0000-4000-8000-000000000001';
+const base = { intent_id: 'i-1', organization_id: SCHOOL };
+const WAITLIST = 'TERTIARY_WAITLIST_MANAGE';
+
+interface Door {
+  path: string;
+  capability: string;
+  method: 'get' | 'post';
+  body: Row;
+}
+
+const post = (path: string, capability: string, body: Row): Door => ({
+  path,
+  capability,
+  method: 'post',
+  body,
+});
+
+const DOORS: Door[] = [
+  post('/tertiary/offering-publications', 'TERTIARY_OFFERING_CREATE', {
+    ...base,
+    offering_id: ID,
+    catalogue_publication_version: 1,
+    programme_key: 'bsc',
+    programme_version: 1,
+    period_key: 'sem1',
+    period_version: 1,
+    delivery_provider: 'campus',
+    category: 'core',
+    capacity: { physical: 1, instructional: 1, safety: 1 },
+    lecturer_ids: [],
+  }),
+  post('/tertiary/prerequisite-evaluations', 'TERTIARY_PREREQUISITE_EVALUATE', {
+    ...base,
+    student_id: ID,
+    course_key: 'cs101',
+    catalogue_publication_version: 1,
+  }),
+  post('/tertiary/section-allocations', 'TERTIARY_SECTION_PLACE', {
+    ...base,
+    offering_id: ID,
+    student_id: ID,
+    section_id: ID,
+    policy_version: 1,
+  }),
+  post('/tertiary/lecturer-workload/assignments', 'TERTIARY_WORKLOAD_ASSIGN', {
+    ...base,
+    staff_id: ID,
+    offering_id: ID,
+  }),
+  post(
+    '/tertiary/lecturer-workload/assignments/end',
+    'TERTIARY_WORKLOAD_ASSIGN',
+    { ...base, assignment_id: ID },
+  ),
+  {
+    path: `/tertiary/lecturer-workload?organization_id=${SCHOOL}&staff_id=${ID}`,
+    capability: 'TERTIARY_WORKLOAD_VIEW',
+    method: 'get',
+    body: {},
+  },
+  post('/tertiary/waitlist/positions', WAITLIST, {
+    ...base,
+    offering_id: ID,
+    student_id: ID,
+    rank: 1,
+  }),
+  post('/tertiary/waitlist/offers', WAITLIST, {
+    organization_id: SCHOOL,
+    offering_id: ID,
+    release_id: ID,
+  }),
+  post(`/tertiary/waitlist/offers/${ID}/response`, WAITLIST, {
+    ...base,
+    decision: 'accept',
+  }),
+];
+
+/** One open offer, so the response route reaches its capability check. */
+const world = (): GrantWorld =>
+  grantWorld({
+    tertiary_waitlist_offers: [
+      {
+        id: ID,
+        tenant_id: TENANT,
+        organization_id: SCHOOL,
+        offering_id: ID,
+        student_id: ID,
+        status: 'offered',
+        expires_at: new Date('2099-01-01T00:00:00Z'),
+        response_intent_id: null,
+      },
+    ],
+  });
+
+/** TERTIARY_WORKLOAD_ASSIGN is second-factor in the closed catalogue. */
+const stepped = (door: Door) => door.capability === 'TERTIARY_WORKLOAD_ASSIGN';
+
+/** The provider's elevation of this session, the one row its read answers. */
+function elevate(built: GrantWorld) {
+  built.db.$queryRaw = () =>
+    Promise.resolve([
+      {
+        factor_id: 'totp-1',
+        elevated_at: new Date(),
+        principal_epoch: 1,
+        has_verified_factor: true,
+      },
+    ]);
+}
+
+async function call(
+  built: GrantWorld,
+  door: Door,
+  secondFactor = stepped(door),
+) {
+  if (secondFactor) elevate(built);
+  const app = await moduleOver(
+    built,
+    [UniversityModule],
+    secondFactor ? { sessionId: 'session-1' } : {},
+  );
+  try {
+    const agent = request(app.getHttpServer() as never);
+    return door.method === 'get'
+      ? await agent.get(door.path)
+      : await agent.post(door.path).send(door.body);
+  } finally {
+    await app.close();
+  }
+}
+
+describe.each(DOORS)('P5-43 grant door $method $path', (door) => {
+  it('admits a stored grant holder past the door and the service check', async () => {
+    const built = world();
+    built.named(door.capability);
+    const answer = await call(built, door);
+    // What the empty school answers once the caller is admitted.
+    expect([200, 404, 409, 422]).toContain(answer.status);
+  });
+
+  it.each(refusals(door.capability))('refuses %s', async (_name, arrange) => {
+    const built = world();
+    arrange(built);
+    const answer = await call(built, door);
+    // A holder only at the sibling school is told the named school is not found.
+    expect([403, 404]).toContain(answer.status);
+    expect(built.rows('audit_logs')).toHaveLength(0);
+  });
+
+  if (stepped(door)) {
+    it('refuses the same holder without a second factor', async () => {
+      const built = world();
+      built.named(door.capability);
+      expect((await call(built, door, false)).status).toBe(403);
+    });
+  }
+
+  it('refuses the grant of another act', async () => {
+    const built = world();
+    built.named('TERTIARY_BROWSE');
+    expect((await call(built, door)).status).toBe(403);
+  });
+
+  it('gives a sibling-school holder nothing at this school', async () => {
+    const built = world();
+    built.named(door.capability, { organization_id: SIBLING });
+    expect([403, 404]).toContain((await call(built, door)).status);
+  });
+});

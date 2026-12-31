@@ -185,8 +185,6 @@ function totp(seed: string, step = stepNow()): string {
   const value = (mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
   return String(value).padStart(6, '0');
 }
-const wrongCode = (code: string) =>
-  String((Number(code) + 1) % 1_000_000).padStart(6, '0');
 /** A code is single-use per step, so the next proof waits for the next step. */
 async function freshStep(used: number): Promise<number> {
   while (stepNow() <= used) await new Promise((done) => setTimeout(done, 500));

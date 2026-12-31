@@ -1,0 +1,103 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "The three brief items are done and tested. Open: the three migrations need numbers, the Dart SDK projections were not regenerated (no Dart toolchain here), and several gates stay red for reasons already on dev.",
+  "head": "c9c80df3ce is the judged code head; this report is the only commit after it",
+  "base": "origin/dev df4e8c8304. dev moved to b4c62eb839 during the run and was not merged again.",
+  "lifted_from": "feature/cloud-b1229-b3-research-writers-j092: 03735cb846, plus its test lint 60fd9481fb and report 1bbee91962",
+  "hand_written_lines": "673 added, 56 removed after the lift and first generator commit (tests, one product fix, portal refactor, labels, rows, list entries). Includes a few generated restore-note comment lines.",
+  "spec_map": [
+    {
+      "criterion": "1: HTTP proofs on the 4 policy reads and the 6 governance decision routes (admit; refuse no grant, other school, support session)",
+      "clause": "FR-030, FR-031",
+      "test": "backend/src/university/university-research-governance.grant.route.spec.ts",
+      "red": "none: these prove code that already existed and passed on first run",
+      "green": "Tests: 84 passed, 84 total",
+      "code": "no product change"
+    },
+    {
+      "criterion": "2: publish and withdraw by a holder of another school refused over HTTP",
+      "clause": "FR-029",
+      "test": "same file, 'publish and withdraw from another school' (sibling school and other tenant)",
+      "red": "none: existing behaviour",
+      "green": "included in the 84 passed",
+      "code": "no product change"
+    },
+    {
+      "criterion": "3: a publication dated ahead may be superseded from today on; history keeps it",
+      "clause": "FR-029 (sentence added under the same id)",
+      "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: a publication dated ahead can be superseded (4 cases)",
+      "red": "examiner_rules/drafts: 422 RESEARCH.POLICY.WINDOW_CONFLICT; Tests: 1 failed, 12 passed",
+      "green": "Tests: 13 passed, 13 total",
+      "code": "backend/src/university/examination-policies/policy-lifecycle.helper.ts (afterHead)"
+    }
+  ],
+  "changed_assertions": [
+    "policy-validation.spec.ts: was 'a publish dated before an ahead-dated publication head is refused'; now 'a withdrawal dated before the publication head is refused', with the same message.",
+    "research-policy-world.spec-helper.ts: the fake now answers the duty-conflict rule query with no rows (dev added that read), and reads Prisma tagged templates.",
+    "G3.3.grant-door-rows.spec-helper.ts: noSecondFactor now expects the step-up only for a capability catalogued mfa REQUIRED; otherwise admission.",
+    "FR-010.prototypeModulesAbsent.test.ts: one binding added to the pinned list.",
+    "Census pins, --write by name: compiledBindings 3430->3443, typedCatalogueBindings 377->390, cataloguedTenantRoutes 221->234, SchoolGrantDoor 3->16 (13 new routes)."
+  ],
+  "design_choices": [
+    "Only a publication head that is dated ahead can be superseded sooner. A withdrawal, and any decision after an ahead-dated withdrawal, keeps the head's date.",
+    "FieldsDialog now sends the write itself and adds intent_id, so it is the one save unit; it has a G5.2 receipt suite. No entry was added to the intent-less writer debt list.",
+    "The three migrations keep their provisional names and bytes.",
+    "Restore notes of five dev migrations name the new migrations (comment lines only), through scripts/migration-review-declarations.json and its generator."
+  ],
+  "self_check": {
+    "1_menu": "One screen, /university/governance/research, menu entry bound to university.research_policy.read; FR-010.everyBoundScreenEntry shows holder sees it and non-holder does not. The governance decision routes have no screen.",
+    "2_lists": "Programme and drafts are picked from lists; no typed id on the policy screen.",
+    "3_mounted": "Route in apps/portal/src/routes/research-governance.routes.tsx.",
+    "4_stored_grant": "All 13 routes admit a stored school grant; no user_roles row in the HTTP specs.",
+    "5_catalogue_rows": "13 rows, each with its own pending id, on no release list; PINNED lines present.",
+    "6_guard_chain": "Real SupabaseGuard stubbed for the session only; real RolesGuard. Admit and refuse (no grant, other school, other tenant, ended, revoked, support session) over HTTP for the 4 reads and 6 decision routes; G3.3 SCHOOL_GRANT_DOOR rows cover all 13 at the guard.",
+    "7_typecheck": "backend tsc -p tsconfig.json exit 0; portal typecheck 0 errors; shared tsc exit 0.",
+    "8_secrets": "No key-like value added; gitleaks over origin/dev..HEAD: no leaks found."
+  },
+  "who_writes_the_lists": {
+    "programmes": "academic_programs, written by POST /university/programmes/drafts/:draftId/publish (the school's named approver). API only: no portal screen found for it.",
+    "drafts_and_current": "research_policy_events, written by the draft, publish and withdraw acts of this screen."
+  },
+  "tests": {
+    "backend_folders_first_run": "university, auth, common, release-catalogue, approver-grants, release-authority: 56 failed, 24032 passed; 11 of the failures were this item's (census pins, capability labels) and are fixed. The other 45 names also fail on dev.",
+    "backend_after_fixes": "G3.3, G5.5, school-capability, release-catalogue: 1 failed (G3.3 enumeration, dev's rows only), 1562 passed. auth and approver-grants: 10 failed, 7143 passed, none new against dev.",
+    "backend_repo_contract": "head 61 failed, 1653 passed; dev 62 failed, 1612 passed; no failing name only on head",
+    "portal_whole": "31 failed, 30867 passed; the same 31 names fail on dev. Re-run of those files, receipts and navigation after the last portal change: 31 failed, 338 passed, none new.",
+    "shared": "25 passed"
+  },
+  "checks": {
+    "ratchet_36": "PASS: 683 Flutter test files, 0 orphans",
+    "ratchet_43": "applied-schema deps 0/0/0, PASS",
+    "ratchet_44": "PASS (both checkers)",
+    "unbounded_queries": "PASS: 9139 backend files, 1934 findMany calls, zero unbounded",
+    "god_files": "PASS: 8565 source files scanned with four per-tree floors",
+    "openapi_freshness": "PASS. The export needed a scratch copy of the script with jest types added: on dev, guardian-routes.census.ts imports a spec helper into the build.",
+    "restore_notes": "PASS: 292 notes, 0 problems",
+    "migration_rls": "exit 1, output identical to dev (platform_* tables)",
+    "persistence_72": "570 findings, output identical to dev",
+    "release_catalogue": "failures=24 unmapped_new=23, same as dev",
+    "wire_contract": "red on dev's items only (inventoryFloor, mappedFloor, platform_school_offers, hr_staff_assignments); the inventory itself was regenerated",
+    "dev_migrations": "git diff --no-renames origin/dev HEAD: three new files and comment lines in five restore notes",
+    "secret_history": "012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 are not ancestors (after unshallow)"
+  },
+  "migration_numbers_needed": 3,
+  "migrations": [
+    "20261222151000_research_governance_decisions.sql",
+    "20261222151100_research_governance_out_of_ledger_endings.sql",
+    "20261222152000_research_policy_publication_events.sql"
+  ],
+  "migration_note": "All three sort before dev's newest (20261230013100). No SQL was applied to a database. Renaming them also needs the names updated in scripts/migration-review-declarations.json and the generator re-run.",
+  "owner_questions": [
+    "PROVISIONAL (FR-029): may an ahead-dated withdrawal be superseded or cancelled sooner? Default taken: no.",
+    "PROVISIONAL (FR-029, carried): in-flight work reads the publication in force now, not the one in force when it began.",
+    "PROVISIONAL (FR-029, carried): a policy row stored outside the publication ledger no longer applies at any gate; check deployed data before the join."
+  ],
+  "not_done": [
+    "packages/dart-sdk contract APIs and packages/dart-sdk/mobile: not regenerated (no dart or flutter here)",
+    "Migration numbers",
+    "No portal screen for governance decisions, or for publishing a programme",
+    "No browser run",
+    "F5 (LOW): LifecyclePanel.tsx shows 404, 409 and 422 as nothing in force"
+  ],
+  "owner_must_add": []
+}

@@ -25,7 +25,9 @@ BEGIN
   IF TG_OP = 'UPDATE' AND OLD.state <> 'pending_evidence' THEN RETURN NEW; END IF;
   IF NOT EXISTS (SELECT FROM public.platform_school_offers l
       WHERE l.tenant_id = NEW.tenant_id AND l.offer_id = NEW.offer_id) THEN RETURN NEW; END IF;
-  IF NOT public.plan_operator_live(NEW.activated_by) THEN
+  -- Authority is checked when the terms are issued and approved. A verified
+  -- payment (pending_evidence to active) only fulfils them, once.
+  IF TG_OP = 'INSERT' AND NOT public.plan_operator_live(NEW.activated_by) THEN
     RAISE EXCEPTION 'SAAS.PLAN.ACTIVATION_NOT_GRANTED' USING ERRCODE = '42501';
   END IF;
   INSERT INTO public.plan_instances(tenant_id, school_id, subscription_id, activation_terms_id,

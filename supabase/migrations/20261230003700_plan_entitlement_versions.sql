@@ -71,7 +71,8 @@ BEGIN
   price_id := (public.platform_price_in_force()->'price_list'->>'id')::uuid;
   IF NOT public.plan_operator_live(p_actor) OR price_id IS NULL OR p_effective < clock_timestamp()
      OR EXISTS (SELECT FROM public.plan_entitlements WHERE publication_intent = p_intent)
-     OR NOT EXISTS (SELECT FROM public.plan_definitions WHERE tier = p_tier AND status = 'active') THEN RETURN NULL; END IF;
+     OR NOT EXISTS (SELECT FROM public.plan_definitions WHERE tier = p_tier AND status = 'active')
+     OR NOT EXISTS (SELECT FROM public.plan_feature_catalog WHERE key = p_feature AND is_active) THEN RETURN NULL; END IF;
   INSERT INTO public.plan_entitlement_drafts(plan_tier, feature_key, is_enabled, limit_value,
       price_list_version_id, effective_at, reason, drafted_by, intent_id)
     VALUES (p_tier, p_feature, p_enabled, p_limit, price_id, p_effective, p_reason, p_actor, p_intent)

@@ -84,7 +84,8 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
   });
 
   it('binds the invitation page to the operation the backend publishes for it', () => {
-    expect(routeOperations()).toEqual([INVITE_OPERATION]);
+    // The exact reviewed list; the second id is feature 36 J091.
+    expect(routeOperations()).toEqual([INVITE_OPERATION, 'platform.plan_entitlements.list']);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });
 

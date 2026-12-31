@@ -34,6 +34,7 @@ import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-
 import { PrismaService } from '../prisma/prisma.service';
 import { SaasCancellationController } from '../subscriptions/lifecycle/saas-cancellation.controller';
 import { SaasCancellationService } from '../subscriptions/lifecycle/saas-cancellation.service';
+import { SubscriptionActivationService } from '../tenancy-lifecycle/subscription-activation.service';
 import { ReleaseOperationGuard } from '../subscriptions/release/release-operation.guard';
 import { setTenantSubscriptionFromTerms } from '../tenancy-lifecycle/subscription-entitlement.helper';
 import { OwnerContractController } from './owner-contract.controller';
@@ -139,7 +140,7 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
   }
 
   /** One tenant, one school, its owner and a paid, approved school offer. */
-  async function contracted() {
+  async function contracted(pendingBy?: string) {
     const tenant = await seedTenant(prisma);
     await prisma.tenants.update({
       where: { id: tenant },
@@ -178,21 +179,23 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       where: { id: link.offer_id },
     });
     const now = new Date();
+    const effect = randomUUID();
     await prisma.$transaction(async (tx) => {
       await tx.tenant_subscription_terms.create({
         data: {
           tenant_id: tenant,
           offer_id: accepted.id,
           offer_version: accepted.version,
-          state: 'active',
+          state: pendingBy ? 'pending_evidence' : 'active',
           evidence_ref: 'RECEIPT-1',
-          effect_id: randomUUID(),
+          effect_id: effect,
           intent_id: randomUUID(),
           request_digest: 'a'.repeat(64),
-          activated_by: checker,
-          activated_at: now,
+          activated_by: pendingBy ?? checker,
+          activated_at: pendingBy ? null : now,
         },
       });
+      if (pendingBy) return;
       await setTenantSubscriptionFromTerms(
         tx,
         tenant,
@@ -200,8 +203,33 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
         now,
       );
     });
-    return { tenant, school, owner };
+    return { tenant, school, owner, effect, offer: accepted.id };
   }
+
+  /** The provider's verified callback, through the real activation service. */
+  const paid = (tenant: string, effect: string) =>
+    new SubscriptionActivationService(prisma, {
+      verify: () => Promise.resolve('indeterminate'),
+      expectedMerchantRef: () => 'MERCHANT',
+    }).reconcileCallback({
+      merchant_ref: 'MERCHANT',
+      tenant_id: tenant,
+      effect_id: effect,
+      outcome: 'conclusive_paid',
+    });
+
+  const endGrant = (operatorId: string) =>
+    prisma.access_grants.updateMany({
+      where: { principal_id: operatorId },
+      data: { effective_to: new Date(Date.now() - 1000) },
+    });
+
+  const instances = async (tenant: string) =>
+    (
+      await rows<{ n: number }>(Prisma.sql`
+        SELECT count(*)::int AS n FROM public.plan_instances
+        WHERE tenant_id = ${tenant}::uuid`)
+    )[0].n;
 
   async function member(
     school: SeededSchool,
@@ -399,6 +427,17 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       expect(await counts()).toEqual({ drafts: 1, published: 1 });
     });
 
+    it('refuses a feature key the catalogue does not hold', async () => {
+      const before = await counts();
+      as(maker);
+      const refused = await http()
+        .post('/platform/plan-entitlements')
+        .send({ ...draft(), feature_key: 'not.in.catalogue' });
+      expect(refused.status).toBeGreaterThanOrEqual(400);
+      expect(refused.status).toBeLessThan(500);
+      expect(await counts()).toEqual(before);
+    });
+
     it('refuses a draft without grant, proof or in a support session', async () => {
       const before = await counts();
       for (const [sub, extra] of [
@@ -512,6 +551,65 @@ describe('feature-36 J091 and J108 plan screens on the migration chain', () => {
       as(admin, a.tenant);
       expect((await cancel(a.tenant)).status).toBe(201);
       expect((await instance(a.tenant)).status).toBe('cancelled');
+    });
+
+    it('a verified payment takes effect once after the activator lost the grant', async () => {
+      const activator = await operator();
+      const a = await contracted(activator);
+      expect(await instances(a.tenant)).toBe(0);
+      await endGrant(activator);
+      expect(await paid(a.tenant, a.effect)).toBe('activated');
+      expect(await paid(a.tenant, a.effect)).toBe('ignored');
+      expect(await instances(a.tenant)).toBe(1);
+      expect((await instance(a.tenant)).status).toBe('contracted');
+    });
+
+    it('a payment for a retired offer issues nothing', async () => {
+      const a = await contracted(await operator());
+      await prisma.commercial_offers.updateMany({
+        where: { id: a.offer },
+        data: { state: 'retired' },
+      });
+      await expect(paid(a.tenant, a.effect)).rejects.toThrow();
+      expect(await instances(a.tenant)).toBe(0);
+    });
+
+    it('an immediate activation by an operator without a grant is refused', async () => {
+      const gone = await operator();
+      await endGrant(gone);
+      const a = await contracted(gone);
+      await expect(
+        prisma.$transaction(async (tx) => {
+          const terms = await tx.tenant_subscription_terms.findFirstOrThrow({
+            where: { tenant_id: a.tenant },
+          });
+          await tx.tenant_subscription_terms.create({
+            data: {
+              ...terms,
+              id: randomUUID(),
+              tenant_id: a.tenant,
+              state: 'active',
+              intent_id: randomUUID(),
+              effect_id: randomUUID(),
+              activated_at: new Date(),
+            },
+          });
+        }),
+      ).rejects.toThrow();
+      expect(await instances(a.tenant)).toBe(0);
+    });
+
+    it('the owner, not an admin, can cancel when the school is archived', async () => {
+      const a = await contracted();
+      const admin = await member(a.school, 'admin', null);
+      await prisma.schools.updateMany({
+        where: { tenant_id: a.tenant, organization_id: a.school.schoolId },
+        data: { archived_at: new Date() },
+      });
+      as(admin, a.tenant);
+      expect((await cancel(a.tenant)).status).toBe(403);
+      as(a.owner, a.tenant);
+      expect((await cancel(a.tenant)).status).toBe(201);
     });
 
     it('refuses every other caller and writes nothing', async () => {

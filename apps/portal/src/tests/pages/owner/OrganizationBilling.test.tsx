@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -50,7 +51,7 @@ const paymentMethod = {
 const renderPage = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={client}><OrganizationBilling /></QueryClientProvider>,
+    <QueryClientProvider client={client}><MemoryRouter><OrganizationBilling /></MemoryRouter></QueryClientProvider>,
   );
 };
 
@@ -74,6 +75,8 @@ describe("OrganizationBilling", () => {
     expect(await screen.findByText("SUB-1001")).toBeTruthy();
     expect(await screen.findByText("Unity School · price-list-v1")).toBeTruthy();
     expect(screen.queryByText("No plan is in force.")).toBeNull();
+    expect(screen.getByRole("link", { name: "Subscription standing and cancellation" }).getAttribute("href"))
+      .toBe("/settings/billing/standing");
     expect(screen.getByText(/M-Pesa/)).toBeTruthy();
     expect(billingApi.fetchBillingInvoices).toHaveBeenCalledOnce();
     expect(billingApi.fetchPaymentMethods).toHaveBeenCalledOnce();

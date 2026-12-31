@@ -172,6 +172,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // Feature 36 J108: OrganizationBilling shows the contract through GET
       // /owner/billing/contract, decided by tenant.lifecycle.read for the owner.
       ['/owner/billing', 'tenant.lifecycle.read'],
+      // Feature 36 J108: the standing page holds the cancel control; its routes
+      // decide again on the server.
+      ['/settings/billing/standing', 'tenant.lifecycle.read'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
     ]);
     for (const item of prototypeItems) {

@@ -1,5 +1,6 @@
 import { Alert, Button, Card, CardContent, Stack, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
+import { Link as RouterLink } from 'react-router-dom';
 import { useStepUp } from '@/components/web-session/useStepUp';
 import { useAuth } from '@/contexts/AuthContext';
 import { planError, readContract } from '@/lib/api/plan-features';
@@ -38,6 +39,9 @@ export function SchoolContract() {
                   <Typography>End: {new Date(plan.expires_at).toLocaleString()}</Typography>
                 </Stack>
               )}
+              <Button component={RouterLink} to="/settings/billing/standing" sx={{ alignSelf: 'flex-start' }}>
+                Subscription standing and cancellation
+              </Button>
             </>
           )}
         </Stack>

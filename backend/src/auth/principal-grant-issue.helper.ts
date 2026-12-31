@@ -120,7 +120,7 @@ export async function issueGrantIn(
   if (!complete) {
     refuse(
       ErrorCode.ACCESS_GRANT_DUTY_CONFLICT,
-      'This combination of duties is not allowed',
+      'Too many live grants to check this combination (at most 199 may be held)',
     );
   }
   const conflicts = await s.dutyConflicts(

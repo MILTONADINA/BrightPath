@@ -11,6 +11,12 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // mealsLoading is referenced but never declared in the source — stub it falsy
 (globalThis as any).mealsLoading = false;
 const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+const dietaryRows = vi.hoisted(() => ({
+  value: [
+    { type: 'Vegetarian', count: 7 },
+    { type: 'Halal', count: 3 },
+  ],
+}));
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Catering data unavailable</button>,
@@ -43,10 +49,7 @@ vi.mock('@/hooks/useCatering', () => ({
   }),
   useDietaryRequirements: () => ({
     ...reads,
-    data: [
-      { type: 'Vegetarian', count: 7 },
-      { type: 'Halal', count: 3 },
-    ],
+    data: dietaryRows.value,
     isLoading: false,
   }),
   useCreateMealPlan: () => ({ mutate: vi.fn(), isPending: false }),
@@ -160,6 +163,24 @@ describe('CateringDashboard', () => {
     // the old hardcoded literal counts must NOT appear
     expect(queryByText('45')).toBeNull();
     expect(queryByText('28')).toBeNull();
+  });
+
+  // Feature 06 FR-014 DL-5: the card shows guardian declarations only.
+  it('says the dietary card holds guardian declarations, not medical records', () => {
+    const { getByText, queryByText } = wrap(<CateringDashboard />);
+    expect(getByText('Diet limits declared by guardians')).toBeTruthy();
+    expect(queryByText(/medical records/i)).toBeNull();
+  });
+
+  it('reads an empty view as none declared, not as no dietary need', () => {
+    const rows = dietaryRows.value;
+    dietaryRows.value = [];
+    try {
+      const { getByText } = wrap(<CateringDashboard />);
+      expect(getByText('No diet limits declared by guardians')).toBeTruthy();
+    } finally {
+      dietaryRows.value = rows;
+    }
   });
 
   it('marks unbuilt action buttons as disabled (coming soon)', () => {

@@ -30,6 +30,10 @@ for f in features:
     if len(mds) != 1 or not aj.exists():
         problems.append(f'{f}: spec files found={len(mds)} anchors={aj.exists()}'); continue
     text = mds[0].read_text()
+    # Two branches can add clauses to one spec; a merge must not leave an id defined twice.
+    ids = re.findall(r'^- \*\*(FR-\d+)\*\*', text, re.M)
+    for dup in sorted({i for i in ids if ids.count(i) > 1}):
+        problems.append(f'{f}: requirement id {dup} is defined twice')
     for h in HEADER:
         if not re.search(rf'^\*\*{re.escape(h)}:\*\*\s*\S', text, re.M): problems.append(f'{f}: missing header {h}')
     pos = -1

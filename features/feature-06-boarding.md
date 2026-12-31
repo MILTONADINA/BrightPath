@@ -124,6 +124,15 @@
 - **FR-012** (INV-CONC-001, INV-CONC-002, INV-CONC-008): Capacity, occupancy and bed assignment MUST be serialized by the database (unique bed key, guarded counters), and every mutation MUST declare `ZERO_OR_ONE` effect cardinality bound to the operation, actor/scope, `intent_id` and effect digest.
 - **FR-013** (INV-TRUTH-015, INV-SEC-005): An unknown or unrecorded physical state MUST be displayed as unknown/not recorded, never as present, absent or at-home; logs, telemetry and error bodies MUST NOT carry welfare, health or conduct content or recipient contact numbers.
 
+- **FR-014** (boarding diet limits; CTO decision under the owner's delegation of 2026-12-23, owner-decisions record O81): Boarding MUST see only diet limits that a guardian declares. No boarding or catering operation MUST read, derive from, copy or backfill any clinical record (`medical_records`, clinic visits, welfare events) to state a diet need. The criteria below are normative; this clause enables nothing.
+  - **DL-1 declare.** Only a current guardian of a live learner MUST be able to declare a diet limit (one line, 1 to 100 characters). The authority is the guardian link for that learner (and, while `identity.relationships` is on, a live guardian relationship), read in the write transaction. A role label MUST grant nothing and a link recorded with `custody_rights = none` MUST be refused. Everyone else, and an unknown, other-tenant or withdrawn learner, MUST get the same not-found answer and write nothing. The declaration and its audit fact MUST commit together, and the audit fact MUST NOT carry the limit text.
+  - **DL-2 replay and bounds.** The same `intent_id` with the same learner and text MUST return the same declaration; with a different learner or text it MUST refuse `INTENT_CONFLICT`. Declaring a limit that the same guardian already has current (letter case ignored) MUST return that declaration. One guardian MUST NOT hold more than 10 current limits for one learner (an abuse bound, not a school policy value).
+  - **DL-3 withdraw.** The declaring guardian, while still a current guardian, MUST be able to withdraw; another current guardian MUST be able to withdraw it only once the declarer is no longer one. Withdrawal MUST keep the row and carry its own `intent_id`; an intent already used to withdraw another declaration MUST refuse `INTENT_CONFLICT`. A repeat MUST return the same withdrawn declaration and write no second audit fact. A declaration stays in force until withdrawn: losing a guardian link MUST NOT silently lift a diet limit.
+  - **DL-4 guardian read.** A current guardian MUST see the learner's declarations made to the learner's current school, keyset paged, at most 100 per page, with no guardian or principal identifier. The page MUST state its paging mode (`pagination: LIVE_KEYSET`, INV-VERIFY-202).
+  - **DL-5 boarding view.** The catering dietary view MUST be built only from current declarations: distinct live learners per limit (letter case ignored), under the tenant and school predicate. A failed read MUST NOT be shown as empty, and an empty view means "none declared", never "no dietary need". The view MUST NOT drop a declared limit: every current limit MUST be returned, read in bounded pages until none remain, or the whole read MUST fail; a row cap MUST NOT cut the list.
+  - **DL-6 stored data.** Declarations MUST live in a new tenant and leaf-school scoped table with RLS closed to client roles. No existing row is moved, rewritten or backfilled.
+  - **DL-7 release.** The declaration routes MUST be absent from a release-restricted runtime (boarding family), and their catalogue entries admit nothing by themselves.
+
 ### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
 
 PRODUCT_SPEC section 6 makes each `BP-GLOBAL-AC-0NN` cell of `PRODUCT_REQUIREMENT_REGISTER.csv` binding per requirement: `APPLIES` (A) creates an evidence obligation that this feature MUST discharge for that requirement, and `PENDING` (P) blocks approval and activation of the named profile until a competent decision settles applicability. This file asserts no `N/A`; a bare "where applicable" is not traceability (`BP-GLOBAL-AC-013`). Cells are copied from the register and MUST be re-copied if the register changes through a governed rebind.
@@ -170,6 +179,47 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 | `BP-BOARDING-DEPART-001`, `BP-BOARDING-HANDOVER-001`, `BP-BOARDING-LEAVE-APPROVE-001`, `BP-BOARDING-OCCUPANCY-001`, `BP-BOARDING-PLACE-001`, `BP-BOARDING-RETURN-001`, `BP-BOARDING-ROLL-CALL-001`, `BP-BOARDING-WELFARE-001` | ATOMIC_REQUIREMENT / FULL_SCOPE_PROPOSAL_UNAPPROVED | 013 | 001..012 |
 
 ---
+
+### Dormitory duty assignments (FR-019, FR-020; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)
+
+- **FR-019** (BP-BOARDING-WELFARE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main): A school MUST record who holds `WELFARE_READ` or `WELFARE_WRITE` for one dormitory as appended, effective-dated decisions (issue, correction, revocation) under `/boarding/schools/{schoolId}/welfare-assignments`, with reason, evidence reference and provenance. No decision is edited or removed.
+- **FR-020** (BP-BOARDING-PLACE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main): A school MUST record who holds `BOARDING_PLACE` or `BOARDING_OCCUPANCY` for one dormitory in the same way under `/boarding/schools/{schoolId}/placement-assignments`.
+- **Who decides and reads (FR-019, FR-020; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: The caller MUST be a staff member of the school in the path (feature-30 FR-072, FR-073: a live school role grant), MUST hold that school's named-approver nomination for `boarding.welfare_assignments` or `boarding.placement_assignments` respectively (feature-30 FR-019, FR-022), and MUST hold no forbidden duty (feature-30 FR-037). The service checks the nomination; a nomination is never a catalogue capability. Nobody decides an assignment of their own (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`). Transitional: a person holding only a role label still passes RolesGuard today; the target is that a label alone admits nobody; the grant path is the one the designed chain uses. The acceptance criteria below are the grant-only ones.
+
+Acceptance, for each of the two lifecycles (PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main):
+
+- **AS-BA-AC1**: A staff member who holds only a role grant can be named approver of the family by the school's issuer.
+- **AS-BA-AC2**: A person the school did not name is refused (403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` on a decision, 403 on the history) and nothing is written.
+- **AS-BA-AC3**: The named approver of one school gets at a sibling school, where they hold no grant, the same 404 as for a school that does not exist, on a decision and on the history, and nothing is written.
+- **AS-BA-AC4**: The named approver records a decision at their school and reads it in the history.
+- **AS-BA-AC5**: A revocation dated today brings forward an ending scheduled for later; after it, no later ending can be appended (409).
+- **AS-BA-AC6**: A revocation also cancels a replacement that is scheduled and has not started; a scheduled replacement can itself be revoked. The history says who ended it and when, and after its start date the person holds nothing.
+- **AS-BA-AC7**: An assignment and its scheduled replacement can be ended after their person is offboarded; creating or replacing needs a live staff member.
+- **AS-BA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409).
+- **AS-BA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
+- **AS-BA-AC10** (PROVISIONAL, ledger BM-185): Whether the caller is the school's named approver is decided before any target is read. A staff member of the school who is not gets the same 403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` for a real target and an unknown one, and nothing is written.
+
+- **Placement route admission (BP-BOARDING-PLACE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: `POST /boarding/placements` MUST take the school from the stored room under the caller's tenant, never from the request. Only a live staff member of that school (feature-30 FR-072) outside a support session is admitted, and the service still requires `BOARDING_PLACE` for the dormitory.
+
+Acceptance of the placement route (PROVISIONAL, ledger BM-152):
+
+- **AS-PR-AC1**: A staff member who holds only access grants and `BOARDING_PLACE` for the dormitory places a learner.
+- **AS-PR-AC2**: A room of a sibling school where the caller is not staff answers 404 "Room not found", even when a `BOARDING_PLACE` assignment names the caller there.
+- **AS-PR-AC3**: A room of another tenant and a room that does not exist answer the same 404 "Room not found".
+- **AS-PR-AC4**: A support or impersonated session answers the same 404 "Room not found".
+- **AS-PR-AC5**: A staff member of the school without `BOARDING_PLACE` is refused (403 `BOARDING_CAPABILITY_REQUIRED`).
+- **AS-PR-AC6**: A staff member without `BOARDING_PLACE` gets the same 403 `BOARDING_CAPABILITY_REQUIRED` for a placed learner, an unknown learner, a placeable learner and a replayed intent, and no placement is returned.
+- **AS-PR-AC7** (PROVISIONAL, ledger BM-185): `POST /boarding/placements/{id}/end` takes the rule of create: a staff member of the placement room's school who holds `BOARDING_PLACE` for its dormitory ends it, and a role label alone does not.
+- **AS-PR-AC8** (PROVISIONAL, ledger BM-185): A caller without `BOARDING_PLACE` gets the same 403 `BOARDING_CAPABILITY_REQUIRED` for an existing placement and one that does not exist, and nothing is written.
+- **AS-PR-AC9** (PROVISIONAL, ledger BM-185): A holder of `BOARDING_PLACE` gets the same 404 "Allocation not found" for a sibling school's placement and one that does not exist, and nothing is written.
+- **AS-PR-AC10** (PROVISIONAL, ledger BM-206): `POST /boarding/allocations/{id}/end` takes the same rule as `POST /boarding/placements/{id}/end`: a caller who could not place in that room cannot end the allocation (403 `BOARDING_CAPABILITY_REQUIRED`), whatever role label they hold; another school's allocation is 404 "Allocation not found". The student soft-delete cascade releases beds on its own path, which no controller imports.
+- **AS-PR-AC11** (PROVISIONAL, ledger BM-206): A lifecycle act that vacates a bed (enrolment withdrawal, student status change or delete, sync delete, erasure) acts under its own authority and needs no `BOARDING_PLACE`; the withdrawal records its actor.
+- **AS-PR-AC12** (PROVISIONAL, ledger BM-232): Only allocations that hold a bed are unique per room, bed and academic year: after a placement ends, the same bed is filled again in the same year, and two live holders are still refused by the database.
+- Every refusal above writes nothing.
+
+Acceptance of the welfare event write order (BP-BOARDING-WELFARE-001; PROVISIONAL, ledger BM-185):
+
+- **AS-WE-AC1**: A caller who holds no `WELFARE_WRITE` in scope gets the same 403 "Welfare capability required for this learner" for an unknown learner and a real one, and nothing is written; the duty is asked before the learner is read.
 
 ## Assumptions
 
@@ -264,6 +314,10 @@ Proposed operations (`catalogue_operation_id` assigned by LB-09). All mutations 
 | `GET` | `/boarding/roll-calls/{id}` | BP-BOARDING-ROLL-CALL-001 | current version plus any conflicting submitted versions with author and time | 404 out of scope |
 | `POST` | `/boarding/leave-decisions/{id}/appeal` and `/boarding/leave-decisions/{id}/correction` | BP-BOARDING-LEAVE-APPROVE-001 | `AppealLeaveDto` / `CorrectLeaveDto` (`reason`, `base_version`, `intent_id`); new linked decision version, original retained; the original decider cannot decide the appeal | 409 `STALE_VERSION`, 403 conflicted reviewer |
 | `GET` | `/boarding/welfare-events?learner_id=` | BP-BOARDING-WELFARE-001 | restricted projection for the purpose-limited audience only; every read writes a `welfare read` audit fact; cursor `limit` <= 100 | 404 for any caller outside the audience (no existence leak) |
+| `POST` | `/boarding/diet-limits` | FR-014 DL-1, DL-2 | `DeclareDietLimitDto` (`intent_id`, `learner_id`, `diet_limit`) -> `DietLimitView`; guardian relationship only | 404 not a current guardian or unknown learner, 409 `INTENT_CONFLICT`, 422 limit cap |
+| `GET` | `/boarding/diet-limits?learner_id=` | FR-014 DL-4 | guardian's view: `items`, `pagination: LIVE_KEYSET`, `total`, `next_cursor`; `limit` <= 100 | 404 as above |
+| `POST` | `/boarding/diet-limits/{id}/withdraw` | FR-014 DL-3 | `WithdrawDietLimitDto` (`intent_id`) -> `DietLimitView` with `withdrawn_at`; row kept | 404 as above; 403 another current guardian's declaration while the declarer is still a guardian; 409 `INTENT_CONFLICT` |
+| `GET` | `/boarding/catering/dietary-requirements` (existing) | FR-014 DL-5 | counts per declared limit; never a clinical source | unchanged |
 
 Authorization predicate for every row: authenticated principal, exact capability, `tenant_id` + leaf `organization_id`, dormitory/learner relationship, then fresh custody and policy facts for leave, departure, handover and return. Rate limits: authenticated default plus a stricter per-actor bucket on departure, handover and return; provisional planning value 30 transitions per actor per minute and 60 roll-call submissions per dormitory per hour, calibrated by LB-34 (see the rate-limit contract below). LB-34 calibration MUST account for post-holiday bulk returns (planning assumption: up to 200 learners recorded in 30 minutes by one or two house parents). DTOs use class-validator and Swagger decorators; OpenAPI and generated clients are regenerated through the pinned scripts.
 
@@ -305,6 +359,7 @@ Migrations only, RLS on every new table, `tenant_id` and leaf `organization_id` 
 | `boarding_leave_requests` / `_decisions` | request, decision, reasons, `custody_snapshot_ref`, `policy_version`, appeal/correction links |
 | `boarding_departures`, `boarding_handovers`, `boarding_returns` | one table per transition, `leave_id`, evidence refs, unique `(leave_id, intent_id)`; ordering guarded by constraint |
 | `boarding_welfare_events` | restricted read grant, purpose-limited audience, no dashboard join |
+| `boarding_diet_limits` (FR-014, delivered) | `tenant_id`, `organization_id`, `student_id`, `guardian_id`, `declared_by`, `intent_id`, `diet_limit`, `created_at` (served as `declared_at`), `withdrawn_at`, `withdrawn_by`, `withdraw_intent_id`; unique `(tenant_id, declared_by, intent_id)` and `(tenant_id, withdrawn_by, withdraw_intent_id)`; one current row per learner, guardian and lower-cased limit |
 
 Existing `bed_allocations`, `dormitories.current_occupancy`, `exeat_requests` and raw-SQL `hostel_attendance` are migrated forward by expand/contract: backfill the leaf, split exeat approval from sign-out/sign-in into the new transition tables, derive occupancy from observations (counter becomes a verified projection), and retain all history (no cascading deletes of leave or return history). Never hand-edit generated Prisma/Supabase types.
 
@@ -796,7 +851,7 @@ These exact paths are this feature's `implementation_paths` in `features/anchors
 
 ## Out of Scope
 
-- Mess, catering, meal plans, kitchen inventory and mess-bill payment state (legacy boarding sub-modules; finance side in BPA-FINANCE-COLLECTION).
+- Mess, catering, meal plans, kitchen inventory and mess-bill payment state (legacy boarding sub-modules; finance side in BPA-FINANCE-COLLECTION). The one exception is FR-014: where the catering dietary view takes its data from.
 - University hostels and semester hostel allocation (`hostel_allocations`, tertiary registration; graph features BPB-TERTIARY-REGISTRATION and related).
 - School transport and boarding/alighting on routes (graph feature BPA-TRANSPORT).
 - Clinical care of boarders (feature-07-clinical) and counselling referrals (graph feature BPA-COUNSELING); this feature only guarantees their detail never appears on the dormitory dashboard.

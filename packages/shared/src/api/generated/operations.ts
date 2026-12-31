@@ -320,6 +320,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/policy/drafts',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationPolicyController_pending: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/policy/drafts/pending',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationPolicyController_sign: {
     method: 'POST',
     path: '/api/v1/academic-publication/policy/drafts/{id}/sign',
@@ -3768,6 +3773,11 @@ export const API_OPERATIONS = {
   CommAudienceController_draft: {
     method: 'POST',
     path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listCandidates: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/member-candidates',
     tags: ['Communication'],
   },
   CommAudienceController_listDraftMembers: {
@@ -12302,6 +12312,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/messages',
     tags: ['Real-Time Messages'],
   },
+  RecipientLinkCandidatesController_guardians: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links/guardian-candidates',
+    tags: ['Communication'],
+  },
+  RecipientLinkCandidatesController_learners: {
+    method: 'GET',
+    path: '/api/v1/communication/recipient-links/learner-candidates',
+    tags: ['Communication'],
+  },
   RecipientLinkController_change: {
     method: 'PATCH',
     path: '/api/v1/communication/recipient-links/{id}',
@@ -13660,6 +13680,11 @@ export const API_OPERATIONS = {
   SecurityRoundObservationsController_record: {
     method: 'POST',
     path: '/api/v1/security-ops/rounds/{roundId}/observations',
+    tags: ['SecurityOps'],
+  },
+  SecurityRoundOptionsController_list: {
+    method: 'GET',
+    path: '/api/v1/security-ops/round-appointment-options',
     tags: ['SecurityOps'],
   },
   SecurityVisitorsController_checkIn: {

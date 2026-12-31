@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:88b08da44344bfaab6672c03e38ac01bfc950557ca6d39bbd1bf22452ed7f9bd",
-  "count": 3515,
+  "digest": "sha256:a905930508dc696e865736e515f695420a1a4a44a3edd4094e1465e8dd94dbf7",
+  "count": 3520,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1642,6 +1642,20 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/academic-publication/policy/current",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic-publication/policy/drafts/pending",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/policy/drafts/pending",
       "owning_module": "academic-publication",
       "auth_class": "supabase-session",
       "guards": [
@@ -6469,6 +6483,19 @@
       "source": "backend/src/communication/audiences/comm-audience.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/communication/audiences/member-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/audiences/member-candidates",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/audiences/comm-audience.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/communication/broadcast/recipient-counts",
       "surface": "backend-http",
       "method": "GET",
@@ -6794,6 +6821,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/recipient-link.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/recipient-links/guardian-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/recipient-links/guardian-candidates",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/recipient-link-candidates.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/recipient-links/learner-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/recipient-links/learner-candidates",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/recipient-link-candidates.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/communication/settings",
@@ -17814,6 +17869,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/security-ops/security-retention-policies.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security-ops/round-appointment-options",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security-ops/round-appointment-options",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-round-options.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/security-ops/round-appointments",

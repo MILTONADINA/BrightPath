@@ -1,4 +1,8 @@
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  type PipeTransform,
+} from '@nestjs/common';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { UserRole } from '../../auth/roles.decorator';
 import { requireActorId } from '../../common/require-actor-id';
@@ -47,4 +51,12 @@ export function parseTvetUnitKey(unitKey: string): string {
     throw new BadRequestException('Invalid unit key');
   }
   return unitKey;
+}
+
+/** The same rule at the route boundary. */
+@Injectable()
+export class TvetUnitKeyPipe implements PipeTransform<string, string> {
+  transform(value: string): string {
+    return parseTvetUnitKey(value);
+  }
 }

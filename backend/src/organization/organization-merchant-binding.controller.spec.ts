@@ -5,12 +5,13 @@
  * POST .../:id/revocation and GET /organization/merchant-bindings, and the
  * DTOs that bound them. Written per the owner order of 2026-11-10; not yet run.
  */
+import {
+  overrideInstitutionAuthorityForTest,
+  provenRequest,
+} from './organization-authority.spec-fixture';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import {
-  INSTITUTION_AUTHORITY_OPERATIONS as OPS,
-  overrideInstitutionAuthorityForTest,
-} from '../common/capabilities/institution-model-authority.capabilities';
+import { INSTITUTION_AUTHORITY_OPERATIONS as OPS } from '../common/capabilities/institution-model-authority.capabilities';
 import {
   InstitutionModelMerchantBindingApproveDto,
   InstitutionModelMerchantBindingProposeDto,
@@ -31,8 +32,8 @@ import {
 const MAKER = '93000000-0000-4000-8000-000000000001';
 const APPROVER = '93000000-0000-4000-8000-000000000002';
 const OP = 'sandbox.collect';
-const makerReq = { user: { sub: MAKER, tenant_id: TENANT } } as any;
-const approverReq = { user: { sub: APPROVER, tenant_id: TENANT } } as any;
+const makerReq = provenRequest(MAKER) as any;
+const approverReq = provenRequest(APPROVER) as any;
 let seq = 0;
 const uuid = () => `93000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`;
 

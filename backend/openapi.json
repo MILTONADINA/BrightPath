@@ -9201,6 +9201,16 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Part of the name",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -383420,6 +383430,10 @@
               "LIVE_KEYSET"
             ]
           },
+          "complete": {
+            "type": "boolean",
+            "description": "True on the last page"
+          },
           "next_cursor": {
             "type": "string",
             "format": "uuid",
@@ -383429,6 +383443,7 @@
         "required": [
           "items",
           "pagination",
+          "complete",
           "next_cursor"
         ]
       },

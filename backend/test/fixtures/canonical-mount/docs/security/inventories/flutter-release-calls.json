@@ -1867,6 +1867,46 @@
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
     },
     {
+      "handler": "TenantSubscriptionTermsController.startTrial",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "EntitlementSuspensionController.suspend",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "EntitlementSuspensionController.lift",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "OperatorDraftsController.draftManifest",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "CohortProfileReleaseControlController.admit",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "CohortProfileReleaseControlController.transition",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformAdministratorInvitationLifecycleController.revoke",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "PlatformAdministratorInvitationLifecycleController.reissue",
+      "purpose": "PLATFORM_ROLE_GRANT",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "PlatformAdministratorInvitationsController.issue",
       "purpose": "PLATFORM_ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"

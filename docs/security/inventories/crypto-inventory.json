@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 709,
+    "files": 710,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,9 +27,9 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 525,
+      "random": 527,
       "signature": 17,
-      "webcrypto": 50
+      "webcrypto": 51
     },
     "findings": 35,
     "unreviewed_findings": 0
@@ -1901,7 +1901,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            43
+            86
           ]
         }
       ],
@@ -2256,7 +2256,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            123
+            126
           ]
         }
       ],
@@ -11789,6 +11789,32 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/pages/tenancy-lifecycle/platform/OperatorInvitations.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 2,
+          "lines": [
+            54,
+            66
+          ]
+        },
+        {
+          "category": "webcrypto",
+          "operation": "subtle",
+          "algorithm": "SHA-256",
+          "count": 1,
+          "lines": [
+            20
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/pages/tenancy-lifecycle/platform/platform-lifecycle-shared.ts",
       "surface": "portal",
       "uses": [
@@ -11798,7 +11824,7 @@
           "algorithm": "SHA-256",
           "count": 1,
           "lines": [
-            214
+            221
           ]
         }
       ],

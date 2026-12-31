@@ -1,3 +1,4 @@
+import { SCHOOL_GRANT_DOOR_KEY } from '../auth/role-grants/school-grant-door.helper';
 import { ForbiddenException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ClassesController } from './classes.controller';
@@ -66,7 +67,6 @@ describe('ClassesController', () => {
     ['class delete', ClassesController.prototype.remove],
     ['class timetable', ClassesController.prototype.getTimetable],
     ['grade read', ClassesGradeLevelsController.prototype.findAllGradeLevels],
-    ['grade create', ClassesGradeLevelsController.prototype.createGradeLevel],
     ['section read', ClassesGradeLevelsController.prototype.findAllSections],
   ])(
     'admits both advertised academic-leadership roles for %s',
@@ -80,6 +80,14 @@ describe('ClassesController', () => {
       );
     },
   );
+
+  it('opens grade create to a named grant only, never to a role', () => {
+    const handler = ClassesGradeLevelsController.prototype.createGradeLevel;
+    expect(Reflect.getMetadata(ROLES_KEY, handler)).toBeUndefined();
+    expect(Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, handler)).toBe(
+      'BP-ACADEMIC-LEVEL-001',
+    );
+  });
 
   describe('endpoint delegation', () => {
     const mockSvc = {
@@ -190,16 +198,20 @@ describe('ClassesController', () => {
   });
 
   describe('createGradeLevel', () => {
-    it('should call service with the authenticated actor', async () => {
+    it('should call service with the tenant and the granted schools', async () => {
       const createGradeLevel = jest.fn().mockResolvedValue({ id: 'gl1' });
       Object.assign(mockClassesService, { createGradeLevel });
       const r = await controller.createGradeLevel(
-        { user: { sub: 'u1' } } as any,
+        {
+          user: { sub: 'u1' },
+          tenantId: 't1',
+          organizationScope: { tenantWide: false, organizationIds: ['org1'] },
+        } as any,
         {} as any,
       );
       expect(r).toEqual({ id: 'gl1' });
-      // The actor is the authenticated subject, never a body field.
-      expect(createGradeLevel).toHaveBeenCalledWith('u1', {});
+      // The school comes from the grant, never from the caller's own say.
+      expect(createGradeLevel).toHaveBeenCalledWith('t1', ['org1'], {});
     });
   });
   describe('updateGradeLevel', () => {

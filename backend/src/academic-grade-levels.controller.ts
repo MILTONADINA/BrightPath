@@ -25,7 +25,9 @@ import { GradeLevelsService } from './academic/grade-levels.service';
 import { requireActorId } from './common/require-actor-id';
 import { requireTenantId } from './common/require-tenant-id';
 import { SupabaseGuard } from './auth/supabase.guard';
-import { RolesGuard } from './auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from './auth/roles.guard';
+import { AdmitsSchoolGrant } from './auth/role-grants/school-grant-door.helper';
+import { grantedGrade } from './academic/grade-level-granted-school.helper';
 import { Roles, UserRole } from './auth/roles.decorator';
 import {
   AcademicCreateGradeLevelDto,
@@ -43,16 +45,16 @@ export class AcademicGradeLevelsController {
   constructor(private readonly gradeLevelsService: GradeLevelsService) {}
 
   @Post('grade-levels')
-  @Roles(UserRole.ADMIN)
+  @AdmitsSchoolGrant('BP-ACADEMIC-LEVEL-001')
   @ApiOperation({ summary: 'Create a new grade level' })
   @ApiResponse({ status: 201, description: 'Grade level created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
   createGradeLevel(
-    @Request() req: Express.Request,
+    @Request() req: RoleScopedRequest,
     @Body() data: AcademicCreateGradeLevelDto,
   ) {
     return this.gradeLevelsService.create(
-      requireActorId(req.user?.sub),
+      ...grantedGrade.create(req),
       data as unknown as Prisma.grade_levelsUncheckedCreateInput,
     );
   }
@@ -69,15 +71,17 @@ export class AcademicGradeLevelsController {
     UserRole.EXAM_OFFICER,
     UserRole.OWNER,
   )
+  @AdmitsSchoolGrant('BP-ACADEMIC-LEVEL-001')
   @ApiOperation({ summary: 'List all grade levels for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of grade levels' })
   findAllGradeLevels(
-    @Request() req: Express.Request,
+    @Request() req: RoleScopedRequest,
     @Query() query: PaginationQueryDto,
   ) {
     return this.gradeLevelsService.findAll(
       requireActorId(req.user?.sub),
       query,
+      grantedGrade.list(req),
     );
   }
 

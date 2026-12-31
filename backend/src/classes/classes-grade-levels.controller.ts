@@ -24,7 +24,9 @@ import { Prisma } from '@prisma/client';
 import { ClassesService } from './classes.service';
 
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { requestRoleScope } from '../common/request-identity';
 import { Roles } from '../auth/roles.decorator';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import {
@@ -77,15 +79,20 @@ export class ClassesGradeLevelsController {
   }
 
   @Post('grade-levels')
-  @Roles(...CLASSES_WRITE_ROLES)
+  @AdmitsSchoolGrant('BP-ACADEMIC-LEVEL-001')
   @ApiOperation({ summary: 'Create a new grade level' })
   @ApiResponse({ status: 201, description: 'Grade level created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
-  createGradeLevel(@Req() req: Request, @Body() data: CreateGradeLevelDto) {
+  createGradeLevel(
+    @Req() req: RoleScopedRequest,
+    @Body() data: CreateGradeLevelDto,
+  ) {
+    requireActorId(req.user?.sub);
     return this.classesService.createGradeLevel(
-      requireActorId(req.user?.sub),
+      requireTenantId(req.tenantId),
+      requestRoleScope(req).organizationIds,
       data as unknown as Prisma.grade_levelsUncheckedCreateInput,
     ); // DTO→Prisma type bridge
   }

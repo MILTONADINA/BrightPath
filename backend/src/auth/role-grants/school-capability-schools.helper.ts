@@ -5,12 +5,12 @@
  */
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
-import { rolesHolding } from './first-school-role.catalogue';
 import {
   holdsCapability,
   type CapabilityHoldingClient,
 } from './school-capability-holding.helper';
 import { isSchoolCapability } from './school-capability.catalogue';
+import { readerRolesHolding } from './school-capability-reader-roles.helper';
 
 /** A read cut short can only hide a school, never add one. */
 const CANDIDATE_CAP = 200;
@@ -37,11 +37,7 @@ export async function schoolsHolding(
       status: 'ACTIVE',
       OR: [
         {
-          role: {
-            in: rolesHolding(capability).filter(
-              (role) => role !== 'platform_operator',
-            ),
-          },
+          role: { in: readerRolesHolding(capability) },
         },
         { role: null, delegable: false, operations: { has: capability } },
       ],

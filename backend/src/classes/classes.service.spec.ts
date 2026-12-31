@@ -828,21 +828,16 @@ describe('ClassesService', () => {
       };
     });
 
-    it('should create a grade level for the user tenant', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tenant-1',
-      });
-      mockPrismaService.organizations.findFirst.mockResolvedValue({
-        id: 'org1',
-      });
-      mockPrismaService.organizations.findMany.mockResolvedValue([
-        { id: 'org1' },
-      ]);
+    it('should create a grade level at the granted school', async () => {
       const input = { name: 'Grade 1', level_order: 1 };
       const created = { id: 'gl1', ...input, tenant_id: 'tenant-1' };
       (mockPrismaService as any).grade_levels.create.mockResolvedValue(created);
 
-      const result = await service.createGradeLevel('user-1', input as any);
+      const result = await service.createGradeLevel(
+        'tenant-1',
+        ['org1'],
+        input as any,
+      );
 
       expect(result).toEqual(created);
       expect(
@@ -857,30 +852,15 @@ describe('ClassesService', () => {
       );
     });
 
-    it('should throw ForbiddenException when user has no tenant', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue(null);
-
-      await expect(
-        service.createGradeLevel('bad-user', { name: 'X' } as any),
-      ).rejects.toThrow('Tenant not found');
-    });
-
-    // R53-01: a client organization_id pointing at another tenant's org must be
+    // R53-01: a client organization_id outside the granted schools must be
     // rejected BEFORE the write (Prisma bypasses RLS).
-    it('rejects a cross-tenant organization_id', async () => {
-      (mockPrismaService as any).profiles.findUnique.mockResolvedValue({
-        tenant_id: 'tenant-1',
-      });
-      (mockPrismaService as any).organizations.findFirst.mockResolvedValue(
-        null,
-      );
-
+    it('rejects an organization_id outside the grant', async () => {
       await expect(
-        service.createGradeLevel('user-1', {
+        service.createGradeLevel('tenant-1', ['org1'], {
           name: 'Grade 1',
           organization_id: 'foreign-org',
         } as any),
-      ).rejects.toThrow(/not found/i);
+      ).rejects.toThrow('Name the school');
       expect(
         (mockPrismaService as any).grade_levels.create,
       ).not.toHaveBeenCalled();

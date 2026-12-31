@@ -4,6 +4,7 @@ import {
   SCHOOL_CAPABILITY_PAIRS,
   isSchoolCapability,
 } from '../auth/role-grants/school-capability.catalogue';
+import { readerRolesHolding } from '../auth/role-grants/school-capability-reader-roles.helper';
 
 describe('FR-080 the closed school capability catalogue', () => {
   const ids = Object.keys(SCHOOL_CAPABILITIES);
@@ -13,9 +14,15 @@ describe('FR-080 the closed school capability catalogue', () => {
       (id) =>
         id.startsWith('access.') ||
         id.startsWith('school.named_approver.') ||
-        rolesHolding(id).length > 0,
+        (rolesHolding(id).length > 0 && !SCHOOL_CAPABILITIES[id].namedOnly),
     );
     expect(forbidden).toEqual([]);
+    // Feature 30, "Who may create a grade level": the one role operation that
+    // is also grantable by name, and no role holds it through the reader.
+    expect(ids.filter((id) => SCHOOL_CAPABILITIES[id].namedOnly)).toEqual([
+      'BP-ACADEMIC-LEVEL-001',
+    ]);
+    expect(readerRolesHolding('BP-ACADEMIC-LEVEL-001')).toEqual([]);
     expect(ids.length).toBeGreaterThan(300);
   });
 

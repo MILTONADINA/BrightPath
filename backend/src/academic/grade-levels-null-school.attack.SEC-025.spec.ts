@@ -206,12 +206,11 @@ describe('SEC-025 / INV-TENANCY-002: academic NULL-school mutation authority', (
   );
 
   it.each([null, undefined])(
-    'school authority cannot create tenant-wide content (%s)',
+    'a create with no school named (%s) is never tenant-wide',
     async (organization_id) => {
       await expect(
-        service.create('school-admin', { ...CREATE_INPUT, organization_id }),
-      ).rejects.toBeInstanceOf(ForbiddenException);
-      expect(f.fake.grade_levels.create).not.toHaveBeenCalled();
+        service.create(TENANT, [SCHOOL], { ...CREATE_INPUT, organization_id }),
+      ).resolves.toMatchObject({ organization_id: SCHOOL });
     },
   );
 
@@ -236,12 +235,9 @@ describe('SEC-025 / INV-TENANCY-002: academic NULL-school mutation authority', (
     expect(f.rows.some((row) => row.id === GLOBAL)).toBe(false);
   });
 
-  it('tenant-wide create and own-school create/update remain allowed', async () => {
+  it('own-school create/update remain allowed', async () => {
     await expect(
-      service.create('tenant-admin', { ...CREATE_INPUT, name: 'Tenant grade' }),
-    ).resolves.toMatchObject({ tenant_id: TENANT, name: 'Tenant grade' });
-    await expect(
-      service.create('school-admin', {
+      service.create(TENANT, [SCHOOL], {
         ...CREATE_INPUT,
         name: 'School grade',
         organization_id: SCHOOL,

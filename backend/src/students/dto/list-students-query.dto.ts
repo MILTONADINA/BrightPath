@@ -38,4 +38,13 @@ export class ListStudentsQueryDto extends OffsetPaginationQueryDto {
   @IsOptional()
   @IsUUID()
   class_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'List one school only. It must be a school the caller may read; it narrows the list and never widens it.',
+    format: 'uuid',
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string;
 }

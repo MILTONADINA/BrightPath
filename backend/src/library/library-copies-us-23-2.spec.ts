@@ -387,7 +387,7 @@ describe('US-23.2 physical copies are scoped, unique and retired without closing
     expect(touched).toEqual([]);
   });
 
-  it('BP-GLOBAL-AC-003 FR-001 retiring derives scope from the actor: the lookup predicates tenant and school, and a sibling-school copy is a uniform not-found with no write', async () => {
+  it('feature 23 BP-GLOBAL-AC-003 FR-001 retiring derives scope from the actor: the lookup predicates tenant and school, and a sibling-school copy is a uniform not-found with no write', async () => {
     copyRow = {
       id: 'copy-s2',
       tenant_id: 'tenant-us232',

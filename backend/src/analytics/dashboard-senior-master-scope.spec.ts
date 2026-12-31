@@ -58,6 +58,7 @@ describe('senior_master dashboard access (INV-TENANCY-020)', () => {
       classes: { count: jest.fn().mockResolvedValue(0) },
       user_invitations_v2: { count: jest.fn().mockResolvedValue(0) },
       attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
         aggregate: attendanceAggregate,
         count: attendanceCount,
       },

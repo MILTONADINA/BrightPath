@@ -281,7 +281,7 @@ describe('web and bearer credential boundary', () => {
     }
   });
 
-  it('BP-SESSION-CREATE-001 sign-in gives the browser only an opaque HttpOnly cookie and a CSRF token, an unsafe request needs that token, a cookie beside a bearer is refused before any effect, and the bearer path works on its own', async () => {
+  it('BP-SESSION-CREATE-001 sign-in gives the browser only an HttpOnly session cookie and a CSRF token, an unsafe request needs that token, a cookie beside a bearer is refused before any effect, and the bearer path works on its own', async () => {
     const server = app.getHttpServer();
     const browser = {
       Origin: ORIGIN,

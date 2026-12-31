@@ -1,0 +1,101 @@
+{
+  "verdict": "PARTIAL",
+  "head": "73cb133204 (last work commit; the commit after it adds only this report)",
+  "built": [
+    "J067: POST /api/v1/platform/custom-reports stores a definition about ONE school (platform.custom_report.create), with GET (platform.custom_report.list, keyset, max 100).",
+    "J068: POST /api/v1/platform/custom-reports/:id/run (platform.custom_report.run) reads one keyset page of that school's control-plane rows, defined columns only.",
+    "Tables platform_custom_reports and platform_custom_report_columns: non-null tenant_id, typed columns, row security, SELECT and INSERT only for service_role. No finding on them from the persistence or migration RLS checks.",
+    "Portal /platform-admin/reports: 'Custom Reports' menu entry, school picker (no typed id), save, run, next page, save and run failures shown as failures.",
+    "Three catalogue rows citing pending BP-PLATFORM-REPORT-001, on no release list, added to PENDING_REGISTRATION. They have a BFF execution identity (first-school-platform-execution.helper.ts); no profile names them.",
+    "origin/dev 9f402f1494 merged into the base 0453032663; generated files and pins rewritten by their writers. dev has moved since (79013159); not merged again."
+  ],
+  "missing": [
+    "Cross-school reports: a definition without one school needs a tenant-less table, which needs a closed catalogue class entry the brief forbids.",
+    "Sources students and staff (on the old screen) are not offered: feature 37 FR-002 denies school content to the platform operator.",
+    "Filters, sort, edit and delete of a definition. Edit and Delete controls were removed from the screen; deleteCustomReport still refuses.",
+    "A grant-only operator (no platform_admin role row) is refused: the routes use the existing platform convention (live grant AND role). Admitting case waits for an owner decision; the tests' admitted caller is a ROLE-LABEL plus grant case.",
+    "Six-point bar item 5 in part: the menu entry is role-filtered like the other platform entries, not gated on a BP-* capability id (that needs BP-PLATFORM-REPORT-001 in the platform_operator role capabilities). Items 2 and 4 hold only for a person who has both the grant and the role row.",
+    "Postgres preflight, the migration on a real database, and a browser run were not executed. The admitting tests use in-memory stores."
+  ],
+  "questions": [
+    "OQ-J067-1 (PROVISIONAL, default taken: one school per report): should platform reports span schools? It needs a reviewed CONTROL_PLANE contract for the definition table.",
+    "OQ-J067-2 (PROVISIONAL, default taken: grant and role): should a grant-only operator be admitted? It needs an entry in platform-routes-outside-roles-guard.spec-helper.ts with a ruling.",
+    "OQ-J067-3: should BP-PLATFORM-REPORT-001 be a platform_operator capability so the menu entry can be gated on it?"
+  ],
+  "design_choices": [
+    "Did not reuse POST /reports/templates: it is school-scoped, admitted by role labels, stores Json settings and has no run.",
+    "GET /platform/custom-reports moved from PlatformInsightsController (empty stub, label only) to PlatformCustomReportsController and now also requires the live grant: narrower than before.",
+    "Run stores nothing; CSV export on the screen covers only the page shown (it existed before)."
+  ],
+  "spec_map": [
+    {
+      "criterion": "FR-022",
+      "clause": "features/feature-52-api-cohort-export.md FR-022",
+      "test": "backend/src/platform/custom-reports/platform-custom-reports.spec.ts :: FR-022 (two tests)",
+      "red": "not captured: backend code was written before its test",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/platform/custom-reports/platform-custom-reports.service.ts"
+    },
+    {
+      "criterion": "FR-023",
+      "clause": "FR-023",
+      "test": "backend/src/platform/custom-reports/platform-custom-reports.spec.ts :: FR-023",
+      "red": "not captured",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/platform/custom-reports/platform-custom-reports.controller.ts"
+    },
+    {
+      "criterion": "FR-024",
+      "clause": "FR-024",
+      "test": "backend/src/platform/custom-reports/platform-custom-reports.spec.ts :: FR-024",
+      "red": "not captured",
+      "green": "Tests: 4 passed, 4 total",
+      "code": "backend/src/platform/custom-reports/custom-report-sources.helper.ts"
+    },
+    {
+      "criterion": "FR-025",
+      "clause": "FR-025",
+      "test": "apps/portal/src/tests/bindings-1/custom-reports.test.tsx",
+      "red": "5 of 5 failed, e.g. Unable to find role=\"button\" and name `/new report/i`",
+      "green": "Tests 5 passed (5)",
+      "code": "apps/portal/src/pages/platform/CustomReportBuilder.tsx"
+    }
+  ],
+  "changed_assertions": [
+    "feature-52 FR-019: was 'save, run and delete refused' -> delete refused; save and run governed by FR-022..025.",
+    "tests/lib/api/platform.test.ts: authoring refused / run refused / GET without params -> POST body sent / run page read / GET with limit.",
+    "tests/bindings-1/unavailable.test.tsx: J067 authoring refused -> J067 deletion refused. dead-reads.test.tsx: PB-06 run-refused row removed (replaced by custom-reports.test.tsx run tests).",
+    "tests/bindings-1/verify-contract.test.ts and bindings-2/verify-bindings.py: 'no such operation' rows for J067 and J068 removed (they now exist).",
+    "tests/bindings-1/operations-census.test.ts: loads custom-reports.ts; only deleteCustomReport sends nothing. report-builder.test.tsx: empty list shape and params.",
+    "tests/pages/platform/CustomReportBuilder.test.tsx: 'Coming soon, New Report disabled' -> no notice, New Report enabled.",
+    "backend platform-insights controller and service specs: getCustomReports stub cases removed (handler moved; covered by platform-custom-reports.spec.ts).",
+    "backend fr-002-operator-content-denied.spec.ts imports the new controller; platform-operator-content-routes.ts lists its three routes.",
+    "production-mode-admission-census.spec.ts ADDED_OPERATIONS: three rows with principal PLATFORM_OPERATOR, firstRelease false."
+  ],
+  "checks": {
+    "backend_folders_platform_release-catalogue_release-authority_auth_common": "base (merge commit): 46 failed, 20795 passed, 22 suites failed. Head before the last commit: 50 failed; the 4 extra (3 FR-002, 1 paging) were fixed and their specs rerun green. The other 46 names are the base's.",
+    "portal_src_tests_navigation_pages_hooks_lib": "35 failed, 28171 passed; the same 35 fail on the merge commit.",
+    "typecheck": "backend tsc: no output. portal: 0 errors, PASS.",
+    "unbounded_queries": "PASS: 8842 backend files, 1850 findMany calls, zero unbounded",
+    "god_files": "PASS: 8448 source files scanned with four per-tree floors",
+    "sections_36_43_44": "PASS",
+    "persistence_and_rls": "both fail on platform pricing tables already on dev; nothing on this branch's tables",
+    "release_catalogue_check": "FAIL, inherited, plus STALE_UNMAPPED_BASELINE GET /api/v1/platform/custom-reports (now catalogued)",
+    "wire_contract_check": "FAIL, inherited: floors below measured and platform_school_offers.amount_minor",
+    "restore_note_check": "FAIL, inherited; nothing names this migration"
+  },
+  "owner_must_add": [
+    "Register BP-PLATFORM-REPORT-001 / BP-PLATFORM-REPORT-AC-001 before main."
+  ],
+  "not_done": [
+    "Join: rename provisional migration 20261230100000_platform_custom_reports.sql.",
+    "Join: drop GET /api/v1/platform/custom-reports from backend/release-catalogue-unmapped.baseline.",
+    "Inherited: nest build fails (auth/role-grants/guardian-routes.census.ts imports a jest helper). openapi.json was exported with that one file excluded from a temporary tsconfig.",
+    "Grant-only admitting case waits for an owner decision."
+  ],
+  "commits": [
+    "73cb133204 test(platform): classify the custom report routes and state the list paging mode",
+    "d3527ed40e feat(platform): operator custom reports about one school, create and run (J067, J068)",
+    "bc08da2504 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-b3-unavailable-reports"
+  ]
+}

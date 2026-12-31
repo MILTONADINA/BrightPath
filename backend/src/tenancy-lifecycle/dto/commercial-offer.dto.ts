@@ -13,11 +13,27 @@ import {
   Matches,
   Max,
   Min,
+  ValidateBy,
 } from 'class-validator';
 
 const INTENT_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 const DECIMAL_PATTERN = /^\d{1,12}(\.\d{1,2})?$/;
 const RATE_PATTERN = /^\d(\.\d{1,4})?$/;
+
+/** PROVISIONAL (feature 36 FR-008.b): one level only, no nested value. */
+function HasOnlyScalarValues(): PropertyDecorator {
+  return ValidateBy({
+    name: 'hasOnlyScalarValues',
+    validator: {
+      validate: (value: unknown) =>
+        Object.values((value ?? {}) as object).every((entry) =>
+          ['boolean', 'number', 'string'].includes(typeof entry),
+        ),
+      defaultMessage: () =>
+        'each entitlement must be a boolean, a number or a string',
+    },
+  });
+}
 
 export const OFFER_BILLING_PERIODS = ['agreement', 'month', 'year'] as const;
 export const OFFER_TRIAL_CONVERSIONS = ['none'] as const;
@@ -70,6 +86,7 @@ export class TenancyLifecycleCreateOfferDto {
 
   @ApiProperty({ description: 'Operation entitlements granted by these terms' })
   @IsObject()
+  @HasOnlyScalarValues()
   entitlements!: Record<string, unknown>;
 
   @ApiPropertyOptional({

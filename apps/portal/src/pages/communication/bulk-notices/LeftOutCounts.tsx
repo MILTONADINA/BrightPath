@@ -13,7 +13,11 @@ const REASONS = {
 export function LeftOutCounts({ leftOut }: { leftOut: LeftOut | undefined }) {
   // Not counted is not zero (INV-TRUTH-001).
   if (!leftOut) {
-    return <Typography variant="body2">The guardians who would receive it could not be counted.</Typography>;
+    return (
+      <Typography variant="body2">
+        The guardians who would receive it could not be counted.
+      </Typography>
+    );
   }
   return (
     <Box>

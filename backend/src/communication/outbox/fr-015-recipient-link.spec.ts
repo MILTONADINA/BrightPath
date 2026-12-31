@@ -208,6 +208,18 @@ describe('feature-09 recipient link row proofs', () => {
     expect(fake.guardians.every((g) => g.sms_opt_in === true)).toBe(true);
   });
 
+  it('FR-012 a queued send to a guardian with no account is suppressed: nobody can have consented', async () => {
+    const fake = threeLearnerFake(links());
+    await enqueue(fake, [LEARNER_A]);
+    fake.guardians[0].user_id = null;
+
+    const { adapter, run } = drain(fake);
+
+    expect(await run()).toMatchObject({ accepted: 0, suppressed: 1 });
+    expect(row(fake, LINK_A).suppression_reason).toBe('RECIPIENT_OPTED_OUT');
+    expect(adapter.send).not.toHaveBeenCalled();
+  });
+
   it('BP-COMMS-RECIPIENT-LINK-AC-001 FR-015: a delayed dispatch after a link was narrowed or revoked reaches only the person whose current purpose and interval still hold', async () => {
     const fake = threeLearnerFake(links());
     await enqueue(fake, [LEARNER_A, LEARNER_B, LEARNER_C]);

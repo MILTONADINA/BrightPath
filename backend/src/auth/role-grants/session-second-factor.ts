@@ -42,6 +42,11 @@ export function secondFactorProven(req: {
   }
 }
 
+/** True inside a request, where a refusal can ask for the factor. */
+export function inSession(): boolean {
+  return requests.getStore() !== undefined;
+}
+
 export function sessionFactorProven(personId: string): boolean {
   const request = requests.getStore();
   return (

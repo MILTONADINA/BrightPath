@@ -1,3 +1,4 @@
+import { releaseOnStepUp } from '../common/errors/step-up-refusal.exception';
 import { Injectable } from '@nestjs/common';
 import { TvetPlacementCapability } from '../common/capabilities/tvet-placement.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
@@ -54,7 +55,7 @@ export async function assertPlacementCapability(
   const granted = await source.granted(query);
   if (granted.includes(capability)) return;
   // A holder who only lacks the second factor is asked for it, not told no.
-  await source.requireFactor?.(query, capability);
+  await source.requireFactor?.(query, capability).catch(releaseOnStepUp);
   logPlacementDenial(capability, ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED);
   throw new DomainException(
     ErrorCode.PLACEMENT_CAPABILITY_UNGRANTED,

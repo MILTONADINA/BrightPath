@@ -738,6 +738,11 @@ const MFA_PROOF: readonly string[] = [
   'platform.pricing.school_offer.approve',
   'profile.cells.draft',
   'profile.cells.publish',
+  // Feature 36 J091 and J135: the plan feature and operation map writes.
+  'platform.plan_entitlements.draft',
+  'platform.plan_entitlements.publish',
+  'platform.entitlement_maps.draft',
+  'platform.entitlement_maps.publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

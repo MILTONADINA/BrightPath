@@ -4,6 +4,7 @@ import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
 import { RoleGrantsController } from '../../auth/role-grants/role-grants.controller';
+import { OwnerContractController } from '../../platform/owner-contract.controller';
 import { ApproverNominationsController } from '../../approver-grants/approver-nominations.controller';
 import { SchoolCapabilityReadsController } from '../../school-capability-grants/school-capability-reads.controller';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
@@ -68,6 +69,7 @@ type Decider =
   // Versioned timetable (G2.1 slice B): the per-route grant proofs live in the timetable specs.
   | 'TimetableCapabilityGuard'
   // In-handler current-grant reads (no route-level capability guard):
+  | 'TenantOwnerRecordAuthority' // the recorded owner, asked in the handler
   | 'RoleGrantsController' // grantor authority read by the issue/revoke helpers
   | 'AcademicHandlerAdmission' // admitAcademicOperation: schoolCapabilityGrants
   | 'AssetJourneyHandlerAdmission' // admission guard, then service's current admin role scope
@@ -188,6 +190,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   if (guards.includes(TimetableCapabilityGuard))
     return 'TimetableCapabilityGuard';
   if (r.controller === RoleGrantsController) return 'RoleGrantsController';
+  // Feature 36 J108: the handler asks the authority resolver whether the caller
+  // is the recorded owner of the session tenant.
+  if (r.controller === OwnerContractController)
+    return 'TenantOwnerRecordAuthority';
   if (
     r.controller === ApproverNominationsController &&
     guards.includes(ApproverPathSchoolGuard)

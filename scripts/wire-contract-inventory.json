@@ -6,7 +6,7 @@
     "mappedFields": 42,
     "mappings": 45,
     "unmapped": 450,
-    "handlersWithResponseDto": 930
+    "handlersWithResponseDto": 933
   },
   "mapped": [
     {
@@ -1525,14 +1525,14 @@
       "table": "grade_versions",
       "field": "max_value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:50"
     },
     {
       "model": "grade_versions",
       "table": "grade_versions",
       "field": "value",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:47"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication.service.ts:50"
     },
     {
       "model": "grades",
@@ -3121,28 +3121,28 @@
       "table": "students",
       "field": "date_of_birth",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "enrollment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "graduation_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "students",
       "table": "students",
       "field": "withdrawal_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-draft-cohort.helper.ts:57"
+      "serializer": "backend/src/academic-publication/grade-awaiting-publication-names.helper.ts:69"
     },
     {
       "model": "subject_catalog",

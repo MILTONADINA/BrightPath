@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=96 UNCATALOGUED=3963 NOT-ENABLED=684; unsuppressed failures=4647. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=96 UNCATALOGUED=3962 NOT-ENABLED=687; unsuppressed failures=4649. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -381,7 +381,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:152 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| CohortVersionsPage / /academic/cohort-versions | StudentsController_findOne | GET /api/v1/students/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/picker.ts:16 |
+| CohortVersionsPage / /academic/cohort-versions | StudentsPickerController_list | GET /api/v1/students/picker | students.picker.list | no | NOT-ENABLED | apps/portal/src/lib/api/students/picker.ts:16 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1071,6 +1071,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Enrollment / /admin/enrollment | StudentsController_countStudents | GET /api/v1/students/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/core.ts:95 |
 | Enrollment / /admin/enrollment | StudentsController_findOne | GET /api/v1/students/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/core.ts:95 |
 | Enrollment / /admin/enrollment | StudentsController_getStats | GET /api/v1/students/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/core.ts:95 |
+| Enrollment / /admin/enrollment | StudentsPickerController_list | GET /api/v1/students/picker | students.picker.list | no | NOT-ENABLED | apps/portal/src/lib/api/students/core.ts:95 |
 | Enrollment / /admin/enrollment | ClassesSubjectsController_getSubjects | GET /api/v1/classes/:id/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/dashboard-extended.ts:100 |
 | Enrollment / /admin/enrollment | GradesAcademicReportsController_withAssessments | GET /api/v1/grades/student/:studentId/with-assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/dashboard-extended.ts:111 |
 | Enrollment / /admin/enrollment | ParentsController_getChildren | GET /api/v1/parents/:parentId/children | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/dashboard-extended.ts:42 |
@@ -4057,6 +4058,7 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | Students / /students | StudentsController_countStudents | GET /api/v1/students/count | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/core.ts:95 |
 | Students / /students | StudentsController_findOne | GET /api/v1/students/:id | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/core.ts:95 |
 | Students / /students | StudentsController_getStats | GET /api/v1/students/stats | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/core.ts:95 |
+| Students / /students | StudentsPickerController_list | GET /api/v1/students/picker | students.picker.list | no | NOT-ENABLED | apps/portal/src/lib/api/students/core.ts:95 |
 | Students / /students | ClassesSubjectsController_getSubjects | GET /api/v1/classes/:id/subjects | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/dashboard-extended.ts:100 |
 | Students / /students | GradesAcademicReportsController_withAssessments | GET /api/v1/grades/student/:studentId/with-assessments | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/dashboard-extended.ts:111 |
 | Students / /students | ParentsController_getChildren | GET /api/v1/parents/:parentId/children | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/dashboard-extended.ts:42 |

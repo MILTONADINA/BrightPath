@@ -1935,6 +1935,9 @@ import 'package:brightpath_api/src/model/enrolment_policy_controller_draft201_re
 import 'package:brightpath_api/src/model/enrolment_policy_controller_published200_response.dart';
 import 'package:brightpath_api/src/model/enrolment_policy_version_view.dart';
 import 'package:brightpath_api/src/model/enrolment_prerequisite_controller_authorize201_response.dart';
+import 'package:brightpath_api/src/model/enrolment_prerequisite_kind_reads_controller_published200_response.dart';
+import 'package:brightpath_api/src/model/enrolment_prerequisite_record_page_view.dart';
+import 'package:brightpath_api/src/model/enrolment_prerequisite_record_reads_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/enrolment_prerequisite_record_view.dart';
 import 'package:brightpath_api/src/model/enter_result_mark_dto.dart';
 import 'package:brightpath_api/src/model/entitlement_suspension_controller_suspend201_response.dart';
@@ -3515,6 +3518,7 @@ import 'package:brightpath_api/src/model/publish_result_dto.dart';
 import 'package:brightpath_api/src/model/publish_route_dto.dart';
 import 'package:brightpath_api/src/model/publish_schedule_version_dto.dart';
 import 'package:brightpath_api/src/model/published_enrolment_policy_view.dart';
+import 'package:brightpath_api/src/model/published_prerequisite_kinds_view.dart';
 import 'package:brightpath_api/src/model/pwa_install_dto.dart';
 import 'package:brightpath_api/src/model/queue_thank_you_dto.dart';
 import 'package:brightpath_api/src/model/raise_participation_contest_dto.dart';
@@ -3816,6 +3820,12 @@ import 'package:brightpath_api/src/model/research_authority_family_dto.dart';
 import 'package:brightpath_api/src/model/research_authority_status_dto.dart';
 import 'package:brightpath_api/src/model/research_capstone_activity_dto.dart';
 import 'package:brightpath_api/src/model/research_capstone_status_dto.dart';
+import 'package:brightpath_api/src/model/research_catalogue_activate_dto.dart';
+import 'package:brightpath_api/src/model/research_catalogue_activation_dto.dart';
+import 'package:brightpath_api/src/model/research_catalogue_activation_page_dto.dart';
+import 'package:brightpath_api/src/model/research_catalogue_controller_activate201_response.dart';
+import 'package:brightpath_api/src/model/research_catalogue_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/research_catalogue_revoke_dto.dart';
 import 'package:brightpath_api/src/model/research_projects_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/research_projects_page_response_dto.dart';
 import 'package:brightpath_api/src/model/research_review_examiner_dto.dart';
@@ -4166,6 +4176,8 @@ import 'package:brightpath_api/src/model/student_list_meta_response_dto.dart';
 import 'package:brightpath_api/src/model/student_list_response_dto.dart';
 import 'package:brightpath_api/src/model/student_list_section_ref_dto.dart';
 import 'package:brightpath_api/src/model/student_outstanding_invoice_response_dto.dart';
+import 'package:brightpath_api/src/model/student_picker_item_dto.dart';
+import 'package:brightpath_api/src/model/student_picker_page_dto.dart';
 import 'package:brightpath_api/src/model/student_record_owner_response_dto.dart';
 import 'package:brightpath_api/src/model/student_record_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/student_statement_invoice_response_dto.dart';
@@ -4179,6 +4191,7 @@ import 'package:brightpath_api/src/model/student_transcript_page_dto.dart';
 import 'package:brightpath_api/src/model/students_controller_count_students200_response.dart';
 import 'package:brightpath_api/src/model/students_controller_find_one200_response.dart';
 import 'package:brightpath_api/src/model/students_controller_get_stats200_response.dart';
+import 'package:brightpath_api/src/model/students_picker_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/students_profile_controller_get_counseling_sessions200_response.dart';
 import 'package:brightpath_api/src/model/students_records_controller_get_achievements200_response.dart';
 import 'package:brightpath_api/src/model/students_records_controller_get_certificates200_response.dart';
@@ -5010,6 +5023,8 @@ import 'package:brightpath_api/src/model/university_exam_views_controller_manife
 import 'package:brightpath_api/src/model/university_exam_views_controller_record_policy201_response.dart';
 import 'package:brightpath_api/src/model/university_faculty_versions_controller_create_draft200_response.dart';
 import 'package:brightpath_api/src/model/university_faculty_versions_controller_history200_response.dart';
+import 'package:brightpath_api/src/model/university_own_research_project_dto.dart';
+import 'package:brightpath_api/src/model/university_own_research_project_page_dto.dart';
 import 'package:brightpath_api/src/model/university_professional_registration_controller_bind_evidence200_response.dart';
 import 'package:brightpath_api/src/model/university_professional_registration_controller_create_case200_response.dart';
 import 'package:brightpath_api/src/model/university_professional_registration_controller_readiness200_response.dart';
@@ -5043,6 +5058,7 @@ import 'package:brightpath_api/src/model/university_research_examiner_appointmen
 import 'package:brightpath_api/src/model/university_research_examiner_controller_appoint201_response.dart';
 import 'package:brightpath_api/src/model/university_research_grants_controller_create_grant201_response.dart';
 import 'package:brightpath_api/src/model/university_research_grants_controller_participant_data_access200_response.dart';
+import 'package:brightpath_api/src/model/university_research_mine_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/university_research_minimised_examiner_view.dart';
 import 'package:brightpath_api/src/model/university_research_participant_data_access_view.dart';
 import 'package:brightpath_api/src/model/university_research_progress_controller_create_check_in201_response.dart';
@@ -5108,6 +5124,10 @@ import 'package:brightpath_api/src/model/university_tertiary_waitlist_controller
 import 'package:brightpath_api/src/model/university_tertiary_waitlist_controller_offer200_response.dart';
 import 'package:brightpath_api/src/model/university_tertiary_waitlist_join_view.dart';
 import 'package:brightpath_api/src/model/university_tertiary_waitlist_offer_view.dart';
+import 'package:brightpath_api/src/model/university_thesis_list_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/university_thesis_list_item_dto.dart';
+import 'package:brightpath_api/src/model/university_thesis_page_dto.dart';
+import 'package:brightpath_api/src/model/university_thesis_student_dto.dart';
 import 'package:brightpath_api/src/model/unregister_device_token_dto.dart';
 import 'package:brightpath_api/src/model/update_ai_settings_detailed_dto.dart';
 import 'package:brightpath_api/src/model/update_academic_year_dto.dart';
@@ -7333,6 +7353,9 @@ part 'serializers.g.dart';
   EnrolmentPolicyControllerPublished200Response,
   EnrolmentPolicyVersionView,
   EnrolmentPrerequisiteControllerAuthorize201Response,
+  EnrolmentPrerequisiteKindReadsControllerPublished200Response,
+  EnrolmentPrerequisiteRecordPageView,
+  EnrolmentPrerequisiteRecordReadsControllerList200Response,
   EnrolmentPrerequisiteRecordView,
   EnterResultMarkDto,
   EntitlementSuspensionControllerSuspend201Response,
@@ -8913,6 +8936,7 @@ part 'serializers.g.dart';
   PublishRouteDto,
   PublishScheduleVersionDto,
   PublishedEnrolmentPolicyView,
+  PublishedPrerequisiteKindsView,
   PwaInstallDto,
   QueueThankYouDto,
   RaiseParticipationContestDto,
@@ -9214,6 +9238,12 @@ part 'serializers.g.dart';
   ResearchAuthorityStatusDto,
   ResearchCapstoneActivityDto,
   ResearchCapstoneStatusDto,
+  ResearchCatalogueActivateDto,
+  ResearchCatalogueActivationDto,
+  ResearchCatalogueActivationPageDto,
+  ResearchCatalogueControllerActivate201Response,
+  ResearchCatalogueControllerList200Response,
+  ResearchCatalogueRevokeDto,
   ResearchProjectsControllerFindAll200Response,
   ResearchProjectsPageResponseDto,
   ResearchReviewExaminerDto,
@@ -9564,6 +9594,8 @@ part 'serializers.g.dart';
   StudentListResponseDto,
   StudentListSectionRefDto,
   StudentOutstandingInvoiceResponseDto,
+  StudentPickerItemDto,
+  StudentPickerPageDto,
   StudentRecordOwnerResponseDto,
   StudentRecordPageMetaDto,
   StudentStatementInvoiceResponseDto,
@@ -9577,6 +9609,7 @@ part 'serializers.g.dart';
   StudentsControllerCountStudents200Response,
   StudentsControllerFindOne200Response,
   StudentsControllerGetStats200Response,
+  StudentsPickerControllerList200Response,
   StudentsProfileControllerGetCounselingSessions200Response,
   StudentsRecordsControllerGetAchievements200Response,
   StudentsRecordsControllerGetCertificates200Response,
@@ -10408,6 +10441,8 @@ part 'serializers.g.dart';
   UniversityExamViewsControllerRecordPolicy201Response,
   UniversityFacultyVersionsControllerCreateDraft200Response,
   UniversityFacultyVersionsControllerHistory200Response,
+  UniversityOwnResearchProjectDto,
+  UniversityOwnResearchProjectPageDto,
   UniversityProfessionalRegistrationControllerBindEvidence200Response,
   UniversityProfessionalRegistrationControllerCreateCase200Response,
   UniversityProfessionalRegistrationControllerReadiness200Response,
@@ -10441,6 +10476,7 @@ part 'serializers.g.dart';
   UniversityResearchExaminerControllerAppoint201Response,
   UniversityResearchGrantsControllerCreateGrant201Response,
   UniversityResearchGrantsControllerParticipantDataAccess200Response,
+  UniversityResearchMineControllerList200Response,
   UniversityResearchMinimisedExaminerView,
   UniversityResearchParticipantDataAccessView,
   UniversityResearchProgressControllerCreateCheckIn201Response,
@@ -10506,6 +10542,10 @@ part 'serializers.g.dart';
   UniversityTertiaryWaitlistControllerOffer200Response,
   UniversityTertiaryWaitlistJoinView,
   UniversityTertiaryWaitlistOfferView,
+  UniversityThesisListControllerList200Response,
+  UniversityThesisListItemDto,
+  UniversityThesisPageDto,
+  UniversityThesisStudentDto,
   UnregisterDeviceTokenDto,
   UpdateAISettingsDetailedDto,
   UpdateAcademicYearDto,

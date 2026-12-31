@@ -96,7 +96,8 @@ export const proveUniversityCourse: Prover = async (route) => {
       // The scope comes from the grants, so a named sibling never enters it.
       ...same(Object.keys(sibling), `ADMIT:${SCHOOL}`),
       foreignTenant: '403',
-      suppliedTenant: '403',
+      // The tenant is the session's; a supplied header is not read.
+      suppliedTenant: `ADMIT:${SCHOOL}`,
       impersonated: '403',
       noSecondFactor: '403 SECURITY.STEP_UP.REQUIRED',
       afterRevocation: '403',

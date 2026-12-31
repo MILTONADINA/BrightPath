@@ -25,12 +25,25 @@ const person = '30000000-0000-4000-8000-000000000001';
 const subject = '40000000-0000-4000-8000-000000000001';
 const actor = { tenantId: tenant, schoolId: school, personId: person, scope: { tenantWide: false, organizationIds: [school] } };
 const now = new Date('2026-12-22T12:00:00Z');
-const allowedTables = new Set(['lms_governance_versions', 'audit_logs', 'audit_facts']);
+const entryTables = ['lms_governance_capability_entries', 'lms_governance_resource_entries', 'lms_governance_transfer_limit_entries'];
+const allowedTables = new Set(['lms_governance_versions', 'audit_logs', 'audit_facts', ...entryTables]);
 const quote = (name) => { assert.match(name, /^[a-z_]+$/); return `"${name}"`; };
 const encode = (value) => typeof value === 'bigint' ? value.toString() : value instanceof Date ? value.toISOString() : value !== null && typeof value === 'object' ? JSON.stringify(value) : value;
 function delegate(sql, table) {
   assert.ok(allowedTables.has(table));
   return {
+    async createMany({ data }) {
+      for (const row of data) await this.create({ data: row });
+      return { count: data.length };
+    },
+    async findMany({ where, take }) {
+      const { version_id: versions, ...scope } = where;
+      const fields = Object.keys(scope);
+      const predicates = fields.map((field, i) => `${quote(field)}=$${i + 1}`);
+      predicates.push(`version_id = ANY($${fields.length + 1})`);
+      const result = await sql.query(`SELECT * FROM public.${quote(table)} WHERE ${predicates.join(' AND ')} ORDER BY position LIMIT ${Number(take)}`, [...fields.map((field) => encode(scope[field])), versions.in]);
+      return result.rows;
+    },
     async findFirst({ where, orderBy, select }) {
       const fields = Object.keys(where);
       const selected = select ? Object.keys(select).map(quote).join(',') : '*';
@@ -53,6 +66,7 @@ function transport(sql) {
   const audit = delegate(sql, 'audit_facts');
   return {
     lms_governance_versions: delegate(sql, 'lms_governance_versions'),
+    ...Object.fromEntries(entryTables.map((table) => [table, delegate(sql, table)])),
     audit_logs: delegate(sql, 'audit_logs'),
     audit_facts: { ...audit, async create(args) { if (failAudit) throw new Error('synthetic audit outage'); return audit.create(args); } },
     $executeRaw: async (parts, ...values) => {
@@ -80,7 +94,7 @@ try {
     { isNamedApprover: async () => true }, { maxBytesFor: async () => 2048 });
   const entries = {
     lms_capability_profile: { capability: 'materials', outcome_id: 'outcome-1', operation_id: 'materials.read', guardian_reads_enabled: false },
-    lms_external_resource_registry: { host: 'learning.example', path_prefix: '/', allow_subdomains: false, redirect_policy: 'none', tracking_params_allowed: false, age_safety_status: 'approved', accessibility_status: 'approved', link_status: 'available', link_checked_at: '2026-12-22T10:00:00Z', alternative_url: null },
+    lms_external_resource_registry: { host: 'learning.example', path_prefix: '/', allow_subdomains: false, redirect_policy: 'none', tracking_params_allowed: false, age_safety_status: 'approved', accessibility_status: 'approved', link_status: 'available', link_checked_at: '2026-12-22T10:00:00.000Z', alternative_url: null },
     lms_transfer_limits: { category: 'approved-document', limit_bytes: 2048, resumable_approved: false, evidence_ref: 'measurement-1' },
   };
   for (const [family, entry] of Object.entries(entries)) {
@@ -113,7 +127,7 @@ try {
     assert.deepEqual(history.rows, [{ version_no: 1, state: 'published' }, { version_no: 2, state: 'withdrawn' }]);
     console.log(`WITHDRAWAL_PASS family=${family} retained_versions=2 new_reads_refused=1`);
   }
-  for (const statement of ["UPDATE public.lms_governance_versions SET reason='changed'", 'DELETE FROM public.lms_governance_versions', 'TRUNCATE public.lms_governance_versions']) {
+  for (const statement of ["UPDATE public.lms_governance_versions SET reason='changed'", 'DELETE FROM public.lms_governance_versions', 'TRUNCATE public.lms_governance_versions CASCADE']) {
     await assert.rejects(db.exec(statement), /LMS_GOVERNANCE_HISTORY_IMMUTABLE/);
   }
   await db.exec('SET ROLE authenticated');

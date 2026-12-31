@@ -24,11 +24,9 @@ function world() {
     lms_access_policy_versions: {
       id: 'policy',
       version_no: 1,
-      values: {
-        purposes: [LMS_GUARDIAN_PURPOSE],
-        projections: ['summary'],
-        accommodationRules: ['rule'],
-      },
+      purposes: [LMS_GUARDIAN_PURPOSE],
+      projections: ['summary'],
+      allowed_rules: ['rule'],
       effective_from: new Date('2020-01-01T00:00:00Z'),
       effective_until: new Date('2999-01-01T00:00:00Z'),
     },

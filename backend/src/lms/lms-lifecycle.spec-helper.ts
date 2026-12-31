@@ -60,5 +60,9 @@ export function memoryTable(rows: Row[] = []) {
       rows.push(row);
       return Promise.resolve(row);
     }),
+    createMany: jest.fn(({ data }: { data: Row[] }) => {
+      rows.push(...data);
+      return Promise.resolve({ count: data.length });
+    }),
   };
 }

@@ -94,7 +94,14 @@ export interface GovernedRow {
   version_no: number;
   stage: string;
   action: string;
-  payload: unknown;
+  contribution_id: string | null;
+  hold_ref: string | null;
+  plan_key: string | null;
+  policy_ref: string | null;
+  profile_id: string | null;
+  proof_kind: string | null;
+  receipt_ref: string | null;
+  item_count: number;
   reason: string;
   evidence_ref: string;
   drafter_id: string;

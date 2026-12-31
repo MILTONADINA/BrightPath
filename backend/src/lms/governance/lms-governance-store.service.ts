@@ -6,7 +6,17 @@ import type {
   GovernanceActor,
   GovernanceCommand,
 } from './lms-governance.contract';
-import { sameIntent, type GovernanceStore } from './lms-governance-store.port';
+import {
+  entriesOf,
+  storeEntries,
+  withValues,
+  withValuesOrNull,
+} from './lms-governance-entries.helper';
+import {
+  sameIntent,
+  type GovernanceAppend,
+  type GovernanceStore,
+} from './lms-governance-store.port';
 import { unavailable } from './lms-governance-validation.helper';
 
 /** Follows lms-content-policy.service.ts:99-139: CAS, replay, atomic audit. */
@@ -14,31 +24,37 @@ import { unavailable } from './lms-governance-validation.helper';
 export class LmsGovernanceStore implements GovernanceStore {
   constructor(private readonly prisma: PrismaService) {}
 
-  current(actor: GovernanceActor, family: string) {
-    return this.prisma.lms_governance_versions.findFirst({
-      where: {
-        tenant_id: actor.tenantId,
-        organization_id: actor.schoolId,
-        family,
-      },
-      orderBy: { version_no: 'desc' },
-    });
+  async current(actor: GovernanceActor, family: string) {
+    return withValuesOrNull(
+      this.prisma,
+      await this.prisma.lms_governance_versions.findFirst({
+        where: {
+          tenant_id: actor.tenantId,
+          organization_id: actor.schoolId,
+          family,
+        },
+        orderBy: { version_no: 'desc' },
+      }),
+    );
   }
 
-  findIntent(actor: GovernanceActor, intentId: string) {
-    return this.prisma.lms_governance_versions.findFirst({
-      where: {
-        tenant_id: actor.tenantId,
-        organization_id: actor.schoolId,
-        intent_id: intentId,
-      },
-    });
+  async findIntent(actor: GovernanceActor, intentId: string) {
+    return withValuesOrNull(
+      this.prisma,
+      await this.prisma.lms_governance_versions.findFirst({
+        where: {
+          tenant_id: actor.tenantId,
+          organization_id: actor.schoolId,
+          intent_id: intentId,
+        },
+      }),
+    );
   }
 
   async append(
     actor: GovernanceActor,
     command: GovernanceCommand,
-    data: Prisma.lms_governance_versionsUncheckedCreateInput,
+    data: GovernanceAppend,
     revalidate: (transaction: Prisma.TransactionClient) => Promise<void>,
   ) {
     try {
@@ -56,7 +72,12 @@ export class LmsGovernanceStore implements GovernanceStore {
         });
         if ((prior?.version_no ?? 0) !== command.baseVersion)
           unavailable('GOVERNANCE_BASE_VERSION_STALE');
-        const row = await tx.lms_governance_versions.create({ data });
+        const { values, ...columns } = data;
+        const entries = entriesOf(values);
+        const row = await tx.lms_governance_versions.create({
+          data: { ...columns, entry_count: entries.length },
+        });
+        await storeEntries(tx, row, entries);
         await writeAuditWithFact(tx, {
           data: {
             tenant_id: actor.tenantId,
@@ -73,7 +94,7 @@ export class LmsGovernanceStore implements GovernanceStore {
             },
           },
         });
-        return row;
+        return (await withValues(tx, [row]))[0];
       });
     } catch (error) {
       if (

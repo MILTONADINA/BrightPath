@@ -11,12 +11,12 @@ import {
   LMS_DISCUSSION_CONTRIBUTIONS,
   type LmsDiscussionContributionPort,
 } from '../lms-discussion-contribution.port';
+import { payloadsOf } from './lms-governed-content.helper';
 import {
   assertAction,
   assertSubjects,
   normalize,
   project,
-  type GovernedPayload,
 } from './lms-governed-projections.helper';
 import {
   appendRecord,
@@ -67,24 +67,29 @@ export class LmsGovernedRecordsService {
       await assertAdmitted(this.admission, tx, actor, family);
       await assertDrafter(this.authority, tx, actor, actor.personId);
       const replay = await replayedRecord(tx, actor, input.intentId, request);
-      if (replay) return governedView(replay);
+      if (replay) return governedView(tx, actor, replay);
       const head = await chainHead(tx, actor, family, chainId);
       if ((head?.version_no ?? 0) !== input.baseVersion)
         unavailable('LMS.GOVERNED.BASE_VERSION_STALE');
       assertAction(family, input.action, head);
       await assertSubjects(tx, this.contributions, actor, payload, false);
-      return appendRecord(tx, actor, family, {
-        stage: 'draft',
-        chain_id: chainId,
-        version_no: input.baseVersion + 1,
-        action: input.action,
-        payload: { ...payload } as Prisma.InputJsonObject,
-        reason: input.reason,
-        evidence_ref: input.evidenceRef,
-        drafter_id: actor.personId,
-        intent_id: input.intentId,
-        request,
-      });
+      return appendRecord(
+        tx,
+        actor,
+        family,
+        {
+          stage: 'draft',
+          chain_id: chainId,
+          version_no: input.baseVersion + 1,
+          action: input.action,
+          reason: input.reason,
+          evidence_ref: input.evidenceRef,
+          drafter_id: actor.personId,
+          intent_id: input.intentId,
+          request,
+        },
+        payload,
+      );
     });
   }
 
@@ -104,14 +109,14 @@ export class LmsGovernedRecordsService {
         tx,
       );
       const replay = await replayedRecord(tx, actor, input.intentId, request);
-      if (replay) return governedView(replay);
+      if (replay) return governedView(tx, actor, replay);
       const draft = await this.pending(tx, actor, family, draftId);
       await assertDrafter(this.authority, tx, actor, draft.drafter_id);
       const head = await chainHead(tx, actor, family, draft.chain_id);
       if ((head?.version_no ?? 0) !== draft.version_no - 1)
         unavailable('LMS.GOVERNED.BASE_VERSION_STALE');
       assertAction(family, draft.action, head);
-      const payload = draft.payload as GovernedPayload;
+      const [payload] = await payloadsOf(tx, actor, [draft]);
       await assertSubjects(tx, this.contributions, actor, payload, true);
       const now = new Date();
       const until = input.effectiveUntil ?? null;
@@ -126,23 +131,28 @@ export class LmsGovernedRecordsService {
         head,
         now,
       );
-      return appendRecord(tx, actor, family, {
-        stage: 'published',
-        chain_id: draft.chain_id,
-        version_no: draft.version_no,
-        action: draft.action,
-        payload: { ...payload } as Prisma.InputJsonObject,
-        reason: draft.reason,
-        evidence_ref: draft.evidence_ref,
-        drafter_id: draft.drafter_id,
-        publisher_id: actor.personId,
-        draft_id: draft.id,
-        record_ref: recordRef,
-        intent_id: input.intentId,
-        request,
-        effective_from: now,
-        effective_until: until,
-      });
+      return appendRecord(
+        tx,
+        actor,
+        family,
+        {
+          stage: 'published',
+          chain_id: draft.chain_id,
+          version_no: draft.version_no,
+          action: draft.action,
+          reason: draft.reason,
+          evidence_ref: draft.evidence_ref,
+          drafter_id: draft.drafter_id,
+          publisher_id: actor.personId,
+          draft_id: draft.id,
+          record_ref: recordRef,
+          intent_id: input.intentId,
+          request,
+          effective_from: now,
+          effective_until: until,
+        },
+        payload,
+      );
     });
   }
 

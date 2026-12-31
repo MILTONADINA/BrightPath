@@ -4,7 +4,9 @@ import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact
 import { lockSchoolGrants } from '../../auth/role-grants/role-grant-rules.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import { unavailable } from '../access-grants/access-governance';
+import { contentColumns, storeItems } from './lms-governed-content.helper';
 import { headRecord } from './lms-governed-in-force.helper';
+import type { GovernedPayload } from './lms-governed-projections.helper';
 import { governedView } from './lms-governed-records.view';
 import {
   GOVERNED,
@@ -112,17 +114,20 @@ export async function appendRecord(
     Prisma.lms_governed_recordsUncheckedCreateInput,
     'tenant_id' | 'organization_id' | 'family' | 'operation_id'
   >,
+  payload: GovernedPayload,
 ) {
   const operation = GOVERNED[family].operation;
   const row: GovernedRow = await tx.lms_governed_records.create({
     data: {
       ...data,
+      ...contentColumns(payload),
       tenant_id: actor.tenantId,
       organization_id: actor.schoolId,
       family: GOVERNED[family].stored,
       operation_id: operation,
     },
   });
+  await storeItems(tx, actor, { ...row, operation_id: operation }, payload);
   await writeAuditWithFact(tx, {
     data: {
       tenant_id: actor.tenantId,
@@ -134,5 +139,5 @@ export async function appendRecord(
       status: 'success',
     },
   });
-  return governedView(row);
+  return governedView(tx, actor, row);
 }

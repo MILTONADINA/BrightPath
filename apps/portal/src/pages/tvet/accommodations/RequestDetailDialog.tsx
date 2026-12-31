@@ -13,10 +13,13 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { newAcademicIntentId } from '@/lib/api/academic-versions';
-import { approveRequest, readRequest } from '@/lib/api/tvet-accommodations';
-import { describeCompetencyRefusal } from '../competency-attempts/competency-copy';
+import {
+  approveRequest,
+  newAccommodationIntentId,
+  readRequest,
+} from '@/lib/api/tvet-accommodations';
 import { ReadFailure } from './read-failure';
+import { saveFailureMessage } from './save-failure';
 
 interface Props {
   school: string;
@@ -28,7 +31,7 @@ interface Props {
 export function RequestDetailDialog({ school, id, mayApprove, onClose }: Props) {
   const client = useQueryClient();
   const [reference, setReference] = useState('');
-  const [intentId] = useState(newAcademicIntentId);
+  const [intentId] = useState(newAccommodationIntentId);
   const request = useQuery({
     queryKey: ['tvet-accommodations', 'request', school, id],
     queryFn: () => readRequest(school, id),
@@ -81,9 +84,7 @@ export function RequestDetailDialog({ school, id, mayApprove, onClose }: Props) 
               inputProps={{ maxLength: 200 }}
             />
           )}
-          {approve.isError && (
-            <Alert severity="error">{describeCompetencyRefusal(approve.error).message}</Alert>
-          )}
+          {approve.isError && <Alert severity="error">{saveFailureMessage(approve.error)}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>

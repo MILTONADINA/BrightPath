@@ -366,6 +366,7 @@
     "lib/api/transport/vehicles.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },
+    "lib/api/tvet-accommodations.ts": { "suites": ["tests/pages/tvet/g52-accommodation-receipt.test.tsx"] },
     "lib/api/tvet/attachments.ts": {
       "residue": "G5.2 residue: not yet reviewed against INV-VERIFY-191 (5xx/408/no answer = outcome unknown, intent kept) and no receipt suite."
     },

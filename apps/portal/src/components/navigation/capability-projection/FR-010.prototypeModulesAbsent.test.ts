@@ -167,6 +167,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // J059 (feature 91 FR-023, PROVISIONAL, owner confirms before main):
+      // AccommodationRequestsPage calls only the tvet/accommodation-* routes, each
+      // behind TvetAccommodationGrantGuard over this grant or its approve twin.
+      ['/tvet/accommodations', 'tvet.accommodation.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

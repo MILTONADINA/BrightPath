@@ -13,15 +13,15 @@ import {
   Stack,
   TextField,
 } from '@mui/material';
-import { newAcademicIntentId } from '@/lib/api/academic-versions';
 import {
   enterRequest,
   listLearnerChoices,
   listUnitChoices,
+  newAccommodationIntentId,
   type LearnerChoice,
 } from '@/lib/api/tvet-accommodations';
-import { describeCompetencyRefusal } from '../competency-attempts/competency-copy';
 import { ReadFailure } from './read-failure';
+import { saveFailureMessage } from './save-failure';
 
 export function NewRequestDialog({ school, onClose }: { school: string; onClose: () => void }) {
   const client = useQueryClient();
@@ -30,7 +30,7 @@ export function NewRequestDialog({ school, onClose }: { school: string; onClose:
   const [unitId, setUnitId] = useState('');
   const [adjustment, setAdjustment] = useState('');
   const [reason, setReason] = useState('');
-  const [intentId] = useState(newAcademicIntentId);
+  const [intentId] = useState(newAccommodationIntentId);
   const learners = useQuery({
     queryKey: ['tvet-accommodations', 'learners', school, search],
     queryFn: () => listLearnerChoices(school, search),
@@ -140,9 +140,7 @@ export function NewRequestDialog({ school, onClose }: { school: string; onClose:
             inputProps={{ maxLength: 2000 }}
             helperText="Health information. Only people who may view accommodations can read it."
           />
-          {save.isError && (
-            <Alert severity="error">{describeCompetencyRefusal(save.error).message}</Alert>
-          )}
+          {save.isError && <Alert severity="error">{saveFailureMessage(save.error)}</Alert>}
         </Stack>
       </DialogContent>
       <DialogActions>

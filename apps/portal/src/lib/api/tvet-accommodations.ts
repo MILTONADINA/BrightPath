@@ -48,6 +48,9 @@ export interface NewAccommodationRequest {
 
 const REQUESTS = '/tvet/accommodation-requests';
 
+/** One intent per open form: a retry sends it again and records nothing twice. */
+export const newAccommodationIntentId = (): string => crypto.randomUUID();
+
 async function read<T>(url: string, params: Record<string, string>): Promise<T> {
   const { data } = await backendApi.get(url, { params });
   return unwrapEnvelope<T>(data);

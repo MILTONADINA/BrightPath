@@ -101,11 +101,12 @@ export async function judgeFees(
       return 'billed';
     }
     const ref = refOf(line);
-    // Whichever policy billed it: two policies are judged like one.
+    // Two policies' yearly fees are judged like one policy's (FR-019.a).
     const doubtful = counted.filter((row) => {
       const billed = refOf(row);
       // An unreadable fee is treated as the same kind: refuse, never rebill.
       return (
+        !(row.otherPolicy && (line.perTerm || row.perTerm)) &&
         !inVersion.has(keyOf(row)) &&
         // An unreadable fee matches no approval.
         !(ref && billed && additional.has(`${ref.key}|${billed.key}`)) &&

@@ -217,7 +217,17 @@ beforeAll(async () => {
  */
 beforeEach(async () => {
   await store.$executeRaw`DELETE FROM public.rate_limit`;
+  // The learners and the year are shared: each case starts with nothing billed,
+  // or one case's bill would be another's doubt (FR-019.a across policies).
+  await nothingBilled();
 });
+
+function nothingBilled() {
+  return store.invoices.updateMany({
+    where: { tenant_id: tenant, status: { not: 'cancelled' } },
+    data: { status: 'cancelled' },
+  });
+}
 
 afterAll(async () => {
   await app?.close();
@@ -928,7 +938,11 @@ it('FR-019.a BP-INVOICE-ISSUE-001 after a republish a learner already billed fro
     [learner1]: { outcome: 'refused', reason: 'existing_obligation' },
   });
   expect(await chargedByPolicy(learner1, first.policy_id)).toBe(1);
-  const other = await item('Trip G1 other', '4.00', { name: 'Trip G1 other' });
+  const other = await item('Trip G1 other', '4.00', {
+    name: 'Trip G1 other',
+    // Another category: the same one from two policies is a doubt (FR-019.a).
+    category: 'transport',
+  });
   const another = await policyOfItems([other]);
   await issue(another.first, undefined, thirdPreparer).expect(201);
   expect(await chargedByPolicy(learner1, another.first.policy_id)).toBe(1);
@@ -1135,7 +1149,12 @@ it('FR-019.a BP-INVOICE-ISSUE-001 two term batches bill each term line once and 
     await chargedLines(termLearner, two),
   ]).toEqual([1, 1, 1]);
 
-  const other = await gradeThreeItem('Yearly other', '2.00');
+  // Another category: the same one from two policies is a doubt (FR-019.a).
+  const other = await item('Yearly other', '2.00', {
+    cohort_grade_level_id: grade3,
+    name: 'Yearly other',
+    category: 'transport',
+  });
   const another = await gradeThreePolicy([other]);
   const otherRun = await issue(another.first, term2, issuer);
   expect(await result(otherRun, termLearner)).toMatchObject({
@@ -1890,6 +1909,8 @@ it('FR-019.a a billed structure replaced by a fee item is refused until recorded
   expect(await run()).toEqual(
     refusedAs('unrecorded_fee_replacement', 'Swap levy item'),
   );
+  // The second half starts unbilled: 'Swap levy' would else be its doubt.
+  await nothingBilled();
   const recorded = await billedThenSwapped(
     issuer,
     {
@@ -2558,6 +2579,8 @@ it('FR-019.a BP-INVOICE-ISSUE-001 one linked group is billed once per learner an
       ) as never,
     ),
   );
+  // The linked pair's bill would be a doubt for this unlinked third fee.
+  await nothingBilled();
   const same = await levy('Cross same');
   const [a, b] = [await structurePolicy(same), await structurePolicy(same)];
   await moveToTerm(term1);
@@ -2697,7 +2720,7 @@ it.each(['batch then bulk', 'bulk then batch', 'both at once', 'bulk twice'])(
 );
 
 it('FR-019.a BP-INVOICE-ISSUE-001 two policies with unlinked yearly fees of one category refuse the learner and name both', async () => {
-  const [old, next] = [await levy('Cross old'), await levy('Cross new')];
+  const [old, next] = [await levy('Twin fee A'), await levy('Twin fee B')];
   const { first: billing } = await policyOf([old], { name: 'Cross policy A' });
   const { first: other } = await policyOf([next], { name: 'Cross policy B' });
   await moveToTerm(term1);
@@ -2706,7 +2729,7 @@ it('FR-019.a BP-INVOICE-ISSUE-001 two policies with unlinked yearly fees of one 
   expect(await result(batch, learner1)).toMatchObject({
     reason: 'unrecorded_fee_replacement',
     already: [
-      'Cross new (under policy Cross policy B, but already billed as Cross old by policy Cross policy A)',
+      'Twin fee B (under policy Cross policy B, but already billed as Twin fee A by policy Cross policy A)',
     ],
   });
   expect(

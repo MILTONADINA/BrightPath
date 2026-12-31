@@ -3043,6 +3043,7 @@ import 'package:brightpath_api/src/model/locale_policy_schema_variant_draft_dto.
 import 'package:brightpath_api/src/model/locale_policy_schema_variant_draft_page_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_schema_variant_publication_dto.dart';
 import 'package:brightpath_api/src/model/locale_policy_schema_variant_publication_page_dto.dart';
+import 'package:brightpath_api/src/model/locale_policy_school_variants_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_settings_controller_view200_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_subject_controller_create201_response.dart';
 import 'package:brightpath_api/src/model/locale_policy_subject_controller_list200_response.dart';
@@ -4159,6 +4160,13 @@ import 'package:brightpath_api/src/model/school_create_controller_create201_resp
 import 'package:brightpath_api/src/model/school_duty_rule_decision_dto.dart';
 import 'package:brightpath_api/src/model/school_duty_rule_draft_dto.dart';
 import 'package:brightpath_api/src/model/school_duty_rule_publish_dto.dart';
+import 'package:brightpath_api/src/model/school_institution_type_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/school_institution_type_controller_pick201_response.dart';
+import 'package:brightpath_api/src/model/school_institution_type_item_dto.dart';
+import 'package:brightpath_api/src/model/school_institution_type_meta_dto.dart';
+import 'package:brightpath_api/src/model/school_institution_type_page_dto.dart';
+import 'package:brightpath_api/src/model/school_institution_type_pick_dto.dart';
+import 'package:brightpath_api/src/model/school_institution_type_view_dto.dart';
 import 'package:brightpath_api/src/model/school_move_controller_move201_response.dart';
 import 'package:brightpath_api/src/model/school_move_controller_topology200_response.dart';
 import 'package:brightpath_api/src/model/school_name_version_view.dart';
@@ -4171,6 +4179,8 @@ import 'package:brightpath_api/src/model/school_record_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/school_record_publish_dto.dart';
 import 'package:brightpath_api/src/model/school_record_version_dto.dart';
 import 'package:brightpath_api/src/model/school_rename_controller_rename201_response.dart';
+import 'package:brightpath_api/src/model/school_schema_variant_dto.dart';
+import 'package:brightpath_api/src/model/school_schema_variant_page_dto.dart';
 import 'package:brightpath_api/src/model/security_api_keys_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/security_audit_approve_grant_dto.dart';
 import 'package:brightpath_api/src/model/security_audit_controller_create201_response.dart';
@@ -8693,6 +8703,7 @@ part 'serializers.g.dart';
   LocalePolicySchemaVariantDraftPageDto,
   LocalePolicySchemaVariantPublicationDto,
   LocalePolicySchemaVariantPublicationPageDto,
+  LocalePolicySchoolVariantsControllerList200Response,
   LocalePolicySettingsControllerView200Response,
   LocalePolicySubjectControllerCreate201Response,
   LocalePolicySubjectControllerList200Response,
@@ -9809,6 +9820,13 @@ part 'serializers.g.dart';
   SchoolDutyRuleDecisionDto,
   SchoolDutyRuleDraftDto,
   SchoolDutyRulePublishDto,
+  SchoolInstitutionTypeControllerList200Response,
+  SchoolInstitutionTypeControllerPick201Response,
+  SchoolInstitutionTypeItemDto,
+  SchoolInstitutionTypeMetaDto,
+  SchoolInstitutionTypePageDto,
+  SchoolInstitutionTypePickDto,
+  SchoolInstitutionTypeViewDto,
   SchoolMoveControllerMove201Response,
   SchoolMoveControllerTopology200Response,
   SchoolNameVersionView,
@@ -9821,6 +9839,8 @@ part 'serializers.g.dart';
   SchoolRecordPublishDto,
   SchoolRecordVersionDto,
   SchoolRenameControllerRename201Response,
+  SchoolSchemaVariantDto,
+  SchoolSchemaVariantPageDto,
   SecurityApiKeysControllerList200Response,
   SecurityAuditApproveGrantDto,
   SecurityAuditControllerCreate201Response,

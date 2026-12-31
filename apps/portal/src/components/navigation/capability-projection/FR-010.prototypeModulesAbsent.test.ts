@@ -196,6 +196,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      // Feature 60 FR-023 / FR-024: ConductSafetyAssignmentReadModule admits the
+      // school-named person, who is answered this duty (APPROVER_DUTY_FAMILIES).
+      ['/admin/conduct/purpose-grants', 'BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE'],
+      ['/admin/conduct/safety-assignments', 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE'],
+      ['/admin/conduct/policy', 'conduct.policy.publish'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -1,4 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { isAdmittedBySchoolGrant } from '../../auth/role-grants/school-grant-door.helper';
+import type { RoleScopedRequest } from '../../auth/roles.guard';
 import { assertOrganizationAccessibleToActor } from '../../common/organization-tenant-guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DISCIPLINE_MANAGE_ROLES } from '../disciplinary-access';
@@ -18,6 +20,13 @@ export interface ConductPolicyVersionView {
   allowed_outcome_types: string[];
 }
 
+/** FR-025: the schools whose stored grant admitted this request, if one did. */
+export function grantedSchools(request: RoleScopedRequest): string[] {
+  return isAdmittedBySchoolGrant(request)
+    ? (request.organizationScope?.organizationIds ?? [])
+    : [];
+}
+
 /**
  * FR-015 / US-60.7: versioned conduct policy per school. A version is append-only
  * and its appeal window is configured, never defaulted. The school must belong
@@ -31,6 +40,7 @@ export class ConductPolicyVersionService {
     tenantId: string,
     actorId: string,
     dto: CreateConductPolicyVersionDto,
+    granted: readonly string[] = [],
   ): Promise<ConductPolicyVersionView> {
     const school = await this.prisma.organizations.findFirst({
       where: { id: dto.organization_id, tenant_id: tenantId },
@@ -38,13 +48,15 @@ export class ConductPolicyVersionService {
     });
     if (!school) throw new NotFoundException(CONDUCT_POLICY_ORG_MISSING);
     // AUTHFIELD-CONDUCT-001: same tenant is not the caller's school (ADR-006).
-    await assertOrganizationAccessibleToActor(
-      this.prisma,
-      tenantId,
-      actorId,
-      dto.organization_id,
-      DISCIPLINE_MANAGE_ROLES,
-    );
+    // FR-025: a school the grant door admitted is already proven.
+    if (!granted.includes(dto.organization_id))
+      await assertOrganizationAccessibleToActor(
+        this.prisma,
+        tenantId,
+        actorId,
+        dto.organization_id,
+        DISCIPLINE_MANAGE_ROLES,
+      );
     const row = await this.prisma.conduct_policy_versions.create({
       data: {
         tenant_id: tenantId,

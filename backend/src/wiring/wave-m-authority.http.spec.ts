@@ -70,6 +70,8 @@ function school(
     type: 'school',
     is_active: true,
     archived_at: null,
+    parent_organization_id: null,
+    schools: { tenant_id: tenantId, is_active: true },
   });
   person(w, nominee, tenantId, id);
   seedNomination(

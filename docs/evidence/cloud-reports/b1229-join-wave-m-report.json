@@ -1,0 +1,63 @@
+{
+  "verdict": "PARTIAL",
+  "head": "e3c9ae7a3198afca319a92de7e38c5ede9ccd829",
+  "head_note": "The code head, before the commit that adds this report. It contains origin/dev 9552fc3fe6.",
+  "product_files_that_conflicted": [],
+  "generated_files_that_conflicted": ["backend/operation-catalogue.json (rewritten by scripts/generate-operation-catalogue.mjs)"],
+  "migrations": [
+    "20261222106000_conduct_grant_withdrawal_and_transitions.sql",
+    "20261223060600_conduct_named_approver_event_guard.sql"
+  ],
+  "migration_notes": [
+    "Not renamed. Both sort before migrations already on dev.",
+    "The branch's third migration, 20261222171000_school_named_approver_grants.sql, is on dev as 20261223121000_school_named_approver_grants.sql and now comes from dev. 20261223060600 sorts before it; its plpgsql body reads access_grants at run time."
+  ],
+  "checks": {
+    "tsc_backend": "exit 0",
+    "typecheck_shared": "exit 0",
+    "typecheck_portal": "PASS, 0 errors (run on the first merge)",
+    "piece_specs": "Test Suites: 15 passed; Tests: 431 passed, 431 total (run as one jest call with explicit paths after the first pass, which ran one file per command)",
+    "wave_m_repo_contract_tests": "Test Suites: 2 passed; Tests: 9 passed, 9 total",
+    "b86-wave-m-named-approver.test.mjs": "# pass 27, # fail 0",
+    "module-conduct-persistence.test.mjs": "# pass 5, # fail 0",
+    "gate_36": "PASS: portal, Playwright, marketing, backend and Flutter suites, 0 orphans; exit 0",
+    "gate_43": "PASS",
+    "gate_44": "PASS (both checkers)",
+    "unbounded_queries": "PASS: 8533 backend files, 1753 findMany calls, zero unbounded",
+    "god_files": "PASS: 8333 source files scanned with four per-tree floors",
+    "gate_72": "RED: 15 NEW findings; the ones read name platform_* tables, which dev added. Not confirmed on an untouched dev tree",
+    "check_migration_rls": "RED: the lines read name platform_* tables; the same lines appeared on untouched dev 6044e217d4",
+    "restore_note_dependencies": "FAIL: 292 notes, 12 problems. 7 are this piece's two migrations, 5 are dev's (tvet, commercial_offers)",
+    "wire_contract": "FAIL: inventoryFloor 485 below 486; unmapped platform_school_offers.amount_minor (dev's table); committed inventory stale",
+    "release_catalogue": "failures=12 unmapped_new=12: 6 are this piece's conduct routes, 6 are dev's platform pricing routes. Build artifact and operation catalogue match",
+    "census_G5.5": "3 failed, 3 passed: the compiled binding pin is 6 short (this piece's six routes)",
+    "openapi_freshness": "PASS",
+    "dart_generators": "Both --write runs completed on the final merge with Dart 3.14.0 and left the tree clean"
+  },
+  "changed_assertions": [
+    {
+      "test": "backend/src/disciplinary/conduct/conduct-authority-lifecycle.spec.ts",
+      "old": "a ceremony runs 2 raw statements: the school lock, then the pinned grant FOR UPDATE",
+      "new": "3 statements: the school lock, the person duty lock (added on dev by NamedApproverService), then the pinned grant FOR UPDATE, each with its values"
+    }
+  ],
+  "test_double_changes": [
+    "conduct-authority-db.spec-helper.ts models the 'is' relation filter and seeds an operational school; wave-m-authority.http.spec.ts seeds the same for sibling and foreign schools. dev's schoolMember now reads staff role grants through operationalSchoolWhere."
+  ],
+  "generated_files_changed_beyond_the_merge": [
+    "packages/dart-sdk (SyncBatchItemView, communication notification models): dev's committed Dart client lagged its OpenAPI file at the time of the merge."
+  ],
+  "join_steps": [
+    "scripts/migration-review-declarations.json: list the two conduct migrations in the older restore notes (see docs/evidence/b86-wave-m-restore-notes-joiner.patch, written on an older base and not applied)",
+    "scripts/wire-contract-inventory.json: regenerate (dev's amount_minor field needs a baseline decision)",
+    "release-catalogue.entries.ts: the fragments/wave-m.entries.ts rows are still not loaded; safety-assignment routes have no register row",
+    "release-operation-disabled.census.G5.5.spec.ts: raise the pins by 6"
+  ],
+  "not_done": [
+    "The four reds above that this piece causes (restore notes, wire inventory line, release catalogue, G5.5 pins) sit in gate inputs, pins or catalogue admission that the rules bar a builder from editing.",
+    "For a verifier: the wave-m admitting cases also seed user_roles label rows for the admitted holder, which the admitting-case rule does not allow. Not changed here.",
+    "The command guard refused 'git checkout origin/dev -- <generated files>' (\"[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work\"). Not retried another way; the generators rewrote the files.",
+    "No real-PostgreSQL run of conduct-authority-race.postgres.integration.spec.ts.",
+    "apt installed rsync and the Dart 3.14.0 SDK was downloaded to the session scratchpad, to run the mobile and contract generators."
+  ]
+}

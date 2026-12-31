@@ -25,6 +25,8 @@
     "BP-ATTENDANCE-PROJECTION-001",
     "BP-ATTENDANCE-SESSION-001",
     "BP-AUDIT-SEARCH-001",
+    "BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE",
+    "BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE",
     "BP-EMPLOYMENT-HIRE-001",
     "BP-ENROLMENT-BATCH-001",
     "BP-ENROLMENT-CREATE-001",
@@ -495,7 +497,9 @@
     "webhook.verify"
   ],
   "approver_duties": {
-    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE"
+    "cohort_section_link": "BP-ENROLMENT-SECTION-LINK-001:APPROVE",
+    "'conduct.purpose_grants'": "BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE",
+    "'conduct.safety_appointments'": "BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE"
   },
   "pending_admissions": {
     "hire": {

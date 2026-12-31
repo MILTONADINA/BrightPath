@@ -4220,6 +4220,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/conduct/purpose-grants/{id}/withdrawals',
     tags: ['Disciplinary'],
   },
+  ConductAuthorityReadController_candidates: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/authority-candidates',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityReadController_purposeGrants: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/purpose-grants',
+    tags: ['Disciplinary'],
+  },
   ConductCaseFactController_listFacts: {
     method: 'GET',
     path: '/api/v1/disciplinary/incidents/{id}/facts',

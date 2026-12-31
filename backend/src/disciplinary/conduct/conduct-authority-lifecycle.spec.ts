@@ -487,15 +487,19 @@ it('withdrawing one grant preserves an independently valid grant for the SAME pu
   ).toEqual([]);
 });
 
-it('locks the school and exact scoped mandate before evaluating current authority', async () => {
+it('locks the school, the person and the exact scoped mandate before evaluating current authority', async () => {
   const w = prepare('purpose.issue');
   await w.run();
-  expect(w.db.sqlCalls).toHaveLength(2);
+  expect(w.db.sqlCalls).toHaveLength(3);
   expect(w.db.sqlCalls[0].sql).toContain('pg_advisory_xact_lock');
-  expect(w.db.sqlCalls[1].sql).toMatch(
+  expect(w.db.sqlCalls[0].values).toEqual([
+    `access-role-grants:${TENANT}:${SCHOOL}`,
+  ]);
+  expect(w.db.sqlCalls[1].values).toEqual([`access-duty:${TENANT}:${ACTOR}`]);
+  expect(w.db.sqlCalls[2].sql).toMatch(
     /WHERE id = .*tenant_id = .*organization_id = .*FOR UPDATE/s,
   );
-  expect(w.db.sqlCalls[1].values).toEqual([MANDATE, TENANT, SCHOOL]);
+  expect(w.db.sqlCalls[2].values).toEqual([MANDATE, TENANT, SCHOOL]);
 });
 
 it('fails closed on an impossible malformed receipt rather than inventing an id', async () => {

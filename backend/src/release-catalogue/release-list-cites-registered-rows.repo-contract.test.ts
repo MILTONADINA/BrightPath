@@ -1107,6 +1107,74 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic-publication/grades/review-queue',
     ledger: 'BM-296',
   },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the read.
+  {
+    operation: 'conduct.purpose_grant.list',
+    requirement: 'BP-CONDUCT-PURPOSE-GRANT-READ-001',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/purpose-grants',
+    ledger: 'BM-242',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the read.
+  {
+    operation: 'conduct.authority_candidate.list',
+    requirement: 'BP-CONDUCT-AUTHORITY-CANDIDATE-READ-001',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/authority-candidates',
+    ledger: 'BM-242',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the step.
+  {
+    operation: 'conduct.purpose_grant.issue',
+    requirement: 'BP-CONDUCT-PURPOSE-GRANT-ISSUE-001',
+    binding: 'POST /api/v1/disciplinary/conduct/purpose-grants',
+    ledger: 'BM-242',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the step.
+  {
+    operation: 'conduct.purpose_grant.renew',
+    requirement: 'BP-CONDUCT-PURPOSE-GRANT-RENEW-001',
+    binding: 'POST /api/v1/disciplinary/conduct/purpose-grants/:id/renewals',
+    ledger: 'BM-242',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the step.
+  {
+    operation: 'conduct.purpose_grant.withdraw',
+    requirement: 'BP-CONDUCT-PURPOSE-GRANT-WITHDRAW-001',
+    binding: 'POST /api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals',
+    ledger: 'BM-242',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the step.
+  {
+    operation: 'conduct.safety_assignment.appoint',
+    requirement: 'BP-CONDUCT-SAFETY-ASSIGNMENT-APPOINT-001',
+    binding: 'POST /api/v1/disciplinary/conduct/safety-assignments',
+    ledger: 'BM-242',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the step.
+  {
+    operation: 'conduct.safety_assignment.revoke',
+    requirement: 'BP-CONDUCT-SAFETY-ASSIGNMENT-REVOKE-001',
+    binding:
+      'POST /api/v1/disciplinary/conduct/safety-assignments/:id/revocations',
+    ledger: 'BM-242',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Not yet
+  // verified: no verifier report exists. Reason: no registered id fits the step.
+  {
+    operation: 'conduct.safety_assignment.reinstate',
+    requirement: 'BP-CONDUCT-SAFETY-ASSIGNMENT-REINSTATE-001',
+    binding:
+      'POST /api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

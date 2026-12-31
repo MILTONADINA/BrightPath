@@ -821,6 +821,24 @@ const PINNED: Record<string, string> = {
   'tertiary.policy_rule.list': 'GET /api/v1/tertiary/attendance/policy-rules',
   'tertiary.policy_rule.publish':
     'POST /api/v1/tertiary/attendance/policy-rules/:ruleId/publication',
+  'conduct.safety_assignment.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
+  'conduct.purpose_grant.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/purpose-grants',
+  'conduct.authority_candidate.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/authority-candidates',
+  'conduct.purpose_grant.issue':
+    'POST /api/v1/disciplinary/conduct/purpose-grants',
+  'conduct.purpose_grant.renew':
+    'POST /api/v1/disciplinary/conduct/purpose-grants/:id/renewals',
+  'conduct.purpose_grant.withdraw':
+    'POST /api/v1/disciplinary/conduct/purpose-grants/:id/withdrawals',
+  'conduct.safety_assignment.appoint':
+    'POST /api/v1/disciplinary/conduct/safety-assignments',
+  'conduct.safety_assignment.revoke':
+    'POST /api/v1/disciplinary/conduct/safety-assignments/:id/revocations',
+  'conduct.safety_assignment.reinstate':
+    'POST /api/v1/disciplinary/conduct/safety-assignments/:id/reinstatements',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

@@ -176,6 +176,12 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // Feature 60 FR-023 / FR-024: the person the school named for the family is
+  // answered this duty (APPROVER_DUTY_FAMILIES); the reads ask the same rule.
+  '/admin/conduct/purpose-grants': 'BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE',
+  '/admin/conduct/safety-assignments': 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE',
+  // Feature 60 FR-025: the stored school grant that publishes a policy version.
+  '/admin/conduct/policy': 'conduct.policy.publish',
 });
 
 /**

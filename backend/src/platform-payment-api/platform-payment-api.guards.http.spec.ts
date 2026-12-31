@@ -17,7 +17,13 @@ import {
 import { asPrisma } from '../common/testing/in-memory-where';
 import { expected } from '../platform-payments/platform-payment.spec-helper';
 import { UNBOUND_PLATFORM_PAYMENT_PROVIDERS } from './platform-payment-api.ports';
-import { ORG_A, ORG_B, platformApp } from './platform-payment-api.spec-helper';
+import {
+  INTENT,
+  ORG_A,
+  ORG_B,
+  platformApp,
+  type MemoryPlatformStores,
+} from './platform-payment-api.spec-helper';
 
 const TENANT = expected.tenantId;
 const PAY = 'platform.payment.school_start';
@@ -94,7 +100,10 @@ const prisma = asPrisma(
     user_roles: labels,
     tenants: table([{ id: TENANT, status: 'active', is_active: true }], []),
     tenant_security_settings: table([], []),
-    schools: table([], []),
+    schools: table(
+      [{ id: expected.schoolId, tenant_id: TENANT, organization_id: ORG_A }],
+      [],
+    ),
     user_sessions: table([], []),
     $queryRaw: jest.fn(() =>
       Promise.resolve(
@@ -131,8 +140,9 @@ const session: CanActivate = {
 };
 
 let app: INestApplication;
+let stores: MemoryPlatformStores;
 beforeAll(async () => {
-  ({ app } = await platformApp(UNBOUND_PLATFORM_PAYMENT_PROVIDERS, {
+  ({ app, stores } = await platformApp(UNBOUND_PLATFORM_PAYMENT_PROVIDERS, {
     prisma,
     session,
   }));
@@ -141,6 +151,17 @@ afterAll(() => app.close());
 beforeEach(() => {
   secondFactor = true;
 });
+
+const BILLS = '/api/v1/platform-payment-bills';
+const PUBLISH = `${BILLS}/${expected.invoiceId}/schools/${expected.schoolId}/quote`;
+const bills = (who: string) =>
+  request(app.getHttpServer()).get(BILLS).set('x-person', who);
+const publish = (who: string) =>
+  request(app.getHttpServer())
+    .post(PUBLISH)
+    .set('x-person', who)
+    .set('Idempotency-Key', INTENT)
+    .send({ intent_id: INTENT });
 
 const read = (who: string) =>
   request(app.getHttpServer()).get(URL).set('x-person', who);
@@ -191,5 +212,53 @@ describe('PPR-AC10 the stored grant admits at its own school', () => {
         (await request(app.getHttpServer()).get(REVIEW).set('x-person', who))
           .status,
       ).toBe(403);
+  });
+});
+
+describe('PPR-AC12 the stored grant lists bills and publishes a quote', () => {
+  it('lists the bill of its school to a stored-grant holder', async () => {
+    const response = await bills(HOLDER);
+    expect(response.status).toBe(200);
+    expect(response.body.items).toEqual([
+      expect.objectContaining({
+        school_id: expected.schoolId,
+        invoice_id: expected.invoiceId,
+        due_minor: expected.amountMinor,
+      }),
+    ]);
+  });
+
+  it('publishes a quote and answers the same payment again', async () => {
+    const first = await publish(HOLDER);
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({
+      payment_id: expected.paymentId,
+      status: 'not_started',
+      amount_minor: expected.amountMinor,
+    });
+    expect((await publish(HOLDER)).body.payment_id).toBe(expected.paymentId);
+  });
+
+  it('shows another school nothing and publishes nothing for it', async () => {
+    expect((await bills(ELSEWHERE)).body.items).toEqual([]);
+    stores.touches = [];
+    expect((await publish(ELSEWHERE)).status).toBe(404);
+    expect(stores.touches).not.toContain('billing.publish');
+  });
+
+  it('refuses no grant, a bursar label and a support session', async () => {
+    stores.touches = [];
+    for (const who of [STAFF, BURSAR]) {
+      expect((await bills(who)).status).toBe(403);
+      expect((await publish(who)).status).toBe(403);
+    }
+    expect((await bills(HOLDER).set('x-support', '1')).status).toBe(403);
+    expect((await publish(HOLDER).set('x-support', '1')).status).toBe(403);
+    expect(stores.touches).toEqual([]);
+  });
+
+  it('refuses a request that names an amount', async () => {
+    const response = await publish(HOLDER).send({ amount_minor: '1' });
+    expect(response.status).toBe(400);
   });
 });

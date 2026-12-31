@@ -187,6 +187,49 @@ export class MemoryPlatformStores implements PlatformPaymentStores {
     },
   };
 
+  billing = {
+    bills: (reach: PlatformSchoolReach) => {
+      this.touches.push('billing.bills');
+      return Promise.resolve(
+        [...this.terms.values()]
+          .filter(
+            (term) =>
+              term.expected.tenantId === reach.tenantId &&
+              term.expected.paymentId === expected.paymentId &&
+              (reach.tenantWide ||
+                reach.organizationIds.includes(term.organizationId)),
+          )
+          .map((term) => ({
+            schoolId: term.expected.schoolId,
+            schoolName: 'School A',
+            invoiceId: term.expected.invoiceId,
+            invoiceNumber: 'INV-1',
+            dueDate: '2027-01-31',
+            currency: term.expected.currency,
+            dueMinor: term.expected.amountMinor,
+            paymentId: term.expected.paymentId,
+          })),
+      );
+    },
+    publishQuote: (
+      reach: PlatformSchoolReach,
+      schoolId: string,
+      invoiceId: string,
+    ) => {
+      const found = [...this.terms.values()].find(
+        (term) =>
+          term.expected.tenantId === reach.tenantId &&
+          term.expected.schoolId === schoolId &&
+          term.expected.invoiceId === invoiceId &&
+          (reach.tenantWide ||
+            reach.organizationIds.includes(term.organizationId)),
+      );
+      if (!found) return Promise.resolve(null);
+      this.touches.push('billing.publish');
+      return Promise.resolve(found.expected.paymentId);
+    },
+  };
+
   reads = {
     schoolQuote: (reach: PlatformSchoolReach, paymentId: string) => {
       this.touches.push('reads.schoolQuote');

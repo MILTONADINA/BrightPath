@@ -244,5 +244,51 @@ await h.section('the review list holds attempted unfinished payments only', asyn
   );
 });
 
+await h.section('a school lists its bill and publishes the quote it pays', async () => {
+  const other = await h.seed('GH');
+  const seeded = await h.seed('GH');
+  // Drop the seeded quote's reservation from view: a second, unquoted invoice.
+  const invoice = await h.db.query(
+    `INSERT INTO public.subscription_invoices
+       (id, tenant_id, invoice_number, amount, total_amount, currency,
+        billing_period_start, billing_period_end, due_date, status)
+     VALUES (gen_random_uuid(), $1, 'INV-BILL-1', 75.5, 75.5, 'USD',
+       '2027-02-01', '2027-02-28', '2027-03-15', 'pending') RETURNING id`,
+    [seeded.tenantId],
+  );
+  const invoiceId = invoice.rows[0].id;
+  const listed = (await school.bills(reachOf(seeded))).items;
+  const bill = listed.find((item) => item.invoice_id === invoiceId);
+  assert.equal(bill.due_minor, '7550');
+  assert.equal(bill.payment_id, null);
+  assert.equal(
+    await refusal(() =>
+      school.publishQuote(
+        reachOf(seeded, { organizationIds: [other.schoolId] }),
+        seeded.schoolId,
+        invoiceId,
+      ),
+    ),
+    'PLATFORM_PAYMENT_NOT_FOUND',
+  );
+  assert.equal(
+    await refusal(() =>
+      school.publishQuote(reachOf(seeded), seeded.schoolId, other.invoiceId),
+    ),
+    'PLATFORM_PAYMENT_NOT_FOUND',
+  );
+  const first = await school.publishQuote(reachOf(seeded), seeded.schoolId, invoiceId);
+  assert.equal(first.status, 'not_started');
+  assert.equal(first.amount_minor, '7550');
+  const again = await school.publishQuote(reachOf(seeded), seeded.schoolId, invoiceId);
+  assert.equal(again.payment_id, first.payment_id);
+  const after = (await school.bills(reachOf(seeded))).items;
+  assert.equal(after.find((item) => item.invoice_id === invoiceId).payment_id, first.payment_id);
+  assert.equal(
+    (await school.start(reachOf(seeded), first.payment_id)).status,
+    'pending',
+  );
+});
+
 process.stdout.write(JSON.stringify(h.report));
 await h.db.close();

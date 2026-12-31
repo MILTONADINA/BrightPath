@@ -6,6 +6,7 @@ import {
   PLATFORM_PAYMENT_BINDING,
   PLATFORM_PAYMENT_STORES,
 } from './platform-payment-api.ports';
+import { PlatformPaymentBillController } from './platform-payment-bill.controller';
 import { PlatformPaymentCallbackController } from './platform-payment-callback.controller';
 import { PlatformPaymentCallbackService } from './platform-payment-callback.service';
 import { PlatformPaymentComposition } from './platform-payment-composition';
@@ -26,6 +27,7 @@ import { PlatformPaymentController } from './platform-payment.controller';
  */
 @Module({
   controllers: [
+    PlatformPaymentBillController,
     PlatformPaymentCallbackController,
     PlatformPaymentController,
     PlatformPaymentReviewController,

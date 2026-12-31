@@ -12,6 +12,7 @@ const SECTIONS = [
   'a card start, status and checkout over the journal',
   'sign-up evidence reads the reservation',
   'the review list holds attempted unfinished payments only',
+  'a school lists its bill and publishes the quote it pays',
 ];
 
 /** Host-only repository contract: the routes' services on the replayed chain. */

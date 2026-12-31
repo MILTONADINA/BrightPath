@@ -60,7 +60,30 @@ export interface PlatformPaymentReads {
   ): Promise<Map<string, PlatformPaymentJournalEntry[]>>;
 }
 
+/** One open invoice of a school the caller may pay for. */
+export interface PlatformBill {
+  schoolId: string;
+  schoolName: string;
+  invoiceId: string;
+  invoiceNumber: string;
+  dueDate: string;
+  currency: PlatformPaymentExpected['currency'];
+  dueMinor: string;
+  paymentId: string | null;
+}
+
+export interface PlatformPaymentBilling {
+  bills(reach: PlatformSchoolReach): Promise<PlatformBill[]>;
+  /** Null when the school is not one of the caller's. */
+  publishQuote(
+    reach: PlatformSchoolReach,
+    schoolId: string,
+    invoiceId: string,
+  ): Promise<string | null>;
+}
+
 export interface PlatformPaymentStores {
+  billing: PlatformPaymentBilling;
   quotes: PlatformPaymentQuotePort;
   journal: PlatformPaymentJournalPort;
   receipts: MpesaCallbackStore;

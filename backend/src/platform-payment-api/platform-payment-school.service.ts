@@ -80,6 +80,35 @@ export class PlatformPaymentSchoolService {
     return statusView(paymentId, quote, row, this.now());
   }
 
+  async bills(reach: PlatformSchoolReach) {
+    const bills = await this.composition.stores.billing.bills(reach);
+    return {
+      items: bills.map((bill) => ({
+        school_id: bill.schoolId,
+        school_name: bill.schoolName,
+        invoice_id: bill.invoiceId,
+        invoice_number: bill.invoiceNumber,
+        due_date: bill.dueDate,
+        currency: bill.currency,
+        due_minor: bill.dueMinor,
+        payment_id: bill.paymentId,
+      })),
+    };
+  }
+
+  /** The quote a school then pays; reserving and pricing are the server's. */
+  async publishQuote(
+    reach: PlatformSchoolReach,
+    schoolId: string,
+    invoiceId: string,
+  ) {
+    const paymentId = await mappingRefusals(() =>
+      this.composition.stores.billing.publishQuote(reach, schoolId, invoiceId),
+    );
+    if (!paymentId) throw refusedBeforeWrite('PLATFORM_PAYMENT_NOT_FOUND');
+    return this.status(reach, paymentId);
+  }
+
   async status(reach: PlatformSchoolReach, paymentId: string) {
     const { quote, scope } = await this.locate(reach, paymentId);
     const row = await mappingRefusals(() => this.row(scope));

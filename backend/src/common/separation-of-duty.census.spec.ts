@@ -456,6 +456,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Grant-only teacher by-id assessment read: read-only; no second actor.
   'assessments.assessment.read',
   // Supporting read of a screen: read-only; no second actor.
+  // Class form supporting reads: read-only; no second actor.
+  'classes.class_form.class_list',
+  'classes.class_form.grade_level_list',
   // Learner batches: one school administrator's own intake run.
   'enrolment.batch.create',
   'enrolment.batch.commit',

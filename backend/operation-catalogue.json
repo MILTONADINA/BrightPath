@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:fa038b84be556b9903fccd255e9a71661bf920b9c04c53830a5c85e919754582",
-  "count": 3487,
+  "digest": "sha256:cdd9d94d2bb7a5742e69d49093aff6aadff70ad6ab1f2d677871c9e2c24acd70",
+  "count": 3489,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6220,6 +6220,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/classes/classes.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/classes/form/classes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/classes/form/classes",
+      "owning_module": "classes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/classes/class-form-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/classes/form/grade-levels",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/classes/form/grade-levels",
+      "owning_module": "classes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/classes/class-form-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/classes/grade-levels",

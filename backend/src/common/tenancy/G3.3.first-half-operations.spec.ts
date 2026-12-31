@@ -369,6 +369,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'academic.institution_level.set',
     'academic.assessment_definition.list',
     'academic.assessment_assignment.list_mine',
+    'classes.class_form.class_list',
+    'classes.class_form.grade_level_list',
     'enrolment.batch.create',
     'enrolment.batch.commit',
     'enrolment.batch.cancel',

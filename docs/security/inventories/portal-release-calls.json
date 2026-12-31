@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 328,
+  "catalogue_entry_count": 330,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 3956,
-    "NOT-ENABLED": 701
+    "UNCATALOGUED": 3960,
+    "NOT-ENABLED": 720
   },
-  "failures": 4657,
+  "failures": 4680,
   "screens": [
     {
       "route": "/teacher/home",
@@ -419,7 +419,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: shared academic structure configuration; inspect legacy and versioned entry points.",
-      "call_sites": 17
+      "call_sites": 18
     },
     {
       "route": "/academic/grade-levels",
@@ -431,7 +431,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: shared academic structure configuration; inspect legacy and versioned entry points.",
-      "call_sites": 22
+      "call_sites": 23
     },
     {
       "route": "/academic/data",
@@ -443,7 +443,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: shared academic structure configuration; inspect legacy and versioned entry points.",
-      "call_sites": 19
+      "call_sites": 20
     },
     {
       "route": "/classes",
@@ -455,7 +455,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: shared academic structure configuration; inspect legacy and versioned entry points.",
-      "call_sites": 28
+      "call_sites": 34
     },
     {
       "route": "/admin/academic-structure",
@@ -468,7 +468,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: school academic setup and existing aliases.",
-      "call_sites": 92
+      "call_sites": 95
     },
     {
       "route": "/admin/academic-years",
@@ -481,7 +481,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: school academic setup and existing aliases.",
-      "call_sites": 19
+      "call_sites": 20
     },
     {
       "route": "/admin/grade-levels",
@@ -494,7 +494,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: school academic setup and existing aliases.",
-      "call_sites": 22
+      "call_sites": 23
     },
     {
       "route": "/admin/classes",
@@ -507,7 +507,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: school academic setup and existing aliases.",
-      "call_sites": 28
+      "call_sites": 34
     },
     {
       "route": "/admin/subjects",
@@ -533,7 +533,7 @@
         "BP-ACADEMIC-COHORT-001"
       ],
       "reason": "List A rows 15-18: school academic setup and existing aliases.",
-      "call_sites": 29
+      "call_sites": 30
     },
     {
       "route": "/curriculum/subjects",
@@ -591,7 +591,7 @@
         "BP-ENROLMENT-BATCH-001"
       ],
       "reason": "List A rows 50,51,55: learner-only and already-onboarded enrolment batches, no file upload assumed.",
-      "call_sites": 170
+      "call_sites": 171
     },
     {
       "route": "/students/onboard",
@@ -647,7 +647,7 @@
         "BP-ENROLMENT-CREATE-001"
       ],
       "reason": "List A row 21: existing enrolment management entry points.",
-      "call_sites": 123
+      "call_sites": 124
     },
     {
       "route": "/admin/enrollments",
@@ -8790,6 +8790,28 @@
     {
       "screen": "AcademicCalendarManager",
       "route": "/academic/calendar",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:93",
+        "apps/portal/src/pages/academic/AcademicCalendarManager.tsx:26",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicCalendarManager",
+      "route": "/academic/calendar",
       "operation": "AcademicController_findAllYears",
       "binding": "GET /api/v1/academic/years",
       "catalogue_id": null,
@@ -8803,7 +8825,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:93",
         "apps/portal/src/pages/academic/AcademicCalendarManager.tsx:26",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -10438,6 +10460,28 @@
     {
       "screen": "AcademicDataManager",
       "route": "/academic/data",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:94",
+        "apps/portal/src/pages/academic/AcademicDataManager.tsx:37",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicDataManager",
+      "route": "/academic/data",
       "operation": "AcademicController_findAllYears",
       "binding": "GET /api/v1/academic/years",
       "catalogue_id": null,
@@ -10451,7 +10495,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:94",
         "apps/portal/src/pages/academic/AcademicDataManager.tsx:37",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -14056,20 +14100,60 @@
     {
       "screen": "GradeLevelsManager",
       "route": "/academic/grade-levels",
+      "operation": "AcademicGradeLevelsController_updateGradeLevel",
+      "binding": "PATCH /api/v1/academic/grade-levels/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:100",
+      "column": 36,
+      "source_path": "/academic/grade-levels/{*}",
+      "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:92",
+        "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradeLevelsManager",
+      "route": "/academic/grade-levels",
       "operation": "AcademicGradeLevelsController_removeGradeLevel",
       "binding": "DELETE /api/v1/academic/grade-levels/:id",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:128",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradeLevelsManager",
+      "route": "/academic/grade-levels",
+      "operation": "ClassFormChoicesController_gradeLevels",
+      "binding": "GET /api/v1/classes/form/grade-levels",
+      "catalogue_id": "classes.class_form.grade_level_list",
+      "requirement_id": "BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:44",
+      "column": 40,
+      "source_path": "/classes/form/grade-levels",
+      "expression": "backendApi.get<GradeLevel[]>('/classes/form/grade-levels')",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:92",
+        "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -14082,14 +14166,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:48",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -14102,14 +14186,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:59",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -14122,34 +14206,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:72",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "GradeLevelsManager",
-      "route": "/academic/grade-levels",
-      "operation": "AcademicGradeLevelsController_updateGradeLevel",
-      "binding": "PATCH /api/v1/academic/grade-levels/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
-      "column": 36,
-      "source_path": "/academic/grade-levels/{*}",
-      "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:92",
-        "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -14223,7 +14287,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:32",
+        "apps/portal/src/hooks/useGradeLevels.ts:33",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -14244,7 +14308,7 @@
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:92",
         "apps/portal/src/pages/academic/GradeLevelsManager.tsx:22",
-        "apps/portal/src/hooks/useGradeLevels.ts:32",
+        "apps/portal/src/hooks/useGradeLevels.ts:33",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -16355,13 +16419,36 @@
     {
       "screen": "AcademicStructure",
       "route": "/admin/academic-structure",
+      "operation": "AcademicController_updateYear",
+      "binding": "PATCH /api/v1/academic/years/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:108",
+      "column": 38,
+      "source_path": "/academic/years/{*}",
+      "expression": "backendApi.patch(`/academic/years/${id}`, data)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
+        "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:98"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
       "operation": "AcademicController_removeYear",
       "binding": "DELETE /api/v1/academic/years/:id",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:127",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:142",
       "column": 13,
       "source_path": "/academic/years/{*}",
       "expression": "backendApi.delete(`/academic/years/${id}`)",
@@ -16371,7 +16458,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:117"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:132"
       ],
       "allowlist_reason": null
     },
@@ -16384,7 +16471,7 @@
       "requirement_id": "BP-ACADEMIC-CALENDAR-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:49",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:64",
       "column": 38,
       "source_path": "/academic/calendar-years",
       "expression": "backendApi.post(\"/academic/calendar-years\", payload)",
@@ -16394,30 +16481,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:27"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "AcademicStructure",
-      "route": "/admin/academic-structure",
-      "operation": "AcademicController_updateYear",
-      "binding": "PATCH /api/v1/academic/years/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:93",
-      "column": 38,
-      "source_path": "/academic/years/{*}",
-      "expression": "backendApi.patch(`/academic/years/${id}`, data)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:37",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
-        "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
-        "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:83"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42"
       ],
       "allowlist_reason": null
     },
@@ -16650,7 +16714,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:135",
+      "location": "apps/portal/src/hooks/useClasses.ts:139",
       "column": 36,
       "source_path": "/classes/{*}",
       "expression": "backendApi.patch<Class>(`/classes/${id}`, data)",
@@ -16659,7 +16723,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -16672,7 +16736,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:163",
+      "location": "apps/portal/src/hooks/useClasses.ts:167",
       "column": 19,
       "source_path": "/classes/{*}",
       "expression": "backendApi.delete(`/classes/${id}`)",
@@ -16681,7 +16745,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -16694,7 +16758,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:62",
+      "location": "apps/portal/src/hooks/useClasses.ts:63",
       "column": 32,
       "source_path": "/classes",
       "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
@@ -16703,8 +16767,31 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:79",
-        "apps/portal/src/hooks/useClasses.ts:60"
+        "apps/portal/src/hooks/useClasses.ts:80",
+        "apps/portal/src/hooks/useClasses.ts:61"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
+      "operation": "ClassFormChoicesController_classes",
+      "binding": "GET /api/v1/classes/form/classes",
+      "catalogue_id": "classes.class_form.class_list",
+      "requirement_id": "BP-SCHOOL-CLASS-FORM-CLASS-LIST-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/hooks/useClasses.ts:63",
+      "column": 32,
+      "source_path": "/classes/form/classes",
+      "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
+        "apps/portal/src/hooks/useClasses.ts:80",
+        "apps/portal/src/hooks/useClasses.ts:61"
       ],
       "allowlist_reason": null
     },
@@ -16717,7 +16804,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
@@ -16726,7 +16813,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -16739,7 +16826,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
@@ -16748,7 +16835,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -16761,7 +16848,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
@@ -16770,95 +16857,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:79"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "AcademicStructure",
-      "route": "/admin/academic-structure",
-      "operation": "AcademicGradeLevelsController_removeGradeLevel",
-      "binding": "DELETE /api/v1/academic/grade-levels/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
-      "column": 19,
-      "source_path": "/academic/grade-levels/{*}",
-      "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:37",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
-        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "AcademicStructure",
-      "route": "/admin/academic-structure",
-      "operation": "AcademicGradeLevelsController_findAllGradeLevels",
-      "binding": "GET /api/v1/academic/grade-levels",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
-      "column": 40,
-      "source_path": "/academic/grade-levels",
-      "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:37",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
-        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "AcademicStructure",
-      "route": "/admin/academic-structure",
-      "operation": "AcademicGradeLevelsController_findOneGradeLevel",
-      "binding": "GET /api/v1/academic/grade-levels/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
-      "column": 40,
-      "source_path": "/academic/grade-levels/{*}",
-      "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:37",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
-        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "AcademicStructure",
-      "route": "/admin/academic-structure",
-      "operation": "AcademicGradeLevelsController_createGradeLevel",
-      "binding": "POST /api/v1/academic/grade-levels",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
-      "column": 36,
-      "source_path": "/academic/grade-levels",
-      "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:37",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
-        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
-        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -16871,7 +16870,7 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:100",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
@@ -16880,7 +16879,142 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
+      "operation": "AcademicGradeLevelsController_removeGradeLevel",
+      "binding": "DELETE /api/v1/academic/grade-levels/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:128",
+      "column": 19,
+      "source_path": "/academic/grade-levels/{*}",
+      "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
+      "operation": "ClassFormChoicesController_gradeLevels",
+      "binding": "GET /api/v1/classes/form/grade-levels",
+      "catalogue_id": "classes.class_form.grade_level_list",
+      "requirement_id": "BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:44",
+      "column": 40,
+      "source_path": "/classes/form/grade-levels",
+      "expression": "backendApi.get<GradeLevel[]>('/classes/form/grade-levels')",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
+      "operation": "AcademicGradeLevelsController_findAllGradeLevels",
+      "binding": "GET /api/v1/academic/grade-levels",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:48",
+      "column": 40,
+      "source_path": "/academic/grade-levels",
+      "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
+      "operation": "AcademicGradeLevelsController_findOneGradeLevel",
+      "binding": "GET /api/v1/academic/grade-levels/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:59",
+      "column": 40,
+      "source_path": "/academic/grade-levels/{*}",
+      "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
+      "operation": "AcademicGradeLevelsController_createGradeLevel",
+      "binding": "POST /api/v1/academic/grade-levels",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:72",
+      "column": 36,
+      "source_path": "/academic/grade-levels",
+      "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicStructure",
+      "route": "/admin/academic-structure",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
+        "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
+        "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
+        "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
     },
@@ -16903,7 +17037,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -17004,7 +17138,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ClassSectionsTab.tsx:29",
-        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/hooks/useClasses.ts:80",
         "apps/portal/src/lib/api/classes-create.ts:10"
       ],
       "allowlist_reason": null
@@ -18182,7 +18316,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:27",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -18206,7 +18340,7 @@
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:36",
         "apps/portal/src/components/academic/AcademicYearsTab.tsx:44",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:83",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:98",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -18541,14 +18675,14 @@
       "requirement_id": "BP-ACADEMIC-CALENDAR-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:49",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:64",
       "column": 38,
       "source_path": "/academic/calendar-years",
       "expression": "backendApi.post(\"/academic/calendar-years\", payload)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:77",
         "apps/portal/src/pages/admin/AcademicYearManagement.tsx:49",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:27"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42"
       ],
       "allowlist_reason": null
     },
@@ -18575,6 +18709,28 @@
     {
       "screen": "AcademicYearManagement",
       "route": "/admin/academic-years",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:77",
+        "apps/portal/src/pages/admin/AcademicYearManagement.tsx:49",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "AcademicYearManagement",
+      "route": "/admin/academic-years",
       "operation": "AcademicController_findAllYears",
       "binding": "GET /api/v1/academic/years",
       "catalogue_id": null,
@@ -18588,7 +18744,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:77",
         "apps/portal/src/pages/admin/AcademicYearManagement.tsx:49",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -18664,7 +18820,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:77",
         "apps/portal/src/pages/admin/AcademicYearManagement.tsx:49",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:27",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -21068,20 +21224,86 @@
     {
       "screen": "ClassesManagement",
       "route": "/admin/classes",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClassFormAccess.ts:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClassFormAccess.ts:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClassFormAccess.ts:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
       "operation": "ClassesController_update",
       "binding": "PATCH /api/v1/classes/:id",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:135",
+      "location": "apps/portal/src/hooks/useClasses.ts:139",
       "column": 36,
       "source_path": "/classes/{*}",
       "expression": "backendApi.patch<Class>(`/classes/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -21094,14 +21316,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:163",
+      "location": "apps/portal/src/hooks/useClasses.ts:167",
       "column": 19,
       "source_path": "/classes/{*}",
       "expression": "backendApi.delete(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -21114,15 +21336,36 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:62",
+      "location": "apps/portal/src/hooks/useClasses.ts:63",
       "column": 32,
       "source_path": "/classes",
       "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79",
-        "apps/portal/src/hooks/useClasses.ts:60"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
+        "apps/portal/src/hooks/useClasses.ts:61"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "ClassFormChoicesController_classes",
+      "binding": "GET /api/v1/classes/form/classes",
+      "catalogue_id": "classes.class_form.class_list",
+      "requirement_id": "BP-SCHOOL-CLASS-FORM-CLASS-LIST-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/hooks/useClasses.ts:63",
+      "column": 32,
+      "source_path": "/classes/form/classes",
+      "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
+        "apps/portal/src/hooks/useClasses.ts:61"
       ],
       "allowlist_reason": null
     },
@@ -21135,14 +21378,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -21155,14 +21398,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -21175,94 +21418,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/admin/classes",
-      "operation": "AcademicGradeLevelsController_removeGradeLevel",
-      "binding": "DELETE /api/v1/academic/grade-levels/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
-      "column": 19,
-      "source_path": "/academic/grade-levels/{*}",
-      "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/admin/classes",
-      "operation": "AcademicGradeLevelsController_findAllGradeLevels",
-      "binding": "GET /api/v1/academic/grade-levels",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
-      "column": 40,
-      "source_path": "/academic/grade-levels",
-      "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/admin/classes",
-      "operation": "AcademicGradeLevelsController_findOneGradeLevel",
-      "binding": "GET /api/v1/academic/grade-levels/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
-      "column": 40,
-      "source_path": "/academic/grade-levels/{*}",
-      "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/admin/classes",
-      "operation": "AcademicGradeLevelsController_createGradeLevel",
-      "binding": "POST /api/v1/academic/grade-levels",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
-      "column": 36,
-      "source_path": "/academic/grade-levels",
-      "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -21275,14 +21438,136 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:100",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "AcademicGradeLevelsController_removeGradeLevel",
+      "binding": "DELETE /api/v1/academic/grade-levels/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:128",
+      "column": 19,
+      "source_path": "/academic/grade-levels/{*}",
+      "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "ClassFormChoicesController_gradeLevels",
+      "binding": "GET /api/v1/classes/form/grade-levels",
+      "catalogue_id": "classes.class_form.grade_level_list",
+      "requirement_id": "BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:44",
+      "column": 40,
+      "source_path": "/classes/form/grade-levels",
+      "expression": "backendApi.get<GradeLevel[]>('/classes/form/grade-levels')",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "AcademicGradeLevelsController_findAllGradeLevels",
+      "binding": "GET /api/v1/academic/grade-levels",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:48",
+      "column": 40,
+      "source_path": "/academic/grade-levels",
+      "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "AcademicGradeLevelsController_findOneGradeLevel",
+      "binding": "GET /api/v1/academic/grade-levels/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:59",
+      "column": 40,
+      "source_path": "/academic/grade-levels/{*}",
+      "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "AcademicGradeLevelsController_createGradeLevel",
+      "binding": "POST /api/v1/academic/grade-levels",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:72",
+      "column": 36,
+      "source_path": "/academic/grade-levels",
+      "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/admin/classes",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
     },
@@ -21301,8 +21586,8 @@
       "expression": "backendApi.get<unknown>(path, {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -21377,8 +21662,8 @@
       "expression": "backendApi.post<T>(",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
         "apps/portal/src/lib/api/classes-create.ts:10"
       ],
       "allowlist_reason": null
@@ -21398,8 +21683,8 @@
       "expression": "backendApi.post(\"/security/events\", {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -21419,8 +21704,8 @@
       "expression": "backendApi.post<PermissionCheck>('/auth/permissions/check', {",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:79",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -25425,6 +25710,30 @@
     {
       "screen": "Enrollment",
       "route": "/admin/enrollment",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:38",
+        "apps/portal/src/pages/admin/Enrollment.tsx:216",
+        "apps/portal/src/pages/admin/Enrollment.tsx:15",
+        "apps/portal/src/components/students/AddStudentDialog.tsx:68",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "Enrollment",
+      "route": "/admin/enrollment",
       "operation": "AcademicController_findAllYears",
       "binding": "GET /api/v1/academic/years",
       "catalogue_id": null,
@@ -25440,7 +25749,7 @@
         "apps/portal/src/pages/admin/Enrollment.tsx:216",
         "apps/portal/src/pages/admin/Enrollment.tsx:15",
         "apps/portal/src/components/students/AddStudentDialog.tsx:68",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -29921,20 +30230,60 @@
     {
       "screen": "GradeLevelManagement",
       "route": "/admin/grade-levels",
+      "operation": "AcademicGradeLevelsController_updateGradeLevel",
+      "binding": "PATCH /api/v1/academic/grade-levels/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:100",
+      "column": 36,
+      "source_path": "/academic/grade-levels/{*}",
+      "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:78",
+        "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradeLevelManagement",
+      "route": "/admin/grade-levels",
       "operation": "AcademicGradeLevelsController_removeGradeLevel",
       "binding": "DELETE /api/v1/academic/grade-levels/:id",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:128",
       "column": 19,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "GradeLevelManagement",
+      "route": "/admin/grade-levels",
+      "operation": "ClassFormChoicesController_gradeLevels",
+      "binding": "GET /api/v1/classes/form/grade-levels",
+      "catalogue_id": "classes.class_form.grade_level_list",
+      "requirement_id": "BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:44",
+      "column": 40,
+      "source_path": "/classes/form/grade-levels",
+      "expression": "backendApi.get<GradeLevel[]>('/classes/form/grade-levels')",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:78",
+        "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -29947,14 +30296,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:48",
       "column": 40,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -29967,14 +30316,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:59",
       "column": 40,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -29987,34 +30336,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:72",
       "column": 36,
       "source_path": "/academic/grade-levels",
       "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "GradeLevelManagement",
-      "route": "/admin/grade-levels",
-      "operation": "AcademicGradeLevelsController_updateGradeLevel",
-      "binding": "PATCH /api/v1/academic/grade-levels/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
-      "column": 36,
-      "source_path": "/academic/grade-levels/{*}",
-      "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
-      "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:78",
-        "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
       ],
       "allowlist_reason": null
     },
@@ -30088,7 +30417,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:32",
+        "apps/portal/src/hooks/useGradeLevels.ts:33",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -30109,7 +30438,7 @@
       "import_chain": [
         "apps/portal/src/routes/admin.routes.tsx:78",
         "apps/portal/src/pages/admin/GradeLevelManagement.tsx:32",
-        "apps/portal/src/hooks/useGradeLevels.ts:32",
+        "apps/portal/src/hooks/useGradeLevels.ts:33",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -31163,7 +31492,7 @@
       "requirement_id": "BP-ACADEMIC-CALENDAR-001",
       "enabled_in_profile": true,
       "verdict": "OK",
-      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:49",
+      "location": "apps/portal/src/hooks/useAcademicData/academic-years.ts:64",
       "column": 38,
       "source_path": "/academic/calendar-years",
       "expression": "backendApi.post(\"/academic/calendar-years\", payload)",
@@ -31171,7 +31500,7 @@
         "apps/portal/src/routes/admin.routes.tsx:36",
         "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:27"
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42"
       ],
       "allowlist_reason": null
     },
@@ -31241,6 +31570,29 @@
     {
       "screen": "SchoolSettings",
       "route": "/admin/school-settings",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/admin.routes.tsx:36",
+        "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
+        "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "SchoolSettings",
+      "route": "/admin/school-settings",
       "operation": "AcademicController_findAllYears",
       "binding": "GET /api/v1/academic/years",
       "catalogue_id": null,
@@ -31255,7 +31607,7 @@
         "apps/portal/src/routes/admin.routes.tsx:36",
         "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -31471,7 +31823,7 @@
         "apps/portal/src/routes/admin.routes.tsx:36",
         "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:27",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:42",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -42009,20 +42361,86 @@
     {
       "screen": "ClassesManagement",
       "route": "/classes",
+      "operation": "UxJourneysCapabilitiesController_project",
+      "binding": "GET /api/v1/me/capabilities",
+      "catalogue_id": "identity.self.capabilities.read",
+      "requirement_id": "BP-RELEASE-OPERATIONS-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:81",
+      "column": 25,
+      "source_path": "/me/capabilities",
+      "expression": "http.get(CAPABILITY_PROJECTION_PATH, {",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClassFormAccess.ts:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionClient.ts:73"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:111",
+      "column": 22,
+      "source_path": "{*}",
+      "expression": "fetcher()",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClassFormAccess.ts:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/capabilityProjectionStore.ts:99"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "(no generated operation)",
+      "binding": "GET :dynamic",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:48",
+      "column": 25,
+      "source_path": "{*}",
+      "expression": "backendApi.get(url, config)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClassFormAccess.ts:13",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:56",
+        "apps/portal/src/components/navigation/capability-projection/useCapabilityProjection.ts:47"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
       "operation": "ClassesController_update",
       "binding": "PATCH /api/v1/classes/:id",
       "catalogue_id": null,
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:135",
+      "location": "apps/portal/src/hooks/useClasses.ts:139",
       "column": 36,
       "source_path": "/classes/{*}",
       "expression": "backendApi.patch<Class>(`/classes/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -42035,14 +42453,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:163",
+      "location": "apps/portal/src/hooks/useClasses.ts:167",
       "column": 19,
       "source_path": "/classes/{*}",
       "expression": "backendApi.delete(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -42055,15 +42473,36 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:62",
+      "location": "apps/portal/src/hooks/useClasses.ts:63",
       "column": 32,
       "source_path": "/classes",
       "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79",
-        "apps/portal/src/hooks/useClasses.ts:60"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
+        "apps/portal/src/hooks/useClasses.ts:61"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "ClassFormChoicesController_classes",
+      "binding": "GET /api/v1/classes/form/classes",
+      "catalogue_id": "classes.class_form.class_list",
+      "requirement_id": "BP-SCHOOL-CLASS-FORM-CLASS-LIST-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/hooks/useClasses.ts:63",
+      "column": 32,
+      "source_path": "/classes/form/classes",
+      "expression": "backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
+        "apps/portal/src/hooks/useClasses.ts:61"
       ],
       "allowlist_reason": null
     },
@@ -42076,14 +42515,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -42096,14 +42535,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -42116,94 +42555,14 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useClasses.ts:94",
+      "location": "apps/portal/src/hooks/useClasses.ts:97",
       "column": 40,
       "source_path": "/classes/{*}",
       "expression": "backendApi.get<Class>(`/classes/${id}`)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/classes",
-      "operation": "AcademicGradeLevelsController_removeGradeLevel",
-      "binding": "DELETE /api/v1/academic/grade-levels/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:120",
-      "column": 19,
-      "source_path": "/academic/grade-levels/{*}",
-      "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/classes",
-      "operation": "AcademicGradeLevelsController_findAllGradeLevels",
-      "binding": "GET /api/v1/academic/grade-levels",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:40",
-      "column": 40,
-      "source_path": "/academic/grade-levels",
-      "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/classes",
-      "operation": "AcademicGradeLevelsController_findOneGradeLevel",
-      "binding": "GET /api/v1/academic/grade-levels/:id",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:51",
-      "column": 40,
-      "source_path": "/academic/grade-levels/{*}",
-      "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "ClassesManagement",
-      "route": "/classes",
-      "operation": "AcademicGradeLevelsController_createGradeLevel",
-      "binding": "POST /api/v1/academic/grade-levels",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:64",
-      "column": 36,
-      "source_path": "/academic/grade-levels",
-      "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
-      "import_chain": [
-        "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80"
       ],
       "allowlist_reason": null
     },
@@ -42216,14 +42575,136 @@
       "requirement_id": null,
       "enabled_in_profile": false,
       "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/hooks/useGradeLevels.ts:92",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:100",
       "column": 36,
       "source_path": "/academic/grade-levels/{*}",
       "expression": "backendApi.patch<GradeLevel>(`/academic/grade-levels/${id}`, data)",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useGradeLevels.ts:32"
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "AcademicGradeLevelsController_removeGradeLevel",
+      "binding": "DELETE /api/v1/academic/grade-levels/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:128",
+      "column": 19,
+      "source_path": "/academic/grade-levels/{*}",
+      "expression": "backendApi.delete(`/academic/grade-levels/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "ClassFormChoicesController_gradeLevels",
+      "binding": "GET /api/v1/classes/form/grade-levels",
+      "catalogue_id": "classes.class_form.grade_level_list",
+      "requirement_id": "BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:44",
+      "column": 40,
+      "source_path": "/classes/form/grade-levels",
+      "expression": "backendApi.get<GradeLevel[]>('/classes/form/grade-levels')",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "AcademicGradeLevelsController_findAllGradeLevels",
+      "binding": "GET /api/v1/academic/grade-levels",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:48",
+      "column": 40,
+      "source_path": "/academic/grade-levels",
+      "expression": "backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } })",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "AcademicGradeLevelsController_findOneGradeLevel",
+      "binding": "GET /api/v1/academic/grade-levels/:id",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:59",
+      "column": 40,
+      "source_path": "/academic/grade-levels/{*}",
+      "expression": "backendApi.get<GradeLevel>(`/academic/grade-levels/${id}`)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "AcademicGradeLevelsController_createGradeLevel",
+      "binding": "POST /api/v1/academic/grade-levels",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/hooks/useGradeLevels.ts:72",
+      "column": 36,
+      "source_path": "/academic/grade-levels",
+      "expression": "backendApi.post<GradeLevel>('/academic/grade-levels', data)",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useGradeLevels.ts:33"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "ClassesManagement",
+      "route": "/classes",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:32",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
       ],
       "allowlist_reason": null
     },
@@ -42242,8 +42723,8 @@
       "expression": "backendApi.get<unknown>(path, {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],
@@ -42318,8 +42799,8 @@
       "expression": "backendApi.post<T>(",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
         "apps/portal/src/lib/api/classes-create.ts:10"
       ],
       "allowlist_reason": null
@@ -42339,8 +42820,8 @@
       "expression": "backendApi.post(\"/security/events\", {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
         "apps/portal/src/lib/audit/auditLogger.ts:35"
       ],
       "allowlist_reason": null
@@ -42360,8 +42841,8 @@
       "expression": "backendApi.post<PermissionCheck>('/auth/permissions/check', {",
       "import_chain": [
         "apps/portal/src/routes/shared.routes.imports.ts:32",
-        "apps/portal/src/pages/admin/ClassesManagement.tsx:37",
-        "apps/portal/src/hooks/useClasses.ts:79",
+        "apps/portal/src/pages/admin/ClassesManagement.tsx:38",
+        "apps/portal/src/hooks/useClasses.ts:80",
         "apps/portal/src/lib/authorization/checkPermissions.ts:41",
         "apps/portal/src/lib/authorization/checkPermissions.ts:17"
       ],
@@ -93808,6 +94289,30 @@
     {
       "screen": "Students",
       "route": "/students",
+      "operation": "AcademicCalendarYearChoicesController_list",
+      "binding": "GET /api/v1/academic/calendar-years",
+      "catalogue_id": "academic.year.choices_read",
+      "requirement_id": "BP-ACADEMIC-YEAR-CHOICES-001",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/lib/api/academic-choices.ts:26",
+      "column": 26,
+      "source_path": "/academic/calendar-years",
+      "expression": "backendApi.get('/academic/calendar-years', after(cursor))",
+      "import_chain": [
+        "apps/portal/src/routes/shared.routes.imports.ts:18",
+        "apps/portal/src/pages/Students.tsx:300",
+        "apps/portal/src/pages/Students.tsx:40",
+        "apps/portal/src/components/students/EnrollStudentDialog.tsx:43",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:17",
+        "apps/portal/src/lib/api/academic-choices.ts:25"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "Students",
+      "route": "/students",
       "operation": "AcademicController_findAllYears",
       "binding": "GET /api/v1/academic/years",
       "catalogue_id": null,
@@ -93823,7 +94328,7 @@
         "apps/portal/src/pages/Students.tsx:300",
         "apps/portal/src/pages/Students.tsx:40",
         "apps/portal/src/components/students/EnrollStudentDialog.tsx:43",
-        "apps/portal/src/hooks/useAcademicData/academic-years.ts:14",
+        "apps/portal/src/hooks/useAcademicData/academic-years.ts:28",
         "apps/portal/src/lib/api/academic-list-pages.ts:79",
         "apps/portal/src/lib/api/academic-list-pages.ts:61"
       ],

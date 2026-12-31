@@ -4,6 +4,7 @@ import { ClassesGradeLevelsService } from './classes-grade-levels.service';
 import { ClassesController } from './classes.controller';
 import { ClassesGradeLevelsController } from './classes-grade-levels.controller';
 import { ClassesSubjectsController } from './classes-subjects.controller';
+import { ClassFormChoicesController } from './class-form-choices.controller';
 
 @Module({
   providers: [ClassesService, ClassesGradeLevelsService],
@@ -13,6 +14,7 @@ import { ClassesSubjectsController } from './classes-subjects.controller';
   // MUST come before ClassesController, whose @Get(':id') (ParseUUIDPipe) would
   // otherwise capture "sections"/"grade-levels" as an id and 400 (audit R3).
   controllers: [
+    ClassFormChoicesController,
     ClassesGradeLevelsController,
     ClassesController,
     ClassesSubjectsController,

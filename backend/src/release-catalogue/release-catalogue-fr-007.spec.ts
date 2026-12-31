@@ -246,6 +246,9 @@ const PINNED: Record<string, string> = {
   'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
   'academic.assessment_assignment.list_mine':
     'GET /api/v1/academic/assessment-assignments',
+  'classes.class_form.class_list': 'GET /api/v1/classes/form/classes',
+  'classes.class_form.grade_level_list':
+    'GET /api/v1/classes/form/grade-levels',
   'enrolment.batch.create': 'POST /api/v1/enrollments/batches',
   'enrolment.batch.commit': 'POST /api/v1/enrollments/batches/:batchId/commit',
   'enrolment.batch.cancel': 'POST /api/v1/enrollments/batches/:batchId/cancel',

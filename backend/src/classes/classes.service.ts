@@ -43,6 +43,7 @@ export class ClassesService {
       teacherId?: string;
       page?: number;
       limit?: number;
+      grantedSchools?: string[];
     },
   ) {
     return listClassesForActor(this.prisma, userId, query);
@@ -128,8 +129,8 @@ export class ClassesService {
     );
   }
 
-  findAllGradeLevels(userId: string) {
-    return this.gradeLevelsService.findAllGradeLevels(userId);
+  findAllGradeLevels(userId: string, grantedSchools?: string[]) {
+    return this.gradeLevelsService.findAllGradeLevels(userId, grantedSchools);
   }
 
   createGradeLevel(

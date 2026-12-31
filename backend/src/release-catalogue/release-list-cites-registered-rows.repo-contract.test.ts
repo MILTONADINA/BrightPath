@@ -499,6 +499,20 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/enrollments/batches/:batchId/items',
     ledger: 'BM-296',
   },
+  // PENDING REGISTRATION: a class form read (ledger BM-296).
+  {
+    operation: 'classes.class_form.class_list',
+    requirement: 'BP-SCHOOL-CLASS-FORM-CLASS-LIST-001',
+    binding: 'GET /api/v1/classes/form/classes',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a class form read (ledger BM-296).
+  {
+    operation: 'classes.class_form.grade_level_list',
+    requirement: 'BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001',
+    binding: 'GET /api/v1/classes/form/grade-levels',
+    ledger: 'BM-296',
+  },
   // PENDING REGISTRATION: a screen's supporting read (ledger BM-296).
   {
     operation: 'academic.assessment_definition.list',

@@ -53756,6 +53756,138 @@
         ]
       }
     },
+    "/api/v1/classes/form/classes": {
+      "get": {
+        "operationId": "ClassFormChoicesController_classes",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "Number of items per page",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "Cursor for backward pagination",
+            "schema": {
+              "maxLength": 2048,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "description": "Page number (1-based) — use for offset pagination on admin screens",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100000,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Sort field and direction (e.g., created_at:desc)",
+            "schema": {
+              "example": "created_at:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "academic_year_id",
+            "required": false,
+            "in": "query",
+            "description": "Filter by academic year",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "class_teacher_id",
+            "required": false,
+            "in": "query",
+            "description": "Filter by class teacher",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of classes"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Classes of the granted school",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
+    "/api/v1/classes/form/grade-levels": {
+      "get": {
+        "operationId": "ClassFormChoicesController_gradeLevels",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Grade levels in level order"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Grade levels of the granted school",
+        "tags": [
+          "Classes"
+        ]
+      }
+    },
     "/api/v1/classes/grade-levels": {
       "get": {
         "operationId": "ClassesGradeLevelsController_findAllGradeLevels",

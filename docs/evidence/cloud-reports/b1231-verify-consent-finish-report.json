@@ -1,0 +1,55 @@
+{
+  "verdict": "FIX",
+  "head": "d776b8acc31b7e7e863b946377ab4c8a6cd811fc",
+  "judged": "piece 5fec9ddcc5..d776b8acc3 (last code commit 4963b2e69d); origin/dev is 216d4d59fe and was not merged",
+  "criteria": [
+    "Approval drops SMS opt-in off, current guardian_messaging preference opted_out, block either way, channel switch off, ledger withdrawal and lapsed recipient relationship: PASS. backend/src/communication/bulk-notice/bulk-notice-consent.helper.ts:126-157, called in the deciding transaction from bulk-notice-decide.helper.ts.",
+    "Again at sending: PASS for what is bound today. Filter and transport.deliver run in one transaction in bulk-notice-decide.helper.ts and only TestBulkNoticeTransport is bound (bulk-notice.module.ts). There is no separate send step.",
+    "Parental consent withdrawal: FAIL (F2).",
+    "Approver sees how many are left out and why, counts per reason: FAIL (F1). No single person's reason leaves the server: PASS (bulk-notice-view.helper.ts).",
+    "Tenant and school boundary: PASS. Consent, preference, block and relationship reads carry tenant_id (bulk-notice-consent.helper.ts); the notice and audience stay school-bound (bulk-notice-decide.helper.ts, bulk-notice-audience.helper.ts).",
+    "Permission and sign-in: PASS. The piece changes no guard, controller, module or catalogue file.",
+    "Money: not applicable, none moved or recorded. A repeated decision returns the stored result and delivers nothing again (bulk-notice-decide.helper.ts, status check before delivery).",
+    "Admitting cases over the real route with stored grants: PASS. bulk-notice.FR-029.spec.ts admits (line 214) and refuses no grant and other tenant (line 197), sibling school and no second factor (line 258), support session (line 271). Grants are seeded, not issued through the product route.",
+    "Can a user really do F1 of the earlier report (opted-out guardian left out): yes through the API, per the route spec over an in-memory store; in a release build the routes are not enabled (earlier verify report), and nothing is sent anywhere."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "The approver is never told how many guardians are left out, or why",
+      "where": "backend/src/communication/bulk-notice/bulk-notice-decide.helper.ts (excluded is written only to audit_logs.changes); dto/bulk-notice.dto.ts BulkNoticeDto (no excluded field); apps/portal/src/pages/communication/bulk-notices/NoticeList.tsx (shows estimated_count before approval, recipient_count after)",
+      "detail": "The brief's CTO rule requires the approver to see how many are left out and why, as counts per reason. No count reaches the response or the screen, and no per-reason count is computed or stored. Before approval the screen shows the unfiltered estimate as the number of guardians. When every guardian is withheld the answer is BULK_NOTICE_NO_RECIPIENTS with no counts and no stored record. The builder report says DONE while its own design_choices says the count is not returned.",
+      "limits": "Counts only; who receives is not affected. Only the TEST transport is bound.",
+      "fix": "Count per reason in dropWithheldGuardians, return the counts to the approver (before deciding, and on the decision), regenerate the contract and show them on the screen, with no person identified."
+    },
+    {
+      "id": "F2",
+      "severity": "HIGH",
+      "title": "A parent who refused Communication consent for a child still receives the class notice",
+      "where": "backend/src/communication/bulk-notice/bulk-notice-consent.helper.ts:13-39 (reads data_processing_consents and message_opt_ins only); written by backend/src/parents/parents-consents.service.ts (parental_consents); offered at apps/portal/src/pages/parent/ParentalConsentPage.tsx:32",
+      "detail": "The parent page offers 'Communication Preferences: Allow the school to send SMS, email, and WhatsApp messages about your child's progress'. A refusal is stored as parental_consents (parent_id = the parent's user id, student_id, consent_type 'communication', granted false). Nothing under backend/src/communication reads that table, so the guardian is still recorded as a recipient through that learner.",
+      "limits": "Judged from code; no case was run. Only the TEST transport is bound. FR-030 names only the ledger and the channel switch as withdrawn consent, and the dispatch rules the builder was told to reuse do not read parental_consents either.",
+      "fix": "At approval (and in the dispatch rules) withhold the guardian and learner pair whose stored parental 'communication' consent is granted false, with a route test; or record an owner ruling in FR-030 that class notices do not depend on it."
+    }
+  ],
+  "follow_ups": [
+    "deliver() takes user ids only and runs inside the database transaction: before a real transport is bound, sending needs its own consent check after commit, or a queued send that rechecks as the outbox does.",
+    "The excluded count does not include guardians removed earlier by relationship-path narrowing or guardians with no user account (bulk-notice-audience.helper.ts).",
+    "The ledger consent type 'sms' has no portal control that was found; the privacy toggles write marketing, analytics and third_party_sharing.",
+    "backend/src/communication/sms/sms-consent.helper.ts compares uuid columns with uncast text parameters (builder's own not_done); used by the outbox recheck, not by this piece; not verified on a database.",
+    "Owner question: may a class notice rest on a mandatory basis that ignores a parent's refusal? Safest default: no."
+  ],
+  "tests": [
+    "jest src/communication/bulk-notice: Tests: 21 passed, 21 total",
+    "backend tsc --noEmit -p tsconfig.json: exit 0",
+    "unbounded-queries: PASS: 8849 backend files, 1856 findMany calls, zero unbounded",
+    "god-files: PASS: 8452 source files scanned with four per-tree floors"
+  ],
+  "not_done": [
+    "No database run: the consent ledger SQL is answered by a stub in the spec, so its HAVING clause never executed.",
+    "Portal spec and portal type check not run: the piece changes no portal or package file.",
+    "gitleaks is not installed here; no secret scan was run. The clone is shallow, so the barred commits were not checked.",
+    "The b1229 base below 5fec9ddcc5 was not judged again. Ratchet sections [36], [43], [44] not run (join step)."
+  ]
+}

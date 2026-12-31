@@ -69,6 +69,14 @@ describe('US-39.3 only individually declared operations can be executed', () => 
     // The two drafts and the named-tenant claims read stay disabled until they
     // have execution definitions.
     expect(retained.map((e) => e.catalogue_operation_id).sort()).toEqual([
+      // Feature 74 FR-011/FR-012/FR-014, ledger BM-242: the platform-operator
+      // exchange rows have no execution definition yet. PROVISIONAL.
+      'exchange.catalogue_source.decide',
+      'exchange.catalogue_source.publish',
+      'exchange.catalogue_source.read',
+      'exchange.connection_source.stage',
+      'exchange.schema_source.stage',
+      'exchange.schema_version.activate',
       // Feature 30 FR-052, ledger BM-237; supervisor ruling 2026-12-23, owner
       // confirms before main; merge-receipts/verifier-983-reds-fix.json.
       'profile.claims.tenant_read',

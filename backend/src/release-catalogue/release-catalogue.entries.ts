@@ -1207,7 +1207,7 @@ const exchangeCatalogueEntry = (
       school ? 'BP-EXCHANGE-MAPPING-AC-001' : 'BP-EXCHANGE-CATALOGUE-AC-001',
     ],
     scope_kind: school ? 'TENANT_SCHOOL_RESOURCE' : 'PUBLICATION',
-    authentication_class: 'USER',
+    authentication_class: school ? 'USER' : 'CONTROL_PLANE',
     dependencies: [],
     data_class: school
       ? 'TENANT_EXTERNAL_IDENTIFIER_RECORD'
@@ -1229,6 +1229,9 @@ const exchangeCatalogueEntry = (
       ? 'stateless read; no effect to replay'
       : 'replay by source reference and version returns the recorded fact',
     purpose,
+    // No execution definition exists for the platform-operator rows: they stay
+    // refused even if a manifest admitted them (as the control-plane drafts).
+    ...(school ? {} : { deny_only: true as const }),
     resource_scope: school
       ? 'one school of the session tenant'
       : 'the platform exchange catalogue',

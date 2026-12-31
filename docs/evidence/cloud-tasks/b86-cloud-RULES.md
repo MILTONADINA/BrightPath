@@ -1,3 +1,6 @@
+## STEP-UP AND IDEMPOTENCY (builders and verifiers)
+A step-up refusal thrown inside a handler makes the global IdempotencyInterceptor mark the Idempotency-Key INDETERMINATE; the retry with the same intent after the step-up then answers 409 and the act never happens. Right: check the elevation BEFORE every write and throw a refusal carrying provenNoEffect (only where nothing was written); the dialog also understands MFA_REQUIRED. One test per screen with a step-up, over the real interceptor and the real global guards: stale elevation refused, step up, retry, done exactly once. Verifiers check this on every act with a step-up.
+
 ## NEW PLATFORM OPERATOR ROWS
 Every new platform operator catalogue row that no release may run yet has `deny_only: true`, or the merge stops at the production-mode admission census.
 

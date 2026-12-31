@@ -3,7 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import PriceListPage from './PriceListPage';
 
-const state = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), admitted: new Set<string>() }));
+const state = vi.hoisted(() => ({
+  get: vi.fn(), post: vi.fn(), stepUp: vi.fn(), admitted: new Set<string>(),
+}));
+vi.mock('@/components/web-session/useStepUp', () => ({ useStepUp: () => ({ requestStepUp: state.stepUp }) }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: { get: state.get, post: state.post } }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => ({ status: 'ready', admitted: state.admitted, fetchedAt: Date.now() }),
@@ -37,6 +40,7 @@ async function chooseTrialTerms() {
 beforeEach(() => {
   state.get.mockReset();
   state.post.mockReset();
+  state.stepUp.mockReset().mockResolvedValue(true);
   state.admitted = new Set(['BP-SAAS-ACTIVATE-001']);
 });
 
@@ -122,5 +126,39 @@ describe('operator price list screen (P8-60)', () => {
     expect(state.post.mock.calls[0][1].prices).toEqual({
       KENYA: { ...price, unit_minor: '12400' }, AFRICA: price, WORLD: price,
     });
+  });
+
+  it('says who may approve while a draft waits for the second operator (FR-032)', async () => {
+    state.get.mockResolvedValue(page([draft]));
+    open();
+    expect(await screen.findByRole('listitem')).toHaveTextContent(
+      'Only a different operator, named on the signed operator roster to approve prices '
+      + 'and holding a live platform operator grant, can approve this draft.',
+    );
+  });
+
+  it('says who may use the price list when the server refuses the person, never a load failure', async () => {
+    state.get.mockRejectedValue({ response: { data: { error: { code: 'LIFECYCLE.OPERATION.NOT_GRANTED' } } } });
+    open();
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only an operator named on the signed operator roster and holding a live platform operator grant',
+    );
+    expect(screen.queryByText('Could not load. Try again.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No versions yet.')).not.toBeInTheDocument();
+    // A first write records a newly installed roster, so drafting stays offered.
+    expect(screen.getByRole('button', { name: 'New draft' })).toBeInTheDocument();
+  });
+
+  it('confirms identity before a draft or an approval, and sends nothing when cancelled', async () => {
+    state.get.mockResolvedValue(page([draft]));
+    state.stepUp.mockResolvedValue(false);
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: /^Approve draft/ }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    expect(await within(dialog).findByRole('alert'))
+      .toHaveTextContent('Confirmation cancelled or unavailable. Nothing was sent.');
+    expect(state.stepUp).toHaveBeenCalledWith('PLATFORM_TENANT_LIFECYCLE');
+    expect(state.post).not.toHaveBeenCalled();
   });
 });

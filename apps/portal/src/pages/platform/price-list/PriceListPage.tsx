@@ -16,7 +16,8 @@ import { ApproveDialog } from './ApproveDialog';
 import { DraftDialog } from './DraftDialog';
 import { newestPayload } from './draft-fields';
 import {
-  KINDS, PRICE_LIST_ENTRY_OPERATION, readVersions, replacedBy, type Kind, type PriceVersion,
+  isNotGranted, KINDS, PRICE_LIST_ENTRY_OPERATION, readVersions, replacedBy, WHO_MAY_APPROVE,
+  WHO_MAY_USE, type Kind, type PriceVersion,
 } from './price-list-api';
 import { VersionValues } from './VersionValues';
 
@@ -39,6 +40,9 @@ export default function PriceListPage() {
   if (projection.status === 'loading') return <Skeleton aria-label="Loading access" />;
   if (!allowed) return <Alert severity="warning">The price list is not available for this account.</Alert>;
   const items = versions.data ?? [];
+  const newDraft = <Box>
+    <Button variant="contained" sx={{ minHeight: 48 }} onClick={() => setDrafting(true)}>New draft</Button>
+  </Box>;
   const done = () => {
     setDrafting(false);
     setApproving(null);
@@ -51,12 +55,17 @@ export default function PriceListPage() {
       {KINDS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
     </TextField>
     {versions.isPending ? <Skeleton aria-label="Loading versions" />
+      : isNotGranted(versions.error) ? <>
+        <Alert severity="warning">{WHO_MAY_USE}</Alert>
+        {/* A first write records a newly installed roster (FR-056). */}
+        {newDraft}
+      </>
       : versions.isError ? <Alert severity="error"
         action={<Button sx={{ minHeight: 48 }} onClick={() => void versions.refetch()}>Retry</Button>}>
         Could not load. Try again.
       </Alert>
       : <>
-        <Box><Button variant="contained" sx={{ minHeight: 48 }} onClick={() => setDrafting(true)}>New draft</Button></Box>
+        {newDraft}
         {items.length === 0 ? <Typography>No versions yet.</Typography> : <List>
           {items.map((item) => <ListItem key={item.id} divider sx={{ display: 'block' }}>
             <Stack direction="row" spacing={1} alignItems="center">
@@ -64,6 +73,7 @@ export default function PriceListPage() {
             </Stack>
             <Typography variant="body2">Takes effect {new Date(item.effective_at).toLocaleString()}</Typography>
             <VersionValues version={item} />
+            {item.state === 'draft' && <Typography variant="body2">{WHO_MAY_APPROVE}</Typography>}
             {item.state === 'draft' && <Button sx={{ minHeight: 48 }} onClick={() => setApproving(item)}
               aria-label={`Approve draft taking effect ${new Date(item.effective_at).toLocaleString()}`}>Approve</Button>}
           </ListItem>)}

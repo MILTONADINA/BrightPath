@@ -1,9 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import { useStepUp } from '@/components/web-session/useStepUp';
 import { newIntentId } from '@/lib/domain-persistence/intent-id';
 import { draftPayload, initialFields } from './draft-fields';
-import { draftVersion, refusalMessage, REGIONS, type DraftBody, type Kind } from './price-list-api';
+import {
+  draftVersion, NotConfirmed, refusalMessage, REGIONS, STEP_UP_PURPOSE, type DraftBody, type Kind,
+} from './price-list-api';
 
 export function DraftDialog({ kind, from, onClose, onSaved }: {
   kind: Kind;
@@ -15,7 +18,15 @@ export function DraftDialog({ kind, from, onClose, onSaved }: {
   const [effective, setEffective] = useState('');
   // One intent per distinct request: a retry reuses it, an edit renews it.
   const [intent, setIntent] = useState(newIntentId);
-  const save = useMutation({ mutationFn: (body: DraftBody) => draftVersion(body), retry: false, onSuccess: onSaved });
+  const { requestStepUp } = useStepUp();
+  const save = useMutation({
+    mutationFn: async (body: DraftBody) => {
+      if (!await requestStepUp(STEP_UP_PURPOSE)) throw new NotConfirmed();
+      await draftVersion(body);
+    },
+    retry: false,
+    onSuccess: onSaved,
+  });
   const set = (name: string, value: string) => {
     setFields((old) => ({ ...old, [name]: value }));
     setIntent(newIntentId());

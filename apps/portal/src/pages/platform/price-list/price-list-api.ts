@@ -1,5 +1,6 @@
 /** Operator price list routes (feature 36 FR-031/FR-032). Amounts stay text. */
 import { backendApi } from '@/lib/api/backend-api-client';
+import { apiErrorCode } from '@/lib/api/step-up-signal';
 
 export const PRICE_LIST_PATH = '/platform-admin/price-list';
 /**
@@ -76,7 +77,27 @@ const REFUSALS: Readonly<Record<string, string>> = {
   intent_conflict: 'This request was already used. Close this and try again.',
 };
 
+/** FR-032: who may use the price list, and who may approve a waiting draft. */
+export const WHO_MAY_USE =
+  'Only an operator named on the signed operator roster and holding a live platform operator grant '
+  + 'can use the price list.';
+export const WHO_MAY_APPROVE =
+  'Only a different operator, named on the signed operator roster to approve prices and holding '
+  + 'a live platform operator grant, can approve this draft.';
+
+export const isNotGranted = (error: unknown): boolean =>
+  apiErrorCode(error) === 'LIFECYCLE.OPERATION.NOT_GRANTED';
+
+/** A write needs a fresh step-up of this session before it is sent. */
+export const STEP_UP_PURPOSE = 'PLATFORM_TENANT_LIFECYCLE';
+export class NotConfirmed extends Error {}
+
 export function refusalMessage(error: unknown): string {
+  if (error instanceof NotConfirmed) return 'Confirmation cancelled or unavailable. Nothing was sent.';
+  if (isNotGranted(error)) return WHO_MAY_USE;
+  if (apiErrorCode(error) === 'LIFECYCLE.STEP_UP.REQUIRED') {
+    return 'Confirmation expired. Confirm your identity again.';
+  }
   const reason = (error as { response?: { data?: { error?: { details?: { reason?: unknown } } } } })
     ?.response?.data?.error?.details?.reason;
   return (typeof reason === 'string' && REFUSALS[reason]) || 'The request did not complete. Try again.';

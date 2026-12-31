@@ -24,6 +24,15 @@ const PINNED: Record<string, string> = {
   'university.research_thesis.dvc_stats': 'GET /api/v1/university/dvc/stats',
   'university.research_thesis.dvc_pending_list':
     'GET /api/v1/university/dvc/pending/thesis',
+  'platform.plan_entitlements.list': 'GET /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.choices':
+    'GET /api/v1/platform/plan-entitlements/choices',
+  'platform.plan_entitlements.read':
+    'GET /api/v1/platform/plan-entitlements/:id',
+  'platform.plan_entitlements.draft': 'POST /api/v1/platform/plan-entitlements',
+  'platform.plan_entitlements.publish':
+    'POST /api/v1/platform/plan-entitlements/:id/publish',
+  'owner.billing.contract_read': 'GET /api/v1/owner/billing/contract',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',
@@ -44,8 +53,6 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
-  'publication.grade.awaiting.read':
-    'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).
   'saas.catalog.offer_list': 'GET /api/v1/platform/commercial-offers',
   'saas.catalog.offer_draft': 'POST /api/v1/platform/commercial-offers',
@@ -299,6 +306,12 @@ const PINNED: Record<string, string> = {
   'progression.policy.versions.list': 'GET /api/v1/progression/policy-versions',
   'progression.policy.version.read':
     'GET /api/v1/progression/policy-versions/:id',
+  'academic.assessment_definition.list': 'GET /api/v1/academic/assessments',
+  'academic.assessment_assignment.list_school':
+    'GET /api/v1/academic/assessment-assignments/school',
+  'academic.assessment_assignment.list_mine':
+    'GET /api/v1/academic/assessment-assignments',
+  'students.picker.list': 'GET /api/v1/students/picker',
   // Feature 04 FR-026 school policy set-up, listed and on no release list.
   'admissions.evidence_criteria.record.list':
     'GET /api/v1/admissions/schools/:organizationId/evidence-criteria/records',

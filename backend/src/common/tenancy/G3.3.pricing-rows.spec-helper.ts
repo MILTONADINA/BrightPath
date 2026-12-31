@@ -10,6 +10,8 @@ import {
   seedOperator,
 } from '../../auth/role-grants/role-grants.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { PlanEntitlementController } from '../../platform/plan-entitlement.controller';
+import { PlanEntitlementService } from '../../platform/plan-entitlement.service';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
 import { OperatorGrantPriceListAuthority } from '../../platform-pricing/price-list-authority';
 import { PriceListController } from '../../platform-pricing/price-list.controller';
@@ -30,10 +32,45 @@ const APPROVE = 'saas.catalog.approve';
 /** A school account holding the same live PLATFORM grant. */
 const BOUND = '3b000000-0000-4000-8000-00000000003b';
 
+function servePlanRoute(
+  route: Parameters<Prover>[0],
+  authority: OperatorGrantPriceListAuthority,
+  req: object,
+): Promise<unknown> {
+  const row = { id: 'draft', drafted_by: 'another-operator' };
+  const prisma = {
+    $queryRaw: () => Promise.resolve([row]),
+    $transaction: () => Promise.resolve(row),
+  };
+  const controller = new PlanEntitlementController(
+    new PlanEntitlementService(prisma as never, authority),
+  );
+  const handler = route.handler as (...args: unknown[]) => Promise<unknown>;
+  const args: Record<string, unknown[]> = {
+    list: [req, {}],
+    choices: [req, { kind: 'plan_tiers' }],
+    read: [req, row.id],
+    draft: [req, {}],
+    publish: [req, row.id, {}],
+  };
+  return handler.apply(controller, args[route.handler.name]);
+}
+
 export const provePlatformPricing: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
   requireGuard(route, PlatformOperatorGrantGuard);
-  if (route.controller === PriceListController)
+  const plans = route.controller === PlanEntitlementController;
+  if (plans)
+    requireHandler(
+      route,
+      PlanEntitlementController,
+      'list',
+      'choices',
+      'read',
+      'draft',
+      'publish',
+    );
+  else if (route.controller === PriceListController)
     requireHandler(
       route,
       PriceListController,
@@ -43,7 +80,9 @@ export const provePlatformPricing: Prover = async (route) => {
       'approve',
     );
   else requireHandler(route, SchoolOfferController, 'draft', 'approve');
-  const capability = route.handler.name === 'approve' ? APPROVE : MANAGE;
+  const capability = ['approve', 'publish'].includes(route.handler.name)
+    ? APPROVE
+    : MANAGE;
   const other = capability === APPROVE ? MANAGE : APPROVE;
 
   const db = grantStoreFake();
@@ -73,7 +112,10 @@ export const provePlatformPricing: Prover = async (route) => {
         switchToHttp: () => ({ getRequest: () => req }),
       };
       await guard.canActivate(context as never);
-      await authority.assert(requestGrantPrincipalId(req), capability);
+      // The plan routes run their real handler and service, which name the
+      // capability themselves; only the database reads and writes are doubles.
+      if (plans) await servePlanRoute(route, authority, req);
+      else await authority.assert(requestGrantPrincipalId(req), capability);
     });
 
   const actual: Record<string, string> = {

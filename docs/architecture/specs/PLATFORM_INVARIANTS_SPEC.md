@@ -21043,6 +21043,29 @@ SELECT count(*) AS inert_grants, count(DISTINCT g.principal_id) AS accounts
 `backend/src/auth/role-grants/profile-row-writers-edge.INV-AUTHZ-355.repo-contract.test.ts`,
 discovered by backend Jest.
 
+### INV-AUTHZ-610 — A capability that needs a second factor MUST be asked with this session's own proof by every reader, and refused without it with the step-up code
+
+**Applies to:** every NestJS reader of stored school grants under `backend/src/`,
+and every write route behind one.
+
+A reader left without an explicit proof MUST take it from the session of the
+running request, for that same person only: never outside a request, for another
+person or in an impersonated session. A holder who lacks only the factor MUST be
+refused with `SECURITY.STEP_UP.REQUIRED`, never as a missing grant and never
+silently. Where a route names one record and hides its existence, and for a list
+of held ids, the id is left out instead. A refusal thrown after an
+`Idempotency-Key` is reserved and before any write MUST release the key.
+
+The factor is confirmed under its own step-up purpose, `SCHOOL_DUTY`, which is
+tenant-bound and MUST satisfy no guard that asks for another purpose.
+
+**Enforced by:** `backend/src/auth/role-grants/second-factor-readers.INV-AUTHZ-610.spec.ts`
+(every catalogued REQUIRED id against every reader; the ids no module reader
+knows are listed by name);
+`backend/src/auth/web-credentials/fr-009-elevation-enforced-on-routes.spec.ts`
+and `supabase/migrations/tests/session_elevations_school_duty.test.mjs` (the
+purpose).
+
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
 
 **Applies to:** the compiled and typed binding counts of the G5.5 census

@@ -1,5 +1,5 @@
 import { DomainException } from './domain.exception';
-import { type ErrorCode } from './error-codes';
+import { ErrorCode } from './error-codes';
 
 /**
  * A second-factor refusal raised before the request's first write. It carries
@@ -16,4 +16,17 @@ export class StepUpRefusal extends DomainException {
   ) {
     super(code, message, details);
   }
+}
+
+/**
+ * The same mark for the school-capability second-factor refusal. Use it only on
+ * an authority question asked before the request's first write.
+ */
+export function releaseOnStepUp(error: unknown): never {
+  if (
+    error instanceof DomainException &&
+    error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
+  )
+    Object.assign(error, { provenNoEffect: true });
+  throw error;
 }

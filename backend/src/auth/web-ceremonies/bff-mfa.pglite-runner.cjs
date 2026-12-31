@@ -861,6 +861,52 @@ async function main() {
     assert.equal(purposeGranted, true);
     assert.equal(await verdict(), 'allow');
   });
+  await test('SCHOOL_DUTY step-up gives assurance to the current session only, under its own purpose', async () => {
+    activeTenant = '40000000-0000-4000-8000-000000000001';
+    const tctx = { ...ctx, tenantId: activeTenant };
+    await pg.query(
+      'UPDATE bff_sessions SET tenant_id=$1, credential_envelope=$2',
+      [
+        activeTenant,
+        crypto.encrypt(credentials, {
+          ...binding,
+          tenantId: activeTenant,
+          scope: 'tenant',
+        }),
+      ],
+    );
+    const granted = [];
+    const elevation = new ElevationProofCeremony({
+      bindings: {
+        active: async () => [
+          { id: 'ref', providerFactorId: factorId, factorVersion: 1 },
+        ],
+        recordStep: async () => true,
+      },
+      budget: {
+        reserve: async () => 'r',
+        release: async () => {},
+        fail: async () => {},
+      },
+      provider,
+      elevations: {
+        grant: async (scope, purpose) => {
+          granted.push([scope.sessionId, scope.tenantId, purpose]);
+          return { expiresAt: new Date(Date.now() + 900000) };
+        },
+      },
+      signals: { emit() {} },
+    });
+    assert.equal(await verdict(), 'deny');
+    await elevation.elevate(tctx, 'SCHOOL_DUTY', {
+      password: 'fixture-password',
+      factorRef: 'ref',
+      code: '123456',
+    });
+    assert.deepEqual(granted, [[session, activeTenant, 'SCHOOL_DUTY']]);
+    assert.equal(await verdict(), 'allow');
+    assert.equal(await verdict('another-provider-session'), 'deny');
+  });
   await test('expired or consumed enrolment proof cannot grant assurance', async () => {
     assert.equal(
       await provider.assure(

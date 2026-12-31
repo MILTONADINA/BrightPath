@@ -157,6 +157,13 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
     };
     const first = seeded.refusals.home;
     staffOnly = await person(first, []);
+    const second = await school(first.tenantId);
+    sibling = {
+      home: second,
+      holder: await person(second, ['academic.level.read']),
+      currentId: '',
+    };
+    sibling.currentId = await firstVersion(sibling);
     for (const w of Object.values(seeded)) w.currentId = await firstVersion(w);
 
     const module = await Test.createTestingModule({
@@ -223,6 +230,7 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
   const seeded: Record<string, World> = {};
   let fresh: { home: School; holder: string };
   let staffOnly: string;
+  let sibling: World;
 
   async function seedWorld(type: string | null): Promise<World> {
     const home = await school(undefined, type);
@@ -310,7 +318,7 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
     expect(await stored(w.home)).toEqual(UNTOUCHED);
   });
 
-  it('refuses no grant, another school and a support session', async () => {
+  it('refuses no grant, a sibling school, another tenant and a support session', async () => {
     const w = seeded.refusals;
     const other = seeded.other;
 
@@ -318,10 +326,12 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
     await supersede(w, variants.primary).expect(403);
     signIn(w.home, w.holder);
     await supersede(other, variants.primary).expect(404);
+    await supersede(sibling, variants.primary).expect(404);
     signIn(w.home, w.holder, { impersonationSessionId: randomUUID() });
     await supersede(w, variants.primary).expect(403);
 
     expect(await stored(w.home)).toEqual(UNTOUCHED);
     expect(await stored(other.home)).toEqual(UNTOUCHED);
+    expect(await stored(sibling.home)).toEqual(UNTOUCHED);
   });
 });

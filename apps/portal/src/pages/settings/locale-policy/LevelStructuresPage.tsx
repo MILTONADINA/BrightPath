@@ -158,7 +158,8 @@ export default function LevelStructuresPage() {
           Checking which version is in force today…
         </Typography>
       )}
-      {online && reads.variants.isError && (
+      {/* One alert when the list read fails too: the list's own says it. */}
+      {online && reads.variants.isError && !structures.isError && (
         <Box sx={{ mb: 2 }}>
           <Alert severity="error" role="alert">
             {variantError(reads.variants.error, 'Could not load. Try again.')}

@@ -18,13 +18,12 @@ const ORG = '70000000-0000-4000-8000-000000000024';
 const CASE_ID = '80000000-0000-4000-8000-000000000024';
 const mockGet = vi.fn();
 vi.mock('@/lib/backend-api', () => ({
-  backendApi: { get: (url: string, config?: unknown) => withSchoolVariants(mockGet, () => [])(url, config), post: vi.fn() },
+  backendApi: { get: (...args: unknown[]) => mockGet(...args), post: vi.fn() },
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => ORG }),
 }));
 
-import { withSchoolVariants } from '@/tests/support/school-variants-stub';
 import LevelStructuresPage from './LevelStructuresPage';
 import LocalePolicyPage from './LocalePolicyPage';
 import PrivacyRightsConsolePage from './PrivacyRightsConsolePage';

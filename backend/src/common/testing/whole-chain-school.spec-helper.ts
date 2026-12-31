@@ -139,6 +139,26 @@ export async function grantSchoolAdministrator(
   });
 }
 
+export function classifySchool(
+  prisma: PrismaService,
+  tenantId: string,
+  schoolId: string,
+) {
+  return prisma.institution_taxonomy_versions.create({
+    data: {
+      tenant_id: tenantId,
+      organization_id: schoolId,
+      version_no: 1,
+      institution_type: 'PRIMARY',
+      operation_id: 'fixture',
+      intent_id: randomUUID(),
+      intent_digest: 'x',
+      idempotency_key: randomUUID(),
+      created_by: randomUUID(),
+    },
+  });
+}
+
 export function admittedCurriculumVariant(prisma: PrismaService) {
   return prisma.institution_schema_variants.create({
     data: {
@@ -146,7 +166,8 @@ export function admittedCurriculumVariant(prisma: PrismaService) {
       code: 'FIXTURE',
       name: 'Fixture variant',
       version: '1',
-      institution_types: ['school'],
+      // PRIMARY: level writes (taxonomy). school: subject writes (organizations.type).
+      institution_types: ['PRIMARY', 'school'],
       status: 'admitted',
       admitted_by_decision: 'FIXTURE-DECISION',
     },

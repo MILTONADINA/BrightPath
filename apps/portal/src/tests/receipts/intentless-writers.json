@@ -291,6 +291,7 @@
     "lib/api/tvet/logbook-attest.ts",
     "lib/api/tvet/placement-detail.ts",
     "lib/api/tvet/types-and-units.ts",
+    "lib/api/university/course-catalogue.ts",
     "lib/api/university/dashboards.ts",
     "lib/api/university/types-vc.ts",
     "lib/api/userConsents.ts",

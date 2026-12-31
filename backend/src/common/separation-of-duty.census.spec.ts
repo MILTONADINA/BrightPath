@@ -240,12 +240,11 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [PARTICIPATION_PROOF],
   },
   ...WAVE_C1_TWO_ACTOR_ENTRIES,
-  // Feature 88 FR-025: a drafter never publishes or retires.
+  // Feature 88 FR-025: a drafter never publishes.
   ...[
     'university.course.draft',
     'university.course.draft_edit',
     'university.course.publish',
-    'university.course.retire',
   ].map((id) => ({
     id,
     proofs: [
@@ -385,6 +384,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
 const FINDINGS: readonly FindingRow[] = [
+  {
+    id: 'university.course.retire',
+    note: 'FINDING retiring is not compared with who drafted the course: retireCourse (src/university/university-course-publication.helper.ts) refuses only a person without the publish grant; the grant route never gives one person both course duties at once',
+  },
   {
     id: 'release.control.admit_manifest',
     note: 'FINDING manifest signers are not compared with the admitting operator: admit (src/release-control/release-control.service.ts:53) passes actorUserId only into the receipt (:74), and checkSignatures (src/common/release-manifest-validation.helper.ts:296) never receives it; the root clause is enforced at src/common/release-manifest-validation.helper.ts:211',

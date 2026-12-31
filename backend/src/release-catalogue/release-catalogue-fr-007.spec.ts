@@ -571,6 +571,16 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // b1231 platform screens (ledger BM-242): pinned as new ids.
+  'platform.operator.tenant.read': 'GET /api/v1/platform/tenants/:id',
+  'platform.operator.tenant.create': 'POST /api/v1/platform/tenants',
+  'platform.operator.tenant.update': 'PATCH /api/v1/platform/tenants/:id',
+  'platform.operator.subscription.summary': 'GET /api/v1/platform/subscriptions/summary',
+  'platform.operator.dashboard.tenants': 'GET /api/v1/platform/dashboard/tenants',
+  'platform.operator.dashboard.payment_issues': 'GET /api/v1/platform/dashboard/payment-issues',
+  'platform.operator.quota_breach.read': 'GET /api/v1/platform/quota-breaches',
+  'platform.operator.system_health.read': 'GET /api/v1/platform/system/health',
+  'platform.operator.provisioning_status.read': 'GET /api/v1/platform/tenants/provision/:intentId',
 };
 
 describe('FR-007 closed, versioned operation catalogue', () => {

@@ -19,7 +19,7 @@ export const PLATFORM_OPERATOR_DOOR_KEY = 'platformOperatorDoor';
  * refuse is admitted by the live grant read below: no product path writes a
  * platform label. `also` keeps a route's other label admissions.
  */
-export const RolesOrPlatformOperator = (...also: UserRole[]) =>
+export const RolesOrPlatformOperator = (...also: Parameters<typeof Roles>) =>
   applyDecorators(
     Roles(UserRole.PLATFORM_ADMIN, ...also),
     SetMetadata(PLATFORM_OPERATOR_DOOR_KEY, true),

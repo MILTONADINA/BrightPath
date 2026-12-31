@@ -1038,8 +1038,6 @@ GET /api/v1/platform/coverage/census
 GET /api/v1/platform/coverage/families/:familyId
 GET /api/v1/platform/custom-reports
 GET /api/v1/platform/dashboard/metrics
-GET /api/v1/platform/dashboard/payment-issues
-GET /api/v1/platform/dashboard/tenants
 GET /api/v1/platform/departments
 GET /api/v1/platform/hod-audit/orphaned
 GET /api/v1/platform/incidents
@@ -1051,7 +1049,6 @@ GET /api/v1/platform/onboarding-status
 GET /api/v1/platform/payment-issues
 GET /api/v1/platform/plans
 GET /api/v1/platform/policies
-GET /api/v1/platform/quota-breaches
 GET /api/v1/platform/release/operations
 GET /api/v1/platform/release/profiles/:profileId
 GET /api/v1/platform/release/readiness
@@ -1071,12 +1068,9 @@ GET /api/v1/platform/subscriptions/:id/reactivation-eligibility
 GET /api/v1/platform/subscriptions/:id/terms
 GET /api/v1/platform/subscriptions/collection-intents
 GET /api/v1/platform/subscriptions/renewals-due
-GET /api/v1/platform/subscriptions/summary
 GET /api/v1/platform/support-tickets
 GET /api/v1/platform/system/activity
-GET /api/v1/platform/system/health
 GET /api/v1/platform/tenants
-GET /api/v1/platform/tenants/:id
 GET /api/v1/platform/tenants/:id/analytics
 GET /api/v1/platform/tenants/:id/principal-user
 GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId
@@ -1084,7 +1078,6 @@ GET /api/v1/platform/tenants/:tenantId/lifecycle
 GET /api/v1/platform/tenants/:tenantId/subscription
 GET /api/v1/platform/tenants/analytics-comparison
 GET /api/v1/platform/tenants/counts-by-level
-GET /api/v1/platform/tenants/provision/:intentId
 GET /api/v1/platform/transfer-requests
 GET /api/v1/pricing-rules
 GET /api/v1/principal/approvals/assessments
@@ -1606,7 +1599,6 @@ PATCH /api/v1/plan-templates/:id
 PATCH /api/v1/platform/policies/:id
 PATCH /api/v1/platform/scheduled-jobs/:id
 PATCH /api/v1/platform/support-tickets/:id
-PATCH /api/v1/platform/tenants/:id
 PATCH /api/v1/recruitment/requisitions/:id
 PATCH /api/v1/relationships/:id
 PATCH /api/v1/reports/templates/:id
@@ -2555,7 +2547,6 @@ POST /api/v1/platform/subscriptions/:id/past-due
 POST /api/v1/platform/subscriptions/:id/past-due/clear
 POST /api/v1/platform/subscriptions/:id/reactivation
 POST /api/v1/platform/subscriptions/:id/renewals
-POST /api/v1/platform/tenants
 POST /api/v1/platform/tenants/:id/archive
 POST /api/v1/platform/tenants/:id/restore
 POST /api/v1/platform/tenants/:tenantId/cancellations

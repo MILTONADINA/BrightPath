@@ -37,6 +37,7 @@
  * admission term answers 404 RELEASE.OPERATION.DISABLED before any grant read)
  * and again with ONLY its admission predicate held open.
  */
+import { provePlatformDoor } from './G3.3.platform-door-rows.spec-helper';
 import { HttpException, Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -182,6 +183,7 @@ import {
 
 const reflector = new Reflector();
 const PROVERS = {
+  PLATFORM_DOOR: provePlatformDoor,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -653,6 +655,17 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   BOUNDARY_PUBLICATION_REFUSAL: ['offline.boundary.manifest.publish'],
   RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
+  PLATFORM_DOOR: [
+    'platform.operator.tenant.read',
+    'platform.operator.tenant.create',
+    'platform.operator.tenant.update',
+    'platform.operator.subscription.summary',
+    'platform.operator.dashboard.tenants',
+    'platform.operator.dashboard.payment_issues',
+    'platform.operator.quota_breach.read',
+    'platform.operator.system_health.read',
+    'platform.operator.provisioning_status.read',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */

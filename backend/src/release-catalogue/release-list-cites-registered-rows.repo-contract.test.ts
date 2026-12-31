@@ -432,6 +432,64 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/classes/grade-levels',
     ledger: 'BM-242',
   },
+  // b1231 platform screens. Reason: no registered id covers these operator
+  // routes, and citing a list-A row would grow a release list.
+  // Review: docs/evidence/cloud-reports/b1231-screens-platform-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'platform.operator.tenant.read',
+    requirement: 'BP-PLATFORM-TENANT-VIEW-001',
+    binding: 'GET /api/v1/platform/tenants/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.operator.tenant.create',
+    requirement: 'BP-PLATFORM-TENANT-CREATE-001',
+    binding: 'POST /api/v1/platform/tenants',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.operator.tenant.update',
+    requirement: 'BP-PLATFORM-TENANT-UPDATE-001',
+    binding: 'PATCH /api/v1/platform/tenants/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.operator.subscription.summary',
+    requirement: 'BP-PLATFORM-SUBSCRIPTION-SUMMARY-001',
+    binding: 'GET /api/v1/platform/subscriptions/summary',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.operator.dashboard.tenants',
+    requirement: 'BP-PLATFORM-DASHBOARD-TENANT-001',
+    binding: 'GET /api/v1/platform/dashboard/tenants',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.operator.dashboard.payment_issues',
+    requirement: 'BP-PLATFORM-PAYMENT-ISSUE-001',
+    binding: 'GET /api/v1/platform/dashboard/payment-issues',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.operator.quota_breach.read',
+    requirement: 'BP-PLATFORM-QUOTA-BREACH-001',
+    binding: 'GET /api/v1/platform/quota-breaches',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.operator.system_health.read',
+    requirement: 'BP-PLATFORM-SYSTEM-HEALTH-001',
+    binding: 'GET /api/v1/platform/system/health',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.operator.provisioning_status.read',
+    requirement: 'BP-PLATFORM-PROVISION-STATUS-001',
+    binding: 'GET /api/v1/platform/tenants/provision/:intentId',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

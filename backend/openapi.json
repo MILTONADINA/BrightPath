@@ -208774,7 +208774,17 @@
     "/api/v1/subject-options/draft": {
       "post": {
         "operationId": "OptionsController_draft",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -208813,7 +208823,17 @@
     "/api/v1/subject-options/publish": {
       "post": {
         "operationId": "OptionsController_publish",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -208852,7 +208872,17 @@
     "/api/v1/subject-options/select": {
       "post": {
         "operationId": "OptionsController_select",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -208891,7 +208921,17 @@
     "/api/v1/subject-options/confirm": {
       "post": {
         "operationId": "OptionsController_confirm",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -208930,7 +208970,17 @@
     "/api/v1/subject-options/withdraw": {
       "post": {
         "operationId": "OptionsController_withdraw",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -209073,7 +209123,17 @@
     "/api/v1/subject-options/propose": {
       "post": {
         "operationId": "OptionsController_propose",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Bound to this operation, caller and body (FR-016)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -371046,6 +371106,11 @@
       "DraftOption": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per filled form"
+          },
           "organizationId": {
             "type": "string"
           },
@@ -371090,6 +371155,7 @@
           }
         },
         "required": [
+          "intent_id",
           "organizationId",
           "id",
           "subjects",
@@ -371104,6 +371170,11 @@
       "PublishOption": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per filled form"
+          },
           "organizationId": {
             "type": "string"
           },
@@ -371115,6 +371186,7 @@
           }
         },
         "required": [
+          "intent_id",
           "organizationId",
           "id",
           "reason"
@@ -371123,6 +371195,11 @@
       "SelectOption": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per filled form"
+          },
           "organizationId": {
             "type": "string"
           },
@@ -371143,6 +371220,7 @@
           }
         },
         "required": [
+          "intent_id",
           "organizationId",
           "id",
           "subjects",
@@ -371153,6 +371231,11 @@
       "OptionRef": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "One per filled form"
+          },
           "organizationId": {
             "type": "string"
           },
@@ -371161,6 +371244,7 @@
           }
         },
         "required": [
+          "intent_id",
           "organizationId",
           "id"
         ]

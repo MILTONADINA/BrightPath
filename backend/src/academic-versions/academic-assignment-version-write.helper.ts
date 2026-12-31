@@ -109,20 +109,15 @@ export function writeAssignment(
 }
 
 export async function assertInputs(
-  prisma: PrismaService,
+  db: Prisma.TransactionClient,
   tenantId: string,
   org: string,
   fields: AssignmentFields,
 ) {
   assertAssignmentRange(fields.effective_from, fields.effective_to);
-  await assertPublishedCohortHere(
-    prisma,
-    tenantId,
-    org,
-    fields.cohort_version_id,
-  );
+  await assertPublishedCohortHere(db, tenantId, org, fields.cohort_version_id);
   await assertStaffEmployedFor(
-    prisma,
+    db,
     tenantId,
     org,
     fields.staff_id,

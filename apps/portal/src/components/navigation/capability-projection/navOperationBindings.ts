@@ -168,6 +168,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
+  // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
+  '/university/dvc/dashboard': 'university.research.thesis.read',
   // operator claims and signals
   '/platform-admin/tenant-claims': 'profile.claims.tenant_read',
   '/platform-admin/check-claims': 'profile.claims.check',
@@ -182,6 +184,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/security/site-safety': 'facility.workorder.manage',
   '/security/entry-procedures': 'security.visitor.record',
   '/security/round-appointments': 'security.round.record',
+  // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
+  // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
+  '/admin/classes': 'BP-ACADEMIC-COHORT-001',
 });
 
 /**

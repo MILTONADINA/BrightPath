@@ -477,6 +477,13 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 77 FR-032: the enrolled student alone; no second actor.
+  'university.research_thesis.submit',
+  // Supporting reads of the thesis screens: read-only; no second actor.
+  'university.research_thesis.own_project_list',
+  'university.research_thesis.dvc_list',
+  'university.research_thesis.dvc_stats',
+  'university.research_thesis.dvc_pending_list',
   // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
   // one actor writes or reads; the routes name no second actor.
   'academic.grade_level.create',
@@ -545,6 +552,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'notification.inbox.unread-count',
   'notification.inbox.mark-read',
   // Supporting read of a screen: read-only; no second actor.
+  // Class form supporting reads: read-only; no second actor.
+  'classes.class_form.class_list',
+  'classes.class_form.grade_level_list',
+  // Learner batches: one school administrator's own intake run.
+  'enrolment.batch.create',
+  'enrolment.batch.commit',
+  'enrolment.batch.cancel',
+  'enrolment.batch.item.supersede',
+  'enrolment.batch.read',
+  'enrolment.batch.item.list',
+  // Supporting reads of screens: read-only; no second actor.
+  'academic.assessment_definition.list',
+  'academic.assessment_assignment.list_mine',
   'assessments.assessment.list',
   // Supporting read of a screen: read-only; no second actor.
   'publication.grade.review_queue.read',

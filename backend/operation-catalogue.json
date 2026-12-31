@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e10cfffceece394ead38a7b60710cb45df1e087ab3f418360b68f81039c5263a",
-  "count": 3519,
+  "digest": "sha256:09413d5c3427ce9faa89ba4cec5f651be89bd421bbe34f6a1120238fde294344",
+  "count": 3523,
   "unclassified_count": 67,
   "operations": [
     {
@@ -6246,6 +6246,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/classes/classes.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/classes/form/classes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/classes/form/classes",
+      "owning_module": "classes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/classes/class-form-choices.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/classes/form/grade-levels",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/classes/form/grade-levels",
+      "owning_module": "classes",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/classes/class-form-choices.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/classes/grade-levels",
@@ -22053,6 +22081,20 @@
       "source": "backend/src/university/university-dvc-pending.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/dvc/pending/thesis",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/dvc/pending/thesis",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-thesis-list.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/dvc/stats",
       "surface": "backend-http",
       "method": "GET",
@@ -22078,7 +22120,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/university/university-dashboard.controller.ts"
+      "source": "backend/src/university/university-thesis-list.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/exams/clock",
@@ -22699,6 +22741,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/own/projects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/own/projects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSchoolScopeGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-own-projects.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",

@@ -69,6 +69,42 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/security-ops/work-orders',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
+  // Ledger BM-242. Reason: no registered id covers these routes; the research
+  // blueprint rows are control prerequisites and must not grow a release list.
+  // Review: verifier report to be named at the join (this cloud build:
+  // docs/evidence/cloud-reports/b1229-thesis-draft-field-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'university.research_thesis.submit',
+    requirement: 'BP-THESIS-SUBMIT-001',
+    binding: 'POST /api/v1/university/research/:id/submissions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.own_project_list',
+    requirement: 'BP-THESIS-OWN-PROJECT-LIST-001',
+    binding: 'GET /api/v1/university/research/own/projects',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_list',
+    requirement: 'BP-THESIS-DVC-LIST-001',
+    binding: 'GET /api/v1/university/dvc/thesis',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_stats',
+    requirement: 'BP-THESIS-DVC-STATS-001',
+    binding: 'GET /api/v1/university/dvc/stats',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'university.research_thesis.dvc_pending_list',
+    requirement: 'BP-THESIS-DVC-PENDING-LIST-001',
+    binding: 'GET /api/v1/university/dvc/pending/thesis',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.
@@ -662,6 +698,77 @@ const PENDING_REGISTRATION = [
     operation: 'attendance.class.markable_list',
     requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
     binding: 'GET /api/v1/attendance/markable-classes',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a learner batch route (ledger BM-296).
+  {
+    operation: 'enrolment.batch.create',
+    requirement: 'BP-ENROLMENT-BATCH-CREATE-001',
+    binding: 'POST /api/v1/enrollments/batches',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a learner batch route (ledger BM-296).
+  {
+    operation: 'enrolment.batch.commit',
+    requirement: 'BP-ENROLMENT-BATCH-COMMIT-001',
+    binding: 'POST /api/v1/enrollments/batches/:batchId/commit',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a learner batch route (ledger BM-296).
+  {
+    operation: 'enrolment.batch.cancel',
+    requirement: 'BP-ENROLMENT-BATCH-CANCEL-001',
+    binding: 'POST /api/v1/enrollments/batches/:batchId/cancel',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a learner batch route (ledger BM-296).
+  {
+    operation: 'enrolment.batch.item.supersede',
+    requirement: 'BP-ENROLMENT-BATCH-ITEM-SUPERSEDE-001',
+    binding:
+      'POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a learner batch route (ledger BM-296).
+  {
+    operation: 'enrolment.batch.read',
+    requirement: 'BP-ENROLMENT-BATCH-READ-001',
+    binding: 'GET /api/v1/enrollments/batches/:batchId',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a learner batch route (ledger BM-296).
+  {
+    operation: 'enrolment.batch.item.list',
+    requirement: 'BP-ENROLMENT-BATCH-ITEM-LIST-001',
+    binding: 'GET /api/v1/enrollments/batches/:batchId/items',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a class form read (ledger BM-296).
+  {
+    operation: 'classes.class_form.class_list',
+    requirement: 'BP-SCHOOL-CLASS-FORM-CLASS-LIST-001',
+    binding: 'GET /api/v1/classes/form/classes',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a class form read (ledger BM-296).
+  {
+    operation: 'classes.class_form.grade_level_list',
+    requirement: 'BP-SCHOOL-CLASS-FORM-GRADE-LEVEL-LIST-001',
+    binding: 'GET /api/v1/classes/form/grade-levels',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296).
+  {
+    operation: 'academic.assessment_definition.list',
+    requirement: 'BP-ASSESSMENT-DEFINITION-LIST-001',
+    binding: 'GET /api/v1/academic/assessments',
+    ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION: a screen's supporting read (ledger BM-296).
+  {
+    operation: 'academic.assessment_assignment.list_mine',
+    requirement: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
+    binding: 'GET /api/v1/academic/assessment-assignments',
     ledger: 'BM-296',
   },
   // PENDING REGISTRATION: a screen's supporting read (ledger BM-296). Reason:

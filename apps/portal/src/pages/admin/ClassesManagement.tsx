@@ -27,6 +27,7 @@ import {
 import { useClasses, type Class, type CreateClassInput } from "@/hooks/useClasses";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
 import { useAcademicYears } from "@/hooks/useAcademicData/academic-years";
+import { useClassFormAccess } from "@/hooks/useClassFormAccess";
 
 import Box from "@mui/material/Box";
 
@@ -38,9 +39,10 @@ export default function ClassesManagement() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newClass, setNewClass] = useState<CreateClassInput>(EMPTY_CLASS);
 
-  const { classes, isLoading, createClass, isCreating, error } = useClasses();
-  const { gradeLevels } = useGradeLevels();
-  const { data: academicYears = [] } = useAcademicYears();
+  const form = useClassFormAccess();
+  const { classes, isLoading, createClass, isCreating, error } = useClasses(form);
+  const { gradeLevels } = useGradeLevels(form);
+  const { data: academicYears = [] } = useAcademicYears(form);
 
   const handleCreate = () => {
     // Backend CreateClassDto requires organization_id, grade_level_id and

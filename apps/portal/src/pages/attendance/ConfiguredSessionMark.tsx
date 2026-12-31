@@ -18,11 +18,10 @@ import Typography from '@mui/material/Typography';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { useStableTenantDay } from '@/hooks/useStableTenantDay';
-import { fetchClasses } from '@/lib/api/classes';
 import {
   type AttendancePolicyVersion,
   getCurrentPolicy,
-  listMarkableCohortIds,
+  listMarkableCohorts,
 } from '@/lib/api/attendance-configured';
 import { SessionPicker, type CohortOption } from './configured/SessionPicker';
 import { RosterMarkList } from './configured/RosterMarkList';
@@ -33,16 +32,10 @@ import { useGuardedLeave, useUnsavedInputGuard } from '@/hooks/useUnsavedInputGu
 
 type LoadState = 'loading' | 'ready' | 'failed';
 
-/** Cohort ids the caller may mark, labelled by class name when it can be read. */
+/** The classes the caller may mark, by name. */
 async function loadCohorts(): Promise<CohortOption[]> {
-  const ids = await listMarkableCohortIds();
-  const names = new Map<string, string>();
-  try {
-    for (const c of await fetchClasses()) names.set(c.id, c.name);
-  } catch {
-    // Names are a convenience; marking authority comes from markable-classes.
-  }
-  return ids.map((id) => ({ id, label: names.get(id) ?? id.slice(0, 8) }));
+  const cohorts = await listMarkableCohorts();
+  return cohorts.map(({ id, name }) => ({ id, label: name ?? id.slice(0, 8) }));
 }
 
 export default function ConfiguredSessionMark() {

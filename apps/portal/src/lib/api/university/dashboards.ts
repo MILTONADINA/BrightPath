@@ -3,7 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
-import type { Department, CourseSection, Student, TranscriptRequest, Faculty, ResearchProject, ThesisSubmission, StaffMember, Course } from './types-vc';
+import type { Department, CourseSection, Student, TranscriptRequest, Faculty, ResearchProject, StaffMember, Course } from './types-vc';
 import { fetchAllUniversityPages } from './page-loader';
 
 // ============================================================================
@@ -70,8 +70,24 @@ export interface DVCPendingPage {
 export async function fetchDVCStats(_tenantId: string): Promise<DVCStats> { const response = await backendApi.get('/university/dvc/stats'); return response.data; }
 export async function fetchDVCFaculties(_tenantId: string): Promise<(Faculty & { university_departments?: Department[] })[]> { const response = await backendApi.get('/university/dvc/faculties'); return response.data; }
 export async function fetchResearchProjects(_tenantId: string): Promise<ResearchProject[]> { const response = await backendApi.get('/university/research'); return response.data; }
-export async function fetchThesisSubmissions(_tenantId: string): Promise<ThesisSubmission[]> { const response = await backendApi.get('/university/dvc/thesis'); return response.data; }
-export async function fetchDVCPending(kind: 'research' | 'thesis', page: number): Promise<DVCPendingPage> {
+// Feature 77 FR-025: the two thesis reads are keyset pages behind a school grant.
+export interface DVCThesis {
+  id: string;
+  title: string;
+  status: string;
+  submission_date: string;
+  students: { first_name: string; last_name: string };
+}
+export interface DVCThesisPage { items: DVCThesis[]; next_cursor: string | null; }
+async function fetchThesisPage(url: string, cursor?: string): Promise<DVCThesisPage> {
+  const response = cursor
+    ? await backendApi.get<DVCThesisPage>(url, { params: { cursor } })
+    : await backendApi.get<DVCThesisPage>(url);
+  return response.data;
+}
+export async function fetchThesisSubmissions(_tenantId: string, cursor?: string): Promise<DVCThesisPage> { return fetchThesisPage('/university/dvc/thesis', cursor); }
+export async function fetchPendingTheses(cursor?: string): Promise<DVCThesisPage> { return fetchThesisPage('/university/dvc/pending/thesis', cursor); }
+export async function fetchDVCPending(kind: 'research', page: number): Promise<DVCPendingPage> {
   const response = await backendApi.get<DVCPendingPage>(`/university/dvc/pending/${kind}`, { params: { page, limit: 25 } });
   return response.data;
 }

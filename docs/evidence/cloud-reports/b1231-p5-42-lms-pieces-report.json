@@ -1,7 +1,7 @@
 {
   "verdict": "PARTIAL",
-  "head": "ceaf512747bcfd62885135f4f15168d3c7b09c38",
-  "head_note": "Code head. This report is committed on top of it. Base: origin/dev, merged again before the final checks. Joined: origin/feature/q-lms-20261223 at 03d91f4a16.",
+  "head": "2bd8a131ac095ea88407b2af0cdf49bda0d2de75",
+  "head_note": "Code head. This report is committed on top of it. Base: origin/dev; merged at e2c85bb443 before the final checks. Dev has since moved (a609c822ae, 127 commits) and was NOT merged again, so checks do not cover it. Joined: origin/feature/q-lms-20261223 at 03d91f4a16.",
   "items": {
     "governance pieces joined": "done",
     "access-grant pieces joined": "done",
@@ -21,7 +21,7 @@
       "red": "expected 201 \"Created\", got 404 \"Not Found\" (1 failed, 3 passed)",
       "green": "4 passed",
       "code": "backend/src/lms/lms-lifecycle-scope.service.ts",
-      "note": "The row was written after the test and code, not before."
+      "note": "Exercises the access module only (policy publish and read). Governance, governed-record and evidence routes use the same scope service and are NOT proven by a grant-holder case. The row was written after the test and code, not before."
     },
     {
       "criterion": "Keyed path params are refused at the boundary",
@@ -61,7 +61,8 @@
     "repo_contract_base": "Test Suites: 4 failed, 47 passed, 51 total | Tests: 6 failed, 386 passed, 392 total",
     "repo_contract_new_failures": "none by name",
     "portal": "unlocking folder 11 passed; typecheck 0 errors; eslint clean",
-    "shared": "Tests 25 passed (25)"
+    "shared": "Tests 25 passed (25)",
+    "after_last_commit": "renumbering: src/lms repo-contract 6 passed; grant-holder spec 4 passed; migration-rls and restore-note unchanged from the lines below; [44] both scripts PASS"
   },
   "checks": {
     "tsc backend": "exit 0",
@@ -88,22 +89,23 @@
     "G3.3 row and decider helpers: LMS ids mapped to the wave-f names"
   ],
   "commits": [
+    "2bd8a131ac fix(lms): renumber migrations past dev's newest; name FR-009.c cases and state its limits",
+    "a73ba7ab82 docs: report for the b1231 P5-42 LMS pieces join",
     "ceaf512747 fix(portal): a completion override states the evidence version its author saw (FR-014.a)",
     "ad5422f6e9 chore: merge dev, regenerate contract files, renumber LMS migrations after dev's newest",
     "94dc8f1d9f feat(lms): join governance, access-grant and evidence pieces onto dev (P5-42)"
   ],
   "migration_numbers_needed": {
     "provisional": [
-      "20261230003500_lms_governance_versions",
-      "20261230003600_lms_access_decisions",
-      "20261230003700_lms_published_source_custody",
-      "20261230003800_lms_governed_records",
-      "20261230003900_lms_access_decision_drafts"
+      "20261230009500_lms_governance_versions",
+      "20261230009600_lms_access_decisions",
+      "20261230009700_lms_published_source_custody",
+      "20261230009800_lms_governed_records",
+      "20261230009900_lms_access_decision_drafts"
     ],
-    "why": "after 20261229224000 as instructed and after dev's newest, 20261230003400"
+    "why": "after 20261229224000 as instructed and after origin/dev's newest at push time, 20261230003600_class_section_teacher_scope"
   },
   "disclosures": [
-    "scripts/migration-review-declarations.json keeps q-lms's edits with the new migration names, although the rules bar script edits. Restore with: git show origin/dev:scripts/migration-review-declarations.json",
     "Header comments (restore notes) of four older LMS migrations name the new migrations (comment-only edits to committed migrations)"
   ],
   "owner_must_add": [
@@ -129,11 +131,12 @@
     "The portal has no screen to name an approver (POST /api/v1/access/schools/{organizationId}/approvers exists)."
   ],
   "design_choices": [
-    "LmsLifecycleScope admits a named approver of any lms.* family to that one school only; each route's own family check still decides the effect.",
+    "LmsLifecycleScope admits a named approver of any lms.* family to that one school only. Read in the code: access decisions, policy publish and access history check the family; governed-record publish and reads need the named approver and drafts need current staff; evidence writes and reads check the family. Exceptions: an access-decision DRAFT checks only drafter == caller (plus the dormant admission port), so the school scope is its only identity gate and a holder of any lms.* family can store one (it confers nothing); governance publish skips the approver check for lms_capability_profile (release admission decides it).",
     "The override dialog asks the author to type the latest version they have seen; there is no list they are allowed to read it from."
   ],
   "owner_questions": [
-    "QUESTION: FR-009.c widens the school scope of the lifecycle routes to holders of an LMS named-approver grant with no covering role label. The brief asks for this; the rules say a repair never widens. Kept, PROVISIONAL. Confirm, or revert lms-lifecycle-scope.service.ts.",
+    "QUESTION: scripts/migration-review-declarations.json carries q-lms's restore-note declarations with the new migration names, although the rules bar script edits. The restore-note check needs them. Accept, or restore dev's bytes?",
+    "QUESTION: FR-009.c widens the school scope of the lifecycle routes to holders of an LMS named-approver grant with no covering role label (for access-decision drafts this is the only identity gate, so an unrelated lms.* family can store one). The brief asks for this; the rules say a repair never widens. Kept, PROVISIONAL. Confirm, or revert lms-lifecycle-scope.service.ts.",
     "QUESTION: should the three governance reads drop @Roles so the named approver can read them? Default taken: no.",
     "QUESTION: origin/feature/q-lane-5-wavef-20261231 (fe28bf9000) holds a second, retyped but unrepaired copy of these LMS folders with its own migration numbers. Which one survives? Joining both will conflict; this branch holds the repaired copy."
   ],

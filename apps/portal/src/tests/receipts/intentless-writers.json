@@ -290,6 +290,7 @@
     "lib/api/tvet/equipment-and-workload.ts",
     "lib/api/tvet/logbook-attest.ts",
     "lib/api/tvet/placement-detail.ts",
+    "lib/api/tvet/rule-publication.ts",
     "lib/api/tvet/types-and-units.ts",
     "lib/api/university/dashboards.ts",
     "lib/api/university/types-vc.ts",

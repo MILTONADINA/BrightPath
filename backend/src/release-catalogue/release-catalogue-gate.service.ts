@@ -35,6 +35,13 @@ export class ReleaseCatalogueGateService {
     return requestBinding(context.getClass(), context.getHandler(), matched);
   }
 
+  /** Catalogue operation id of this request's compiled binding, if typed. */
+  operationIdOf(context: ExecutionContext): string | null {
+    const binding = this.bindingOf(context);
+    const entry = binding === null ? undefined : this.index.get(binding);
+    return entry?.catalogue_operation_id ?? null;
+  }
+
   /**
    * Restricted-runtime deny-only check (INV-AUTHZ-028): the exact compiled
    * binding of this request is a typed catalogue entry of this artifact.

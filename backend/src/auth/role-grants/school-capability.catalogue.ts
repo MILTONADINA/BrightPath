@@ -313,11 +313,6 @@ export const SCHOOL_CAPABILITIES: Readonly<
     spec: '62:387',
     mfa: 'NONE',
   },
-  'institution-model.communication.compose': { spec: '62:388', mfa: 'NONE' },
-  'institution-model.communication.dispatch': {
-    spec: '62:388',
-    mfa: 'REQUIRED',
-  },
   'institution-model.merchant-binding.approve': {
     spec: '62:388',
     mfa: 'REQUIRED',

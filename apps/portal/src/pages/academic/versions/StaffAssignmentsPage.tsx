@@ -8,7 +8,8 @@
  *
  * Calls (backend/openapi.json): GET /academic/assignments, POST
  * /academic/assignments, GET /academic/assignments/staff-choices and
- * GET /academic/cohorts (the lists to choose from).
+ * GET /academic/cohorts (the lists to choose from). The staff record an
+ * assignment needs is added by the hire act (AddStaffRecord).
  */
 import { useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
@@ -38,6 +39,7 @@ import {
 import { useOnline } from './academic-version-helpers';
 import { useCohortChoices, useStaffChoices } from './academic-choice-hooks';
 import { ServerChoiceField } from './ServerChoiceField';
+import { AddStaffRecord } from './AddStaffRecord';
 import { AssignmentEndAction, AssignmentSupersedeAction } from './AcademicTransitionActions';
 
 const SUBJECT_CODE = /^[A-Za-z0-9_-]{1,32}$/;
@@ -157,6 +159,7 @@ export default function StaffAssignmentsPage() {
             list={staff}
             emptyText="No staff records at this school yet."
           />
+          <AddStaffRecord online={online} />
           <ServerChoiceField
             label="Published cohort version"
             value={cohortVersionId}

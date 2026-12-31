@@ -68,6 +68,7 @@ export function HireExistingMemberDialog({ open, onOpenChange, schoolId }: HireE
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['staff'] });
       void queryClient.invalidateQueries({ queryKey: ['staff-stats'] });
+      void queryClient.invalidateQueries({ queryKey: ['academic-staff-choices'] });
       void queryClient.invalidateQueries({ queryKey: ['staff-candidates', schoolId] });
       close();
     },

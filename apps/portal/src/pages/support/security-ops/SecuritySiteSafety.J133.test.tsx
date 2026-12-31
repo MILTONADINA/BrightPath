@@ -12,6 +12,10 @@ vi.mock('@/lib/backend-api', () => ({
 }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => true }));
 
+import {
+  NAV_OPERATION_BINDINGS,
+  opensRoute,
+} from '@/components/navigation/capability-projection/navOperationBindings';
 import SecuritySiteSafety from './SecuritySiteSafety';
 
 const ORDER_ID = '88888888-8888-4888-8888-888888888888';
@@ -76,5 +80,16 @@ describe('J133 site safety screen', () => {
     renderSecurityOps(<SecuritySiteSafety />);
     expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
     expect(screen.queryByText('No work orders recorded for your school yet.')).not.toBeInTheDocument();
+  });
+});
+
+describe('J133 menu entry', () => {
+  const route = '/security/site-safety';
+  const opens = (id: string) => opensRoute(route, NAV_OPERATION_BINDINGS[route], new Set([id]));
+
+  it('opens for a holder of either facility grant and for nobody else', () => {
+    expect(opens('facility.workorder.manage')).toBe(true);
+    expect(opens('facility.workorder.complete')).toBe(true);
+    expect(opens('security.round.record')).toBe(false);
   });
 });

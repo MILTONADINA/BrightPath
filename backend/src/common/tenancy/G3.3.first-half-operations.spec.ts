@@ -138,6 +138,7 @@ import {
   proveTenantRestriction,
 } from './G3.3.platform-rows.spec-helper';
 import { provePlatformPricing } from './G3.3.pricing-rows.spec-helper';
+import { proveCommercialPolicy } from './G3.3.commercial-policy-rows.spec-helper';
 import {
   proveAssetAlerts,
   proveAssetLot,
@@ -208,6 +209,7 @@ const PROVERS = {
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   PLATFORM_PRICING: provePlatformPricing,
+  COMMERCIAL_POLICY: proveCommercialPolicy,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
@@ -521,6 +523,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.pricing.school_offer.draft',
     'platform.pricing.school_offer.approve',
   ],
+  COMMERCIAL_POLICY: [
+    'platform.commercial_policy.cancellation.tenants_read',
+    'platform.commercial_policy.cancellation.drafts_read',
+    'platform.commercial_policy.cancellation.draft',
+    'platform.commercial_policy.cancellation.publish',
+  ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',
@@ -680,6 +688,8 @@ const MFA_PROOF: readonly string[] = [
   'platform.pricing.version.approve',
   'platform.pricing.school_offer.draft',
   'platform.pricing.school_offer.approve',
+  'platform.commercial_policy.cancellation.draft',
+  'platform.commercial_policy.cancellation.publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

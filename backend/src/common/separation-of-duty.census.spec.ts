@@ -176,6 +176,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
   {
+    id: 'platform.commercial_policy.cancellation.publish',
+    proofs: ['src/commercial-policies/commercial-policy.route.spec.ts'],
+  },
+  {
     id: 'platform.pricing.school_offer.approve',
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
@@ -671,6 +675,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // J136: an operator reads or drafts; the publication is two-actor above.
+  'platform.commercial_policy.cancellation.tenants_read',
+  'platform.commercial_policy.cancellation.drafts_read',
+  'platform.commercial_policy.cancellation.draft',
   // Self sign-up.
   // Tenant bootstrap (CTO ruling, the supervisor may overrule): a new school
   // has no second person. Proven by the BOOTSTRAP cases of

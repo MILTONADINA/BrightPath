@@ -269,6 +269,10 @@ const PINNED: Record<string, string> = {
   // supporting read of the BP-LEARNER-ONBOARD-BATCH-001 create duty.
   'enrolment.batch.options.read': 'GET /api/v1/enrollments/batches/options',
   // Feature 09 FR-024.b: the moderation routes, DISABLED.
+  'communication.moderation.case.list':
+    'GET /api/v1/communication/moderation/cases',
+  'communication.moderation.decision.remedy_targets':
+    'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
   'communication.moderation.case.read':
     'GET /api/v1/communication/moderation/cases/:reportId',
   'communication.moderation.case.triage':

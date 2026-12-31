@@ -4,17 +4,18 @@ import {
 } from './release-catalogue-gate.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 
-/** Feature 09 FR-024.b: catalogued DISABLED, one row per moderation route but the
- * case list, whose row waits for a declared paging mode in openapi.json. */
+/** Feature 09 FR-024.b, FR-024.c: catalogued DISABLED (deny-only), one row per
+ * moderation route. */
 describe('the moderation catalogue rows', () => {
-  const rows = RELEASE_CATALOGUE_ENTRIES.filter(
-    (row) => row.requirement_id === 'BP-COMMS-MODERATION-ACCESS-001',
+  const rows = RELEASE_CATALOGUE_ENTRIES.filter((row) =>
+    row.requirement_id.startsWith('BP-COMMS-MODERATION-'),
   );
 
-  it('holds the seven routes, each on manifest admission only', () => {
-    expect(rows).toHaveLength(7);
+  it('holds the nine routes, each deny-only and on manifest admission only', () => {
+    expect(rows).toHaveLength(9);
     for (const row of rows) {
       expect(row.binding).toContain(' /api/v1/communication/moderation/');
+      expect(row.deny_only).toBe(true);
       expect(row.boot_rule).toBeUndefined();
       expect(row.control_plane).toBeUndefined();
       expect(row.gates).toContain('manifest-admission');

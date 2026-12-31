@@ -1303,6 +1303,7 @@ function moderationEntry(
   writes: boolean,
   purpose: string,
   projection: string,
+  requirement = 'BP-COMMS-MODERATION-ACCESS',
 ): CatalogueEntry {
   const id = `communication.moderation.${name}`;
   return {
@@ -1312,8 +1313,8 @@ function moderationEntry(
     binding,
     client_versions: [],
     deny_only: true,
-    requirement_id: 'BP-COMMS-MODERATION-ACCESS-001',
-    acceptance_ids: ['BP-COMMS-MODERATION-ACCESS-AC-001'],
+    requirement_id: `${requirement}-001`,
+    acceptance_ids: [`${requirement}-AC-001`],
     scope_kind: 'TENANT_SCHOOL_RESOURCE',
     authentication_class: 'USER',
     dependencies: [],
@@ -1345,6 +1346,22 @@ function moderationEntry(
 }
 
 const MODERATION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  moderationEntry(
+    'case.list',
+    'GET /api/v1/communication/moderation/cases',
+    false,
+    'list the moderation cases the caller may triage',
+    'a keyset page of at most 100 minimum case summaries, no content, no actor',
+    'BP-COMMS-MODERATION-CASE-LIST',
+  ),
+  moderationEntry(
+    'decision.remedy_targets',
+    'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
+    false,
+    'list the targets one restoration may name',
+    'record references of the case with positional labels, no name, no content',
+    'BP-COMMS-MODERATION-REMEDY-LIST',
+  ),
   moderationEntry(
     'case.read',
     'GET /api/v1/communication/moderation/cases/:reportId',

@@ -724,6 +724,25 @@ const PENDING_REGISTRATION = [
       'POST /api/v1/communication/moderation/decisions/:decisionId/restorations',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the moderation case list and the restore-target list
+  // (feature 09 FR-011, FR-024.c). Reason: no registered id names these reads,
+  // and a list A id would grow a release list; the routes stay disabled.
+  // Ledger BM-242. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1231-moderation-close-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'communication.moderation.case.list',
+    requirement: 'BP-COMMS-MODERATION-CASE-LIST-001',
+    binding: 'GET /api/v1/communication/moderation/cases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'communication.moderation.decision.remedy_targets',
+    requirement: 'BP-COMMS-MODERATION-REMEDY-LIST-001',
+    binding:
+      'GET /api/v1/communication/moderation/decisions/:decisionId/remedy-targets',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

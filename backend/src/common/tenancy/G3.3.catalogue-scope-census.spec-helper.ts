@@ -18,6 +18,7 @@ import { AcademicPublicationReadsController } from '../../academic-publication/a
 import { CommModerationCasesController } from '../../communication/moderation/comm-moderation-cases.controller';
 import { CommModerationDecisionsController } from '../../communication/moderation/comm-moderation-decisions.controller';
 import { CommModerationController } from '../../communication/moderation/comm-moderation.controller';
+import { CommModerationRemedyTargetsController } from '../../communication/moderation/comm-moderation-remedy-targets.controller';
 import { FinanceRefundsController } from '../../finance/finance-refunds.controller';
 import { CommDispatchCapabilityGuard } from '../../communication/outbox/comm-dispatch-capability.guard';
 import { AssetJourneyAlertsController } from '../../assets/journeys/asj-alerts.controller';
@@ -177,6 +178,7 @@ const MODERATION_CONTROLLERS: readonly unknown[] = [
   CommModerationController,
   CommModerationCasesController,
   CommModerationDecisionsController,
+  CommModerationRemedyTargetsController,
 ];
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);

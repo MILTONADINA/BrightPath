@@ -149,7 +149,9 @@ describe('FR-024.c restore targets are read from the case', () => {
         .map((t) => t.target_ref)
         .sort();
     expect(refs('participant_access')).toEqual([AUTHOR]);
-    expect(refs('message_visibility')).toEqual([REPORTER, RECIPIENT, LEFT].sort());
+    expect(refs('message_visibility')).toEqual(
+      [REPORTER, RECIPIENT, LEFT].sort(),
+    );
     expect(refs('file_access')).toEqual([FILE]);
     expect(refs('recipient_relationship')).toEqual([LINK]);
     expect(

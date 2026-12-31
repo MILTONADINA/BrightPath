@@ -414,7 +414,6 @@ GET /api/v1/communication/messages/:id
 GET /api/v1/communication/messages/:id/thread
 GET /api/v1/communication/messages/stats
 GET /api/v1/communication/messages/student/:studentId
-GET /api/v1/communication/moderation/cases
 GET /api/v1/communication/notifications
 GET /api/v1/communication/outbox
 GET /api/v1/communication/permissions

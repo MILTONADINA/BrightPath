@@ -52059,6 +52059,79 @@
         ]
       }
     },
+    "/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets": {
+      "get": {
+        "operationId": "CommModerationRemedyTargetsController_list",
+        "parameters": [
+          {
+            "name": "decisionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CommModerationRemedyTargetsResponseDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted, step-up required, or the actor is conflicted"
+          },
+          "404": {
+            "description": "Decision not found in this tenant"
+          },
+          "409": {
+            "description": "The case has no successful appeal"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the targets a restoration of this case may name",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/emergency/incidents": {
       "post": {
         "operationId": "CommEmergencyController_initiate",
@@ -261372,6 +261445,11 @@
           "nextCursor": {
             "type": "string",
             "nullable": true
+          },
+          "without_school_count": {
+            "type": "number",
+            "nullable": true,
+            "description": "Grant approvers only: cases with no school; null when not counted"
           }
         },
         "required": [
@@ -261384,10 +261462,17 @@
         "type": "object",
         "properties": {
           "data": {
+            "maxItems": 100,
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CommModerationCaseSummaryDto"
             }
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           },
           "meta": {
             "$ref": "#/components/schemas/CommModerationCaseListMetaDto"
@@ -261395,6 +261480,7 @@
         },
         "required": [
           "data",
+          "pagination",
           "meta"
         ]
       },
@@ -261806,6 +261892,65 @@
         "required": [
           "step",
           "remedies"
+        ]
+      },
+      "CommModerationRemedyTargetDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "participant_access",
+              "message_visibility",
+              "file_access",
+              "recipient_relationship"
+            ]
+          },
+          "target_ref": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Value of the remedy target_ref"
+          },
+          "label": {
+            "type": "string",
+            "description": "A position in the case; never a person or file name"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "guardian_messaging",
+              "payer_notices",
+              "pickup_coordination",
+              "emergency_contact"
+            ],
+            "nullable": true,
+            "description": "Set for recipient_relationship only"
+          }
+        },
+        "required": [
+          "kind",
+          "target_ref",
+          "label",
+          "purpose"
+        ]
+      },
+      "CommModerationRemedyTargetsResponseDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommModerationRemedyTargetDto"
+            }
+          },
+          "complete": {
+            "type": "boolean",
+            "description": "False when a source held more than its bound of 100"
+          }
+        },
+        "required": [
+          "data",
+          "complete"
         ]
       },
       "CommEmergencyInitiateDto": {

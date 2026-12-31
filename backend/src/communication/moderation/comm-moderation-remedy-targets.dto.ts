@@ -15,7 +15,10 @@ export class CommModerationRemedyTargetDto {
   @ApiProperty({ enum: COMM_MODERATION_TARGET_KINDS })
   kind!: CommModerationTargetKind;
 
-  @ApiProperty({ format: 'uuid', description: 'Value of the remedy target_ref' })
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Value of the remedy target_ref',
+  })
   target_ref!: string;
 
   @ApiProperty({

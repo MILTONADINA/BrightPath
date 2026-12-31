@@ -285,6 +285,9 @@ const PINNED: Record<string, string> = {
   'academic.assignment.staff_choices_read':
     'GET /api/v1/academic/assignments/staff-choices',
   'academic.calendar.publish': 'POST /api/v1/academic/calendars/:id/publish',
+  'academic.grade_level.create': 'POST /api/v1/classes/grade-levels',
+  'academic.institution_level.set':
+    'PUT /api/v1/organization/institution-level',
   'academic.level_structure.create': 'POST /api/v1/academic/level-structures',
   'academic.level_structure.supersede':
     'POST /api/v1/academic/level-structures/:id/supersede',

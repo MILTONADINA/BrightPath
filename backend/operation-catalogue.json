@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5fb967845dd170de85069106b78d1bb027876d9d5dd4568105579cada68b9efc",
-  "count": 3481,
+  "digest": "sha256:8738885dc974db93c9ebb32730482b3033504e977ec3e675c39514994eb20603",
+  "count": 3482,
   "unclassified_count": 67,
   "operations": [
     {
@@ -47580,6 +47580,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-dunning.controller.ts"
+    },
+    {
+      "id": "backend:PUT /api/v1/organization/institution-level",
+      "surface": "backend-http",
+      "method": "PUT",
+      "path": "/api/v1/organization/institution-level",
+      "owning_module": "organization",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/organization/institution-level.controller.ts"
     },
     {
       "id": "backend:PUT /api/v1/organization/institutions/:id/policy",

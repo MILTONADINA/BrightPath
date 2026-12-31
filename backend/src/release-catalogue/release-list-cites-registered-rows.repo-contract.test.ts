@@ -415,6 +415,23 @@ const PENDING_REGISTRATION = [
       'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the school set-up doors (feature 30 FR-096, FR-097).
+  // Ledger BM-242. Reason: no registered id fits, and a list-A id would grow a
+  // release list; the routes stay disabled.
+  // Review: docs/evidence/cloud-reports/b1229-build-school-setup-doors-2-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.institution_level.set',
+    requirement: 'BP-SCHOOL-LEVEL-SET-001',
+    binding: 'PUT /api/v1/organization/institution-level',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.grade_level.create',
+    requirement: 'BP-SCHOOL-GRADE-CREATE-001',
+    binding: 'POST /api/v1/classes/grade-levels',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

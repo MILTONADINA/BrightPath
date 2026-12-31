@@ -2393,6 +2393,8 @@ import 'package:brightpath_api/src/model/initialize_org_dto.dart';
 import 'package:brightpath_api/src/model/initiate_mpesa_payment_dto.dart';
 import 'package:brightpath_api/src/model/initiate_subscription_mpesa_payment_dto.dart';
 import 'package:brightpath_api/src/model/initiate_subscription_stripe_payment_dto.dart';
+import 'package:brightpath_api/src/model/institution_level_controller_set200_response.dart';
+import 'package:brightpath_api/src/model/institution_level_response_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_age_policy_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_append_taxonomy_dto.dart';
 import 'package:brightpath_api/src/model/institution_model_appointment_dto.dart';
@@ -4126,6 +4128,7 @@ import 'package:brightpath_api/src/model/session_page_info_dto.dart';
 import 'package:brightpath_api/src/model/session_page_response_dto.dart';
 import 'package:brightpath_api/src/model/session_with_details_dto.dart';
 import 'package:brightpath_api/src/model/set_exam_mode_dto.dart';
+import 'package:brightpath_api/src/model/set_institution_level_dto.dart';
 import 'package:brightpath_api/src/model/set_invigilator_policy_dto.dart';
 import 'package:brightpath_api/src/model/set_message_consent_dto.dart';
 import 'package:brightpath_api/src/model/set_sms_budget_dto.dart';
@@ -7878,6 +7881,8 @@ part 'serializers.g.dart';
   InitiateMpesaPaymentDto,
   InitiateSubscriptionMpesaPaymentDto,
   InitiateSubscriptionStripePaymentDto,
+  InstitutionLevelControllerSet200Response,
+  InstitutionLevelResponseDto,
   InstitutionModelAgePolicyDto,
   InstitutionModelAppendTaxonomyDto,
   InstitutionModelAppointmentDto,
@@ -9611,6 +9616,7 @@ part 'serializers.g.dart';
   SessionPageResponseDto,
   SessionWithDetailsDto,
   SetExamModeDto,
+  SetInstitutionLevelDto,
   SetInvigilatorPolicyDto,
   SetMessageConsentDto,
   SetSmsBudgetDto,

@@ -27,6 +27,11 @@ export const AdmitsBySchoolGrant = (
   schoolField: SchoolGrantDeclaration['schoolField'] = 'organization_id',
 ) => SetMetadata(SCHOOL_GRANT_ROUTE, { capability, schoolField });
 
+/** Set only when a school grant admitted: the one school it admitted for. */
+export type SchoolGrantRequest = RoleScopedRequest & {
+  schoolGrantSchool?: string;
+};
+
 /**
  * False leaves the role gate's own refusal in place, so a sibling school, an
  * unknown one and no grant answer alike. Guards run before validation, so the
@@ -59,6 +64,6 @@ export async function admitSchoolGrant(
   request.tenantId = tenantId;
   request.organizationScope = { tenantWide: false, organizationIds: [school] };
   request.authorizedRoleRows = [];
-  request.schoolGrantSchool = school;
+  (request as SchoolGrantRequest).schoolGrantSchool = school;
   return true;
 }

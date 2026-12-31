@@ -7610,6 +7610,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/institution/junior-secondary/students/{studentId}/pathway',
     tags: ['Institution'],
   },
+  InstitutionLevelController_set: {
+    method: 'PUT',
+    path: '/api/v1/organization/institution-level',
+    tags: ['Organization'],
+  },
   InstitutionModelController_outcomeAccess: {
     method: 'GET',
     path: '/api/v1/institution-model/outcomes/{outcome}/access',

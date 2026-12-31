@@ -176,6 +176,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // Feature 91 FR-023: accommodation requests, admitted by the named school
+  // grants; the approving grant opens the same page (NAV_ALSO_ADMITS).
+  '/tvet/accommodations': 'tvet.accommodation.read',
 });
 
 /**
@@ -199,6 +202,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
   ],
+  '/tvet/accommodations': 'tvet.accommodation.approve',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

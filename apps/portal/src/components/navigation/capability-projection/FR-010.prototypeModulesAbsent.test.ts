@@ -196,6 +196,10 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      // J059 (feature 91 FR-023, PROVISIONAL, owner confirms before main):
+      // AccommodationRequestsPage calls only the tvet/accommodation-* routes, each
+      // behind TvetAccommodationGrantGuard over this grant or its approve twin.
+      ['/tvet/accommodations', 'tvet.accommodation.read'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

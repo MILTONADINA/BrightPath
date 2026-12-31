@@ -174,6 +174,7 @@ import {
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
+import { proveTvetAccommodation } from './G3.3.tvet-accommodation-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
@@ -237,6 +238,7 @@ const PROVERS = {
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
+  TVET_ACCOMMODATION: proveTvetAccommodation,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
@@ -637,6 +639,16 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   TVET_REVIEW_LABEL_GATED: [
     'tvet.assessor_qualification_request.review',
     'tvet.placement_record_request.review',
+  ],
+  TVET_ACCOMMODATION: [
+    'tvet.accommodation.list',
+    'tvet.accommodation_request.list',
+    'tvet.accommodation_request.read',
+    'tvet.accommodation_request.create',
+    'tvet.accommodation_request.approve',
+    'tvet.accommodation_choice.learners',
+    'tvet.accommodation_choice.unit_versions',
+    'tvet.accommodation_assigned.list',
   ],
   ALUMNI_POLICY: [
     'alumni.directory_disclosure_policy.draft',

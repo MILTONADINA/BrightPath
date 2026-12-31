@@ -5,8 +5,12 @@ import {
 } from '@nestjs/common';
 import { assertTvetCompetencyCapability } from '../../common/capabilities/tvet-competency.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { TvetCompetencyApproveAccommodationDto } from '../dto/tvet-competency-versions.dto';
+import type {
+  TvetCompetencyAccommodationListQueryDto,
+  TvetCompetencyApproveAccommodationDto,
+} from '../dto/tvet-competency-versions.dto';
 import { assertTvetAccommodationDefined } from './tvet-competency-accommodation';
+import { listTvetAccommodationPage } from './tvet-competency-accommodation-list.helper';
 import { stripTvetDigest } from './tvet-competency-attempts.helper';
 import { writeTvetCompetencyAudit } from './tvet-competency-audit.helper';
 import {
@@ -20,12 +24,25 @@ import {
   requireTvetCompetencyStaff,
   resolveTvetCompetencySchool,
   type TvetCompetencyActor,
+  type TvetCompetencySchool,
 } from './tvet-competency-scope';
 
 /** FR-006: approved accommodation records (append-only, superseding). */
 @Injectable()
 export class TvetCompetencyAccommodationsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * FR-022: the approval records of one learner and unit version, at the school
+   * the grant guard admitted.
+   */
+  async listAccommodations(
+    school: TvetCompetencySchool,
+    query: TvetCompetencyAccommodationListQueryDto,
+  ) {
+    await assertTvetCompetencyStudent(this.prisma, school, query.student_id);
+    return listTvetAccommodationPage(this.prisma, school, query);
+  }
 
   async approveAccommodation(
     tenantId: string,

@@ -33,6 +33,17 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the TVET accommodation list (feature 91 FR-022).
+  // Ledger BM-242. Reason: no registered id covers this read, and a list-A id
+  // would grow a release list. Verifier report: to be named at the join (cloud
+  // build report docs/evidence/cloud-reports/b1229-unavailable-tvet-options-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.accommodation.list',
+    requirement: 'BP-TVET-ACCOMMODATION-READ-001',
+    binding: 'GET /api/v1/tvet/accommodations',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.
@@ -636,6 +647,52 @@ const PENDING_REGISTRATION = [
     requirement: 'BP-GRADE-REVIEW-QUEUE-READ-001',
     binding: 'GET /api/v1/academic-publication/grades/review-queue',
     ledger: 'BM-296',
+  },
+  // PENDING REGISTRATION (feature 91 FR-023, J059). Reason: no registered id
+  // names the two-person accommodation chain. On no release list. Ledger BM-242.
+  // Review: docs/evidence/cloud-reports/b1231-j059-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.accommodation_request.list',
+    requirement: 'BP-TVET-ACCOMMODATION-REQUEST-LIST-001',
+    binding: 'GET /api/v1/tvet/accommodation-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accommodation_request.read',
+    requirement: 'BP-TVET-ACCOMMODATION-REQUEST-READ-001',
+    binding: 'GET /api/v1/tvet/accommodation-requests/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accommodation_request.create',
+    requirement: 'BP-TVET-ACCOMMODATION-REQUEST-CREATE-001',
+    binding: 'POST /api/v1/tvet/accommodation-requests',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accommodation_request.approve',
+    requirement: 'BP-TVET-ACCOMMODATION-REQUEST-APPROVE-001',
+    binding: 'POST /api/v1/tvet/accommodation-requests/:id/approval',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accommodation_choice.learners',
+    requirement: 'BP-TVET-ACCOMMODATION-LEARNER-CHOICE-001',
+    binding: 'GET /api/v1/tvet/accommodation-choices/learners',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accommodation_choice.unit_versions',
+    requirement: 'BP-TVET-ACCOMMODATION-UNIT-CHOICE-001',
+    binding: 'GET /api/v1/tvet/accommodation-choices/unit-versions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tvet.accommodation_assigned.list',
+    requirement: 'BP-TVET-ACCOMMODATION-ASSIGNED-READ-001',
+    binding: 'GET /api/v1/tvet/accommodation-assigned',
+    ledger: 'BM-242',
   },
 ] as const;
 

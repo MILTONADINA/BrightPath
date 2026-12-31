@@ -62,6 +62,13 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { TvetStatsController } from './tvet-stats.controller';
 import { TvetCompetencyUnitsController } from './tvet-competency-units.controller';
 import { TvetCompetencyAttemptsController } from './tvet-competency-attempts.controller';
+import { TvetCompetencyAccommodationsController } from './tvet-competency-accommodations.controller';
+import { TvetAccommodationRequestsController } from './tvet-accommodation-requests.controller';
+import { TvetAccommodationChoicesController } from './tvet-accommodation-choices.controller';
+import { TvetAccommodationAssignedController } from './tvet-accommodation-assigned.controller';
+import { TvetAccommodationRequestsService } from './competency/tvet-accommodation-requests.service';
+import { TvetAccommodationChoicesService } from './competency/tvet-accommodation-choices.service';
+import { TvetAccommodationGrantGuard } from './competency/tvet-accommodation-grant.guard';
 import { TvetCompetencyAwardsController } from './tvet-competency-awards.controller';
 import { TvetCompetencyUnitsService } from './competency/tvet-competency-units.service';
 import { TvetCompetencyAttemptsService } from './competency/tvet-competency-attempts.service';
@@ -108,6 +115,10 @@ const TVET_CONTROLLERS = [
   TvetEquipmentController,
   TvetCompetencyUnitsController,
   TvetCompetencyAttemptsController,
+  TvetCompetencyAccommodationsController,
+  TvetAccommodationRequestsController,
+  TvetAccommodationChoicesController,
+  TvetAccommodationAssignedController,
   TvetCompetencyAwardsController,
   TvetCompetencyProgrammesController,
   TvetAssessorQualificationController,
@@ -157,6 +168,9 @@ const TVET_CONTROLLERS = [
     TvetCompetencyAwardsService,
     TvetCompetencyOutcomesService,
     TvetCompetencyAccommodationsService,
+    TvetAccommodationRequestsService,
+    TvetAccommodationChoicesService,
+    TvetAccommodationGrantGuard,
     TvetCompetencyProgrammeReferencesService,
     TvetGovernedProducersService,
     {

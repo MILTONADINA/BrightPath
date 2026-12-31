@@ -1,3 +1,5 @@
+import { TvetAccommodationGrantGuard } from '../../tvet/competency/tvet-accommodation-grant.guard';
+import { TvetAccommodationAssignedController } from '../../tvet/tvet-accommodation-assigned.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
@@ -81,6 +83,11 @@ type Decider =
   | 'AlumniPolicyNamedApprover'
   // publishWirePrerequisite -> assertNamedApprover, on the held guard tx:
   | 'WirePrerequisiteNamedApprover'
+  // The two named accommodation school grants (feature 91 FR-022, FR-023).
+  | 'TvetAccommodationGrantGuard'
+  // No grant: the service asks whether the caller is the staff member recorded
+  // as opening that attempt (feature 91 FR-023).
+  | 'TvetRecordedAssessorHandler'
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
@@ -172,6 +179,10 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  if (guards.includes(TvetAccommodationGrantGuard))
+    return 'TvetAccommodationGrantGuard';
+  if (r.controller === TvetAccommodationAssignedController)
+    return 'TvetRecordedAssessorHandler';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&

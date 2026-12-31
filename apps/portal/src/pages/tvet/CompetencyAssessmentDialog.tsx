@@ -29,11 +29,14 @@ import {
   useCompetencyUnitVersionOptions,
 } from '@/hooks/useTvet/competencyAttempts';
 import { AccommodationDialog } from './competency-attempts/AccommodationDialog';
+import { AccommodationReadNotice } from './competency-attempts/AccommodationReadNotice';
+import { LearnerPicker } from './competency-attempts/LearnerPicker';
+import type { Student } from '@/lib/api/students/core';
+import { AssignedAdjustments } from './accommodations/AssignedAdjustments';
 import { AttemptHistory } from './competency-attempts/AttemptHistory';
 import { ComponentOutcomeDialog } from './competency-attempts/ComponentOutcomeDialog';
 import { OpenAttemptDialog } from './competency-attempts/OpenAttemptDialog';
 import {
-  UUID_RE,
   competencyReadUnavailable,
   type CompetencyAccommodation,
   type CompetencyAttempt,
@@ -62,15 +65,15 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
   const online = useCompetencyOnline();
-  const [studentId, setStudentId] = useState('');
+  // Held here: the picker unmounts while a step dialog is open.
+  const [picked, setPicked] = useState<Student | null>(null);
   const [unitVersionId, setUnitVersionId] = useState('');
   const [step, setStep] = useState<Step>(null);
   const [sessionAttempts, setSessionAttempts] = useState<CompetencyAttempt[]>([]);
   const [sessionAccommodations, setSessionAccommodations] = useState<CompetencyAccommodation[]>([]);
   const [selectedAttemptId, setSelectedAttemptId] = useState<string | null>(null);
 
-  const learnerValid = UUID_RE.test(studentId.trim());
-  const learner = learnerValid ? studentId.trim() : '';
+  const learner = picked?.id ?? '';
   const units = useCompetencyUnitVersionOptions(organizationId);
   const unitVersion = units.data?.data.find((u) => u.id === unitVersionId) ?? null;
   const rule = useCompetencyRuleVersion(organizationId, unitVersion?.rule_version_id ?? null);
@@ -96,7 +99,7 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
   const currentAccommodations = accommodations.filter((a) => !accommodations.some((o) => o.supersedes === a.id));
 
   const reset = () => {
-    setStudentId('');
+    setPicked(null);
     setUnitVersionId('');
     setStep(null);
     setSessionAttempts([]);
@@ -137,15 +140,13 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
         <DialogContent>
           <Stack spacing={2} sx={{ pt: 1 }}>
             {!online && <Alert severity="warning">{COMPETENCY_OFFLINE_COPY}</Alert>}
-            <TextField
-              label="Learner ID"
-              value={studentId}
-              onChange={(e) => {
-                setStudentId(e.target.value);
+            <LearnerPicker
+              organizationId={organizationId}
+              value={picked}
+              onChange={(student) => {
+                setPicked(student);
                 setSelectedAttemptId(null);
               }}
-              error={studentId !== '' && !learnerValid}
-              helperText={studentId !== '' && !learnerValid ? 'Enter the learner identifier shown on the record.' : ' '}
             />
             {units.isPending ? (
               <Skeleton variant="rounded" height={56} aria-label="Loading units" />
@@ -184,10 +185,13 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
               </Alert>
             )}
             {unitVersion && learner && accommodationsQuery.isError && (
-              <Alert severity="info">
-                The list of previously approved accommodations is not available. Only approvals recorded in this
-                session are shown.
-              </Alert>
+              <AccommodationReadNotice
+                error={accommodationsQuery.error}
+                onRetry={() => void accommodationsQuery.refetch()}
+              />
+            )}
+            {unitVersion && learner && accommodationsQuery.data?.next_cursor && (
+              <Alert severity="info">Only the newest 100 approval records are shown.</Alert>
             )}
             {unitVersion && learner && currentAccommodations.length > 0 && (
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
@@ -215,6 +219,7 @@ export function CompetencyAssessmentDialog({ open, onOpenChange }: CompetencyAss
                     partial={attemptsQuery.isError}
                   />
                 )}
+                {selected && <AssignedAdjustments organizationId={organizationId} attemptId={selected.id} />}
               </Box>
             )}
           </Stack>

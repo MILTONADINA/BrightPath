@@ -94,6 +94,30 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
       check:
         'role-grant-candidates-helper.ts listRoleGrantCandidates (tenant-predicated school row + schoolGrantAuthority: live school_administrator grant at exactly this leaf, or a live platform operator)',
     },
+  'tvet/dto/tvet-accommodation-request.dto.ts::TvetAccommodationSchoolQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'tvet-accommodation-grant.guard.ts TvetAccommodationGrantGuard (stored named grant at exactly this leaf; the assigned route: the recorded owner of an attempt of that leaf), tenant from the principal',
+    },
+  'tvet/dto/tvet-accommodation-request.dto.ts::CreateTvetAccommodationRequestDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'tvet-accommodation-grant.guard.ts TvetAccommodationGrantGuard (stored named grant at exactly this leaf; the assigned route: the recorded owner of an attempt of that leaf), tenant from the principal',
+    },
+  'tvet/dto/tvet-accommodation-request.dto.ts::ApproveTvetAccommodationRequestDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'tvet-accommodation-grant.guard.ts TvetAccommodationGrantGuard (stored named grant at exactly this leaf; the assigned route: the recorded owner of an attempt of that leaf), tenant from the principal',
+    },
+  'tvet/dto/tvet-competency-versions.dto.ts::TvetCompetencyAccommodationListQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'tvet-accommodation-grant.guard.ts TvetAccommodationGrantGuard (stored named grant at exactly this leaf), tenant from the principal',
+    },
   'auth/role-grants/dto/role-grants.dto.ts::RoleGrantIssueDto.role': {
     declarationClass: 'ADMIN_GRANT_TARGET',
     check:

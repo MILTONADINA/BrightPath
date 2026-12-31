@@ -98,19 +98,27 @@ describe('PB-10 release control flag screen states', () => {
 });
 
 describe('competency screens keep an unread record unknown', () => {
-  it('PB-02 the assessment dialog says the rule is not available and reads no rule or accommodation', async () => {
+  it('PB-02 the assessment dialog says the rule is not available and reads no rule', async () => {
     const user = userEvent.setup();
-    api.get.mockResolvedValue({ data: { data: [UNIT_VERSION] } });
+    api.get.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/students'
+          ? { data: [{ id: '11111111-1111-4111-8111-111111111111', organization_id: '70000000-0000-4000-8000-000000000001', first_name: 'Test', last_name: 'Learner', admission_number: 'ADM-1' }] }
+          : { data: { data: [UNIT_VERSION] } }
+      )
+    );
     mount(<CompetencyAssessmentDialog open onOpenChange={vi.fn()} />);
-    await user.type(screen.getByLabelText('Learner ID'), '11111111-1111-4111-8111-111111111111');
+    await user.click(screen.getByRole('combobox', { name: 'Learner' }));
+    await user.click(await screen.findByRole('option', { name: /Test Learner/ }));
     await user.click(await screen.findByRole('combobox', { name: /Competency unit version/ }));
     await user.keyboard('{ArrowDown}{Enter}');
     expect(
       await screen.findByText(/rule details for this unit are not available/i)
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Record component outcome' })).toBeDisabled();
-    expect(api.get.mock.calls.map(([url]) => String(url).split('?')[0])).toEqual(
-      api.get.mock.calls.map(() => '/tvet/competency-unit-versions')
+    // FR-022: accommodations are read; the unpublished rule still is not.
+    expect(new Set(api.get.mock.calls.map(([url]) => String(url).split('?')[0]))).toEqual(
+      new Set(['/students', '/tvet/competency-unit-versions', '/tvet/accommodations'])
     );
   });
 

@@ -1,8 +1,9 @@
 /**
  * The alumni grant sources over the one school-capability reader (feature 30
- * FR-072): stored named grants only, no role label. None of the three ports
- * carries the session, so no second factor is passed: a capability that needs
- * one is not held (features 45, 46 and 48, PROVISIONAL).
+ * FR-072): stored named grants only, no role label. A second factor is passed
+ * only where the caller of the feature 48 port says the session proved one
+ * (the restricted fund routes); otherwise a capability that needs one is not
+ * held (features 45, 46 and 48, PROVISIONAL).
  */
 import { Injectable } from '@nestjs/common';
 import { schoolsHolding } from '../auth/role-grants/school-capability-schools.helper';
@@ -125,6 +126,7 @@ export class StoredAlumniOecGrantResolver implements AlumniOecGrantResolver {
         query.userId,
         new Date(),
         this.prisma,
+        query.secondFactorVerified === true,
       ),
     );
     return new Set(ALUMNI_OEC_CAPABILITIES.filter((id) => held.has(id)));

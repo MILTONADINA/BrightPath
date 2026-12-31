@@ -101,6 +101,23 @@ async function lockSettlement(
   };
 }
 
+/** SL-3: a close or edit of the fund waits until this decision commits. */
+async function lockFund(tx: Tx, actor: AlumniOecActor, fundId: string) {
+  await tx.$queryRaw`
+    SELECT id FROM restricted_funds
+    WHERE id = ${fundId}::uuid
+      AND tenant_id = ${actor.tenantId}::uuid
+      AND organization_id = ${actor.organizationId}::uuid
+    FOR SHARE`;
+  return tx.restricted_funds.findFirst({
+    where: {
+      tenant_id: actor.tenantId,
+      organization_id: actor.organizationId,
+      id: fundId,
+    },
+  });
+}
+
 function project(row: {
   id: string;
   fund_id: string;
@@ -170,16 +187,7 @@ export async function allocateToRestrictedFund(
       body.contribution_family_id,
     );
     if (!settlement) return { refused: ErrorCode.RESOURCE_NOT_FOUND } as const;
-    // SL-3: a close or edit of the fund waits until this decision commits.
-    await tx.$queryRaw`
-      SELECT id FROM restricted_funds
-      WHERE id = ${body.fund_id}::uuid
-        AND tenant_id = ${actor.tenantId}::uuid
-        AND organization_id = ${actor.organizationId}::uuid
-      FOR SHARE`;
-    const fund = await tx.restricted_funds.findFirst({
-      where: { ...scope, id: body.fund_id },
-    });
+    const fund = await lockFund(tx, actor, body.fund_id);
     const verdict = allocationVerdict({
       settlement: settlement.facts,
       fund: fund
@@ -284,6 +292,12 @@ export async function correctFundAllocation(
     );
     if (!settlement || !settlement.facts.authentic)
       return { refused: ErrorCode.FINANCE_SETTLEMENT_NOT_AUTHENTIC } as const;
+    // SL-6: money is added only to an ACTIVE fund; reductions stay allowed.
+    if (deltaMinor > 0n) {
+      const fund = await lockFund(tx, actor, original.fund_id);
+      if (fund?.status !== 'ACTIVE')
+        return { refused: ErrorCode.FINANCE_FUND_MISMATCH } as const;
+    }
     const corrections = await tx.alumni_fund_allocations.aggregate({
       where: { ...scope, corrects_id: original.id },
       _sum: { amount_minor: true },

@@ -16,7 +16,11 @@ import {
   AlumniOecFlagGate,
   AlumniOecReleaseGuard,
 } from '../alumni/alumni-oec-release.guard';
-import { resolveStaffActor } from '../alumni/alumni-onboarding-events-contribution.helper';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import {
+  resolveFundActor,
+  RestrictedFundStepUpGuard,
+} from './restricted-fund-access.helper';
 import { RestrictedFundListQueryDto } from './dto/restricted-fund.dto';
 import { RestrictedFundSettlementPageView } from './dto/restricted-fund-settlement.dto';
 import { listAllocatableSettlements } from './restricted-fund-settlement-list.helper';
@@ -25,7 +29,12 @@ import { listAllocatableSettlements } from './restricted-fund-settlement-list.he
 @ApiTags('Finance restricted funds')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance/fund-allocations/settlements')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
+@UseGuards(
+  SupabaseGuard,
+  RolesGuard,
+  AlumniOecReleaseGuard,
+  RestrictedFundStepUpGuard,
+)
 @AlumniOecFlagGate('alumni.fundalloc.enabled')
 export class RestrictedFundSettlementsController {
   constructor(
@@ -36,6 +45,7 @@ export class RestrictedFundSettlementsController {
   ) {}
 
   @Get()
+  @AdmitsSchoolGrant('finance.fund.allocate')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ medium: { limit: 30, ttl: 10_000 } })
   @ApiOperation({
@@ -46,7 +56,7 @@ export class RestrictedFundSettlementsController {
     @Query() query: RestrictedFundListQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(
+    const actor = await resolveFundActor(
       req,
       query.organization_id,
       this.grants,

@@ -28,7 +28,11 @@ import {
   AlumniOecFlagGate,
   AlumniOecReleaseGuard,
 } from '../alumni/alumni-oec-release.guard';
-import { resolveStaffActor } from '../alumni/alumni-onboarding-events-contribution.helper';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import {
+  resolveFundActor,
+  RestrictedFundStepUpGuard,
+} from './restricted-fund-access.helper';
 import { RestrictedFundsService } from './restricted-funds.service';
 import {
   RestrictedFundDraftDto,
@@ -40,11 +44,15 @@ import {
   RestrictedFundView,
 } from './dto/restricted-fund.dto';
 
-/** J175: the restricted fund catalogue; the stored grant decides in the service. */
 @ApiTags('Finance restricted funds')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance/restricted-funds')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
+@UseGuards(
+  SupabaseGuard,
+  RolesGuard,
+  AlumniOecReleaseGuard,
+  RestrictedFundStepUpGuard,
+)
 @AlumniOecFlagGate('alumni.fundalloc.enabled')
 @Throttle({ medium: { limit: 30, ttl: 10_000 } })
 export class RestrictedFundsController {
@@ -55,10 +63,11 @@ export class RestrictedFundsController {
   ) {}
 
   private actor(req: RoleScopedRequest, organizationId: string) {
-    return resolveStaffActor(req, organizationId, this.grants);
+    return resolveFundActor(req, organizationId, this.grants);
   }
 
   @Post()
+  @AdmitsSchoolGrant('finance.fund.allocate')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @ApiOperation({ summary: 'Draft a restricted fund' })
@@ -71,6 +80,7 @@ export class RestrictedFundsController {
   }
 
   @Patch(':id')
+  @AdmitsSchoolGrant('finance.fund.allocate')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @ApiOperation({ summary: 'Edit my own draft' })
   @ProjectedResponse(RestrictedFundView)
@@ -84,6 +94,7 @@ export class RestrictedFundsController {
   }
 
   @Post(':id/approve')
+  @AdmitsSchoolGrant('finance.fund.correct')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @ApiOperation({ summary: 'Approve a draft as a second person' })
@@ -98,6 +109,7 @@ export class RestrictedFundsController {
   }
 
   @Post(':id/close')
+  @AdmitsSchoolGrant('finance.fund.correct')
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @ApiOperation({ summary: 'Close a fund to new allocations' })
@@ -112,6 +124,7 @@ export class RestrictedFundsController {
   }
 
   @Get()
+  @AdmitsSchoolGrant('finance.fund.allocate')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @ApiOperation({ summary: 'Restricted funds (keyset, <=100)' })
   @ProjectedResponse(RestrictedFundPageView)
@@ -123,6 +136,7 @@ export class RestrictedFundsController {
   }
 
   @Get(':id')
+  @AdmitsSchoolGrant('finance.fund.allocate')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @ApiOperation({ summary: 'One restricted fund' })
   @ProjectedResponse(RestrictedFundView)

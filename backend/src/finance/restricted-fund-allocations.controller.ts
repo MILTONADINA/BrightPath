@@ -35,7 +35,11 @@ import {
   AlumniOecFlagGate,
   AlumniOecReleaseGuard,
 } from '../alumni/alumni-oec-release.guard';
-import { resolveStaffActor } from '../alumni/alumni-onboarding-events-contribution.helper';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import {
+  resolveFundActor,
+  RestrictedFundStepUpGuard,
+} from './restricted-fund-access.helper';
 import {
   allocateToRestrictedFund,
   correctFundAllocation,
@@ -66,7 +70,12 @@ import { RestrictedFundAllocationView } from './dto/restricted-fund-allocation-r
   description: 'Wrong fund, purpose, currency or settlement',
 })
 @Controller('finance/fund-allocations')
-@UseGuards(SupabaseGuard, RolesGuard, AlumniOecReleaseGuard)
+@UseGuards(
+  SupabaseGuard,
+  RolesGuard,
+  AlumniOecReleaseGuard,
+  RestrictedFundStepUpGuard,
+)
 @AlumniOecFlagGate('alumni.fundalloc.enabled')
 export class RestrictedFundAllocationsController {
   constructor(
@@ -77,6 +86,7 @@ export class RestrictedFundAllocationsController {
   ) {}
 
   @Post()
+  @AdmitsSchoolGrant('finance.fund.allocate')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
@@ -93,7 +103,7 @@ export class RestrictedFundAllocationsController {
     @Body() body: RestrictedFundAllocationCreateDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(
+    const actor = await resolveFundActor(
       req,
       body.organization_id,
       this.grants,
@@ -106,6 +116,7 @@ export class RestrictedFundAllocationsController {
   }
 
   @Post(':id/corrections')
+  @AdmitsSchoolGrant('finance.fund.correct')
   @HttpCode(HttpStatus.CREATED)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.BURSAR, UserRole.FINANCE)
   @Throttle({ long: { limit: 20, ttl: 60_000 } })
@@ -123,7 +134,7 @@ export class RestrictedFundAllocationsController {
     @Body() body: RestrictedFundAllocationCorrectionDto,
     @Req() req: RoleScopedRequest,
   ) {
-    const actor = await resolveStaffActor(
+    const actor = await resolveFundActor(
       req,
       body.organization_id,
       this.grants,

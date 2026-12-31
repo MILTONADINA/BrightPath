@@ -41,6 +41,8 @@ export interface AlumniOecGrantQuery {
   tenantId: string;
   organizationId: string;
   userId: string;
+  /** True only when this request's session proved a second factor. */
+  secondFactorVerified?: boolean;
 }
 
 /** Resolves the exact capabilities a principal holds in one leaf school. */

@@ -37,6 +37,7 @@ describe('restricted fund allocation controller', () => {
       expect.anything(),
       'sch',
       grants,
+      false,
     );
     expect(allocateToRestrictedFund).toHaveBeenCalledWith(
       { prisma, audit },

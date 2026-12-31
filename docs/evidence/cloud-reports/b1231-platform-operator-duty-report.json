@@ -1,0 +1,149 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "The duty rule and the ten security profile and redirect list routes are built and tested. No portal screen or menu entry exists (feature 33 names none), and generated files must be regenerated at the join: until then four tests are red on this head that are green on dev.",
+  "head": "c746fa33d08cbc676d1e680974dce0274afa42a6",
+  "head_note": "head is the last code commit; the commit that adds this report comes after it",
+  "base": "2315b5d90ad032f2c68dc9079fb0915fda91ceb5",
+  "hand_written_lines": 1386,
+  "spec_map": [
+    {
+      "criterion": "The draft duty drafts, another person with the approve duty publishes, either duty reads",
+      "clause": "INV-AUTHZ-596",
+      "test": "backend/src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts :: is drafted by the draft duty and published by another person",
+      "red": "first run before the routes existed: Tests: 16 failed, 16 total (404 where 201/403/503 expected)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/platform/security-configuration-duty.guard.ts:52"
+    },
+    {
+      "criterion": "Another rostered duty, and a roster entry without a live grant, are refused every act",
+      "clause": "INV-AUTHZ-596",
+      "test": "backend/src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts :: refuses %s every act and writes nothing",
+      "red": "first run before the routes existed: Tests: 16 failed, 16 total (404 where 201/403/503 expected)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/platform/security-configuration-duty.guard.ts:52"
+    },
+    {
+      "criterion": "Each duty is exact: draft does not publish, approve does not draft",
+      "clause": "INV-AUTHZ-596",
+      "test": "backend/src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts :: refuses the draft duty the publication and the approve duty a draft",
+      "red": "first run before the routes existed: Tests: 16 failed, 16 total (404 where 201/403/503 expected)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/platform/security-configuration-duty.guard.ts:101"
+    },
+    {
+      "criterion": "Support session and tenant principal refused",
+      "clause": "INV-AUTHZ-596",
+      "test": "backend/src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts :: refuses a support session and a tenant principal",
+      "red": "first run before the routes existed: Tests: 16 failed, 16 total (404 where 201/403/503 expected)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/platform/security-configuration-duty.guard.ts:52"
+    },
+    {
+      "criterion": "Stale step-up refused before the write, same key then applies once (publish and draft)",
+      "clause": "INV-AUTHZ-596",
+      "test": "backend/src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts :: a stale step-up is refused, and the same key then applies once; a draft needs the step-up too",
+      "red": "first run before the routes existed: Tests: 16 failed, 16 total (404 where 201/403/503 expected)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/platform/security-configuration-duty.guard.ts:52"
+    },
+    {
+      "criterion": "Release-restricted runtime refuses",
+      "clause": "INV-AUTHZ-596",
+      "test": "backend/src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts :: answers the disabled refusal in a release-restricted runtime",
+      "red": "first run before the routes existed: Tests: 16 failed, 16 total (404 where 201/403/503 expected)",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
+    },
+    {
+      "criterion": "A request section outside the closed shape is refused at the boundary",
+      "clause": "INV-AUTHZ-596",
+      "test": "backend/src/platform/security-configuration-duty.INV-AUTHZ-596.http.spec.ts :: refuses a section outside the closed request shape and writes nothing",
+      "red": "with the old DTO: Tests: 1 failed, 17 passed, 18 total",
+      "green": "Tests: 18 passed, 18 total",
+      "code": "backend/src/common/session-custody/security-profile-lifecycle.dto.ts"
+    }
+  ],
+  "changed_assertions": [
+    "release-list-cites-registered-rows.repo-contract.test.ts: 10 PENDING_REGISTRATION rows added (BM-242)",
+    "release-catalogue-fr-007.spec.ts: 10 PINNED lines added",
+    "release-catalogue-us-39.3.spec.ts: 10 ids added to the exact deny-only list",
+    "release-operation-disabled.census.G5.5.spec.ts: 10 bindings added to DENY_ONLY_BINDINGS",
+    "authority-source.capabilities.spec.ts: 4 rows added",
+    "security-ops/wave-b-module-wiring.spec.ts: the two 'keeps the refusing operator' cases REPLACED by 'binds to the roster duty' (the operator is no longer the refusing one; with no roster it still answers false)",
+    "separation-of-duty.census.spec.ts: 2 publish ids in TWO_ACTOR_ENTRIES, 8 in SINGLE_ACTOR_ENTRIES",
+    "G3.3.first-half-operations.spec.ts: 4 write ids added to MFA_PROOF"
+  ],
+  "commits": [
+    "c746fa33d0 Merge remote-tracking branch 'origin/dev' into feature/cloud-b1231-platform-operator-duty",
+    "958587700d Refuse a security profile draft carrying an unknown section at the boundary",
+    "9bd14f6676 Catalogue the ten security configuration routes and update the exact lists",
+    "2d04e992ec Admit security profile and redirect list acts by exact platform duty",
+    "d515db675f Spec INV-AUTHZ-596: a security configuration act is admitted only for its exact roster duty"
+  ],
+  "owner_must_add": [
+    "Signed platform operator roster entries naming platform.security_profile.draft/.approve and platform.redirect_allowlist.draft/.approve for the people who do these acts, and their live platform_operator grants",
+    "Register BP-SECPROFILE-{DRAFT,PUBLISH,DRAFTS,VERSIONS,INFORCE}-001 and BP-REDIRECTLIST-{DRAFT,PUBLISH,DRAFTS,VERSIONS,INFORCE}-001 (owner confirms before main)"
+  ],
+  "not_done": [
+    "No portal screen or menu entry for these ten routes (feature 33 names no screen)",
+    "The other 18 routes on ed9960a5f1 were not lifted, nor its any-rostered-operator guard (backend/src/common/platform-operator on that branch), roster-file loader changes or migrations",
+    "The routes are deny_only and have no execution identity, so release-restricted runtimes refuse them",
+    "Join step: regenerate backend/operation-catalogue.json and backend/openapi.json (then packages/shared, packages/dart-sdk and scripts/wire-contract-inventory.json)",
+    "Join step: node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings",
+    "G3.3 'every catalogue entry has a row': already red on dev; it now also lists these 10 ids (no prover rows added)",
+    "INV-AUTHZ-350 listed platform routes: already red on dev; these /platform/ routes are not in LISTED_PLATFORM_ROUTES",
+    "INV-AUTHZ-596 has no mutation run of its own beyond the two red runs in spec_map"
+  ],
+  "design_choices": [
+    "PROVISIONAL: duty ids platform.security_profile.draft/.approve and platform.redirect_allowlist.draft/.approve",
+    "PROVISIONAL: a read is admitted to either duty of its family",
+    "PROVISIONAL: drafts need the fresh step-up as well as publications (dev FR-061 wording)",
+    "The guard records the roster order mark only on writes, so on a fresh deployment a read before any recorded write is refused",
+    "Actor id comes from the request's grant principal; impersonation is refused",
+    "The DTO now refuses unknown top-level keys in security profile parameters; the service still checks inside"
+  ],
+  "owner_questions": [
+    "PROVISIONAL default 5: are two duties per family (draft, approve) the wanted split?"
+  ],
+  "migration_numbers_needed": [],
+  "who_writes_the_list": {
+    "drafts and versions lists": "security_profile_version_drafts/_publications and redirect_allowlist_version_drafts/_publications are written by the POST routes added here, by a named duty holder. No portal screen writes them yet.",
+    "platform roster": "the owner-signed roster file at BRIGHTPATH_PLATFORM_OPERATOR_ROSTER_FILE (signed act)",
+    "platform_operator grants": "the existing platform role grant routes"
+  },
+  "self_check": {
+    "1_menu_entry": "No: no screen. Not done.",
+    "2_picked_from_lists": "Publish takes a draftId from the drafts list; no screen yet, so not proven in a UI.",
+    "3_route_mounted": "Yes: wiring/wave-b.wiring.module.ts imports both modules; G5.5 counts 10 more compiled bindings.",
+    "4_stored_grant": "Yes: signed roster duty plus live platform_operator grant.",
+    "5_release_catalogue_rows": "Yes: 10 rows, writes and reads, own pending ids, PINNED lines; unmapped baseline unchanged.",
+    "6_guard_chain_test": "Yes: admits, refuses without grant, refuses support session and tenant principal. 'Another school' does not apply: platform routes have no school.",
+    "7_type_checks": "backend tsc exit 0; portal typecheck 0 errors, both on head.",
+    "8_no_key_like_values": "gitleaks v8.30.1 (checksum as CI pins) over origin/dev..HEAD: no leaks found"
+  },
+  "tests": {
+    "new_spec": "Tests: 18 passed, 18 total",
+    "touched_folders": "jest src/common src/auth src/platform src/release-catalogue src/security-ops src/tenancy-lifecycle src/ux-journeys src/cohort-profiles",
+    "head": "Test Suites: 29 failed, 1495 passed, 1524 total; Tests: 58 failed, 20623 passed, 20681 total",
+    "dev_base": "Test Suites: 28 failed, 1495 passed, 1523 total; Tests: 54 failed, 20590 passed, 20644 total",
+    "head_only_failures": [
+      "G5.5 census covers the whole compiled route graph (pins)",
+      "G5.5 typed catalogue bindings defer (pins)",
+      "G5.5 emergency disable (pins)",
+      "G3.6 resolves every HTTP catalogue binding (openapi.json not regenerated)"
+    ],
+    "join_proof": "In a throwaway tree of the pre-merge head, regenerating the operation catalogue, openapi.json and the two pins cleared all ten UNRECOGNIZED_BINDING lines, G5.5 and the G3.6 resolve test; the two other G3.6 failures there were dev's own entries. Not repeated after merging the newer dev."
+  },
+  "checks": {
+    "[36]": "PASS: 683 Flutter test files — 0 orphans (selftest PASS)",
+    "[43]": "PASS (selftest PASS: 29 cases)",
+    "[44]": "PASS both scripts and selftests",
+    "[72]": "node tests 3/3, selftest OK, check FAILS on head and dev alike (last: FR-014 NULLABLE_TENANT_ID subscription_policy_drafts)",
+    "check-migration-rls": "FAILS on head and dev alike",
+    "check-restore-note-dependencies": "PASS: 292 notes, 0 problems",
+    "check-release-catalogue": "head failures=34, dev failures=24; the 10 extra are UNRECOGNIZED_BINDING until the operation catalogue is regenerated",
+    "check-wire-contract-roundtrip": "FAILS on dev too; head adds only 'scripts/wire-contract-inventory.json is stale' (join step)",
+    "unbounded-queries": "PASS: 9137 backend files, 1941 findMany calls, zero unbounded",
+    "god-files": "PASS: 8578 source files scanned with four per-tree floors"
+  }
+}

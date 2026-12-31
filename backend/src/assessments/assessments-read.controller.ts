@@ -30,6 +30,7 @@ import {
 import { readCaller } from './assessment-teacher-grant-read.helper';
 import type { AssessmentListReadRequest } from './assessments-list-read.guard';
 import { ApiAssessmentListPage } from './assessments-list-docs.decorator';
+import { BoundedQueryTextPipe } from './bounded-query-text.pipe';
 import { ApiAssessmentUnavailable } from './assessment-delete-responses.decorator';
 
 @ApiTags('Assessments')
@@ -53,17 +54,17 @@ export class AssessmentsReadController {
   findAll(
     // classId/termId/subjectId map to uuid filter columns (class_section_id/
     // term_id/subject_id); optional UUID pipes 400 a malformed value instead of
-    // 500ing in Prisma. status is a free enum string, left unvalidated here.
+    // 500ing in Prisma. status is a free enum string, bounded in length.
     @Query('classId', new ParseUUIDPipe({ optional: true })) classId: string,
     @Query('termId', new ParseUUIDPipe({ optional: true })) termId: string,
     @Query('subjectId', new ParseUUIDPipe({ optional: true }))
     subjectId: string,
-    @Query('status') status: string,
+    @Query('status', BoundedQueryTextPipe) status: string,
     // Free-form assessment category (exam/quiz/homework…); the AssessmentsManager
     // Type dropdown forwards this and it filters assessments.type server-side.
-    @Query('type') type: string,
+    @Query('type', BoundedQueryTextPipe) type: string,
     @Query('limit', new DefaultValuePipe(100), ParseIntPipe) limit: number,
-    @Query('after') after: string,
+    @Query('after', BoundedQueryTextPipe) after: string,
     @Req() req: AssessmentListReadRequest,
   ) {
     const tenantId = requireTenantId(req.user.tenant_id);

@@ -1,6 +1,207 @@
 {
   "verdict": "PARTIAL",
-  "status": "in progress",
   "branch": "feature/q-lane-2-finish-20261231",
-  "base": "origin/feature/q-lane-2-people-20261231 at d372d48d64"
+  "base": "origin/feature/q-lane-2-people-20261231 at d372d48d64",
+  "head": "c3aec8a7b14605f76e1e15f3001e5f7a610fc611",
+  "head_note": "The commit that holds this report comes after `head` and changes only this file.",
+  "spec_map": [
+    {
+      "criterion": "P5-40: every staff recruitment route admits a stored grant and refuses no grant, another school, a support session, no second factor",
+      "clause": "features/feature-32-recruitment.md",
+      "test": "backend/src/recruitment/recruitment-stored-grant.route.http.spec.ts",
+      "red": "none: the product code predates the test (verify finding HIGH 1)",
+      "green": "161 passed",
+      "code": "backend/src/recruitment/recruitment-stored-grant.source.ts"
+    },
+    {
+      "criterion": "P5-40: catalogue rows for the 34 staff routes with G3.3 deciders and cases, G3.6 boundary shapes, paged reads",
+      "clause": "features/feature-32-recruitment.md, 'Release rows and boundary shapes (PROVISIONAL)'",
+      "test": "G3.3, G3.6, release-catalogue and repo-contract suites",
+      "red": "G3.3/G3.6 recruitment failures after the rows were restored by revert",
+      "green": "no recruitment id left in any failing list",
+      "code": "backend/src/release-catalogue/fragments/recruitment-staff.entries.ts, backend/src/recruitment/recruitment-field-shape.validators.ts:59, backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:199"
+    },
+    {
+      "criterion": "J009: the recipient link route admits the stored grant",
+      "clause": "features/feature-09 FR-015 (PROVISIONAL note)",
+      "test": "backend/src/communication/recipient-link-stored-grant.FR-015.http.spec.ts",
+      "red": "Expected: 201 Received: 403 (2 failed, 8 passed)",
+      "green": "10 passed",
+      "code": "backend/src/communication/recipient-link.controller.ts:59"
+    },
+    {
+      "criterion": "J009/J010: audience and quiet-hours menu entries for the drafter's stored grant",
+      "clause": "brief items 1 and 3",
+      "test": "apps/portal/src/tests/components/navigation/capability-projection/J010.communicationDrafterEntries.test.ts",
+      "red": "expected [] to deeply equal ArrayContaining",
+      "green": "pass",
+      "code": "apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:164"
+    },
+    {
+      "criterion": "Verify HIGH 2: capability-guarded security routes admit a stored grant and refuse without it",
+      "clause": "feature 33 FR-007, feature 30 FR-073",
+      "test": "backend/src/security-ops/security-operations.stored-grant.http.spec.ts",
+      "red": "none: the product code predates the test",
+      "green": "34 passed",
+      "code": "backend/src/security-ops/security-operations-capability.guard.ts"
+    }
+  ],
+  "items": {
+    "J009": {
+      "state": "partial",
+      "done": "audiences and quiet-hours entries; POST recipient link admits communication.dispatch",
+      "missing": "recipient-links menu entry: its learner and guardian pickers are role-only (not widened); no catalogue rows for the recipient-link routes; dispute, narrow and revoke stay role-only",
+      "bar": {
+        "menu": "partial",
+        "picked_from_lists": "not for a grant-only holder on recipient links",
+        "route_mounted": "yes",
+        "stored_grant": "POST only",
+        "catalogue_rows": "no (recipient links)",
+        "guard_chain_test": "yes (POST)"
+      }
+    },
+    "J010": {
+      "state": "partial",
+      "done": "drafter entries through communication.dispatch",
+      "missing": "signer ids BP-COMMS-AUDIENCE-PUBLISH-001 and BP-COMMS-QUIET-HOURS-SIGN-001 are not emitted by the generator (census 3 failed, same as base)",
+      "bar": {
+        "menu": "drafter yes, signer asked for an id the server cannot emit",
+        "picked_from_lists": "not re-checked",
+        "route_mounted": "yes",
+        "stored_grant": "yes (drafter)",
+        "catalogue_rows": "not changed by this lane",
+        "guard_chain_test": "existing specs only"
+      }
+    },
+    "J130": {
+      "state": "not done",
+      "missing": "apps/portal/src/routes/support.routes.tsx:190 /security/round-appointments is a family path; apps/portal/src/tests/release/FR-003.department-family-navigation.test.ts:50 forbids a binding on family paths; the path was not moved to get round it"
+    },
+    "J132": {
+      "state": "not done",
+      "missing": "SECURITY_LIFECYCLE_AUTHORITY is unbound, so the write refuses"
+    },
+    "J133": {
+      "state": "not done",
+      "missing": "SECURITY_LIFECYCLE_AUTHORITY is unbound, so the write refuses"
+    },
+    "J134": {
+      "state": "not done",
+      "missing": "platform operator port stays refusing; routes removed by CTO ruling 6e2aa180d6 (docs/evidence/cloud-reports/b1229-b3-security-ops-report.json:24)"
+    },
+    "J140": {
+      "state": "not done",
+      "missing": "backend/src/audit/audit.module.ts:72 binds ABSENT_OPERATION_EVIDENCE_PIPELINE"
+    },
+    "J169": {
+      "state": "not done",
+      "missing": "backend/src/record-boundaries/report-cards/ delivery routes refuse every holder today (roles no role holds, no grant door, no catalogue rows); a menu entry would open a refusing screen"
+    },
+    "P5-40": {
+      "state": "done, with the census notes under join_steps",
+      "done": "menu entries (present on base), 34 rows, deciders, boundary shapes, paged reads, stored-holder route test",
+      "bar": {
+        "menu": "yes",
+        "picked_from_lists": "yes: pickers read /recruitment APIs only",
+        "route_mounted": "yes",
+        "stored_grant": "yes",
+        "catalogue_rows": "yes, pending id BP-RECRUITMENT-STAFF-OPERATE-001 on no release list",
+        "guard_chain_test": "yes"
+      }
+    }
+  },
+  "self_check_points_7_8": {
+    "backend_tsc": "npx tsc --noEmit -p tsconfig.json: TSC=0",
+    "portal_typecheck": "0 errors",
+    "made_up_secrets": "none; gitleaks: no leaks found"
+  },
+  "verify_report": {
+    "read": "origin/feature/cloud-verify-b1231-lane-2 at 11173ae690",
+    "high_fixed": [
+      "recruitment stored grant without admit/refuse test",
+      "capability-guarded security routes without admit/refuse test"
+    ],
+    "medium": "none listed",
+    "below_high_done": [
+      "duplicate pending rows removed",
+      "drafter menu binding for J009/J010"
+    ],
+    "below_high_not_done": [
+      "refusal pin for new communication/publication pending rows",
+      "support-session cases on communication and J130 routes, second signer through the route"
+    ],
+    "noted": "SecurityOpsController routes behind RolesGuard (rounds, incidents list/create) have no grant door and refuse a grant-only holder; pinned by the new spec, not widened"
+  },
+  "tests": [
+    "backend jest src/audit src/recruitment src/release-catalogue src/communication src/common (at a7931f921f): Tests: 26 failed, 14945 passed, 14971 total. The 18 failing suites on base: 26 failed, 494 passed, 520 total, same names. At that run the SoD census list held 60 ids (base 26); c3aec8a7b1 brought it back to the base 26",
+    "backend jest src/security-ops src/audit src/auth/role-grants: Tests: 6 failed, 2685 passed, 2691 total. Base, the 4 failing suites: 6 failed, 90 passed, 96 total, same names",
+    "backend jest repo-contract (whole): Tests: 39 failed, 1537 passed, 1576 total. Base: 41 failed, 1503 passed, 1544 total. No failing name on head that base lacks",
+    "portal vitest src/tests/components/navigation src/tests/release src/components/navigation: 258 passed. Base: 252 passed",
+    "portal vitest src/tests/capability-ids: 3 failed, 7 passed. Base: the same",
+    "unbounded-queries: PASS: 9004 backend files, 1898 findMany calls, zero unbounded",
+    "god-files: PASS: 8496 source files scanned with four per-tree floors",
+    "gates [36] [43] [44]: PASS (origin/dev not merged)",
+    "eslint on the changed backend files: clean. Whole backend lint:ci: 60 problems (38 errors, 22 warnings), not compared with base",
+    "prettier on two changed portal files fails, and fails on their base versions too",
+    "check-openapi-freshness fails to build: Cannot find name 'jest' in src/common/testing/app-module-routes.spec-helper.ts (file unchanged by this lane)",
+    "check-release-catalogue: failures=17 unmapped_new=17, no recruitment route among them; check-wire-contract-roundtrip fails as on base"
+  ],
+  "changed_assertions": [
+    "audit.service.spec.ts: findAll calls now pageAuditLogs (method had no production caller)",
+    "recruitment-requisition-reads.service.cov.spec.ts: expected page adds pagination LIVE_KEYSET",
+    "FR-010.prototypeModulesAbsent.test.ts: two reviewed menu paths added",
+    "recruitment-staff.entries.spec.ts: held list reads removed, rows equal all 34 staff routes",
+    "release-catalogue-fr-007.spec.ts: 34 ids added to PINNED",
+    "release-list-cites-registered-rows.repo-contract.test.ts: recruitment pending rows added; exact duplicate rows removed (6 recruitment, 2 attendance)",
+    "separation-of-duty.census.spec.ts: 34 recruitment ids classed single actor, from their duty text",
+    "G3.3 rows and census deciders: RECRUITMENT_STORED_GRANT added",
+    "unmapped baseline shrunk by 6; census pins and inventories regenerated"
+  ],
+  "design_choices": [
+    "field-map validators allowlist shape only; protected-field screening stays in the service",
+    "audit offset page moved to audit-log-page.helper.ts to satisfy the paging census"
+  ],
+  "owner_questions": [
+    "May a holder of communication.dispatch read learners and guardians for the recipient-link pickers? (default: no)",
+    "J130: may the round appointment screen leave the family path, or may FR-003 allow this one binding? (default: neither)",
+    "Should a recruitment publication or offer need two different people? No such rule is written today",
+    "Should the rounds and incidents routes behind RolesGuard get a grant door? (default: no)",
+    "Confirm the pending id BP-RECRUITMENT-STAFF-OPERATE-001 and ledger BM-242 before main"
+  ],
+  "owner_must_add": [
+    "a requirement register row for BP-RECRUITMENT-STAFF-OPERATE-001 before main"
+  ],
+  "join_steps": [
+    "scripts/generate-portal-capability-ids.mjs: read backend/src/ux-journeys/communication-nav-publication.helper.ts (DRAFT_IDS literals and SIGNER_IDS[].id), add them in capabilityIdsFrom (and main's sources) and count them as published in stagingIdsFrom, or treat them as holder-only like named ids",
+    "scripts/run-preflight-g3-4-postgres.mjs and supabase/migrations/tests/preflight-g3-4.helper.mjs hold 346 operations (restored by the revert); re-measure after the join, expected 352; not run here (needs Docker)",
+    "Dart client not regenerated"
+  ],
+  "not_done": [
+    "J009 recipient-links menu entry",
+    "J010 signer ids",
+    "J130",
+    "J132",
+    "J133",
+    "J134",
+    "J140",
+    "J169"
+  ],
+  "migration_numbers_needed": 0,
+  "outside_lane": [
+    "7ba7157954 moves AuditService.findAll",
+    "129bd92da3 removes two duplicate attendance rows"
+  ],
+  "commits": [
+    "258263d74f docs(evidence): start b1231 lane 2 finish report",
+    "fb0edb209f test(recruitment): every staff route admits a stored grant and refuses without it",
+    "75ce1da669 Revert \"Take out the staff recruitment catalogue rows: catalogued, their routes fail the G3.3 decider and G3.6 shape censuses; regenerate\"",
+    "7ba7157954 refactor(audit): move the unrouted offset page of audit logs out of AuditService",
+    "779e113ac3 feat(recruitment): catalogue rows for every staff route, with deciders, boundary shapes and paging modes",
+    "af22ec8682 feat(communication): the stored dispatch grant establishes a recipient link",
+    "d7fc59dfa0 feat(portal): audience and quiet-hours entries for the drafter's stored grant",
+    "a7931f921f chore(recruitment): regenerate the admission census and traceability receipt for the paged reads",
+    "8fa76b63fb test(security-ops): capability-guarded routes admit a stored grant and refuse without it",
+    "129bd92da3 test(release-catalogue): drop the pending rows that were listed twice",
+    "c3aec8a7b1 test(release-catalogue): classify the recruitment staff entries in the separation-of-duty census"
+  ]
 }

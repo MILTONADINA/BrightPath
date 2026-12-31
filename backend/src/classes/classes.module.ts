@@ -1,3 +1,4 @@
+import { ClassFormClassesService } from './class-form-classes.service';
 import { Module } from '@nestjs/common';
 import { ClassesService } from './classes.service';
 import { ClassesGradeLevelsService } from './classes-grade-levels.service';
@@ -7,7 +8,8 @@ import { ClassesSubjectsController } from './classes-subjects.controller';
 import { ClassFormChoicesController } from './class-form-choices.controller';
 
 @Module({
-  providers: [ClassesService, ClassesGradeLevelsService],
+  providers: [
+    ClassFormClassesService,ClassesService, ClassesGradeLevelsService],
   // ORDER MATTERS: NestJS registers routes in controller-array order and
   // Express matches first-registered-first. ClassesGradeLevelsController owns
   // the LITERAL routes GET /classes/grade-levels and /classes/sections — it

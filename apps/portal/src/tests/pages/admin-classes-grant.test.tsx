@@ -29,7 +29,7 @@ const YEAR = { id: 'y1', name: '2027', start_date: '2027-01-01', end_date: '2027
 const ANSWERS: Record<string, unknown> = {
   '/academic/calendar-years': { data: [YEAR], meta: { limit: 25, hasMore: false, nextCursor: null } },
   '/classes/form/grade-levels': [{ id: 'g1', name: 'Grade 1', level: 1 }],
-  '/classes/form/classes': [],
+  '/classes/form/classes': { data: [], meta: { limit: 100, hasMore: false, nextCursor: null } },
 };
 
 const useForm = (form: { granted: boolean; ready: boolean }) => ({
@@ -61,6 +61,22 @@ describe('the class form for a grant-only administrator', () => {
       '/classes/form/classes',
       '/classes/form/grade-levels',
     ]);
+  });
+
+  it('follows the class cursor to the end and orders the classes by name', async () => {
+    get.mockImplementation((path: string, config?: { params?: { cursor?: string } }) => {
+      if (path !== '/classes/form/classes') return Promise.resolve({ data: ANSWERS[path] });
+      const last = config?.params?.cursor === 'next';
+      return Promise.resolve({
+        data: {
+          data: [last ? { id: 'c2', name: 'Alpha' } : { id: 'c1', name: 'Beta' }],
+          meta: { limit: 100, hasMore: !last, nextCursor: last ? null : 'next' },
+        },
+      });
+    });
+    const { result } = renderHook(() => useClasses({ granted: true, ready: true }), { wrapper });
+    await waitFor(() => expect(result.current.classes).toHaveLength(2));
+    expect(result.current.classes?.map((row) => row.name)).toEqual(['Alpha', 'Beta']);
   });
 
   it('reads nothing while the grant is unknown', () => {

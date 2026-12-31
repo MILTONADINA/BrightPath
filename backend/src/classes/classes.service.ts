@@ -43,7 +43,6 @@ export class ClassesService {
       teacherId?: string;
       page?: number;
       limit?: number;
-      grantedSchools?: string[];
     },
   ) {
     return listClassesForActor(this.prisma, userId, query);

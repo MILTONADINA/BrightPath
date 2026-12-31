@@ -8,7 +8,6 @@ interface ClassesListQuery {
   teacherId?: string;
   page?: number;
   limit?: number;
-  grantedSchools?: string[];
 }
 
 /** Paginated parent classes with a real active-enrollment count across sections. */
@@ -19,7 +18,7 @@ export async function listClassesForActor(
 ) {
   const page = query.page ?? 1;
   const limit = query.limit ?? 25;
-  const where = await classesListWhere(prisma, userId, query.grantedSchools);
+  const where = await classesListWhere(prisma, userId);
   if (query.academicYearId) where.academic_year_id = query.academicYearId;
   if (query.teacherId) where.class_teacher_id = query.teacherId;
   const [rows, total] = await Promise.all([

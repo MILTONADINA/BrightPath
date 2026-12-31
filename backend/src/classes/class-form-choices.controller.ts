@@ -2,7 +2,6 @@ import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -13,12 +12,19 @@ import {
   type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   requestGrantPrincipalId,
   requestRoleScope,
 } from '../common/request-identity';
 import { ClassesService } from './classes.service';
-import { ListClassesQueryDto } from './dto/list-classes-query.dto';
+import { ClassFormClassesService } from './class-form-classes.service';
+import {
+  ClassFormClassesQueryDto,
+  ClassFormClassPageDto,
+  ClassFormGradeLevelDto,
+} from './dto/class-form-choices.dto';
 
 /**
  * P1-3: what the class form shows an administrator who holds the stored
@@ -33,31 +39,30 @@ import { ListClassesQueryDto } from './dto/list-classes-query.dto';
 @UseGuards(SupabaseGuard, SchoolCapabilityGuard)
 @SchoolCapability('BP-ACADEMIC-COHORT-001')
 export class ClassFormChoicesController {
-  constructor(private readonly classesService: ClassesService) {}
+  constructor(
+    private readonly classesService: ClassesService,
+    private readonly formClasses: ClassFormClassesService,
+  ) {}
 
   @Get('classes')
-  @ApiOperation({ summary: 'Classes of the granted school' })
-  @ApiOkResponse({ description: 'One page of classes' })
-  async classes(
+  @ApiOperation({ summary: 'Classes of the granted school (max 100 per page)' })
+  @ProjectedResponse(ClassFormClassPageDto)
+  classes(
     @Req() req: SchoolCapabilityRequest,
-    @Query() query: ListClassesQueryDto,
+    @Query() query: ClassFormClassesQueryDto,
   ) {
-    const result = await this.classesService.findAll(
+    return this.formClasses.findPage(
       requestGrantPrincipalId(req),
-      {
-        academicYearId: query.academic_year_id,
-        teacherId: query.class_teacher_id,
-        page: query.page ?? 1,
-        limit: query.limit ?? 25,
-        grantedSchools: requestRoleScope(req).organizationIds,
-      },
+      requireTenantId(req.user?.tenant_id),
+      requestRoleScope(req).organizationIds,
+      query.limit ?? 100,
+      query.cursor,
     );
-    return { success: true, data: result.data, meta: result.meta };
   }
 
   @Get('grade-levels')
   @ApiOperation({ summary: 'Grade levels of the granted school' })
-  @ApiOkResponse({ description: 'Grade levels in level order' })
+  @ProjectedResponse(ClassFormGradeLevelDto)
   gradeLevels(@Req() req: SchoolCapabilityRequest) {
     return this.classesService.findAllGradeLevels(
       requestGrantPrincipalId(req),

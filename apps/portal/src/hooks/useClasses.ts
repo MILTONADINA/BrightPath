@@ -58,10 +58,25 @@ interface ClassesPageMeta {
     hasMore: boolean;
 }
 
-async function fetchAllClasses(path = '/classes'): Promise<Class[]> {
+/** The stored-grant read: follow the bound cursor to the end, then order by name. */
+async function fetchFormClasses(): Promise<Class[]> {
+    const rows: Class[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < 50; page += 1) {
+        const response: { data: { data: Class[]; meta: { hasMore: boolean; nextCursor: string | null } } } =
+            await backendApi.get('/classes/form/classes', { params: { limit: 100, ...(cursor ? { cursor } : {}) } });
+        const { data, meta } = response.data;
+        rows.push(...data);
+        if (!meta.hasMore || !meta.nextCursor) return rows.sort((a, b) => a.name.localeCompare(b.name));
+        cursor = meta.nextCursor;
+    }
+    throw new Error('The class list is larger than this page can load safely');
+}
+
+async function fetchAllClasses(): Promise<Class[]> {
     return fetchAllNumberedRows<Class>(async (page) => {
         const response = await backendApi.get<Class[] | { data?: Class[]; meta?: ClassesPageMeta }>(
-            path,
+            '/classes',
             { params: { page, limit: 100 } },
         );
         const body = response.data;
@@ -87,7 +102,7 @@ export function useClasses(form?: ClassFormAccess) {
         enabled: form?.ready ?? true,
         // Shared selectors require the complete tenant class list. The backend
         // caps each request, so follow its explicit hasMore metadata.
-        queryFn: () => fetchAllClasses(granted ? '/classes/form/classes' : '/classes'),
+        queryFn: () => (granted ? fetchFormClasses() : fetchAllClasses()),
     });
 
     const useClass = (id: string) => {

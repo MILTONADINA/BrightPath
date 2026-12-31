@@ -1,0 +1,43 @@
+{
+  "verdict": "PARTIAL",
+  "head": "97e592c2d339fb6814f682add81dbba8a71bcce8 (code head; this report is the commit after it). Base origin/dev 9f402f1495.",
+  "built": [
+    "Feature 09 FR-024.a requirement row and acceptance criteria (a)-(d): features/feature-09-communication-moderation.md",
+    "useCommCapabilities reads communication.moderation.* and communication.emergency.* from the /me/capabilities projection; loading grants nothing; a failed read shows 'Could not load. Try again.' with Retry; release-unavailable shows the release copy: apps/portal/src/components/communication-safety/hooks.ts, SafetyStates.tsx (GrantReadFailure)",
+    "Menu entries Moderation (bound to communication.moderation.view) and Emergency Console (communication.emergency.initiate, also confirm): navOperationBindings.ts, nav-bound-screens.ts",
+    "Test through the real route guard, sidebar and pages for a person with no role label (auth and transport stubbed): apps/portal/src/tests/pages/communication/fr-024a-named-grant-screens.test.tsx, red 5 failed / 8 passed before the code; passes after (one source-reading case then removed for gate 44)"
+  ],
+  "missing": [
+    "5 tests red. 4 comm failures plus 1 assertion shared with a base fault, all in portal census and FR-010: the generated table apps/portal/src/tests/support/capability-ids.generated.json lists no named school grant, though staging-release-catalogue.adapter.ts publishes every SCHOOL_CAPABILITIES id (FR-009a). A generator and generated file are outside this brief.",
+    "JOIN STEP (proposed, not tried): scripts/generate-portal-capability-ids.mjs must add the keys of SCHOOL_CAPABILITIES to capability_ids, and the census 'published on a non-restricted stack' case must count them as published to their grant holder; then regenerate with --write.",
+    "RED: FR-010.everyBoundScreenEntry '/communication/moderation' and '/communication/emergency' holder cases (the stand-in drops the ids)",
+    "RED: portal-capability-id-census 'every id asked for is one the server can emit' and 'is published on a non-restricted stack'",
+    "RED: portal-capability-id-census 'every ask is read': only remaining extra is pages/academic/enrolment-memberships/useListAdmission.ts capability, a file unchanged from dev and not in PASSED_THROUGH (not this piece; base run not executed, read from the unchanged files)",
+    "Dispatch status screen stays closed: DispatchStatusPage.tsx:75 gates on communication.outbox.read, not a named school grant; backend comm-dispatch-state.service.ts:44 asks the same. communication.dispatch is not used by any mounted screen (DispatchComposer is mounted nowhere).",
+    "Report and block stay absent: ThreadSafetyNotices.tsx:64-66. Preference switches stay closed: CommunicationPreferencesPage.tsx:69.",
+    "Neither new screen is on the release list (release/enabled-screens.ts), so a production build offers no entry and no route.",
+    "Backend admission of a stored holder was not run here; wiring read only: communication.module.ts:142 provides StoredCommCapabilityGrants."
+  ],
+  "questions": [
+    "PROVISIONAL: the moderation page and entry gate on moderation.view, but the case list asks moderation.triage (comm-moderation-case-list.helper.ts:30). A view-only holder opens the screen and the list answers denied. Which id should admit the screen?",
+    "PROVISIONAL: the emergency entry shows for initiate or confirm only (a binding takes one id plus one also-admit). A holder of only exception, escalate, cancel or close gets no entry and no grant route.",
+    "PROVISIONAL: communication.outbox.read is not a named school grant; the status screen stays closed until the owner names one.",
+    "A grant-only holder whose projection read fails on first load is redirected by the existing route guard before the page can say 'Could not load'; the message shows on the page itself (role-routed user, or a later failed refresh). Should the guard show it too?"
+  ],
+  "changed_assertions": [
+    "us-09.2 and us-09.3 suites: named grants now stood in by GET /me/capabilities instead of the fetchCommCapabilities mock; assertions unchanged",
+    "comm-capabilities-fail-closed: projection stubbed with an unrelated grant only; assertions unchanged",
+    "FR-010.everyBoundScreenEntry NOT_IN_RELEASE_BUILD: +2 communication screens",
+    "FR-010.prototypeModulesAbsent binding snapshot: +2 reviewed pairs",
+    "portal-capability-id-census PASSED_THROUGH: +1 (hooks.ts capability)"
+  ],
+  "checks": {
+    "vitest (communication, navigation, census, release folders)": "Test Files 2 failed | 48 passed (50); Tests 5 failed | 389 passed (394)",
+    "typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0); diagnostic identities 0",
+    "gate36": "PASS: 673 Flutter test files — 0 orphans",
+    "gate43": "PASS",
+    "gate44": "PASS (both scripts)",
+    "unbounded-queries": "PASS: 8832 backend files, 1846 findMany calls, zero unbounded",
+    "god-files": "PASS: 8407 source files scanned with four per-tree floors"
+  }
+}

@@ -185,9 +185,11 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveRedirectAllowlistOperator } from './G3.3.redirect-allowlist-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  REDIRECT_OPERATOR: proveRedirectAllowlistOperator,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -550,6 +552,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  REDIRECT_OPERATOR: [
+    'platform.redirect_allowlist.draft.create',
+    'platform.redirect_allowlist.publish',
+    'platform.redirect_allowlist.draft.read',
+    'platform.redirect_allowlist.version.read',
+    'platform.redirect_allowlist.in_force.read',
+  ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',
@@ -671,6 +680,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
 const STEP_UP: readonly string[] = [
+  'platform.redirect_allowlist.draft.create',
+  'platform.redirect_allowlist.publish',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',

@@ -121,6 +121,7 @@ Deno.test("INV-CONTRACT-006: a term-scoped report bounds attendance by the term'
     ["eq", "student_id", "student-1"],
     ["eq", "tenant_id", "tenant-1"],
     ["eq", "attendance_record.tenant_id", "tenant-1"],
+    ["eq", "attendance_entry_corrections.tenant_id", "tenant-1"],
     ["lte", "created_at", "2026-08-25T00:00:00.000Z"],
     ["gte", "attendance_record.date", "2026-01-05"],
     ["lte", "attendance_record.date", "2026-04-10"],
@@ -215,4 +216,22 @@ Deno.test("INV-CONTRACT-006: an unresolvable term never renders as lifetime atte
   assert(guard.includes("if (termError)"));
   assert(guard.includes('error: "Term not found"'));
   assert(guard.includes("termBounds = termAttendanceBounds(term)"));
+});
+
+Deno.test("BP-ATTENDANCE-CORRECT-001: the student report counts the corrected mark", async () => {
+  const row = {
+    id: "001",
+    status: "absent",
+    organization_id: "school-1",
+    attendance_entry_corrections: [
+      { status: "present", version_no: 3, organization_id: "school-1" },
+      { status: "late", version_no: 2, organization_id: "school-1" },
+    ],
+  };
+
+  const result = await fetchAllAttendanceEntries((afterId) =>
+    Promise.resolve({ data: afterId === null ? [row] : [], error: null })
+  );
+
+  assertEquals(result.map((entry) => entry.status), ["present"]);
 });

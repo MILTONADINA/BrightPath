@@ -1,20 +1,20 @@
 {
   "verdict": "ACCEPT",
-  "verdict_means": "The diff weakens no permission, sign-in, tenant or school check against dev and its DONE claims hold. It does NOT make either screen usable: no stored holder can do any moderation or emergency act today. The piece stays PARTIAL, as the builder says.",
-  "head": "b235462f06e2c3461221d1146eabddcc5d10957a (code head 135789c982). Judged as origin/dev...HEAD with dev e2c85bb443. dev moved to a609c822ae during the run; it was not merged, a merge-tree with it is clean and it changes nothing under backend/src/communication.",
+  "scope_of_verdict": "The diff weakens no permission, sign-in, tenant or school check against dev and its DONE claims hold. It does NOT make either screen usable: no stored holder can do any moderation or emergency act today. The piece stays PARTIAL, as the builder says.",
+  "head": "b235462f06e2c3461221d1146eabddcc5d10957a (code head 135789c982). Judged as origin/dev...HEAD with dev e2c85bb443. dev moved to a609c822ae during the run; it was not merged and a merge-tree with it is clean. It changes nothing under backend/src/communication, backend/src/ux-journeys or the portal navigation, communication-safety and pages/communication folders; it does change auth/role-grants and hooks/useRoleNavigation/nav-admin.ts and nav-academic.ts.",
   "criteria": [
     "PASS scope: 18 files, portal, one feature file and two evidence reports; no backend, migration, packages, catalogue or release-list file.",
-    "PASS not weaker than dev: the named ids now come only from GET /me/capabilities and need a current school (apps/portal/src/components/communication-safety/hooks.ts:90-93); loading, failed and stale projections grant nothing (hooks.ts:82-87); a failed read says 'Could not load. Try again.' (SafetyStates.tsx:118).",
-    "YES, a portal entry and guard admit people the backend refuses (display only, fails closed, stated by the builder): moderation, every moderation check names no school (comm-moderation-case-list.helper.ts:57, comm-moderation.service.ts, comm-moderation-decision.helper.ts:42) and StoredCommCapabilityGrants refuses that (backend/src/communication/outbox/comm-stored-grants.ts:19); emergency, communication.module.ts:146-147 provides EmergencyWorkflowNotAdmitted. Neither screen is on a release list.",
-    "PASS moderation ruling: entry and landing come from triage only (navOperationBindings.ts:156); view opens by link only, through the route guard and not the menu or landing page (navOperationBindings.ts:178,191; grantRouting.ts:47,98; filterNavigation.ts:56).",
+    "PASS not weaker than dev: the named ids now come only from GET /me/capabilities and need a current school (apps/portal/src/components/communication-safety/hooks.ts:88-91); loading, failed and stale projections grant nothing (hooks.ts:82-87); a failed read says 'Could not load. Try again.' (SafetyStates.tsx:116).",
+    "YES, a portal entry and guard admit people the backend refuses (display only, fails closed, stated by the builder): moderation, every moderation check names no school (backend/src/communication/moderation/: comm-moderation-case-list.helper.ts:57, comm-moderation.service.ts:190, comm-moderation-decision.helper.ts:42) and StoredCommCapabilityGrants refuses that (backend/src/communication/outbox/comm-stored-grants.ts:19); emergency, communication.module.ts:146-147 provides EmergencyWorkflowNotAdmitted. Neither screen is on a release list.",
+    "PASS moderation ruling: entry and landing come from triage only (navOperationBindings.ts:156); view opens by link only, through the route guard and not the menu or landing page (navOperationBindings.ts:178,191; grantRouting.ts:47,98; filterNavigation.ts:56, applied to the menu by useProjectedNavigation.ts:31; canAccessRoute alone does admit by link).",
     "PASS emergency ruling: entry and console for any of the six emergency grants (navOperationBindings.ts:157,173-177).",
     "PASS outbox: the dispatch screen and communication.outbox.read are untouched.",
     "PASS ids: the 12 communication.moderation.* and communication.emergency.* ids the portal names are all in backend/src/auth/role-grants/school-capability.catalogue.ts.",
-    "PASS case link: used only when it is a UUID (ModerationWorkspacePage.tsx:40,69); the backend case read carries the tenant predicate (comm-moderation-case.helper.ts:34) and asks moderation.view.",
-    "PASS support session: the capability controller publishes no acting school for an impersonated request, so no named school grant (backend/src/ux-journeys/ux-journeys-capabilities.controller.ts:120-127). Read from code; not exercised by a test of this piece.",
+    "PASS case link: used only when it is a UUID (ModerationWorkspacePage.tsx:49); the backend case read carries the tenant predicate (comm-moderation-case.helper.ts:34) and asks moderation.view.",
+    "PASS support session: an impersonated viewer gets an empty granted set, school grants and all (backend/src/ux-journeys/ux-journeys-capabilities.service.ts:159-160; tenant-less :137). Read from code; not exercised by a test of this piece.",
     "PASS changed assertions: each follows the ruling; the FR-010 changes name the two new routes and exclude every also-admit id, and loosen no other route.",
-    "Item moderation screen, can a user do it: NO. Six points: 1 yes (routed portal screen, transport stubbed), 2 no, 3 yes, 4 not proved, 5 yes for triage, none for view-only by ruling, 6 no.",
-    "Item emergency screen, can a user do it: NO. Six points: 1 yes (same stubbing), 2 no, 3 yes, 4 not proved, 5 yes, 6 no.",
+    "Item moderation screen, can a user do it: NO. Six points: 1 yes (routed portal screen, transport stubbed), 2 no, 3 yes (named school ids the staging adapter emits, not BP-* ids), 4 not proved, 5 yes for triage, none for view-only by ruling, 6 no.",
+    "Item emergency screen, can a user do it: NO. Six points: 1 yes (same stubbing), 2 no, 3 yes (same kind of id), 4 not proved, 5 yes, 6 no.",
     "Admitting and refusing over the real backend route with stored grants (no grant, other school, support session): NOT PRESENT for either screen; the builder lists it as missing."
   ],
   "findings": [],
@@ -41,6 +41,7 @@
     "Backend type check: not run, no backend or packages file is in the diff.",
     "Backend specs and a real-route admission probe: none exist for this piece and a verifier adds no tests.",
     "Base-branch test counts and a dev run of the census test: not run.",
-    "gitleaks: not installed here; the builder's clean scan was not repeated."
+    "gitleaks: not installed here; the builder's clean scan was not repeated.",
+    "Ancestry check against the four secret-scan commits: inconclusive (shallow clone, objects absent)."
   ]
 }

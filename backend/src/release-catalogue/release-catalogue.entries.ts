@@ -964,6 +964,48 @@ const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
 const WAVE_A2_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   WAVE_A2_OPERATIONS.map(waveA2Entry);
 
+// Feature 24 SV-5, DISABLED: BP-SCHEMA-VARIANT-LIST-001 is PENDING
+// REGISTRATION (ledger BM-242, supervisor ruling 2026-12-23, owner confirms
+// before main) and on no release list. No boot rule, so the release admission
+// gate refuses it in a restricted runtime. The four platform routes of SV-1
+// have no row: no platform execution identity resolves them.
+const SCHEMA_VARIANT_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'locale.schema_variant.in_force_list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/institution-schema-variants/in-force',
+    client_versions: [],
+    requirement_id: 'BP-SCHEMA-VARIANT-LIST-001',
+    acceptance_ids: ['BP-SCHEMA-VARIANT-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PLATFORM_LOCALE_CATALOGUE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'locale-policy-admission',
+      'supabase-session',
+      'locale-policy-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the published schema choices for one school academic setup',
+    resource_scope:
+      'published variants for the institution type of the one leaf school the caller grant covers',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection:
+      'at most 100 choices: id, kind, code, name, version and effective date',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:locale.schema_variant.in_force_list',
+  },
+];
+
 /** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
 function handoverAuthorityEntry(
   id: string,
@@ -1182,6 +1224,7 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
+  ...SCHEMA_VARIANT_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',

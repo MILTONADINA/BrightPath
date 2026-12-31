@@ -1,12 +1,12 @@
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import {
-  courseDepartmentScopeWhere,
   departmentScopeWhere,
   resolveUniversityLeaderScope,
   sectionDepartmentScopeWhere,
   type UniversityLeaderScope,
 } from './university-leader-scope.helper';
+import { countPublishedCourses } from './university-course-count.helper';
 
 /**
  * Names the scope the dean figures were actually measured over.
@@ -69,7 +69,6 @@ export async function deanStats(
     userId,
     roles,
   );
-  const courseScope = courseDepartmentScopeWhere(scope);
   const sectionScope = sectionDepartmentScopeWhere(scope);
   const [departments, lecturers, students, courses, programs, scopeLabel] =
     await Promise.all([
@@ -99,9 +98,11 @@ export async function deanStats(
               }),
         },
       }),
-      prisma.university_courses.count({
-        where: { tenant_id: tenantId, ...courseScope },
-      }),
+      countPublishedCourses(
+        prisma,
+        tenantId,
+        scope.tenantWide ? {} : { departmentIds: scope.departmentIds },
+      ),
       // "Programs" was a hard-coded literal 0 in the portal, sitting in the same
       // grid as four measured figures. academic_programs is a live table (baseline
       // migration :383, RLS policies in applied-ddl), so the 0 was never a schema

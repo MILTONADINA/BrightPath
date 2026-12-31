@@ -6043,6 +6043,10 @@ operations from hand-written lists and dependencies, not from the register.
 
 **Normative:** `PriceListPage.tsx` MUST offer nothing and read nothing without the operator authority, and MUST NOT show a failed read as no versions.
 
+**Falsified by:** a read or an offered action for an account without the authority; a failed read rendered as an empty list.
+
+**Why:** An operator who sees an empty list after a failed read can draft a second price over a live one.
+
 **Enforced by:** `apps/portal/src/pages/platform/price-list/PriceListPage.test.tsx`.
 
 ### INV-AUTHZ-591 — The pre-school price answer MUST be the approved versions or say why not
@@ -6050,6 +6054,10 @@ operations from hand-written lists and dependencies, not from the register.
 **Applies to:** `backend/src/signup-integration/signup-price-preview.helper.ts`
 
 **Normative:** `signup-price-preview.helper.ts` MUST reach only a confirmed pre-school sign-up session with the approved published price, and MUST state a failed read as `unreadable`, never as `unpublished`.
+
+**Falsified by:** a price returned without the confirmed pre-school session; a failed read answered as `unpublished`.
+
+**Why:** A person would be told no price exists when the server only failed to read it.
 
 **Enforced by:** `backend/src/signup-integration/signup-person-bff.price.spec.ts`.
 
@@ -6059,6 +6067,10 @@ operations from hand-written lists and dependencies, not from the register.
 
 **Normative:** `SchoolOfferPage.tsx` MUST give a person without the founder's grant no menu entry and no read, MUST show a holder the published trial and price, and MUST NOT show a failed read as no offer.
 
+**Falsified by:** an entry or a read for a person without the grant; a failed read shown as no offer.
+
+**Why:** The offer belongs to the founder, and a failed read is not an absent offer.
+
 **Enforced by:** `apps/portal/src/pages/signup/SchoolOfferPage.test.tsx`.
 
 ### INV-AUTHZ-593 — Sign-up MUST show the published price before the school is requested
@@ -6066,6 +6078,10 @@ operations from hand-written lists and dependencies, not from the register.
 **Applies to:** `apps/portal/src/pages/signup/PracticePersonSignupPage.tsx`
 
 **Normative:** `PracticePersonSignupPage.tsx` MUST show the server's published price for the typed country before the school is requested, computing no amount itself, and MUST say a failed read could not load.
+
+**Falsified by:** an amount the page computes; the school requested before the price of the typed country can be seen.
+
+**Why:** A founder must see the published price before creating a school that will be billed by it.
 
 **Enforced by:** `apps/portal/src/pages/signup/PracticeSignupPrice.test.tsx`.
 

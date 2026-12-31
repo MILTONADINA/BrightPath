@@ -142,16 +142,14 @@ describe('research capability routes (feature 30 FR-070, FR-071)', () => {
   describe.each(ACTS.filter((row) => row.family === GRANT_FAMILY))(
     'AS-R10-AC3 $act',
     ({ family, path, body, state, arrange }) => {
-      it('refuses a named holder with no granting role label', async () => {
+      it('admits a named holder with no granting role label', async () => {
         arrange?.(at);
         at.db.user_roles.rows.forEach((row) => {
           if (row.user_id === PERSON) row.role = 'lecturer';
         });
         await name(at, PERSON, family);
-        const before = rows(state);
         const [status] = await send(path, body);
-        expect(status).toBe(403);
-        expect(rows(state)).toEqual(before);
+        expect(status).toBe(201);
       });
     },
   );
@@ -261,7 +259,7 @@ describe('research capability routes (feature 30 FR-070, FR-071)', () => {
         ];
       }),
     );
-    expect(skipping).toHaveLength(15);
+    expect(skipping).toHaveLength(17);
     expect(skipping.filter((row) => !row.guarded)).toEqual([]);
   });
 });

@@ -366,7 +366,7 @@ Added 2026-12-23: a route with no role list passed the role guard before the sch
 Added 2026-12-30: the routes that assert a research capability had no release catalogue row, and the refusals of another school's nomination and of a support session were not proven route by route.
 
 - **FR-098 (catalogue rows)**: Each route of the table below MUST have its own release catalogue row under the operation id shown. The row cites that id as its requirement and acceptance id, is listed as PENDING REGISTRATION and is named by no release list, so a release runtime refuses the route until a signed manifest lists it (an owner act). A supervisor reading their own capacity needs no capability (feature 77 FR-003); the row covers that route as a whole.
-- **FR-099 (refusals on each route)**: On each route of the table a person named for the holder family at a sibling school only MUST be refused with `RESEARCH.AUTHORITY.MISSING`, and a support session of a named holder MUST be refused with `AUTH.IMPERSONATION.DENIED`; neither writes a row. PROVISIONAL (owner confirms before main): the two data grant routes keep their role list of feature 77 FR-024, which only narrows, so a named holder with no granting role label is refused there.
+- **FR-099 (refusals on each route)**: On each route of the table a person named for the holder family at a sibling school only MUST be refused with `RESEARCH.AUTHORITY.MISSING`, and a support session of a named holder MUST be refused with `AUTH.IMPERSONATION.DENIED`; neither writes a row. The two data grant routes are decided as FR-100 states.
 
 | Operation id | Route | Capability |
 | --- | --- | --- |
@@ -384,9 +384,22 @@ Added 2026-12-30: the routes that assert a research capability had no release ca
 
 - **AS-R10-AC1**: Each route of the FR-098 table is bound by exactly one catalogue row with that operation id, and that row has no boot rule.
 - **AS-R10-AC2**: On each of those routes a person named at a sibling school only and a support session of a named holder are refused, and no row is written.
-- **AS-R10-AC3**: A named holder whose only role label grants nothing is refused on both data grant routes, and no grant row changes.
+- **AS-R10-AC3**: A named holder whose only role label grants nothing is admitted on both data grant routes (FR-100).
 
 Tests: AS-R10-AC1 to AC3 are in `backend/src/university/research-capability-routes.FR-071.spec.ts`. The FR-098 bindings are also pinned in `backend/src/release-catalogue/release-catalogue-fr-007.spec.ts`, and their pending registration in `backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
+
+### Research data grant routes (FR-100)
+
+Added 2026-12-31: the two data grant routes asked for a role label, so the person the school named was refused.
+
+- **FR-100 (the named holder decides)**: `POST /university/research/:id/grants` and `POST /university/research/:id/grants/:grantId/revoke` MUST carry no role list. The holder of `research.grant.issue` (FR-058) alone decides; a support session is refused (feature 77 FR-022) and the project MUST be in the holder's own tenant and school. The school scope is the caller's live `user_roles` rows (FR-071) or a live staff role grant at the project's school (FR-073), so a staff member holding only a stored grant is admitted; the grant narrows the school and names no authority. Issue MUST additionally be refused to the project's drafter, its researcher or a protocol submitter as FR-064 reads them, with `RESEARCH.CONFLICT.OF_INTEREST`, writing no grant. A project that stores neither is not refused for that reason: issue is not an approval (FR-059). Revocation only narrows, so the drafter rule does not apply to it. PROVISIONAL (owner confirms before main): the drafter rule on issue.
+- **AS-R11-AC1**: A named holder with no granting role label issues and revokes over HTTP through the real guard chain (a role-label case).
+- **AS-R11-AC2**: A named holder with no `user_roles` row and a live staff role grant at the project's school issues and revokes.
+- **AS-R11-AC3**: A member holding a formerly granting role label who is not named is refused, and no grant row changes.
+- **AS-R11-AC4**: A named holder who is the project's researcher or a protocol submitter is refused on issue.
+- **AS-R11-AC5**: A support session, a holder named at a sibling school only, another school's project and another tenant's project are refused; so is a grant-only person whose staff grant is at another school.
+
+Tests: `backend/src/university/research-capability-routes.FR-071.spec.ts` (AS-R10-AC2 and AC3) and `backend/src/university/research-data-grant-routes.FR-100.spec.ts`.
 
 ### Tenant owner record (FR-074, FR-075)
 

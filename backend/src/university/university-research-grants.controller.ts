@@ -19,6 +19,9 @@ import { UniversityResearchGrantsService } from './university-research-grants.se
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { SkipRoles } from '../auth/skip-roles.decorator';
+import { ResearchDataGrantSchoolGuard } from './research-data-grant-school.guard';
+import { ResearchSchoolScopeGuard } from './research-school-scope.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import {
   CreatePurposeGrantDto,
@@ -31,16 +34,12 @@ import {
   UniversityResearchParticipantDataAccessView,
 } from './dto/university-research-data-response.dto';
 
-const GRANTING_ROLES = [
+const HOLDER_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
   UserRole.DEPUTY_VICE_CHANCELLOR,
   UserRole.REGISTRAR,
   UserRole.HOD,
-] as const;
-
-const HOLDER_ROLES = [
-  ...GRANTING_ROLES,
   UserRole.SENIOR_LECTURER,
   UserRole.LECTURER,
 ] as const;
@@ -49,7 +48,8 @@ const HOLDER_ROLES = [
  * UniversityResearchGrantsController - FR-010 / FR-024. A purpose grant is
  * issued per purpose and ends at its valid_to or on revocation; only a current
  * participant_data grant answers the participant-data check. Issue and revoke
- * need research.grant.issue (service); impersonation is refused on every route.
+ * have no role list: research.grant.issue (service) alone decides them (feature
+ * 30 FR-100). Impersonation is refused on every route.
  */
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -59,7 +59,8 @@ export class UniversityResearchGrantsController {
   constructor(private readonly service: UniversityResearchGrantsService) {}
 
   @Post(':id/grants')
-  @Roles(...GRANTING_ROLES)
+  @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard, ResearchDataGrantSchoolGuard)
   @ApiOperation({ summary: 'Grant one research data purpose to one holder' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({
@@ -89,7 +90,8 @@ export class UniversityResearchGrantsController {
   }
 
   @Post(':id/grants/:grantId/revoke')
-  @Roles(...GRANTING_ROLES)
+  @SkipRoles()
+  @UseGuards(ResearchSchoolScopeGuard, ResearchDataGrantSchoolGuard)
   @ApiOperation({
     summary:
       'Revoke a research data purpose grant; refused from the next request',

@@ -103,6 +103,11 @@ const REFUSALS = {
       ErrorCode.RESEARCH_CONFLICT_OF_INTEREST,
       'A research data grant cannot be issued to its own issuer',
     ),
+  DRAFTER_CANNOT_ISSUE: () =>
+    new DomainException(
+      ErrorCode.RESEARCH_CONFLICT_OF_INTEREST,
+      "The project's researcher or protocol submitter cannot issue its data grants",
+    ),
   HOLDER_NOT_ELIGIBLE: () =>
     new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Grant holder not found'),
 } as const;

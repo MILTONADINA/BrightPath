@@ -223993,25 +223993,22 @@
         "operationId": "CommAudienceController_listDrafts",
         "parameters": [
           {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
               "type": "integer"
             }
           },
@@ -224210,25 +224207,22 @@
             }
           },
           {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
               "type": "integer"
             }
           },
@@ -224301,25 +224295,22 @@
         "operationId": "CommAudienceController_listPublished",
         "parameters": [
           {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
               "type": "integer"
             }
           },
@@ -224500,25 +224491,22 @@
         "operationId": "CommQuietHoursPolicyController_listDrafts",
         "parameters": [
           {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
               "type": "integer"
             }
           },
@@ -224709,25 +224697,22 @@
         "operationId": "CommQuietHoursPolicyController_listSigned",
         "parameters": [
           {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
               "default": 25,
-              "type": "integer"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100000,
               "type": "integer"
             }
           },
@@ -320004,11 +319989,18 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "ProfileCellPublicationPageView": {
@@ -320024,11 +320016,18 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "CohortProfilesMembershipDraftDto": {
@@ -320214,11 +320213,18 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "CohortMembershipVersionPageView": {
@@ -320234,11 +320240,18 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "items",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "AssetStockMovementDto": {
@@ -380205,12 +380218,19 @@
             "type": "object",
             "format": "uuid",
             "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
           }
         },
         "required": [
           "current_version",
           "items",
-          "next_cursor"
+          "next_cursor",
+          "pagination"
         ]
       },
       "DutyRuleDraftDto": {
@@ -380736,27 +380756,36 @@
       "CommAudienceDraftPageDto": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CommAudienceDraftResponseDto"
             }
-          },
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
           }
         },
         "required": [
-          "items",
           "total",
-          "page",
-          "limit"
+          "limit",
+          "next_cursor",
+          "pagination",
+          "items"
         ]
       },
       "CommAudienceMemberResponseDto": {
@@ -380773,53 +380802,71 @@
       "CommAudienceMemberPageDto": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CommAudienceMemberResponseDto"
             }
-          },
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
           }
         },
         "required": [
-          "items",
           "total",
-          "page",
-          "limit"
+          "limit",
+          "next_cursor",
+          "pagination",
+          "items"
         ]
       },
       "CommAudiencePageDto": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CommAudienceResponseDto"
             }
-          },
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
           }
         },
         "required": [
-          "items",
           "total",
-          "page",
-          "limit"
+          "limit",
+          "next_cursor",
+          "pagination",
+          "items"
         ]
       },
       "DraftCommQuietHoursDto": {
@@ -381058,53 +381105,71 @@
       "CommQuietHoursDraftPageDto": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CommQuietHoursDraftResponseDto"
             }
-          },
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
           }
         },
         "required": [
-          "items",
           "total",
-          "page",
-          "limit"
+          "limit",
+          "next_cursor",
+          "pagination",
+          "items"
         ]
       },
       "CommQuietHoursPolicyPageDto": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
           "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CommQuietHoursPolicyResponseDto"
             }
-          },
-          "total": {
-            "type": "number"
-          },
-          "page": {
-            "type": "number"
-          },
-          "limit": {
-            "type": "number"
           }
         },
         "required": [
-          "items",
           "total",
-          "page",
-          "limit"
+          "limit",
+          "next_cursor",
+          "pagination",
+          "items"
         ]
       },
       "BrightPathResponseMeta": {

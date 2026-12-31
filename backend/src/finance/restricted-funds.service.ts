@@ -96,8 +96,7 @@ export class RestrictedFundsService {
       actor,
       id,
       expected,
-      // Nobody approves their own draft.
-      { status: 'DRAFT', created_by: { not: actor.userId } },
+      { status: 'DRAFT', created_by: { not: actor.userId } }, // never your own
       { status: 'ACTIVE', approved_by: actor.userId, approved_at: new Date() },
     );
   }

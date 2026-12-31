@@ -41,7 +41,7 @@
 --   collection_settlements_guard_transition(), ledger_assert_headroom(),
 --   provider_settlements_require_conclusive_evidence(), provider_facts_append_only().
 --   Revert first the later migrations that mention these objects
---   (20261229225500_fee_policy_fee_items, 20261229220000_obligation_refusal_withdrawn_membership,
+--   (20261230014500_fee_policy_fee_items, 20261229220000_obligation_refusal_withdrawn_membership,
 --   20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards,
 --   20261125171500_fr029_ledger_refund_destination).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they

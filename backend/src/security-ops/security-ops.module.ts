@@ -27,6 +27,8 @@ import {
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 import { SecurityGovernedController } from './security-governed.controller';
 import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
+import { SecurityRoundOptionsController } from './security-round-options.controller';
+import { SecurityRoundOptionsService } from './security-round-options.service';
 import { FacilitySafetyDecisionsController } from './facility-safety-decisions.controller';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
 import { FacilitySafetyDecisionService } from './facility-safety-decision.service';
@@ -52,6 +54,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityGovernedController,
     FacilitySafetyDecisionsController,
     SecurityRoundAssignmentsController,
+    SecurityRoundOptionsController,
   ],
 );
 
@@ -98,6 +101,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityGovernedConfigurationService,
     FacilitySafetyDecisionService,
     SecurityRoundAssignmentLifecycleService,
+    SecurityRoundOptionsService,
   ],
   exports: [SecurityRoundsService, SecurityIncidentsService],
 })

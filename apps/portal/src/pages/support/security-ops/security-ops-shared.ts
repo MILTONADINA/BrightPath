@@ -10,6 +10,8 @@
 
 export const SECURITY_OPS_UI_COPY = Object.freeze({
   denied: 'You do not have access',
+  releaseUnavailable: "This is not available in your school's release.",
+  loadFailed: 'Could not load. Try again.',
   accessEnded: "Your access to this incident's evidence has ended. Nothing from it is shown.",
   offlineBanner:
     'You are offline. This portal queues nothing: no visitor, round, incident or work-order change is saved until you are back online.',
@@ -45,6 +47,11 @@ function envelopeError(error: unknown): Record<string, unknown> | null {
 export function securityOpsCode(error: unknown): string | null {
   const code = envelopeError(error)?.code;
   return typeof code === 'string' ? code : null;
+}
+
+/** The school's release does not offer the operation at all. */
+export function isSecurityOpsReleaseUnavailable(error: unknown): boolean {
+  return securityOpsCode(error) === 'RELEASE.OPERATION.DISABLED';
 }
 
 /** The `fields` (visitor identity) or `missing` (work-order evidence) detail. */

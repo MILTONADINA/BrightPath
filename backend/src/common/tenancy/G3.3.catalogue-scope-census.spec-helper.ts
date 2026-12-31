@@ -39,6 +39,7 @@ import {
 } from '../testing/app-module-routes.spec-helper';
 import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
 import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
+import { SecurityRoundOptionsController } from '../../security-ops/security-round-options.controller';
 import { ReportCardDeliveryDraftController } from '../../record-boundaries/report-cards/report-card-delivery-draft.controller';
 import { ReportCardDeliveryObservationController } from '../../record-boundaries/report-cards/report-card-delivery-observation.controller';
 import { ReportCardDeliveryPolicyController } from '../../record-boundaries/report-cards/report-card-delivery-policy.controller';
@@ -229,7 +230,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'GuardianLinkHandler';
   if (guards.includes(SecurityOperationsCapabilityGuard))
     return 'SecurityOperationsCapabilityGuard';
-  if (r.controller === SecurityRoundAssignmentsController)
+  if (
+    r.controller === SecurityRoundAssignmentsController ||
+    r.controller === SecurityRoundOptionsController
+  )
     return 'SecurityRoundApproverHandler';
   if (
     REPORT_CARD_DELIVERY_CONTROLLERS.includes(r.controller) &&

@@ -32,6 +32,8 @@ import { SecurityEntryProceduresController } from '../../security-ops/security-e
 import { SecurityGovernedController } from '../../security-ops/security-governed.controller';
 import { SecurityRetentionPoliciesController } from '../../security-ops/security-retention-policies.controller';
 import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
+import { SecurityRoundOptionsController } from '../../security-ops/security-round-options.controller';
+import { SecurityRoundOptionsService } from '../../security-ops/security-round-options.service';
 import { SecurityEntryProceduresService } from '../../security-ops/security-entry-procedures.service';
 import { SecurityGovernanceAccess } from '../../security-ops/security-governance-access.service';
 import { SecurityGovernedConfigurationService } from '../../security-ops/security-governed-configuration.service';
@@ -318,6 +320,7 @@ const SERVICES: Provider[] = [
   SecurityGovernedConfigurationService,
   FacilitySafetyDecisionService,
   SecurityRoundAssignmentLifecycleService,
+  SecurityRoundOptionsService,
   OperationEvidencePublicationService,
   OperationEvidencePublicationReader,
 ];
@@ -619,6 +622,24 @@ const CASES: Readonly<Record<string, Case>> = {
     args: paging,
     label: listed,
   },
+  'security.round.assignment_option.read': {
+    approver: true,
+    // Rounds are named by their own seeded scope, so a leak is visible.
+    seed: (db: GovernedFakeDb) =>
+      SCOPES.forEach(([rowId, scope]) =>
+        db.seed('security_round_assignments', {
+          id: rowId,
+          ...scope,
+          round_id: rowId,
+          officer_id: COLLEAGUE,
+          window_start: new Date(0),
+          window_end: AFTER,
+          required_checkpoints: ['Gate A'],
+        }),
+      ),
+    args: () => [{ kind: 'round' }],
+    label: listed,
+  },
   'security.round.assignment.revoke': {
     approver: true,
     seed: assignmentRows,
@@ -729,6 +750,13 @@ const SERVED: Readonly<Record<string, Served>> = {
     revoke: 'revoke',
     reassign: 'reassign',
   }),
+  ...family(
+    SecurityRoundOptionsController,
+    'security.round.assignment_option.',
+    {
+      read: 'list',
+    },
+  ),
   ...family(
     OperationEvidencePublicationsController,
     'audit.operation_evidence.',
@@ -872,6 +900,7 @@ const EXPECTED: Record<string, Record<string, string>> = {
     ...ELSEWHERE('403'),
   }),
   'security.round.assignment.read': namedRead,
+  'security.round.assignment_option.read': namedRead,
   'security.round.assignment.revoke': namedById,
   'security.round.assignment.reassign': namedById,
   'audit.operation_evidence.publish': around(A1, '403', {

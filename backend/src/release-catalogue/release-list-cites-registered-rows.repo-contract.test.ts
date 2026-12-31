@@ -388,6 +388,19 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
   },
+  },
+  // PENDING REGISTRATION, PROVISIONAL (J130, feature 33 FR-019): the officer
+  // and round pickers of the appointment screen. BP-SECURITY-ROUND-001 covers
+  // the acts, not this read. Ledger BM-242; verifier report to be named at the
+  // join (this build: docs/evidence/cloud-reports/
+  // b1229-security-ops-rest-report.json); supervisor ruling 2026-12-23, owner
+  // confirms before main.
+  {
+    operation: 'security.round.assignment_option.read',
+    requirement: 'BP-SECURITY-ROUND-OPTION-READ-001',
+    binding: 'GET /api/v1/security-ops/round-appointment-options',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

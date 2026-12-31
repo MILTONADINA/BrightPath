@@ -83,6 +83,7 @@ const SecurityIncidentReview = lazyWithRetry(() => import("@/pages/support/secur
 const SecurityWorkOrders = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityWorkOrders"), "SecurityWorkOrders");
 const SecurityEntryProcedures = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityEntryProcedures"), "SecurityEntryProcedures");
 const SecurityRetentionPolicies = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRetentionPolicies"), "SecurityRetentionPolicies");
+const SecurityRoundAppointments = lazyWithRetry(() => import("@/pages/support/security-ops/SecurityRoundAppointments"), "SecurityRoundAppointments");
 const MatronDashboard = lazyWithRetry(() => import("@/pages/support/matron/Dashboard"), "MatronDashboard");
 const WardenDashboard = lazyWithRetry(() => import("@/pages/support/warden/Dashboard"), "WardenDashboard");
 const LibrarianDashboard = lazyWithRetry(() => import("@/pages/support/librarian/Dashboard"), "LibrarianDashboard");
@@ -186,6 +187,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/security/work-orders", SecurityWorkOrders),
   rbacRoute("/security/entry-procedures", SecurityEntryProcedures),
   rbacRoute("/security/retention-policies", SecurityRetentionPolicies),
+  rbacRoute("/security/round-appointments", SecurityRoundAppointments),
   rbacRoute("/matron/dashboard", MatronDashboard),
   rbacRoute("/warden/dashboard", WardenDashboard),
   rbacRoute("/librarian/dashboard", LibrarianDashboard),

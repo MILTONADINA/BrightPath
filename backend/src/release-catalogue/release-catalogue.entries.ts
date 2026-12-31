@@ -1117,6 +1117,42 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
     ),
   ];
 
+// PENDING REGISTRATION (ledger BM-242, PROVISIONAL): the pickers' own id.
+/** J130 pickers. Listing is not admission: nothing below is enabled. */
+const SECURITY_ROUND_OPTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'security.round.assignment_option.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/security-ops/round-appointment-options',
+    client_versions: [],
+    requirement_id: 'BP-SECURITY-ROUND-OPTION-READ-001',
+    acceptance_ids: ['BP-SECURITY-ROUND-OPTION-READ-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_SECURITY_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-named-approver',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the officers or rounds a named round approver picks from',
+    resource_scope: 'one leaf school inside the session tenant',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection: 'a keyset page of at most 100 ids with a display label',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:security.round.assignment_option.read',
+  },
+];
+
 /** FR-021 reads. Listing is not admission: nothing below is enabled. */
 const ENROLMENT_PREREQUISITE_READ_ACCEPTANCE: readonly string[] = [
   'BP-ENROLMENT-PREREQUISITE-READ-AC-001',
@@ -7811,6 +7847,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...ENROLMENT_PREREQUISITE_READ_CATALOGUE_ENTRIES,
   ...waveBEntries(),
   ...hireExistingMemberEntries(),
+  ...SECURITY_ROUND_OPTION_CATALOGUE_ENTRIES,
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
 ];
 

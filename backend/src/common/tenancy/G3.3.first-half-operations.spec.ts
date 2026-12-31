@@ -579,6 +579,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'security.round.assignment.read',
     'security.round.assignment.revoke',
     'security.round.assignment.reassign',
+    'security.round.assignment_option.read',
   ],
   EVIDENCE_COLLECTOR: [
     'audit.operation_evidence.publish',

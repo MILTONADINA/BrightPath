@@ -65,7 +65,7 @@ export function GovernedDraftList({ family, describe }: { family: GovernedFamily
         Drafts
       </Typography>
       {drafts.isLoading && <SecurityOpsLoading label="Loading drafts" />}
-      <SecurityOpsRefusal error={drafts.error} title="Could not load" onRetry={() => void drafts.refetch()} />
+      <SecurityOpsRefusal load error={drafts.error} onRetry={() => void drafts.refetch()} />
       {drafts.isSuccess && rows.length === 0 && <SecurityOpsEmpty text="No drafts yet." />}
       <Stack spacing={1}>
         {rows.map((draft) => (
@@ -110,7 +110,7 @@ export function GovernedVersionList({
         Published versions
       </Typography>
       {versions.isLoading && <SecurityOpsLoading label="Loading versions" />}
-      <SecurityOpsRefusal error={versions.error} title="Could not load" onRetry={() => void versions.refetch()} />
+      <SecurityOpsRefusal load error={versions.error} onRetry={() => void versions.refetch()} />
       {versions.isSuccess && rows.length === 0 && (
         <SecurityOpsEmpty text="Nothing has been published yet." />
       )}

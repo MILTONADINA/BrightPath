@@ -244,7 +244,7 @@ PROVISIONAL (owner confirms before main, OWNER-GRANT-001). This section adds no 
 - **AE-2 Grantable only** PROVISIONAL: the reader answers only for ids in the closed school-capability catalogue. `alumni.event.read`, `alumni.event.reserve` and `alumni.event.accommodation.basis.read` have no holder and stay refused.
 - **AE-3 Scope** PROVISIONAL: the request's school scope is exactly the schools where the capability is held. A sibling school, another tenant, an ended or revoked grant and no grant are refused.
 - **AE-4 Actor** PROVISIONAL: the actor is the real signed-in person; an impersonated request is refused before any grant is read.
-- **AE-5 Second factor** PROVISIONAL: the grant source receives no session, so it passes no second factor: a grant that needs one is not held.
+- **AE-5 Second factor** PROVISIONAL: The session's proven second factor is passed (INV-AUTHZ-610); a holder without it is refused with the step-up code.
 
 ### Cross-spec API conventions (features/README.md, items 1 to 7)
 

@@ -1,3 +1,4 @@
+import { releaseOnStepUp } from '../common/errors/step-up-refusal.exception';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
@@ -40,7 +41,10 @@ export class AlumniDmScopeService {
     // `sub` is the impersonated person; their grants are never read.
     const organizationId = isImpersonatedRequest(req)
       ? null
-      : await this.grants.grantedOrganizationId(tenantId, actorId, capability);
+      : await this.grants
+          .grantedOrganizationId(tenantId, actorId, capability)
+          // Resolving the school runs before any write.
+          .catch(releaseOnStepUp);
     if (!organizationId) {
       throw new DomainException(
         ErrorCode.ALUMNI_DM_CAPABILITY_NOT_GRANTED,
@@ -72,11 +76,21 @@ export class AlumniDmScopeService {
     scope: AlumniDmScope,
     capability: AlumniDmCapability,
   ): Promise<boolean> {
-    const org = await this.grants.grantedOrganizationId(
-      scope.tenantId,
-      scope.actorId,
-      capability,
-    );
-    return org === scope.organizationId;
+    try {
+      const org = await this.grants.grantedOrganizationId(
+        scope.tenantId,
+        scope.actorId,
+        capability,
+      );
+      return org === scope.organizationId;
+    } catch (error) {
+      // A second capability nobody proved a factor for is simply not held.
+      if (
+        error instanceof DomainException &&
+        error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
+      )
+        return false;
+      throw error;
+    }
   }
 }

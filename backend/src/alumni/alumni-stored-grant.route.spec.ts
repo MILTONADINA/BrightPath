@@ -348,7 +348,10 @@ describe('feature 46: POST /alumni/events', () => {
     async (_case, world) => {
       expect(await createEvent(world)).toEqual({
         status: 403,
-        code: ErrorCode.ALUMNI_EVENT_CAPABILITY_REQUIRED,
+        code:
+          _case === 'a grant that needs a second factor'
+            ? ErrorCode.SECURITY_STEP_UP_REQUIRED
+            : ErrorCode.ALUMNI_EVENT_CAPABILITY_REQUIRED,
         touched: false,
       });
     },
@@ -383,7 +386,10 @@ describe('feature 45: GET /alumni/directory', () => {
     async (_case, world) => {
       expect(await searchDirectory(world)).toEqual({
         status: 403,
-        code: ErrorCode.ALUMNI_DM_CAPABILITY_NOT_GRANTED,
+        code:
+          _case === 'a grant that needs a second factor'
+            ? ErrorCode.SECURITY_STEP_UP_REQUIRED
+            : ErrorCode.ALUMNI_DM_CAPABILITY_NOT_GRANTED,
         schools: [],
       });
     },
@@ -422,7 +428,11 @@ describe('feature 47: GET /alumni/jobs/moderation-queue', () => {
     'AJ-1, AJ-2 refuses %s',
     async (name, world) => {
       expect(await moderationQueue(world)).toEqual(
-        name === 'an impersonated request' ? { status: 403 } : denied,
+        name === 'an impersonated request'
+          ? { status: 403 }
+          : name === 'a grant that needs a second factor'
+            ? { status: 403, code: ErrorCode.SECURITY_STEP_UP_REQUIRED }
+            : denied,
       );
     },
   );
@@ -530,14 +540,16 @@ describe('feature 48 second-factor doors: invite and publish', () => {
     }
   }
 
-  it('admits a stored holder after the second factor, to these two only', async () => {
+  it('admits a stored holder after the second factor', async () => {
     await expect(asked(true)).resolves.toEqual({
-      held: ['alumni.event.publish', 'alumni.invite'],
+      held: ['alumni.event.publish', 'alumni.invite', 'finance.fund.allocate'],
       publish: [SCHOOL],
     });
   });
 
-  it('refuses the same holder without the proof', async () => {
-    await expect(asked(false)).resolves.toEqual({ held: [], publish: [] });
+  it('asks the same holder for the second factor without the proof', async () => {
+    await expect(asked(false)).rejects.toMatchObject({
+      code: ErrorCode.SECURITY_STEP_UP_REQUIRED,
+    });
   });
 });

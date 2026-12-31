@@ -523,6 +523,26 @@ const GAP_OPERATIONS = new Set([
   'auth.bff.web_session_mfa_verify',
   'sync.reconciliation.conflict_read',
   'finance.provider.callback',
+  // Feature 93 PLC-6 operator operations (BM-242), on no release list: no
+  // execution identity is installed, so both channels stay closed.
+  'platform.plan.catalogue.feature.create',
+  'platform.plan.catalogue.parameter.create',
+  'platform.plan.catalogue.addon.create',
+  'platform.plan.catalogue.pricing_rule.create',
+  'platform.plan.catalogue.entry.list',
+  'platform.plan.catalogue.entry.activate',
+  'platform.plan.catalogue.entry.retire',
+  'platform.plan.instance.create',
+  'platform.plan.instance.list',
+  'platform.plan.instance.cancel',
+  'platform.billing_period.list',
+  // BP-SAAS-CATALOG-001 price list routes, mounted by the price list binding.
+  'platform.pricing.version.list',
+  'platform.pricing.version.in_force',
+  'platform.pricing.version.draft',
+  'platform.pricing.version.approve',
+  'platform.pricing.school_offer.draft',
+  'platform.pricing.school_offer.approve',
 ]);
 const BEARER_CLAUSE =
   'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)';

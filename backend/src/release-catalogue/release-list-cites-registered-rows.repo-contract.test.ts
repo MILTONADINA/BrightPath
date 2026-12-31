@@ -25,6 +25,7 @@ import {
   decideCatalogueGate,
 } from './release-catalogue-gate.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
+import { PLAN_PENDING_REGISTRATION } from './release-list-pending-plan-catalogue.spec-helper';
 
 /**
  * Operations whose requirement has no register row yet (supervisor ruling on
@@ -371,6 +372,7 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
     ledger: 'BM-041',
   },
+  ...PLAN_PENDING_REGISTRATION,
 ] as const;
 
 const product = (path: string): string =>

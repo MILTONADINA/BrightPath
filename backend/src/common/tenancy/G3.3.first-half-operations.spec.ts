@@ -137,6 +137,8 @@ import {
   proveSubscriptionTerms,
   proveTenantRestriction,
 } from './G3.3.platform-rows.spec-helper';
+import { provePlanOperator } from './G3.3.plan-rows.spec-helper';
+import { provePlatformPricing } from './G3.3.pricing-rows.spec-helper';
 import {
   proveAssetAlerts,
   proveAssetLot,
@@ -198,6 +200,7 @@ const PROVERS = {
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
   PLATFORM_INVITATION: provePlatformInvitation,
+  PLAN_OPERATOR: provePlanOperator,
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
@@ -228,6 +231,7 @@ const PROVERS = {
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
+  PLATFORM_PRICING: provePlatformPricing,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -494,6 +498,19 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.control.list_receipts',
   ],
   PLATFORM_INVITATION: ['identity.platform_administrator.invitation_issue'],
+  PLAN_OPERATOR: [
+    'platform.plan.catalogue.feature.create',
+    'platform.plan.catalogue.parameter.create',
+    'platform.plan.catalogue.addon.create',
+    'platform.plan.catalogue.pricing_rule.create',
+    'platform.plan.catalogue.entry.list',
+    'platform.plan.catalogue.entry.activate',
+    'platform.plan.catalogue.entry.retire',
+    'platform.plan.instance.create',
+    'platform.plan.instance.list',
+    'platform.plan.instance.cancel',
+    'platform.billing_period.list',
+  ],
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
@@ -600,6 +617,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   BOUNDARY_PUBLICATION_REFUSAL: ['offline.boundary.manifest.publish'],
   RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
+  PLATFORM_PRICING: [
+    'platform.pricing.version.list',
+    'platform.pricing.version.in_force',
+    'platform.pricing.version.draft',
+    'platform.pricing.version.approve',
+    'platform.pricing.school_offer.draft',
+    'platform.pricing.school_offer.approve',
+  ],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
@@ -624,6 +649,10 @@ const MFA_PROOF: readonly string[] = [
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',
+  'platform.pricing.version.draft',
+  'platform.pricing.version.approve',
+  'platform.pricing.school_offer.draft',
+  'platform.pricing.school_offer.approve',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

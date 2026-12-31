@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5ff63ba41b358ec01fd17b6d810960e02104e5496829b44ad2e21839fc47aa30",
-  "count": 3453,
+  "digest": "sha256:3a468d4f902bfff7b43beaac794421fb307445b6462ea107ee022af91ff191b4",
+  "count": 3464,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15843,6 +15843,20 @@
       "source": "backend/src/platform/platform.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/plan-catalogue/:kind",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/plan-catalogue/:kind",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-catalogue-state.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/plans",
       "surface": "backend-http",
       "method": "GET",
@@ -16335,6 +16349,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/lifecycle-timeline.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/plan-instances",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/plan-instances",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-instance-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods",
+      "owning_module": "platform-billing",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/platform-billing/platform-billing-periods.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/subscription",
@@ -39374,6 +39416,90 @@
       "source": "backend/src/queues/workflow-files-offline-jobs.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/platform/plan-catalogue/:kind/:id/activate",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-catalogue/:kind/:id/activate",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-catalogue-state.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-catalogue/:kind/:id/retire",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-catalogue/:kind/:id/retire",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-catalogue-state.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-catalogue/addons",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-catalogue/addons",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-catalogue/features",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-catalogue/features",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-catalogue/parameters",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-catalogue/parameters",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/plan-catalogue/pricing-rules",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/plan-catalogue/pricing-rules",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-catalogue.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/platform/policies",
       "surface": "backend-http",
       "method": "POST",
@@ -39697,6 +39823,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/tenant-lifecycle/domain-claim.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/tenants/:tenantId/plan-instances",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/tenants/:tenantId/plan-instances",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-instance.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/tenants/:tenantId/plan-instances/:id/cancel",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/tenants/:tenantId/plan-instances/:id/cancel",
+      "owning_module": "plan-catalogue",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/plan-catalogue/plan-instance.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/tenants/:tenantId/restrictions",

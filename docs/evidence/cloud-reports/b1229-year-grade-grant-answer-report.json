@@ -1,15 +1,17 @@
 {
   "verdict": "PARTIAL",
-  "head": "99096779eb7620ecbd4a1cea03bc72e9cdb44fe1 (the report commit follows it)",
+  "head": "052720dcc4d7256e1e55003a457c5cee55443ca8 (the report correction commit follows it)",
   "built": [
     "POST /academic/grade-levels and POST /classes/grade-levels admit only a stored named grant of BP-ACADEMIC-LEVEL-001 at the school: no role label, no school_administrator role grant, no support session. The school is the body organization_id or the single granted school.",
     "GET /academic/grade-levels keeps its role labels and also admits the same named holder, scoped to the granted schools.",
     "BP-ACADEMIC-LEVEL-001 is in the school-capability catalogue (namedOnly, no second factor to use it), so a school administrator can give it through the named-permission grant route, with step-up and never to oneself.",
     "Portal: a Grade Levels menu entry bound to the id; the create mutation no longer asks the role matrix (update and delete still do).",
-    "features/feature-30-principal-capabilities.md states the rule, AS-YG2 and AS-YG3. No migration, no new operation id, no new clause id."
+    "features/feature-30-principal-capabilities.md states the rule, AS-YG2 and AS-YG3. No migration, no new operation id, no new clause id.",
+    "Routed-screen test (AS-YG2.grade-levels-screen.test.tsx): a user with no role, admitted only this id, opens /admin/grade-levels and posts a level; without it the screen redirects."
   ],
   "missing": [
     "CONDITION proved through the grant route only. The named-permissions screen is not on origin/dev (it is on feature/named-permissions-20261223), and no portal file on this base calls the grant route. Join step: give BP-ACADEMIC-LEVEL-001 a label and group in that screen's school-capability.labels.ts.",
+    "The new school-capability row carries no release requirement, so a release runtime does not answer it: no menu entry there until a pending requirement id is given to it (join step; the builder does not register one). The create routes are uncatalogued legacy routes in any case.",
     "The create screen has no school picker: the server takes the single granted school; a holder at two schools is refused with 400.",
     "A named-only holder is also offered the Class Levels entry (same id), whose routes refuse a named grant, and it sorts before Grade Levels.",
     "GET /academic/years, GET /classes/grade-levels, and the update and delete of grade levels stay role-label only.",
@@ -23,7 +25,9 @@
   "design_choices": [
     "namedOnly: a school role whose list holds BP-ACADEMIC-LEVEL-001 does not hold it through the school-capability reader.",
     "role-grant-rebinding.spec.ts ratchet: added a mixed-controller carve-out for the two grade-level controllers, which asserts that createGradeLevel carries no role metadata and carries the grant door for this id. LIST_A_LABEL_GATED_ALLOWLIST is unchanged. Review this: it follows the file's existing carve-outs, but it does edit a ratchet spec. Without it the ratchet names both controllers because their text names the id and RolesGuard.",
-    "RolesGuard refuses a route that has a grant door and no role list unless the door admits it."
+    "RolesGuard refuses a route that has a grant door and no role list unless the door admits it.",
+    "The row first named requirement BP-ACADEMIC-LEVEL-001, an existing settled id. Removed, deny by default: a new row must not be released under another row's requirement.",
+    "Changes outside the grade-level files themselves: auth/roles.guard.ts, auth/role-grants/ (catalogue, holding, schools, new reader-roles helper, rebinding spec). They are in the one backend commit."
   ],
   "spec_map": [
     {
@@ -37,7 +41,7 @@
     {
       "criterion": "AS-YG3: the holder sees the menu entry and others do not; the create asks the server",
       "clause": "none new",
-      "test": "apps/portal/src/tests/components/navigation/capability-projection/AS-YG2.grade-levels-entry.test.tsx; apps/portal/src/tests/hooks/useGradeLevels.test.ts",
+      "test": "apps/portal/src/tests/components/navigation/capability-projection/AS-YG2.grade-levels-entry.test.tsx; apps/portal/src/tests/hooks/useGradeLevels.test.ts; apps/portal/src/tests/components/navigation/capability-projection/AS-YG2.grade-levels-screen.test.tsx (added after the code, so no red run)",
       "red": "both failed before the code",
       "green": "all pass",
       "code": "navOperationBindings.ts, nav-bound-screens.ts, useGradeLevels.ts"
@@ -49,10 +53,12 @@
     "classes.service.spec.ts and grade-levels.service.spec.ts: label-based create cases replaced by granted-school, no-school and outside-grant cases.",
     "grade-levels-null-school.attack.SEC-025.spec.ts: was 'school authority cannot create tenant-wide content' and a tenant-wide create allowed; now a create with no school named resolves at the school, and the tenant-wide create assertion is removed.",
     "school-capability.catalogue.spec.ts: the no-role-operation rule excepts namedOnly ids, pinned to exactly BP-ACADEMIC-LEVEL-001.",
-    "FR-010.prototypeModulesAbsent.test.ts: the reviewed binding list gains ['/admin/grade-levels','BP-ACADEMIC-LEVEL-001'].",
-    "role-grant-rebinding.spec.ts: the carve-out above."
+    "FR-010.prototypeModulesAbsent.test.ts: the reviewed binding list gains ['/admin/grade-levels','BP-ACADEMIC-LEVEL-001']. Its comment marks the entry as the builder's, pending review: review it.",
+    "role-grant-rebinding.spec.ts: the carve-out; it asserts which handlers carry the grant door and that every handler except createGradeLevel still has role metadata."
   ],
   "commits": [
+    "052720dcc4 Catalogue row carries no release requirement yet; ratchet carve-out checks every handler; routed-screen test",
+    "e92d088e3d Report: grade-level create on a named school grant",
     "99096779eb Portal: menu entry for Grade Levels for a named holder; the create asks the server, not the role matrix",
     "6976521edf Grade-level create is admitted by a named grant of BP-ACADEMIC-LEVEL-001 only, with no role label",
     "40ee763b6f Spec and tests: the grade-level create on a named school grant (feature 30, AS-YG2, AS-YG3)"
@@ -60,10 +66,10 @@
   "checks": {
     "backend tsc": "exit 0",
     "portal typecheck": "PASS, 0 errors",
-    "backend full jest (unit)": "head 49 failed, 7345 passed of 7394 suites; 194 failed, 81886 passed of 82080 tests. Base 16574a0094: the failing suites rerun there gave the same 49 suites and 194 tests; no suite fails only on head. The last controller line-limit refactor came after this run and is covered by the next row.",
+    "backend full jest (unit)": "on the pushed code, in 6 shards: 52 failed, 7342 passed of 7394 suites; 194 failed tests. 49 suites are the ones that fail on base 16574a0094 (rerun there: 49 suites, 194 tests), with no head-only failing test name or assertion line (one timing figure differs). The other 3 (ceremony-link.store, controller-contract-invariants, identity-recovery-assist.service) lost their worker to the out-of-memory killer; rerun alone they pass. An earlier single-process run hung after an out-of-memory kill and gave no summary.",
     "backend touched folders, release-catalogue, admission census": "head 20 failed/1030 passed suites, 64 failed/13761 passed tests; base 20/1029, 64/13737; same failing suites, names and assertion diffs",
-    "portal (components/navigation, hooks, routes, pages/admin, capability-ids and tests)": "head 408/409 files, 3967/3968 tests; base 407/408, 3962/3963; the one failure is the same on both (capability-id census, useListAdmission.ts)",
-    "portal full vitest": "not completed: stopped by its 25-minute limit; vitest related for the three changed modules was run (216 files)",
+    "portal (components/navigation, hooks, routes, pages/admin, capability-ids and tests)": "head 408/409 files, 3967/3968 tests; base 407/408, 3962/3963; the one failure is the same on both (capability-id census, useListAdmission.ts); the routed-screen test was added after these counts and passes (FR-010 and AS-YG2 files: 11 tests)",
+    "portal full vitest": "not completed: stalled and was stopped; vitest related for the three changed modules was run (216 files)",
     "unbounded-queries": "PASS: 8834 backend files, 1846 findMany calls, zero unbounded",
     "god-files": "PASS: 8407 source files scanned with four per-tree floors",
     "[36]": "PASS: 673 Flutter test files, 0 orphans",

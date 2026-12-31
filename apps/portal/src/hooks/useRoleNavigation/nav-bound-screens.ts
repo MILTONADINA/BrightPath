@@ -72,6 +72,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Admit locale", href: "/platform-admin/admit-locale", icon: FactCheckIcon },
   { label: "Draft inventory", href: "/platform-admin/draft-inventory", icon: EditNoteIcon },
   { label: "Approve inventory", href: "/platform-admin/approve-inventory", icon: FactCheckIcon },
+  { label: "Cohort members", href: "/platform-admin/cohort-members", icon: ListAltIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address", href: "/owner/settings/domain", icon: DomainIcon },

@@ -279,6 +279,18 @@ export const WAVE_D_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     'read cohort membership versions',
     'named-platform-drafter-or-approver',
   ),
+  // Own pending id (ledger BM-296): the signed change picker of FR-013 AC5.
+  {
+    ...row(
+      COHORT_MEMBERSHIP,
+      'release.cohort_membership.signed_change_list',
+      `GET /api/v1/${MEMBERSHIPS}/drafts/:draftId/signed-changes`,
+      'choose the signed change that publishes a membership draft',
+      'named-platform-drafter-or-approver',
+    ),
+    requirement_id: 'release.cohort_membership.signed_change_list',
+    acceptance_ids: ['release.cohort_membership.signed_change_list'],
+  },
   row(
     COMMUNICATION,
     'communication.audience.draft',

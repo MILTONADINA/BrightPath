@@ -124,6 +124,8 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.draft_list).
   'GET /api/v1/control/cohort-memberships/drafts',
+  // FR-013 AC5: the signed change picker, deny-only; ledger BM-296.
+  'GET /api/v1/control/cohort-memberships/drafts/:draftId/signed-changes',
   // Control-plane row without an execution definition: refused in release
   // runtimes (release.cohort_membership.version_list).
   'GET /api/v1/control/cohort-memberships/versions',
@@ -153,6 +155,11 @@ const DENY_ONLY_BINDINGS = [
   // supervisor ruling 2026-12-23, owner confirms before main; review
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
+  // Feature 08 FR-013: the operator screens' list reads, deny-only; ledger
+  // BM-296, PROVISIONAL.
+  'GET /api/v1/profile/operator-choices/cohorts',
+  'GET /api/v1/profile/operator-choices/profiles',
+  'GET /api/v1/profile/operator-choices/schools',
   'GET /api/v1/release-control/receipts',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).

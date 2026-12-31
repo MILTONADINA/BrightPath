@@ -5,6 +5,7 @@
  * drafted or published until an owner act replaces it.
  */
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { DutyRuleAuthority } from '../auth/duty-conflicts/duty-rule-authority.port';
 
 /**
@@ -50,6 +51,8 @@ export interface CohortProfileLifecycleAuthorityPort {
   verifyChangeReceipt(
     change: CohortMembershipChange,
     receiptRef: string,
+    /** The publishing transaction, so the receipt is read inside it. */
+    db?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }
 

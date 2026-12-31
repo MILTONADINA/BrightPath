@@ -12,6 +12,7 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
+import { CohortMembershipSignedChangeService } from './cohort-membership-signed-change.service';
 import { CohortMembershipLifecycleService } from './cohort-membership-lifecycle.service';
 import { CohortMembershipsController } from './cohort-memberships.controller';
 import { DenyingCohortProfileLifecycleAuthority } from './cohort-profile-lifecycle.port';
@@ -76,6 +77,7 @@ async function harness(authority = named) {
   const service = new CohortMembershipLifecycleService(
     await injectedPrisma(prisma),
     authority,
+    { hasFreshElevation: () => Promise.resolve(true) },
   );
   return { prisma, service };
 }
@@ -123,6 +125,8 @@ describe('FR-011 membership lifecycle refusals', () => {
     expect(verifyChangeReceipt).toHaveBeenCalledWith(
       { draft_id: DRAFT, tenant_id: TENANT, cohort_key: 'c', status: 'ACTIVE' },
       'r',
+      // Read inside the publishing transaction.
+      expect.anything(),
     );
     expect(prisma.cohort_membership_versions.create).not.toHaveBeenCalled();
   });
@@ -489,19 +493,25 @@ describe('FR-011 routes, DTOs and release refusal', () => {
       CohortMembershipsController,
       SupabaseGuard,
       [CohortMembershipLifecycleService, service],
+      [CohortMembershipSignedChangeService, {}],
     );
     const req = { user: { sub: APPROVER } };
     await controller.draft(req, draftDto);
     await controller.publish(req, { draftId: DRAFT }, publishDto);
     await controller.drafts(req, list);
     await controller.versions(req, list);
-    expect(service.draft).toHaveBeenCalledWith(APPROVER, draftDto);
-    expect(service.publish).toHaveBeenCalledWith(APPROVER, DRAFT, publishDto);
+    expect(service.draft).toHaveBeenCalledWith(APPROVER, draftDto, req);
+    expect(service.publish).toHaveBeenCalledWith(
+      APPROVER,
+      DRAFT,
+      publishDto,
+      req,
+    );
     expect(service.listDrafts).toHaveBeenCalledWith(APPROVER, list);
     expect(service.listVersions).toHaveBeenCalledWith(APPROVER, list);
   });
 
-  it.each(['draft', 'publish', 'drafts', 'versions'] as const)(
+  it.each(['draft', 'publish', 'drafts', 'versions', 'signedChanges'] as const)(
     'has no success path for %s in a release runtime',
     (handler) => {
       const env = process.env.NODE_ENV;

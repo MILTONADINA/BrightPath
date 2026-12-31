@@ -549,6 +549,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'notification.inbox.unread-count',
   'notification.inbox.mark-read',
   // Supporting read of a screen: read-only; no second actor.
+  // Class form supporting reads: read-only; no second actor.
+  'classes.class_form.class_list',
+  'classes.class_form.grade_level_list',
+  // Learner batches: one school administrator's own intake run.
+  'enrolment.batch.create',
+  'enrolment.batch.commit',
+  'enrolment.batch.cancel',
+  'enrolment.batch.item.supersede',
+  'enrolment.batch.read',
+  'enrolment.batch.item.list',
+  // Supporting reads of screens: read-only; no second actor.
+  'academic.assessment_definition.list',
+  'academic.assessment_assignment.list_mine',
   'assessments.assessment.list',
   // Supporting read of a screen: read-only; no second actor.
   'publication.grade.review_queue.read',

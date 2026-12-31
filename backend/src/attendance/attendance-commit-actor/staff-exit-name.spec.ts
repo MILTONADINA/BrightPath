@@ -63,7 +63,14 @@ function matches(row: Row, where: Row): boolean {
     const have = row[key];
     if (!cond || typeof cond !== 'object' || cond instanceof Date)
       return have === cond;
-    const ops = cond as { in?: unknown[]; gt?: unknown; lte?: unknown };
+    const ops = cond as {
+      in?: unknown[];
+      gt?: unknown;
+      lte?: unknown;
+      not?: null;
+    };
+    // `not: null` is IS NOT NULL.
+    if (ops.not === null) return have !== null && have !== undefined;
     if (ops.in && !ops.in.includes(have)) return false;
     if (ops.gt === undefined && ops.lte === undefined) return !!ops.in;
     if (have === null || have === undefined) return false;

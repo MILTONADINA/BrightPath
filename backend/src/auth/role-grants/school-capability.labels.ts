@@ -167,6 +167,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'communication.emergency.escalate': 'Escalate an emergency incident',
     'communication.emergency.exception': 'Record an emergency exception',
     'communication.emergency.initiate': 'Start an emergency alert',
+    'communication.group.manage': 'Create staff groups and manage their members',
     'communication.message.send': 'Send messages',
     'communication.moderation.appeal.resolve': 'Decide moderation appeals',
     'communication.moderation.decide': 'Decide reported messages',

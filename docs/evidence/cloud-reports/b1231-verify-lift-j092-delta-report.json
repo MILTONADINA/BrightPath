@@ -5,7 +5,7 @@
   "why_fix": "No HIGH or CRITICAL defect, and the three brief items hold. The CTO two-person rule is not met for research policy draft and publish: the approver's summary omits valid_to, which the publication applies (point 2), and a stale request answers 422, not 409 (point 1, literal wording). Both lines come from the lift rather than the delta; the rule asks every verifier to check them.",
   "required_for_accept": [
     "R1 (two-person point 2): apps/portal/src/pages/university/governance/research/DraftsList.tsx:57 shows valid_from only and :59 the values; :98 publishes chosen.valid_to. An approver publishes an expiry they never saw, and after it every gate answers as for no policy. Show valid_to, including 'no end date' when empty.",
-    "R2 (two-person point 1): backend/src/university/examination-policies/policy-lifecycle.helper.ts:38 refuses a moved head as 422 RESEARCH.POLICY.VERSION_CONFLICT (policy-values.helper.ts:14 throws UnprocessableEntityException for every policy refusal; :70 DRAFT_REQUIRED likewise). The rule says 409. The refusal itself is correct and writes nothing."
+    "R2 (two-person point 1): backend/src/university/examination-policies/policy-lifecycle.helper.ts:38 refuses a moved head as 422 RESEARCH.POLICY.VERSION_CONFLICT (policy-values.helper.ts:14 throws UnprocessableEntityException for every policy refusal; :70 DRAFT_REQUIRED likewise). The rule says 409. The refusal itself is correct and writes nothing. common/filters/http-exception.filter.ts does not remap 422 to 409."
   ],
   "criteria": [
     "HELD item 1, HTTP proofs: university-research-governance.grant.route.spec.ts admits a stored holder and refuses no grant, administrator without the named grant, sibling school, other tenant, ended, revoked and support session on the 4 policy reads and 6 decision routes. Real UniversityModule and RolesGuard; only SupabaseGuard stubbed among guards (named-grant-route.spec-helper.ts moduleOver); database and provider services are fakes. Holders are access_grants rows, including the 'school role' row of the second person; no user_roles row. 87 passed.",
@@ -15,7 +15,9 @@
     "HELD no check weaker than dev in the delta: the controller change removes one unused import; the catalogue change edits spec line numbers only; the three doors with no second factor (policy draft, policy read, decision read) are written out in G3.3.grant-door-rows.spec-helper.ts and match the catalogue.",
     "HELD money: none read or written.",
     "HELD portal dialog: FieldsDialog.tsx now sends the write and adds one intent_id per open dialog, as before. governed-fields-dialog.g52 5 passed; FR-010.prototypeModulesAbsent 7 passed; portal typecheck 0 errors.",
-    "HELD migrations: the diff of df4e8c8304..HEAD shows three new files and comment lines in dev's migrations. No gate, workflow, release profile, register or receipt changed. Migration numbers are not a finding."
+    "HELD admission census: the 13 research operations are in the production-mode census (397 entries); the spec passes 3 of 3, which closes the earlier F4. Its fixture enables every binding by a synthetic signed profile, so 'ADMITTED' there is not release admission. The rows cite pending ids on no list and a release-restricted runtime refuses them (release-list-cites-registered-rows repo-contract test, 101 passed).",
+    "HELD migrations: the diff of df4e8c8304..HEAD shows three new files and comment lines in dev's migrations. No gate, workflow, release profile, register or receipt changed. Migration numbers are not a finding.",
+    "HELD secret history: after unshallowing, 012b1416b8, 2b1a9d22df, a432f79de9 and fd6f990fd5 are not ancestors of the judged head."
   ],
   "two_person": {
     "research_policy_draft_and_publish": {
@@ -31,7 +33,7 @@
     "admitting": "backend/src/auth/roles.guard.ts:163 admitBySchoolGrant (school-grant-door.helper.ts); university-research-policies.controller.ts:39,55,71; university-research-policy-reads.controller.ts:36,53,72,94; university-research-decisions.controller.ts:49,62,72,82,92,111.",
     "mfa_required": "publish, withdraw and the four decision writes. The proven factor is passed at roles.guard.ts:169. Without factor: G3.3 SCHOOL_GRANT_DOOR rows refuse SECURITY.STEP_UP.REQUIRED (passing). With factor: admitted over HTTP (research-policy-world.spec-helper.ts answers mfa_factors).",
     "named_approver": "requireResearchApprover counts only mfa_condition NONE, which is what the product naming route writes (approver-grants-lifecycle.helper.ts:153,167).",
-    "step_up_and_idempotency": "The step-up refusal is thrown by the guard, before interceptors and handler, so nothing is written. The portal dialog: waits for the second-factor lane, counted apart. The step-up then retry screen test is not present and waits with it."
+    "step_up_and_idempotency": "The step-up refusal is thrown by the guard, before interceptors and handler, so nothing is written. The portal dialog: waits for the second-factor lane, counted apart. The step-up then retry screen test is not present and waits with it. No STEP_UP, MFA_REQUIRED or provenNoEffect string occurs in named-approver.service.ts or panels/research-governance*.ts, so no in-handler step-up refusal was found there (grep)."
   },
   "six_points": {
     "item_1_proofs": "Test-only item; 1 and 2 hold on the 10 routes. Governance decisions still have no screen, so point 5 does not hold for them.",
@@ -46,10 +48,11 @@
   "can_a_user_do_it": "Items 1 and 2 are proofs, nothing to do on screen. Item 3: draft yes; publish through the API, and on screen once the second-factor lane lands. Governance decisions: API only.",
   "findings": [],
   "follow_ups": [
-    "F1 MEDIUM (source read, not run): an ahead-dated withdrawal W can be cancelled after all. Publish P dated on or after W (head is now a publication), then draft and publish L over head P dated before W: policy-lifecycle.helper.ts:43-49 compares only with the immediate head, L has the highest revision, and W never takes force. It needs the same two grants and crosses no boundary, but contradicts the recorded default 'not superseded'; the spec covers only head = W. Owner question or compare with the latest ahead-dated withdrawal.",
+    "FIX IN THE SAME REPAIR (the one defect the delta itself introduces): F1 MEDIUM (source read, not run): an ahead-dated withdrawal W can be cancelled after all. Publish P dated on or after W (head is now a publication), then draft and publish L over head P dated before W: policy-lifecycle.helper.ts:43-49 compares only with the immediate head, L has the highest revision, and W never takes force. It needs the same two grants and crosses no boundary, but contradicts the recorded default 'not superseded'; the spec covers only head = W. Owner question or compare with the latest ahead-dated withdrawal.",
     "F2 MEDIUM: the screen never shows an ahead-dated publication that is head. PolicyFamilyPanel.tsx:26,68 sends head_id to Withdraw while the panel shows the publication in force, so Withdraw can target a different publication than the one displayed; publishing over that head also cancels the scheduled one without saying so (DraftsList.tsx).",
     "F3 LOW: FR-029 says the superseded publication never takes force. A later publication dated AFTER the ahead-dated one leaves the earlier one in force in between. Word the sentence for the earlier-dated case.",
-    "F4 LOW carried: LifecyclePanel.tsx shows 404, 409 and 422 as nothing in force."
+    "F4 LOW carried: LifecyclePanel.tsx shows 404, 409 and 422 as nothing in force.",
+    "MEDIUM for the join: default 19 (defaults-cloud-1231.md, PROVISIONAL) says a row on no release list gets deny_only: true; the 13 research rows (release-catalogue.entries.ts, researchGovernanceEntry about line 1275) have none. The release-restricted refusal holds without it."
   ],
   "tests": {
     "university-research-governance.grant.route.spec.ts": "87 passed",
@@ -63,7 +66,9 @@
     "portal_typecheck": "0 errors",
     "shared_tsc": "exit 0",
     "unbounded_queries": "PASS: 9139 backend files, 1934 findMany calls, zero unbounded",
-    "god_files": "PASS: 8565 source files scanned with four per-tree floors"
+    "god_files": "PASS: 8565 source files scanned with four per-tree floors",
+    "production-mode-admission-census.spec.ts": "3 passed",
+    "release-list-cites-registered-rows.repo-contract.test.ts": "101 passed"
   },
   "not_done": [
     "G3.3 failure not compared with a base run here (the builder reports it on dev)",

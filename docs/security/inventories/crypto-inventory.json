@@ -19,7 +19,7 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 707,
+    "files": 709,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
@@ -27,9 +27,9 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 523,
+      "random": 524,
       "signature": 17,
-      "webcrypto": 50
+      "webcrypto": 51
     },
     "findings": 35,
     "unreviewed_findings": 0
@@ -6223,7 +6223,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            61
+            65
           ]
         }
       ],
@@ -10034,7 +10034,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            86
+            87
           ]
         }
       ],
@@ -11237,6 +11237,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/pages/finance/ProviderDecisionDraftForm.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            39
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/pages/finance/collection/use-collection-intent.ts",
       "surface": "portal",
       "uses": [
@@ -11247,6 +11263,22 @@
           "count": 1,
           "lines": [
             12
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/finance/providerDecisionsApi.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "webcrypto",
+          "operation": "subtle",
+          "algorithm": "SHA-256",
+          "count": 1,
+          "lines": [
+            58
           ]
         }
       ],

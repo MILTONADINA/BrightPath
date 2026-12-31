@@ -1,13 +1,10 @@
 /** feature 76 FR-014: the caller of the governed publication service for
  * `webhook_event_types`, and the two platform lists. */
-import {
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { checkWebhookText } from '../../common/connector-text.helper';
+import { withdrawType } from './withdraw-type.helper';
 import { Prisma } from '@prisma/client';
 import { CataloguePublicationService } from '../../platform/catalogue-publication.service';
-import type { WebhookEventProjection } from '../../platform/catalogue-publication.types';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
   WebhookEventTypeDecisionDto,
@@ -27,6 +24,7 @@ export class WebhookEventTypeCatalogueService {
   ) {}
 
   async stage(actorId: string, dto: WebhookEventTypeSourceDto) {
+    checkWebhookText(dto);
     const staged = await this.publications.stageSource(actorId, {
       sourceRef: dto.event_type,
       sourceVersion: dto.source_version,
@@ -57,6 +55,7 @@ export class WebhookEventTypeCatalogueService {
   }
 
   async decide(actorId: string, dto: WebhookEventTypeDecisionDto) {
+    checkWebhookText(dto);
     const recorded = await this.publications.decideSource({
       ...this.key(dto),
       actorId,
@@ -71,6 +70,7 @@ export class WebhookEventTypeCatalogueService {
   }
 
   publish(actorId: string, dto: WebhookEventTypeKeyDto) {
+    checkWebhookText(dto);
     return this.publications.publish({ ...this.key(dto), actorId });
   }
 
@@ -94,6 +94,7 @@ export class WebhookEventTypeCatalogueService {
       ORDER BY s.source_ref, s.source_version
       LIMIT ${limit + 1}`);
     const rows = found.slice(0, limit);
+    rows.forEach(checkWebhookText);
     const last = rows.at(-1);
     const next_cursor =
       found.length > limit && last
@@ -114,42 +115,10 @@ export class WebhookEventTypeCatalogueService {
   }
 
   async withdraw(actor: string, event_type: string, reason?: string) {
-    const types = this.prisma.webhook_event_types;
-    const where = { event_type, approved_at: { not: null } };
-    const row = await types.findFirst({ where });
-    if (!row) throw new ConflictException('Not published');
-    if (reason !== undefined) {
-      if (
-        row.withdrawal_requested_by === actor &&
-        row.withdrawal_reason === reason
-      )
-        return { state: row.withdrawn_at ? 'withdrawn' : 'requested' };
-      const result = await types.updateMany({
-        where: { ...where, withdrawal_requested_by: null, withdrawn_at: null },
-        data: {
-          withdrawal_requested_by: actor,
-          withdrawal_requested_at: new Date(),
-          withdrawal_reason: reason,
-        },
-      });
-      if (!result.count) throw new ConflictException('Already requested');
-      return { state: 'requested' };
-    }
-    if (!row.withdrawal_requested_by)
-      throw new ConflictException('Request required');
-    if (row.withdrawal_requested_by === actor)
-      throw new ForbiddenException('Independent operator required');
-    if (row.withdrawn_by === actor) return { state: 'withdrawn' };
-    const result = await types.updateMany({
-      where: {
-        ...where,
-        withdrawal_requested_by: row.withdrawal_requested_by,
-        withdrawn_at: null,
-      },
-      data: { withdrawn_by: actor, withdrawn_at: new Date() },
-    });
-    if (!result.count) throw new ConflictException('Already withdrawn');
-    return { state: 'withdrawn' };
+    checkWebhookText({ event_type, reason });
+    return this.prisma.$transaction((tx) =>
+      withdrawType(tx, actor, event_type, reason),
+    );
   }
 
   async eventTypes(actor: string, limit = 25, after?: string) {
@@ -159,6 +128,7 @@ export class WebhookEventTypeCatalogueService {
       take: limit + 1,
     });
     const rows = found.slice(0, limit);
+    rows.forEach(checkWebhookText);
     const items = rows.map((row) => ({
       event_type: row.event_type,
       schema_version: row.schema_version,

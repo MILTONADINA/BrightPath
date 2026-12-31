@@ -67,6 +67,12 @@ function routeGateAdmits(
   // operator claims and signals: J023–J027 have no identity requirement
   // gate, so their screens are vocabulary here; who is answered is decided per
   // person by the roster and the stored grant (operator-screen-admission.ts).
+  // FR-014: this read needs only the stored grant checked by platformScopeOperations.
+  if (
+    entry?.catalogue_operation_id ===
+    'integrations.webhook_event_type.source_list'
+  )
+    return true;
   if (entry && entry.catalogue_operation_id in OPERATOR_SCREEN_CAPABILITIES)
     return true;
   const requirement = IDENTITY_REQUIREMENT_IDS.find(

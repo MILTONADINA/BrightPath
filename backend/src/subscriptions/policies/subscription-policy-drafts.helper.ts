@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 
 /**
@@ -24,9 +25,24 @@ export async function findDraft(
   where: { id: string } | { intent_id: string },
 ) {
   const own = await db.subscription_policy_drafts.findUnique({ where });
-  if (own) return own;
   const platform =
-    await db.platform_default_subscription_policy_drafts.findUnique({ where });
+    await db.platform_default_subscription_policy_drafts.findUnique({
+      where: own ? { intent_id: own.intent_id } : where,
+    });
+  if (
+    platform &&
+    (own ||
+      ('id' in where &&
+        (await db.subscription_policy_drafts.findUnique({
+          where: { intent_id: platform.intent_id },
+        }))))
+  ) {
+    throw new ConflictException({
+      code: 'LIFECYCLE.INTENT.CONFLICT',
+      message: 'intent_id already used',
+    });
+  }
+  if (own) return own;
   return platform ? { ...platform, tenant_id: null } : null;
 }
 

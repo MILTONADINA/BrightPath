@@ -15,6 +15,16 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Reflector } from '@nestjs/core';
+import { MfaPolicyGuard } from '../../auth/mfa-policy.guard';
+import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
+import { WebhookEventTypeCatalogueController } from '../../integrations/webhook-event-types/webhook-event-type-catalogue.controller';
+import { WebhookEventTypeCatalogueService } from '../../integrations/webhook-event-types/webhook-event-type-catalogue.service';
+import { CataloguePublicationService } from '../../platform/catalogue-publication.service';
+import { PUBLICATION_REVIEW_PORT } from '../../platform/catalogue-publication.types';
+import { NamedPublicationReview } from '../../platform/catalogue-named-review.helper';
+import { NAMED_APPROVER } from '../../approver-grants/named-approver.service';
+import { webhookJourney } from './webhook-journey.spec-helper';
 import request = require('supertest');
 import { AuthoritySourceResolver } from '../../auth/role-grants/authority-source.resolver';
 import { rosterFixture } from '../../auth/role-grants/authority-source.spec-helper';
@@ -61,12 +71,40 @@ const session: CanActivate = {
   canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<{
       headers: Record<string, string | undefined>;
-      user?: { sub?: string; actorSub?: string };
+      user?: {
+        sub?: string;
+        actorSub?: string;
+        tenant_id?: string;
+        role?: string;
+      };
     }>();
     req.user = {
       sub: req.headers['x-test-user'],
       actorSub: req.headers['x-test-actor'],
+      tenant_id: req.headers['x-test-tenant'],
+      role: req.headers['x-test-role'],
     };
+    const proven = !req.headers['x-test-proof'];
+    const snapshot = {
+      kind: 'request',
+      subjectId: req.user.sub ?? '',
+      tenantId: null,
+      leafSchoolId: null,
+      userActive: true,
+      tenantActive: true,
+      subscriptionActive: true,
+      assurance: 'aal2' as const,
+      revoked: false,
+      capabilities: new Set<string>(),
+      takenAt: new Date().toISOString(),
+      roleRows: [],
+      mfa: {
+        grantRequiresMfa: true,
+        sessionProven: proven,
+        factor: proven ? { verifiedAtMs: Date.now() } : null,
+      },
+    };
+    attachSnapshot(req, snapshot);
     return true;
   },
 };
@@ -151,8 +189,18 @@ beforeAll(async () => {
   }).current();
 
   const moduleRef = await Test.createTestingModule({
-    controllers: [SubscriptionPolicyController],
+    controllers: [
+      SubscriptionPolicyController,
+      WebhookEventTypeCatalogueController,
+    ],
     providers: [
+      WebhookEventTypeCatalogueService,
+      CataloguePublicationService,
+      { provide: PUBLICATION_REVIEW_PORT, useClass: NamedPublicationReview },
+      {
+        provide: NAMED_APPROVER,
+        useValue: { isNamedApprover: () => Promise.resolve(false) },
+      },
       SubscriptionPolicyService,
       PlatformOperatorActs,
       { provide: PrismaService, useValue: prisma },
@@ -179,9 +227,13 @@ beforeAll(async () => {
     ],
   })
     .overrideGuard(SupabaseGuard)
-    .useValue(session)
+    .useValue({
+      canActivate: (ctx: ExecutionContext) =>
+        Boolean(ctx.switchToHttp().getRequest().user?.sub),
+    })
     .compile();
   app = moduleRef.createNestApplication();
+  app.useGlobalGuards(session, new MfaPolicyGuard(new Reflector(), prisma));
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -215,6 +267,10 @@ const post = (path: string, user: string, payload: object = {}) =>
     .send(payload);
 const get = (path: string, user: string) =>
   request(app.getHttpServer()).get(`${BASE}${path}`).set('x-test-user', user);
+
+it('J197: grant-only author and reviewer publish and withdraw a type', async () => {
+  await webhookJourney(app, DRAFTER, SECOND, UNGRANTED);
+});
 
 describe('J201 admission', () => {
   it('admits a granted, rostered, stepped-up operator and a second publishes', async () => {
@@ -268,15 +324,33 @@ describe('J201 admission', () => {
   });
 
   it('refuses a write without a fresh step-up', async () => {
+    const intent = body();
+    await post('/drafts', UNGRANTED, intent)
+      .set('x-test-role', 'platform_admin')
+      .expect(403);
+    await post('/drafts', DRAFTER, intent)
+      .set('x-test-tenant', TENANT)
+      .expect(403);
+    await post('/drafts', DRAFTER, intent)
+      .set('x-test-proof', 'expired')
+      .expect(403);
+    await post('/drafts', DRAFTER, {
+      ...intent,
+      reason: 'account 123456789012',
+    }).expect(400);
     const draft = await post('/drafts', DRAFTER, body()).expect(201);
     steppedUp = false;
     try {
+      await post('/drafts', DRAFTER, intent).expect(403);
       await post('/drafts', DRAFTER, body()).expect(403);
       await post(`/drafts/${draft.body.id}/publication`, SECOND).expect(403);
       await get('/drafts', DRAFTER).expect(200);
     } finally {
       steppedUp = true;
     }
+    const created = await post('/drafts', DRAFTER, intent).expect(201);
+    const replay = await post('/drafts', DRAFTER, intent).expect(201);
+    expect(replay.body.id).toBe(created.body.id);
   });
 
   it('maps both writes to the platform step-up purpose', () => {
@@ -286,6 +360,42 @@ describe('J201 admission', () => {
       );
     }
   });
+
+  it.each([true, false])(
+    'one intent across scopes, school first: %s',
+    async (schoolFirst) => {
+      const payload = body();
+      const school = { ...payload, tenant_id: TENANT };
+      const submissions = schoolFirst ? [school, payload] : [payload, school];
+      const results = await Promise.all(
+        submissions.map((dto) => post('/drafts', DRAFTER, dto)),
+      );
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(results.find((r) => r.status === 409)?.body.code).toBe(
+        'LIFECYCLE.INTENT.CONFLICT',
+      );
+      const where = { intent_id: payload.intent_id };
+      const drafts = [
+        ...(await prisma.subscription_policy_drafts.findMany({
+          where,
+          take: 2,
+        })),
+        ...(await prisma.platform_default_subscription_policy_drafts.findMany({
+          where,
+          take: 2,
+        })),
+      ];
+      expect(drafts).toHaveLength(1);
+      expect(
+        await prisma.control_plane_audit_facts.count({
+          where: {
+            resource_id: drafts[0].id,
+            action: 'subscription_policy.drafted',
+          },
+        }),
+      ).toBe(1);
+    },
+  );
 
   it('answers a concurrent repeat of one draft with the stored draft', async () => {
     const payload = body();

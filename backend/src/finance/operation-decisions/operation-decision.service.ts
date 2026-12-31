@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,8 +10,36 @@ import { AuditService } from '../../audit/audit.service';
 import type { SchoolGrantActor } from '../../common/school-grant-actor.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { OperationDecisionDraftDto } from './dto/operation-decision.dto';
-import { decisionTerms, scoped } from './operation-decision-rows.helper';
+import {
+  decisionTerms,
+  decisionView,
+  scoped,
+} from './operation-decision-rows.helper';
+import { requireConnectorText } from '../../common/connector-text.helper';
 import { recordDecisionAct } from './operation-decision-audit.helper';
+
+import { holdsCapability } from '../../auth/role-grants/school-capability-holding.helper';
+
+type DecisionActor = SchoolGrantActor & { proven: boolean };
+async function recheck(
+  tx: Prisma.TransactionClient,
+  actor: DecisionActor,
+  school: string,
+  step: 'draft' | 'publish',
+) {
+  if (
+    !(await holdsCapability(
+      actor.tenantId,
+      school,
+      `finance.provider_decision.${step}`,
+      actor.userId,
+      new Date(),
+      tx,
+      actor.proven,
+    ))
+  )
+    throw new ForbiddenException();
+}
 
 const conflict = (code: string, message: string) =>
   new ConflictException({ code, message });
@@ -26,11 +55,12 @@ export class OperationDecisionService {
     private readonly audit: AuditService,
   ) {}
 
-  async draft(actor: SchoolGrantActor, dto: OperationDecisionDraftDto) {
+  async draft(actor: DecisionActor, dto: OperationDecisionDraftDto) {
     const { intent_id, organization_id, ...payload } = dto;
     if (!actor.scope.organizationIds.includes(organization_id)) {
       throw new NotFoundException('Record not found');
     }
+    requireConnectorText(payload.product_version, payload.account_ref);
     if (new Date(payload.valid_to) <= new Date(payload.valid_from)) {
       throw new BadRequestException('valid_to must be after valid_from');
     }
@@ -39,7 +69,7 @@ export class OperationDecisionService {
     }
     const prior =
       await this.prisma.provider_operation_decision_drafts.findFirst({
-        where: { tenant_id: actor.tenantId, intent_id },
+        where: { tenant_id: actor.tenantId, organization_id, intent_id },
       });
     if (prior) {
       if (
@@ -50,9 +80,10 @@ export class OperationDecisionService {
       ) {
         throw conflict('INTENT_CONFLICT', 'intent_id already used');
       }
-      return prior;
+      return decisionView(prior);
     }
     return this.prisma.$transaction(async (tx) => {
+      await recheck(tx, actor, organization_id, 'draft');
       const row = await tx.provider_operation_decision_drafts.create({
         data: {
           tenant_id: actor.tenantId,
@@ -70,11 +101,11 @@ export class OperationDecisionService {
         row.id,
         organization_id,
       );
-      return row;
+      return decisionView(row);
     });
   }
 
-  async publish(actor: SchoolGrantActor, draftId: string) {
+  async publish(actor: DecisionActor, draftId: string) {
     return this.prisma.$transaction(
       async (tx) => {
         const draft = await tx.provider_operation_decision_drafts.findFirst({
@@ -90,6 +121,8 @@ export class OperationDecisionService {
             'A second person must publish the draft',
           );
         }
+        await recheck(tx, actor, draft.organization_id, 'publish');
+        requireConnectorText(draft.product_version, draft.account_ref);
         const decision = await tx.provider_operation_decisions.create({
           data: {
             ...decisionTerms(draft),
@@ -103,6 +136,7 @@ export class OperationDecisionService {
           where: {
             id: draftId,
             tenant_id: actor.tenantId,
+            organization_id: draft.organization_id,
             published_at: null,
           },
           data: {
@@ -122,15 +156,19 @@ export class OperationDecisionService {
           decision.id,
           decision.organization_id,
         );
-        return decision;
+        return decisionView(decision);
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
   }
 
-  async revoke(actor: SchoolGrantActor, id: string, reason: string) {
+  async revoke(actor: DecisionActor, id: string, reason: string) {
+    requireConnectorText(reason);
     const where = { id, family: 'MONEY', ...scoped(actor) };
     return this.prisma.$transaction(async (tx) => {
+      const target = await tx.provider_operation_decisions.findFirst({ where });
+      if (!target) throw new NotFoundException('Record not found');
+      await recheck(tx, actor, target.organization_id, 'publish');
       const changed = await tx.provider_operation_decisions.updateMany({
         where: { ...where, revoked_at: null },
         data: {
@@ -152,7 +190,7 @@ export class OperationDecisionService {
         id,
         row.organization_id,
       );
-      return row;
+      return decisionView(row);
     });
   }
 }

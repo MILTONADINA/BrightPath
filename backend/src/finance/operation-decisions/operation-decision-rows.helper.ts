@@ -1,3 +1,8 @@
+import { requireConnectorText } from '../../common/connector-text.helper';
+import type {
+  provider_operation_decisions,
+  provider_operation_decision_drafts,
+} from '@prisma/client';
 import type { SchoolGrantActor } from '../../common/school-grant-actor.helper';
 import type { PrismaService } from '../../prisma/prisma.service';
 
@@ -31,6 +36,27 @@ export function page<T extends { id: string }>(rows: T[], limit: number) {
     pagination: 'LIVE_KEYSET' as const,
     items,
     next_cursor: rows.length > limit ? items[items.length - 1].id : null,
+  };
+}
+
+export function decisionView(
+  row: provider_operation_decisions | provider_operation_decision_drafts,
+) {
+  const state =
+    'drafted_by' in row
+      ? { published_at: row.published_at }
+      : {
+          revoked_at: row.revoked_at,
+          revocation_reason: row.revocation_reason,
+        };
+  requireConnectorText(row.product_version, state.revocation_reason);
+  return {
+    id: row.id,
+    organization_id: row.organization_id,
+    created_at: row.created_at,
+    ...decisionTerms(row),
+    account_ref: 'Protected reference',
+    ...state,
   };
 }
 

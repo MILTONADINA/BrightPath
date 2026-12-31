@@ -80,8 +80,8 @@ const notFound = (): DomainException =>
  *    (deny-by-default, OWNER-GRANT-001);
  * 3. an already REVOKED mandate replays its current view with no effect;
  *    any other non-revocable state is 409 STATE_INVALID (canTransition);
- * 4. FR-014: authority re-derived from current decisions before the delayed
- *    provider effect; a stale/revoked/re-issued decision denies before effect;
+ * 4. Stale or revoked collection authority blocks new money effects, not
+ *    a scoped, authorized request to stop an existing mandate;
  * 5. only a provider-confirmed revoke moves the record; the transition row,
  *    the mandate status and the `mandate.revoked` audit share one transaction.
  */

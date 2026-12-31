@@ -56,6 +56,10 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
+import { PlatformOperatorActs } from '../platform/platform-operator-acts';
+const POLICY = 'platform.subscription_policy.version.list';
+const WEBHOOK = 'integrations.webhook_event_type.source_list';
 const TENANT = '10000000-0000-4000-8000-000000000001';
 const SCHOOL = '20000000-0000-4000-8000-000000000001';
 const OPERATOR = '30000000-0000-4000-8000-000000000001';
@@ -101,9 +105,13 @@ const BOOTSTRAP_OPERATOR = [
   'BP-SAAS-ACTIVATE-001',
   'BP-TENANT-PROVISION-001',
   INVITE,
+  // J197/J201: first reads for stored-grant operators, no release activation.
+  // merge-receipts/verifier-connectors-d4b1a49c98.json; supervisor ruling 2026-12-23, owner confirms before main
+  WEBHOOK,
   // operator claims and signals: J023–J027, rostered operator with a live grant.
   'ops.signal_inventory.approve',
   'ops.signal_inventory.draft',
+  POLICY,
   'profile.budget.record',
   'profile.claims.check',
   'profile.claims.tenant_read',
@@ -350,7 +358,9 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     marks = memoryRosterMark();
     try {
       await expect(answered(operator)).resolves.toEqual(
-        BOOTSTRAP_OPERATOR.filter((id) => id !== 'profile.claims.tenant_read'),
+        BOOTSTRAP_OPERATOR.filter(
+          (id) => id !== 'profile.claims.tenant_read' && id !== POLICY,
+        ),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
     } finally {
@@ -497,10 +507,33 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           : access.requirePlatform(who.sub, capability, 'another-drafter');
       });
   const WALK: Record<string, (who: Who, world?: World) => Promise<boolean>> = {
+    [WEBHOOK]: (who, world) =>
+      admits(() =>
+        new PlatformOperatorGrantGuard(prisma(world)).canActivate(context(who)),
+      ),
     ...Object.fromEntries(
       Object.entries(OPERATOR_SCREEN_CAPABILITIES).map(([id, capability]) => [
         id,
-        screen(capability as CohortProfileCapability),
+        id === POLICY
+          ? (who: Who, world?: World) =>
+              admits(async () => {
+                const client = prisma(world);
+                const ctx = context(who);
+                await new PlatformOperatorGrantGuard(client).canActivate(ctx);
+                const sources = new AuthoritySourceResolver(
+                  client,
+                  undefined,
+                  undefined,
+                  undefined,
+                  { current: () => Promise.resolve(roster) },
+                  marks,
+                );
+                return new PlatformOperatorActs(client, sources).read(
+                  ctx.switchToHttp().getRequest(),
+                  'platform.subscription_policy.read',
+                );
+              })
+          : screen(capability as CohortProfileCapability),
       ]),
     ),
     'BP-TENANT-PROVISION-001': (who, world) =>

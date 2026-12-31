@@ -91,7 +91,11 @@ describe('FinanceGatewaySettingsService', () => {
     expect(res).not.toHaveProperty('passkey');
     expect(prisma.provider_operation_decisions.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ tenant_id: T, family: 'MONEY' }),
+        where: expect.objectContaining({
+          tenant_id: T,
+          family: 'MONEY',
+          environment: 'LIVE',
+        }),
       }),
     );
   });

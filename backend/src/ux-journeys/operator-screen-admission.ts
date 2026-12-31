@@ -15,10 +15,15 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import { PrismaService } from '../prisma/prisma.service';
 
+type ScreenCapability =
+  CohortProfileCapability | 'platform.subscription_policy.read';
+
 /** Each operator screen's operation id and the capability its route asks for. */
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
-  Partial<Record<string, CohortProfileCapability>>
+  Partial<Record<string, ScreenCapability>>
 > = Object.freeze({
+  'platform.subscription_policy.version.list':
+    'platform.subscription_policy.read',
   'profile.claims.tenant_read': 'profile.claims.read',
   'profile.claims.check': 'profile.claims.check',
   'profile.budget.record': 'profile.budget.record',
@@ -29,10 +34,7 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
 });
 
 export interface OperatorScreenAdmission {
-  wouldAdmit(
-    personId: string,
-    capability: CohortProfileCapability,
-  ): Promise<boolean>;
+  wouldAdmit(personId: string, capability: ScreenCapability): Promise<boolean>;
 }
 
 export const NO_OPERATOR_SCREENS: OperatorScreenAdmission = {
@@ -51,7 +53,7 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
 
   async wouldAdmit(
     personId: string,
-    capability: CohortProfileCapability,
+    capability: ScreenCapability,
   ): Promise<boolean> {
     try {
       const refusal = await operatorRefusal(

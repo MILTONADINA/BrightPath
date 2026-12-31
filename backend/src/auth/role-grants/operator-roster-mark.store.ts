@@ -8,6 +8,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { RoleGrantClient } from './role-grant.resolver';
 import type {
   OperatorRosterMarkStore,
   RosterMark,
@@ -26,18 +27,33 @@ function asMark(row: { sequence: bigint; digest: string }): RosterMark | null {
   return { sequence, digest: row.digest };
 }
 
+// A recheck inside an authority write must not borrow a second connection
+// or commit a roster advance independently of the enclosing transaction.
+function inTransaction(
+  client?: RoleGrantClient,
+): client is Prisma.TransactionClient {
+  return (
+    !!client &&
+    typeof Reflect.get(client, '$executeRaw') === 'function' &&
+    !!Reflect.get(client, 'platform_operator_roster_marks')
+  );
+}
+
 @Injectable()
 export class PrismaOperatorRosterMark implements OperatorRosterMarkStore {
   constructor(private readonly prisma: PrismaService) {}
 
-  async read(): Promise<RosterMark | null> {
-    const row =
-      await this.prisma.platform_operator_roster_marks.findFirst(HIGHEST);
+  async read(client?: RoleGrantClient): Promise<RosterMark | null> {
+    const db = inTransaction(client) ? client : this.prisma;
+    const row = await db.platform_operator_roster_marks.findFirst(HIGHEST);
     return row ? asMark(row) : null;
   }
 
-  raise(verified: RosterMark): Promise<RosterMark | null> {
-    return this.prisma.$transaction(async (tx) => {
+  raise(
+    verified: RosterMark,
+    client?: RoleGrantClient,
+  ): Promise<RosterMark | null> {
+    const record = async (tx: Prisma.TransactionClient) => {
       await tx.$executeRaw(
         Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${LOCK}, 0))`,
       );
@@ -51,6 +67,9 @@ export class PrismaOperatorRosterMark implements OperatorRosterMarkStore {
         },
       });
       return verified;
-    });
+    };
+    return client !== this.prisma && inTransaction(client)
+      ? record(client)
+      : this.prisma.$transaction(record);
   }
 }

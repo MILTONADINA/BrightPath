@@ -12,6 +12,7 @@ import { Throttle } from '@nestjs/throttler';
 import { RequireMfaProof } from '../../auth/mfa-proof.decorator';
 import type { SchoolCapabilityRequest } from '../../auth/role-grants/school-capability.guard';
 import {
+  secondFactorProven,
   StoredSchoolCapability,
   StoredSchoolCapabilityGuard,
 } from '../../auth/role-grants/stored-school-capability.guard';
@@ -43,7 +44,10 @@ export class OperationDecisionController {
     @Req() req: SchoolCapabilityRequest,
     @Body() dto: OperationDecisionDraftDto,
   ) {
-    return this.decisions.draft(schoolGrantActor(req), dto);
+    return this.decisions.draft(
+      { ...schoolGrantActor(req), proven: secondFactorProven(req) },
+      dto,
+    );
   }
 
   @Post('drafts/:draftId/publication')
@@ -54,7 +58,10 @@ export class OperationDecisionController {
     @Req() req: SchoolCapabilityRequest,
     @Param('draftId', ParseUUIDPipe) draftId: string,
   ) {
-    return this.decisions.publish(schoolGrantActor(req), draftId);
+    return this.decisions.publish(
+      { ...schoolGrantActor(req), proven: secondFactorProven(req) },
+      draftId,
+    );
   }
 
   @Post(':id/revocation')
@@ -66,6 +73,10 @@ export class OperationDecisionController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: OperationDecisionRevocationDto,
   ) {
-    return this.decisions.revoke(schoolGrantActor(req), id, dto.reason);
+    return this.decisions.revoke(
+      { ...schoolGrantActor(req), proven: secondFactorProven(req) },
+      id,
+      dto.reason,
+    );
   }
 }

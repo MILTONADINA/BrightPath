@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import type { SchoolGrantActor } from '../../common/school-grant-actor.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import type { OperationDecisionListQueryDto } from './dto/operation-decision.dto';
-import { page, schoolNames, scoped } from './operation-decision-rows.helper';
+import {
+  decisionView,
+  page,
+  schoolNames,
+  scoped,
+} from './operation-decision-rows.helper';
 
 /** The decision reads of feature 75, keyset paged within the granted schools. */
 @Injectable()
@@ -20,7 +25,7 @@ export class OperationDecisionReadService {
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
-    return page(rows, limit);
+    return page(rows.map(decisionView), limit);
   }
 
   async drafts(actor: SchoolGrantActor, query: OperationDecisionListQueryDto) {
@@ -46,7 +51,7 @@ export class OperationDecisionReadService {
     return {
       ...found,
       items: found.items.map((row) => ({
-        ...row,
+        ...decisionView(row),
         drafter_name: names.get(row.drafted_by) ?? null,
         drafted_by_me: row.drafted_by === actor.userId,
       })),

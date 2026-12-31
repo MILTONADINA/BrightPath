@@ -5,6 +5,8 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { requireConnectorText } from '../../common/connector-text.helper';
+import { PlatformOperatorActs } from '../../platform/platform-operator-acts';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import type {
@@ -32,10 +34,14 @@ const conflict = (code: string, message: string) =>
 export class SubscriptionPolicyService {
   private readonly logger = new Logger('subscription.policy');
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly acts: PlatformOperatorActs,
+  ) {}
 
   async draft(actorId: string, dto: SubscriptionPolicyDraftDto) {
     const { intent_id, tenant_id, ...payload } = dto;
+    requireConnectorText(payload.reason, payload.minimum_rights);
     const replay = async () => {
       const prior = await findDraft(this.prisma, { intent_id });
       if (!prior) return null;
@@ -60,6 +66,11 @@ export class SubscriptionPolicyService {
     }
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await this.acts.recheck(
+          tx,
+          actorId,
+          'platform.subscription_policy.draft',
+        );
         const row = await createDraft(tx, tenant_id ?? null, {
           intent_id,
           drafted_by: actorId,
@@ -98,10 +109,17 @@ export class SubscriptionPolicyService {
             'A second operator must publish the draft',
           );
         }
+        await this.acts.recheck(
+          tx,
+          actorId,
+          'platform.subscription_policy.publish',
+          draft.drafted_by,
+        );
         const latest = await tx.subscription_policies.findFirst({
           where: { tenant_id: draft.tenant_id },
           orderBy: { policy_version: 'desc' },
         });
+        requireConnectorText(draft.reason, draft.minimum_rights);
         const effectiveAt = draft.effective_at;
         if (latest && effectiveAt <= latest.effective_at) {
           throw new BadRequestException(
@@ -137,6 +155,8 @@ export class SubscriptionPolicyService {
   async drafts(query: SubscriptionPolicyListQueryDto) {
     const limit = Math.min(query.limit ?? 25, 100);
     const rows = await listDrafts(this.prisma, query.cursor, limit + 1);
+    for (const row of rows)
+      requireConnectorText(row.reason, row.minimum_rights);
     return page(rows, limit);
   }
 
@@ -147,6 +167,8 @@ export class SubscriptionPolicyService {
       orderBy: { id: 'asc' },
       take: limit + 1,
     });
+    for (const row of rows)
+      requireConnectorText(row.reason, row.minimum_rights);
     return page(rows, limit);
   }
 

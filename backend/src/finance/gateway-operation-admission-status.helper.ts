@@ -82,6 +82,7 @@ export async function gatewayOperationAdmissionStatus(
     where: {
       tenant_id: tenantId,
       family: 'MONEY',
+      environment: 'LIVE',
       operation: { in: [...SEPARATED_OPERATIONS] },
       provider,
       OR: [{ revoked_at: null }, { revoked_at: { gt: now } }],

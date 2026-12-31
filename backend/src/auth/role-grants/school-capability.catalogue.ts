@@ -254,15 +254,14 @@ export const SCHOOL_CAPABILITIES: Readonly<
   },
   'finance.fund.allocate': { spec: '48:210', mfa: 'REQUIRED' },
   'finance.fund.correct': { spec: '48:211', mfa: 'REQUIRED' },
+  // FR-033: pending finance.governance.provider.* operations, not registered requirements.
   'finance.provider_decision.draft': {
-    spec: '75:335',
+    spec: '75:533',
     mfa: 'REQUIRED',
-    requirement: 'BP-PROVIDER-DECISION-001',
   },
   'finance.provider_decision.publish': {
-    spec: '75:335',
+    spec: '75:533',
     mfa: 'REQUIRED',
-    requirement: 'BP-PROVIDER-DECISION-001',
   },
   'finance.plan.agree': { spec: '18:251', mfa: 'REQUIRED' },
   'finance.plan.referral.read': { spec: '18:38', mfa: 'NONE' },

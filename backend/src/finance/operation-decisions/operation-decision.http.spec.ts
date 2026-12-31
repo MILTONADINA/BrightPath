@@ -43,7 +43,7 @@ const terms = {
   valid_to: '2099-01-01T00:00:00Z',
 };
 
-async function setup() {
+async function setup(bothDuties = false) {
   const money = createProviderOperationFakePrisma();
   const db = grantStoreFake();
   for (const [id, duty] of [
@@ -61,7 +61,13 @@ async function setup() {
       role: null,
       purposes: [],
       delegable: false,
-      operations: [`finance.provider_decision.${duty}`],
+      operations:
+        bothDuties && id === STAFF
+          ? [
+              'finance.provider_decision.draft',
+              'finance.provider_decision.publish',
+            ]
+          : [`finance.provider_decision.${duty}`],
       effective_from: new Date(0),
     });
   }
@@ -167,6 +173,16 @@ it('J196: the gate admits only after a second person publishes, and denies after
     session.actorSub = ADMIN;
     await api.post(`${root}/drafts`).send(terms).expect(403);
     session.actorSub = undefined;
+    for (const unsafe of [
+      { account_ref: '123456789012' },
+      { product_version: 'v12-3456-7890' },
+    ]) {
+      const refusal = await api
+        .post(`${root}/drafts`)
+        .send({ ...terms, ...unsafe })
+        .expect(400);
+      expect(refusal.text).not.toContain('123456789012');
+    }
     await api
       .post(`${root}/drafts`)
       .send({ ...terms, organization_id: SCHOOL_A2 })
@@ -176,6 +192,10 @@ it('J196: the gate admits only after a second person publishes, and denies after
       .send({ ...terms, environment: 'LIVE' })
       .expect(400);
     const { body } = await api.post(`${root}/drafts`).send(terms).expect(201);
+    expect(body.account_ref).not.toBe(terms.account_ref);
+    expect(body).not.toHaveProperty('drafted_by');
+    const replay = await api.post(`${root}/drafts`).send(terms).expect(201);
+    expect(replay.body.id).toBe(body.id);
     const publish = () => api.post(`${root}/drafts/${body.id}/publication`);
     await publish().expect(403);
     expect(await gate(SCHOOL_A)).toBe('deny');
@@ -194,6 +214,7 @@ it('J196: the gate admits only after a second person publishes, and denies after
     expect(await gate(SCHOOL_A, 'MANDATE')).toBe('deny');
     const revoke = () => api.post(`${root}/${published.body.id}/revocation`);
     await revoke().send({ reason: '  ' }).expect(400);
+    await revoke().send({ reason: 'ref 1234 5678 9012' }).expect(400);
     await revoke().send({ reason: 'Contract ended' }).expect(201);
     expect(await gate(SCHOOL_A)).toBe('deny');
     expect(money.provider_operation_decisions.rows[0]).toMatchObject({
@@ -201,6 +222,21 @@ it('J196: the gate admits only after a second person publishes, and denies after
       revoked_by: STAFF_2,
     });
     await revoke().send({ reason: 'Again' }).expect(409);
+  } finally {
+    await app.close();
+  }
+});
+
+it('J196: holding both duties does not allow self-publication', async () => {
+  const { app, api, session } = await setup(true);
+  try {
+    const { body } = await api.post(`${root}/drafts`).send(terms).expect(201);
+    await api.post(`${root}/drafts/${body.id}/publication`).expect(409);
+    session.sub = STAFF_2;
+    await api.post(`${root}/drafts/${body.id}/publication`).expect(201);
+    const listed = await api.get(root).expect(200);
+    expect(listed.body.items[0]).not.toHaveProperty('created_by');
+    expect(listed.body.items[0].account_ref).not.toBe(terms.account_ref);
   } finally {
     await app.close();
   }
@@ -227,6 +263,8 @@ it('J196 reads: a grant holder sees its own school only; nobody else reads', asy
     const listed = await api.get(root).expect(200);
     expect(listed.body.items).toEqual([]);
     const drafts = await api.get(`${root}/drafts`).expect(200);
+    expect(drafts.body.items[0]).not.toHaveProperty('drafted_by');
+    expect(drafts.body.items[0].account_ref).not.toBe(terms.account_ref);
     expect(drafts.body.items[0]).toMatchObject({
       drafter_name: 'Drafting Person',
       evidence_digest: terms.evidence_digest,

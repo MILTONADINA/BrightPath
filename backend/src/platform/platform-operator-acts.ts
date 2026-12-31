@@ -1,4 +1,5 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
 import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
 import { holdsLivePlatformOperator } from '../auth/role-grants/role-grant.resolver';
@@ -53,6 +54,31 @@ export class PlatformOperatorActs {
     return personId;
   }
 
+  async recheck(
+    tx: Prisma.TransactionClient,
+    personId: string,
+    capability: PlatformContractCapability,
+    drafterId?: string,
+  ) {
+    if (
+      !(await holdsLivePlatformOperator(tx, personId)) ||
+      !(
+        await this.sources.decide({
+          tx,
+          personId,
+          capability,
+          drafterId,
+          records: true,
+        })
+      ).granted
+    ) {
+      throw new DomainException(
+        ErrorCode.PROFILE_CAPABILITY_NOT_GRANTED,
+        'This operation is not granted to the caller.',
+      );
+    }
+  }
+
   private async admit(
     req: Request,
     capability: PlatformContractCapability,
@@ -60,6 +86,7 @@ export class PlatformOperatorActs {
   ): Promise<string> {
     const personId = requestGrantPrincipalId(req);
     const held =
+      !req.user?.tenant_id &&
       (await holdsLivePlatformOperator(this.prisma, personId)) &&
       (await this.sources.holdsForCaller(personId, capability, { drafterId }));
     if (!held) {

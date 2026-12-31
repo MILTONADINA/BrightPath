@@ -1,13 +1,8 @@
-import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';
 import {
   ADMIN,
   OPERATOR,
-  SCHOOL_A,
-  STAFF,
   TENANT_A,
-  TENANT_B,
   grantStoreFake,
-  seedGrant,
   seedOperator,
 } from '../../auth/role-grants/role-grants.spec-helper';
 import { SupabaseGuard } from '../../auth/supabase.guard';

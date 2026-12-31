@@ -75,7 +75,7 @@ export class SyncUpsertService {
     // it is admitted by the direct route's BP-GRADE-DRAFT-001 grant and
     // narrowing (sync-grade-authority.helper). Applied on create and update.
     assertSyncUpsertAuthorized(table, roles);
-    await admitTenantLocalClient(this.prisma, tenantId); // FR-011: archived tenant => no replay
+    await admitTenantLocalClient(db, tenantId); // FR-011: archived tenant => no replay
     if (table === 'attendance_records') {
       const dto = await validateSyncDto(SyncPushAttendanceDto, raw);
       return upsertAttendance(

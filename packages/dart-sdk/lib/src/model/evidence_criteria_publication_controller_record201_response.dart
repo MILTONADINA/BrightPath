@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/academic_year_page_dto.dart';
+import 'package:brightpath_api/src/model/publication_record_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'academic_year_create_controller_list200_response.g.dart';
+part 'evidence_criteria_publication_controller_record201_response.g.dart';
 
-/// AcademicYearCreateControllerList200Response
+/// EvidenceCriteriaPublicationControllerRecord201Response
 ///
 /// Properties:
 /// * [success]
@@ -18,15 +18,15 @@ part 'academic_year_create_controller_list200_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class AcademicYearCreateControllerList200Response
+abstract class EvidenceCriteriaPublicationControllerRecord201Response
     implements
-        Built<AcademicYearCreateControllerList200Response,
-            AcademicYearCreateControllerList200ResponseBuilder> {
+        Built<EvidenceCriteriaPublicationControllerRecord201Response,
+            EvidenceCriteriaPublicationControllerRecord201ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  AcademicYearPageDto get data;
+  PublicationRecordDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -34,38 +34,41 @@ abstract class AcademicYearCreateControllerList200Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  AcademicYearCreateControllerList200Response._();
+  EvidenceCriteriaPublicationControllerRecord201Response._();
 
-  factory AcademicYearCreateControllerList200Response(
-          [void updates(
-              AcademicYearCreateControllerList200ResponseBuilder b)]) =
-      _$AcademicYearCreateControllerList200Response;
+  factory EvidenceCriteriaPublicationControllerRecord201Response(
+      [void updates(
+          EvidenceCriteriaPublicationControllerRecord201ResponseBuilder
+              b)]) = _$EvidenceCriteriaPublicationControllerRecord201Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(AcademicYearCreateControllerList200ResponseBuilder b) =>
+  static void _defaults(
+          EvidenceCriteriaPublicationControllerRecord201ResponseBuilder b) =>
       b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AcademicYearCreateControllerList200Response>
+  static Serializer<EvidenceCriteriaPublicationControllerRecord201Response>
       get serializer =>
-          _$AcademicYearCreateControllerList200ResponseSerializer();
+          _$EvidenceCriteriaPublicationControllerRecord201ResponseSerializer();
 }
 
-class _$AcademicYearCreateControllerList200ResponseSerializer
+class _$EvidenceCriteriaPublicationControllerRecord201ResponseSerializer
     implements
-        PrimitiveSerializer<AcademicYearCreateControllerList200Response> {
+        PrimitiveSerializer<
+            EvidenceCriteriaPublicationControllerRecord201Response> {
   @override
   final Iterable<Type> types = const [
-    AcademicYearCreateControllerList200Response,
-    _$AcademicYearCreateControllerList200Response
+    EvidenceCriteriaPublicationControllerRecord201Response,
+    _$EvidenceCriteriaPublicationControllerRecord201Response
   ];
 
   @override
-  final String wireName = r'AcademicYearCreateControllerList200Response';
+  final String wireName =
+      r'EvidenceCriteriaPublicationControllerRecord201Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    AcademicYearCreateControllerList200Response object, {
+    EvidenceCriteriaPublicationControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -76,7 +79,7 @@ class _$AcademicYearCreateControllerList200ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(AcademicYearPageDto),
+      specifiedType: const FullType(PublicationRecordDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -97,7 +100,7 @@ class _$AcademicYearCreateControllerList200ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    AcademicYearCreateControllerList200Response object, {
+    EvidenceCriteriaPublicationControllerRecord201Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object,
@@ -110,7 +113,8 @@ class _$AcademicYearCreateControllerList200ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required AcademicYearCreateControllerList200ResponseBuilder result,
+    required EvidenceCriteriaPublicationControllerRecord201ResponseBuilder
+        result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -127,8 +131,8 @@ class _$AcademicYearCreateControllerList200ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(AcademicYearPageDto),
-          ) as AcademicYearPageDto;
+            specifiedType: const FullType(PublicationRecordDto),
+          ) as PublicationRecordDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -154,12 +158,13 @@ class _$AcademicYearCreateControllerList200ResponseSerializer
   }
 
   @override
-  AcademicYearCreateControllerList200Response deserialize(
+  EvidenceCriteriaPublicationControllerRecord201Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result = AcademicYearCreateControllerList200ResponseBuilder();
+    final result =
+        EvidenceCriteriaPublicationControllerRecord201ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

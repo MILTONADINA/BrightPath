@@ -8,7 +8,8 @@
 --   altered.
 --   Reversal is a new migration that removes, in this order, the table conduct_safety_assignments.
 --   Revert first the later migrations that mention these objects
---   (20261110124313_conduct_retention).
+--   (20261229211100_conduct_named_approver_event_guard,
+--   20261229211000_conduct_grant_withdrawal_and_transitions, 20261110124313_conduct_retention).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

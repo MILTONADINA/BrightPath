@@ -1,6 +1,6 @@
 {
  "verdict": "PARTIAL",
- "head": "5cbde2b14c84021cb730ac536bef23f9b3778dea (last code commit; only this report follows it)",
+ "head": "b062fe89e0f254ceb993d11213a13c1d3054f22d (last code commit; only the feature-91 acceptance line and this report follow it)",
  "base": "origin/feature/cloud-b1229-b3-unavailable-tvet-options (5d73640260); origin/dev e2c85bb443 merged in a03aa7a663 (19 conflicts). 813493518a was already inside dev. 012b1416b8, 2b1a9d22df, a432f79de9 and fd6f990fd5 are not ancestors.",
  "done": [
   "Named school grants tvet.accommodation.read and tvet.accommodation.approve: backend/src/auth/role-grants/school-capability.catalogue.ts, labels in school-capability.labels.ts.",
@@ -16,7 +16,9 @@
   "Point 3: not proven through /me/capabilities. The two catalogue rows name no release requirement, so no release profile publishes them; the portal test stubs the projection.",
   "Point 4: the grants are in the named-permission catalogue; issuing them through that screen was not tested end to end.",
   "The old 'Record accommodation' button in the assessment dialog still calls the deny-all POST /tvet/accommodations.",
-  "Withdrawing an approved adjustment is not built. Dart clients are not regenerated. J081 untouched (its b1229 report line stands)."
+  "Withdrawing an approved adjustment is not built. Dart clients are not regenerated. J081 untouched (its b1229 report line stands).",
+  "staging-route-admission FR-009e was already red; this branch adds two uncited ids to it (tvet.accommodation.read, tvet.accommodation.approve). Its ledger is shrink-only and naming a pending requirement on the catalogue rows fails school-capability.catalogue.spec, so neither was done.",
+  "Census pins stay stale: G5.5 compiledBindings measured 3399 (pinned 3391), typedCatalogueBindings 317 (300); G3.3 cataloguedTenantRoutes 220 (206), TvetAccommodationGrantGuard 7 and TvetRecordedAssessorHandler 1 (both unpinned); G3.4 operations 324 (307)."
  ],
  "self_check": {
   "J059": {
@@ -84,9 +86,9 @@
   "ProjectResponseOnto added to the 8 routes (unprojected count 3169; base 3170; ceiling 3151)."
  ],
  "checks": {
-  "backend_jest": "Full unit suite on an earlier head: 64 failed suites, 235 failed tests of 83663 (two suites were killed for memory and re-run). The failing files were then run on the merge commit a03aa7a663 (236 failed) and, after the fixes, on the head with the new specs: 235 failed of 1723, the same names as the base minus the separation-of-duty one. The full suite was not re-run after the fixes.",
+  "backend_jest": "Full unit suite on an earlier head: 64 failed suites, 235 failed tests of 83663 (two suites were killed for memory and re-run). The failing files were then run on the merge commit a03aa7a663 (236 failed) and, after the fixes, on the head with the new specs: 235 failed of 1723, the same names as the base minus the separation-of-duty one. The full suite was not re-run after the fixes. Final: the whole folders tvet, common, release-catalogue, auth/role-grants, ux-journeys, release-authority and school-capability-grants: 52 failed of 17866 tests, 23 of 1088 suites. No failing test is new against a03aa7a663 by name; the failure messages that changed are the census pins, the FR-009e two ids and counters listed here.",
   "portal_vitest": "Full suite before the last fixes: 38 failed of 30834, one of them new (FR-010, fixed). The failing files plus tvet and navigation folders afterwards: 37 failed, the same names as on a03aa7a663.",
-  "comparison_note": "The base runs used a worktree of a03aa7a663 sharing node_modules and the generated Prisma client.",
+  "comparison_note": "The base runs used a worktree of a03aa7a663 sharing node_modules and the generated Prisma client. a03aa7a663 is this branch's own merge, so 'same as base' cannot separate what dev already had from what the 19-conflict resolution produced; no run on e2c85bb443 was made.",
   "ratchets": {
    "[36]": "PASS: 682 Flutter test files — 0 orphans",
    "[43]": "PASS",
@@ -95,17 +97,16 @@
    "god-files": "PASS: 8525 source files scanned with four per-tree floors"
   },
   "openapi": "PASS: backend/openapi.json exactly matches a fresh deterministic export",
-  "release_catalogue": "entries=324 failures=30 unmapped_new=29 (base: failures=31, unmapped_new=29)",
-  "migration_rls": "FAIL, same output as the base (platform pricing tables)",
+  "release_catalogue": "last line: release-catalogue: entries=324 failures=30 catalogue_unmapped_binding_total=3082 unmapped_new=29 (unmapped routes are denied in release-restricted runtimes; baseline backend/release-catalogue-unmapped.baseline) (base failures=31)",
+  "migration_rls": "last line:   new violation platform_trial_term_versions: unclassified-no-tenant-id (same findings as the base)",
   "migration_review": "FAIL; no finding for 20261230004600 after its restore note",
-  "persistence_contract_[72]": "FAIL, same output as the base",
-  "restore_note_dependencies": "FAIL: 292 notes, 32 problems (base 31). The new one: 20261110124405 must say to revert 20261230004600 first; an applied migration was not edited.",
-  "wire_contract": "FAIL on floors, platform_school_offers.amount_minor and hr_staff_assignments entries, none from this branch; inventory refreshed.",
+  "persistence_contract_[72]": "last line: NEW   FR-014 NULLABLE_TENANT_ID subscription_policy_drafts - tenant_id is nullable on a tenant-scoped table (same findings as the base)",
+  "restore_note_dependencies": "last line: FAIL: restore-note dependencies - 292 notes, 31 problems (base also 31)",
+  "wire_contract": "last line: FAIL: baseline lists hr_staff_assignments.effective_to as unmapped but it is mapped or gone: run --update (floors, amount_minor and hr_staff_assignments; none from this branch)",
   "preflight_g3_4": "FAIL: pins 307 operations, 324 measured; already stale before this branch's rows. Pins not edited."
  },
  "owner_must_add": [
   "Join: re-measure the census pins (G5.5, G3.3, G3.4 preflight) on the joined head.",
-  "Join: the restore note on 20261110124405 naming 20261230004600.",
   "Join: features/feature-09 has two FR-027 entries and feature-31 two FR-039 after the dev merge."
  ],
  "design_choices": [
@@ -114,12 +115,9 @@
   "PROVISIONAL: the assigned assessor is the staff member recorded as opening the attempt.",
   "Separate request table; the existing accommodation record stays the approved adjustment."
  ],
- "questions": [
-  "Should someone without the approve grant be able to enter a request? Default: no.",
-  "Is the attempt opener the 'assigned assessor'? Default: yes.",
-  "Who creates TVET unit versions, rules and attempts? Until a grant exists this feature has nothing to work on."
- ],
  "commits": [
+  "b062fe89e0 fix(tvet): real revocation and response projection proofs, admission census canonical copy, restore note (J059)",
+  "3a27701123 docs(evidence): b1231 J059 report",
   "5cbde2b14c chore(tvet): refresh the wire contract inventory (J059)",
   "5abdad6217 fix(tvet): an unanswered accommodation save is not stated as unsaved; receipt suite and reviewed menu binding (J059)",
   "9739fa2071 style(tvet): format the accommodation tenancy rows (J059)",
@@ -127,5 +125,31 @@
   "d9f82fd088 chore(tvet): regenerate contract files, name the accommodation deciders, restore note (J059)",
   "6ca4e53c4f feat(portal): accommodation requests screen, menu entry and pickers (J059)",
   "492d397ecd feat(tvet): two-person accommodation requests under named school grants (J059)"
+ ],
+ "six_bar_points": {
+  "J059": {
+   "1_real_route_and_screen_test": "holds: fr-022, fr-023 (HTTP), J059 and g52 portal suites",
+   "2_backend_admits_stored_holder": "holds: holders with access_grants rows only",
+   "3_id_emitted_by_me_capabilities": "not proven: no test reads it through /me/capabilities. staging-route-admission shows both ids are among the published ids there, cited by no catalogue row",
+   "4_grant_written_by_designed_chain": "partly: in the named-permission catalogue; issuing not tested end to end",
+   "5_way_in": "holds: menu entry and route",
+   "6_record_producible_through_product": "does not hold: no admitted writer of unit versions, rules or attempts"
+  }
+ },
+ "owner_questions": [
+  "Should someone without the approve grant be able to enter a request? Default: no.",
+  "Is the attempt opener the 'assigned assessor'? Default: yes.",
+  "Who creates TVET unit versions, rules and attempts? Until a grant exists this feature has nothing to work on."
+ ],
+ "regenerated_files": [
+  "backend/openapi.json",
+  "backend/operation-catalogue.json",
+  "packages/shared/src/api/generated/operations.ts",
+  "apps/portal capability-ids.generated.json",
+  "docs/security/inventories/portal-release-calls.json and .md",
+  "scripts/wire-contract-inventory.json",
+  "docs/product/receipts/PROFILE-R2-PER-ID-TRACEABILITY.md",
+  "docs/security/inventories/production-mode-admission-census.json and .md, and their backend/test/fixtures/canonical-mount copies",
+  "the review-declaration comment in 20261110124405 (add-migration-review-declarations.mjs, comment lines only)"
  ]
 }

@@ -131,6 +131,7 @@
   - Approval appends the accommodation record (FR-006) bound to the request. The earlier one-step `POST /tvet/accommodations` stays deny-by-default for everyone, so it cannot approve past the two-person rule.
   - An assessor assigned to an assessment (the staff member recorded as having opened the attempt) MUST see only the approved adjustment of that attempt's learner, unit version and rule: never the reason, the requester or the approval reference. Anyone else is answered as not found.
   - Learners, unit versions and adjustments MUST be picked from bounded server lists, never typed as identifiers.
+  - A request or approval MUST be shown as done only on a 2xx answer. A lost answer, a 408 or a 5xx MUST be shown as not confirmed, and a retry MUST send the same idempotency key (INV-VERIFY-191).
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

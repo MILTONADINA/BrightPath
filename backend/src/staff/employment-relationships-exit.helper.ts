@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import {
   type ActorOrganizationScope,
   requiredOrganizationRecordScopeWhere,
@@ -43,6 +44,7 @@ export async function scheduleExitIn(
     scope,
     employmentId,
   );
+  await assertNotAuthor(tx, tenantId, employment, actorId);
   if (employment.status !== 'active') throw notSchedulable();
   if (
     Number.isNaN(effectiveAt.getTime()) ||
@@ -90,6 +92,36 @@ export async function scheduleExitIn(
     },
   });
   return transition;
+}
+
+/**
+ * CAP-EXIT: whoever recorded or changed an employment does not end it. One
+ * matching version is enough, so the read never depends on a page.
+ */
+async function assertNotAuthor(
+  tx: EmploymentTx,
+  tenantId: string,
+  employment: { id: string; organization_id: string; created_by: string },
+  actorId: string,
+): Promise<void> {
+  const own =
+    employment.created_by === actorId ||
+    (await tx.hr_employment_versions.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: employment.organization_id,
+        employment_id: employment.id,
+        actor_id: actorId,
+      },
+      select: { id: true },
+    }));
+  if (own) {
+    throw new ForbiddenException({
+      code: ErrorCode.AUTH_ROLE_INSUFFICIENT,
+      message:
+        'Whoever recorded or changed this employment cannot schedule its end.',
+    });
+  }
 }
 
 export function notSchedulable(): DomainException {

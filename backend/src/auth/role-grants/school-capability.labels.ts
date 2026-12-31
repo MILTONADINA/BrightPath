@@ -13,6 +13,22 @@ export interface SchoolCapabilityLabel {
 }
 
 const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  'Staff employment records': {
+    'hr.employment.create': 'Record staff employment',
+    'hr.employment.version': 'Change staff employment terms',
+    'hr.employment.read': 'View staff employment records',
+    'hr.exit.schedule': 'Schedule and cancel staff exits',
+    'hr.linkage.read': 'Review staff record links and possible duplicates',
+    'hr.partition.contact.read': 'Read staff contact details',
+    'hr.partition.identity.read': 'Read staff identity and right-to-work evidence',
+    'hr.partition.safeguarding.read': 'Read staff safeguarding check results',
+    'hr.partition.qualifications.read': 'Read staff qualification records',
+    'hr.partition.health.read': 'Read staff health and accommodation records',
+    'hr.partition.conduct.read': 'Read staff conduct and grievance records',
+    'hr.partition.performance.read': 'Read staff performance records',
+    'hr.partition.compensation.read': 'Read staff compensation terms',
+    'hr.partition.bank_tax.read': 'Read staff bank and tax details',
+  },
   Examinations: {
     EXAM_ACCOMMODATION_DECIDE: 'Decide exam accommodation requests',
     EXAM_ATTENDANCE_RECORD: 'Record attendance at exams',

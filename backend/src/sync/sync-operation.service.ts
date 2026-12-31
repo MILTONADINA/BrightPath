@@ -28,6 +28,7 @@ import {
   versionedConflictError,
 } from './sync-operation-conflict-result';
 import {
+  IntentDispatch,
   OperationCommitDeps,
   Run,
   SyncOperationResult,
@@ -86,6 +87,9 @@ export class SyncOperationService {
     journeys: Partial<
       Record<SyncOperationId, OfflineJourneyDescriptor>
     > = SYNC_OPERATION_JOURNEYS,
+    // The routes pass the replay dispatch (INV-AUTHZ-597).
+    dispatch: IntentDispatch = (effect) =>
+      this.prisma.$transaction(effect, SERIALIZABLE_TX),
   ): Promise<SyncOperationResult> {
     const validated = validateOperation(dto, profile, journeys);
     // FR-013: a captured authority tuple that no longer holds is a typed
@@ -137,10 +141,7 @@ export class SyncOperationService {
     };
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.prisma.$transaction(
-          (tx) => commitOperation(this.deps, tx, run),
-          SERIALIZABLE_TX,
-        );
+        return await dispatch((tx) => commitOperation(this.deps, tx, run));
       } catch (err) {
         if (isRetryable(err) && attempt < MAX_TX_ATTEMPTS) continue;
         throw await this.retainConflict(err, run);

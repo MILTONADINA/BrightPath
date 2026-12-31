@@ -26,6 +26,11 @@ import {
 
 export type SyncOperationResult = SyncUpsertResult | { success: true };
 
+/** Runs one intent's commit in the transaction that records its replay. */
+export type IntentDispatch = (
+  effect: (tx: JoinableDbClient) => Promise<SyncOperationResult>,
+) => Promise<SyncOperationResult>;
+
 export interface OperationCommitDeps {
   helper: SyncHelperService;
   upsertService: SyncUpsertService;

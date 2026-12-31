@@ -5728,6 +5728,25 @@ operations from hand-written lists and dependencies, not from the register.
 **Enforced by:**
 `backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
 
+### INV-AUTHZ-597 — A stored offline intent MUST enter only through the replay dispatch
+
+**Applies to:** `POST /sync/intents` and `POST /sync/intents/batch`.
+
+**Normative:** Each intent, single or batch item, MUST be served by the replay dispatch under
+its own `intent_id` and `idempotency_key`, with a declared replay contract for its operation.
+The reservation, the effect and the completion record MUST commit in one transaction. A send
+with no intent id or key, or of an operation with no contract, MUST be refused with nothing
+written. A replay MUST NOT produce a second effect. A refused send MUST leave no reservation.
+
+**Falsified by:** an effect written by one of these routes with no replay record, a second
+effect from a resent intent, or a write from a send that names no intent id.
+
+**Why:** A device resends after a lost response. An entry that skips the dispatch has no
+stored identity to answer the resend with.
+
+**Enforced by:** `backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts`
+and `backend/src/sync/sync-intent-replay-policy.spec.ts`.
+
 ## INV-CONTRACT — agreement between two surfaces
 
 ### INV-CONTRACT-001 — The OpenAPI document MUST match the controllers

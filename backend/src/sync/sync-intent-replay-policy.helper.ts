@@ -3,41 +3,54 @@
  * POST /sync/intents and POST /sync/intents/batch.
  *
  * Feature 57 owns the routes and the offline envelope; feature 56 owns the
- * durable idempotency, INDETERMINATE semantics and operation-specific replay
- * (feature-57 Assumptions). One transport route carries several catalogue
- * operations, selected by the generated record's `operation_id` body field
- * (@ApiReplayPolicyByBody), never by the HTTP method. A value without a
- * declaration is refused by the replay dispatch before any write.
+ * durable idempotency and replay. Every intent goes through the replay
+ * dispatch (INV-AUTHZ-597, b1231 default 14): one transport route carries
+ * several catalogue operations, selected by the generated record's
+ * `operation_id` (never by the HTTP method), and each batch item is its own
+ * intent. A value without a declaration is refused before any write.
  *
- * NOTHING is declared yet (deny by default, never guessed):
- *  - neither feature 56, feature 57 nor BLUEPRINT.md names the typed replay
- *    semantic (CREATE / AGGREGATE_REPLACE / ...) or the client replay policy of
- *    any sync operation, and the binding of the feature 56 sync anchor to a
- *    route is an open owner question;
- *  - the operation runners need a SERIALIZABLE transaction of their own
- *    (SyncOperationService), which the intent transaction cannot honour while
- *    it holds the reservation, the effect and the completion record (FR-004);
- *  - clinic_visits is never offline-admissible (feature 07, feature 57 Data
- *    Requirements) and is absent from the catalogue.
- * A batch body carries per-item records and no top-level `operation_id`, so
- * the batch is refused by the same declaration until the per-item binding is
- * decided. The routes also stay behind the feature 28 profile gate and the
- * replay window (IDEMPOTENCY.WINDOW.NOT_CONFIGURED, O-56-1).
+ * PROVISIONAL (b1231 default 14; neither feature 56 nor 57 names them):
+ *  - an upsert replaces the whole record under its `base_version`
+ *    (AGGREGATE_REPLACE); a delete is a STATE_TRANSITION under it;
+ *  - `catalogueOperationId` is a placeholder until ADR-007 assigns ids;
+ *  - the reservation names no school: the operation service derives it from
+ *    the record and checks it on every send.
+ * The replay window and retention stay named configuration (O-56-1): without
+ * them every send answers IDEMPOTENCY.WINDOW.NOT_CONFIGURED.
  */
 import { applyDecorators } from '@nestjs/common';
 import {
   ApiReplayPolicyByBody,
   type ApiReplayPolicyInput,
 } from '../common/api-replay/api-replay-policy.decorator';
-import type { SyncOperationId } from './sync-operation-catalogue';
+import type { ApiReplayPerIntentRequest } from '../common/api-replay/api-replay-per-intent.helper';
+import {
+  SYNC_OPERATION_CATALOGUE,
+  SYNC_OPERATION_IDS,
+  type SyncOperationId,
+} from './sync-operation-catalogue';
+import type { IntentDispatch } from './sync-operation-commit.helper';
 
 /** The generated record's field that selects the catalogue operation. */
 export const SYNC_INTENT_REPLAY_FIELD = 'operation_id';
 
-/** Declared replay contracts per catalogue operation: none admitted yet. */
+const contract = (id: SyncOperationId): ApiReplayPolicyInput => ({
+  catalogueOperationId: `SYNC.${id.toUpperCase()}`,
+  semantic:
+    SYNC_OPERATION_CATALOGUE[id].action === 'delete'
+      ? 'STATE_TRANSITION'
+      : 'AGGREGATE_REPLACE',
+  schoolScoped: false,
+  digestVersion: 1,
+  baseVersionFields: ['base_version'],
+});
+
+/** One replay contract per operation of the closed sync catalogue. */
 export const SYNC_INTENT_REPLAY_OPERATIONS: Readonly<
   Partial<Record<SyncOperationId, ApiReplayPolicyInput>>
-> = Object.freeze({});
+> = Object.freeze(
+  Object.fromEntries(SYNC_OPERATION_IDS.map((id) => [id, contract(id)])),
+);
 
 /** Declares the per-operation replay contract of the sync intent routes. */
 export function ApiSyncIntentReplay() {
@@ -45,6 +58,21 @@ export function ApiSyncIntentReplay() {
     ApiReplayPolicyByBody({
       field: SYNC_INTENT_REPLAY_FIELD,
       operations: SYNC_INTENT_REPLAY_OPERATIONS,
+      perIntent: { batchField: 'items' },
     }),
   );
+}
+
+/**
+ * The request's replay dispatch for one intent (`item`: its batch position).
+ * The product mounts the dispatcher globally (ApiReplayModule), so every
+ * request to these routes has one. Undefined only in a harness that mounts the
+ * controller without it, as for every declared replay route.
+ */
+export function syncIntentDispatch(
+  req: ApiReplayPerIntentRequest,
+  item?: number,
+): IntentDispatch | undefined {
+  const run = req.apiReplayRun;
+  return run && ((effect) => run(effect, item));
 }

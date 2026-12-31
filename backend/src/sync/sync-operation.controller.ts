@@ -35,7 +35,10 @@ import {
   ApiSyncIntentStatusOk,
   ApiSyncPushBody,
 } from './sync-push-body.decorator';
-import { ApiSyncIntentReplay } from './sync-intent-replay-policy.helper';
+import {
+  ApiSyncIntentReplay,
+  syncIntentDispatch,
+} from './sync-intent-replay-policy.helper';
 import { SyncIntentAdmissionGate } from './sync-intent-admission.guard';
 import {
   assertSyncWritePrincipal,
@@ -52,19 +55,10 @@ import {
 import { SyncConflictContentInterceptor } from './sync-conflict-content.interceptor';
 
 /**
- * POST /sync/intents: the only offline write path (feature 57 FR-008). Accepts
- * one generated, allowlisted operation record; table names and action
- * envelopes are refused by SyncController and never reach a write here.
- * POST /sync/intents/batch returns a typed result per item (FR-012) and
- * GET /sync/intents/:intentId/status is the authenticated INDETERMINATE
- * recovery read.
- *
- * Every route answers its admission gate first (sync-intent-admission.guard:
- * the online operation's rule; in a release-restricted runtime `sync.replay`,
- * RELEASE.OPERATION.DISABLED while unlisted). The effectful routes carry the
- * feature 56 replay declaration keyed by `operation_id`
- * (sync-intent-replay-policy.helper.ts), served by the global replay dispatch.
- * (POST /sync/operations belongs to the feature 39 typed-operation intake.)
+ * POST /sync/intents: the only offline write path (feature 57 FR-008), one
+ * generated, allowlisted record; /batch answers each item (FR-012) and the
+ * status read recovers an INDETERMINATE one. Admission is
+ * sync-intent-admission.guard; every intent is served by the replay dispatch.
  */
 @ApiTags('Sync')
 @ApiBearerAuth('supabase-jwt')
@@ -102,7 +96,15 @@ export class SyncOperationController {
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new BadRequestException('Tenant context required');
     assertSyncWritePrincipal(req); // the principal acts only as itself
-    return this.operations.submit(dto, req.user.sub, tenantId, req.userRoles);
+    return this.operations.submit(
+      dto,
+      req.user.sub,
+      tenantId,
+      req.userRoles,
+      undefined,
+      undefined,
+      syncIntentDispatch(req),
+    );
   }
 
   @Post('intents/batch')
@@ -125,6 +127,7 @@ export class SyncOperationController {
       tenantId,
       req.userRoles,
       () => impersonatedSyncWriteRefusal(req),
+      (index) => syncIntentDispatch(req, index),
     );
   }
 

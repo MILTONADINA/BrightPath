@@ -3,11 +3,10 @@
  * chain in PGlite: a typed intent is admitted by the rule of its online
  * operation, checked again when it is sent.
  *
- * Real: RolesGuard, the intent admission guard and the services. Only
- * SupabaseGuard is stubbed, to say who is signed in. The admitting cases run
- * WITHOUT the global feature 56 replay dispatch; the last case mounts it and
- * pins that the shipped product still refuses a submit (no sync operation has a
- * declared replay contract). The teachers are ROLE-LABEL teachers who also hold the stored
+ * Real: RolesGuard, the intent admission guard, the global feature 56 replay
+ * dispatch with the product's own window loader, and the services. Only
+ * SupabaseGuard is stubbed, to say who is signed in. Every intent goes through
+ * the replay dispatch (INV-AUTHZ-597). The teachers are ROLE-LABEL teachers who also hold the stored
  * capture grant: a holder of only a stored grant waits for staff admission.
  */
 import { randomUUID } from 'node:crypto';
@@ -44,7 +43,7 @@ import { SyncUpsertService } from './sync-upsert.service';
 describe('a typed intent is admitted like its online operation', () => {
   let db: ReleaseAuthorityDb;
   let app: INestApplication;
-  let shipped: INestApplication;
+  let unconfigured: INestApplication;
   let prisma: PrismaService;
   let tenant: string;
   let school: string;
@@ -220,8 +219,10 @@ describe('a typed intent is admitted like its online operation', () => {
     return answer.body[0] as { status: string; code?: string };
   };
 
-  /** `replayDispatch`: the global feature 56 interceptor the product mounts. */
-  async function boot(replayDispatch: boolean): Promise<INestApplication> {
+  /** `env`: what the product's replay window loader reads at boot. */
+  async function boot(
+    env: Record<string, string | undefined>,
+  ): Promise<INestApplication> {
     const moduleRef = await Test.createTestingModule({
       controllers: [
         SyncOperationController,
@@ -237,18 +238,8 @@ describe('a typed intent is admitted like its online operation', () => {
         SyncDeleteAuthzService,
         { provide: PrismaService, useValue: prisma },
         { provide: AuditService, useValue: { log: jest.fn() } },
-        ...(replayDispatch
-          ? [
-              {
-                provide: API_REPLAY_CONFIG,
-                useValue: loadApiReplayConfig(process.env),
-              },
-              {
-                provide: APP_INTERCEPTOR,
-                useClass: ApiReplayDispatchInterceptor,
-              },
-            ]
-          : []),
+        { provide: API_REPLAY_CONFIG, useValue: loadApiReplayConfig(env) },
+        { provide: APP_INTERCEPTOR, useClass: ApiReplayDispatchInterceptor },
       ],
     })
       .overrideGuard(SupabaseGuard)
@@ -282,13 +273,13 @@ describe('a typed intent is admitted like its online operation', () => {
     await grant(labelOnly, school);
     await classWithLearner(teacher);
 
-    app = await boot(false);
-    shipped = await boot(true);
+    app = await boot({ BP_API_REPLAY_RETENTION_MS: '172800000' });
+    unconfigured = await boot({});
   }, 600_000);
 
   afterAll(async () => {
     await app?.close();
-    await shipped?.close();
+    await unconfigured?.close();
     await db?.stop();
   });
 
@@ -453,24 +444,119 @@ describe('a typed intent is admitted like its online operation', () => {
     expect(await counts()).toEqual(before);
   });
 
-  it('the replay dispatch of the product still refuses a submit, writing nothing', async () => {
+  const effects = async () => ({
+    ...(await counts()),
+    reservations: await prisma.idempotency_keys.count({
+      where: { tenant_id: tenant },
+    }),
+    audits: await prisma.audit_logs.count({
+      where: { tenant_id: tenant, action: 'sync.operation.commit' },
+    }),
+  });
+
+  it('INV-AUTHZ-597: a stored intent is sent, applied once and replayed once', async () => {
     session = { sub: teacher };
-    const before = await counts();
     const record = register(randomUUID(), nextDate());
-    const server = shipped.getHttpServer();
-    for (const [path, body] of [
-      ['/api/v1/sync/intents', record],
-      ['/api/v1/sync/intents/batch', { items: [record] }],
-    ] as const) {
-      const answer = await request(server)
-        .post(path)
-        .set('Idempotency-Key', record.idempotency_key)
-        .send(body);
+    const before = await effects();
+
+    expect((await sent(record)).status).toBe('COMMITTED');
+    const once = {
+      records: before.records + 1,
+      intents: before.intents + 1,
+      reservations: before.reservations + 1,
+      audits: before.audits + 1,
+    };
+    expect(await effects()).toEqual(once);
+
+    const replayed = await single(record);
+    expect(replayed.status).toBe(201);
+    expect(replayed.headers['idempotent-replay']).toBe('true');
+    expect(await effects()).toEqual(once);
+    expect(await marks(record.record_id)).toEqual(['present']);
+  }, 120_000);
+
+  it('a direct send without its key or intent id is refused, writing nothing', async () => {
+    session = { sub: teacher };
+    const before = await effects();
+    const record = register(randomUUID(), nextDate());
+    const post = () => http().post('/api/v1/sync/intents');
+    for (const call of [
+      () => post().send(record),
+      () => post().set('Idempotency-Key', 'another-key').send(record),
+      () =>
+        post()
+          .set('Idempotency-Key', record.idempotency_key)
+          .send({ ...record, intent_id: undefined }),
+    ]) {
+      const answer = await call();
       expect(answer.status).toBe(400);
       expect(JSON.stringify(answer.body)).toContain(
         'IDEMPOTENCY.KEY.UNSUPPORTED',
       );
     }
-    expect(await counts()).toEqual(before);
+    expect(await effects()).toEqual(before);
+  });
+
+  it('a refused send reserves nothing and succeeds once the grant is back', async () => {
+    session = { sub: teacher };
+    await prisma.access_grants.updateMany({
+      where: { tenant_id: tenant, principal_id: teacher },
+      data: { status: 'REVOKED' },
+    });
+    const before = await effects();
+    const record = register(randomUUID(), nextDate());
+    expect((await sent(record)).status).toBe('UNAUTHORIZED');
+    expect((await single(record)).status).toBe(403);
+    expect(await effects()).toEqual(before);
+
+    await grant(teacher, school);
+    expect((await sent(record)).status).toBe('COMMITTED');
+    expect((await effects()).intents).toBe(before.intents + 1);
+  }, 120_000);
+
+  it('a conflicted intent sent again answers the same conflict, stored once', async () => {
+    session = { sub: teacher };
+    const date = nextDate();
+    const made = register(randomUUID(), date);
+    expect((await sent(made)).status).toBe('COMMITTED');
+    const stale = register(
+      made.record_id,
+      date,
+      'absent',
+      '2020-01-01T00:00:00.000Z',
+    );
+    const conflicts = () =>
+      prisma.sync_conflicts.count({ where: { tenant_id: tenant } });
+    const before = await conflicts();
+
+    expect((await sent(stale)).status).toBe('CONFLICTED');
+    expect((await sent(stale)).status).toBe('CONFLICTED');
+    expect((await single(stale)).status).toBe(409);
+
+    expect(await conflicts()).toBe(before + 1);
+    expect(await marks(made.record_id)).toEqual(['present']);
+  }, 120_000);
+
+  it('without an admitted replay window nothing is sent and the phone keeps the intent', async () => {
+    session = { sub: teacher };
+    const before = await effects();
+    const record = register(randomUUID(), nextDate());
+    const server = unconfigured.getHttpServer();
+
+    const many = await request(server)
+      .post('/api/v1/sync/intents/batch')
+      .send({ items: [record] });
+    expect(many.body[0]).toMatchObject({
+      status: 'PENDING',
+      code: 'IDEMPOTENCY.WINDOW.NOT_CONFIGURED',
+    });
+    const one = await request(server)
+      .post('/api/v1/sync/intents')
+      .set('Idempotency-Key', record.idempotency_key)
+      .send(record);
+    expect(JSON.stringify(one.body)).toContain(
+      'IDEMPOTENCY.WINDOW.NOT_CONFIGURED',
+    );
+    expect(await effects()).toEqual(before);
   });
 });

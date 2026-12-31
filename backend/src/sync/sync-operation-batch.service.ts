@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { SyncOperationService } from './sync-operation.service';
+import type { IntentDispatch } from './sync-operation-commit.helper';
 import {
   SyncOperationBatchItemDto,
   isSyncOperationId,
@@ -36,14 +37,22 @@ export class SyncOperationBatchService {
     // A per-item refusal decided from the request (an impersonated session,
     // sync-impersonation.helper): typed per item, never one opaque status.
     refuse: (item: SyncOperationBatchItemDto) => Error | null = () => null,
+    // The replay dispatch of the item at this position (INV-AUTHZ-597).
+    dispatchAt?: (index: number) => IntentDispatch | undefined,
   ): Promise<SyncBatchItemResult[]> {
     const results: SyncBatchItemResult[] = [];
-    for (const item of items) {
+    for (const [index, item] of items.entries()) {
       const refusal = refuse(item);
       results.push(
         refusal
           ? { intent_id: item.intent_id, ...classifySyncBatchError(refusal) }
-          : await this.submitOne(item, userId, tenantId, roles),
+          : await this.submitOne(
+              item,
+              userId,
+              tenantId,
+              roles,
+              dispatchAt?.(index),
+            ),
       );
     }
     return results;
@@ -54,6 +63,7 @@ export class SyncOperationBatchService {
     userId: string,
     tenantId: string,
     roles?: string[],
+    dispatch?: IntentDispatch,
   ): Promise<SyncBatchItemResult> {
     const operationId = item.operation_id;
     try {
@@ -64,7 +74,15 @@ export class SyncOperationBatchService {
         );
       }
       const record = { ...item, operation_id: operationId };
-      await this.operations.submit(record, userId, tenantId, roles);
+      await this.operations.submit(
+        record,
+        userId,
+        tenantId,
+        roles,
+        undefined,
+        undefined,
+        dispatch,
+      );
       return { intent_id: item.intent_id, status: 'COMMITTED' };
     } catch (err) {
       return { intent_id: item.intent_id, ...classifySyncBatchError(err) };

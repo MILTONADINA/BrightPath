@@ -388,9 +388,15 @@ CTO ruling, recorded as given; an owner may change it. Catalogue row ids: the ex
 - **B-2 (BP-OFFLINE-CONFLICT-001, FR-032): never overwritten silently.** A register somebody else changed meanwhile is answered as a conflict, left unchanged, and shown to the sender with a plain reason. A correction of a committed register needs a reason that an offline record does not carry, so it is a conflict too (PROVISIONAL, owner question).
 - **C-1: device proof is a launch step, not done here.** Before the native release profile is enabled, prove on a real phone: the Android Keystore / iOS Keychain custody of the local-store key, SQLCipher at rest, capture offline, process death, reconnect and send, and the "Needs attention" reasons. No host test stands in for it.
 
-**Open in this piece.** `POST /sync/intents` and `POST /sync/intents/batch` still carry the feature 56 body-keyed replay declaration, which declares no operation, so the product's global replay dispatch refuses both with `IDEMPOTENCY.KEY.UNSUPPORTED` before the handler. A-1 and A-5 are proved on the routes without that dispatch; the send of a stored intent is not available in the product until the declaration question is decided. The native release gate on the phone stays disabled.
+**Sending (PROVISIONAL, b1231 default 14; INV-AUTHZ-597).**
 
-Proved in `backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts` (A-1 to A-5, B-2 server side) and `apps/flutter/test/features/attendance/attendance_intent_journey_test.dart` (A-2 and B-1, B-2 on the phone).
+- **A-6 (BP-OFFLINE-SEND-001): one way in.** Every intent MUST be served by the feature 56 replay dispatch, on `POST /sync/intents` and per item on `POST /sync/intents/batch`. Its reservation, its effect and its completion record commit together. A single send without its `Idempotency-Key` (the record's own `idempotency_key`) or without an `intent_id` MUST be refused before any read of the record. Accept: a stored intent is sent, applied once and replayed once.
+- A refused or conflicted intent MUST leave no reservation, so a later send is judged again; a conflict is retained once and answers alike.
+- Until the replay window and retention are configured (`BP_API_REPLAY_RETENTION_MS`, O-56-1) every send is refused `IDEMPOTENCY.WINDOW.NOT_CONFIGURED`; a batch item answers PENDING, so the phone keeps the intent.
+
+The native release gate on the phone stays disabled.
+
+Proved in `backend/src/sync/sync-intent-admission.postgres.repo-contract.test.ts` (A-1 to A-6, B-2 server side) and `apps/flutter/test/features/attendance/attendance_intent_journey_test.dart` (A-2 and B-1, B-2 on the phone).
 
 ### Decisions applied 2026-10-09
 

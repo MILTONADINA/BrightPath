@@ -1,7 +1,11 @@
-import { Reflector } from '@nestjs/core';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { DECORATORS } from '@nestjs/swagger';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { ApiReplayDispatchInterceptor } from '../common/api-replay/api-replay-dispatch.interceptor';
+import { ApiReplayModule } from '../common/api-replay/api-replay.module';
 import { SKIP_IDEMPOTENCY_KEY } from '../common/skip-idempotency.decorator';
 import {
   apiReplayBinding,
@@ -25,8 +29,8 @@ import {
 /**
  * Feature 57 owns POST /sync/intents and POST /sync/intents/batch; feature 56
  * owns their replay semantics. The routes carry a body-keyed replay declaration
- * (operation_id selects the operation, never the HTTP method) that declares no
- * operation yet, so the dispatch refuses every request before any write.
+ * (operation_id selects the operation, never the HTTP method) with one contract
+ * per catalogue operation; anything else is refused before any write.
  */
 const refusalCode = (fn: () => unknown): unknown => {
   try {
@@ -73,33 +77,37 @@ describe('feature 56 replay attached to the feature 57 intent routes', () => {
     );
   });
 
-  it('no sync operation has a declared replay contract yet (never guessed)', () => {
-    expect(Object.keys(SYNC_INTENT_REPLAY_OPERATIONS)).toEqual([]);
+  it('every operation of the closed catalogue declares one replay contract', () => {
+    expect(Object.keys(SYNC_INTENT_REPLAY_OPERATIONS).sort()).toEqual(
+      [...SYNC_OPERATION_IDS].sort(),
+    );
+    const declared = reflector.get(API_REPLAY_BODY_POLICY_KEY, handlers.submit);
+    expect(declared).toMatchObject({ perIntent: { batchField: 'items' } });
   });
 
-  it('every catalogue operation, and a batch body, is refused before any write', () => {
+  it('a value outside the catalogue, or none, is refused before any write', () => {
     const declared = reflector.get(API_REPLAY_BODY_POLICY_KEY, handlers.submit);
-    for (const operation_id of [
-      ...SYNC_OPERATION_IDS,
-      'clinic_visits.upsert',
-    ]) {
+    for (const body of [{ operation_id: 'clinic_visits.upsert' }, {}]) {
       expect(
         refusalCode(() =>
-          apiReplayRequestPolicy(
-            replayRequest({ body: { operation_id } } as never),
-            declared,
-          ),
+          apiReplayRequestPolicy(replayRequest({ body } as never), declared),
         ),
       ).toBe(ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED);
     }
-    expect(
-      refusalCode(() =>
-        apiReplayRequestPolicy(
-          replayRequest({ body: { items: [] } } as never),
-          declared,
-        ),
-      ),
-    ).toBe(ErrorCode.IDEMPOTENCY_KEY_UNSUPPORTED);
+  });
+
+  it('INV-AUTHZ-597: the product mounts the dispatch on every request', () => {
+    const providers = Reflect.getMetadata('providers', ApiReplayModule) as {
+      provide?: unknown;
+      useClass?: unknown;
+    }[];
+    expect(providers).toContainEqual({
+      provide: APP_INTERCEPTOR,
+      useClass: ApiReplayDispatchInterceptor,
+    });
+    expect(readFileSync(join(__dirname, '../app.module.ts'), 'utf8')).toMatch(
+      /^ {4}ApiReplayModule,$/m,
+    );
   });
 
   it('a body-keyed declaration selects by the body value; the transport method never does', () => {

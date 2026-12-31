@@ -124,6 +124,25 @@ describe('feature 48 restricted-fund allocation', () => {
     ).toBe('finance.fund.allocate');
   });
 
+  it('J175-e holds a share lock on the fund while the allocation is written', async () => {
+    const { prisma, deps } = makeDeps({ allocatedMinor: 0n, refunds: [] });
+    await allocateToRestrictedFund(
+      deps,
+      actor('finance.fund.allocate'),
+      body('600000'),
+    );
+    const statements = prisma.$queryRaw.mock.calls.map((call) =>
+      (call as unknown as [TemplateStringsArray])[0].join('?'),
+    );
+    expect(statements).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /restricted_funds[\s\S]*organization_id[\s\S]*FOR SHARE/,
+        ),
+      ]),
+    );
+  });
+
   it('FR-005 a wrong fund currency or purpose, or a missing capability, is refused with nothing stored', async () => {
     const { prisma, deps } = makeDeps({ allocatedMinor: 0n, refunds: [] });
     expect(

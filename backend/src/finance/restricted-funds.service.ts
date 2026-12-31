@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
-import { Prisma, type restricted_funds } from '@prisma/client';
-import { AuditService } from '../audit/audit.service';
+import { Inject, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import {
+  ALUMNI_POLICY_AUDIT,
+  type PolicyAuditWriter,
+} from '../alumni/governed-policies/governed-policy-audit';
 import { PrismaService } from '../prisma/prisma.service';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
@@ -13,8 +16,8 @@ import type {
   RestrictedFundDraftDto,
   RestrictedFundListQueryDto,
   RestrictedFundUpdateDto,
-  RestrictedFundView,
 } from './dto/restricted-fund.dto';
+import { recordFundChange, view } from './restricted-funds.helper';
 
 type Capability = 'finance.fund.allocate' | 'finance.fund.correct';
 const READERS: Capability[] = ['finance.fund.allocate', 'finance.fund.correct'];
@@ -24,52 +27,53 @@ const scopeOf = (actor: AlumniOecActor) => ({
   organization_id: actor.organizationId,
 });
 
-const view = (row: restricted_funds): RestrictedFundView => ({
-  id: row.id,
-  purpose_ref: row.purpose_ref,
-  currency: row.currency,
-  status: row.status,
-  version: row.version,
-  created_by: row.created_by,
-  approved_by: row.approved_by,
-  approved_at: row.approved_at?.toISOString() ?? null,
-  closed_at: row.closed_at?.toISOString() ?? null,
-});
-
 /** J175: draft, edit, approve (second person), close and read a restricted fund. */
 @Injectable()
 export class RestrictedFundsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
+    @Inject(ALUMNI_POLICY_AUDIT) private readonly audit: PolicyAuditWriter,
   ) {}
 
   async draft(actor: AlumniOecActor, body: RestrictedFundDraftDto) {
     await this.require(actor, 'fund.draft', ['finance.fund.allocate']);
     const where = { ...scopeOf(actor), draft_intent_id: body.intent_id };
-    const prior = await this.prisma.restricted_funds.findFirst({ where });
-    if (prior) {
+    const replay = async () => {
+      const prior = await this.prisma.restricted_funds.findFirst({ where });
       if (
-        prior.created_by !== actor.userId ||
-        prior.purpose_ref !== body.purpose_ref ||
-        prior.currency !== body.currency
+        prior &&
+        (prior.created_by !== actor.userId ||
+          prior.purpose_ref !== body.purpose_ref ||
+          prior.currency !== body.currency)
       )
         throw domainError(ErrorCode.ALUMNI_INTENT_REUSED);
-      return view(prior);
-    }
-    return this.prisma.$transaction(async (tx) => {
-      const row = await tx.restricted_funds.create({
-        data: {
-          ...where,
-          purpose_ref: body.purpose_ref,
-          currency: body.currency,
-          status: 'DRAFT',
-          created_by: actor.userId,
-        },
+      return prior && view(prior);
+    };
+    const prior = await replay();
+    if (prior) return prior;
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const row = await tx.restricted_funds.create({
+          data: {
+            ...where,
+            purpose_ref: body.purpose_ref,
+            currency: body.currency,
+            status: 'DRAFT',
+            created_by: actor.userId,
+          },
+        });
+        await recordFundChange(this.audit, tx, actor, 'CREATE', row);
+        return view(row);
       });
-      await this.record(tx, actor, 'CREATE', row);
-      return view(row);
-    });
+    } catch (error) {
+      // J175-d: the other request with this intent stored its row first.
+      const stored =
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002' &&
+        (await replay());
+      if (stored) return stored;
+      throw error;
+    }
   }
 
   async update(
@@ -89,6 +93,17 @@ export class RestrictedFundsService {
 
   async approve(actor: AlumniOecActor, id: string, expected: number) {
     await this.require(actor, 'fund.approve', ['finance.fund.correct']);
+    const own = await this.prisma.restricted_funds.findFirst({
+      where: { ...scopeOf(actor), id, created_by: actor.userId },
+    });
+    // J175-b: a duty conflict, audited, not a stale version.
+    if (own)
+      await refuse(
+        { prisma: this.prisma, audit: this.audit },
+        actor,
+        'fund.approve',
+        { code: ErrorCode.ALUMNI_CONTRIBUTION_ACTOR_CONFLICTED },
+      );
     return this.transition(
       actor,
       id,
@@ -155,7 +170,7 @@ export class RestrictedFundsService {
       const row = await tx.restricted_funds.findFirst({ where: scope });
       if (!row) throw notFound();
       if (changed.count !== 1) throw domainError(ErrorCode.STALE_VERSION);
-      await this.record(tx, actor, 'UPDATE', row);
+      await recordFundChange(this.audit, tx, actor, 'UPDATE', row);
       return view(row);
     });
   }
@@ -174,25 +189,5 @@ export class RestrictedFundsService {
           code: ErrorCode.ALUMNI_CAPABILITY_MISSING,
         },
       );
-  }
-
-  private record(
-    tx: Prisma.TransactionClient,
-    actor: AlumniOecActor,
-    action: 'CREATE' | 'UPDATE',
-    row: restricted_funds,
-  ) {
-    return this.audit.logAwait(
-      {
-        tenantId: actor.tenantId,
-        userId: actor.userId,
-        schoolId: actor.organizationId,
-        action,
-        resourceType: 'finance.restricted_fund',
-        resourceId: row.id,
-        changes: { status: row.status, version: row.version },
-      },
-      { tx },
-    );
   }
 }

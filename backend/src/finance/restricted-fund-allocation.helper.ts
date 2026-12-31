@@ -182,6 +182,13 @@ export async function allocateToRestrictedFund(
       body.contribution_family_id,
     );
     if (!settlement) return { refused: ErrorCode.RESOURCE_NOT_FOUND } as const;
+    // J175-e: a close waits until this allocation commits.
+    await tx.$queryRaw`
+      SELECT id FROM restricted_funds
+      WHERE id = ${body.fund_id}::uuid
+        AND tenant_id = ${actor.tenantId}::uuid
+        AND organization_id = ${actor.organizationId}::uuid
+      FOR SHARE`;
     const fund = await tx.restricted_funds.findFirst({
       where: { ...scope, id: body.fund_id },
     });

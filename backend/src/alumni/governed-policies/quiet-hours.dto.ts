@@ -71,3 +71,15 @@ export class QuietHoursListQueryDto extends PolicyListQueryDto {
   @IsUUID()
   organizationId!: string;
 }
+
+export class QuietHoursInForceDto {
+  @ApiProperty({ type: String, nullable: true }) policyId!: string | null;
+  @ApiProperty() version!: number;
+  @ApiProperty() receiptId!: string;
+  @ApiProperty() timezone!: string;
+  @ApiProperty() startMinute!: number;
+  @ApiProperty() endMinute!: number;
+  @ApiProperty() effectiveFrom!: string;
+  @ApiProperty({ type: String, nullable: true })
+  effectiveUntil!: string | null;
+}

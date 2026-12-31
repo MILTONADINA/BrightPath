@@ -1,4 +1,13 @@
-import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseEnumPipe,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -16,6 +25,10 @@ import {
   PendingEvidenceSubmissionPageView,
   VerifiedEvidenceReceiptPageView,
 } from './dto/alumni-evidence-queue.dto';
+
+const familyPipe = new ParseEnumPipe(
+  Object.fromEntries(Object.keys(EVIDENCE_QUEUE_FAMILIES).map((k) => [k, k])),
+);
 
 const context = (req: AuthenticatedRequest, organizationId: string) => ({
   tenantId: requireTenantId(req.user?.tenant_id),
@@ -35,8 +48,8 @@ export class AlumniEvidenceQueueController {
   @ApiOperation({ summary: 'Verified receipts (keyset, <=100)' })
   @ProjectedResponse(VerifiedEvidenceReceiptPageView)
   receipts(
-    @Param('organizationId') organizationId: string,
-    @Param('family') family: string,
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Param('family', familyPipe) family: string,
     @Query() query: AlumniEvidenceQueueQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {
@@ -51,8 +64,8 @@ export class AlumniEvidenceQueueController {
   @ApiOperation({ summary: 'Submissions awaiting publication (keyset, <=100)' })
   @ProjectedResponse(PendingEvidenceSubmissionPageView)
   pending(
-    @Param('organizationId') organizationId: string,
-    @Param('family') family: string,
+    @Param('organizationId', ParseUUIDPipe) organizationId: string,
+    @Param('family', familyPipe) family: string,
     @Query() query: AlumniEvidenceQueueQueryDto,
     @Req() req: AuthenticatedRequest,
   ) {

@@ -28,7 +28,7 @@ import {
   AlumniOecFlagGate,
   AlumniOecReleaseGuard,
 } from '../alumni/alumni-oec-release.guard';
-import { resolveStaffActor } from '../alumni/alumni-onboarding-events-contribution.helper';
+import { fundActor } from './restricted-fund-actor.helper';
 import { RestrictedFundsService } from './restricted-funds.service';
 import {
   RestrictedFundDraftDto,
@@ -55,7 +55,7 @@ export class RestrictedFundsController {
   ) {}
 
   private actor(req: RoleScopedRequest, organizationId: string) {
-    return resolveStaffActor(req, organizationId, this.grants);
+    return fundActor(req, organizationId, this.grants);
   }
 
   @Post()

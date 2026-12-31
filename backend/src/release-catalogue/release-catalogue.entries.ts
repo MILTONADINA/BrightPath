@@ -976,6 +976,7 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
   scope: 'TENANT_SCHOOL' | 'TENANT_SCHOOL_RESOURCE';
   write: boolean;
   purpose: string;
+  duty?: string;
 }[] = [
   {
     id: 'alumni.quiet_hours_policy.draft',
@@ -1016,6 +1017,7 @@ const BUILD_ALUMNI_OPERATIONS: readonly {
     scope: 'TENANT_SCHOOL_RESOURCE',
     write: true,
     purpose: 'give or withdraw my own feedback consent',
+    duty: 'the participant alone chooses their own consent',
   },
   {
     id: 'alumni.event_feedback_grant.read',
@@ -1224,7 +1226,7 @@ const BUILD_ALUMNI_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
       : 'repeat the read',
     purpose: op.purpose,
     resource_scope: 'the caller tenant and leaf school',
-    duty_separation: 'the author never approves their own record',
+    duty_separation: op.duty ?? 'the author never approves their own record',
     projection: 'the stored record only; lists at most 100',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${op.id}`,

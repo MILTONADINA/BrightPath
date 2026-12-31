@@ -1,0 +1,68 @@
+{
+  "verdict": "PARTIAL",
+  "head": "fb9e7c300b (the report commits sit on top)",
+  "base": "origin/dev, last merged at a562202298; feature/cloud-b1229-b3-alumni-funds@ffa8f61f6b merged plainly",
+  "built": [
+    "J175: the fund routes pass the current session's proven second factor to the stored-grant reader, so a role-admitted person holding finance.fund.allocate or finance.fund.correct can act (PROVISIONAL, J175-a)",
+    "J175 findings: own-draft approval is ACTOR_CONFLICTED and audited; audit row carries purpose and currency; concurrent drafts with one intent replay; allocation holds FOR SHARE on the fund; fund lists use the policy audit port (no AuditService import)",
+    "J176: an impersonated session is refused on the participant feedback grant (verifier F2)",
+    "J177-J179: GET .../evidence/<family>/pending/submissions (3 operations, disabled, pending BP-ALUMNI-EVIDENCE-QUEUE-001) and a Publish control on the Evidence tab with no typed id",
+    "J177-J179 and J173: paging mode on the lists, response schemas on evidence and quiet-hours current routes, bounded subjectKey",
+    "openapi.json, operation catalogue and packages/shared regenerated"
+  ],
+  "already_on_branch": [
+    "J175-J179 routes, migration 20261229213400, pending catalogue rows, fund, consent and in-force evidence screens, menu entry 'Alumni records'",
+    "Quiet-hours MEDIUM verifier finding (fixed at 454cd938b0)"
+  ],
+  "missing": [
+    "J177-J179 submit control: no store of verified receipts exists and the receipt reader refuses, so there is nothing to list",
+    "J177-J179 withdraw: needs a typed column to tell a withdrawal from a receipt (migration) and an owner rule",
+    "J176-J179 and J175: release admission, flags, receipt reader and legal review (LB-06) still refuse",
+    "J175-J179: grant-only admitting case waits for staff admission on dev. No @AdmitsSchoolGrant door on the fund routes (dev's doors are pinned to capabilities with no second factor)",
+    "No real-route admitting test: the new specs are unit and component tests with doubles. The pending-submissions backend spec was not run red before its code",
+    "Join step, red and new on this branch: G3.3.catalogue-scope-census (2 tests: cataloguedTenantRoutes and decider pins; 14 routes of the alumni and fund pieces have no decider the census recognises) and G5.5 release-operation-disabled census (3 tests: compiledBindings and typedCatalogueBindings pins). Gate files were not edited",
+    "Join step: add 20261229213400_restricted_fund_lifecycle to the revert-first restore note of 20261110124445 through scripts/migration-review-declarations.json",
+    "Join step: Dart client (not regenerated, per the brief)",
+    "Migration 20261229213400_restricted_fund_lifecycle keeps its name; no number was issued in this brief",
+    "Menu entry 'Alumni records' has no BP-* binding, so a projected release menu does not show it",
+    "Verifier findings not closed: F4 closed; F8 and the matching INTENT_ID finding stay because the catalogue contract requires INTENT_ID for every effectful row (only the feedback grant duty text changed); F1, F5, F6 are on feature/cloud-b1229-b3-alumni-policy-finish; F7 and the six-point screen gaps are unchanged",
+    "J173's named-approver drafter from the merged branch was dropped from the policy binding, which is now identical to dev (dev's alumni.module.wiring spec requires that port to refuse)",
+    "Browser not opened",
+    "Join step pins, tests already red on base whose failure lists now include this branch's work: FR-007 immutable-id map and G3.3 'every catalogue entry has a row' and G1.6 classification (the alumni.* and finance.restricted_fund.* operations); FR-004 (organization_id/organizationId on this branch's school-scope DTOs: evidence, feedback grant, own registrations, quiet hours, restricted fund). The other ids and DTOs in those lists are not this branch's. Each new DTO field needs its review before the pin is taken",
+    "Join step: the G3.3 decider list is a closed list in G3.3.catalogue-scope-census.spec-helper.ts (deciderOf), and G3.3 pins are written only by scripts/census-pins.mjs",
+    "Wire contract check fails (floors 489<492 and 39<42, inventory stale, unmapped platform_school_offers.amount_minor). The floor lines are probably from this branch and the amount_minor line is not; neither was verified by running the check on dev. The three INV-VERIFY-078 wire-contract-roundtrip tests also fail, as on base by name. Join step: check-wire-contract-roundtrip.mjs --write, after reading the floor changes",
+    "Fund allocation routes still pass no second factor to the grant reader, so an approved fund has no role-admitted person who can allocate from it",
+    "The raw SQL (pending-submissions read and the fund FOR SHARE lock) has only run against test doubles, never against Postgres"
+  ],
+  "questions": [
+    "QUESTION: J177-J179 withdraw needs 1 migration. Who may withdraw a published version, and does a second person confirm it? PROVISIONAL default: no withdraw route.",
+    "Confirm that the fund routes pass the session's second factor to the grant reader (PROVISIONAL, J175-a; release flag still off).",
+    "Confirm pending requirements BP-ALUMNI-EVIDENCE-QUEUE-001 and BP-ALUMNI-OWN-REGISTRATION-READ-001 (ledger BM-242).",
+    "Should a store of verified receipts be built so evidence submit gets a control? PROVISIONAL default: no."
+  ],
+  "changed_assertions": [
+    "backend/src/finance/restricted-fund-allocation-proof.spec.ts: $queryRaw toHaveBeenCalledTimes(2) -> (4), one fund share lock per allocation",
+    "Added, not changed: resolver test for J175-a in alumni, and J175-e in restricted-fund-allocation.helper.spec.ts"
+  ],
+  "tests": {
+    "piece_specs": "backend restricted-funds.lifecycle, restricted-fund-allocation*, feedback-grant impersonation, governed-evidence, alumni.module: 18 suites, 247 passed. Portal alumni, navigation and hooks folders: 400 files, 3986 passed",
+    "comparison_method": "Base runs were on the earlier dev 2fd083dc0f, not on a562202298. Failing tests were compared by name; a test red on both can carry new lines from this branch.",
+    "final_head_backend": "fb9e7c300b, alumni|alumni-outcomes|finance|release-catalogue|common|auth|audit|prisma: 21 suites failed, 1841 passed; 35 tests failed, 24369 passed. Names not failing on base: G3.3 catalogue scope census (2) and G5.5 (3)",
+    "final_head_repo_contract": "8 suites failed, 164 passed; 39 tests failed, 1354 passed. Only name not failing on base: FR-003 quiz list (429 throttle), which passed 8/8 alone on an earlier head of this branch and also failed alone on base",
+    "red_on_base_but_now_also_listing_this_branch": "FR-004 (authority-field DTOs), FR-007 (immutable operation ids), G1.6 (separation-of-duty classification), G3.3 'every catalogue entry has a row'; see missing"
+  },
+  "checks": {
+    "backend_tsc": "exit 0 after the dev merge",
+    "portal_typecheck": "PASS, 0 errors",
+    "unbounded_queries": "PASS: 8837 backend files, 1847 findMany calls, zero unbounded",
+    "god_files": "PASS: 8430 source files scanned with four per-tree floors",
+    "persistence_contract_72": "exit 1; output identical to the run on the earlier dev (platform_* tables only)",
+    "migration_rls": "exit 1; output identical to the run on the earlier dev (platform_* tables only)",
+    "restore_note_dependencies": "FAIL: 292 notes, 21 problems; one is this piece's (see missing)",
+    "release_catalogue": "entries=275 failures=17 unmapped_new=17; no alumni or fund route among them",
+    "portal_release_calls": "inventory CURRENT; exit 1 on findings=4647, not compared with dev",
+    "wire_contract": "FAIL: inventory stale (join step)"
+  },
+  "guard_refusal": "While refreshing a scratch baseline worktree: '[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. Not retried in another form; dev comparisons use the runs taken before the last merge.",
+  "conflicts_left": "none; the only conflict with dev a562202298, operation-catalogue.json, was regenerated"
+}

@@ -1,0 +1,20 @@
+{
+ "verdict": "FIX",
+ "head": "6cd577bd0a7be9944845efd000ba035d4529417d",
+ "base": "origin/dev a609c822ae49cd98cae348bf8038b17129c61190 (merge-base 7901315941)",
+ "status": "first push: HIGH finding; spec tests and type checks still to run",
+ "criteria": [],
+ "findings": [
+  {
+   "severity": "HIGH",
+   "title": "School boundary: a sibling school's incident summaries reach a reviewer after the reporter moves school",
+   "where": "backend/src/security-ops/security-record-scope.helper.ts:18-19 and 44-75 (listIncidentsInScope filters only on the reporter's CURRENT profiles.organization_id; security_incidents.organization_id is never predicated); route backend/src/security-ops/security-ops.controller.ts:99 GET /security-ops/incidents",
+   "scenario": "An incident is recorded at school A (row organization_id = A). The reporter is transferred to school B (backend/src/tenancy-lifecycle/staff-transfer.helper.ts:294 moves profiles.organization_id). A person at B with an admin, principal or security role label, a stored security.incident.review grant at B and a proven second factor reads GET /security-ops/incidents and gets A's title, location, type, severity, time and status. Evidence stays closed (GET :id predicates the school). The guard's narrowing to [B] does not help, because the query scopes the reporter and not the record.",
+   "why_this_head": "On dev SecurityOpsModule binds no SECURITY_CAPABILITY_GRANTS, so the route refused everyone. 68ae88513d binds it and so opens this query. feature 33 says cross-school is an empty set for lists and every query carries the leaf organization_id.",
+   "fix": "Predicate incident.organization_id on the narrowed school in listIncidentsInScope (decide rows with a null organization_id fail closed), with a real-route test: an A incident whose reporter is now at B is absent for B. security_rounds has no school column and is listed by the officer's current school in the same way (helper lines 122-204): keep those reads closed, or decide the school of a round, before they open.",
+   "proof": "read from the code; not reproduced by a test"
+  }
+ ],
+ "follow_ups": [],
+ "not_done": []
+}

@@ -1,32 +1,45 @@
 {
-  "verdict": "ACCEPT",
+  "verdict": "FIX",
   "head": "055759d0fdd7559f4ddba152c795114580627165",
   "judged": "piece d776b8acc3..055759d0fd (last code commit f53649a71a). origin/dev seen at 216d4d59fe, not merged. Accepted as a piece, not as a join-ready head: see not_done.",
   "criteria": [
-    "Checked again at sending: PASS. The only transport.deliver call for a bulk notice is bulk-notice-send.helper.ts:45, after a second read of every rule (:35); a repeated decision returns before it (bulk-notice-decide.helper.ts:46). The withheld guardian's row is terminal. There is no queue or retry for bulk notices.",
+    "Checked again at sending for bulk notices: the second read exists (bulk-notice-send.helper.ts:35, before the only transport.deliver call at :45), a repeated decision returns first (bulk-notice-decide.helper.ts:46), the withheld row is terminal, no queue or retry. But it uses the same per-row rule, so finding H1 passes both reads: FAIL.",
     "Outbox path and its retries, parent's refusal: PASS. comm-outbox-recheck.helper.ts:166, inside the recheck every retry goes through; the row ends suppressed (reason RECIPIENT_OPTED_OUT, not a separate consent reason).",
     "Refused consent drops only that child's link, at approval and at sending: PASS by reading (bulk-notice-consent.helper.ts:44, :182, :203). No test has one guardian with two enrolled children of the class and one refused.",
     "Counts per kind of reason, no name, total only under 5: PASS. bulk-notice-left-out.helper.ts:18-27; asserted on the real HTTP answer (bulk-notice.FR-029.spec.ts:567, :581). The author's own list carries no counts (bulk-notice-left-out.helper.ts:83). The screen shows them (LeftOutCounts.tsx) and says so when they could not be counted.",
     "Tenant and school boundary: PASS. refusedPairs and the outbox read carry tenant_id and the learner of an already school-bound link.",
     "Permission and sign-in: PASS for this piece. It changes no guard, controller, module, catalogue or migration file.",
     "Money: not applicable.",
-    "Admitting cases over the real route with stored grants: PASS. Only SupabaseGuard and infrastructure providers are replaced; refusals for no grant, other tenant, sibling school, no second factor and support session (bulk-notice.FR-029.spec.ts:187-290). Grants are seeded in an in-memory store, not issued through the product route.",
+    "Admitting cases over the real route with stored grants: PASS. Only SupabaseGuard and infrastructure providers are replaced. Admit (bulk-notice.FR-029.spec.ts:214); no grant, other tenant, revoked grant on the draft and list routes (:196-212); sibling school and no second factor (:258); support session (:271). Grants are seeded in an in-memory store, not issued through the product route.",
     "Earlier verify finding F1 (approver never told how many are left out): fixed. Its parental-consent follow-up (builder calls it F2): built.",
-    "Can a user do it: yes, a holder of the stored grants, through the menu screen, where the release fences allow the routes. The five catalogue rows are on the pending list, so a release-restricted runtime does not offer them. Only the TEST transport is bound, so nothing is sent anywhere. A parent records the refusal on /parent/consent (ParentalConsentPage.tsx:32), a route admitted by role label."
+    "Can a user do it. Sending-time check and counts: a holder of the stored grants, through the menu screen, where the release fences allow the routes (the five catalogue rows are pending, so a release-restricted runtime does not offer them; only the TEST transport is bound). Parent's refusal: only where /parent/consent is served; release-profile-routes.ts:59 marks it ABSENT and no menu entry for it was found, and its route is admitted by role label.",
+    "Six points for the piece: 1 holds (real route); 2 holds (stored grants, real guard chain); 3 not checked (no GET /me/capabilities test run); 4 not shown (grants seeded); 5 bulk notices menu entry exists, the parent consent screen has none found; 6 not shown (grants, enrolments, guardian accounts and consent rows through product routes)."
   ],
-  "findings": [],
+  "findings": [
+    {
+      "id": "H1",
+      "severity": "HIGH",
+      "title": "A guardian account that opted out on one of its guardian records is still recorded as a recipient",
+      "where": "backend/src/communication/bulk-notice/bulk-notice-consent.helper.ts:182-203 (reasonFor is per guardian row; any passing row keeps the account and deletes its left-out reason)",
+      "detail": "SMS opt-in (guardians.sms_opt_in) and the purpose preference (comm_preferences.person_ref, set per record on /communication/preferences?person=<guardian id>) are per guardian row; the recipient is the account. Reproduced with a temporary probe of dropWithheldGuardians, not committed: one account, rows A and B linked to two children, preference opted_out on A: recipients ['acct'], left out empty. Approval and the sending-time read both call this function, and the approver is told nobody is left out.",
+      "reachability": "Judged from code, not run end to end: GuardiansService.create (POST guardians) has no collision check (student creation refuses only a shared phone or email); a guardian invitation takes contact_email from the request and accept requires only that the target row is unbound (identity-invitation-guardian-binding.helper.ts:170), not that the account holds no other row; no unique index naming guardians.user_id was found in supabase/migrations.",
+      "limits": "Needs two records bound to one account. Channel switch, ledger withdrawal and block are per account and are not affected. Inherited from d776b8acc3, not introduced by this piece; the earlier verify passed the same filter. Only the TEST transport is bound.",
+      "fix": "Decide opt-in and preference per account: if any guardian row of that account in the tenant (not only those linked to this class) has SMS opt-in off or a current opted_out preference, drop the account. Keep parental consent per child link. Add that case and the two-children one-refused case. Look at the outbox recheck, which reads one row per relationship."
+    }
+  ],
   "follow_ups": [
     "OWNER QUESTION: ConsentDialog.tsx stores every unticked box as granted=false (handleSubmit), so a parent who saves the required consents and leaves the optional 'communication' box empty is recorded as refusing. The outbox recheck now suppresses every purpose it carries for that child, absence alerts included. This matches the ruling and no mandatory basis is admitted today; the owner should confirm it.",
-    "Judged from code, not run; inherited from the base: guardians has no unique key on (tenant_id, user_id), and SMS opt-in and the purpose preference are per guardian row. If one account holds two rows for two children of a class and opts out on one, the other link still passes and the account is recorded as a recipient (bulk-notice-consent.helper.ts, reasonFor loop). Whether product routes can bind two rows to one account was not established.",
     "Add the discriminating test: one guardian, two enrolled children, one refused.",
     "Before a real transport is bound: deliver() runs inside the deciding transaction, so a later rollback would leave no record of a send and a retried decision would send again.",
     "The screen shows the counts read when the queue loaded; it does not show what the decision answer says was left out.",
-    "bulk-notice-left-out.helper.ts runs the full set of reads for each distinct class and author on a page of up to 100 notices; not load-tested."
+    "bulk-notice-left-out.helper.ts runs the full set of reads for each distinct class and author on a page of up to 100 notices; not load-tested.",
+    "No test refuses the decision route to a person with no grant at all."
   ],
   "tests": [
+    "temporary probe for H1 (removed, not committed): Tests: 1 passed, output [[\"acct\"],[]]",
     "jest src/communication/bulk-notice: Tests: 32 passed, 32 total",
     "jest src/communication/outbox/fr-023-gate-recheck.spec.ts: Tests: 3 passed, 3 total",
-    "jest src/communication (ignoring sec019, integration, postgres): Tests: 6 failed, 2396 passed, 2402 total. All 6 are in the CommunicationApprovalsController spec, which the piece does not change; not rerun on the base here.",
+    "jest src/communication (ignoring sec019, integration, postgres): Tests: 6 failed, 2396 passed, 2402 total. All 6 are in the CommunicationApprovalsController spec, which the piece does not change; not rerun on the base here; the builder's base run lists this file among its failing five.",
     "jest absence-alert specs and scheduled-control-plane-bounds: Tests: 19 passed, 19 total",
     "jest src/common/validation on the head: 5 failed, 363 passed, 368 total; on base d776b8acc3: 5 failed, 363 passed, 368 total, with identical expected/received lines. Inherited, none names a bulk notice DTO.",
     "vitest src/pages/communication: Test Files 5 passed (5); Tests 24 passed (24)",

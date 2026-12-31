@@ -15,6 +15,7 @@ import {
 } from './enrollments-list-selects';
 import {
   andNotOwned,
+  asEnrolment,
   membershipList,
   splitWindow,
 } from './enrollments-lists-membership.helper';
@@ -83,7 +84,7 @@ export class EnrollmentsListsService {
     const total = storedTotal + members.rows.length;
 
     return {
-      data: [...window.rows, ...stored],
+      data: [...window.rows, ...asEnrolment(stored)],
       meta: { total, page, limit, hasMore: page * limit < total },
     };
   }
@@ -121,7 +122,7 @@ export class EnrollmentsListsService {
       skip: slice.skip,
       take: slice.take,
     });
-    return [...slice.rows, ...stored];
+    return [...slice.rows, ...asEnrolment(stored)];
   }
 
   async findByStudentDetailed(
@@ -156,7 +157,7 @@ export class EnrollmentsListsService {
       skip: slice.skip,
       take: slice.take,
     });
-    return [...slice.rows, ...stored];
+    return [...slice.rows, ...asEnrolment(stored)];
   }
 
   findByClass(

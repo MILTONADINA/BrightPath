@@ -427,4 +427,30 @@ describe('B1230 enrol, link, roster', () => {
     );
     await inSection('', drafter, otherTenantId).expect(404);
   });
+
+  it('B1230-AC7 every list says what each row is', async () => {
+    const kinds = (rows: unknown) =>
+      (rows as (Row & { record_kind?: string })[]).map((r) => [
+        r.id,
+        r.record_kind,
+      ]);
+    const membership = [membershipOf.get(member), 'membership'];
+    const all = await listed();
+    expect(kinds(all.data)).toContainEqual(membership);
+    expect(kinds(all.data)).toContainEqual([pastRow, 'enrolment']);
+    for (const path of [
+      `/enrollments/student/${member}`,
+      `/enrollments/student/${member}/detailed`,
+    ]) {
+      const res = await send('get', path, drafter).expect(200);
+      expect(kinds(res.body)).toEqual([membership]);
+    }
+    for (const path of ['', '/detailed']) {
+      const res = await inSection(path).expect(200);
+      expect(kinds(res.body)).toContainEqual(membership);
+      const stored = await inSection(`${path}?status=withdrawn`).expect(200);
+      for (const [, kind] of kinds(stored.body))
+        expect(kind).toBe('enrolment');
+    }
+  });
 });

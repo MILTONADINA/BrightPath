@@ -17,6 +17,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import { enrollmentStatusWhere } from '../students/enrollment-status';
 import {
   andNotOwned,
+  asEnrolment,
   membershipList,
   splitWindow,
 } from './enrollments-lists-membership.helper';
@@ -86,20 +87,23 @@ export async function classRoster(
     ],
   };
   if (members.rows.length === 0) {
-    return prisma.student_enrollments.findMany({
+    const stored = await prisma.student_enrollments.findMany({
       ...query,
       skip: pageSlice.skip,
       take: pageSlice.take,
     });
+    return asEnrolment(stored);
   }
   return pageByLastName(
     members.rows,
-    (take, cursorId) =>
-      prisma.student_enrollments.findMany({
-        ...query,
-        take,
-        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-      }),
+    async (take, cursorId) =>
+      asEnrolment(
+        await prisma.student_enrollments.findMany({
+          ...query,
+          take,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+        }),
+      ),
     pageSlice.skip,
     pageSlice.take,
   );
@@ -140,5 +144,5 @@ export async function classRosterDetailed(
     skip: slice.skip,
     take: slice.take,
   });
-  return [...slice.rows, ...stored];
+  return [...slice.rows, ...asEnrolment(stored)];
 }

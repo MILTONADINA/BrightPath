@@ -24,6 +24,8 @@ import {
   STUDENT_REF_SELECT,
 } from './enrollments-list-selects';
 
+export type RecordKind = 'membership' | 'enrolment';
+
 export interface MemberListQuery {
   tenantId: string;
   /** The reader's student predicate; a member outside it is never listed. */
@@ -106,6 +108,7 @@ async function memberRows(
       return [
         {
           id: m.membershipId,
+          record_kind: 'membership' as RecordKind,
           tenant_id: q.tenantId,
           student_id: m.learnerId,
           academic_year_id: m.academicYearId,
@@ -183,6 +186,14 @@ export async function membershipList(
         ]
       : [],
   };
+}
+
+/**
+ * What a listed row is (FR-016.b): its `id` serves only that kind's actions.
+ * A membership is ended by the withdrawal path; a stored row has its own.
+ */
+export function asEnrolment<T>(stored: T[]) {
+  return stored.map((row) => ({ ...row, record_kind: 'enrolment' as RecordKind }));
 }
 
 /** The stored-row predicate; absent when the store owns nothing here. */

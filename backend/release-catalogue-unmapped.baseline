@@ -2511,11 +2511,6 @@ POST /api/v1/platform/tenants
 POST /api/v1/platform/tenants/:id/archive
 POST /api/v1/platform/tenants/:id/restore
 POST /api/v1/platform/tenants/:tenantId/deletion-plans/:planId/execute
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate
-POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify
-POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm
-POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release
 POST /api/v1/platform/tenants/:tenantId/subscription
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions
 POST /api/v1/platform/tenants/:tenantId/subscriptions/:subscriptionId/suspensions/:suspensionId/lift

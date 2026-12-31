@@ -10,6 +10,7 @@ import { readClaimReplay, recordClaimTransition } from './claim-event.helper';
 import { isReservedSlug } from './slug-reserved-words.catalogue';
 import { transitionSlugClaimInTx } from './slug-claim-transition.helper';
 import {
+  assertSlugNotHeldElsewhere,
   expireStaleSlugReservations,
   lockClaimKey,
   projectSlugClaim,
@@ -37,6 +38,26 @@ type Transition = 'confirm' | 'release';
 @Injectable()
 export class SlugClaimService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async list(tenantId: string, cursor?: string) {
+    const rows = await this.prisma.tenant_slug_claims.findMany({
+      where: {
+        tenant_id: tenantId,
+        ...(cursor ? { id: { gt: cursor } } : {}),
+        OR: [
+          { state: 'confirmed' },
+          { state: 'reserved', expires_at: { gt: new Date() } },
+        ],
+      },
+      orderBy: { id: 'asc' },
+      take: 21, // 20 claims and one lookahead, never silently truncate.
+    });
+    return {
+      pagination: 'LIVE_KEYSET' as const,
+      items: rows.slice(0, 20).map(projectSlugClaim),
+      next_cursor: rows.length > 20 ? rows[19].id : null,
+    };
+  }
 
   reserve(
     tenantId: string,
@@ -83,6 +104,7 @@ export class SlugClaimService {
       select: { id: true },
     });
     if (live) throw slugConflict();
+    await assertSlugNotHeldElsewhere(tx, tenantId, dto.slug);
     const row = await tx.tenant_slug_claims.create({
       data: {
         tenant_id: tenantId,

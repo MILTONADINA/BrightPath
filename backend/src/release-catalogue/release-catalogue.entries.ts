@@ -9553,6 +9553,118 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...hireExistingMemberEntries(),
   // Order O97 (cloud b1229-b2): operator-roster operations (feature 30 FR-091).
   // Each cites its own pending requirement (ledger BM-242). Listing is not enabling.
+  // Feature 36 FR-018b; its own pending requirement (ledger BM-242).
+  {
+    catalogue_operation_id: 'saas.cancellation_terms.organizations',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/platform/cancellation-terms/organizations',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CANCELLATION-TERMS-ORGANIZATIONS-001',
+    acceptance_ids: ['BP-SAAS-CANCELLATION-TERMS-ORGANIZATIONS-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'platform-admin-role', 'operator-roster', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or roster refresh',
+    purpose: 'choose an organization for cancellation terms',
+    resource_scope:
+      'server deployment control-plane records; no learner or school record',
+    duty_separation: 'live draft or publish operator grant',
+    projection: 'organization names and ids',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: 'sem.v1:saas.cancellation_terms.organizations',
+  },
+  // Feature 36 FR-018b; its own pending requirement (ledger BM-242).
+  {
+    catalogue_operation_id: 'saas.cancellation_terms.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/platform/cancellation-terms/:tenantId/versions',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CANCELLATION-TERMS-LIST-001',
+    acceptance_ids: ['BP-SAAS-CANCELLATION-TERMS-LIST-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'platform-admin-role', 'operator-roster', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or roster refresh',
+    purpose: 'list one organization terms versions',
+    resource_scope:
+      'server deployment control-plane records; no learner or school record',
+    duty_separation: 'live draft or publish operator grant',
+    projection: 'up to 100 versions',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: 'sem.v1:saas.cancellation_terms.list',
+  },
+  // Feature 36 FR-018b; its own pending requirement (ledger BM-242).
+  {
+    catalogue_operation_id: 'saas.cancellation_terms.draft',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CANCELLATION-TERMS-DRAFT-001',
+    acceptance_ids: ['BP-SAAS-CANCELLATION-TERMS-DRAFT-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['bff-intake', 'platform-admin-role', 'operator-roster', 'platform-step-up', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'atomic-operator-effect-and-control-audit',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the same request after session or roster refresh',
+    purpose: 'draft one cancellation terms version',
+    resource_scope:
+      'server deployment control-plane records; no learner or school record',
+    duty_separation: 'live draft grant; the author never publishes it',
+    projection: 'the draft version',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: 'sem.v1:saas.cancellation_terms.draft',
+  },
+  // Feature 36 FR-018b; its own pending requirement (ledger BM-242).
+  {
+    catalogue_operation_id: 'saas.cancellation_terms.publish',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    client_versions: [],
+    requirement_id: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
+    acceptance_ids: ['BP-SAAS-CANCELLATION-TERMS-PUBLISH-AC-001'],
+    scope_kind: 'PUBLICATION',
+    authentication_class: 'CONTROL_PLANE',
+    dependencies: [],
+    data_class: 'CONTROL_PLANE',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: ['bff-intake', 'platform-admin-role', 'operator-roster', 'platform-step-up', 'intent-idempotency', 'manifest-admission'],
+    audit_policy: 'atomic-operator-effect-and-control-audit',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the same request after session or roster refresh',
+    purpose: 'publish a cancellation terms draft another person wrote',
+    resource_scope:
+      'server deployment control-plane records; no learner or school record',
+    duty_separation: 'live publish grant; never the author',
+    projection: 'the published version',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
+    semantic_digest: 'sem.v1:saas.cancellation_terms.publish',
+  },
   {
     catalogue_operation_id: 'saas.catalog.offer_list',
     operation_class: 'BUSINESS_HTTP',
@@ -10363,8 +10475,7 @@ function waveDEntries(): CatalogueEntry[] {
   ];
 }
 
-// Feature 36 J035/J036/J041–J043. Only the initial claim and dry-run routes
-// are described here. No transition or deletion execution is admitted.
+// Feature 36 J035/J036/J041–J043. No release admission or deletion execution.
 function tenantLifecycleEntries(): CatalogueEntry[] {
   const entry = (
     id: string,
@@ -10373,15 +10484,17 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
     purpose: string,
     projection: string,
   ): CatalogueEntry => {
-    const read = id === 'tenant.lifecycle.read';
+    const read = id.endsWith('.read');
     return {
       catalogue_operation_id: id,
       operation_class: 'BUSINESS_HTTP',
       artifact_member: 'backend',
       binding: `${read ? 'GET' : 'POST'} /api/v1/platform/tenants/:tenantId/${path}`,
       client_versions: [],
-      requirement_id: `${requirement}-001`,
-      acceptance_ids: [`${requirement}-AC-001`],
+      requirement_id: requirement === id ? id : `${requirement}-001`,
+      acceptance_ids: [
+        requirement === id ? `${id}-AC-001` : `${requirement}-AC-001`,
+      ],
       scope_kind: 'TENANT',
       authentication_class: 'USER',
       dependencies: [],
@@ -10391,8 +10504,9 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
       gates: [
         'supabase-session',
         'recorded-tenant-owner',
-        // Only the cancel and delete routes assert step-up; the rest check the grant.
-        ...(id === 'platform.tenant.cancel' || id === 'platform.tenant.delete'
+        ...(id === 'platform.tenant.cancel' ||
+        id === 'platform.tenant.delete' ||
+        id === 'tenant.cancellation.read'
           ? ['tenant-lifecycle-step-up']
           : []),
         read ? 'read-only' : 'intent-idempotency',
@@ -10416,6 +10530,65 @@ function tenantLifecycleEntries(): CatalogueEntry[] {
     };
   };
   return [
+    // J035/J041/J042: pending registration, no release admission.
+    // merge-receipts/verifier-owner-claims-ee215018e4.json
+    // supervisor ruling 2026-12-23, owner confirms before main
+    entry(
+      'tenant.cancellation.read',
+      'cancellations',
+      'tenant.cancellation.read',
+      'review current approved terms and cancellable subscription',
+      'tenant name, subscription, policy version, earliest end and retained paths',
+    ),
+    entry(
+      'tenant.slug.read',
+      'slug-claims',
+      'tenant.slug.read',
+      'resume live address claims',
+      'paged own addresses and expiry',
+    ),
+    entry(
+      'tenant.domain.read',
+      'domain-claims',
+      'tenant.domain.read',
+      'resume live domain claims',
+      'paged own domains and outstanding public challenges',
+    ),
+    entry(
+      'tenant.slug.confirm',
+      'slug-claims/:claimId/confirm',
+      'tenant.slug.confirm',
+      'confirm one owned slug claim',
+      'own slug claim after transition',
+    ),
+    entry(
+      'tenant.slug.release',
+      'slug-claims/:claimId/release',
+      'tenant.slug.release',
+      'release one owned slug claim',
+      'own slug claim after transition',
+    ),
+    entry(
+      'tenant.domain.verify',
+      'domain-claims/:claimId/verify',
+      'tenant.domain.verify',
+      'verify one owned domain claim',
+      'own domain claim after transition',
+    ),
+    entry(
+      'tenant.domain.rotate',
+      'domain-claims/:claimId/rotate',
+      'tenant.domain.rotate',
+      'rotate one owned domain claim',
+      'own domain claim after transition',
+    ),
+    entry(
+      'tenant.domain.remove',
+      'domain-claims/:claimId/remove',
+      'tenant.domain.remove',
+      'remove one owned domain claim',
+      'own domain claim after transition',
+    ),
     entry(
       'platform.tenant.cancel',
       'cancellations',

@@ -84,6 +84,7 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/school-plan',
   // P8-60: no release requirement admits the price list screen.
   '/platform-admin/price-list',
+  '/platform-admin/cancellation-terms',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

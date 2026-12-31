@@ -26,6 +26,8 @@ export function CohortLinkDraftForm({ school, online, onDrafted }: Props) {
     retry: false,
   });
   const sections = {
+    // The form itself is what the capability admits; this list has no gate of its own.
+    blocked: null,
     choices: (options.data?.pages.flatMap((page) => page.data) ?? []).map((s) => ({
       value: s.id,
       label: s.class_name ? `${s.class_name}, ${s.name}` : s.name,

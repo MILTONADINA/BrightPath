@@ -15,6 +15,7 @@ import {
   TENANT_A,
 } from '../../tenancy-lifecycle/testing/two-tenant.fixture';
 import { RedirectAllowlistLifecycleController } from '../security-content/redirect-allowlist-lifecycle.controller';
+import { RedirectAllowlistLifecycleService } from '../security-content/redirect-allowlist-lifecycle.service';
 import {
   fromModule,
   outcome,
@@ -55,13 +56,33 @@ export const proveRedirectAllowlistOperator: Prover = async (route) => {
       user: { sub: ADMIN_A, tenant_id: TENANT_A },
     }),
   };
-  stored.status = 'REVOKED';
+  // A support session is refused by the real handler, operator grant or not.
+  const controller = await fromModule(
+    RedirectAllowlistLifecycleController,
+    {},
+    [
+      {
+        provide: RedirectAllowlistLifecycleService,
+        useValue: { listDrafts: () => Promise.resolve({}) },
+      },
+    ],
+  );
+  actual.impersonated = await outcome(() =>
+    controller.drafts(
+      { surface: 'portal' } as never,
+      sessionRequest(route, {
+        user: { ...operator.user, actorSub: ADMIN_A },
+      }) as never,
+    ),
+  );
+  store.platform_grant_revocations.rows.push({ grant_id: stored.id });
   actual.afterRevocation = await decide(operator);
   return {
     actual,
     expected: {
       positive: 'ADMIT',
       schoolAccount: '403',
+      impersonated: '403',
       afterRevocation: '403',
     },
   };

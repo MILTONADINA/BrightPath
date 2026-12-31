@@ -17,9 +17,12 @@ import { Badge } from "@/components/ui/badge";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { usePlatformDatabaseSize, usePlatformPerformance } from "@/hooks/usePlatformPerformance";
+import { NotMeasured } from "./NotMeasured";
 
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+
+const NO_SAMPLE = "No request was recorded to measure.";
 
 const SIZE_FAILURES: Record<number, string> = {
   401: "Your session has ended. Sign in again to see the database size.",
@@ -82,7 +85,9 @@ export default function PerformanceMetricsDashboard() {
           message={
             status === 503
               ? "This is not available in your school's release."
-              : "Could not load. Try again."
+              : status === 403
+                ? "Your account is not allowed to see the performance figures."
+                : "Could not load. Try again."
           }
           retry={() => void refetch()}
         />
@@ -127,9 +132,9 @@ export default function PerformanceMetricsDashboard() {
               <TimerIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {data.avgLatency == null ? "N/A" : `${Math.round(data.avgLatency)}ms`}
-              </Box>
+              {data.avgLatency == null ? <NotMeasured reason={NO_SAMPLE} /> : (
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{`${Math.round(data.avgLatency)}ms`}</Box>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -138,7 +143,9 @@ export default function PerformanceMetricsDashboard() {
               <SpeedIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data.totalRequests == null ? "N/A" : data.totalRequests.toLocaleString()}</Box>
+              {data.totalRequests == null ? <NotMeasured reason={NO_SAMPLE} /> : (
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data.totalRequests.toLocaleString()}</Box>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -147,9 +154,9 @@ export default function PerformanceMetricsDashboard() {
               <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {data.avgErrorRate == null ? "N/A" : `${data.avgErrorRate.toFixed(2)}%`}
-              </Box>
+              {data.avgErrorRate == null ? <NotMeasured reason={NO_SAMPLE} /> : (
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{`${data.avgErrorRate.toFixed(2)}%`}</Box>
+              )}
             </CardContent>
           </Card>
           <Card>
@@ -158,7 +165,9 @@ export default function PerformanceMetricsDashboard() {
               <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{data?.uptime != null ? `${data.uptime}%` : "N/A"}</Box>
+              {data.uptime == null ? <NotMeasured reason="The platform stores no health-check history." /> : (
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{`${data.uptime}%`}</Box>
+              )}
             </CardContent>
           </Card>
         </Box>
@@ -191,6 +200,9 @@ export default function PerformanceMetricsDashboard() {
         <Card>
           <CardHeader>
             <CardTitle>API Endpoint Performance</CardTitle>
+            {data.endpoints.some((row) => row.p95_latency_ms == null || row.p99_latency_ms == null) && (
+              <CardDescription>P95 and P99 are not measured: the platform stores no latency distribution.</CardDescription>
+            )}
           </CardHeader>
           <CardContent>
             <Table>
@@ -219,10 +231,10 @@ export default function PerformanceMetricsDashboard() {
                       {endpoint.avg_latency_ms}ms
                     </TableCell>
                     <TableCell sx={{ color: endpoint.p95_latency_ms == null ? "text.secondary" : getLatencyColor(endpoint.p95_latency_ms) }}>
-                      {endpoint.p95_latency_ms == null ? "N/A" : `${endpoint.p95_latency_ms}ms`}
+                      {endpoint.p95_latency_ms == null ? "Not measured" : `${endpoint.p95_latency_ms}ms`}
                     </TableCell>
                     <TableCell sx={{ color: endpoint.p99_latency_ms == null ? "text.secondary" : getLatencyColor(endpoint.p99_latency_ms) }}>
-                      {endpoint.p99_latency_ms == null ? "N/A" : `${endpoint.p99_latency_ms}ms`}
+                      {endpoint.p99_latency_ms == null ? "Not measured" : `${endpoint.p99_latency_ms}ms`}
                     </TableCell>
                     <TableCell>{endpoint.request_count.toLocaleString()}</TableCell>
                     <TableCell>
@@ -256,7 +268,7 @@ export default function PerformanceMetricsDashboard() {
                 {(!data?.pageLoads || data.pageLoads.length === 0) && (
                   <TableRow>
                     <TableCell colSpan={4} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                      No page-load telemetry available yet
+                      Not measured: the platform stores no page-load timing.
                     </TableCell>
                   </TableRow>
                 )}

@@ -108,8 +108,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
   // Feature 55 (J056): PerformanceMetricsDashboard reads GET /platform/performance,
-  // admitted by the live platform operator grant; the operator's observability id.
-  '/platform-admin/performance': 'BP-OPS-SIGNAL-001',
+  // admitted by the platform performance duty (roster entry plus live grant).
+  '/platform-admin/performance': 'platform.performance.read',
   // List A academic setup (school_administrator in first-school-role.catalogue.ts).
   // Each screen calls only its operation's routes: CalendarVersionsPage the
   // /academic/calendars routes (academic-calendar-version.controller.ts,

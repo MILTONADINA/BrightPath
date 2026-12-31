@@ -4965,6 +4965,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/staff/employment-complaints',
     tags: ['Staff'],
   },
+  EmploymentCurrentTransitionController_current: {
+    method: 'GET',
+    path: '/api/v1/staff/{id}/employment-transitions/current',
+    tags: ['Staff'],
+  },
   EmploymentDecisionController_commit: {
     method: 'POST',
     path: '/api/v1/staff/{id}/employment-decisions',
@@ -4993,6 +4998,11 @@ export const API_OPERATIONS = {
   EmploymentExitCustodyController_openItem: {
     method: 'POST',
     path: '/api/v1/staff/{id}/employment-transitions/{transitionId}/custody-items',
+    tags: ['Staff'],
+  },
+  EmploymentExitSubjectsController_list: {
+    method: 'GET',
+    path: '/api/v1/employment-exit/staff',
     tags: ['Staff'],
   },
   EmploymentFindingController_record: {
@@ -11205,6 +11215,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/payments/providers/{operationId}/callbacks',
     tags: ['Finance'],
   },
+  PaymentStatusController_initiations: {
+    method: 'GET',
+    path: '/api/v1/payments/initiations',
+    tags: ['Finance'],
+  },
+  PaymentStatusController_status: {
+    method: 'GET',
+    path: '/api/v1/payments/status/{reference}',
+    tags: ['Finance'],
+  },
   PaymentsGatewayController_airtel: {
     method: 'POST',
     path: '/api/v1/payments/airtel/initiate',
@@ -11524,6 +11544,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/platform/audit-logs/search',
     tags: ['Platform Admin'],
+  },
+  PlatformPerformanceController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/performance',
+    tags: ['Platform'],
   },
   PlatformPoliciesController_createPolicy: {
     method: 'POST',

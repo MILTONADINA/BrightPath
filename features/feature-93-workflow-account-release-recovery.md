@@ -125,13 +125,15 @@ This is the step from "the platform journal reads paid" to "the school's subscri
 The routes are mounted and every one is catalogued DISABLED, so a release runtime refuses all of them. No provider is bound: a route that would reach a provider refuses until the host binds one. The billing lane publishes the quote; nothing here prices anything.
 
 - **R-1** Unbound provider: start, card checkout and both callbacks MUST refuse `PROVIDER_NOT_CONFIGURED` (503) with nothing written and no provider call.
-- **R-2** The tenant comes from the signed-in principal and the school from the server-held quote, limited to the schools the caller's paying role covers (owner, admin, finance, bursar). A quote of another tenant or school MUST answer exactly like a missing one (404). A request that names a school, tenant, amount, currency or provider is refused (400).
+- **R-2** The tenant comes from the signed-in principal and the school from the server-held quote, limited to the schools the caller may pay for (FR-015). A quote of another tenant or school MUST answer exactly like a missing one (404). A request that names a school, tenant, amount, currency or provider is refused (400). An impersonating (support) session is refused (403) before any read.
 - **R-3** Start takes `intent_id`, an `Idempotency-Key` and, for M-Pesa, a phone number. The provider follows the quote's country. One quote reaches the provider at most once; a repeat answers with the same payment. A refusal thrown before any write is marked proven-no-effect.
 - **R-4** Status answers `not_started`, `pending`, `paid`, `failed`, `indeterminate` or `quarantined` with the exact minor amount as a decimal string. It never returns a tenant, school, merchant or provider reference. A paid read tries settlement (S-2). A payment past the operator window is flagged, never guessed.
 - **R-5** Card checkout answers the transient client secret of a pending, bound card payment, `no-store`, and only there.
 - **R-6** Callbacks are public and rate limited and read the raw bytes. Authenticity MUST be verified before anything is read or written. Tenant and school come from the stored provider reference or dispatch correlation. A replay changes no payment. An accepted callback and one refused for good get the same acknowledgement; one that a retry could apply gets 503.
 - **R-7** The operator review list needs `platform_admin` and a live platform-operator grant. It is `LIVE_KEYSET`, at most 100 rows, with an integrity-bound cursor, and lists every attempted payment that is not yet settled or failed, plus every contradicted one and every released one later reported paid. It changes nothing.
 - **R-8** Self sign-up reads payment evidence through `reserved(scope)` and `reconcile(scope, provider)`.
+- **R-9** A callback whose payment reads paid but is still `unsettled` MUST answer 503, so the provider redelivers and settlement is tried again (S-2). The journalled observation stays.
+- **FR-015** (PROVISIONAL, ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main) The school routes admit the school's owner, or a person holding the stored school grant `finance.platform_payment.pay` at the quote's school with a proven second factor. No other role label admits.
 
 Acceptance criteria:
 
@@ -144,6 +146,18 @@ Acceptance criteria:
 - **PPR-AC7** (R-7) Without the role or the live grant the list is 403; pages hold at most 100 and the cursor continues them; held payments are listed and settled ones are not.
 - **PPR-AC8** (catalogue) Each mounted route has one DISABLED entry, a fragment equal to the shared literal, citing a requirement no release list admits.
 - **PPR-AC9** (R-8) `reserved` answers the provider and merchant or null; `reconcile` answers the stored expected terms.
+- **PPR-AC10** (R-2, FR-015) Through the real guard chain a person with only the stored grant is admitted for their school; a person without it, a holder at another school, a finance role label and a support session are refused.
+- **PPR-AC11** (R-9) A verified callback whose settlement fails answers 503; its redelivery settles once and answers 200.
+
+### Held platform payment (PROVISIONAL, CTO ruling 2026-12-31; the owner confirms before main)
+
+A held payment (one carrying a review reason, a contradiction or a late success) never moves by itself.
+
+- **H-1** It has exactly two exits, each DRAFTED by one platform operator and APPROVED by a second, never the same person, with the reason and the audit record written in the same transaction as the approval.
+- **H-2** *Apply*: to ONE open invoice of the SAME tenant, with the SAME currency and EXACTLY the same amount in minor units. No partial application, no change of amount or currency, no other tenant.
+- **H-3** *Return owed*: it settles nothing and stays visible in the review list; a person returns the money at the provider and the provider's return reference is recorded when done.
+- **H-4** Everything else is refused.
+- **H-5** Until a durable store for drafts and decisions exists (one migration, number not yet issued), no route offers either exit and the rule refuses every decision.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 

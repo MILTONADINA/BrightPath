@@ -81,7 +81,7 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // redirect_allowlist_version_{drafts,publications} (20261229225300, 20261229225400; feature 33 FR-031, FR-032);
 // review merge-receipts/review-wave-b-tables-0f70f800a9.md -> 132.
 // 2026-12-29 b1229 billing (ledger BM-189): +1 PLATFORM_CONTROL_PLANE entry billing_term_calendars
-// (20261229210200_platform_billing_period_snapshots.sql; a calendar belongs to a country, no tenant data; class judged
+// (20261230012000_platform_billing_period_snapshots.sql; a calendar belongs to a country, no tenant data; class judged
 // SAFE in docs/evidence/cloud-verify-b1229-calendar-table-report.json on feature/cloud-verify-b1229-calendar-table;
 // supervisor ruling 2026-12-23, owner confirms before main) -> 127.
 // Join 8d: size and digest recomputed from the merged allowlist file.

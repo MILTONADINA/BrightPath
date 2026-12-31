@@ -21,10 +21,10 @@ const { SignupTrialService } = require('./signup-trial.service.ts');
 const {
   ceremonyDigest,
 } = require('../auth/web-ceremonies/ceremony-digest.helper.ts');
-const migration = '20261229205400_signup_safeguards.sql';
+const migration = '20261230011300_signup_safeguards.sql';
 assert.equal(
   readFileSync(
-    join(root, 'supabase/migrations/20261229205500_signup_sms_scope.sql'),
+    join(root, 'supabase/migrations/20261230011400_signup_sms_scope.sql'),
     'utf8',
   ).trimEnd(),
   readFileSync(

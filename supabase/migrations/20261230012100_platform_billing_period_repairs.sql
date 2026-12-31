@@ -1,5 +1,5 @@
 -- Repairs to the practice-runtime billing periods after independent verification
--- of 20261229210200. Additive only: no existing row is changed and no runtime is
+-- of 20261230012000. Additive only: no existing row is changed and no runtime is
 -- admitted. All tenant data here is school (leaf organization) scoped.
 -- Forward recovery: keep platform_billing_excess_charges, which holds money
 -- evidence. A later migration drops a constraint, index or trigger added here by

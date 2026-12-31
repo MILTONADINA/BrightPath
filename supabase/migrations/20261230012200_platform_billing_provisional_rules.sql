@@ -8,7 +8,7 @@ BEGIN;
 
 -- PBR-1: a trial that ends inside a term is billed pro rata, so the amount is
 -- no longer always the whole-term amount. The unnamed amount check of
--- 20261229210200 (named snapshot_check7 by PostgreSQL) is replaced by a named
+-- 20261230012000 (named snapshot_check7 by PostgreSQL) is replaced by a named
 -- one that is as strict for every other period and derives a pro-rata amount
 -- from its own day counts.
 ALTER TABLE public.platform_billing_periods

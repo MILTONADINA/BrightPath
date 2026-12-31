@@ -1991,7 +1991,7 @@ model comm_dispatch_audiences {
   purpose             String @db.Text
   locale              String @db.Text
   created_at          DateTime @default(now()) @db.Timestamptz(6)
-  /// Publication facts (migration 20261229235400); NULL only on a row written before it.
+  /// Publication facts (migration 20261230013000); NULL only on a row written before it.
   draft_id               String? @db.Uuid
   series_id              String? @db.Uuid
   version                Int?
@@ -2008,7 +2008,7 @@ model comm_dispatch_audiences {
   @@schema("public")
 }
 
-/// Drafted, not yet dispatchable audience versions (migration 20261229235400).
+/// Drafted, not yet dispatchable audience versions (migration 20261230013000).
 model comm_audience_drafts {
   id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id              String   @db.Uuid
@@ -2105,7 +2105,7 @@ model comm_provider_status_events {
   @@schema("public")
 }
 
-/// Drafted, unsigned quiet-hours versions (migration 20261229235500). Never read by the worker.
+/// Drafted, unsigned quiet-hours versions (migration 20261230013100). Never read by the worker.
 model comm_quiet_hours_policy_drafts {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id       String    @db.Uuid
@@ -2148,7 +2148,7 @@ model comm_quiet_hours_policies {
   effective_to    DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
-  /// Signature facts (migration 20261229235500); NULL only on a row written before it.
+  /// Signature facts (migration 20261230013100); NULL only on a row written before it.
   draft_id        String?   @db.Uuid
   sign_reason     String?   @db.Text
   sign_intent_id  String?   @db.Uuid

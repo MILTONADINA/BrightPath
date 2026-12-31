@@ -14,7 +14,7 @@ const { replayChain } = await import(
 const require = createRequire(import.meta.url);
 const { CommercialPolicyService } = require('./commercial-policy.service.ts');
 
-const migration = '20261229205900_commercial_policy_lifecycles.sql';
+const migration = '20261230011800_commercial_policy_lifecycles.sql';
 // Jest runs a copy of the migration; the copy must be the migration.
 assert.equal(
   readFileSync(join(root, 'supabase/migrations', migration), 'utf8'),

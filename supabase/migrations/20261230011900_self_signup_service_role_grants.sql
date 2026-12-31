@@ -1,4 +1,4 @@
--- BP-TENANT-SELF-SIGNUP-001. 20261229205100 declared narrower service_role
+-- BP-TENANT-SELF-SIGNUP-001. 20261230011000 declared narrower service_role
 -- grants while the role still held the default ALL, so they changed nothing.
 -- Revoke first, then grant exactly what that file declares. No row changes.
 -- Forward recovery: a wider grant is a new, reviewed migration.

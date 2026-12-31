@@ -118,6 +118,9 @@ describe('INV-AUTHZ-350 every platform route', () => {
     expect(skipped.sort()).toEqual([
       'GET /api/v1/platform/check-admin/:userId',
       'GET /api/v1/platform/stripe-settings',
+      // Operator pickers (BM-242): the live operator grant guard admits.
+      'GET /api/v1/platform/tenants',
+      'GET /api/v1/platform/tenants/:tenantId/subscription',
       'GET /api/v1/platform/tenants/provision/:intentId',
       'POST /api/v1/platform/tenants/provision',
       'PUT /api/v1/platform/country-profiles/:code',

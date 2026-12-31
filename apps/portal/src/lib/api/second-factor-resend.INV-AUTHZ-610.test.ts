@@ -1,7 +1,8 @@
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
-import { backendApi } from './backend-api-client';
+import { backendApi, PRESS_AGAIN_NOTICE } from './backend-api-client';
 import { writeLmsQuizKey } from './lms/lms-quiz.fetch';
 import { publishLmsAssignment } from './lmsAssignmentModel';
 
@@ -78,5 +79,26 @@ describe.each(writes)('%s refused for the second factor', (_name, write) => {
     await expect(write()).rejects.toMatchObject({ response: { status: 403 } });
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(sent).toHaveLength(2);
+  });
+});
+
+describe('a read refused for the second factor', () => {
+  it.each(['get', 'head'])('%s is asked once and sent again', async (method) => {
+    await expect(backendApi.request({ method, url: '/lms/quizzes' })).resolves.toBeDefined();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(2);
+  });
+});
+
+describe('a write without an Idempotency-Key refused for the second factor', () => {
+  it.each(['post', 'put', 'patch', 'delete'])('%s is confirmed and never sent twice', async (method) => {
+    const notice = vi.spyOn(toast, 'info');
+    await expect(backendApi.request({ method, url: '/lms/forums', data: {} })).rejects.toMatchObject({
+      response: { status: 403 },
+    });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
+    expect(notice).toHaveBeenCalledWith(PRESS_AGAIN_NOTICE);
+    notice.mockRestore();
   });
 });

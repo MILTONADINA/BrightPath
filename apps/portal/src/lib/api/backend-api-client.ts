@@ -18,7 +18,7 @@ import { currentCsrfToken, webSessionRefresh, webSessionStatus } from './auth/we
 import { WEB_SESSION_BASE } from './auth/web-session-helpers';
 import { applyBffSessionCredentials, BffCrossOriginRequestError } from '@/lib/bff/bff-transport';
 import { isBffSessionMode } from '@/lib/web-session/session-mode';
-import { isSecondFactorRequired, resendAfterSecondFactor } from '@/lib/web-session/step-up-broker';
+import { confirmSecondFactor, isSecondFactorRequired } from '@/lib/web-session/step-up-broker';
 import { MFA_CEREMONY_PATH } from '@/lib/web-session/mfa-requirement';
 import { isSentAsAnotherPrincipal } from '@/lib/auth/sent-as-principal';
 
@@ -184,6 +184,14 @@ backendApi.interceptors.request.use(async (requestConfig) => {
     return requestConfig;
 });
 
+export const PRESS_AGAIN_NOTICE = 'Confirmed. Please press the button again.';
+
+/** Only a read, or a write the server deduplicates by its key, is sent twice by the program. */
+function maySendAgain(config: InternalAxiosRequestConfig): boolean {
+    const method = (config.method ?? 'get').toLowerCase();
+    return method === 'get' || method === 'head' || Boolean(config.headers.get('Idempotency-Key'));
+}
+
 // The shared transport also accepts older error shapes. The NestJS exception
 // filter's canonical envelope is { error: { code } }, so keep this portal-side
 // compatibility interceptor until all generated/shared clients consume it.
@@ -192,7 +200,11 @@ backendApi.interceptors.response.use(
     (error: unknown) => {
         const config = (error as { config?: InternalAxiosRequestConfig } | null)?.config;
         if (isSecondFactorRequired(error) && config && !config.secondFactorResent && !isSentAsAnotherPrincipal(config)) {
-            return resendAfterSecondFactor(error, () => backendApi.request({ ...config, secondFactorResent: true }));
+            return confirmSecondFactor().then((given) => {
+                if (given && maySendAgain(config)) return backendApi.request({ ...config, secondFactorResent: true });
+                if (given) toast.info(PRESS_AGAIN_NOTICE);
+                throw error;
+            });
         }
         const stepUp = stepUpFromError(error);
         if (stepUp) {

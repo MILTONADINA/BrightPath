@@ -70,8 +70,7 @@ export async function withStepUp<T>(
 
 /**
  * INV-AUTHZ-610: an act that takes a second factor answers this code to a holder
- * whose session has not proved one. Nothing was written and the idempotency key
- * is released, so the same request, with the same key, may be sent once more.
+ * whose session has not proved one.
  */
 export const SECOND_FACTOR_REQUIRED_CODE = "SECURITY.STEP_UP.REQUIRED";
 
@@ -83,11 +82,11 @@ export function isSecondFactorRequired(error: unknown): boolean {
 /** One dialog for every request refused while it is open. */
 let confirming: Promise<boolean> | null = null;
 
-export async function resendAfterSecondFactor<T>(error: unknown, resend: () => Promise<T>): Promise<T> {
-  if (!isBffSessionMode() || activeHandler === null) throw error;
+/** Opens the confirm dialog; true only when the factor was given. */
+export function confirmSecondFactor(): Promise<boolean> {
+  if (!isBffSessionMode() || activeHandler === null) return Promise.resolve(false);
   confirming ??= activeHandler("SCHOOL_DUTY").finally(() => {
     confirming = null;
   });
-  if (!(await confirming)) throw error;
-  return resend();
+  return confirming;
 }

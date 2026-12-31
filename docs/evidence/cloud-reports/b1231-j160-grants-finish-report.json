@@ -164,7 +164,7 @@
   "one git checkout -- of my own uncommitted 6-line edit was issued and refused by guard-dangerous-bash (Refusing: git checkout/restore overwrites uncommitted work); not retried in another spelling; the file was then edited normally",
   "gitleaks over origin/dev..HEAD (origin/dev fbcd9cab08) was run before the first push and again at this head: 35 commits, no leaks; the pushes between had the pre-commit secret scan only",
   "the container restarted once while a portal test run was in progress; the run was repeated",
-  "one Prettier run also reformatted the untouched AuthorityRules.US-62.4.test.tsx; that change is not committed"
+  "one Prettier run also reformatted the untouched AuthorityRules.US-62.4.test.tsx; that formatting-only change was committed afterwards on its own, so the tree is clean; no assertion changed"
  ],
  "final_checks": {
   "portal_typecheck": "0 errors, PASS",

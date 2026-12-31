@@ -52,13 +52,16 @@ const HIDDEN_ON_STAGING: Record<string, string> = {
     'the restriction routes still carry a role rule (tenant-restriction.controller.ts), so a grant-only operator is not offered the screen until they admit the live grant',
 };
 
-type Role = keyof typeof generated.staging;
 /**
- * FR-009e: the server answers a named-approver duty to the person the school
- * named, whatever role they hold, so no role catalogue lists it. The backend
+ * Reviewed exceptions: a duty the server answers to the person the school named
+ * (FR-009e), whatever role they hold, so no role catalogue lists it. The backend
  * proof is staging-approve-duty-admission.spec.ts.
  */
-const NAMED_APPROVER_DUTIES: ReadonlySet<string> = new Set(Object.values(generated.approver_duties));
+const NOMINATION_HELD: Record<string, string> = {
+  'BP-BLUEPRINT-0595-001:APPROVE platform_operator': 'feature 77 FR-029: the school-named research catalogue approver',
+};
+
+type Role = keyof typeof generated.staging;
 const holders = (id: string): Role[] =>
   (Object.keys(generated.roles) as Role[]).filter((role) => (generated.roles[role as keyof typeof generated.roles] as string[]).includes(id));
 
@@ -83,11 +86,11 @@ describe('capability ids the portal asks the projection for', () => {
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every id asked for is published on a non-restricted stack to a role that uses the screen', () => {
     const unpublished = [...new Set(found.ids.map(({ id }) => id))]
-      .filter((id) => !NAMED_APPROVER_DUTIES.has(id) && !usersOf(id).some((role) => stagingFor(role).has(id)))
+      .filter((id) => !usersOf(id).some((role) => stagingFor(role).has(id)))
       .map((id) => `${id} ${usersOf(id).join('+')}`)
       .sort();
     // Equality both ways: a new fault fails, and so does a listed one that is now published.
-    expect(unpublished).toEqual(Object.keys({ ...SIGNED_PROFILE_ONLY, ...HIDDEN_ON_STAGING }).sort());
+    expect(unpublished).toEqual(Object.keys({ ...SIGNED_PROFILE_ONLY, ...HIDDEN_ON_STAGING, ...NOMINATION_HELD }).sort());
   });
 
   it('feature 41 BP-UX-SURFACE-AUTHORITY-001 FR-009: every ask is read, and every passed-in id is accounted for', () => {

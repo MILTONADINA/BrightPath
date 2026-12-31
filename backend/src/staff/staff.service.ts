@@ -26,6 +26,7 @@ export class StaffService {
     tenantId?: string,
     operationId?: string,
     authorizingRoles?: readonly string[],
+    grantedSchool?: string,
   ) {
     return this.core.create(
       createStaffDto,
@@ -33,6 +34,7 @@ export class StaffService {
       tenantId,
       operationId,
       authorizingRoles,
+      grantedSchool,
     );
   }
 

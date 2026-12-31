@@ -13,7 +13,9 @@ import { lockAndAssertBulkEnrollmentTargetsInTenant } from './enrollment-bulk-fk
 import {
   listStudentsActiveInYear,
   ALREADY_ACTIVE_IN_YEAR_ERROR,
+  WITHDRAWN_IN_YEAR_ERROR,
 } from './enrollment-active-year-guard';
+import { learnersWithdrawnInYear } from '../enrolment-read/current-enrolments.helper';
 
 // Post-claim write phase for batchPromote, extracted so the service stays under
 // the 200-line gate. The caller has ALREADY won the atomic enrolled→completed
@@ -145,6 +147,12 @@ export async function writePromotedEnrollments(
   // because they already hold the TARGET row still map to a newId and stay
   // success:true, so the idempotent-replay contract is untouched.
   const studentByEnrollment = new Map(claimed.map((e) => [e.id, e.student_id]));
+  const withdrawn = await learnersWithdrawnInYear(
+    tx,
+    tenantId,
+    target.academicYearId,
+    studentIds,
+  );
   return buildBatchPromoteResults(claimed, newIdByStudent).map((result) => {
     const studentId = studentByEnrollment.get(result.enrollmentId);
     if (result.success || !studentId || !alreadyActive.has(studentId)) {
@@ -152,7 +160,9 @@ export async function writePromotedEnrollments(
     }
     return {
       ...result,
-      error: ALREADY_ACTIVE_IN_YEAR_ERROR,
+      error: withdrawn.has(studentId)
+        ? WITHDRAWN_IN_YEAR_ERROR
+        : ALREADY_ACTIVE_IN_YEAR_ERROR,
     };
   });
 }

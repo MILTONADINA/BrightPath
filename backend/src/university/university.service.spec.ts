@@ -1471,7 +1471,9 @@ describe('UniversityService', () => {
       expect(
         mockPrismaService.university_courses.findMany,
       ).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: TENANT } }),
+        expect.objectContaining({
+          where: { tenant_id: TENANT, retired_at: null },
+        }),
       );
       expect(result[0]).toEqual({
         id: 'uc1',

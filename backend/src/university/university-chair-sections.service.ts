@@ -39,6 +39,7 @@ export class UniversityChairSectionsService {
       where: {
         id: dto.courseId,
         tenant_id: tenantId,
+        retired_at: null,
         ...courseDepartmentScopeWhere(scope),
       },
       select: { id: true },

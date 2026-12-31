@@ -7,6 +7,7 @@ import {
 } from './university-dean-dashboard.helper';
 import { dvcPendingPage } from './university-dvc-pending.helper';
 import type { DVCPendingQueryDto } from './dto/dvc-pending-query.dto';
+import { countPublishedCourses } from './university-course-count.helper';
 import { universityAnnouncements } from './university-announcements.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import {
@@ -53,12 +54,7 @@ export class UniversityDashboardService {
             ...(own && { academic_departments: { faculties: own } }),
           },
         }),
-        this.prisma.university_courses.count({
-          where: {
-            tenant_id: tenantId,
-            ...(own && { academic_departments: { faculties: own } }),
-          },
-        }),
+        countPublishedCourses(this.prisma, tenantId, { schools }),
       ]);
     return { students, staff, faculties, departments, programs, courses };
   }

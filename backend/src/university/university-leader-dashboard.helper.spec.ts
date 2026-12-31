@@ -115,6 +115,7 @@ describe('university leader ownership scope', () => {
     expect(prisma.university_courses.count).toHaveBeenCalledWith({
       where: {
         tenant_id: 'tenant-tagged',
+        retired_at: null,
         department_id: { in: ['department-own-tagged'] },
       },
     });
@@ -315,6 +316,7 @@ describe('university leader ownership scope', () => {
         where: {
           tenant_id: 'tenant-tagged',
           department_id: { in: ['chair-department-tagged'] },
+          retired_at: null,
         },
       }),
     );

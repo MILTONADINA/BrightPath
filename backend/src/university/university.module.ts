@@ -1,6 +1,11 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { FamilyRouteAdmissionMiddleware } from '../common/family-route-admission.middleware';
 import { ACTIVE_RELEASE_PROFILE_PROVIDER } from '../common/active-release-profile';
+import { UniversityCourseCatalogueReadController } from './university-course-catalogue-read.controller';
+import { UniversityCourseCatalogueController } from './university-course-catalogue.controller';
+import { UniversityCourseCatalogueGuard } from './university-course-catalogue.guard';
+import { UniversityCourseCatalogueReadService } from './university-course-catalogue-read.service';
+import { UniversityCourseWriterService } from './university-course-writer.service';
 import { UniversityController } from './university.controller';
 import { UniversityFacultyController } from './university-faculty.controller';
 import { UniversityFacultyDirectoryController } from './university-faculty-directory.controller';
@@ -187,6 +192,8 @@ const UNIVERSITY_CONTROLLERS = [
   UniversityTertiaryWaitlistController,
   TertiaryRegistrationSubmitController,
   TertiaryWaitlistResponseController,
+  UniversityCourseCatalogueController,
+  UniversityCourseCatalogueReadController,
 ];
 
 @Module({
@@ -194,6 +201,9 @@ const UNIVERSITY_CONTROLLERS = [
   controllers: [...UNIVERSITY_CONTROLLERS],
   providers: [
     UniversityService,
+    UniversityCourseWriterService,
+    UniversityCourseCatalogueReadService,
+    UniversityCourseCatalogueGuard,
     UniversityChairSectionsService,
     UniversityCoursesReadService,
     UniversityWriteService,

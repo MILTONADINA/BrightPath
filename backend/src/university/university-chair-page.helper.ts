@@ -5,6 +5,7 @@ import {
   resolveUniversityLeaderScope,
   sectionDepartmentScopeWhere,
 } from './university-leader-scope.helper';
+import { countPublishedCourses } from './university-course-count.helper';
 
 function pageInfo<T extends { id: string }>(
   rows: T[],
@@ -39,12 +40,9 @@ export async function chairCoursesPage(
   const limit = query.limit ?? 100;
   const where = {
     tenant_id: tenantId,
+    retired_at: null,
     ...courseDepartmentScopeWhere(scope),
     ...(query.cursor && { id: { gt: query.cursor } }),
-  };
-  const countWhere = {
-    tenant_id: tenantId,
-    ...courseDepartmentScopeWhere(scope),
   };
   const [rows, total] = await Promise.all([
     prisma.university_courses.findMany({
@@ -69,7 +67,11 @@ export async function chairCoursesPage(
         },
       },
     }),
-    prisma.university_courses.count({ where: countWhere }),
+    countPublishedCourses(
+      prisma,
+      tenantId,
+      scope.tenantWide ? {} : { departmentIds: scope.departmentIds },
+    ),
   ]);
   return pageInfo(rows, limit, total);
 }

@@ -470,6 +470,9 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tvet.certification_decision.record': { spec: '91:78', mfa: 'REQUIRED' },
   'tvet.certification_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
+  // feature 88 FR-025 (PROVISIONAL, J103): named-only university course duties.
+  'university.course.draft': { spec: '88:136', mfa: 'REQUIRED' },
+  'university.course.publish': { spec: '88:136', mfa: 'REQUIRED' },
   'university.curriculum_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'university.curriculum_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   'webhook.configure': { spec: '76:18', mfa: 'REQUIRED' },
@@ -529,6 +532,7 @@ export const SCHOOL_CAPABILITY_PAIRS: ReadonlyArray<readonly [string, string]> =
     ['progression.appeal.review', 'progression.promote'],
     ['progression.appeal.review', 'progression.repeat'],
     ['recognition.definition.approve', 'recognition.definition.author'],
+    ['university.course.draft', 'university.course.publish'],
   ]);
 
 export type SchoolCapability = string;

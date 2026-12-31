@@ -553,7 +553,9 @@ describe('university coverage contracts', () => {
         pageInfo: { total: 1, hasMore: false },
       });
       expect(prisma.university_courses.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-a' } }),
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-a', retired_at: null },
+        }),
       );
       expect(prisma.staff.findMany).toHaveBeenCalledWith(
         expect.objectContaining({

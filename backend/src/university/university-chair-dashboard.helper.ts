@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { countPublishedCourses } from './university-course-count.helper';
 import {
   courseDepartmentScopeWhere,
   resolveUniversityLeaderScope,
@@ -21,12 +22,13 @@ export async function chairStats(
   roles: string[],
 ) {
   const scope = await chairScope(prisma, tenantId, userId, roles);
-  const courseScope = courseDepartmentScopeWhere(scope);
   const sectionScope = sectionDepartmentScopeWhere(scope);
   const [courses, sections, staff, students] = await Promise.all([
-    prisma.university_courses.count({
-      where: { tenant_id: tenantId, ...courseScope },
-    }),
+    countPublishedCourses(
+      prisma,
+      tenantId,
+      scope.tenantWide ? {} : { departmentIds: scope.departmentIds },
+    ),
     prisma.course_sections.count({
       where: { tenant_id: tenantId, ...sectionScope },
     }),
@@ -67,6 +69,7 @@ export async function chairCourses(
   return prisma.university_courses.findMany({
     where: {
       tenant_id: tenantId,
+      retired_at: null,
       ...courseDepartmentScopeWhere(scope),
     },
     orderBy: { code: 'asc' },

@@ -50,6 +50,7 @@ import { DepartmentMembershipController } from '../../departments/school-records
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
+import { TertiaryAttendanceAdmissionGuard } from '../../tertiary-attendance/tertiary-attendance-admission.guard';
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
 export interface CatalogueScopeCensus {
@@ -59,6 +60,7 @@ export interface CatalogueScopeCensus {
 
 /** Which guard decides each catalogued tenant route's authority (pinned). */
 type Decider =
+  | 'TertiaryAttendanceAdmissionGuard'
   | 'SchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
@@ -172,6 +174,9 @@ function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
 export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
   const guards = routeGuards(r);
   if (guards.includes(SchoolCapabilityGuard)) return 'SchoolCapabilityGuard';
+  // Feature 85 (b1231): the guard reads the current stored grant per operation.
+  if (guards.includes(TertiaryAttendanceAdmissionGuard))
+    return 'TertiaryAttendanceAdmissionGuard';
   if (
     guards.includes(RolesGuard) &&
     Reflect.getMetadata(SCHOOL_GRANT_DOOR_KEY, r.handler) &&

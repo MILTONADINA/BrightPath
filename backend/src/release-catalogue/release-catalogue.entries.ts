@@ -9295,6 +9295,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...tenantLifecycleEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...tertiaryAttendanceEntries(),
 ];
 
 /**
@@ -10481,5 +10482,146 @@ function tenantOwnerLifecycleEntries(): CatalogueEntry[] {
       'one school of the session tenant within the caller school scope, at most 100 rows',
       'the minimized staff directory fields',
     ),
+  ];
+}
+
+/**
+ * Feature 85 course attendance (b1231, CTO default 21). Each row cites a
+ * pending requirement id (PENDING_REGISTRATION, ledger BM-242) and no release
+ * list names one, so all are deny-only (CTO default 19): a release-restricted
+ * runtime refuses them. PROVISIONAL.
+ */
+function tertiaryAttendanceEntries(): CatalogueEntry[] {
+  const capture = (
+    stem: string,
+    routes: [id: string, binding: string, purpose: string][],
+  ): CatalogueEntry[] =>
+    routes.map(([id, binding, purpose]) => {
+      const writes = !binding.startsWith('GET ');
+      return {
+        catalogue_operation_id: id,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: BACKEND_ARTIFACT_MEMBER,
+        binding,
+        client_versions: [],
+        requirement_id: `${stem}-001`,
+        acceptance_ids: [`${stem}-AC-001`],
+        scope_kind: 'TENANT_SCHOOL_RESOURCE',
+        authentication_class: 'USER',
+        dependencies: [],
+        data_class: 'LEARNER_ATTENDANCE',
+        effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+        idempotency: writes ? 'INTENT_ID' : 'NONE',
+        gates: [
+          'supabase-session',
+          'role-guard',
+          'attendance-capability',
+          ...(writes ? ['intent-idempotency'] : []),
+          'manifest-admission',
+        ],
+        audit_policy: 'denial-audited-no-payload',
+        signals: [DENIAL_SIGNAL],
+        recovery_path: writes
+          ? 'the same intent returns the recorded result; a different request under it is a typed conflict'
+          : 'repeat the read',
+        purpose,
+        resource_scope:
+          'records of one institution school in the caller tenant',
+        duty_separation:
+          'nobody corrects or approves a record about themselves',
+        projection: 'the scoped record the caller may act on',
+        effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+        deny_only: true,
+        semantic_digest: `sem.v1:${id}`,
+      };
+    });
+  return [
+    ...capture('BP-TERTIARY-SESSION-PUBLISH', [
+      [
+        'tertiary.attendance.session.draft',
+        'POST /api/v1/tertiary/attendance/session-batches',
+        'draft a batch of course sessions',
+      ],
+      [
+        'tertiary.attendance.session.publish',
+        'POST /api/v1/tertiary/attendance/session-batches/:id/publish',
+        'publish a drafted batch of course sessions',
+      ],
+    ]),
+    ...capture('BP-TERTIARY-SESSION-READ', [
+      [
+        'tertiary.attendance.session.list',
+        'GET /api/v1/tertiary/attendance/sessions',
+        'list published course sessions',
+      ],
+      [
+        'tertiary.attendance.session.correct',
+        'POST /api/v1/tertiary/attendance/sessions/:id/corrections',
+        'append a lifecycle correction to a session',
+      ],
+      [
+        'tertiary.attendance.roster.read',
+        'GET /api/v1/tertiary/attendance/sessions/:id/roster',
+        'read the roster of one session',
+      ],
+    ]),
+    ...capture('BP-TERTIARY-ATTENDANCE-RECORD', [
+      [
+        'tertiary.attendance.signal.submit',
+        'POST /api/v1/tertiary/attendance/sessions/:id/signals',
+        'submit a capture signal that decides nothing',
+      ],
+      [
+        'tertiary.attendance.record.commit',
+        'POST /api/v1/tertiary/attendance/sessions/:id/records',
+        'commit deliberate attendance decisions',
+      ],
+      [
+        'tertiary.attendance.record.correct',
+        'POST /api/v1/tertiary/attendance/records/:id/corrections',
+        'append a correction to one attendance record',
+      ],
+      [
+        'tertiary.attendance.remark.write',
+        'PUT /api/v1/tertiary/attendance/records/:id/remark',
+        'write the remark of one attendance record',
+      ],
+    ]),
+    ...capture('BP-TERTIARY-QR-CAPTURE', [
+      [
+        'tertiary.attendance.qr.issue',
+        'POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges',
+        'issue a short-lived QR challenge for a session',
+      ],
+      [
+        'tertiary.attendance.qr.respond',
+        'POST /api/v1/tertiary/attendance/sessions/:id/qr-responses',
+        'answer a QR challenge as an enrolled learner',
+      ],
+    ]),
+    ...capture('BP-TERTIARY-NFC-CAPTURE', [
+      [
+        'tertiary.attendance.nfc.batch',
+        'POST /api/v1/tertiary/attendance/nfc/batches',
+        'reconcile a batch of card taps',
+      ],
+      [
+        'tertiary.attendance.nfc.card.revoke',
+        'POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations',
+        'revoke a lost or shared card',
+      ],
+    ]),
+    ...capture('BP-TERTIARY-BIOMETRIC-CAPTURE', [
+      [
+        'tertiary.attendance.biometric.enrol',
+        'POST /api/v1/tertiary/attendance/biometrics/enrolments',
+        'enrol a biometric where the method is approved',
+      ],
+      [
+        'tertiary.attendance.biometric.match',
+        'POST /api/v1/tertiary/attendance/biometrics/matches',
+        'record a biometric match where the method is approved',
+      ],
+    ]),
   ];
 }

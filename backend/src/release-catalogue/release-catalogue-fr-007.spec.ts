@@ -16,6 +16,37 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // Feature 85 course attendance (b1231), pending ids, deny-only.
+  'tertiary.attendance.session.draft':
+    'POST /api/v1/tertiary/attendance/session-batches',
+  'tertiary.attendance.session.publish':
+    'POST /api/v1/tertiary/attendance/session-batches/:id/publish',
+  'tertiary.attendance.session.list':
+    'GET /api/v1/tertiary/attendance/sessions',
+  'tertiary.attendance.session.correct':
+    'POST /api/v1/tertiary/attendance/sessions/:id/corrections',
+  'tertiary.attendance.roster.read':
+    'GET /api/v1/tertiary/attendance/sessions/:id/roster',
+  'tertiary.attendance.signal.submit':
+    'POST /api/v1/tertiary/attendance/sessions/:id/signals',
+  'tertiary.attendance.record.commit':
+    'POST /api/v1/tertiary/attendance/sessions/:id/records',
+  'tertiary.attendance.record.correct':
+    'POST /api/v1/tertiary/attendance/records/:id/corrections',
+  'tertiary.attendance.remark.write':
+    'PUT /api/v1/tertiary/attendance/records/:id/remark',
+  'tertiary.attendance.qr.issue':
+    'POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges',
+  'tertiary.attendance.qr.respond':
+    'POST /api/v1/tertiary/attendance/sessions/:id/qr-responses',
+  'tertiary.attendance.nfc.batch':
+    'POST /api/v1/tertiary/attendance/nfc/batches',
+  'tertiary.attendance.nfc.card.revoke':
+    'POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations',
+  'tertiary.attendance.biometric.enrol':
+    'POST /api/v1/tertiary/attendance/biometrics/enrolments',
+  'tertiary.attendance.biometric.match':
+    'POST /api/v1/tertiary/attendance/biometrics/matches',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',

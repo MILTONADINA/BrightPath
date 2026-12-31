@@ -33,6 +33,101 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: feature 85 course attendance (b1231). Ledger BM-242.
+  // Reason: no registered id covers these routes; the register rows are the
+  // owner's act. Review: verifier report to be named at the join (this cloud
+  // build: docs/evidence/cloud-reports/b1231-map-tertiary-attendance-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tertiary.attendance.session.draft',
+    requirement: 'BP-TERTIARY-SESSION-PUBLISH-001',
+    binding: 'POST /api/v1/tertiary/attendance/session-batches',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.session.publish',
+    requirement: 'BP-TERTIARY-SESSION-PUBLISH-001',
+    binding: 'POST /api/v1/tertiary/attendance/session-batches/:id/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.session.list',
+    requirement: 'BP-TERTIARY-SESSION-READ-001',
+    binding: 'GET /api/v1/tertiary/attendance/sessions',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.session.correct',
+    requirement: 'BP-TERTIARY-SESSION-READ-001',
+    binding: 'POST /api/v1/tertiary/attendance/sessions/:id/corrections',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.roster.read',
+    requirement: 'BP-TERTIARY-SESSION-READ-001',
+    binding: 'GET /api/v1/tertiary/attendance/sessions/:id/roster',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.signal.submit',
+    requirement: 'BP-TERTIARY-ATTENDANCE-RECORD-001',
+    binding: 'POST /api/v1/tertiary/attendance/sessions/:id/signals',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.record.commit',
+    requirement: 'BP-TERTIARY-ATTENDANCE-RECORD-001',
+    binding: 'POST /api/v1/tertiary/attendance/sessions/:id/records',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.record.correct',
+    requirement: 'BP-TERTIARY-ATTENDANCE-RECORD-001',
+    binding: 'POST /api/v1/tertiary/attendance/records/:id/corrections',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.remark.write',
+    requirement: 'BP-TERTIARY-ATTENDANCE-RECORD-001',
+    binding: 'PUT /api/v1/tertiary/attendance/records/:id/remark',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.qr.issue',
+    requirement: 'BP-TERTIARY-QR-CAPTURE-001',
+    binding: 'POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.qr.respond',
+    requirement: 'BP-TERTIARY-QR-CAPTURE-001',
+    binding: 'POST /api/v1/tertiary/attendance/sessions/:id/qr-responses',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.nfc.batch',
+    requirement: 'BP-TERTIARY-NFC-CAPTURE-001',
+    binding: 'POST /api/v1/tertiary/attendance/nfc/batches',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.nfc.card.revoke',
+    requirement: 'BP-TERTIARY-NFC-CAPTURE-001',
+    binding: 'POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.biometric.enrol',
+    requirement: 'BP-TERTIARY-BIOMETRIC-CAPTURE-001',
+    binding: 'POST /api/v1/tertiary/attendance/biometrics/enrolments',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'tertiary.attendance.biometric.match',
+    requirement: 'BP-TERTIARY-BIOMETRIC-CAPTURE-001',
+    binding: 'POST /api/v1/tertiary/attendance/biometrics/matches',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

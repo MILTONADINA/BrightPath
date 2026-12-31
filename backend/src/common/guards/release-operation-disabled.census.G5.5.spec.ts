@@ -154,6 +154,10 @@ const DENY_ONLY_BINDINGS = [
   // merge-receipts/verifier-983-reds-fix.json.
   'GET /api/v1/profile/claims/tenants/:tenantId',
   'GET /api/v1/release-control/receipts',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'GET /api/v1/tertiary/attendance/sessions',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'GET /api/v1/tertiary/attendance/sessions/:id/roster',
   // Control-plane row without an execution definition: refused in release
   // runtimes (access.duty_rules.platform.draft).
   'POST /api/v1/access/duty-rules/platform/drafts',
@@ -225,6 +229,32 @@ const DENY_ONLY_BINDINGS = [
   // Control-plane row without an execution definition: refused in release
   // runtimes (security.release_evidence.record).
   'POST /api/v1/security/release-evidence',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/biometrics/enrolments',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/biometrics/matches',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/nfc/batches',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/nfc/cards/:id/revocations',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/records/:id/corrections',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/session-batches',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/session-batches/:id/publish',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/sessions/:id/corrections',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/sessions/:id/qr-challenges',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/sessions/:id/qr-responses',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/sessions/:id/records',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'POST /api/v1/tertiary/attendance/sessions/:id/signals',
+  // b1231 tertiary attendance: deny-only, ledger BM-242.
+  'PUT /api/v1/tertiary/attendance/records/:id/remark',
 ];
 const PROBE_BINDINGS = 2;
 /** Bindings the emergency disable exempts (probes, release control, reconciliation). */

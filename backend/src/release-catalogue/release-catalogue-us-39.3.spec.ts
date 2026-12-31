@@ -133,6 +133,36 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'tenant.domain.claim',
       'tenant.lifecycle.read',
       'tenant.slug.claim',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.biometric.enrol',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.biometric.match',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.nfc.batch',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.nfc.card.revoke',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.qr.issue',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.qr.respond',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.record.commit',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.record.correct',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.remark.write',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.roster.read',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.session.correct',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.session.draft',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.session.list',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.session.publish',
+      // b1231 tertiary attendance: deny-only, ledger BM-242.
+      'tertiary.attendance.signal.submit',
     ]);
     for (const entry of retained) {
       expect(

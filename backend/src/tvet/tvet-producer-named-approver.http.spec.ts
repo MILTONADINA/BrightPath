@@ -285,3 +285,36 @@ describe('J160-J162-SCREENS AC3: the approve duty the menu entry follows', () =>
     await expect(duties(world())).resolves.toEqual([]);
   });
 });
+
+describe('J160-J162-SCREENS AC4: the school asked is the school served', () => {
+  let app: INestApplication;
+  afterEach(() => app?.close());
+
+  it.each([
+    'competency-rule-choices',
+    'outcome-invalidation-choices',
+    'competency-rule-requests',
+  ])(
+    'refuses %s naming one school in the body and another in the query',
+    async (path) => {
+      const w = world();
+      // Role rows at both schools, named at SCHOOL only.
+      w.rows('user_roles').push(
+        ...[SCHOOL, SIBLING].map((organization_id, index) => ({
+          id: `70000000-0000-4000-8000-00000000000${index + 1}`,
+          tenant_id: TENANT,
+          organization_id,
+          user_id: PERSON,
+          role: 'TEACHER',
+        })),
+      );
+      w.named(approverOperation(RULES));
+      w.named(approverOperation(EVIDENCE));
+      app = await moduleOver(w, [TvetModule], { role: 'TEACHER' });
+      const res = await request(app.getHttpServer())
+        .get(`/tvet/${path}?organization_id=${SIBLING}`)
+        .send({ organization_id: SCHOOL });
+      expect(res.status).toBe(403);
+    },
+  );
+});

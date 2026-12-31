@@ -52,6 +52,14 @@ export function refuseProducer(): ForbiddenException {
   return new ForbiddenException({ code: ErrorCode.OPERATION_NOT_PERMITTED });
 }
 
+/** A request naming two schools could be checked at one and served the other. */
+function namesTwoSchools(request: StaffGrantRequest): boolean {
+  const body = (request.body as { organization_id?: unknown } | undefined)
+    ?.organization_id;
+  const query = request.query?.organization_id;
+  return body !== undefined && query !== undefined && body !== query;
+}
+
 /** Opens the staff door on a handler and records the family its check asks. */
 export const AdmitsNamedProducer = (
   family: NominatedProducerFamily,
@@ -87,6 +95,7 @@ export class TvetProducerNamedGuard implements CanActivate {
     if (!userId) throw new UnauthorizedException();
     // `sub` is the impersonated person; their nomination is never read.
     if (isImpersonatedRequest(request)) throw refuseProducer();
+    if (namesTwoSchools(request)) throw refuseProducer();
     const staffDoor = request.staffGrantSchool;
     // The role door already decided; its holders keep what they had.
     if (!staffDoor && !route.always) return true;

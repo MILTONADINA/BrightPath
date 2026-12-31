@@ -15,7 +15,7 @@ import {
 } from './research-staff-records-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 
-/** FR-027: record and list the conflicts supervision and examination read. */
+/** FR-034: record and list the conflicts supervision and examination read. */
 @Injectable()
 export class UniversityResearchConflictsService {
   constructor(private readonly prisma: PrismaService) {}

@@ -15,7 +15,7 @@ import {
 } from './research-staff-records-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 
-/** FR-026: record, end and list the qualifications a supervision rule reads. */
+/** FR-033: record, end and list the qualifications a supervision rule reads. */
 @Injectable()
 export class UniversityResearchQualificationsService {
   constructor(private readonly prisma: PrismaService) {}

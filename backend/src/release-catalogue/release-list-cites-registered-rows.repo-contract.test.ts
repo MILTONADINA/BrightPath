@@ -598,7 +598,7 @@ const PENDING_REGISTRATION = [
     ledger: 'BM-242',
   },
   // PENDING REGISTRATION: supervisor qualification and conflict records
-  // (feature 77 FR-026, FR-027). Ledger BM-242. Reason: no registered id covers
+  // (feature 77 FR-033, FR-034). Ledger BM-242. Reason: no registered id covers
   // the writer of these two stores; the routes stay disabled.
   // Review: b1229-item-research-grants-report.json
   // supervisor ruling 2026-12-23, owner confirms before main

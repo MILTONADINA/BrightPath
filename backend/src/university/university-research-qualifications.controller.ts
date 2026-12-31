@@ -31,7 +31,7 @@ import { SUPERVISOR_QUALIFICATION_MANAGE } from './research-staff-records.capabi
 import { UniversityResearchQualificationsService } from './university-research-qualifications.service';
 
 /**
- * Feature 77 FR-026. No route declares a role: the only door is the stored
+ * Feature 77 FR-033. No route declares a role: the only door is the stored
  * school grant (feature 30 FR-072c).
  */
 @ApiTags('University')

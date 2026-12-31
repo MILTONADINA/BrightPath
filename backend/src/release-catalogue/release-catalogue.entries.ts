@@ -1354,7 +1354,7 @@ const SIGNUP_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
 ];
 
 /*
- * Feature 77 FR-026 / FR-027: supervisor qualification and conflict records.
+ * Feature 77 FR-033 / FR-034: supervisor qualification and conflict records.
  * PENDING REGISTRATION (ledger BM-242): each cites its own unregistered id, on
  * no release list, so a release-restricted runtime refuses it. No intent column
  * exists: a repeat is matched on the record's natural key.

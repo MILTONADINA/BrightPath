@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-026 / FR-027: the school-grant capabilities of the supervisor
+ * Feature 77 FR-033 / FR-034: the school-grant capabilities of the supervisor
  * record routes. PROVISIONAL: neither id is in the closed school-capability
  * catalogue yet (feature 30 FR-080), so the grant door refuses everyone until
  * the owner lists them.

@@ -29,7 +29,7 @@ import { SUPERVISOR_CONFLICT_RECORD } from './research-staff-records.capabilitie
 import { UniversityResearchConflictsService } from './university-research-conflicts.service';
 
 /**
- * Feature 77 FR-027. No route declares a role: the only door is the stored
+ * Feature 77 FR-034. No route declares a role: the only door is the stored
  * school grant (feature 30 FR-072c).
  */
 @ApiTags('University')

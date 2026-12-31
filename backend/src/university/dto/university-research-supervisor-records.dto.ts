@@ -8,7 +8,7 @@ import {
   MaxLength,
 } from 'class-validator';
 
-/** Body for POST /university/research/staff/:staffId/qualifications (FR-026). */
+/** Body for POST /university/research/staff/:staffId/qualifications (FR-033). */
 export class RecordSupervisorQualificationDto {
   @ApiProperty({
     description: 'Qualification code a supervision rule requires',
@@ -29,7 +29,7 @@ export class RecordSupervisorQualificationDto {
   valid_to?: string;
 }
 
-/** Body for POST /university/research/staff/:staffId/conflicts (FR-027). */
+/** Body for POST /university/research/staff/:staffId/conflicts (FR-034). */
 export class RecordSupervisorConflictDto {
   @ApiProperty({
     format: 'uuid',

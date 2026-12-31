@@ -1,5 +1,5 @@
 /**
- * Feature 77 FR-026 / FR-027 (AS-RQ1..3, AS-CD1..2): the supervisor
+ * Feature 77 FR-033 / FR-034 (AS-RQ1..3, AS-CD1..2): the supervisor
  * qualification and conflict routes, over the real module and the real
  * RolesGuard with a holder of stored grants only. SupabaseGuard is replaced to
  * say who is signed in. Prisma is an in-memory double.
@@ -34,11 +34,11 @@ jest.mock('../auth/role-grants/school-capability.catalogue', () => {
   >('../auth/role-grants/school-capability.catalogue');
   const added: Record<string, { spec: string; mfa: 'NONE' }> = {
     'university.research.supervisor_qualification.manage': {
-      spec: '77:FR-026',
+      spec: '77:FR-033',
       mfa: 'NONE',
     },
     'university.research.supervisor_conflict.record': {
-      spec: '77:FR-027',
+      spec: '77:FR-034',
       mfa: 'NONE',
     },
   };
@@ -298,7 +298,7 @@ const verdict = () =>
     Date.now(),
   );
 
-describe('supervisor qualifications (FR-026)', () => {
+describe('supervisor qualifications (FR-033)', () => {
   it('AS-RQ1 records, lists and makes the FR-018 verdict eligible', async () => {
     await start([MANAGE]);
     await expect(verdict()).resolves.toMatchObject({
@@ -401,7 +401,7 @@ describe('supervisor qualifications (FR-026)', () => {
   });
 });
 
-describe('supervisor conflict declarations (FR-027)', () => {
+describe('supervisor conflict declarations (FR-034)', () => {
   it('AS-CD1 records once and the FR-018 verdict then refuses the pair', async () => {
     await start([MANAGE, DECLARE]);
     await http().post(qualifications()).send(PHD).expect(201);

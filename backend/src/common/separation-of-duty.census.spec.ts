@@ -317,7 +317,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/record-boundaries/report-cards/report-card-delivery-lifecycle.spec.ts',
     ],
   },
-  // Feature 77 FR-026: nobody records their own supervisor qualification.
+  // Feature 77 FR-033: nobody records their own supervisor qualification.
   {
     id: 'university.research_qualifications.record',
     proofs: [
@@ -693,7 +693,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // A person registers and confirms only their own identity.
   'signup.person.register',
   'signup.person.confirm',
-  // Feature 77 FR-026 / FR-027: ending, declaring and reading name no second actor.
+  // Feature 77 FR-033 / FR-034: ending, declaring and reading name no second actor.
   'university.research_qualifications.end',
   'university.research_qualifications.list',
   'university.research_conflicts.record',

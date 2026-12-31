@@ -58,7 +58,7 @@ const REFUSING = [
   'POST :id/grants/:grantId/revoke',
   'GET :id/participant-data/access',
   'GET :id/drafts/:draftId/capability',
-  // feature 77 FR-026 / FR-027 supervisor records
+  // feature 77 FR-033 / FR-034 supervisor records
   'POST staff/:staffId/qualifications',
   'POST staff/:staffId/qualifications/:qualificationId/end',
   'GET staff/:staffId/qualifications',

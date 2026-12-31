@@ -105,10 +105,6 @@ const UNCATALOGUED = [
   },
   {
     controller: AcademicAssessmentReadController,
-    handler: assessmentReads.list,
-  },
-  {
-    controller: AcademicAssessmentReadController,
     handler: assessmentReads.versions,
   },
   {
@@ -218,5 +214,15 @@ describe('FIRST_SCHOOL_PORTAL_V1 rows 29, 31, 34, 35 release-catalogue entries',
       );
       expect(registry.definitions.has(handler)).toBe(false);
     }
+    // FR-021-AC-005 reverses OPEN-2 for the definition list: listed under its
+    // own id, on no release list, and no row of this set admits it.
+    const [list] = handlerBindings(
+      AcademicAssessmentReadController,
+      assessmentReads.list,
+    );
+    expect(
+      RELEASE_CATALOGUE_ENTRIES.find((e) => e.binding === list)?.requirement_id,
+    ).toBe('BP-ASSESSMENT-DEFINITION-LIST-001');
+    expect(registry.definitions.has(assessmentReads.list)).toBe(false);
   });
 });

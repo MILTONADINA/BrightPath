@@ -532,7 +532,8 @@ const WAVE_A1_SUBJECT: WaveA1Record = {
   ...WAVE_A1_SCHOOL_RECORD,
   data_class: 'TENANT_RECORD',
   subject: 'staff subject assignment',
-  drafting: 'a subject assignment drafting capability; none exists yet',
+  drafting:
+    'the staffing.subject_assignment.version.draft grant of that school',
   publishing:
     'a school-named approver who is neither drafter nor the staff member',
 };
@@ -541,7 +542,8 @@ const WAVE_A1_MILESTONE: WaveA1Record = {
   ...WAVE_A1_SCHOOL_RECORD,
   data_class: 'TENANT_ACADEMIC_RECORD',
   subject: 'developmental milestone definition',
-  drafting: 'a milestone drafting capability; none exists yet',
+  drafting:
+    'the institution.milestone_definition.version.draft grant of that school',
   publishing: 'a school-named approver who is not the drafter',
 };
 
@@ -623,6 +625,38 @@ function waveA1SchoolRecord(
 }
 
 const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  // SR-011, FR-020: no register row; the act's own id (PENDING_REGISTRATION).
+  {
+    catalogue_operation_id: 'school.record_choices.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    binding: 'GET /api/v1/school-records/choices',
+    client_versions: [],
+    requirement_id: 'school.record_choices.read',
+    acceptance_ids: ['school.record_choices.read'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'drafting-or-approver-scope',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'list the people and names a school record screen may choose',
+    resource_scope:
+      'the tenant of the verified principal and the school the session acts in',
+    duty_separation: 'drafters and named approvers of that school only',
+    projection: 'at most 100 rows of id, display name and position',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:school.record_choices.read',
+  },
   ...waveA1SchoolRecord(
     'staffing.department_membership.version',
     '/api/v1/staffing/schools/:organizationId/department-memberships/versions',
@@ -655,7 +689,8 @@ const WAVE_A1_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     {
       ...WAVE_A1_LEARNER_RECORD,
       subject: 'school certificate statement',
-      drafting: 'a certificate drafting capability; none exists yet',
+      drafting:
+        'the learner.certificate_record.version.draft grant of that school',
     },
   ),
   waveA1Entry(
@@ -1179,6 +1214,86 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
       },
     ),
   ];
+
+// PENDING REGISTRATION (ledger BM-296): each its own id, on no release list.
+function learnerBatchEntry(
+  id: string,
+  binding: string,
+  family: string,
+  writes: boolean,
+  words: Pick<CatalogueEntry, 'purpose' | 'recovery_path' | 'duty_separation'>,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `BP-ENROLMENT-BATCH-${family}-001`,
+    acceptance_ids: [`BP-ENROLMENT-BATCH-${family}-AC-001`],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      ...(writes ? ['intent-idempotency'] : []),
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    resource_scope:
+      'batches of the one school where the caller holds the batch capability, inside the session tenant',
+    projection: 'the batch, its row results and their ids',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+    ...words,
+  };
+}
+
+// PENDING REGISTRATION (ledger BM-296): each its own id, on no release list.
+function classFormEntry(
+  id: string,
+  binding: string,
+  family: string,
+  words: Pick<CatalogueEntry, 'purpose' | 'projection'>,
+): CatalogueEntry {
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: `BP-SCHOOL-CLASS-FORM-${family}-LIST-001`,
+    acceptance_ids: [`BP-SCHOOL-CLASS-FORM-${family}-LIST-AC-001`],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'read-only',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'read the page again; nothing is written',
+    resource_scope:
+      'the one school where the caller holds BP-ACADEMIC-COHORT-001, inside the session tenant',
+    duty_separation: 'read-only; creating a class is a separate operation',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+    ...words,
+  };
+}
 
 // Literal copy of fragments/notification-inbox.entries.ts (the build check
 // refuses a runtime import here); its spec holds the two equal.
@@ -3797,6 +3912,159 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'assessment identifier, name, subject, class and maximum; no learner data',
   }),
 
+  {
+    catalogue_operation_id: 'academic.assessment_definition.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assessments',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-DEFINITION-LIST-001',
+    acceptance_ids: ['BP-ASSESSMENT-DEFINITION-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose: 'list the assessment definitions of one period to choose one',
+    resource_scope:
+      'definitions of one period at one school inside the session tenant; a grant-only teacher sees only assigned subject and cohort pairs; at most 100 per response',
+    duty_separation: 'read-only; define and change are separate operations',
+    projection: 'definition version views only; no learner or grade row',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_definition.list',
+  },
+  {
+    catalogue_operation_id: 'academic.assessment_assignment.list_mine',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/academic/assessment-assignments',
+    client_versions: [],
+    requirement_id: 'BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-001',
+    acceptance_ids: ['BP-ASSESSMENT-ASSIGNMENT-MINE-LIST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose:
+      "list the caller's own subject and cohort assignments to enter marks against",
+    resource_scope:
+      "the caller's own live assignments at one school inside the session tenant, at most 100 per page",
+    duty_separation:
+      'read-only; publishing, superseding and ending an assignment are separate operations',
+    projection: "the caller's assignment ids with subject and cohort labels",
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.assessment_assignment.list_mine',
+  },
+  // The class form reads: the same literals as fragments/class-form.entries.ts.
+  classFormEntry(
+    'classes.class_form.class_list',
+    'GET /api/v1/classes/form/classes',
+    'CLASS',
+    {
+      purpose: 'list the classes of the granted school on the class form',
+      projection:
+        'class id, name, grade level, room, capacity, class teacher and enrolled count',
+    },
+  ),
+  classFormEntry(
+    'classes.class_form.grade_level_list',
+    'GET /api/v1/classes/form/grade-levels',
+    'GRADE-LEVEL',
+    {
+      purpose: 'offer the grade levels the class form chooses from',
+      projection: 'grade level rows of the school and the tenant-wide ones',
+    },
+  ),
+  // Learner roster batches: the same literals as fragments/learner-batch.entries.ts.
+  learnerBatchEntry(
+    'enrolment.batch.create',
+    'POST /api/v1/enrollments/batches',
+    'CREATE',
+    true,
+    {
+      purpose: 'record one learner roster batch and its checked rows',
+      recovery_path:
+        'a repeat of the key with the same rows returns the stored batch; other rows answer a conflict',
+      duty_separation: 'no enrolment is written until the commit operation',
+    },
+  ),
+  learnerBatchEntry(
+    'enrolment.batch.commit',
+    'POST /api/v1/enrollments/batches/:batchId/commit',
+    'COMMIT',
+    true,
+    {
+      purpose: 'write the accepted rows of one checked batch',
+      recovery_path:
+        'the same intent returns the same outcome; an uncertain one is read back on the batch',
+      duty_separation: 'creating and committing are separate operations',
+    },
+  ),
+  learnerBatchEntry(
+    'enrolment.batch.cancel',
+    'POST /api/v1/enrollments/batches/:batchId/cancel',
+    'CANCEL',
+    true,
+    {
+      purpose: 'cancel one batch that has not committed',
+      recovery_path: 'the same intent returns the same cancelled batch',
+      duty_separation: 'cancelling writes no enrolment',
+    },
+  ),
+  learnerBatchEntry(
+    'enrolment.batch.item.supersede',
+    'POST /api/v1/enrollments/batches/:batchId/items/:itemIndex/supersede',
+    'ITEM-SUPERSEDE',
+    true,
+    {
+      purpose: 'replace one row of a batch with a corrected row',
+      recovery_path: 'the same intent returns the same replacement',
+      duty_separation: 'the replaced row is kept',
+    },
+  ),
+  learnerBatchEntry(
+    'enrolment.batch.read',
+    'GET /api/v1/enrollments/batches/:batchId',
+    'READ',
+    false,
+    {
+      purpose: 'read one batch and its counts',
+      recovery_path: 'stateless read; no effect to replay',
+      duty_separation: 'read-only',
+    },
+  ),
+  learnerBatchEntry(
+    'enrolment.batch.item.list',
+    'GET /api/v1/enrollments/batches/:batchId/items',
+    'ITEM-LIST',
+    false,
+    {
+      purpose: 'read the checked rows of one batch',
+      recovery_path: 'stateless read; no effect to replay',
+      duty_separation: 'read-only',
+    },
+  ),
   // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
   academicPublicationRead({
     id: 'publication.grade.review_queue.read',
@@ -8103,8 +8371,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     semantic_digest: 'sem.v1:academic.grade_level.create',
   },
   // PENDING REGISTRATION (ledger BM-296): its own id, on no release list.
-  // The route has no @DurableMutation yet: a repeat is refused only by the
-  // unique class name per academic year. Admitting it needs that contract first.
+  // Replay contract: @DurableMutation on the route (feature 31 AS-CI1..AS-CI5).
   {
     catalogue_operation_id: 'classes.class.create',
     operation_class: 'BUSINESS_HTTP',
@@ -8127,7 +8394,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path:
-      'the class name is unique per academic year, so a repeat is refused and the first row stays',
+      'a retry with the same intent_id and Idempotency-Key gets the stored answer; other content is refused with 409',
     purpose: 'create one class of one school with its first stream',
     resource_scope:
       'one class and its first stream at the named school inside the session tenant',
@@ -9260,7 +9527,101 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...tenantLifecycleEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  ...thesisCatalogueEntries(),
 ];
+
+/**
+ * Feature 77 FR-032: the thesis routes, each on its own pending requirement id
+ * (ledger BM-242) and on no release list.
+ */
+function thesisCatalogueEntries(): CatalogueEntry[] {
+  const entry = (
+    id: string,
+    requirement: string,
+    binding: string,
+    purpose: string,
+    projection: string,
+    gates: string[],
+    write = false,
+  ): CatalogueEntry => ({
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: requirement,
+    acceptance_ids: [requirement.replace(/-001$/, '-AC-001')],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      ...gates,
+      'tenant-school-predicate',
+      ...(write ? ['intent-idempotency'] : []),
+      'manifest-admission',
+    ],
+    audit_policy: write ? 'atomic-audit-and-fact' : 'none',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: write
+      ? 'resume the same intent_id and content; changed content under that intent is refused'
+      : 'stateless read; no effect to replay',
+    purpose,
+    resource_scope: 'one leaf school inside the session tenant',
+    duty_separation: write
+      ? 'the enrolled student of the project only'
+      : 'read only; no decision is taken',
+    projection,
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  });
+  return [
+    entry(
+      'university.research_thesis.submit',
+      'BP-THESIS-SUBMIT-001',
+      'POST /api/v1/university/research/:id/submissions',
+      'submit one exact-bytes thesis version as the enrolled student',
+      'the version number and its receipt',
+      ['student-relationship'],
+      true,
+    ),
+    entry(
+      'university.research_thesis.own_project_list',
+      'BP-THESIS-OWN-PROJECT-LIST-001',
+      'GET /api/v1/university/research/own/projects',
+      "list the student's own research projects",
+      'at most 100 project ids and titles, keyset-paged',
+      ['student-relationship'],
+    ),
+    entry(
+      'university.research_thesis.dvc_list',
+      'BP-THESIS-DVC-LIST-001',
+      'GET /api/v1/university/dvc/thesis',
+      'list the theses of the institution',
+      'thesis title, status, submission day and student name',
+      ['school-capability'],
+    ),
+    entry(
+      'university.research_thesis.dvc_stats',
+      'BP-THESIS-DVC-STATS-001',
+      'GET /api/v1/university/dvc/stats',
+      'count the faculties, departments, research projects and theses',
+      'six counts of the granted schools',
+      ['school-capability'],
+    ),
+    entry(
+      'university.research_thesis.dvc_pending_list',
+      'BP-THESIS-DVC-PENDING-LIST-001',
+      'GET /api/v1/university/dvc/pending/thesis',
+      'list the theses with no recorded result',
+      'thesis title, status, submission day and student name, keyset-paged',
+      ['school-capability'],
+    ),
+  ];
+}
 
 /**
  * The wave d rows, all DISABLED: no boot rule, admitted by no manifest.

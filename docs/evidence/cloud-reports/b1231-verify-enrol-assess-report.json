@@ -1,0 +1,61 @@
+{
+ "verdict": "FIX",
+ "head": "b7a23fe6acc1b2a906347c54a54810502ab95f57",
+ "head_note": "The brief pins c72179d563. The branch moved two commits (aa988cdece, b7a23fe6ac) that include product code (students-picker.controller.ts: response projection) and specs, so per the rules the current head was judged and is named here. Diff judged: origin/dev...HEAD, merge base 08d38363fa; origin/dev was df4e8c8304.",
+ "criteria": [
+  "Tenant and school boundary: HOLDS. Picker uses the learner list's predicate under AND with tenant_id (backend/src/students/students-picker.service.ts:58-102); enrolment writes assert the school scope and learner-at-school (enrolment-prerequisite.service.ts, unchanged).",
+  "Permission and sign-in no weaker than dev: HOLDS for this diff. Picker carries the learner list's decorator (students-picker.controller.ts, @StudentListRead); no guard, role list or capability changed. roles-admin.ts:288 adds one presentation route. assessment controller only adds query bounds (assessments-read.controller.ts:55-67).",
+  "Money / double record: no money path in the diff. The screen keeps an intent id per write until a definitive answer (apps/portal/src/pages/students/enrol/useEnrolLearner.ts:680-720 of the diff); retry over the real global IdempotencyInterceptor not run. No step-up on these acts.",
+  "Admit with stored grant, refuse without it, other school, support session: HOLDS for the enrol screen (BP-ENROLMENT-CREATE-001.enrol-screen.admission.http.spec.ts, 5/5; real route guards, SupabaseGuard stubbed, in-memory grant, no global APP_GUARD or interceptor, seeded grant not issued by a product route). The six new catalogue ids have G3.3 rows that pass (common/tenancy/G3.3.first-half-operations.spec.ts:256 and SCHOOL rows).",
+  "J006/J051 over the real route: PARTLY PROVEN. fr-021 route spec (review queue, /assessments) and the assigned-assessments spec (own assignments) admit grant-only and refuse no-grant and sibling; support session is proven only at guard level by G3.3; GET /academic/assessments has no real-route case seen here.",
+  "apps/portal/src/release/enabled-screens.ts: CHANGED (one line, /students/enrol, commit 99463bf3f0), with docs/security/inventories/portal-release-calls.scope.json.",
+  "J002 can a user do it: NOT from this head (build fails). After the join: yes in an unrestricted runtime for a school administrator grant; no in a release-restricted runtime, because the class list, learner picker and policy read are not on any release list or not marked.",
+  "J003 can a user do it: same limits as J002; only for a holder of BP-LEARNER-ONBOARD-BATCH-001 or an admitted label role.",
+  "J006/J051: catalogue rows only, on no release list; nothing new for a user.",
+  "Spec tests: backend last-piece-reads 6/6, picker 1/1, enrol admission 5/5, query pipe 2/2, assessment-read 33/33, fr-021 3/3, assigned-assessments 3/3, rows-grades 21/21, grade-writes 17/17, publication-reads 5/5, release-list repo contract 60/60. FR-007 1 failed and G3.3 1 failed: both also fail on 08d38363fa (FR-007 failure lines identical; G3.3 listed ids are none of this piece's).",
+  "Portal tests: 7 files, 39 passed, 2 failed (cohort-enrol-journey FR-039 and FR-043 Retry cases; the same two fail on 08d38363fa, pass on dev).",
+  "Type checks: portal 0 errors PASS; backend tsc exit 0. unbounded-queries PASS; god-files PASS."
+ ],
+ "lists_and_writers": {
+  "learners": "students, written by the Add Learner screen /students/onboard (POST schools/:organizationId/learner-onboarding, BP-LEARNER-ONBOARD-001)",
+  "classes": "academic_cohort_versions, written by Classes and Cohorts (academic-cohort-version.controller.ts draft and publish)",
+  "prerequisite_kinds": "published enrolment policy, written by the policy panel on the same screen (POST /enrolment-prerequisite-policies and :id/publish)",
+  "own_school": "access_grants, issued from /admin/role-grants; read by GET /access/role-grants, which has no catalogue row"
+ },
+ "six_points": {
+  "J002": "1 yes; 2 yes (test module, not AppModule); 3 by code only: BP-ENROLMENT-CREATE-001 is emitted by the staging adapter only when in its manifest, not run end to end; 4 product chain exists, test seeds the grant; 5 yes, menu entry; 6 yes outside a restricted runtime",
+  "J003": "1 yes; 2 yes for the onboarding grant; 3 not checked; 4 as J002; 5 through the two screens; 6 as J002",
+  "J006": "1-2 partly (above); 3-6 not re-checked",
+  "J051": "1-2 partly (above); 3-6 not re-checked"
+ },
+ "findings": [
+  {
+   "severity": "HIGH",
+   "title": "The head does not build and the portal calls an unpublished operation",
+   "evidence": "pnpm --filter backend run build: 'FAIL: operation catalogue does not match the built artifact: missing: built route backend:GET /api/v1/students/picker (StudentsPickerController.list) is not in the catalogue'. backend/openapi.json was not regenerated; apps/portal/src/lib/api/students/picker.ts:14 calls it, and the existing Classes and Cohorts learner picker now depends on it.",
+   "fix": "Run the generators in the builder report's join_steps on the joined head, then build, freshness and census checks."
+  },
+  {
+   "severity": "HIGH",
+   "title": "enabled-screens.ts was changed by an agent",
+   "evidence": "apps/portal/src/release/enabled-screens.ts adds /students/enrol. This verification brief says no agent may change it; the builder brief (lead-b1231-enrol-assess-rows, J002) asked for the release-build entry. The screen is then in the release build while its supporting reads are on no release list.",
+   "fix": "Owner decides which instruction stands: remove the line and the scope entry, or confirm it."
+  }
+ ],
+ "follow_ups": [
+  "Not lifted onto newest dev: no -on-dev head exists. git merge-tree origin/dev HEAD conflicts in 15 files.",
+  "Join hazard: dev's assessment-read.helper.ts has a grant path (withDefinitions, FR-021) that this branch does not have. Taking the branch side would drop it. Dev's LearnerPicker.tsx also moved (FR-048).",
+  "Join hazard, NO ROUTE TWICE: dev already has rows for academic.cohort.list (citing BP-ACADEMIC-COHORT-001, not this branch's pending BP-ACADEMIC-COHORT-LIST-001), assessments.assessment.list and publication.grade.review_queue.read. Keep dev's rows and drop the matching PENDING_REGISTRATION, spec, census and G3.3 lines.",
+  "Pending rows cite ledger BM-296 and lack the verifier-report and supervisor-ruling words the rules ask for (they name BM-242).",
+  "The restricted-runtime refusal of the new rows is pinned at catalogue-gate level only, not through the route.",
+  "students-picker.service.ts:80-93: if the cursor learner was deleted, the seek is silently skipped and page 1 repeats (duplicate options).",
+  "Picker does not repeat the list's profile-tenant equality check (students-core.service.ts:148); the JWT strategy already sets tenant_id from the profile snapshot, so defence in depth only.",
+  "EnrolLearnerPage.tsx: justPublished and the form are not reset if the acting school changes; the server refuses mismatches.",
+  "Picker lists learners of every granted school, not only the acting one; the write refuses a mismatch."
+ ],
+ "not_done": [
+  "Generators and join steps not run; census suites (G5.5, G3.6, INV-VERIFY-202, catalogue scope) and gates 36/43/44/72 not run by this verifier.",
+  "No end-to-end run through AppModule or a browser; no real /me/capabilities call.",
+  "Secret scan not run (gitleaks not attempted). The clone is shallow, so the forbidden-commit ancestry test (exit 128, object absent) is not proof."
+ ]
+}

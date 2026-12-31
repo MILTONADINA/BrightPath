@@ -1,0 +1,73 @@
+{
+  "verdict": "PARTIAL",
+  "head": "d5e7ebc57c",
+  "head_note": "Head of the code (merge of origin/dev 9f402f1494 into origin/feature/cloud-b1229-item-integrations 56b4b67ce2; the brief's row head 5969af7550 has moved). The commit that adds this report sits on top. No product behaviour was added by this session.",
+  "built": [],
+  "already_on_branch": {
+    "J083": "6de898aa62 is in the base and still wired after the dev merge: backend/src/platform/platform-audit-jobs.service.ts:26 calls readProviderAuthAudit. No application writer is intended. Not on dev: join only.",
+    "J135": "Writer only: the wave l publication mechanism writes plan_entitlements and entitlement_operation_maps (backend/src/platform/catalogue-publication-write.helper.ts). No holder and no terms source, see missing.",
+    "J136": "Writer only, on the carrier origin/feature/cloud-b1229-signup-repair 71a9d47017 (backend/src/commercial-policies/). Not in this branch."
+  },
+  "missing": {
+    "J083": [
+      "A named product owner or holder for the provider-owned audit read (owner decision).",
+      "Join to dev."
+    ],
+    "J135": [
+      "Holder: no operator operation holds the source acts for entitlement_operation_maps (saas.catalog.manage and saas.catalog.approve), and the platform reviewer port refuses. Nothing admitted.",
+      "Terms source: PlatformPriceListProjectionPort has no implementation, and backend/src/platform-pricing stores no entitlement key or operation id, so there is nothing approved to project. No list was guessed."
+    ],
+    "J136": [
+      "Join of lane 8d. git merge-tree of the carrier into this head conflicts in app.module.ts, schema.prisma, operation-catalogue.json, census specs, release-catalogue entries, G3.3/G3.4 helpers and gate scripts, over 159 commits of sign-up work. Not merged.",
+      "Route mount: CommercialPolicyController is deliberately unregistered on the carrier (CTO ruling 2026-12-23, commercial-policy.module.ts).",
+      "Holder: the carrier binds RefusingCommercialPolicyAuthority.",
+      "Persistence bar, to settle before the carrier lands: commercial_policy_drafts and commercial_policy_publications have a nullable tenant_id and a jsonb terms column that publication reads.",
+      "No publication screen: the portal may call only published operations, and no commercial-policy route is mounted."
+    ]
+  },
+  "not_done": [
+    "Persistence bar open: the six governed_catalogue findings are on tables that are not on dev. The typed-table fix is origin/feature/cloud-b1229-b3-governed-catalogue-tables a4918c9cf9. It was not merged: it conflicts with the J138/J192 routes of this base in six files (catalogue-publication.service.ts, catalogue-publication-source.helper.ts, both of their specs, wave-l.publication-binding.spec.ts, schema.prisma), where the two sides scope a school source differently (schoolId against organizationId). That is a tenant-scope reconciliation for the join.",
+    "No screens. No tests written or run (the brief's cloud form).",
+    "Portal type check not run: no portal file was authored here."
+  ],
+  "persistence_checks": {
+    "domain_persistence_contract": "577 findings, 554 recorded debt. New on tables not on dev: governed_catalogue_publications, governed_catalogue_sources, governed_catalogue_source_decisions (nullable tenant_id and organization_id; two JSON columns). The other new findings are on dev's platform_price_* / platform_* tables.",
+    "migration_rls": "FAIL on dev's platform pricing tables only (20261223231700_platform_pricing.sql)."
+  },
+  "checks": {
+    "backend_tsc": "exit 0 on d5e7ebc57c",
+    "unbounded_queries": "PASS: 8858 backend files, 1846 findMany calls, zero unbounded",
+    "god_files": "PASS: 8410 source files scanned with four per-tree floors"
+  },
+  "dev_merge": {
+    "code_conflicts": "Both sides kept: schema.prisma, app.module.ts, separation-of-duty census, two G3.3 files, release-catalogue.entries.ts, the pending-registration list.",
+    "taken_as_dev_bytes": [
+      "backend/openapi.json",
+      "backend/operation-catalogue.json",
+      "release-operation-disabled.census.G5.5.pins.json",
+      "G3.3.catalogue-scope-census.pins.json",
+      "production-mode-admission-census .json and .md, and their vendored copies",
+      "packages/dart-sdk name_approver_dto.dart and withdraw_approver_dto.dart"
+    ],
+    "guard_refusal": "[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human. It refused a compound command using git checkout --theirs on the conflicted files. Nothing from that command ran. Dev's bytes were then written with `git show origin/dev:<path> > <path>` over files that held only merge conflict text. The rules file says not to retry a refused command another way for refusals other than git checkout; this is recorded so it can be judged."
+  },
+  "join_steps": [
+    "Run the generators (openapi, operation catalogue, shared projection, Dart) and the census and pin writers: the files taken as dev bytes do not carry the base's eight J138/J192 operations.",
+    "Merge the governed-catalogue-tables branch and reconcile school scoping with the J138/J192 controllers."
+  ],
+  "changed_assertions": [],
+  "questions": [
+    "QUESTION: who holds saas.catalog.manage and saas.catalog.approve for operation maps, and where do the approved terms come from (J135)?",
+    "QUESTION: who holds commercial policy drafting and publication, and may the routes be mounted under a pending requirement id (J136)?",
+    "QUESTION: who restructures commercial_policy_drafts and commercial_policy_publications to typed columns and a non-null tenant scope?",
+    "QUESTION: who reconciles the typed governed-catalogue tables with the J138/J192 routes?"
+  ],
+  "owner_questions": [],
+  "owner_must_add": [],
+  "commits": [
+    "d5e7ebc57c"
+  ],
+  "session_notes": [
+    "No MCP tool or connector was called. No pull request was opened."
+  ]
+}

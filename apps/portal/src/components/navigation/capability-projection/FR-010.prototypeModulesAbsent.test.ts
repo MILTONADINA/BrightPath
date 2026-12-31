@@ -167,6 +167,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 78 FR-001): the export routes admit the stored named
+      // grant audit.export (security-audit.controller.ts).
+      ['/admin/security/audit-evidence', 'audit.export'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

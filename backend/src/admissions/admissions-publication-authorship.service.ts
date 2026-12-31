@@ -1,7 +1,10 @@
 import { Inject, Injectable, Scope } from '@nestjs/common';
 import { REQUEST } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
-import { AuditService } from '../audit/audit.service';
+import {
+  ADMISSIONS_AUDIT_WRITER,
+  type AdmissionsAuditWriter,
+} from './admissions-audit-writer.port';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { recordAdmissionFact } from './admissions-fact.helper';
 import {
@@ -28,7 +31,8 @@ import { assertSchoolMember } from './admissions-publication-preconditions.helpe
 export class AdmissionsPublicationAuthorshipService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly audit: AuditService,
+    @Inject(ADMISSIONS_AUDIT_WRITER)
+    private readonly audit: AdmissionsAuditWriter,
     private readonly approvers: NamedApproverService,
     @Inject(REQUEST) private readonly request: PublicationRequest,
   ) {}

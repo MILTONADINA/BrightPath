@@ -1,7 +1,8 @@
 {
-  "cataloguedTenantRoutes": 192,
+  "cataloguedTenantRoutes": 204,
   "deciderCounts": {
     "AcademicHandlerAdmission": 2,
+    "AdmissionsNamedApproverHandler": 12,
     "AlumniPolicyNamedApprover": 2,
     "AssetCapabilityHandler": 1,
     "AssetJourneyHandlerAdmission": 1,

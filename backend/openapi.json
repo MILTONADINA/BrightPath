@@ -228350,94 +228350,6 @@
         ]
       }
     },
-    "/api/v1/disciplinary/conduct/schools/{organizationId}/safety-assignments": {
-      "get": {
-        "operationId": "ConductSafetyAssignmentReadController_list",
-        "parameters": [
-          {
-            "name": "organizationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "limit",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "minimum": 1,
-              "maximum": 100,
-              "default": 20,
-              "type": "number"
-            }
-          },
-          {
-            "name": "after",
-            "required": false,
-            "in": "query",
-            "description": "nextCursor of the previous page",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "success",
-                    "data"
-                  ],
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "$ref": "#/components/schemas/ConductSafetyAssignmentPageDto"
-                    },
-                    "message": {
-                      "type": "string"
-                    },
-                    "meta": {
-                      "$ref": "#/components/schemas/BrightPathResponseMeta"
-                    }
-                  },
-                  "x-brightpath-response-envelope": true
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "No current school-named mandate"
-          },
-          "503": {
-            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "List safety and retention assignments of a school",
-        "tags": [
-          "Disciplinary"
-        ]
-      }
-    },
     "/api/v1/platform/institution-schema-variants/drafts": {
       "post": {
         "operationId": "LocalePolicyVariantLifecycleController_draft",
@@ -318537,6 +318449,11 @@
       "CreateConductPolicyVersionDto": {
         "type": "object",
         "properties": {
+          "intent_id": {
+            "type": "string",
+            "description": "Client intent; it identifies the version written, so a repeat writes nothing",
+            "format": "uuid"
+          },
           "organization_id": {
             "type": "string",
             "description": "School (organization) the policy governs",
@@ -318584,6 +318501,7 @@
           }
         },
         "required": [
+          "intent_id",
           "organization_id",
           "jurisdiction",
           "effective_from"
@@ -388695,76 +388613,6 @@
         },
         "required": [
           "id"
-        ]
-      },
-      "ConductSafetyAssignmentRowDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "organization_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "user_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "capability": {
-            "type": "string"
-          },
-          "granted_by": {
-            "type": "string",
-            "format": "uuid",
-            "nullable": true
-          },
-          "granted_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "revoked_at": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "required": [
-          "id",
-          "organization_id",
-          "user_id",
-          "capability",
-          "granted_by",
-          "granted_at",
-          "revoked_at"
-        ]
-      },
-      "ConductSafetyAssignmentPageDto": {
-        "type": "object",
-        "properties": {
-          "pagination": {
-            "type": "string",
-            "enum": [
-              "LIVE_KEYSET"
-            ]
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ConductSafetyAssignmentRowDto"
-            }
-          },
-          "nextCursor": {
-            "type": "string",
-            "nullable": true,
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "pagination",
-          "data",
-          "nextCursor"
         ]
       },
       "LocalePolicyDraftSchemaVariantDto": {

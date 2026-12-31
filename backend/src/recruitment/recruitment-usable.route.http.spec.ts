@@ -381,3 +381,161 @@ describe('recruitment is usable and stays inside one school', () => {
     );
   });
 });
+
+describe('FR-019 to FR-022 one hire through the routes the screens call', () => {
+  let app: INestApplication | undefined;
+  afterEach(async () => {
+    await app?.close();
+    app = undefined;
+  });
+
+  const as = async (w: GrantWorld, sub: string) => {
+    await app?.close();
+    app = await moduleOver(w, [HarnessModule, RecruitmentModule], {
+      sessionId: 'session-1',
+      sub,
+    });
+    return request(app.getHttpServer());
+  };
+
+  it('publishes a policy and a requisition, records an application, a decision and an offer', async () => {
+    // The decider must be one of the chosen reviewers, so they are on staff.
+    const w = world({ staff: [staffRow(70, PERSON)] });
+    // Columns the database fills that the hand-built tables do not.
+    const defaults: Record<string, Row> = {
+      recruitment_applications: {
+        version: 1,
+        status: 'submitted',
+        submitted_at: new Date(),
+        withdrawn_at: null,
+      },
+      recruitment_decisions: { recorded_at: new Date() },
+      recruitment_offers: {
+        state: 'issued',
+        issued_at: new Date(),
+        decided_at: null,
+      },
+    };
+    for (const [name, columns] of Object.entries(defaults)) {
+      const held = w.db[name] as {
+        create: (query: { data: Row }) => Promise<Row>;
+      };
+      const create = held.create;
+      held.create = ({ data }) => create({ data: { ...columns, ...data } });
+    }
+    for (const capability of [POLICY, PUBLISH, REVIEW, DECIDE, ISSUE]) {
+      w.named(capability);
+    }
+    w.grant({ principal_id: OTHER, role: 'teacher' });
+    w.named(POLICY, { principal_id: OTHER });
+    let n = 0;
+    const intent = () => id(80 + n++);
+    const step = (name: string, res: request.Response, status: number) =>
+      expect([name, res.status, res.body]).toEqual([
+        name,
+        status,
+        expect.anything(),
+      ]);
+
+    const drafter = await as(w, OTHER);
+    const draft = await drafter.post('/recruitment/policies').send({
+      intent_id: intent(),
+      organization_id: SCHOOL,
+      policy_reference: 'HR-POL-2',
+      required_application_fields: ['full_name'],
+    });
+    step('draft policy', draft, 201);
+
+    const http = await as(w, PERSON);
+    const policyId = (draft.body as { id: string }).id;
+    step(
+      'publish policy',
+      await http
+        .post(`/recruitment/policies/${policyId}/publish`)
+        .send({ intent_id: intent() }),
+      200,
+    );
+    const options = await http.get(
+      `/recruitment/schools/${SCHOOL}/staff-options`,
+    );
+    const reviewer = (options.body as { data: { user_id: string }[] }).data[0];
+    const created = await http.post('/recruitment/requisitions').send({
+      intent_id: intent(),
+      organization_id: SCHOOL,
+      purpose: 'Teach physics',
+      essential_criteria: ['Degree'],
+      location: 'Main campus',
+      terms_ref: 'T-1',
+      compensation_min: '1200.00',
+      compensation_max: '1500.00',
+      currency: 'KES',
+      reviewer_ids: [reviewer.user_id],
+      conflict_declarations: [],
+      outreach_channels: ['notice-board'],
+    });
+    step('draft requisition', created, 201);
+    const requisitionId = (created.body as { id: string }).id;
+    const checklist = await http.get(
+      `/recruitment/requisitions/${requisitionId}/checklist`,
+    );
+    expect(checklist.body).toMatchObject({ complete: true, missing: [] });
+    step(
+      'publish requisition',
+      await http
+        .post(`/recruitment/requisitions/${requisitionId}/publish`)
+        .send({ intent_id: intent(), reviewed_revision: 1 }),
+      200,
+    );
+    const applied = await http
+      .post(`/recruitment/requisitions/${requisitionId}/applications`)
+      .send({
+        intent_id: intent(),
+        fields: {
+          full_name: 'Ada Applicant',
+          contact_email: 'ada@example.test',
+          employment_history: 'Two years teaching',
+        },
+      });
+    step('record application', applied, 201);
+    const applicationId =
+      (applied.body as { id?: string; application_id?: string }).id ??
+      (applied.body as { application_id: string }).application_id;
+    const packet = await http.get(
+      `/recruitment/applications/${applicationId}/packet`,
+    );
+    step('read packet', packet, 200);
+    const evidence = packet.body as {
+      version: number;
+      criteria_revision: number;
+      evidence_digest: string;
+    };
+    step(
+      'record decision',
+      await http
+        .post(`/recruitment/applications/${applicationId}/decisions`)
+        .send({
+          intent_id: intent(),
+          application_version: evidence.version,
+          criteria_revision: evidence.criteria_revision,
+          evidence_digest: evidence.evidence_digest,
+          outcome: 'proceed',
+          reasons: ['[Degree] held'],
+        }),
+      201,
+    );
+    step(
+      'issue offer',
+      await http.post('/recruitment/offers').send({
+        intent_id: intent(),
+        requisition_id: requisitionId,
+        application_id: applicationId,
+        compensation_min: '1200.00',
+        compensation_max: '1500.00',
+        currency: 'KES',
+        start_date: '2027-02-01',
+        terms_ref: 'T-1',
+      }),
+      201,
+    );
+  });
+});

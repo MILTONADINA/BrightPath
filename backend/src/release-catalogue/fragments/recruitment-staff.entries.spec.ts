@@ -60,8 +60,7 @@ const staffRoutes = Object.entries(openApiPaths)
   .sort();
 const ID = '40000000-0000-4000-8000-000000000001';
 const OWN_REQUIREMENTS: Readonly<Record<string, string>> = {
-  'recruitment.staff.staff_option.list':
-    'BP-RECRUITMENT-STAFF-OPTION-LIST-001',
+  'recruitment.staff.staff_option.list': 'BP-RECRUITMENT-STAFF-OPTION-LIST-001',
   'recruitment.staff.decision.list': 'BP-RECRUITMENT-DECISION-LIST-001',
 };
 const ownRequirementOf = (operation: string) =>

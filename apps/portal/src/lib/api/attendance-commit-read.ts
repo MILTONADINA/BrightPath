@@ -31,8 +31,12 @@ export async function getCommittedRegister(
       { params: { limit: 100, ...(after ? { after } : {}) } }
     );
     marks.push(...data.marks.data);
-    if (!data.marks.meta.hasMore || !data.marks.meta.nextCursor) {
+    if (!data.marks.meta.hasMore) {
       return { commit_id: data.commit_id, marks };
+    }
+    // More marks exist but no cursor reaches them: that is a partial register.
+    if (!data.marks.meta.nextCursor) {
+      throw new Error('The register could not be read completely');
     }
     after = data.marks.meta.nextCursor;
   }

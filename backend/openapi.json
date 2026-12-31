@@ -221750,6 +221750,117 @@
         ]
       }
     },
+    "/api/v1/school-records/choices": {
+      "get": {
+        "operationId": "RecordChoicesController_list",
+        "parameters": [
+          {
+            "name": "kind",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "staff",
+                "learner",
+                "department",
+                "subject",
+                "team"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 100,
+              "type": "number"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ids",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RecordChoicePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "No drafting grant or nomination"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "People and names a record screen may choose",
+        "tags": [
+          "Departments"
+        ]
+      }
+    },
     "/api/v1/staffing/schools/{organizationId}/subject-assignments/versions": {
       "post": {
         "operationId": "SubjectAssignmentController_draft",
@@ -234560,6 +234671,20 @@
           }
         }
       },
+      "LearnerRecordInForceDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer"
+          },
+          "content": {
+            "$ref": "#/components/schemas/LearnerRecordContentDto"
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
       "LearnerRecordListItemDto": {
         "type": "object",
         "properties": {
@@ -234608,6 +234733,12 @@
           },
           "content": {
             "$ref": "#/components/schemas/LearnerRecordContentDto"
+          },
+          "drafted_by_name": {
+            "type": "string"
+          },
+          "in_force": {
+            "$ref": "#/components/schemas/LearnerRecordInForceDto"
           }
         },
         "required": [
@@ -380277,6 +380408,92 @@
           "intent_id"
         ]
       },
+      "SchoolRecordInForceDto": {
+        "type": "object",
+        "properties": {
+          "version_no": {
+            "type": "number"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "ends": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "version_no",
+          "payload",
+          "ends"
+        ]
+      },
+      "SchoolRecordListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "school_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_key": {
+            "type": "string"
+          },
+          "version_no": {
+            "type": "number"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "ends": {
+            "type": "boolean"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "drafted_by": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "drafted_by_name": {
+            "type": "string"
+          },
+          "in_force": {
+            "$ref": "#/components/schemas/SchoolRecordInForceDto"
+          }
+        },
+        "required": [
+          "id",
+          "school_id",
+          "record_key",
+          "version_no",
+          "payload",
+          "ends",
+          "effective_from",
+          "reason",
+          "drafted_by",
+          "published_by",
+          "published_at"
+        ]
+      },
       "SchoolRecordPageMetaDto": {
         "type": "object",
         "properties": {
@@ -380300,11 +380517,69 @@
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SchoolRecordVersionDto"
+              "$ref": "#/components/schemas/SchoolRecordListItemDto"
             }
           },
           "meta": {
             "$ref": "#/components/schemas/SchoolRecordPageMetaDto"
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "data",
+          "meta",
+          "pagination"
+        ]
+      },
+      "RecordChoiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "position": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "position"
+        ]
+      },
+      "RecordChoicePageMetaDto": {
+        "type": "object",
+        "properties": {
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "nextCursor"
+        ]
+      },
+      "RecordChoicePageDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecordChoiceDto"
+            }
+          },
+          "meta": {
+            "$ref": "#/components/schemas/RecordChoicePageMetaDto"
           },
           "pagination": {
             "type": "string",

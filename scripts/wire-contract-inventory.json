@@ -17,7 +17,7 @@
       "property": "duration_years",
       "dtoFile": "backend/src/institution-rules/dto/academic-programme-response.dto.ts",
       "projected": true,
-      "handler": "backend/src/institution-rules/academic-programme.controller.ts:76",
+      "handler": "backend/src/institution-rules/academic-programme.controller.ts:77",
       "decimalScale": 1
     },
     {

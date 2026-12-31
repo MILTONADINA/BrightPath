@@ -1,0 +1,300 @@
+{
+ "verdict": "PARTIAL",
+ "head": "the commit that carries this file; code head c21ae2b76f75c9841b94136c646515075dfba748",
+ "base": "origin/dev 1fb897599202370f03358fc45695be86b6fd38e4. 81703bc3c3 is already an ancestor of it, so nothing was lifted and no -on-dev branch was needed.",
+ "hand_written_lines": {
+  "added": 1061,
+  "removed": 135,
+  "excludes": "admission census inventory, capability-ids.generated.json, this report"
+ },
+ "routes": [
+  {
+   "route": "POST finance/procurement/requisitions/:id/commitments",
+   "door": "procurement.commitment.record",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/receipts",
+   "door": "asset.receipt.record",
+   "catalogue_row": true
+  },
+  {
+   "route": "GET assets/stores/advisories",
+   "door": "asset.advisory.view",
+   "catalogue_row": false
+  },
+  {
+   "route": "POST assets/class-activations",
+   "door": "asset.class.activate (second factor)",
+   "catalogue_row": true
+  },
+  {
+   "route": "GET assets/stores/alerts",
+   "door": "none: refused (owner question)",
+   "catalogue_row": false
+  },
+  {
+   "route": "POST assets/handovers",
+   "door": "asset.handover.create",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/handovers/:id/acknowledgement",
+   "door": "named recipient, no capability",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/:id/reservations",
+   "door": "asset.assignment.reserve",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/:id/assignment-transitions",
+   "door": "asset.assignment.transition",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/disposals",
+   "door": "asset.disposal.request",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/disposals/:id/approval",
+   "door": "asset.disposal.approve (second factor)",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/disposals/:id/evidence",
+   "door": "asset.disposal.request",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/disposals/:id/reversal",
+   "door": "asset.disposal.reverse (second factor)",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST assets/disposals/:id/corrections",
+   "door": "asset.disposal.correct (second factor)",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST maintenance/faults",
+   "door": "maintenance.fault.report",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST maintenance/work-orders",
+   "door": "maintenance.workorder.issue",
+   "catalogue_row": true
+  },
+  {
+   "route": "POST maintenance/work-orders/:id/acceptance",
+   "door": "maintenance.inspection.accept (second factor)",
+   "catalogue_row": true
+  },
+  {
+   "route": "GET assets/reports/register",
+   "door": "asset.report.view",
+   "catalogue_row": false
+  },
+  {
+   "route": "GET assets/reports/valuation",
+   "door": "asset.report.view",
+   "catalogue_row": false
+  },
+  {
+   "route": "GET assets/reports/maintenance",
+   "door": "asset.report.view",
+   "catalogue_row": false
+  },
+  {
+   "route": "GET assets/reports/missing",
+   "door": "asset.report.view",
+   "catalogue_row": false
+  },
+  {
+   "route": "GET assets/reports/custody",
+   "door": "asset.report.view",
+   "catalogue_row": false
+  },
+  {
+   "route": "GET assets/reports/stock",
+   "door": "asset.report.view",
+   "catalogue_row": false
+  },
+  {
+   "route": "POST assets/scan-intents",
+   "door": "asset.scan.capture",
+   "catalogue_row": true
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "empty school refused; named holder admitted; ends with revocation; other school refused",
+   "clause": "feature-58 line 203 'Grant source' (PROVISIONAL)",
+   "test": "backend/src/assets/journeys/asj-doors.route.spec.ts",
+   "red": "on base: Expected: 200, Received: 404 (3 failed, 1 passed)",
+   "green": "4 passed",
+   "code": "backend/src/assets/journeys/asj-door.helper.ts"
+  },
+  {
+   "criterion": "support session refused",
+   "clause": "same",
+   "test": "same file",
+   "red": "on base: Expected: 403, Received: 404",
+   "green": "passed",
+   "code": "asj-door.helper.ts"
+  },
+  {
+   "criterion": "approval without second factor: step-up before anything runs; same Idempotency-Key then runs once (real IdempotencyInterceptor; SupabaseGuard stubbed, global guards not mounted)",
+   "clause": "same",
+   "test": "same file",
+   "red": "on base: Expected: 403, Received: 404",
+   "green": "passed",
+   "code": "asj-second-factor.ts, asj-admission.guard.ts"
+  },
+  {
+   "criterion": "per-operation authority for the 16 write routes (holder, sibling school, other tenant, support, revoked)",
+   "clause": "INV-TENANCY-099",
+   "test": "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts [ASSET_DOOR]",
+   "red": "none kept: written after the code",
+   "green": "16 rows pass",
+   "code": "asj-doors.ts"
+  },
+  {
+   "criterion": "menu entry: a holder of any one duty and no role label follows it; without the 16 ids, no entry",
+   "clause": "feature 41 FR-010.a",
+   "test": "apps/portal/src/tests/components/navigation/capability-projection/FR-010.assetJourneysEntry.test.tsx",
+   "red": "on base: 16 failed, 1 passed (Unable to find role=\"link\" and name \"Assets and stock\")",
+   "green": "17 passed",
+   "code": "navOperationBindings.ts, nav-bound-screens.ts"
+  },
+  {
+   "criterion": "second-factor refusal tells the person what to do",
+   "clause": "cloud rules STEP-UP",
+   "test": "apps/portal/src/pages/asset-journeys/aftercare/__tests__/stepUpOutcome.test.tsx",
+   "red": "on base: 2 failed",
+   "green": "2 passed",
+   "code": "apps/portal/src/pages/asset-journeys/aftercare/aftercare-errors.ts"
+  }
+ ],
+ "self_check": {
+  "1_menu": "One screen (/admin/asset-journeys), 'Assets and stock'. A handover recipient holds no capability and so has NO way in to acknowledge (see owner_questions).",
+  "2_picked_from_lists": "NOT MET. Typed ids: apps/portal/src/pages/asset-journeys/ReceiptDialog.tsx:139 commitment id, apps/portal/src/pages/asset-journeys/aftercare/MaintenanceAcceptanceForm.tsx:92 work order id, apps/portal/src/pages/asset-journeys/aftercare/MaintenanceFaultForm.tsx:58 asset id, apps/portal/src/pages/asset-journeys/aftercare/DisposalReviewStep.tsx:74 asset id, apps/portal/src/pages/asset-journeys/aftercare/DisposalPanel.tsx:71 disposal reference, apps/portal/src/pages/asset-journeys/aftercare/MaintenanceWorkOrderForm.tsx:101 fault id, apps/portal/src/pages/asset-journeys/aftercare/MaintenanceWorkOrderForm.tsx:103 performer id. Each needs a list route and regenerated contracts.",
+  "3_mounted": "Yes, routes/admin.routes.tsx:190.",
+  "4_stored_grant": "Yes for 23 of 24 routes; asset.alert.list stays refused.",
+  "5_catalogue_rows": "NOT MET. 16 rows (all writes). No rows for 7 journey reads (6 reports, advisories): the list-paging census answers NO_MODE until their contracts declare pagination.mode, which needs DTO + openapi/TS/Dart regeneration. No rows added for the alerts read, or for the shared legacy reads the screens call (GET /assets, GET /staff, GET /finance/procurement/requisitions, GET /assets/categories).",
+  "6_real_guard_test": "Route test covers report register and disposal approval; the other 15 writes are covered by the G3.3 guard rows. SupabaseGuard is stubbed; the snapshot the factor is read from is attached by SupabaseStrategy before the door runs (supabase.strategy.ts:161), spied in the test.",
+  "7_typecheck": "backend npx tsc --noEmit -p tsconfig.json: exit 0 (no backend source changed after it except JSON pins). pnpm --filter @brightpath/portal typecheck: PASS, 0 errors.",
+  "8_no_fake_secrets": "None added."
+ },
+ "who_writes_the_list": [
+  {
+   "list": "school capability grants (who holds each duty)",
+   "writer": "the school's administrator on the permissions panel"
+  },
+  {
+   "list": "assets and staff in the Assignments pickers",
+   "writer": "existing asset and staff screens; but the two reads (GET /assets, assets.controller.ts:47, and GET /staff) are still role-label gated, so a grant-only holder cannot use the pickers. NOT FINISHED."
+  },
+  {
+   "list": "procurement requisitions on the acquisition board",
+   "writer": "existing finance procurement screens; read not changed here"
+  },
+  {
+   "list": "reports register/valuation/custody/maintenance",
+   "writer": "the journey acts above (receipt, handover, transition, fault, work order, disposal)"
+  },
+  {
+   "list": "stock advisories",
+   "writer": "NONE: the advisory job is still refused, so the list stays empty. NOT FINISHED."
+  }
+ ],
+ "tests": {
+  "backend_base": "jest src/release-catalogue src/common src/release-authority src/assets src/auth src/school-capability-grants: Test Suites: 26 failed, 1484 passed, 1510 total; Tests: 44 failed, 22222 passed, 22266 total",
+  "backend_branch_with_pins": "same folders: 26 failed, 1485 passed, 1511 total; 60 failed, 22256 passed, 22316 total. The 16 extra failures were the new G3.3 ASSET_DOOR rows (a wrong import), fixed afterwards: jest src/common/tenancy/G3.3 then 402 passed, 1 failed (the enumeration test, also red on base).",
+  "backend_head_without_pins": "jest G5.5 census, G3.3 scope census, admission census, src/assets/journeys: Tests: 5 failed, 421 passed, 426 total. The 5 are the G5.5 and G3.3 pin counts (join step).",
+  "portal": "vitest src/pages/asset-journeys src/tests/components/navigation src/components/navigation: 25 files, 304 tests passed. src/tests/capability-ids: census 'every passed-in id' is red on base and branch; freshness passes. src/hooks ran in the earlier 389-test run with no failure."
+ },
+ "gates": {
+  "[36] [43] [44]": "PASS",
+  "governance required-check scripts": "both exit 0",
+  "unbounded-queries": "PASS: 9128 backend files, 1940 findMany calls, zero unbounded",
+  "god-files": "PASS: 8568 source files scanned with four per-tree floors",
+  "restore-note": "PASS: restore-note dependencies - 292 notes, 0 problems",
+  "red on base and branch with the same last lines": [
+   "[72] domain persistence contract",
+   "check-migration-rls",
+   "check-wire-contract-roundtrip",
+   "check-openapi-freshness (tsc: Cannot find name 'jest' in app-module-routes.spec-helper.ts:69)",
+   "check-release-catalogue: failures=24 unmapped_new=23"
+  ],
+  "gitleaks": "gitleaks v8.24.3 built with go install; run result is in the session's final message, and the push happens only on exit 0"
+ },
+ "changed_assertions": [
+  "asj-fr-012.spec.ts: doubles holdsCapability instead of the retired role map; same assertions",
+  "asj-fr-015.spec.ts: 'denies every stage while no grant source exists' (map empty, 403, profiles not read) -> 'denies a stage to a caller with no stored grant of it' (404)",
+  "asj-person-target-ids.INV-TENANCY-100.http.spec.ts: holdsCapability doubled true",
+  "graph-asset-stock-journeys-acceptance.spec.ts: holdsCapability doubled from the world's rows",
+  "FR-010.prototypeModulesAbsent.test.ts: exact binding list gains /admin/asset-journeys",
+  "release-catalogue-fr-007, us-39.3, G5.5 spec, release-list-cites-registered-rows: the 16 new ids/bindings",
+  "asj-fr-016.spec.ts unchanged and passing, but its 'every journey handler answers disabled' now only proves the no-grant-store path; retitle"
+ ],
+ "moved_by_their_writer": [
+  "capability-ids.generated.json (node scripts/generate-portal-capability-ids.mjs --write)",
+  "production-mode-admission-census.{json,md} (jest src/release-authority/production-mode-admission-census --ci=false -u)",
+  "release-catalogue-unmapped.baseline: 16 lines removed"
+ ],
+ "join_steps": [
+  "Run scripts/census-pins.mjs writer: G5.5 typedCatalogueBindings 378 -> 394; G3.3 cataloguedTenantRoutes 221 -> 237, deciderCounts.AssetJourneyGrantDoor 16. The head is red on those 5 tests until then (commit c21ae2b76f reverted the pins per the rules).",
+  "origin/dev moved to e8dfb020fb: content conflicts in navOperationBindings.ts, G3.3.first-half-operations.spec.ts and release-list-cites-registered-rows.repo-contract.test.ts (list additions; keep both). Then regenerate the admission census.",
+  "Add pagination.mode to the 7 read contracts, regenerate, add their 7 rows"
+ ],
+ "owner_questions": [
+  {
+   "q": "Grant source of the asset stages",
+   "default": "named school capability per default 21; role labels grant nothing (PROVISIONAL)"
+  },
+  {
+   "q": "Which acts need a second factor",
+   "default": "disposal approve, reverse, correct; maintenance acceptance; asset class activation (PROVISIONAL)"
+  },
+  {
+   "q": "asset.alert.list: O-58-8 names the school administrator role and asj-alerts.service.ts authorize() still reads role rows",
+   "default": "refused"
+  },
+  {
+   "q": "How does a handover recipient reach the acknowledgement without a capability",
+   "default": "no entry given; no grant invented"
+  },
+  {
+   "q": "asset.report.identity.view, asset.assignment.approve, asset.disposal.review",
+   "default": "not issuable (no projection or no route)"
+  },
+  {
+   "q": "A person without the grant gets 404 RESOURCE_NOT_FOUND, not 403",
+   "default": "404 (no existence leak)"
+  }
+ ],
+ "not_done": [
+  "self-check 2: typed ids",
+  "self-check 5: 7 journey reads and the shared reads have no row",
+  "advisories have no writer",
+  "grant-only holders cannot use the asset/staff pickers"
+ ],
+ "refusals": [
+  "guard-dangerous-bash refused one command: 'Refusing: git checkout/restore overwrites uncommitted work \u2014 needs a human' (a git checkout of one file in a scratch base worktree). Not retried; that scratch worktree is outside the repository tree."
+ ],
+ "owner_must_add": [],
+ "migration_numbers_needed": [],
+ "commits": [
+  "c062471658 Spec: name the grant source of the asset and stock journeys (provisional)",
+  "baadc6c6a1 Test: asset journey doors admit a stored grant holder and refuse everyone else",
+  "ddcfffa583 Admit the asset and stock journeys from stored school capabilities",
+  "7543d75d63 Catalogue the asset journey writes as deny-only rows with census proofs",
+  "79c3cd78da Regenerate the portal's emittable capability ids for the asset journey capabilities",
+  "40a0fd352a Portal: menu entry for the asset journeys workspace and a second-factor message",
+  "c21ae2b76f Leave the census pins to the join, as the rules require"
+ ]
+}

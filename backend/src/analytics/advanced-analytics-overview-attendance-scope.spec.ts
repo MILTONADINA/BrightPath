@@ -28,6 +28,7 @@ function context(
 const makePrisma = (present: number, total: number) => ({
   students: { count: jest.fn().mockResolvedValue(0) },
   attendance_entries: {
+    findMany: jest.fn().mockResolvedValue([]),
     count: jest.fn(async ({ where }: { where: { status?: string } }) =>
       where.status === 'present' ? present : total,
     ),

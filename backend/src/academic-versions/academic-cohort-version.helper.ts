@@ -7,6 +7,7 @@ import {
 } from '../common/tenant-timezone.util';
 import { levelStructureInForce } from '../locale-policy/locale-policy-in-force.helper';
 import type { PrismaService } from '../prisma/prisma.service';
+import { withClassDerivation } from './academic-cohort-class-state.helper';
 import {
   ACADEMIC_VERSION_PAGE_MAX,
   academicVersionNotFound,
@@ -188,7 +189,8 @@ export async function listCohorts(
   const hasMore = rows.length > limit;
   const data = (hasMore ? rows.slice(0, limit) : rows).map(toCohortView);
   return {
-    data,
+    pagination: 'LIVE_KEYSET' as const,
+    data: await withClassDerivation(db, tenantId, organizationId, data),
     meta: {
       limit,
       hasMore,
@@ -203,7 +205,7 @@ export async function cohortHistory(
   tenantId: string,
   organizationId: string,
   cohortKey: string,
-): Promise<CohortView[]> {
+): ReturnType<typeof withClassDerivation> {
   const rows = await db.academic_cohort_versions.findMany({
     where: {
       tenant_id: tenantId,
@@ -215,5 +217,10 @@ export async function cohortHistory(
     take: ACADEMIC_VERSION_PAGE_MAX,
   });
   if (rows.length === 0) throw academicVersionNotFound('Cohort');
-  return rows.map(toCohortView);
+  return withClassDerivation(
+    db,
+    tenantId,
+    organizationId,
+    rows.map(toCohortView),
+  );
 }

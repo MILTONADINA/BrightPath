@@ -260,7 +260,7 @@ export default function CateringDashboard() {
           <Card>
             <CardHeader>
               <CardTitle>Dietary Requirements</CardTitle>
-              <CardDescription>Special dietary needs recorded in student medical records</CardDescription>
+              <CardDescription>Diet limits declared by guardians</CardDescription>
             </CardHeader>
             <CardContent>
               {dietaryLoading ? (
@@ -278,7 +278,7 @@ export default function CateringDashboard() {
                 </Box>
               ) : (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                  <p>No dietary requirements recorded</p>
+                  <p>No diet limits declared by guardians</p>
                 </Box>
               )}
             </CardContent>

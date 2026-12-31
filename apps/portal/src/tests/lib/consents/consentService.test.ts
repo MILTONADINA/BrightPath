@@ -1,25 +1,42 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import type { InternalAxiosRequestConfig } from 'axios';
 
 const { mockGet, mockPost } = vi.hoisted(() => ({
   mockGet: vi.fn(),
   mockPost: vi.fn(),
 }));
 
-vi.mock('@/lib/api/backendApi', () => ({
-  backendApi: {
-    get: mockGet,
-    post: mockPost,
-  },
-}));
+vi.mock('@/lib/api/backendApi', async () => {
+  const { createAuthenticatedApiClient } = await import('@brightpath/shared/api');
+  return { backendApi: createAuthenticatedApiClient({
+    baseURL: '/api/v1',
+    timeout: 30_000,
+    cookieSession: {
+      getCsrfToken: async () => 'csrf-1',
+      refreshSession: async () => false,
+    },
+  }) };
+});
 
+import { backendApi } from '@/lib/api/backendApi';
 import { ConsentService, consentService } from '@/lib/consents/consentService';
 
 describe('ConsentService', () => {
   let service: ConsentService;
+  let received: InternalAxiosRequestConfig[];
 
   beforeEach(() => {
     vi.clearAllMocks();
     service = new ConsentService();
+    received = [];
+    // Stub only the transport boundary, not the generated operation or BFF client.
+    backendApi.defaults.adapter = async (config) => {
+      received.push(config);
+      const response = config.method === 'post'
+        ? await mockPost(config.url, JSON.parse(config.data))
+        : await mockGet(config.url, { params: config.params });
+      return { ...response, config, status: 200, statusText: 'OK', headers: {} };
+    };
   });
 
   // ------------------------------------------------------------------ hasConsent
@@ -166,34 +183,39 @@ describe('ConsentService', () => {
       expect(result.get('u2')).toBe(false);
     });
 
-    it('defaults missing users to false', async () => {
+    it('refuses an incomplete answer instead of defaulting missing users to false', async () => {
       mockPost.mockResolvedValueOnce({
         data: [{ user_id: 'u1', opted_in: true }],
       });
 
-      const result = await service.bulkCheckConsent(['u1', 'u3'], 'email');
-
-      expect(result.get('u3')).toBe(false);
+      await expect(service.bulkCheckConsent(['u1', 'u3'], 'email')).rejects.toThrow('Consent status is not available.');
     });
 
-    it('posts to /consents/bulk-check with userIds and the channel as type', async () => {
-      mockPost.mockResolvedValueOnce({ data: [] });
+    it('posts to the generated batch-check operation with userIds and the channel as type', async () => {
+      mockPost.mockResolvedValueOnce({ data: [
+        { user_id: 'u1', opted_in: false },
+        { user_id: 'u2', opted_in: true },
+      ] });
 
       await service.bulkCheckConsent(['u1', 'u2'], 'sms');
 
       expect(mockPost).toHaveBeenCalledWith(
-        '/consents/bulk-check',
+        '/consents/batch-check',
         { userIds: ['u1', 'u2'], type: 'sms' }
       );
+      expect(received).toHaveLength(1);
+      expect(received[0].baseURL).toBe('/api/v1');
+      expect(received[0].method).toBe('post');
+      expect(received[0].withCredentials).toBe(true);
+      expect(received[0].headers.get('x-bp-csrf')).toBe('csrf-1');
+      expect(received[0].headers.has('Authorization')).toBe(false);
     });
 
-    it('returns empty Map when response data is empty', async () => {
+    it('refuses an empty response for a nonempty selection instead of inventing opt-outs', async () => {
       mockPost.mockResolvedValueOnce({ data: [] });
 
-      const result = await service.bulkCheckConsent(['u5', 'u6'], 'whatsapp');
-
-      expect(result.get('u5')).toBe(false);
-      expect(result.get('u6')).toBe(false);
+      await expect(service.bulkCheckConsent(['u5', 'u6'], 'whatsapp')).rejects.toThrow('Consent status is not available.');
+      expect(mockPost).toHaveBeenCalledTimes(1);
     });
   });
 });

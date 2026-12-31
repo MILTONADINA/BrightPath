@@ -207,7 +207,7 @@ function publish(levelCode: string) {
     .send({
       intent_id: randomUUID(),
       calendar_version_id: calendarVersionId,
-      name: `Class ${levelCode}`,
+      name: `Class ${levelCode} ${randomUUID().slice(0, 8)}`,
       level_code: levelCode,
       capacity: 30,
     });
@@ -217,6 +217,33 @@ describe('FR-005 a cohort level is read from the structure and the legacy table'
   it.each(['NOW1', 'LEGACY1'])('admits %s', async (code) => {
     const answer = await publish(code);
     expect([answer.status, answer.body.level_code]).toEqual([201, code]);
+  });
+
+  // FR-005.b, ledger BM-198: a level of the structure alone has no grade level.
+  it('BP-ACADEMIC-COHORT-001 FR-005.b a structure-only level publishes and says it derived no class', async () => {
+    const answer = await publish('NOW1');
+    expect([answer.status, answer.body.class_derivation]).toEqual([
+      201,
+      'SKIPPED_NO_ACTIVE_GRADE_LEVEL',
+    ]);
+    const key = answer.body.cohort_key as string;
+    const rows = await prisma.classes.count({
+      where: { tenant_id: tenantId, source_cohort_key: key },
+    });
+    expect(rows).toBe(0);
+    const history = await request(app.getHttpServer()).get(
+      `/academic/cohorts/${key}/versions`,
+    );
+    // A read cannot tell why no class exists, so it names no cause.
+    expect(history.body).toMatchObject([{ class_derivation: 'NONE' }]);
+    const list = await request(app.getHttpServer()).get(
+      '/academic/cohorts?limit=100',
+    );
+    expect(
+      (list.body.data as { cohort_key: string }[]).find(
+        (row) => row.cohort_key === key,
+      ),
+    ).toMatchObject({ class_derivation: 'NONE' });
   });
 
   it.each([

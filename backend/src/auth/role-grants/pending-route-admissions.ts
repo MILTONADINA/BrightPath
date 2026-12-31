@@ -3,6 +3,11 @@
  * by the route guards and by the publication in GET /me/capabilities. Changing
  * an id or a role is one line here. The portal's generated id list reads it too,
  * so every value stays a string literal.
+ *
+ * Feature 41 FR-009e (PROVISIONAL, ledger BM-126): approver families whose
+ * approve route is catalogued under a PENDING REGISTRATION id: that id, and the
+ * catalogue operation that approves. The portal's generated id list reads this
+ * table, so every value stays a string literal.
  */
 import type { Prisma } from '@prisma/client';
 import {
@@ -69,3 +74,16 @@ export async function holdsSchoolRole(
   });
   return grants.length > 0;
 }
+
+/**
+ * FR-009e approver families.
+ */
+export const APPROVER_DUTY_FAMILIES = {
+  // Reason: no release selector reads a disabled marker, so a list A id would enable the rows.
+  // Ledger BM-147. Review file: merge-receipts/verifier-section-link-pending-id-b3695919f9.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  cohort_section_link: {
+    id: 'BP-ENROLMENT-SECTION-LINK-001',
+    operation: 'enrolment.cohort_section_link.publish',
+  },
+} as const;

@@ -1,8 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { refuseDerivedSection } from './enrollment-derived-section.guard';
+import { enrolledInSections } from './enrollment-roster-count.helper';
 
 /**
  * Bulk-path mirror of assertSectionHasCapacity (enrollment-capacity-guard):
@@ -33,23 +34,25 @@ export async function assertSectionsHaveCapacity(
       tenant_id: tenantId,
       is_active: true,
     },
-    select: { id: true, capacity: true },
+    select: { id: true, capacity: true, source_cohort_key: true },
     take: additions.size,
   });
   if (sections.length !== additions.size) {
     throw new NotFoundException('Target class section not found');
   }
   for (const section of sections) {
-    if (section.capacity == null) continue; // null capacity = unlimited
-    const active = await tx.student_enrollments.count({
-      where: {
-        deleted_at: null,
-        class_section_id: section.id,
-        status: { in: ENROLLED_STATUSES },
-        tenant_id: tenantId,
-      },
-    });
-    if (active + (additions.get(section.id) ?? 0) > section.capacity) {
+    refuseDerivedSection(section.source_cohort_key);
+  }
+  // null capacity = unlimited
+  const limited = sections.filter((section) => section.capacity != null);
+  const counts = await enrolledInSections(
+    tx,
+    tenantId,
+    limited.map((section) => section.id),
+  );
+  for (const section of limited) {
+    const active = counts.get(section.id) ?? 0;
+    if (active + (additions.get(section.id) ?? 0) > (section.capacity ?? 0)) {
       throw new BadRequestException('Class section is at full capacity');
     }
   }

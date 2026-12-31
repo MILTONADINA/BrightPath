@@ -1,0 +1,59 @@
+/**
+ * features/feature-09 FR-027. One authority question, three answers. A grant is
+ * `held` only when the operations' own requireCommCapability passes, and an
+ * admission only when their own requireEmergencyAdmission does. Each source is
+ * asked first so that an ordinary "no" is not logged as a denial (a read is not
+ * a denied operation) and so that a failed grant call, which the grant function
+ * turns into a refusal, stays visible here as `undetermined`.
+ */
+import { NotFoundException } from '@nestjs/common';
+import {
+  requireEmergencyAdmission,
+  type CommEmergencyAdmissionRequest,
+  type CommEmergencyAdmissionSource,
+} from '../emergency/comm-emergency-admission';
+import {
+  requireCommCapability,
+  type CommCapabilityGrantSource,
+  type CommCapabilityRequest,
+} from '../outbox/comm-capability-grants';
+
+export type AuthorityAnswer = 'held' | 'not_held' | 'undetermined';
+
+export async function answerEmergencyAdmission(
+  source: CommEmergencyAdmissionSource,
+  request: CommEmergencyAdmissionRequest,
+): Promise<AuthorityAnswer> {
+  try {
+    if ((await source.isAdmitted(request)) !== true) return 'not_held';
+    await requireEmergencyAdmission(source, request);
+    return 'held';
+  } catch (error) {
+    // The disabled-operation refusal is a "no"; anything else is no answer.
+    return error instanceof NotFoundException ? 'not_held' : 'undetermined';
+  }
+}
+
+export async function answerCommGrant(
+  source: CommCapabilityGrantSource,
+  request: CommCapabilityRequest,
+): Promise<AuthorityAnswer> {
+  let failed = false;
+  const watched: CommCapabilityGrantSource = {
+    isGranted: async (asked) => {
+      try {
+        return await source.isGranted(asked);
+      } catch (error) {
+        failed = true;
+        throw error;
+      }
+    },
+  };
+  try {
+    if ((await watched.isGranted(request)) !== true) return 'not_held';
+    await requireCommCapability(watched, request);
+    return 'held';
+  } catch {
+    return failed ? 'undetermined' : 'not_held';
+  }
+}

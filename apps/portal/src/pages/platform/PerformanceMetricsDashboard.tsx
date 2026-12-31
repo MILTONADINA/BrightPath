@@ -16,15 +16,43 @@ import { Badge } from "@/components/ui/badge";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { usePlatformPerformance } from "@/hooks/usePlatformPerformance";
+import { usePlatformDatabaseSize, usePlatformPerformance } from "@/hooks/usePlatformPerformance";
 
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 
+const SIZE_FAILURES: Record<number, string> = {
+  401: "Your session has ended. Sign in again to see the database size.",
+  403: "Your account is not allowed to see the database size.",
+};
 
+function DatabaseSizeCard() {
+  const { data, isPending, error, refetch } = usePlatformDatabaseSize();
+  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  return (
+    <Card>
+      <CardHeader><Box component="h2" sx={{ typography: 'h6', fontWeight: 600, m: 0 }}>Database size</Box></CardHeader>
+      <CardContent>
+        {isPending ? (
+          <CircularProgress size={24} aria-label="Loading database size" />
+        ) : error ? (
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
+            <Box role="alert">{SIZE_FAILURES[status ?? 0] ?? "The database size could not be loaded."}</Box>
+            <Button variant="outlined" onClick={() => void refetch()} sx={{ minHeight: 48 }}>Retry</Button>
+          </Box>
+        ) : data === null ? (
+          <Box sx={{ color: 'text.secondary' }}>The server did not measure the database size.</Box>
+        ) : (
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data}</Box>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function PerformanceMetricsDashboard() {
   // Fetch performance data
-  const { data, isLoading, error } = usePlatformPerformance();
+  const { data, isLoading, error, refetch } = usePlatformPerformance();
 
   const getLatencyColor = (ms: number) => {
     if (ms < 100) return "success.main";
@@ -36,7 +64,7 @@ export default function PerformanceMetricsDashboard() {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
-          <CircularProgress size={32} />
+          <CircularProgress size={32} aria-label="Loading performance metrics" />
         </Box>
       </DashboardLayout>
     );
@@ -46,11 +74,14 @@ export default function PerformanceMetricsDashboard() {
   // Error state
   if (error) {
     return (
-      <ErrorState
-        error={error}
-        title="Failed to load"
-        message="Please try again or contact support."
-      />
+      <DashboardLayout>
+        <ErrorState
+          error={error}
+          title="Failed to load"
+          message="Please try again or contact support."
+          retry={() => void refetch()}
+        />
+      </DashboardLayout>
     );
   }
   if (!data?.telemetryAvailable) {
@@ -59,9 +90,10 @@ export default function PerformanceMetricsDashboard() {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Performance Metrics</Box>
           <Card>
-            <CardHeader><CardTitle>Telemetry unavailable</CardTitle></CardHeader>
-            <CardContent><Box sx={{ color: 'text.secondary' }}>{data?.unavailableReason}</Box></CardContent>
+            <CardHeader><Box component="h2" sx={{ typography: 'h6', fontWeight: 600, m: 0 }}>Telemetry unavailable</Box></CardHeader>
+            <CardContent><Box sx={{ color: 'text.secondary' }}>{data?.unavailableReason ?? 'Platform performance telemetry is not available for this deployment.'}</Box></CardContent>
           </Card>
+          <DatabaseSizeCard />
         </Box>
       </DashboardLayout>
     );

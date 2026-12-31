@@ -158,7 +158,7 @@ describe('FR-003 library mutations are idempotent under intent_id (BP-LIBRARY-IN
     expect(db.intents).toHaveLength(1);
   });
 
-  it('BP-GLOBAL-AC-004 FR-003 a failed effect records no intent so a retry performs it once, and the retry after success reproduces the same server-issued id', async () => {
+  it('feature 23 BP-GLOBAL-AC-004 FR-003 a failed effect records no intent so a retry performs it once, and the retry after success reproduces the same server-issued id', async () => {
     db.tx.library_titles.create.mockRejectedValueOnce(
       new Error('connection lost mid-effect'),
     );

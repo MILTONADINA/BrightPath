@@ -30,7 +30,7 @@ export async function assertClassInOrganizationScope(
       tenant_id: tenantId,
       ...classOrganizationWhere(scope),
     },
-    select: { id: true, organization_id: true },
+    select: { id: true, organization_id: true, source_cohort_key: true },
   });
   if (!row) throw new NotFoundException('Class not found');
   return row;

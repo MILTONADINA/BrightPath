@@ -33,12 +33,14 @@ export async function learnerListScopeWhere(
   tenantId: string,
   userId: string,
   staffRoles: readonly string[] = INSTITUTION_STAFF_ROLES,
+  granted?: ActorOrganizationScope,
 ): Promise<{ tenant_id: string; students?: Prisma.studentsWhereInput }> {
-  const scope = await resolveActorCapabilityOrganizationScope(
+  const scope = await staffSchoolScope(
     prisma,
     tenantId,
     userId,
     staffRoles,
+    granted,
   );
   return studentSchoolScopeWhere(tenantId, scope);
 }
@@ -112,13 +114,18 @@ export async function learnerRosterScopeWhere(
   return { tenant_id: tenantId, ...(students ?? {}) };
 }
 
-/** The caller's schools for a route over school records, from the principal. */
+/**
+ * The caller's schools for a route over school records: what the grant door
+ * answered, else from the principal's role rows.
+ */
 export function staffSchoolScope(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
   staffRoles: readonly string[] = INSTITUTION_STAFF_ROLES,
+  granted?: ActorOrganizationScope,
 ): Promise<ActorOrganizationScope> {
+  if (granted) return Promise.resolve(granted);
   return resolveActorCapabilityOrganizationScope(
     prisma,
     tenantId,
@@ -142,8 +149,15 @@ export async function classSchoolWhere(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
+  granted?: ActorOrganizationScope,
 ) {
-  const scope = await staffSchoolScope(prisma, tenantId, userId);
+  const scope = await staffSchoolScope(
+    prisma,
+    tenantId,
+    userId,
+    INSTITUTION_STAFF_ROLES,
+    granted,
+  );
   if (scope.tenantWide) return {};
   return { classes: { is: requiredOrganizationRecordScopeWhere(scope) } };
 }
@@ -173,6 +187,15 @@ export async function ownHomeworkWhere(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
+  granted?: ActorOrganizationScope,
 ) {
-  return homeworkSchoolWhere(await staffSchoolScope(prisma, tenantId, userId));
+  return homeworkSchoolWhere(
+    await staffSchoolScope(
+      prisma,
+      tenantId,
+      userId,
+      INSTITUTION_STAFF_ROLES,
+      granted,
+    ),
+  );
 }

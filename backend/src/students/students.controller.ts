@@ -85,6 +85,7 @@ export class StudentsController {
       search: query.search,
       status: query.status,
       classId: query.class_id,
+      schoolId: query.organization_id,
       page: query.page ?? 1,
       limit: query.limit ?? 25,
       organizationScope: requestSchoolScope(req),

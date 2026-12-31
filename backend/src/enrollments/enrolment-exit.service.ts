@@ -6,6 +6,10 @@ import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
+  END_SELECT,
+  membershipExitOf,
+} from '../enrolment-read/membership-exit.helper';
+import {
   intentReused,
   isUniqueViolation,
   requestDigest,
@@ -102,11 +106,34 @@ export class EnrolmentExitService {
     enrolmentId: string,
   ): Promise<EnrolmentExitView> {
     const ctx = await resolveEnrolmentExitCtx(this.prisma, actor, enrolmentId);
-    const exit = await readEnrolmentExit(this.prisma, ctx, {
-      enrolment_id: ctx.enrolmentId,
-    });
+    const exit = await this.recorded(ctx, { enrolment_id: ctx.enrolmentId });
     // Same opaque 404 for a missing, foreign or null-scope exit row (FR-003).
     return discloseEnrolmentExit(actor, ctx, exit);
+  }
+
+  /**
+   * The stored exit, from the enrolment's own store. The membership end fact is
+   * read inside the class so the date-field inventory (INV-VERIFY-078) sees
+   * the routes that answer its `ended_on`.
+   */
+  private async recorded(
+    ctx: EnrolmentExitCtx,
+    where: { enrolment_id: string } | { intent_id: string },
+  ) {
+    if (ctx.store !== 'membership') {
+      return readEnrolmentExit(this.prisma, ctx, where);
+    }
+    const end = await this.prisma.enrolment_membership_ends.findFirst({
+      where: {
+        ...('intent_id' in where
+          ? where
+          : { membership_id: where.enrolment_id }),
+        tenant_id: ctx.tenantId,
+        organization_id: ctx.organizationId,
+      },
+      select: END_SELECT,
+    });
+    return end ? membershipExitOf(end) : null;
   }
 
   private async replay(
@@ -131,9 +158,7 @@ export class EnrolmentExitService {
     ) {
       throw intentReused();
     }
-    const exit = await readEnrolmentExit(this.prisma, ctx, {
-      intent_id: intentId,
-    });
+    const exit = await this.recorded(ctx, { intent_id: intentId });
     if (!exit) throw intentReused();
     return discloseEnrolmentExit(actor, ctx, exit);
   }

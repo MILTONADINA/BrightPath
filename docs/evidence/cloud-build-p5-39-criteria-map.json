@@ -1,0 +1,150 @@
+[
+  {
+    "item": "P5#39",
+    "row": "07 FR-009",
+    "clause": "features/feature-07-clinical.md:111 (BP-RELEASE-AC-001)",
+    "criterion": "AC1",
+    "test": "backend/src/clinic-visits/clinical-release.FR-009.spec.ts:409 :: feature 07 BP-RELEASE-AC-001 FR-009: no clinical operation has a reachable success path...",
+    "code": "backend/src/common/guards/release-admission.guard.ts:60",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-001",
+    "clause": "features/feature-20-ict-support.md:73 (BP-GLOBAL-AC-003)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-001.spec.ts:42 :: feature 20 BP-GLOBAL-AC-003 FR-001 server-derived scope and uniform not-found",
+    "code": "backend/src/it-support/tickets/ict-ticket-access.helper.ts:75; backend/src/it-support/it-support-ticket-scope.helper.ts:48",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-002",
+    "clause": "features/feature-20-ict-support.md:74 (BP-GLOBAL-AC-002)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-002.spec.ts:40 :: feature 20 BP-GLOBAL-AC-002 FR-002 validated DTOs and bounded lists",
+    "code": "backend/src/it-support/dto/create-ticket.dto.ts:23; backend/src/it-support/it-support-ticket-scope.helper.ts:48",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-003",
+    "clause": "features/feature-20-ict-support.md:75 (BP-GLOBAL-AC-004)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-003.spec.ts:33 :: feature 20 BP-GLOBAL-AC-004 FR-003 durable idempotency",
+    "code": "backend/src/it-support/tickets/ict-ticket-intent.helper.ts:66",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-004",
+    "clause": "features/feature-20-ict-support.md:76 (BP-AUDIT-WRITE-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-004.spec.ts:24 :: feature 20 BP-AUDIT-WRITE-001 FR-004 atomic, minimized audit facts",
+    "code": "backend/src/it-support/tickets/ict-ticket-audit.helper.ts:32",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-005",
+    "clause": "features/feature-20-ict-support.md:77 (BP-RELEASE-AC-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-005.spec.ts:24 :: feature 20 BP-RELEASE-AC-001 FR-005 ICT routes are dark under FIRST_SCHOOL_PORTAL_V1",
+    "code": "backend/src/it-support/tickets/ict-release.guard.ts:48",
+    "missing": [
+      "The titled file enumerates ItSupportController only; the devices, services and integration-change controllers carry their own release guards (read, not re-tested here)."
+    ]
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-006",
+    "clause": "features/feature-20-ict-support.md:78 (BP-GLOBAL-AC-005)",
+    "criterion": "AC2",
+    "test": "apps/portal/src/components/ict-support/__tests__/FR-006.test.tsx:48 :: feature 20 BP-GLOBAL-AC-005 FR-006 ICT support is online-only with one intent per user action",
+    "code": "apps/portal/src/hooks/useITSupport.ts:45",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-007",
+    "clause": "features/feature-20-ict-support.md:79 (BP-GLOBAL-AC-008)",
+    "criterion": "AC2",
+    "test": "apps/portal/src/components/ict-support/__tests__/FR-007.test.tsx:38 :: feature 20 BP-GLOBAL-AC-008 FR-007 ICT screens: states, keyboard and screen-reader names",
+    "code": "apps/portal/src/components/ict-support/IntegrationChangePanels.tsx:39; apps/portal/src/pages/support/it/Dashboard.tsx:49",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-008",
+    "clause": "features/feature-20-ict-support.md:80 (BP-GLOBAL-AC-013)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/it-support-fr-008.repo-contract.test.ts:44 :: feature 20 BP-GLOBAL-AC-013 FR-008 every owned row has one entry per global criterion, PENDING blocks it, ...",
+    "code": "backend/src/common/graph-institution-model-policy-helper.ts:388; backend/src/it-support/dto/ict-ticket-vocabulary.ts:8",
+    "missing": [
+      "BP_GLOBAL_AC_001..012 cells of the five ICT rows are PENDING and wait for owner review; the test proves they block, not that they are satisfied."
+    ]
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-009",
+    "clause": "features/feature-20-ict-support.md:81 (BP-ICT-SUPPORT-AUTHORITY-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-009.spec.ts:19 :: feature 20 BP-ICT-SUPPORT-AUTHORITY-001 FR-009 ICT capability set is closed and separate",
+    "code": "backend/src/common/capabilities/ict-support.capabilities.ts:39",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-010",
+    "clause": "features/feature-20-ict-support.md:82 (BP-ICT-SUPPORT-TICKET-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-010.spec.ts:32 :: feature 20 BP-ICT-SUPPORT-TICKET-001 FR-010 content screening",
+    "code": "backend/src/it-support/tickets/ict-ticket-content-screen.helper.ts:120",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-011",
+    "clause": "features/feature-20-ict-support.md:83 (BP-ICT-DEVICE-INVENTORY-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/devices/FR-011.spec.ts:123 :: feature 20 BP-ICT-DEVICE-INVENTORY-001 FR-011 device register/correct with minimum custody data",
+    "code": "backend/src/it-support/devices/ict-devices.service.ts:39",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-012",
+    "clause": "features/feature-20-ict-support.md:84 (BP-ICT-INTEGRATION-ADMIN-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/integration-changes/FR-012.spec.ts:90 :: feature 20 BP-ICT-INTEGRATION-ADMIN-001 FR-012 integration configuration change under exact authority",
+    "code": "backend/src/it-support/integration-changes/ict-integration-apply.service.ts:40",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-013",
+    "clause": "features/feature-20-ict-support.md:85 (BP-ICT-SERVICE-INVENTORY-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/services/FR-013.spec.ts:65 :: feature 20 BP-ICT-SERVICE-INVENTORY-001 FR-013 ICT service record stores references and metadata only",
+    "code": "backend/src/it-support/services/ict-services.service.ts:40",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-014",
+    "clause": "features/feature-20-ict-support.md:86 (BP-ICT-SUPPORT-AUTHORITY-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-014.spec.ts:15 :: feature 20 BP-ICT-SUPPORT-AUTHORITY-001 FR-014 deny-by-default ICT authority",
+    "code": "backend/src/common/capabilities/ict-support.capabilities.ts:354",
+    "missing": []
+  },
+  {
+    "item": "P5#39",
+    "row": "20 FR-015",
+    "clause": "features/feature-20-ict-support.md:87 (BP-ICT-SUPPORT-TICKET-001)",
+    "criterion": "AC2",
+    "test": "backend/src/it-support/tickets/it-support-fr-015.spec.ts:41 :: feature 20 BP-ICT-SUPPORT-TICKET-001 FR-015 scoped ticket lifecycle",
+    "code": "backend/src/it-support/tickets/ict-ticket-update.helper.ts:245",
+    "missing": []
+  }
+]

@@ -1,0 +1,117 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "J118, J119 and J120 now have HTTP routes, tested through the real route. None is done against THE BAR: on this base no product route writes the approver nomination that admits the caller (bar d), and no portal screen was built because backend/openapi.json does not publish the new paths.",
+  "branch": "feature/cloud-routes-admissions-20261222",
+  "base": "02ef91d749",
+  "code_head": "31561d1136 (only this report follows it)",
+  "items": {
+    "J118": "Route CONNECTED (evidence criteria and offer terms, 6 routes under /api/v1/admissions/schools/{organizationId}). Missing: portal screen; the nomination route on this base (backend/src/approver-grants/approver-grants.module.ts:6-13 declares no controller).",
+    "J119": "Route CONNECTED (expiry policy, 3 routes). Missing: portal screen; the same nomination route.",
+    "J120": "Route CONNECTED (programme and period capacity, 3 routes). Missing: portal screen; the same nomination route."
+  },
+  "the_bar": {
+    "a": "Met for the routes: supertest against the routes as WaveJWiringModule mounts them, with the real validation pipe, controllers and services. The token guard is replaced by an injected principal and the database is the in-memory Prisma double the wave j specs use, not PostgreSQL.",
+    "b": "Met with a limit: the caller is admitted by a stored nomination written through the real ApproverGrantsService.issue and read by the real NamedApproverService. The issuing administrator's own school_administrator grant is seeded by the double. The re-authentication proof row is seeded; its product writer is POST /api/v1/auth/identity/{userId}/reauth.",
+    "c": "Not applicable: no screen.",
+    "d": "NOT met on this base. The chain needs: operator writes the school administrator grant (POST /api/v1/access/role-grants/platform, backend/openapi.json:10189); the administrator names a person (POST /api/v1/access/schools/{organizationId}/approvers, on origin/dev only); the author posts records; the approver posts publications."
+  },
+  "spec_map": [
+    {
+      "criterion": "J118: named people record and publish evidence criteria and offer terms through routes",
+      "clause": "features/feature-04-admissions.md FR-026 (with FR-022, FR-023)",
+      "test": "backend/src/admissions-publication-http/evidence-criteria-offer-terms.http.spec.ts (18 cases for each of the two kinds, from publication-http.cases.spec-helper.ts)",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\" / Tests:       36 failed, 36 total",
+      "green": "Tests:       36 passed, 36 total",
+      "code": "backend/src/admissions-publication-http/evidence-criteria-publication.controller.ts:39; offer-terms-publication.controller.ts:39; publication-records.service.ts"
+    },
+    {
+      "criterion": "J119: the same for the expiry policy",
+      "clause": "features/feature-04-admissions.md FR-026",
+      "test": "backend/src/admissions-publication-http/expiry-policy.http.spec.ts",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\" / Tests:       18 failed, 18 total",
+      "green": "Tests:       18 passed, 18 total",
+      "code": "backend/src/admissions-publication-http/expiry-policy-publication.controller.ts:39"
+    },
+    {
+      "criterion": "J120: the same for programme and period capacity, each place its own version chain",
+      "clause": "features/feature-04-admissions.md FR-026",
+      "test": "backend/src/admissions-publication-http/capacity.http.spec.ts",
+      "red": "expected 201 \"Created\", got 404 \"Not Found\" / Tests:       19 failed, 19 total",
+      "green": "Tests:       19 passed, 19 total",
+      "code": "backend/src/admissions-publication-http/capacity-publication.controller.ts:36"
+    },
+    {
+      "criterion": "A release-restricted runtime refuses every new route before anything is read or written",
+      "clause": "features/feature-04-admissions.md FR-026",
+      "test": "'is refused in a release-restricted runtime before anything is read or written', in each of the three spec files, with ReleaseAdmissionGuard as APP_GUARD",
+      "red": "expected 503 \"Service Unavailable\", got 404 \"Not Found\"",
+      "green": "passes within the three green runs above (503 RELEASE_AUTHORITY_UNAVAILABLE)",
+      "code": "no catalogue entry; backend/src/common/guards/release-admission.guard.ts"
+    }
+  ],
+  "other_tests_run": {
+    "src/wiring/wave-j.wiring.spec.ts": "Tests: 6 passed, 6 total",
+    "src/wiring/wave-j.criteria-map.repo-contract.test.ts": "Tests: 7 passed, 7 total",
+    "src/admissions/admissions-policy-publication.spec.ts": "Tests: 65 passed, 65 total (run after the J118 code, when the store helper changed)",
+    "src/admissions/admissions-named-publication.spec.ts": "Tests: 46 passed, 46 total",
+    "src/admissions/admissions-publication-authority.spec.ts": "Tests: 36 passed, 36 total"
+  },
+  "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+  "checks": {
+    "unbounded_queries": "PASS: 8310 backend files, 1700 findMany calls, zero unbounded",
+    "god_files": "PASS: 8240 source files scanned with four per-tree floors"
+  },
+  "changed_assertions": [
+    {
+      "file": "backend/src/wiring/wave-j.wiring.spec.ts",
+      "old": "'this wave has no HTTP route': expect(routes).toEqual([])",
+      "new": "'mounts only the policy set-up routes, each refused by the catalogue': routes equal exactly the 12 bindings (GET and POST records, POST publications, for four families); the refused-by-catalogue assertion is unchanged"
+    },
+    {
+      "file": "docs/evidence/b86-wave-j-criteria-map.json",
+      "old": "cites 'this wave has no HTTP route'; states that no HTTP route exists",
+      "new": "cites the renamed test and the route tests; states what is still missing"
+    }
+  ],
+  "missing_bindings": [
+    "Approver naming routes: ApproverGrantsModule (backend/src/approver-grants/approver-grants.module.ts:6-13) provides ApproverGrantsService with no controller, so no product route on this base writes a nomination. origin/dev has ApproverGrantsHttpModule (backend/src/approver-grants/approver-grants-http.module.ts there)."
+  ],
+  "design_choices": [
+    "Controllers live in backend/src/admissions-publication-http/, not backend/src/admissions/. The FR-017 inventory requires AdmissionsReleaseGuard on every controller in the latter, and that guard admits nobody in any runtime, so no route there could work. See the first owner question.",
+    "One controller and DTO file per family; the school comes from the path, tenant and person from the session, and the body cannot name them.",
+    "GET records was added because an approver otherwise cannot learn their nomination id, the authored values or the version to publish on. No dependent operation reads it (FR-023).",
+    "No RecentReauthGuard on the routes: publish() already demands the server's re-authentication proof for that session. Recording and reading ask for none, as before.",
+    "Writes reuse AdmissionsIdempotencyKeyGuard, as the other admissions routes do; replay is by intent_id in the existing services.",
+    "latestPublication() now takes only the fields it reads (PublicationTarget), so the list can ask for the version of a recorded value set."
+  ],
+  "commits": [
+    "8bb018f6 docs(admissions): specify the school policy set-up routes, PROVISIONAL (FR-026)",
+    "6eff8791 test(admissions): require school policy routes for evidence criteria and offer terms (J118, FR-026)",
+    "d74fae83 feat(admissions): school routes to record and publish evidence criteria and offer terms (J118, FR-026)",
+    "be1e5a98 test(admissions): require school policy routes for the expiry policy (J119, FR-026)",
+    "7a04b046 feat(admissions): school routes to record and publish the expiry policy (J119, FR-026)",
+    "af85e6aa test(admissions): require school policy routes for programme and period capacity (J120, FR-026)",
+    "31561d11 feat(admissions): school routes to record and publish programme and period capacity (J120, FR-026)",
+    "docs(evidence): report the admissions routes (this file)"
+  ],
+  "owner_questions": [
+    "FR-026 (PROVISIONAL): are these four families' record and publish routes school set-up, or operations of the disabled admissions rows (FR-017)? Default taken: school set-up. A school-named person can publish in a development or test runtime; a release-restricted runtime refuses; no applicant operation changes. If they belong to the disabled rows, put AdmissionsReleaseGuard and the row binding on them: then nobody can publish anywhere until a profile admits the row.",
+    "FR-024 was amended: 'no HTTP route' is removed because this brief orders the routes. 'No release admission' stays.",
+    "Still open from wave j: the operations' metadata says MFA REQUIRED, but the publisher asks only for a recent re-authentication (a password re-entry)."
+  ],
+  "owner_must_add": [
+    "Join with dev, or another base that has the approver naming routes.",
+    "Export backend/openapi.json (pnpm --filter backend swagger:export), then regenerate the operation catalogue and packages/shared and packages/dart-sdk. Until then the openapi-freshness gate will fail on this branch (not run here).",
+    "Release catalogue: DISABLED entries for the 12 routes. Route and catalogue census specs are expected to list them as unmapped until then (not run here).",
+    "With the catalogue entries: a path-school guard like dev's ApproverPathSchoolGuard, because a release manifest matches the session's school and these routes act on the school in the path (feature 30 FR-039 on dev).",
+    "Check the durable-mutation census at the join: dev's approver routes declare @DurableMutation; these POST routes do not (not run here).",
+    "Then the portal screen for the three items, on the published operations."
+  ],
+  "not_done": [
+    "Portal screens for J118, J119, J120.",
+    "THE BAR d for all three (see missing_bindings).",
+    "No real PostgreSQL or full-application run of the routes; no eslint, gate sections, full suite or Docker verification (owner order: only the spec tests).",
+    "Nothing admitted, enabled or activated."
+  ],
+  "later_repairs": "docs/evidence/cloud-reports/b1229-fix-routes-admissions-report.json (latest section: repair_after_verify_7aae90, PARTIAL)"
+}

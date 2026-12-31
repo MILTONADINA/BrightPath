@@ -15,9 +15,11 @@ import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.modul
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
 import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
 import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
+import { SchoolCapabilityReadsModule } from './school-capability-grants/school-capability-reads.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { OperationDecisionModule } from './finance/operation-decisions/operation-decision.module';
 import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
 import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
 import { FinanceLedgerModule } from './finance-collection/ledger/finance-ledger.module';
@@ -98,12 +100,14 @@ import { RecruitmentModule } from './recruitment/recruitment.module';
 import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
+import { BoardingDietLimitsModule } from './boarding/boarding-diet-limits.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
 import { WaveC1WiringModule } from './wiring/wave-c1.wiring.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { CohortProfilesModule } from './cohort-profiles/cohort-profiles.module';
+import { WaveDWiringModule } from './wiring/wave-d.wiring.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
 import { SecurityContentModule } from './common/security-content/security-content.module';
@@ -118,6 +122,7 @@ import { DepartmentsModule } from './departments/departments.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { ExamsModule } from './exams/exams.module';
 import { UniversityModule } from './university/university.module';
+import { ResearchCatalogueModule } from './university/research-catalogue/research-catalogue.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LabModule } from './lab/lab.module';
 import { SettingsModule } from './settings/settings.module';
@@ -135,6 +140,7 @@ import { ItSupportModule } from './it-support/it-support.module';
 import { LogsModule } from './logs/logs.module';
 import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
+import { SubscriptionPolicyModule } from './subscriptions/policies/subscription-policy.module';
 import { EntitlementsModule } from './entitlements/entitlements.module';
 import { TenancyLifecycleModule } from './tenancy-lifecycle/tenancy-lifecycle.module';
 import { AuthorityGenerationGuard } from './tenancy-lifecycle/authority-generation.guard';
@@ -206,8 +212,14 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
 import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
+import { ConductSafetyAssignmentReadModule } from './disciplinary/conduct/conduct-safety-assignment-read.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
+import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
+import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
+import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
+import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
+import { PlatformPricingModule } from './platform-pricing/platform-pricing.module';
 
 @Module({
   imports: [
@@ -247,9 +259,11 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     RoleGrantsModule,
     ApproverGrantsHttpModule,
     SchoolCapabilityGrantsModule,
+    SchoolCapabilityReadsModule,
     UsersModule,
     AcademicModule,
     FinanceModule,
+    OperationDecisionModule,
     FinanceAdjustmentsModule,
     FinanceCollectionModule,
     FinanceLedgerModule,
@@ -316,6 +330,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     RecruitmentModule,
     TertiaryModule,
     BoardingModule,
+    BoardingDietLimitsModule,
     DisciplinaryModule,
     WaveMWiringModule,
     TvetModule,
@@ -334,6 +349,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    ResearchCatalogueModule,
     LearnerMembershipModule,
     WaveNWiringModule,
     UniversityStructureVersionsModule,
@@ -367,6 +383,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     LogsModule,
     ConsentsModule,
     SyncModule,
+    SubscriptionPolicyModule,
     EntitlementsModule,
     TenancyLifecycleModule,
     PlatformTenantLifecycleModule,
@@ -426,7 +443,14 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     ApiReplayModule,
     PrivacyRightsModule,
     WaveA1WiringModule,
+    BoardingAssignmentsModule,
+    HrStaffAssignmentsModule,
+    ConductSafetyAssignmentReadModule,
     WaveA2WiringModule,
+    EnrolmentPrerequisiteReadsWiringModule,
+    WaveBWiringModule,
+    PlatformPricingModule,
+    WaveDWiringModule,
   ],
   controllers: [AppController],
   providers: [

@@ -52,6 +52,17 @@ export function addAcademicNavItems(addItem: AddItemFn, canAccessRoute: CanAcces
     });
   }
 
+  // FR-021: the publication and approval lists live on the Grades Manager; a
+  // grant-only administrator reaches it here, never by a typed address.
+  if (canAccessRoute("/grades/manager")) {
+    addItem({
+      label: "Grades",
+      href: "/grades/manager",
+      icon: MenuBookIcon,
+      operationId: NAV_OPERATION_BINDINGS['/grades/manager'],
+    });
+  }
+
   // Feature 01 FR-020: the mean score report, opened by a BP-REPORT-VIEW-001
   // grant through the report projection binding.
   if (canAccessRoute("/principal/reports/projections/assessment-mean-scores")) {

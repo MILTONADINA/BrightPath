@@ -40,6 +40,7 @@ describe('StatsService', () => {
       count: jest.fn(),
     },
     attendance_entries: {
+      findMany: jest.fn().mockResolvedValue([]),
       aggregate: jest.fn(),
       count: jest.fn(),
     },

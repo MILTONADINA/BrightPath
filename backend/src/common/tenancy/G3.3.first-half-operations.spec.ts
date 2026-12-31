@@ -111,6 +111,7 @@ import {
 } from './G3.3.row-kit.spec-helper';
 import {
   proveAcademicRead,
+  proveDrafterRead,
   proveLocalePolicy,
   proveSchoolCapability,
   proveTimetable,
@@ -119,8 +120,16 @@ import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
+import { proveAssignmentApprover } from './G3.3.assignment-rows.spec-helper';
 import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
+import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import {
+  proveBodySchoolGrant,
+  proveSchoolGrantDoor,
+} from './G3.3.grant-door-rows.spec-helper';
+import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
+import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -133,6 +142,7 @@ import {
   proveSubscriptionTerms,
   proveTenantRestriction,
 } from './G3.3.platform-rows.spec-helper';
+import { provePlatformPricing } from './G3.3.pricing-rows.spec-helper';
 import {
   proveAssetAlerts,
   proveAssetLot,
@@ -148,8 +158,12 @@ import {
   proveSelfProfile,
   proveSelfRoles,
 } from './G3.3.self-rows.spec-helper';
+import { proveNotificationInbox } from './G3.3.notification-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
-import { proveTeacherGrantRead } from './G3.3.teacher-grant-rows.spec-helper';
+import {
+  proveAssessmentListRead,
+  proveTeacherGrantRead,
+} from './G3.3.teacher-grant-rows.spec-helper';
 import {
   proveWaveDefinition,
   proveWaveProgramme,
@@ -159,7 +173,21 @@ import {
   proveTvetRequest,
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
+import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
+import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
+import {
+  proveEvidenceCollector,
+  proveNamedApprover,
+  proveRoundApprover,
+  proveSecurityCapability,
+} from './G3.3.security-wave-rows.spec-helper';
+import {
+  proveBoundaryPublicationRefusal,
+  proveReportCardDelivery,
+  proveRetainedReportRefusal,
+} from './G3.3.delivery-wave-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -167,13 +195,20 @@ const PROVERS = {
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
   ACADEMIC_READ: proveAcademicRead,
+  DRAFTER_READ: proveDrafterRead,
   ROLE_GRANT: proveRoleGrant,
   APPROVER_NOMINATION: proveApproverNomination,
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
+  SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
+  SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  BODY_SCHOOL_GRANT: proveBodySchoolGrant,
+  RESEARCH_CATALOGUE: proveResearchCatalogue,
+  SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -181,24 +216,38 @@ const PROVERS = {
   OPS_SIGNAL: proveOpsSignal,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
+  PLATFORM_PRICING: provePlatformPricing,
   OFFLINE_RECOVERY: proveOfflineRecovery,
   ASSET_ALERTS: proveAssetAlerts,
   ASSET_LOT: proveAssetLot,
   SECURITY_LOCKOUTS: proveSecurityLockouts,
   SELF_ROLES: proveSelfRoles,
   SELF_PASSWORD: proveSelfPasswordStatus,
+  NOTIFICATION_INBOX: proveNotificationInbox,
   SELF_PROFILE: proveSelfProfile,
   SELF_CAPABILITIES: proveSelfCapabilities,
   PROVIDER_CALLBACK: proveProviderCallback,
   SETUP_COMPLETION: proveSetupCompletion,
   DISABLED_CEREMONY: proveDisabledCeremony,
   TEACHER_GRANT_READ: proveTeacherGrantRead,
+  ASSESSMENT_LIST_READ: proveAssessmentListRead,
   ACADEMIC_PROGRAMME: proveWaveProgramme,
   PARTICIPATION_DEFINITION: proveWaveDefinition,
   TVET_REQUEST_LABEL_GATED: proveTvetRequest,
   TVET_REVIEW_LABEL_GATED: proveTvetReview,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  GUARDIAN_DIET_LIMIT: proveDietLimit,
+  // Wiring wave b.
+  NAMED_APPROVER: proveNamedApprover,
+  ROUND_APPROVER: proveRoundApprover,
+  EVIDENCE_COLLECTOR: proveEvidenceCollector,
+  SECURITY_CAPABILITY: proveSecurityCapability,
+  REPORT_CARD_DELIVERY: proveReportCardDelivery,
+  BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
+  RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
+  ADMISSIONS_POLICY: proveAdmissionsPolicy,
+  TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -215,6 +264,19 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 38 FR-015: no role; the stored named grant alone admits.
+  // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
+  RESEARCH_CATALOGUE: [
+    'university.research_catalogue.activation_list',
+    'university.research_catalogue.activate',
+    'university.research_catalogue.revoke',
+  ],
+  SCHOOL_GRANT_DOOR: [
+    'transport.handover_authority.issue',
+    'transport.handover_authority.revoke',
+    'transport.handover_authority.list',
+  ],
+  BODY_SCHOOL_GRANT: ['classes.class.create'],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -290,6 +352,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'auth.bff.web_session_mfa_factors',
     'auth.bff.web_session_mfa_enroll',
     'auth.bff.web_session_mfa_replace',
+    // J063 FR-027: own capability read, decided by the live session guard.
+    'communication.capability.self.read',
   ],
   CONTROL: [
     'release.authority.admit_artifact',
@@ -300,8 +364,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: ['assessments.assessment.read'],
+  TEACHER_GRANT_READ: [
+    'assessments.assessment.read',
+  ],
+  ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
+    'academic.institution_level.set',
+    'publication.grade.review_queue.read',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
@@ -312,6 +381,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.onboard.create',
     'publication.policy.current.read',
     'academic.year.create',
+    'academic.year.choices_read',
+    'academic.assignment.staff_choices_read',
     'academic.calendar.draft',
     'academic.calendar.publish',
     'academic.cohort.publish',
@@ -323,10 +394,32 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     // Ledger BM-147. Review file: merge-receipts/verifier-assign-holder-0ad48d5fce.json.
     // supervisor ruling 2026-12-23, owner confirms before main
     'timetable.assignable_teacher.list',
+    // Reason: school-scoped rows of members reads 2b (87a23b6c71) and class
+    // teacher (edb1da921a). Ledger BM-172.
+    // Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+    // supervisor ruling 2026-12-23, owner confirms before main
+    'academic.assignment.staff_choices',
+    'academic.calendar.list',
+    'academic.calendar.validation',
+    'academic.cohort.list',
+    'academic.assignment.list',
+    'academic.class_teacher.list',
+    'academic.class_teacher.assign',
+    'academic.class_teacher.clear',
     'enrolment.prerequisite-policy.draft',
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    // Feature 31 enrolment reads: the enrolment capability of one school.
+    'enrolment.prerequisite-policy.read',
+    'enrolment.prerequisite-policy.published-kinds',
+    'enrolment.prerequisite.list',
+    'enrolment.membership.list',
+    // Feature 31 submitted-register correction and reopening.
+    'attendance.register.mark.correct',
+    'attendance.register.reopen',
+    'enrolment.cohort_section_link.draft',
+    'enrolment.cohort_section_link.section_options',
     'progression.enrolment.withdraw',
     'attendance.policy.draft',
     'attendance.policy.publish',
@@ -336,6 +429,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'attendance.policy.list',
     'attendance.policy.current',
     'attendance.commit.read',
+    // School-scoped read behind the capability guard (feature 31 FR-047).
+    // Ledger BM-128; review merge-receipts/verifier-class-list-b1381a0371.json;
+    // supervisor ruling 2026-12-23, owner confirms before main.
+    'attendance.class.markable_list',
     'attendance.session.list',
     'attendance.session.read',
     'attendance.session.roster',
@@ -356,6 +453,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   LOCALE: [
     'academic.level_structure.in_force',
     'academic.subject.in_force',
+    'academic.level_structure.list',
+    'academic.level_structure.read',
+    'academic.subject.list',
+    'academic.subject.read',
+    'academic.locale_policy.read',
     'academic.level_structure.create',
     'academic.level_structure.supersede',
     'academic.subject.create',
@@ -381,12 +483,20 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'publication.grade.published.read',
     'publication.grade.history.read',
   ],
+  // Reason: the draft assessment read of the grade chain member (76c8b93981).
+  // Ledger BM-172. Review file: merge-receipts/verifier-integration4-744e86ccf6.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  DRAFTER_READ: ['publication.grade.draft.assessments.read'],
   ROLE_GRANT: ['access.role_grant.issue', 'access.role_grant.revoke'],
   PROGRESSION_POLICY: [
     'progression.policy.version.draft',
     'progression.policy.version.approve',
     'progression.policy.versions.list',
     'progression.policy.version.read',
+  ],
+  SECTION_LINK: [
+    'enrolment.cohort_section_link.publish',
+    'enrolment.cohort_section_link.list',
   ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
@@ -411,12 +521,36 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.record.version.publish',
     'learner.record.version.list',
   ],
+  ASSIGNMENT_APPROVER: [
+    'boarding.welfare_assignments.decide',
+    'boarding.welfare_assignments.history',
+    'boarding.placement_assignments.decide',
+    'boarding.placement_assignments.history',
+    'staff.hr_assignments.decide',
+    'staff.hr_assignments.history',
+  ],
   // Reason: the two hire routes, proven by G3.3.hire-rows.spec-helper.ts.
   // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
   // supervisor ruling 2026-12-23, owner confirms before main
+  SCHOOL_CAPABILITY_READ: [
+    'access.school_capability.catalogue.read',
+    'access.school_capability.grant.read',
+    'access.school_capability.grantee.read',
+  ],
   HIRE_EXISTING_MEMBER: [
     'employment.existing_member.candidates.read',
     'employment.existing_member.hire',
+  ],
+  // Feature 36 FR-013 to FR-017a: the recorded owner's school and transfer
+  // routes (G3.3.tenant-owner-rows.spec-helper.ts).
+  TENANT_OWNER_LIFECYCLE: [
+    'organization.school.create',
+    'organization.school.rename',
+    'organization.school.archive',
+    'organization.school.move',
+    'organization.school.topology_read',
+    'organization.staff.transfer',
+    'organization.staff.transfer_candidates_read',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',
@@ -441,6 +575,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OPS_SIGNAL: ['operations.signal.journey.read'],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
+  PLATFORM_PRICING: [
+    'platform.pricing.version.list',
+    'platform.pricing.version.in_force_read',
+    'platform.pricing.version.draft',
+    'platform.pricing.version.approve',
+    'platform.pricing.school_offer.draft',
+    'platform.pricing.school_offer.approve',
+  ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',
@@ -454,6 +596,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SECURITY_LOCKOUTS: ['security.lockouts.read'],
   SELF_ROLES: ['identity.self.roles.read'],
   SELF_PASSWORD: ['identity.self.password_status.read'],
+  NOTIFICATION_INBOX: [
+    'notification.inbox.list',
+    'notification.inbox.unread-count',
+    'notification.inbox.mark-read',
+  ],
   SELF_PROFILE: ['identity.self.profile.read'],
   SELF_CAPABILITIES: ['identity.self.capabilities.read'],
   PROVIDER_CALLBACK: ['finance.provider.callback'],
@@ -501,6 +648,63 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.wire_prerequisite.draft',
     'alumni.wire_prerequisite.publish',
   ],
+  ADMISSIONS_POLICY: [
+    'admissions.evidence_criteria.record.list',
+    'admissions.evidence_criteria.record.create',
+    'admissions.evidence_criteria.version.publish',
+    'admissions.offer_terms.record.list',
+    'admissions.offer_terms.record.create',
+    'admissions.offer_terms.version.publish',
+    'admissions.expiry_policy.record.list',
+    'admissions.expiry_policy.record.create',
+    'admissions.expiry_policy.version.publish',
+    'admissions.capacity.record.list',
+    'admissions.capacity.record.create',
+    'admissions.capacity.version.publish',
+  ],
+  GUARDIAN_DIET_LIMIT: [
+    'boarding.diet_limit.declare',
+    'boarding.diet_limit.list',
+    'boarding.diet_limit.withdraw',
+  ],
+  NAMED_APPROVER: [
+    'security.entry_procedure.draft.create',
+    'security.entry_procedure.publish',
+    'security.entry_procedure.draft.read',
+    'security.entry_procedure.version.read',
+    'security.entry_procedure.in_force.read',
+    'security.retention_policy.draft.create',
+    'security.retention_policy.publish',
+    'security.retention_policy.draft.read',
+    'security.retention_policy.version.read',
+    'security.retention_policy.in_force.read',
+  ],
+  ROUND_APPROVER: [
+    'security.round.assignment.issue',
+    'security.round.assignment.read',
+    'security.round.assignment.revoke',
+    'security.round.assignment.reassign',
+  ],
+  EVIDENCE_COLLECTOR: [
+    'audit.operation_evidence.publish',
+    'audit.operation_evidence.read',
+  ],
+  SECURITY_CAPABILITY: [
+    'facility.workorder_type.publish',
+    'facility.workorder_type.read',
+    'facility.workorder.safety.record',
+    'facility.workorder.safety.read',
+  ],
+  REPORT_CARD_DELIVERY: [
+    'reportcard.delivery.policy.draft.create',
+    'reportcard.delivery.policy.draft.read',
+    'reportcard.delivery.policy.publish',
+    'reportcard.delivery.policy.version.read',
+    'reportcard.delivery.observation.record',
+    'reportcard.delivery.observation.read',
+  ],
+  BOUNDARY_PUBLICATION_REFUSAL: ['offline.boundary.manifest.publish'],
+  RETAINED_REPORT_REFUSAL: ['sync.retained_report.create'],
 };
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
@@ -518,6 +722,9 @@ const STEP_UP: readonly string[] = [
   'access.named_approver.withdraw',
   'access.school_capability.issue',
   'access.school_capability.withdraw',
+  'access.duty_rules.school.draft',
+  'access.duty_rules.school.approve',
+  'access.duty_rules.school.publish',
 ];
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
@@ -525,6 +732,12 @@ const MFA_PROOF: readonly string[] = [
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',
+  'platform.pricing.version.draft',
+  'platform.pricing.version.approve',
+  'platform.pricing.school_offer.draft',
+  'platform.pricing.school_offer.approve',
+  'profile.cells.draft',
+  'profile.cells.publish',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */
@@ -721,6 +934,8 @@ function store(): Store {
         conversation_id: CONVERSATION_REF,
         purpose: 'guardian_messaging',
         locale: 'en',
+        // Feature 09: dispatch admits a published audience only.
+        published_by: 'school-named-publisher',
       },
     ]),
     conversation_messages: table([

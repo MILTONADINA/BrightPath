@@ -127,7 +127,7 @@
 Engineering picks of 2026-12-22 (owner may overrule). These clauses carry no requirement-register row and enable nothing: every operation below stays refused in a release runtime until the catalogue admits it. All three records are **school data** (`tenant_id` plus school-leaf `organization_id`, both required). A department title or membership is a fact, not authority ([feature-13](feature-13-departments.md)); publishing one creates and changes no grant.
 
 - **SR-001 (versions)**: A record is identified by tenant, school, family and a stable record key. It is a numbered series of immutable versions; a correction or an end is a new version that supersedes. Publication is a separate immutable fact. The database refuses UPDATE, DELETE and TRUNCATE of both.
-- **SR-002 (who drafts)**: A version is drafted by an active staff member of that school who holds the drafting capability of the family: `department.manage` at that school for a department membership; a drafting port whose default refuses for a subject assignment and for a milestone definition. Refusal codes `SCHOOL_RECORD.DRAFT_NOT_ALLOWED`, `SCHOOL_RECORD.NOT_SCHOOL_STAFF`.
+- **SR-002 (who drafts)**: A version is drafted by an active staff member of that school who holds the drafting capability of the family: `department.manage` at that school for a department membership; the `department.manage` school grant for a subject assignment (PROVISIONAL 2026-12-29: no narrower drafting capability exists, so the existing department one is asked; the owner may overrule); a drafting port whose default refuses for a milestone definition. Refusal codes `SCHOOL_RECORD.DRAFT_NOT_ALLOWED`, `SCHOOL_RECORD.NOT_SCHOOL_STAFF`.
 - **SR-003 (who publishes)**: A version is published by a person the school named as approver for that family (`isNamedApprover(schoolId, family, personId)`, default refuses), never by its drafter and never by the staff member it concerns. Nobody drafts their own membership or assignment. Refusal codes `SCHOOL_RECORD.APPROVER_NOT_NAMED` (its message, the part a screen receives, tells the user to invite a person and name them as approver; the error envelope drops `details`), `SCHOOL_RECORD.SELF_PUBLISH`, `SCHOOL_RECORD.SELF_ASSIGNMENT`. A version older than a published one of the same key answers `SCHOOL_RECORD.STALE_VERSION`; a concurrent draft answers `SCHOOL_RECORD.VERSION_CONFLICT`.
 - **SR-004 (version in force)**: For a record key the version in force at time T is the published version with the highest number whose `effective_from` and publication are at or before T. An ending version in force means the record is not held. A governed membership or assignment is held only while its staff member is active staff of the record's own school: a person moved to another school holds nothing under it. Readers use only the version in force; a draft or a future version changes nothing.
 - **SR-005 (existing rows)**: Forward lifecycle only. No existing row is mapped, imported, rewritten or deleted. A record key that already has a row in `staff_departments`, `staff_subject_assignments` or (for milestones) `developmental_milestones` without a version series is refused with `SCHOOL_RECORD.EXISTING_ROW_UNRECONCILED` until the owner decides reconciliation, and a reader keeps using that row exactly as before. That refusal is answered only after the request's references are proven to belong to the school: a row of another school answers exactly as an absent one would.
@@ -396,15 +396,30 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 
 - **ITEM44-ROUTE-GRANTS** (PROVISIONAL, owner to confirm). No sentence above names who holds these acts and each act is inside one school, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. Each `/institution-model/*` route MUST admit only a person who holds its capability at the named school through the one reader of feature 30 FR-072; a role label MUST NOT admit, and an impersonated request MUST be refused. A capability marked REQUIRED is answered only after the current session proved a second factor. None of these is a role default, and listing one admits no operation to a release. The school the capability is checked at MUST be taken from the same source the route's handler declares (the query of the two `GET` routes, the body of the five `POST` routes), never from a choice made on the request method: a request whose query and body name different schools MUST be decided on the school the handler runs for, on every method the framework serves the route on (a `GET` route also answers `HEAD`).
 
+| Route | Capability | Second factor | Requirement |
+|-------|------------|---------------|-------------|
+| `POST /institution-model/source-claims` | `institution_model.source_claim.record` | NONE | BP-BLUEPRINT-0494-001 |
+| `GET /institution-model/source-claims/replay` | `institution_model.source_claim.replay` | NONE | BP-BLUEPRINT-0494-001 |
+| `POST /institution-model/outcome-approvals` | `institution_model.outcome_approval.record` | REQUIRED | BP-BLUEPRINT-0493-001 |
+| `GET /institution-model/outcomes/{outcome}/access` | `institution_model.outcome_access.read` | NONE | BP-BLUEPRINT-0493-001 |
+| `POST /institution-model/message-consents` | `institution_model.message_consent.record` | REQUIRED | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+| `POST /institution-model/thank-you-messages` | `institution_model.thank_you.queue` | NONE | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+| `POST /institution-model/thank-you-messages/{id}/dispatch` | `institution_model.thank_you.dispatch` | REQUIRED | BP-BLUEPRINT-0501-COMMUNICATION-COMPOSE-001 |
+
+### Named grants for the institution level reads (PROVISIONAL 2026-12-30, roadmap item 44)
+
+- **ITEM44-LEVEL-GRANTS** (PROVISIONAL, owner to confirm). No sentence names who holds the school-wide reads of the `/institution/<level>/*` routes, so the school administrator MAY grant each capability below to a staff member of that school under feature 30 FR-080 to FR-086. A route below MUST also admit, beside its existing role door, a person who holds its capability through the one reader of feature 30 FR-072 (FR-072c). A person admitted by the grant MUST be answered only with records of the schools that hold the capability (and records that name no school), MUST NOT need a `user_roles` row, and MUST NOT thereby reach any other route. An impersonated request MUST get nothing from a grant. The level admission of feature 61 FR-003 stays in front: a level the profile has not admitted answers `RELEASE.OPERATION.DISABLED` to a holder too. None of these is a role default, and listing one admits no operation to a release. No register row names a level read, so these four capabilities name no requirement id (requirement id needed) and no release profile lists them.
+
 | Route | Capability | Second factor |
 |-------|------------|---------------|
-| `POST /institution-model/source-claims` | `institution_model.source_claim.record` | NONE |
-| `GET /institution-model/source-claims/replay` | `institution_model.source_claim.replay` | NONE |
-| `POST /institution-model/outcome-approvals` | `institution_model.outcome_approval.record` | REQUIRED |
-| `GET /institution-model/outcomes/{outcome}/access` | `institution_model.outcome_access.read` | NONE |
-| `POST /institution-model/message-consents` | `institution_model.message_consent.record` | REQUIRED |
-| `POST /institution-model/thank-you-messages` | `institution_model.thank_you.queue` | NONE |
-| `POST /institution-model/thank-you-messages/{id}/dispatch` | `institution_model.thank_you.dispatch` | REQUIRED |
+| `GET /institution/pre-primary/stats` | `institution.pre_primary.read` | NONE |
+| `GET /institution/primary/stats` | `institution.primary.read` | NONE |
+| `GET /institution/primary/homework` | `institution.primary.read` | NONE |
+| `GET /institution/junior-secondary/stats` | `institution.junior_secondary.read` | NONE |
+| `GET /institution/secondary/stats` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/form-streams` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/form-rankings` | `institution.secondary.read` | NONE |
+| `GET /institution/secondary/subject-combinations` | `institution.secondary.read` | NONE |
 
 
 ---

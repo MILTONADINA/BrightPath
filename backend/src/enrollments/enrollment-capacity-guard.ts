@@ -5,7 +5,6 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import type { AuditService } from '../audit/audit.service';
 import {
   resolveTenantCalendarDateInput,
@@ -14,6 +13,9 @@ import {
 import { runEnrollmentSerializableTransaction } from './enrollment-serializable-transaction';
 import { lockAndAssertEnrollmentTargetsInTenant } from './enrollment-tenant-guard';
 import { findActiveYearEnrollment } from './enrollment-active-year-guard';
+import { refuseDerivedSection } from './enrollment-derived-section.guard';
+import { enrolledInSections } from './enrollment-roster-count.helper';
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 
 type EnrollmentInput = {
   student_id: string;
@@ -43,18 +45,13 @@ export async function assertSectionHasCapacity(
 ): Promise<void> {
   const section = await tx.class_sections.findFirst({
     where: { id: classSectionId, tenant_id: tenantId, is_active: true },
-    select: { capacity: true },
+    select: { capacity: true, source_cohort_key: true },
   });
   if (!section) throw new NotFoundException('Target class section not found');
+  refuseDerivedSection(section.source_cohort_key);
   if (section.capacity == null) return; // null capacity = unlimited
-  const active = await tx.student_enrollments.count({
-    where: {
-      deleted_at: null,
-      class_section_id: classSectionId,
-      status: { in: ENROLLED_STATUSES },
-      tenant_id: tenantId,
-    },
-  });
+  const counts = await enrolledInSections(tx, tenantId, [classSectionId]);
+  const active = counts.get(classSectionId) ?? 0;
   if (active >= section.capacity) {
     throw new BadRequestException('Class section is at full capacity');
   }
@@ -82,6 +79,10 @@ export async function insertEnrollmentWithCapacity(
       )
     : new Date(await resolveTenantLocalDate(prisma, data.tenant_id));
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    // FR-023: the learner-year lock comes before any row lock.
+    await lockLearnerYears(tx, data.tenant_id, [
+      { learnerId: data.student_id, academicYearId: data.academic_year_id },
+    ]);
     await lockAndAssertEnrollmentTargetsInTenant(tx, data.tenant_id, {
       studentId: data.student_id,
       classSectionId: data.class_section_id,

@@ -1,8 +1,10 @@
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertBulkEnrollmentTargetsInTenant,
   lockAndAssertBulkEnrollmentTargetsInTenant,
 } from './enrollment-bulk-fk-guard';
+import { learnersHeldByMembership } from '../enrolment-read/current-enrolments.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   createEnrollmentsWithCapacity,
@@ -46,6 +48,14 @@ export async function bulkEnrollRows(
   // already-enrolled (student_id, academic_year_id) pairs and skip them.
   const enrollmentDate = await resolveBulkEnrollDate(prisma, tenantId);
   return runEnrollmentSerializableTransaction(prisma, async (tx) => {
+    await lockLearnerYears(
+      tx,
+      tenantId,
+      uniqueEnrollments.map((e) => ({
+        learnerId: e.student_id,
+        academicYearId: e.academic_year_id,
+      })),
+    );
     await lockAndAssertBulkEnrollmentTargetsInTenant(tx, tenantId, {
       studentIds: uniqueEnrollments.map((e) => e.student_id),
       classSectionIds: uniqueEnrollments.map((e) => e.class_section_id),
@@ -75,6 +85,20 @@ export async function bulkEnrollRows(
     const enrolledKeys = new Set(
       existing.map((e) => `${e.student_id}:${e.academic_year_id}`),
     );
+    // FR-020: held learner-years are skipped like already-enrolled ones.
+    for (const year of new Set(
+      uniqueEnrollments.map((e) => e.academic_year_id),
+    )) {
+      const held = await learnersHeldByMembership(
+        tx,
+        tenantId,
+        year,
+        uniqueEnrollments
+          .filter((e) => e.academic_year_id === year)
+          .map((e) => e.student_id),
+      );
+      for (const studentId of held) enrolledKeys.add(`${studentId}:${year}`);
+    }
     const toInsert = uniqueEnrollments.filter(
       (e) => !enrolledKeys.has(`${e.student_id}:${e.academic_year_id}`),
     );

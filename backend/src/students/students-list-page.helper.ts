@@ -6,6 +6,11 @@ import {
   STUDENTS_LIST_SELECT,
   WARDEN_STUDENT_IDENTITY_SELECT,
 } from './students-list-select';
+import {
+  classFilter,
+  withMembershipClasses,
+  type StudentListDb,
+} from '../enrolment-read/student-list.helper';
 
 export interface StudentsListFilters {
   search?: string;
@@ -16,7 +21,8 @@ export interface StudentsListFilters {
   identityOnly?: boolean;
 }
 
-type StudentsListClient = Pick<PrismaService, 'students' | '$transaction'>;
+type StudentsListClient = Pick<PrismaService, 'students' | '$transaction'> &
+  StudentListDb;
 
 /**
  * `readScope` is the caller's school/teaching predicate
@@ -39,7 +45,7 @@ export async function listStudentsPage(
     limit = 20,
     identityOnly,
   } = filters;
-  const where: Prisma.studentsWhereInput = {
+  let where: Prisma.studentsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
     ...readScope,
@@ -53,14 +59,12 @@ export async function listStudentsPage(
   }
   if (status) where.current_status = status;
   if (classId) {
-    where.student_enrollments = {
-      some: {
-        tenant_id: tenantId,
-        class_sections: { tenant_id: tenantId, class_id: classId },
-        status: { in: ENROLLED_STATUSES },
-        deleted_at: null,
-      },
-    };
+    where = await classFilter(prisma, tenantId, classId, where, {
+      tenant_id: tenantId,
+      class_sections: { tenant_id: tenantId, class_id: classId },
+      status: { in: ENROLLED_STATUSES },
+      deleted_at: null,
+    });
   }
 
   const [students, total, newestMutation] = await prisma.$transaction(
@@ -92,7 +96,9 @@ export async function listStudentsPage(
     )
     .digest('hex');
   return {
-    data: students,
+    data: identityOnly
+      ? students
+      : await withMembershipClasses(prisma, tenantId, students),
     meta: {
       total,
       page,

@@ -27,6 +27,7 @@ import { TicketsPanel } from '@/pages/support/it/ITTabContent';
 import ITSupportDashboard from '@/pages/support/it/Dashboard';
 import { ICT_TICKET_STATUSES } from '@/components/ict-support/ict-types';
 import { IctOfflineBanner } from '@/components/ict-support/IctViewStates';
+import { IntegrationChangePanels } from '@/components/ict-support/IntegrationChangePanels';
 
 const STATS = { openTickets: 1, resolvedToday: 0, activeDevices: 2, criticalIssues: 0 };
 
@@ -34,7 +35,7 @@ function routeGets(map: Record<string, () => Promise<unknown>>) {
   mockGet.mockImplementation((url: string) => (map[url] ?? (() => Promise.resolve({ data: { capabilities: [] } })))());
 }
 
-describe('FR-007 ICT screens: states, keyboard and screen-reader names', () => {
+describe('feature 20 BP-GLOBAL-AC-008 FR-007 ICT screens: states, keyboard and screen-reader names', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     online = true;
@@ -154,5 +155,67 @@ describe('FR-007 ICT screens: states, keyboard and screen-reader names', () => {
     const style = getComputedStyle(button);
     expect(style.minHeight).toBe('48px');
     expect(style.minWidth).toBe('48px');
+  });
+
+  const PROPOSER = { data: { capabilities: ['ict.integration.propose', 'ict.service.read'] } };
+  const NO_RECORDS = 'No service records are available to you.';
+
+  it('the service picker shows a failed read as an error with retry, never as no records', async () => {
+    let calls = 0;
+    routeGets({
+      '/it-support/capabilities': () => Promise.resolve(PROPOSER),
+      '/it-support/services': () => (++calls === 1
+        ? Promise.reject(envelopeError(500, 'INTERNAL_SERVER_ERROR', 'req-svc'))
+        : Promise.resolve(page([{ id: 'svc-1', name: 'Mail service' }]))),
+    });
+    renderWithQuery(<IntegrationChangePanels />);
+    expect((await screen.findByText('req-svc')).closest('[role="alert"]')).not.toBeNull();
+    expect(screen.queryByText(NO_RECORDS)).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByText('req-svc')).not.toBeInTheDocument());
+  });
+
+  it('the service picker says it is loading instead of claiming there are no records', async () => {
+    routeGets({
+      '/it-support/capabilities': () => Promise.resolve(PROPOSER),
+      '/it-support/services': () => new Promise(() => undefined),
+    });
+    renderWithQuery(<IntegrationChangePanels />);
+    expect(await screen.findByText('Loading service dependencies')).toBeInTheDocument();
+    expect(screen.queryByText(NO_RECORDS)).not.toBeInTheDocument();
+  });
+
+  it('the service picker reaches a record beyond the first page', async () => {
+    routeGets({ '/it-support/capabilities': () => Promise.resolve(PROPOSER) });
+    const capabilities = mockGet.getMockImplementation();
+    mockGet.mockImplementation((url: string, config?: { params?: { after?: string } }) => {
+      if (url !== '/it-support/services') return capabilities?.(url);
+      return Promise.resolve(config?.params?.after === 'next-1'
+        ? page([{ id: 'svc-2', name: 'Library service' }])
+        : page([{ id: 'svc-1', name: 'Mail service' }], 'next-1'));
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<IntegrationChangePanels />);
+    await user.click(await screen.findByRole('button', { name: 'Show more service records' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /service records/i })).not.toBeInTheDocument());
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /service/i }));
+    expect(await screen.findByRole('option', { name: 'Library service' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Mail service' })).toBeInTheDocument();
+  });
+
+  it('a failed capability read is an error with retry on the dashboard, not silently missing sections', async () => {
+    let calls = 0;
+    routeGets({
+      '/it-support/stats': () => Promise.resolve({ data: STATS }),
+      '/it-support/tickets': () => Promise.resolve(page([])),
+      '/it-support/capabilities': () => (++calls === 1
+        ? Promise.reject(envelopeError(500, 'INTERNAL_SERVER_ERROR', 'req-cap'))
+        : Promise.resolve({ data: { capabilities: ['ict.inventory.read'] } })),
+    });
+    renderWithQuery(<ITSupportDashboard />);
+    expect((await screen.findByText('req-cap')).closest('[role="alert"]')).not.toBeNull();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('tab', { name: 'Devices' })).toBeInTheDocument();
+    expect(screen.queryByText('req-cap')).not.toBeInTheDocument();
   });
 });

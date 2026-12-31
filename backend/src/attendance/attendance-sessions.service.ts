@@ -3,6 +3,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertClassInTenant } from './attendance-record-fk-guard';
 import { mapAttendanceSessionView } from './attendance-session-mapper';
+import {
+  REGISTER_CORRECTIONS,
+  selectMarks,
+} from './attendance-effective-mark.helper';
+import { requireAppliedSchema } from '../common/pending-schema.helper';
 import { resolveMarkableClassLeaf } from './attendance-leaf-scope.helper';
 import { assertNotFutureTenantDay } from './attendance-tenant-day.helper';
 import { requireAttendanceCaptureGrants } from './attendance-capture-grant.helper';
@@ -15,6 +20,7 @@ import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
 import {
   getAttendanceSession,
   listAttendanceSessions,
+  markerNames,
   type AttendanceSessionPage,
 } from './attendance-session-read.helper';
 /**
@@ -43,21 +49,6 @@ export class AttendanceSessionsService {
     if (!user?.tenant_id)
       throw new ForbiddenException('User not found or no tenant associated');
     return user.tenant_id;
-  }
-
-  /** Map markers' profile full_name once for a batch of records. */
-  private async loadMarkerNames(
-    tenantId: string,
-    markerIds: string[],
-  ): Promise<Map<string, string | null>> {
-    if (markerIds.length === 0) return new Map();
-    const profiles = await this.prisma.profiles.findMany({
-      // prisma-scan-allow-unbounded: bounded by the in:markerIds set (derived
-      // from a single page of ≤100 sessions upstream)
-      where: { id: { in: markerIds }, tenant_id: tenantId },
-      select: { id: true, full_name: true },
-    });
-    return new Map(profiles.map((p) => [p.id, p.full_name]));
   }
 
   async listSessions(
@@ -132,12 +123,14 @@ export class AttendanceSessionsService {
     const sectionView = { id: section.id, name: section.name };
 
     const loadExisting = async (): Promise<AttendanceSessionView | null> => {
-      const rec = await this.prisma.attendance_records.findFirst({
-        where: { tenant_id: tenantId, organization_id, class_id: classId, date: sessionDate }, // prettier-ignore
-        include: { attendance_entries: { select: { status: true } } },
-      });
+      const rec = await requireAppliedSchema(...REGISTER_CORRECTIONS, () =>
+        this.prisma.attendance_records.findFirst({
+          where: { tenant_id: tenantId, organization_id, class_id: classId, date: sessionDate }, // prettier-ignore
+          include: { attendance_entries: selectMarks(tenantId) },
+        }),
+      );
       if (!rec) return null;
-      const names = await this.loadMarkerNames(tenantId, [rec.marked_by]);
+      const names = await markerNames(this.prisma, tenantId, [rec.marked_by]);
       return mapAttendanceSessionView(
         rec,
         sectionView,
@@ -160,11 +153,11 @@ export class AttendanceSessionsService {
           status: ATTENDANCE_RECORD_STATUS.DRAFT,
         },
       });
-      const markerNames = await this.loadMarkerNames(tenantId, [userId]);
+      const creator = await markerNames(this.prisma, tenantId, [userId]);
       return mapAttendanceSessionView(
         { ...record, attendance_entries: [] },
         sectionView,
-        markerNames.get(userId) ?? null,
+        creator.get(userId) ?? null,
       );
     } catch (e) {
       // Concurrent double-submit: both miss loadExisting, the unique

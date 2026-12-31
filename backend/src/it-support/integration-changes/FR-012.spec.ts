@@ -87,7 +87,7 @@ const review = (
   ...overrides,
 });
 
-describe('FR-012 integration configuration change under exact authority', () => {
+describe('feature 20 BP-ICT-INTEGRATION-ADMIN-001 FR-012 integration configuration change under exact authority', () => {
   it('refuses a secret-shaped provider account or configuration in the proposal', () => {
     const base = {
       intent_id: intent(),

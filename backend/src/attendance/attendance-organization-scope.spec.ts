@@ -21,7 +21,10 @@ describe('attendance school-wide figures — organization scope', () => {
     const db = {
       profiles: { findUnique: jest.fn().mockResolvedValue(profile) },
       organizations: { findMany: jest.fn().mockResolvedValue(organizations) },
-      attendance_entries: { groupBy: jest.fn().mockResolvedValue([]) },
+      attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
       // FR-014: the labelled projection reads policy + counts in one snapshot.
       attendance_policy_versions: {
         findFirst: jest.fn().mockResolvedValue(null),

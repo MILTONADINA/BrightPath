@@ -12,6 +12,7 @@ import {
 import { assertSyncOperationJourneyAdmitted } from './sync-operation-journey';
 import { semanticDigest } from './sync-operation-digest.helper';
 import { SyncOfflineProfile, isOperationListed } from './sync-offline-profile';
+import { containsSignedAddress } from './sync-signed-address.helper';
 
 export interface ValidatedOperation {
   descriptor: SyncOperationDescriptor;
@@ -41,6 +42,13 @@ export function validateOperation(
     throw new DomainException(
       ErrorCode.SYNC_ENVELOPE_REFUSED,
       'Operation is not in the sync catalogue',
+    );
+  }
+  // FR-033: a signed file address is never queued, replayed or kept in a conflict.
+  if (containsSignedAddress(dto.payload)) {
+    throw new DomainException(
+      ErrorCode.SYNC_ENVELOPE_REFUSED,
+      'A queued operation must not carry a signed file address',
     );
   }
   // FR-029: the signed release profile must list the operation (no write before this).

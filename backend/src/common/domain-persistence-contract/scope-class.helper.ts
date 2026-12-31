@@ -183,6 +183,79 @@ export const LOCALE_SCHEMA_VARIANT_CONTRACTS: readonly ReviewedClosedCatalogueCo
     },
   ];
 
+/**
+ * Feature 33 FR-031 / FR-032 security profile and redirect allowlist versions. An independent reviewer agent that
+ * wrote none of the code read the writers, readers, server-derived scope and grants at ed5f5cb057; recorded in
+ * docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md. REVIEWED-OK on one condition, carried by every entry.
+ */
+const SECURITY_CONTENT_REVIEW =
+  'independent reviewer agent, not the author (docs/evidence/review-wave-b-closed-classes-ed5f5cb057.md); condition: holds while the platform operator check in front of the writers keeps refusing everyone; when a real operator check is added, this table is reviewed again';
+
+export const SECURITY_CONTENT_VERSION_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  (
+    [
+      ['security_profile_version_drafts', 'FR-031'],
+      ['security_profile_version_publications', 'FR-031'],
+      ['redirect_allowlist_version_drafts', 'FR-032'],
+      ['redirect_allowlist_version_publications', 'FR-032'],
+    ] as const
+  ).map(([table, clause]) => ({
+    table,
+    scopeClass: 'CONTROL_PLANE',
+    contract: `features/feature-33-security-operations.md (${clause})`,
+    // The drafts columns changed after the first review; the same reviewer read them again.
+    reviewedBy:
+      table === 'security_profile_version_drafts'
+        ? `${SECURITY_CONTENT_REVIEW}; re-reviewed with typed columns at e940a3cfce (docs/evidence/review-wave-b-security-profile-drafts-e940a3cfce.md)`
+        : SECURITY_CONTENT_REVIEW,
+    reviewedOn: '2026-12-23',
+  }));
+
+/**
+ * Platform duty-rule tables (feature 82) and profile cell tables (feature 08),
+ * drafts and their typed rows included. An independent reviewer that wrote none
+ * of the code judged class, scope and grants of each. Label, owner and reason
+ * are free text. Supervisor ruling, owner confirms before main.
+ */
+export const PLATFORM_RULE_AND_CELL_CONTRACTS: readonly ReviewedClosedCatalogueContract[] =
+  [
+    [
+      'access_duty_platform_rule_drafts',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-tables',
+    ],
+    [
+      'access_duty_platform_rule_draft_pairs',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-tables',
+    ],
+    [
+      'access_duty_platform_rule_approvals',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-tables',
+    ],
+    [
+      'access_duty_platform_rule_publications',
+      'features/feature-82-security-principal-threat.md#closed-catalogue-class-control_plane-platform-duty-rule-tables',
+    ],
+    [
+      'profile_cell_drafts',
+      'features/feature-08-cohort-profiles.md#closed-catalogue-class-control_plane-profile-cell-tables',
+    ],
+    [
+      'profile_cell_draft_cells',
+      'features/feature-08-cohort-profiles.md#closed-catalogue-class-control_plane-profile-cell-tables',
+    ],
+    [
+      'profile_cell_publications',
+      'features/feature-08-cohort-profiles.md#closed-catalogue-class-control_plane-profile-cell-tables',
+    ],
+  ].map(([table, contract]) => ({
+    table,
+    scopeClass: 'CONTROL_PLANE' as const,
+    contract,
+    reviewedBy:
+      'merge-receipts/review-platform-tables-35d2598f5e.md and review-platform-tables-1230b.md',
+    reviewedOn: '2026-12-30',
+  }));
+
 /** Only application tables are in scope; Supabase-owned `auth` tables are not. */
 export const SCOPE_CHECKED_SCHEMAS: readonly string[] = ['public'];
 
@@ -246,6 +319,8 @@ export function reviewModelScope(
       ...RELEASE_CONTROL_PENDING_ELEVATION_CONTRACTS,
       ...PLATFORM_OPERATOR_AUTHORITY_CONTRACTS,
       ...LOCALE_SCHEMA_VARIANT_CONTRACTS,
+      ...SECURITY_CONTENT_VERSION_CONTRACTS,
+      ...PLATFORM_RULE_AND_CELL_CONTRACTS,
     ].find(
       (entry) =>
         entry.table === model.table && entry.scopeClass === verdict.scopeClass,

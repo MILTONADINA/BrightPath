@@ -1,3 +1,7 @@
+import {
+  correctedMarkShifts,
+  effectiveCount,
+} from '../attendance/attendance-effective-mark.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   analyticsInvoiceCurrencyScope,
@@ -34,12 +38,13 @@ export async function gatherInsightsTenantData(
   // capped findMany page would be an unordered, biased sample.
   const [
     studentCount,
-    totalPresent,
-    totalAbsent,
+    storedPresent,
+    storedAbsent,
     gradeStats,
     failingStudents,
     invoiceStats,
     overdueCount,
+    shifts,
   ] = await Promise.all([
     prisma.students.count({
       where: {
@@ -69,7 +74,10 @@ export async function gatherInsightsTenantData(
     prisma.invoices.count({
       where: { ...invoiceWhere, status: 'overdue' },
     }),
+    correctedMarkShifts(prisma, tenantId, attendanceWindow),
   ]);
+  const totalPresent = effectiveCount(storedPresent, shifts, 'present');
+  const totalAbsent = effectiveCount(storedAbsent, shifts, 'absent');
 
   const attendanceRate =
     totalPresent + totalAbsent > 0

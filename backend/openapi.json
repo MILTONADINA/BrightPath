@@ -197916,6 +197916,275 @@
         ]
       }
     },
+    "/api/v1/platform/offline-boundaries": {
+      "get": {
+        "operationId": "OfflineBoundaryAdminController_list",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OfflineVersionPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List offline boundary versions (max 100)",
+        "tags": [
+          "Offline Boundaries"
+        ]
+      },
+      "post": {
+        "operationId": "OfflineBoundaryAdminController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflineBoundaryCreateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OfflineVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish an offline version of one operation",
+        "tags": [
+          "Offline Boundaries"
+        ]
+      }
+    },
+    "/api/v1/platform/offline-boundaries/options": {
+      "get": {
+        "operationId": "OfflineBoundaryAdminController_options",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OfflineOperationOptionsDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List the operations that can be named offline",
+        "tags": [
+          "Offline Boundaries"
+        ]
+      }
+    },
+    "/api/v1/platform/offline-boundaries/{id}/withdrawal": {
+      "post": {
+        "operationId": "OfflineBoundaryAdminController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OfflineVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Withdraw the open version at once",
+        "tags": [
+          "Offline Boundaries"
+        ]
+      }
+    },
     "/api/v1/offline/preload/datasets/{datasetId}": {
       "get": {
         "operationId": "OfflinePreloadDatasetController_describeDataset",
@@ -359474,6 +359743,152 @@
           "pwa_mode",
           "retains_nothing",
           "journeys"
+        ]
+      },
+      "OfflineVersionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "profile_id": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string"
+          },
+          "journey_id": {
+            "type": "string"
+          },
+          "catalogue_operation_id": {
+            "type": "string"
+          },
+          "custody_class": {
+            "type": "string"
+          },
+          "retention_rule": {
+            "type": "string"
+          },
+          "purge_rule": {
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "effective_to": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "created_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PUBLISHED",
+              "WITHDRAWN"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "profile_id",
+          "surface",
+          "journey_id",
+          "catalogue_operation_id",
+          "custody_class",
+          "retention_rule",
+          "purge_rule",
+          "effective_from",
+          "effective_to",
+          "created_at"
+        ]
+      },
+      "OfflineVersionPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfflineVersionDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "OfflineOperationOptionDto": {
+        "type": "object",
+        "properties": {
+          "catalogue_operation_id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "surface": {
+            "type": "string"
+          },
+          "journey_id": {
+            "type": "string"
+          },
+          "custody_class": {
+            "type": "string"
+          },
+          "retention_rule": {
+            "type": "string"
+          },
+          "purge_rule": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "catalogue_operation_id",
+          "label",
+          "surface",
+          "journey_id",
+          "custody_class",
+          "retention_rule",
+          "purge_rule"
+        ]
+      },
+      "OfflineOperationOptionsDto": {
+        "type": "object",
+        "properties": {
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfflineOperationOptionDto"
+            }
+          }
+        },
+        "required": [
+          "operations"
+        ]
+      },
+      "OfflineBoundaryCreateDto": {
+        "type": "object",
+        "properties": {
+          "catalogue_operation_id": {
+            "type": "string",
+            "enum": [
+              "attendance.capture.commit"
+            ]
+          }
+        },
+        "required": [
+          "catalogue_operation_id"
         ]
       },
       "PreloadDatasetPolicyView": {

@@ -524,6 +524,11 @@ const GAP_OPERATIONS = new Set([
   'sync.reconciliation.conflict_read',
   'finance.provider.callback',
   'identity.platform_grant.candidate_list',
+  'platform.tenant.activation_subject_read',
+  'platform.offline_boundary.list',
+  'platform.offline_boundary.options.read',
+  'platform.offline_boundary.publish',
+  'platform.offline_boundary.withdraw',
 ]);
 const BEARER_CLAUSE =
   'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md:9550-9552 (INV-SEC-077)';

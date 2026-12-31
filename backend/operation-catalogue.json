@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:fe9e74b751027a9209f780cc8d1c2efc23be5a7f069ae31a131a80804242612f",
-  "count": 3467,
+  "digest": "sha256:6daf166b672b6d8b4cf85b6bd9b3e8bc08cf9a9e4e39041b17afeb56fbea36bb",
+  "count": 3473,
   "unclassified_count": 67,
   "operations": [
     {
@@ -536,6 +536,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "ConversationGroupSessionGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -2403,6 +2404,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/auth/role-grants/role-grants.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/access/role-grants/platform/candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/access/role-grants/platform/candidates",
+      "owning_module": "auth",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/auth/role-grants/platform-operator-candidates.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/access/schools/:organizationId/approvers",
@@ -15871,6 +15886,34 @@
       "source": "backend/src/platform/platform.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/platform/offline-boundaries",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/offline-boundaries",
+      "owning_module": "offline",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/offline/offline-boundary-admin.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/offline-boundaries/options",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/offline-boundaries/options",
+      "owning_module": "offline",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/offline/offline-boundary-admin.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/platform/onboarding-status",
       "surface": "backend-http",
       "method": "GET",
@@ -16365,6 +16408,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/tenant-subscription-terms.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/tenants/:tenantId/activation-subject",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/tenants/:tenantId/activation-subject",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/tenant-activation-subject.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/tenants/:tenantId/deletion-plans/:planId",
@@ -30831,6 +30888,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "ConversationGroupSessionGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -30859,6 +30917,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "ConversationGroupSessionGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -39577,6 +39636,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/queues/workflow-files-offline-jobs.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/offline-boundaries",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/offline-boundaries",
+      "owning_module": "offline",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/offline/offline-boundary-admin.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/offline-boundaries/:id/withdrawal",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/offline-boundaries/:id/withdrawal",
+      "owning_module": "offline",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/offline/offline-boundary-admin.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/policies",

@@ -10330,6 +10330,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/offline/boundaries',
     tags: ['Offline'],
   },
+  OfflineBoundaryAdminController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_options: {
+    method: 'GET',
+    path: '/api/v1/platform/offline-boundaries/options',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries/{id}/withdrawal',
+    tags: ['Offline Boundaries'],
+  },
   OfflineController_create: {
     method: 'POST',
     path: '/api/v1/lms/offline/packs',

@@ -20,6 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     profile: { id: 'person-1', tenant_id: state.tenant, school_id: null },
     roles: state.roles,
     grantSchools: state.tenant ? ['00000000-0000-4000-8000-000000000002'] : [],
+    getCurrentOrganizationId: () => (state.tenant ? '00000000-0000-4000-8000-000000000002' : null),
     isLoading: false,
     hasRole: (role: string) => state.roles.some((held) => held.role === role),
     hasAnyRole: () => false,

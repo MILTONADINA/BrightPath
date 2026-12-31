@@ -9,22 +9,27 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
-const choices = vi.hoisted(() => {
-  const page = (row: object) => ({ data: { success: true, data: { data: [row], meta: { limit: 25, hasMore: false, nextCursor: null } } } });
-  return {
-    '/academic/assignments/staff-choices': page({ id: '5e1f000f-0000-4000-8000-000000000003', staff_number: 'S-1', name: 'Amina Otieno' }),
-    '/academic/cohorts': page({ id: '7c000000-0000-4000-8000-000000000001', name: 'Grade 7 East', level_code: 'G7', version_no: 1 }),
-  } as Record<string, unknown>;
-});
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    // The choice lists (feature 31 FR-005.b) answer apart from the page's own reads.
-    get: (url: string, ...rest: unknown[]) => (url in choices ? Promise.resolve(choices[url]) : mockGet(url, ...rest)),
+    get: (url: string, ...args: unknown[]) => url === '/academic/class-teachers'
+      ? Promise.resolve(envelope({ data: [], meta: { limit: 100, hasMore: false, nextCursor: null } }))
+      : url === '/academic/assignments/staff-choices'
+      ? Promise.resolve(envelope({ data: [{ id: STAFF, staff_number: 'S-1', name: 'Amina Otieno' }], meta: { limit: 100, hasMore: false } }))
+      : url === '/academic/cohorts'
+      ? Promise.resolve(envelope({ data: [{ id: COHORT, name: 'Grade 7 East', level_code: 'G7', version_no: 1, status: 'published' }], meta: { limit: 100, hasMore: false } }))
+      : mockGet(url, ...args),
     post: (...args: unknown[]) => mockPost(...args),
   },
+}));
+// The pickers ask for a list only while the projection admits its capability.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({}) }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (operation: string) =>
+    emittable(['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001']).has(operation),
 }));
 
 import StaffAssignmentsPage from './StaffAssignmentsPage';
@@ -61,7 +66,7 @@ async function fillForm(user: ReturnType<typeof userEvent.setup>, lastDay = '') 
   await user.click(await screen.findByRole('combobox', { name: 'Staff member' }));
   await user.click(await screen.findByRole('option', { name: 'Amina Otieno (S-1)' }));
   await user.click(await screen.findByRole('combobox', { name: 'Published cohort version' }));
-  await user.click(await screen.findByRole('option', { name: 'Grade 7 East, level G7, version 1' }));
+  await user.click(await screen.findByRole('option', { name: /^Grade 7 East/ }));
   await user.type(screen.getByLabelText('Subject code'), 'MATH');
   await user.type(screen.getByLabelText('First day (YYYY-MM-DD)'), '2026-11-26');
   if (lastDay) await user.type(screen.getByLabelText('Last day (YYYY-MM-DD, optional)'), lastDay);

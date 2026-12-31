@@ -1,0 +1,59 @@
+{
+  "verdict": "DONE",
+  "task": "b1229-join-integration-8f",
+  "branch": "feature/q-integration-8f-20261229",
+  "base": "origin/feature/q-integration-7-20261229 714f011b3f (not merged into dev; dev is 598cb9de0c)",
+  "head": "4fe8ef505e (only this report commit follows it)",
+  "in": ["reads integration (integration 4) efc9e27908, merge commit 47f8abde86; census follow-up 4fe8ef505e"],
+  "out": [],
+  "hand_lines": {
+    "resolved_by_hand_both_sides_kept": [
+      "backend/src/approver-grants/approver-families.ts:96-104",
+      "backend/src/release-catalogue/release-catalogue.entries.ts:5397 (assignable_teacher) then 5438-5501 (the two enrolment reads)",
+      "backend/src/common/separation-of-duty.census.spec.ts:435-450",
+      "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:326-339 and 421-450",
+      "backend/src/academic/academic-structure-wired.spec-helper.ts:4,68,187 (integration 4 moved the harness here; the base's staffedAt wrapper is carried into it; the spec file is integration 4's)",
+      "features/feature-31-record-boundaries.md:95-110"
+    ],
+    "auto_merged_product_files_changed_on_both_sides": [
+      "backend/src/app.module.ts:18,248",
+      "backend/src/assessments/assessment-read.helper.ts:25,325,341",
+      "backend/src/auth/role-grants/role-grant-module-adapters.ts:60,68",
+      "apps/portal/src/pages/finance/collection/collection-fee-types.ts:127",
+      "backend/prisma/schema.prisma:11372",
+      "backend/release-catalogue-unmapped.baseline:117-118 (lines removed)"
+    ],
+    "pin_with_no_writer": "backend/src/common/surface-repo-conformance.baseline.json: dart tree digest set to the value surface-repo-conformance.repo-contract.test.ts measured (18/18 pass)"
+  },
+  "migrations_renamed": {
+    "20261229201800_cohort_section_link_versions": "20261229204396",
+    "20261229201900_enrolment_membership_ends": "20261229204397",
+    "20261229202000_obligation_refusal_withdrawn_membership": "20261229204398",
+    "20261229202200_academic_class_teacher_intent": "20261229204399"
+  },
+  "migration_note": "feature/q-integration-8a-20261229 was not on origin, so all four came with this join. If 8a is joined later, compare the first three with git hash-object and drop duplicates. Integration 4 also adds a comment line to 20261110124523; its cited number follows the rename.",
+  "checks": {
+    "backend tsc --noEmit": "exit 0",
+    "portal typecheck": "PASS, 0 errors",
+    "migration order": "PASS vs 714f011b3f (4 added) and vs origin/dev (12 added)",
+    "[36]": "PASS (0 orphans)",
+    "[43]": "PASS (0 RPC / 0 table / 0 column unapplied)",
+    "[44]": "PASS (both scripts and selftests)",
+    "generator --check": "openapi freshness, shared projection, contract Dart SDK, mobile Dart SDK, census pins, G3.4 census pins, security inventories, vendored jest inputs, profile R2 traceability, reachability, portal release calls --check-fresh: all pass",
+    "operation catalogue": "two runs, same digest, count=3395 unclassified=67",
+    "admission census spec": "3/3 after regeneration (it is the generator's own spec)",
+    "unbounded-queries": "PASS: 8732 backend files, 1827 findMany calls, zero unbounded",
+    "god-files": "PASS: 8375 source files scanned with four per-tree floors"
+  },
+  "reds_not_repaired": [
+    "check-wire-contract-roundtrip: platform_school_offers.amount_minor unmapped and not in the baseline; --update refuses growth, so the two floors (492 measured vs 488, 42 vs 38) stay unraised. The same unmapped entry is in the inventory at 714f011b3f: from the price list piece on the base.",
+    "check-migration-rls: platform pricing tables (20261223231700 and 20261223231900) from the base price list piece.",
+    "check-release-catalogue: 6 unmapped platform pricing routes, from the base price list piece."
+  ],
+  "tooling": "Installed for the generators only: Dart SDK 3.14.0 (checksum verified) in the session scratchpad, and rsync.",
+  "not_done": [
+    "No test suites run (brief). release-root-selected-ids and the other specs changed on both sides were merged but not run.",
+    "Gate [72] and check-migration-review were not run: outside the brief's check list. check-restore-note-dependencies was run: PASS, 292 notes.",
+    "No pull request, nothing merged into dev."
+  ]
+}

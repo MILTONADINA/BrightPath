@@ -189,6 +189,7 @@ export async function listCohorts(
   const hasMore = rows.length > limit;
   const data = (hasMore ? rows.slice(0, limit) : rows).map(toCohortView);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     data: await withClassDerivation(db, tenantId, organizationId, data),
     meta: {
       limit,

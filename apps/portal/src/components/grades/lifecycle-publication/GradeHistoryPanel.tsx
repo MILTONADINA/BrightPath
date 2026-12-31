@@ -9,6 +9,7 @@
  */
 import { useCallback, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -66,6 +67,11 @@ function VersionLinks({ v }: { v: GradeVersionView }) {
 
 export function GradeHistoryPanel({ assessmentId, learnerId, onAppeal, onLifecycleChange }: Props) {
   const [dialog, setDialog] = useState<DialogTarget | null>(null);
+  // FR-024: each act is offered on its admitted operation, never a role label.
+  // Presentation only; the server decides every call.
+  const mayPublish = useIsOperationAdmitted('BP-GRADE-PUBLISH-001');
+  const mayCorrect = useIsOperationAdmitted('BP-GRADE-CORRECT-001');
+  const mayWithdraw = useIsOperationAdmitted('BP-GRADE-WITHDRAW-001');
   const query = useInfiniteQuery({
     queryKey: gradeHistoryKey(assessmentId, learnerId),
     initialPageParam: null as number | null,
@@ -106,24 +112,28 @@ export function GradeHistoryPanel({ assessmentId, learnerId, onAppeal, onLifecyc
         <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 2, flexWrap: 'wrap' }}>
           <Typography variant="subtitle2">Current state:</Typography>
           <GradeStateChip state={current.state} />
-          {current.state === 'APPROVED' && (
+          {current.state === 'APPROVED' && mayPublish && (
             <Button size="small" variant="contained" onClick={() => setDialog({ kind: 'publish', version: current })}>
               Publish
             </Button>
           )}
           {current.state === 'PUBLISHED' && (
             <>
-              <Button size="small" variant="outlined" onClick={() => setDialog({ kind: 'correct', version: current })}>
-                Correct
-              </Button>
-              <Button
-                size="small"
-                variant="outlined"
-                color="warning"
-                onClick={() => setDialog({ kind: 'withdraw', version: current })}
-              >
-                Withdraw
-              </Button>
+              {mayCorrect && (
+                <Button size="small" variant="outlined" onClick={() => setDialog({ kind: 'correct', version: current })}>
+                  Correct
+                </Button>
+              )}
+              {mayWithdraw && (
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="warning"
+                  onClick={() => setDialog({ kind: 'withdraw', version: current })}
+                >
+                  Withdraw
+                </Button>
+              )}
               {onAppeal && (
                 <Button size="small" variant="outlined" onClick={() => onAppeal(current)}>
                   File appeal

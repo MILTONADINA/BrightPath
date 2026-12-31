@@ -37,6 +37,7 @@ import {
 } from './AcademicVersionStates';
 import { useOnline } from './academic-version-helpers';
 import { useCohortChoices, useStaffChoices } from './academic-choice-hooks';
+import { ClassTeachersPanel } from './ClassTeachersPanel';
 import { ServerChoiceField } from './ServerChoiceField';
 import { AssignmentEndAction, AssignmentSupersedeAction } from './AcademicTransitionActions';
 
@@ -188,6 +189,7 @@ export default function StaffAssignmentsPage() {
           </Button>
         </Stack>
       </Box>
+      <ClassTeachersPanel online={online} />
     </Box>
   );
 }

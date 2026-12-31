@@ -198,7 +198,12 @@ export async function captureCohort(
     'obligation cohort enrolments',
     (take, cursorId) =>
       tx.student_enrollments.findMany({
-        where: excludingSuperseded(legacy, members.superseded),
+        // The tenant is stated at the call as well as inside `legacy`, where the
+        // FR-001 scope sweep reads it.
+        where: {
+          ...excludingSuperseded(legacy, members.superseded),
+          tenant_id: tenantId,
+        },
         select: { id: true, student_id: true },
         orderBy: { id: 'asc' },
         take,

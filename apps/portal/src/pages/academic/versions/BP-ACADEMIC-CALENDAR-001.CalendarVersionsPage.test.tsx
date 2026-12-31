@@ -9,23 +9,23 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { emittable } from '@/tests/support/capability-stand-in';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
-const choices = vi.hoisted(() => {
-  const page = (row: object) => ({ data: { success: true, data: { data: [row], meta: { limit: 25, hasMore: false, nextCursor: null } } } });
-  return {
-    '/academic/calendar-years': page({
-      id: '5e1f0003-0000-4000-8000-000000000001', name: '2027', start_date: '2027-01-01', end_date: '2027-12-31', published_calendar: null,
-    }),
-  } as Record<string, unknown>;
-});
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    // The choice lists (feature 31 FR-005.b) answer apart from the page's own reads.
-    get: (url: string, ...rest: unknown[]) => (url in choices ? Promise.resolve(choices[url]) : mockGet(url, ...rest)),
+    get: (url: string, ...args: unknown[]) => url === '/academic/calendar-years'
+      ? Promise.resolve(envelope({ data: [{ id: YEAR, name: '2027', start_date: '2027-01-04', end_date: '2027-11-26', published_calendar: null }], meta: { limit: 100, hasMore: false } }))
+      : mockGet(url, ...args),
     post: (...args: unknown[]) => mockPost(...args),
   },
+}));
+// The pickers ask for a list only while the projection admits its capability.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({}) }));
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: (operation: string) =>
+    emittable(['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-ASSIGNMENT-001']).has(operation),
 }));
 
 import CalendarVersionsPage from './CalendarVersionsPage';

@@ -290,6 +290,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/drafts/{assessmentId}/bulk-transform/preview',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationDraftAssessmentsController_listDraftAssessments: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/draft-assessments',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationGradesController_draftCohort: {
     method: 'GET',
     path: '/api/v1/academic-publication/grades/drafts/{assessmentId}/cohort',
@@ -383,6 +388,11 @@ export const API_OPERATIONS = {
   AcademicResourceVersionController_supersede: {
     method: 'POST',
     path: '/api/v1/academic/resources/{resourceKey}/supersede',
+    tags: ['Academic versions'],
+  },
+  AcademicSetupStaffChoicesController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/staff-choices',
     tags: ['Academic versions'],
   },
   AcademicStaffChoicesController_list: {
@@ -3509,6 +3519,21 @@ export const API_OPERATIONS = {
     method: 'PUT',
     path: '/api/v1/students/child-consent-policy',
     tags: ['Students'],
+  },
+  ClassTeacherController_assign: {
+    method: 'PUT',
+    path: '/api/v1/academic/class-teachers/{sectionId}',
+    tags: ['Academic versions'],
+  },
+  ClassTeacherController_clear: {
+    method: 'DELETE',
+    path: '/api/v1/academic/class-teachers/{sectionId}',
+    tags: ['Academic versions'],
+  },
+  ClassTeacherController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/class-teachers',
+    tags: ['Academic versions'],
   },
   ClassesController_create: {
     method: 'POST',

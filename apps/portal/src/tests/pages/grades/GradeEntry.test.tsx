@@ -11,6 +11,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+// The teacher's own list (FR-023) is not under test here: no projection yet.
+vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
+  useIsOperationAdmitted: () => false,
+  useCapabilityProjection: () => ({ status: 'loading' }),
+}));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn(), put: vi.fn(), post: vi.fn() } }));
 vi.mock('@/lib/api/grades/assessments', () => ({ fetchAssessmentById: vi.fn() }));
 vi.mock('@/lib/api/teacher-portal', () => ({ teacherPortalService: { getClassRoster: vi.fn() } }));
@@ -19,10 +24,6 @@ vi.mock('@/components/shared/PageHeader', () => ({
 }));
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: () => <div data-testid="read-error">read-error</div> }));
 
-// No current school: the assigned-assessment picker is absent; these cases use the typed id.
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ getCurrentOrganizationId: () => null }),
-}));
 import GradeEntry from '@/pages/grades/GradeEntry';
 
 const wrap = (ui: React.ReactElement) => {

@@ -149,6 +149,12 @@ function fixture({
     assessments: assessmentsDelegate(rows),
     classes: classesDelegate(rows),
     grades: gradesDelegate(),
+    // FR-021: the list and detail also read definitions; this school has none.
+    assessment_definitions: {
+      count: jest.fn(async () => 0),
+      findMany: jest.fn(async () => []),
+      findFirst: jest.fn(async () => null),
+    },
     // The grant-only caller of OWNER-GRANT-001 holds NO user_roles row.
     user_roles: {
       findMany: jest.fn(async () =>

@@ -5,6 +5,7 @@ import { AcademicPublicationAwaitingController } from './academic-publication-aw
 import { AcademicPublicationAppealsController } from './academic-publication-appeals.controller';
 import { AcademicPublicationBulkController } from './academic-publication-bulk.controller';
 import { AcademicPublicationGradesController } from './academic-publication-grades.controller';
+import { AcademicPublicationDraftAssessmentsController } from './academic-publication-draft-assessments.controller';
 import { AcademicPublicationPublicationController } from './academic-publication-publication.controller';
 import { AcademicPublicationReadsController } from './academic-publication-reads.controller';
 import { AcademicPublicationReviewsController } from './academic-publication-reviews.controller';
@@ -24,6 +25,7 @@ import { GradeSubmissionService } from './grade-submission.service';
   controllers: [
     AcademicPublicationPolicyController,
     AcademicPublicationGradesController,
+    AcademicPublicationDraftAssessmentsController,
     AcademicPublicationReviewsController,
     AcademicPublicationReadsController,
     AcademicPublicationAwaitingController,

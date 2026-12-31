@@ -24,6 +24,7 @@ import { Throttle } from '@nestjs/throttler';
 import { Roles } from '../auth/roles.decorator';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
@@ -69,6 +70,7 @@ export class EnrolmentExitController {
   @ApiConflictResponse({
     description: 'Enrollment is not active or intent reused',
   })
+  @ProjectResponseOnto(EnrolmentExitView)
   async withdraw(
     @Req() req: RoleScopedRequest,
     @Param('id', CanonicalParseUUIDPipe) id: string,
@@ -86,6 +88,7 @@ export class EnrolmentExitController {
   })
   @ApiOkResponse({ type: EnrolmentExitView })
   @ApiNotFoundResponse({ description: 'Enrollment or exit not found in scope' })
+  @ProjectResponseOnto(EnrolmentExitView)
   async read(
     @Req() req: RoleScopedRequest,
     @Param('id', CanonicalParseUUIDPipe) id: string,

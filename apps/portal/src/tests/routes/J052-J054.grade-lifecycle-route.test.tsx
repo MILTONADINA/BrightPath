@@ -4,17 +4,17 @@
  * route element, guard, capability projection, page, workspace and dialogs are
  * the real ones; only the network and the signed-in session are stand-ins.
  *
- * The page offers Publish, Correct and Withdraw by grade state alone, so the
- * refusal of an act is the server's: the stand-in answers 403 to a duty the
- * session does not hold, and the page must say so and change nothing.
+ * FR-024-AC-004: the page offers Publish, Correct and Withdraw only while the
+ * projection admits that operation. The server still decides: a grant revoked
+ * after the projection was read is refused with 403, and the page says so.
  *
  * The reads follow the backend's duty map (role-grant-module-adapters.ts):
  * the published list needs publish; history needs approve, correct or
  * withdraw. Publish alone does not read history.
  */
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { AxiosError, AxiosHeaders } from 'axios';
@@ -32,9 +32,19 @@ vi.mock('@/lib/api/backend-api-client', async (importOriginal) => ({
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => session.auth }));
 vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => true }) }));
 vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: async () => {} }));
+// The layout's sidebar is real; its unrelated header, banners and bars are not.
+vi.mock('@/components/layout/AppHeader', () => ({ AppHeader: () => null }));
+vi.mock('@/components/pwa/PWAInstallPrompt', () => ({ PWAInstallPrompt: () => null }));
+vi.mock('@/components/mobile/BottomNav', () => ({ BottomNav: () => null }));
+vi.mock('@/components/common/HelpReportFAB', () => ({ HelpReportFAB: () => null }));
+vi.mock('@/components/tenancy-lifecycle/TenantRestrictedBanner', () => ({ TenantRestrictedBanner: () => null }));
+vi.mock('@/components/DashboardLayout', () => ({
+  DashboardLayout: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
 
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { sharedRoutes } from '@/routes/shared.routes';
+import { RoleBasedLayout } from '@/components/layout/RoleBasedLayout';
 import { emittable } from '@/tests/support/capability-stand-in';
 
 const BASE = '/academic-publication/grades';
@@ -42,10 +52,12 @@ const ASSESSMENT = '11111111-1111-4111-8111-111111111111';
 const LEARNER = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const VERSION_2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const VERSION_3 = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const APPROVE = 'BP-GRADE-APPROVE-001';
 const PUBLISH = 'BP-GRADE-PUBLISH-001';
+const LEARNERS = 'BP-LEARNER-ONBOARD-BATCH-001';
 const CORRECT = 'BP-GRADE-CORRECT-001';
 const WITHDRAW = 'BP-GRADE-WITHDRAW-001';
-const HISTORY_DUTIES = ['BP-GRADE-APPROVE-001', CORRECT, WITHDRAW];
+const HISTORY_DUTIES = [APPROVE, CORRECT, WITHDRAW];
 const PAGE_LOAD = { timeout: 15_000 };
 const SLOW = 30_000;
 
@@ -80,8 +92,8 @@ function refused() {
   });
 }
 
-/** Sign in with these legacy roles; the server admits exactly `operations`. */
-function signIn(name: string, roles: string[], operations: string[]) {
+/** Sign in; the projection admits `operations`, the server holds `held`. */
+function signIn(name: string, roles: string[], operations: string[], held = operations) {
   session.auth = {
     user: { id: name },
     profile: { id: name, tenant_id: 'tenant-1', full_name: 'Test User' },
@@ -101,26 +113,51 @@ function signIn(name: string, roles: string[], operations: string[]) {
     if (url === '/assessments') {
       return Promise.resolve({ data: [{ id: ASSESSMENT, name: 'Midterm', type: 'exam', max_marks: 100, status: 'published' }] });
     }
+    if (url === `/grades/assessments/${ASSESSMENT}/detail`) {
+      if (![APPROVE, PUBLISH, CORRECT, WITHDRAW].some((duty) => held.includes(duty))) return Promise.reject(refused());
+      return Promise.resolve({ data: {
+        // The shape the server returns for a definition: no statistics.
+        id: ASSESSMENT, name: 'Midterm', type: 'definition', status: 'defined', max_marks: '100',
+        class_name: 'Form 2', subject_name: 'Mathematics', term_name: 'Term 1',
+      } });
+    }
+    if (url === `${BASE}/review-queue`) {
+      if (!held.includes(APPROVE)) return Promise.reject(refused());
+      return Promise.resolve({ data: {
+        policy: { id: 'policy-1', version: 1, moderation_required: false },
+        items: [{ learner_name: 'Esi Asante', actor_is_preparer: false, reviews: [], version: versions[0] }],
+        pagination: 'LIVE_KEYSET', next_cursor: null,
+      } });
+    }
+    // The student list admits the learner grant or a staff role label.
+    if (url === '/students') {
+      if (!held.includes(LEARNERS) && !roles.includes('admin')) return Promise.reject(refused());
+      return Promise.resolve({
+        data: [{ id: LEARNER, first_name: 'Esi', last_name: 'Asante', admission_number: 'A-1' }],
+        meta: { total: 1, page: 1, limit: 20, hasMore: false },
+      });
+    }
     if (url === `${BASE}/published`) {
-      if (!operations.includes(PUBLISH)) return Promise.reject(refused());
+      if (!held.includes(PUBLISH)) return Promise.reject(refused());
       return Promise.resolve({ data: { items: publishedRows(), pagination: 'LIVE_KEYSET', next_cursor: null } });
     }
     if (url === `${BASE}/history/${LEARNER}`) {
-      if (!HISTORY_DUTIES.some((duty) => operations.includes(duty))) return Promise.reject(refused());
+      if (!HISTORY_DUTIES.some((duty) => held.includes(duty))) return Promise.reject(refused());
       return Promise.resolve({ data: { items: [...versions], pagination: 'LIVE_KEYSET', next_before_version: null } });
     }
     return Promise.reject(new Error(`unexpected read ${url}`));
   });
   post.mockImplementation((url: string, body: Record<string, string>) => {
     const acts = [
+      { path: `${BASE}/${VERSION_2}/decision`, duty: APPROVE, next: () => version(VERSION_3, 3, 'APPROVED') },
       { path: `${BASE}/${VERSION_2}/publication`, duty: PUBLISH, next: () => version(VERSION_3, 3, 'PUBLISHED') },
       { path: `${BASE}/${VERSION_2}/corrections`, duty: CORRECT, next: () => version(VERSION_3, 3, 'SUBMITTED', body.value, body.reason) },
       { path: `${BASE}/${VERSION_2}/withdrawal`, duty: WITHDRAW, next: () => version(VERSION_3, 3, 'WITHDRAWN', '70', body.reason) },
     ];
-    const act = acts.find((candidate) => candidate.path === url);
-    if (!act) return Promise.reject(new Error(`unexpected write ${url}`));
-    if (!operations.includes(act.duty)) return Promise.reject(refused());
-    const appended = act.next();
+    const found = acts.find((candidate) => candidate.path === url);
+    if (!found) return Promise.reject(new Error(`unexpected write ${url}`));
+    if (!held.includes(found.duty)) return Promise.reject(refused());
+    const appended = found.next();
     versions = [appended, ...versions];
     return Promise.resolve({ data: appended });
   });
@@ -142,17 +179,41 @@ async function openWorkspace() {
   return screen.findByTestId('grade-lifecycle-workspace');
 }
 
+/**
+ * Start on another page inside the real layout and reach Grades Manager by
+ * the sidebar entry, as a person would. No address is typed after this.
+ */
+async function openFromSidebar() {
+  const manager = sharedRoutes.find((candidate) => candidate.path === '/grades/manager');
+  const approval = sharedRoutes.find((candidate) => candidate.path === '/grades/assessment/:id');
+  const router = createMemoryRouter(
+    [
+      { path: '/notifications', element: <RoleBasedLayout />, children: [{ index: true, element: <p>Start</p> }] },
+      manager!,
+      approval!,
+    ],
+    { initialEntries: ['/notifications'] },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('link', { name: 'Grades' }, PAGE_LOAD));
+  await screen.findByRole('button', { name: 'Manage publication for Midterm' }, PAGE_LOAD);
+}
+
 /** From the Published tab, open the learner's history. */
 async function openHistoryFromPublished() {
   fireEvent.click(await screen.findByRole('button', { name: 'History & actions' }));
   return screen.findByTestId('grade-history-panel');
 }
 
-/** An approved version is not published yet, so it is reached by learner id. */
+/** Choose the learner from the school's list; nothing is typed as an id. */
 async function openHistoryByLearner() {
   fireEvent.click(await screen.findByRole('tab', { name: 'History' }));
-  fireEvent.change(screen.getByLabelText('Learner id'), { target: { value: LEARNER } });
-  fireEvent.click(screen.getByRole('button', { name: 'Show history' }));
+  fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Find a learner' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Esi Asante (A-1)' }));
   return screen.findByTestId('grade-history-panel');
 }
 
@@ -167,6 +228,12 @@ function expectOneWrite(path: string, payload: Record<string, string>) {
   expect(url).toBe(path);
   expect(body).toEqual({ intent_id: expect.stringMatching(/^[0-9a-f-]{36}$/), ...payload });
   expect(config).toEqual({ headers: { 'Idempotency-Key': body.intent_id } });
+}
+
+/** Let the capability projection answer before asserting what is absent. */
+async function projectionAnswered() {
+  await waitFor(() => expect(get).toHaveBeenCalledWith('/me/capabilities', expect.anything()));
+  await act(async () => { await Promise.allSettled(get.mock.results.map((result) => result.value)); });
 }
 
 /** What the page shows when the server refuses the act. */
@@ -199,7 +266,7 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
   });
 
   it('J052 BP-GRADE-PUBLISH-001 feature 01: an admitted user publishes the approved version and sees it published', async () => {
-    signIn('administrator', [], [PUBLISH, CORRECT, WITHDRAW]);
+    signIn('administrator', [], [PUBLISH, CORRECT, WITHDRAW, LEARNERS]);
     await publish();
 
     expect(within(await historyLine(3)).getByText('Published')).toBeInTheDocument();
@@ -212,12 +279,21 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
     expect(await screen.findByTestId(`published-row-${LEARNER}`)).toHaveTextContent('70 / 100');
   }, SLOW);
 
-  it('J052 BP-GRADE-PUBLISH-001 feature 01: a user without the publish duty is refused and nothing is published', async () => {
+  it('J052 BP-GRADE-PUBLISH-001 FR-024: a user without the publish operation is offered no Publish button', async () => {
     signIn('admin-without-publish', ['admin'], [WITHDRAW]);
+    await openWorkspace();
+    const panel = await openHistoryByLearner();
+    await projectionAnswered();
+
+    expect(within(panel).queryByRole('button', { name: 'Publish' })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  }, SLOW);
+
+  it('J052 BP-GRADE-PUBLISH-001 feature 01: a publish grant revoked after sign-in is refused and nothing is published', async () => {
+    signIn('revoked-publisher', ['admin'], [PUBLISH, WITHDRAW], [WITHDRAW]);
     await publish();
 
-    const dialog = await screen.findByRole('dialog');
-    await expectRefusalShown(dialog);
+    await expectRefusalShown(await screen.findByRole('dialog'));
     expect(versions.map((v) => v.state)).toEqual(['APPROVED']);
     expect(screen.queryByTestId('history-version-3')).toBeNull();
     expect(post).toHaveBeenCalledTimes(1);
@@ -225,6 +301,16 @@ describe('J052 BP-GRADE-PUBLISH-001 feature 01: publish through /grades/manager'
 });
 
 describe('J053 BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager', () => {
+  it('BP-GRADE-CORRECT-001 FR-021: a grant-only administrator opens a history by choosing the learner', async () => {
+    versions = [version(VERSION_2, 2, 'PUBLISHED')];
+    signIn('administrator', [], [PUBLISH, CORRECT, WITHDRAW, LEARNERS]);
+    await openWorkspace();
+    const panel = await openHistoryByLearner();
+
+    expect(within(panel).getByRole('button', { name: 'Correct' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: 'Learner id' })).toBeNull();
+  }, SLOW);
+
   async function correct() {
     await openWorkspace();
     const panel = await openHistoryFromPublished();
@@ -256,8 +342,18 @@ describe('J053 BP-GRADE-CORRECT-001 feature 01: correct through /grades/manager'
     expect(screen.getByTestId('history-version-2')).toHaveTextContent('70 / 100');
   }, SLOW);
 
-  it('J053 BP-GRADE-CORRECT-001 feature 01: a user without the correct duty is refused and the grade is unchanged', async () => {
+  it('J053 BP-GRADE-CORRECT-001 FR-024: a user without the correct operation is offered no Correct button', async () => {
     signIn('without-correct', [], [PUBLISH, WITHDRAW]);
+    await openWorkspace();
+    const panel = await openHistoryFromPublished();
+
+    expect(await within(panel).findByRole('button', { name: 'Withdraw' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Correct' })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  }, SLOW);
+
+  it('J053 BP-GRADE-CORRECT-001 feature 01: a correct grant revoked after sign-in is refused and the grade is unchanged', async () => {
+    signIn('revoked-corrector', [], [PUBLISH, CORRECT, WITHDRAW], [PUBLISH, WITHDRAW]);
     const dialog = await correct();
 
     await expectRefusalShown(dialog);
@@ -298,13 +394,54 @@ describe('J054 BP-GRADE-WITHDRAW-001 feature 01: withdraw through /grades/manage
     expect(await screen.findByText('No grade on this assessment is currently published.')).toBeInTheDocument();
   }, SLOW);
 
-  it('J054 BP-GRADE-WITHDRAW-001 feature 01: a user without the withdraw duty is refused and the grade stays published', async () => {
+  it('J054 BP-GRADE-WITHDRAW-001 FR-024: a user without the withdraw operation is offered no Withdraw button', async () => {
     signIn('without-withdraw', [], [PUBLISH, CORRECT]);
+    await openWorkspace();
+    const panel = await openHistoryFromPublished();
+
+    expect(await within(panel).findByRole('button', { name: 'Correct' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: 'Withdraw' })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
+  }, SLOW);
+
+  it('J054 BP-GRADE-WITHDRAW-001 feature 01: a withdraw grant revoked after sign-in is refused and the grade stays published', async () => {
+    signIn('revoked-withdrawer', [], [PUBLISH, CORRECT, WITHDRAW], [PUBLISH, CORRECT]);
     const dialog = await withdraw();
 
     await expectRefusalShown(dialog);
     expect(within(dialog).queryByTestId('withdrawn-state')).toBeNull();
     expect(versions.map((v) => v.state)).toEqual(['PUBLISHED']);
     expect(post).toHaveBeenCalledTimes(1);
+  }, SLOW);
+});
+
+describe('J051 BP-GRADE-APPROVE-001 feature 01: the approval screen is reached from the list', () => {
+  beforeEach(() => {
+    versions = [version(VERSION_2, 2, 'SUBMITTED')];
+  });
+
+  it('J051 BP-GRADE-APPROVE-001 FR-021: an administrator goes sidebar, list, approval screen and approves', async () => {
+    signIn('administrator', [], ['BP-ASSESSMENT-POLICY-001', 'BP-ASSESSMENT-DEFINE-001', APPROVE, PUBLISH, CORRECT, WITHDRAW]);
+    await openFromSidebar();
+    // The chain starts at the policy and define screens, offered by the same sidebar.
+    expect(screen.getByRole('link', { name: 'Grading Policy' })).toHaveAttribute('href', '/academic/assessment-policies');
+    expect(screen.getByRole('link', { name: 'Assessment Definitions' })).toHaveAttribute('href', '/academic/assessment-definitions');
+    fireEvent.click(screen.getByRole('link', { name: 'Review approvals for Midterm' }));
+
+    fireEvent.click(await screen.findByLabelText(/I have no conflict of interest/i, {}, PAGE_LOAD));
+    fireEvent.change(screen.getByLabelText(/Reason/i), { target: { value: 'Verified' } });
+    fireEvent.click(screen.getByRole('button', { name: /^approve/i }));
+
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0][0]).toBe(`${BASE}/${VERSION_2}/decision`);
+    expect(post.mock.calls[0][1]).toMatchObject({ decision: 'APPROVE', reason: 'Verified' });
+    await waitFor(() => expect(screen.getByTestId('grade-state-chip')).toHaveTextContent('Approved'));
+  }, SLOW);
+
+  it('J051 BP-GRADE-APPROVE-001 FR-021: without the approve operation the list offers no approval link', async () => {
+    signIn('publisher-only', [], [PUBLISH]);
+    await openFromSidebar();
+
+    expect(screen.queryByRole('link', { name: 'Review approvals for Midterm' })).toBeNull();
   }, SLOW);
 });

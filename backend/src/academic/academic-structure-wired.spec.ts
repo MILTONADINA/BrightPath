@@ -9,8 +9,6 @@ import type {
   PublishAssessmentPolicyDto,
   SupersedeAssessmentPolicyDto,
 } from './dto/academic-structure.dto';
-import { auditFactsFake } from '../audit/integrity/testing/audit-facts.spec-helper';
-import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
 
 /**
  * BPA-ACADEMIC-STRUCTURE (feature 02) wired behaviour specs. These run the real service
@@ -19,271 +17,22 @@ import { staffedAt } from '../teacher/teaching-assignee.spec-helper';
  * predicate in the code changes the outcome. Each describe is named by the spec row id.
  */
 
-const TENANT = '10000000-0000-4000-8000-000000000001';
-const ORG = '70000000-0000-4000-8000-000000000001';
-const SIBLING_ORG = '70000000-0000-4000-8000-000000000002';
-const USER = '40000000-0000-4000-8000-000000000001';
-const PERIOD = '80000000-0000-4000-8000-000000000001';
-const YEAR = '80000000-0000-4000-8000-000000000002';
-const SUBJECT = '90000000-0000-4000-8000-000000000001';
-const COHORT = 'a0000000-0000-4000-8000-000000000001';
-const SIBLING_COHORT = 'a0000000-0000-4000-8000-000000000002';
-const POLICY = '50000000-0000-4000-8000-000000000001';
-const IDEM = 'idem-key-wired-01';
-
-type Row = Record<string, unknown>;
-type Where = Record<string, unknown>;
-
-/** Scalar-column match: relation objects in `where` are not evaluated by this stub. */
-/** Prisma `{ not: x }` scalar filter (e.g. teacher_id: { not: null }). */
-function isNotFilter(value: unknown): value is { not: unknown } {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    Object.keys(value).length === 1 &&
-    'not' in value
-  );
-}
-
-function matches(row: Row, where: Where | undefined): boolean {
-  if (!where) return true;
-  return Object.entries(where).every(([key, value]) => {
-    if (value === undefined) return true;
-    if (
-      value !== null &&
-      typeof value === 'object' &&
-      Array.isArray((value as { in?: unknown }).in)
-    ) {
-      return (value as { in: unknown[] }).in.includes(row[key]);
-    }
-    if (isNotFilter(value)) return row[key] !== value.not;
-    if (value !== null && typeof value === 'object') {
-      // A relation filter matches the nested row; a compound unique key matches its columns.
-      const nested = row[key];
-      if (nested !== null && typeof nested === 'object') {
-        return matches(nested as Row, value as Where);
-      }
-      return matches(row, value as Where);
-    }
-    return row[key] === value;
-  });
-}
-
-interface Seed {
-  classes: Row[];
-  terms: Row[];
-  class_subjects: Row[];
-  policies: Row[];
-  definitions: Row[];
-  versions: Row[];
-  actors: Row[];
-}
-
-function seedWorld(): Seed {
-  return staffedAt(
-    {
-      classes: [
-        {
-          id: COHORT,
-          tenant_id: TENANT,
-          organization_id: ORG,
-          academic_year_id: YEAR,
-        },
-        {
-          id: SIBLING_COHORT,
-          tenant_id: TENANT,
-          organization_id: SIBLING_ORG,
-          academic_year_id: YEAR,
-        },
-      ],
-      terms: [{ id: PERIOD, tenant_id: TENANT, academic_year_id: YEAR }],
-      class_subjects: [
-        {
-          id: 'cs-1',
-          tenant_id: TENANT,
-          subject_id: SUBJECT,
-          teacher_id: USER,
-          class_sections: {
-            class_id: COHORT,
-            tenant_id: TENANT,
-            is_active: true,
-            classes: {
-              id: COHORT,
-              organization_id: ORG,
-              tenant_id: TENANT,
-              academic_year_id: YEAR,
-            },
-          },
-        },
-      ],
-      policies: [
-        {
-          id: POLICY,
-          tenant_id: TENANT,
-          organization_id: ORG,
-          version: 1,
-          effective_from: new Date('2026-01-01T00:00:00.000Z'),
-          effective_to: null,
-          rounding_policy: 'HALF_UP_2DP',
-          required_total: new Prisma.Decimal('100'),
-          weights: [
-            { component_key: 'test', weight: '30' },
-            { component_key: 'exam', weight: '70' },
-          ],
-          status_semantics: {},
-          descriptor_profile_key: null,
-        },
-      ],
-      definitions: [],
-      versions: [],
-      actors: [],
-    },
-    ORG,
-    SIBLING_ORG,
-  );
-}
-
-/** A transaction stub over the seed. Writes land in the seed arrays and are returned. */
-function makeTx(seed: Seed) {
-  const created = {
-    intents: [] as Row[],
-    audits: [] as Row[],
-  };
-  const table = (rows: Row[]) => ({
-    findFirst: jest.fn(
-      async ({ where }: { where?: Where }) =>
-        rows.find((r) => matches(r, where)) ?? null,
-    ),
-    findMany: jest.fn(async ({ where }: { where?: Where }) =>
-      rows.filter((r) => matches(r, where)),
-    ),
-  });
-  const versionTable = {
-    findFirst: jest.fn(
-      async ({ where }: { where?: Where; orderBy?: unknown }) => {
-        const matching = seed.versions
-          .filter((v) => matches(v, where))
-          .sort((a, b) => Number(b.version) - Number(a.version));
-        return matching[0] ?? null;
-      },
-    ),
-    create: jest.fn(async ({ data }: { data: Row }) => {
-      const row = {
-        id: `version-${seed.versions.length + 1}`,
-        ...data,
-        max_score: new Prisma.Decimal(String(data.max_score)),
-        weight: new Prisma.Decimal(String(data.weight)),
-      };
-      seed.versions.push(row);
-      return {
-        id: row.id,
-        version: row.version,
-        supersedes_version: row.supersedes_version,
-        policy_version_id: row.policy_version_id,
-        max_score: row.max_score,
-        unit: row.unit,
-        weight: row.weight,
-        assessment_date: row.assessment_date,
-      };
-    }),
-  };
-  const definitionTable = {
-    ...table(seed.definitions),
-    create: jest.fn(async ({ data }: { data: Row }) => {
-      const row = { ...data };
-      seed.definitions.push(row);
-      return {
-        id: row.id,
-        organization_id: row.organization_id,
-        period_id: row.period_id,
-        subject_id: row.subject_id,
-        cohort_id: row.cohort_id,
-        component_key: row.component_key,
-      };
-    }),
-  };
-  return staffedAt(
-    {
-      created,
-      $queryRaw: jest.fn(async () => [{ id: ORG }]),
-      terms: table(seed.terms),
-      classes: table(seed.classes),
-      class_subjects: table(seed.class_subjects),
-      assessment_policy_versions: {
-        ...table(seed.policies),
-        create: jest.fn(async ({ data }: { data: Row }) => {
-          const row = {
-            ...data,
-            required_total: new Prisma.Decimal(String(data.required_total)),
-            descriptor_profile_key: data.descriptor_profile_key ?? null,
-          };
-          seed.policies.push(row);
-          return row;
-        }),
-        update: jest.fn(
-          async ({ where, data }: { where: Where; data: Row }) => {
-            const row = seed.policies.find((r) => matches(r, where));
-            if (!row) throw new Error('policy version not found in stub');
-            Object.assign(row, data);
-            return row;
-          },
-        ),
-      },
-
-      assessment_definitions: definitionTable,
-      assessment_definition_versions: versionTable,
-      // FR-002: responsible-actor rows of each version (append-only).
-      assessment_definition_version_actors: {
-        ...table(seed.actors),
-        createMany: jest.fn(async ({ data }: { data: Row[] }) => {
-          seed.actors.push(...data);
-          return { count: data.length };
-        }),
-      },
-      academic_effect_intents: {
-        findUnique: jest.fn(
-          async ({ where }: { where: Where }) =>
-            created.intents.find((r) => matches(r, where)) ?? null,
-        ),
-        create: jest.fn(async ({ data }: { data: Row }) => {
-          created.intents.push(data);
-          return data;
-        }),
-      },
-      ...auditFactsFake(),
-      audit_logs: {
-        create: jest.fn(async ({ data }: { data: Row }) => {
-          created.audits.push(data);
-          return data;
-        }),
-      },
-    },
-    ORG,
-    SIBLING_ORG,
-  );
-}
-
-type Tx = ReturnType<typeof makeTx>;
-
-const scope = { tenantWide: false, organizationIds: [ORG] };
-
-function defineDto(overrides: Partial<DefineAssessmentDto> = {}) {
-  return {
-    organization_id: ORG,
-    period_id: PERIOD,
-    subject_id: SUBJECT,
-    cohort_id: COHORT,
-    component_key: 'test',
-    policy_version_id: POLICY,
-    max_score: '20',
-    unit: 'marks',
-    weight: '30',
-    assessment_date: '2026-03-01',
-    intent_id: '60000000-0000-4000-8000-000000000001',
-    responsible_actor_ids: [USER],
-    ...overrides,
-  } as DefineAssessmentDto;
-}
+import {
+  TENANT,
+  ORG,
+  SIBLING_ORG,
+  USER,
+  COHORT,
+  SIBLING_COHORT,
+  POLICY,
+  IDEM,
+  seedWorld,
+  makeTx,
+  scope,
+  defineDto,
+  type Row,
+  type Tx,
+} from './academic-structure-wired.spec-helper';
 
 function defineWith(tx: Tx, dto: DefineAssessmentDto, key = IDEM) {
   return defineDefinition(tx as never, USER, dto, scope, TENANT, key);

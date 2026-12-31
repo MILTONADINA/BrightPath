@@ -21,6 +21,7 @@ export class AcademicVersionPageMetaDto {
 
 /** `listAssignments` (academic-assignment-version.helper.ts). */
 export class RecordBoundaryAssignmentPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [RecordBoundaryAssignmentViewDto] })
   data!: RecordBoundaryAssignmentViewDto[];
   @ApiProperty({ type: AcademicVersionPageMetaDto })
@@ -29,6 +30,7 @@ export class RecordBoundaryAssignmentPageDto {
 
 /** `listCohorts` (academic-cohort-version.helper.ts). */
 export class RecordBoundaryCohortPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [RecordBoundaryCohortViewDto] })
   data!: RecordBoundaryCohortViewDto[];
   @ApiProperty({ type: AcademicVersionPageMetaDto })
@@ -51,6 +53,7 @@ export class AcademicCalendarPageMetaDto {
 
 /** `listCalendarViews` (academic-calendar-read.helper.ts). */
 export class RecordBoundaryCalendarPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
   @ApiProperty({ type: [RecordBoundaryCalendarViewDto] })
   data!: RecordBoundaryCalendarViewDto[];
   @ApiProperty({ type: AcademicCalendarPageMetaDto })

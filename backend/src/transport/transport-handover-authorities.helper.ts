@@ -1,3 +1,6 @@
+import { keepSuspended } from '../identity/guardian-hold-pickup.helper';
+import { auditTransport } from './transport-access.helper';
+import type { Db, TransportContext } from './transport-core.helper';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import type { transport_handover_authorities } from '@prisma/client';
 import { IssueHandoverAuthorityDto } from './dto/transport-handover-authorities.dto';
@@ -54,3 +57,20 @@ export const authorityRaced = () =>
     code: 'TRANSPORT.AUTHORITY.CONCURRENT',
     message: 'Another change was made at the same time. Retry the request.',
   });
+
+/** Suspended by a guardian hold: the lift must no longer give it back. */
+export async function revokeSuspended(
+  tx: Db,
+  ctx: TransportContext,
+  id: string,
+  reason: string,
+) {
+  if (await keepSuspended(tx, ctx.tenantId, 'handover', id))
+    await auditTransport(
+      tx,
+      ctx,
+      'transport.handover_authority.revoke',
+      { type: 'transport_handover_authority', id },
+      { reason },
+    );
+}

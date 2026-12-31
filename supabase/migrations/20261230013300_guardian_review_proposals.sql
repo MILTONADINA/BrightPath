@@ -31,7 +31,7 @@ CREATE TABLE public.guardian_link_case_events (
   organization_id uuid NOT NULL,
   case_id uuid NOT NULL,
   version integer NOT NULL CHECK (version > 0),
-  action text NOT NULL CHECK (action IN ('hold','propose_end','withdraw','reject','confirm_end','lift')),
+  action text NOT NULL CHECK (action IN ('hold','propose_end','withdraw','reject','confirm_end','lift','release_pickup')),
   actor_id uuid NOT NULL,
   intent_id uuid NOT NULL,
   request_digest text NOT NULL CHECK (request_digest ~ '^[0-9a-f]{64}$'),
@@ -48,7 +48,8 @@ CREATE TABLE public.guardian_link_held_rows (
   tenant_id uuid NOT NULL,
   organization_id uuid NOT NULL,
   case_id uuid NOT NULL,
-  source text NOT NULL CHECK (source IN ('link','account_link','relationship','handover','boarding')),
+  source text NOT NULL CHECK (source IN ('link','account_link','relationship','handover','boarding',
+    'handover_withdrawn','handover_released','boarding_withdrawn','boarding_released')),
   row_id uuid NOT NULL,
   guardian_id uuid,
   relationship text,
@@ -170,7 +171,7 @@ BEGIN
       v_user := v_party;
     END IF;
   ELSIF TG_TABLE_NAME = 'boarding_recipient_authorizations' THEN
-    IF v_row->>'status' <> 'active' OR v_row->>'recipient_user_id' IS NULL THEN
+    IF v_row->>'status' <> 'active' THEN
       RETURN NEW;
     END IF;
     v_learner := (v_row->>'student_id')::uuid;
@@ -211,6 +212,27 @@ BEGIN
       )
   ) THEN
     RAISE EXCEPTION 'GUARDIAN_LINK_HELD' USING ERRCODE = '23514';
+  END IF;
+  -- A pickup naming no account cannot be matched to anyone, so while a hold is
+  -- in force it starts suspended until a guardian reviewer releases it.
+  IF ((TG_TABLE_NAME = 'boarding_recipient_authorizations' AND v_row->>'recipient_user_id' IS NULL)
+      OR (TG_TABLE_NAME = 'transport_handover_authorities' AND v_party IS NULL))
+    AND coalesce(current_setting('bp.guardian_pickup_release', true), '') <> 'on'
+  THEN
+    INSERT INTO public.guardian_link_held_rows (tenant_id, organization_id, case_id, source, row_id)
+    SELECT c.tenant_id, c.organization_id, c.id,
+      CASE WHEN TG_TABLE_NAME = 'transport_handover_authorities' THEN 'handover' ELSE 'boarding' END,
+      (v_row->>'id')::uuid
+    FROM public.guardian_link_cases c
+    WHERE c.tenant_id = NEW.tenant_id AND c.learner_id = v_learner AND c.state IN ('held','ended')
+    ON CONFLICT DO NOTHING;
+    IF FOUND THEN
+      IF TG_TABLE_NAME = 'transport_handover_authorities' THEN
+        NEW.revoked_at := now();
+      ELSE
+        NEW.status := 'held';
+      END IF;
+    END IF;
   END IF;
   RETURN NEW;
 END;

@@ -15,7 +15,11 @@ import {
 } from './boarding-organization-scope.helper';
 import type { RecordHandoverDto } from './dto/boarding-handover.dto';
 import { heldForLearner } from '../identity/guardian-hold-recipient.helper';
-import { guardianHeld } from '../guardians/guardian-review-required';
+import {
+  guardianHeld,
+  pickupUnderReview,
+} from '../guardians/guardian-review-required';
+import { pickupWaiting } from '../identity/guardian-hold-pickup.helper';
 
 function refusal(
   code: string,
@@ -127,13 +131,19 @@ export async function recordHandover(
     }
     // Feature 21 P3-34: asked at the moment of the handover.
     const person = auth.recipient_user_id;
-    if (
+    if (!person) {
+      if (
+        auth.status === 'held' ||
+        (await pickupWaiting(tx, tenantId, request.student_id, auth.id))
+      ) {
+        throw pickupUnderReview();
+      }
+    } else if (
       auth.status === 'held' ||
-      (person &&
-        (await heldForLearner(tx, tenantId, request.student_id, {
-          guardianId: person,
-          userId: person,
-        })))
+      (await heldForLearner(tx, tenantId, request.student_id, {
+        guardianId: person,
+        userId: person,
+      }))
     ) {
       throw guardianHeld();
     }

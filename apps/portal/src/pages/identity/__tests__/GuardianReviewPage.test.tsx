@@ -91,7 +91,7 @@ it('M1 same-contact records are ticked; an unticked one is left out of the hold'
                   overdue: false,
                   waiting: false,
                   same_contact: [{ party_id: 'left', guardian: 'Left Record' }],
-                  suspended_pickups: ['CARD-77'],
+                  suspended_pickups: [{ pickup_id: 'p1', name: 'CARD-77' }],
                 },
               ],
               next_cursor: null,
@@ -112,6 +112,53 @@ it('M1 same-contact records are ticked; an unticked one is left out of the hold'
   expect(api.post).toHaveBeenCalledWith(
     '/identity/schools/school/guardian-reviews',
     expect.objectContaining({ action: 'hold', leave_ids: ['other'] }),
+    expect.anything()
+  );
+});
+
+it('a lift carries the records held with it, and a paused pickup can be released', async () => {
+  api.post.mockClear();
+  api.get.mockImplementation((_path: string, config: { params: { view: string } }) =>
+    Promise.resolve({
+      data:
+        config.params.view === 'links'
+          ? { items: [], next_cursor: null }
+          : {
+              items: [
+                {
+                  case_id: 'c',
+                  version: 1,
+                  state: 'held',
+                  learner: 'Learner C',
+                  guardian: 'Guardian C',
+                  overdue: false,
+                  waiting: false,
+                  can_lift: true,
+                  companions: [{ case_id: 'd', version: 4, guardian: 'Twin Record' }],
+                  suspended_pickups: [{ pickup_id: 'p1', name: 'CARD-88' }],
+                },
+              ],
+              next_cursor: null,
+            },
+    })
+  );
+  api.post.mockResolvedValue({ data: { outcome: 'held' } });
+  render(<GuardianReviewPage />);
+  expect(await screen.findByText(/Lifted together with Twin Record/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /release CARD-88/i }));
+  await screen.findByText(/access is on hold/i);
+  expect(api.post).toHaveBeenLastCalledWith(
+    expect.any(String),
+    expect.objectContaining({ action: 'release_pickup', pickup_id: 'p1', expected_version: 1 }),
+    expect.anything()
+  );
+  fireEvent.click(await screen.findByRole('button', { name: /lift hold/i }));
+  expect(api.post).toHaveBeenLastCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      action: 'lift',
+      companions: [{ case_id: 'd', expected_version: 4 }],
+    }),
     expect.anything()
   );
 });

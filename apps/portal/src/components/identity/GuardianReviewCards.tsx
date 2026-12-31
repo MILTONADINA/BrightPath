@@ -163,9 +163,19 @@ export function CaseCard({ item, busy, send }: { item: CaseItem; busy: boolean; 
             {item.same_contact.map((r) => r.guardian).join(', ')}
           </Alert>
         )}
-        {!!item.suspended_pickups?.length && (
+        {item.suspended_pickups?.map((pickup) => (
+          <Button
+            key={pickup.pickup_id}
+            variant="outlined"
+            disabled={busy}
+            onClick={() => act('release_pickup', { pickup_id: pickup.pickup_id })}
+          >
+            Release {pickup.name}
+          </Button>
+        ))}
+        {!!item.companions?.length && (
           <Typography>
-            Other pickup authorities paused: {item.suspended_pickups.join(', ')}
+            Lifted together with {item.companions.map((c) => c.guardian).join(', ')}
           </Typography>
         )}
         {!item.can_lift && !item.can_confirm && item.state === 'held' && (
@@ -191,7 +201,22 @@ export function CaseCard({ item, busy, send }: { item: CaseItem; busy: boolean; 
         {button(item.can_withdraw, 'withdraw', 'Withdraw proposal')}
         {button(item.can_reject, 'reject', 'Reject proposal')}
         {button(item.can_confirm, 'confirm_end', 'Confirm ending')}
-        {button(item.can_lift, 'lift', 'Lift hold')}
+        {item.can_lift && (
+          <Button
+            variant="outlined"
+            disabled={busy}
+            onClick={() =>
+              act('lift', {
+                companions: item.companions?.map((c) => ({
+                  case_id: c.case_id,
+                  expected_version: c.version,
+                })),
+              })
+            }
+          >
+            Lift hold
+          </Button>
+        )}
       </Stack>
     </Paper>
   );

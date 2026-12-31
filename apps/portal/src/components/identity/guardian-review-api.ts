@@ -8,7 +8,8 @@ export const REASONS = {
   withdrawal: 'Withdrawal',
 };
 export type Reason = keyof typeof REASONS;
-export type Action = 'hold' | 'propose_end' | 'withdraw' | 'reject' | 'confirm_end' | 'lift';
+export type Action =
+  'hold' | 'propose_end' | 'withdraw' | 'reject' | 'confirm_end' | 'lift' | 'release_pickup';
 
 export interface SameContact {
   party_id: string;
@@ -24,7 +25,8 @@ export interface LinkItem {
 }
 export interface CaseItem {
   same_contact?: SameContact[];
-  suspended_pickups?: string[];
+  suspended_pickups?: { pickup_id: string; name: string }[];
+  companions?: { case_id: string; version: number; guardian: string }[];
   case_id: string;
   version: number;
   state: string;

@@ -58,3 +58,13 @@ export const guardianHeld = () =>
     code: 'GUARDIAN_LINK_HELD',
     message: GUARDIAN_HELD_SENTENCE,
   });
+
+/** Says why a pickup waits, and names no held person. */
+export const PICKUP_REVIEW_SENTENCE =
+  'Suspended: a guardian review is open for this learner. A guardian reviewer must release this pickup authority.';
+
+export const pickupUnderReview = () =>
+  new ConflictException({
+    code: 'PICKUP_UNDER_GUARDIAN_REVIEW',
+    message: PICKUP_REVIEW_SENTENCE,
+  });

@@ -32,6 +32,8 @@ import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { refuseLinkedGuardian } from '../guardians/guardian-review-required';
 import { computeLeaveCustodyFingerprint } from '../boarding/boarding-custody-fingerprint.helper';
 import { recordHandover } from '../boarding/boarding-handover.helper';
+import { disputeRecipientAuthorization } from '../boarding/boarding-recipient-dispute.helper';
+import { TransportHandoverAuthoritiesService } from '../transport/transport-handover-authorities.service';
 
 // P3-34 on the whole migration chain: real SQL, triggers and school guard. The
 // session is stubbed; the named grant has its own specs and is faked by list.
@@ -718,6 +720,21 @@ describe('P3-34 guardian hold', () => {
       'transport_handover_authorities',
       `student_id='${STUDENT}' AND recipient_ref='${ref}' AND revoked_at IS NULL`,
     );
+  type Held = {
+    case_id: string;
+    version: number;
+    companions?: { case_id: string; version: number; guardian: string }[];
+    suspended_pickups?: { pickup_id: string; name: string }[];
+  };
+  const liftOf = (c: Held) => ({
+    action: 'lift',
+    case_id: c.case_id,
+    expected_version: c.version,
+    companions: c.companions?.map((o) => ({
+      case_id: o.case_id,
+      expected_version: o.version,
+    })),
+  });
   const lift = async (caseId?: string) => {
     as(THIRD);
     const items = (await list().expect(200)).body.items as {
@@ -726,11 +743,28 @@ describe('P3-34 guardian hold', () => {
     }[];
     const c = items.find((i) => !caseId || i.case_id === caseId)!;
     as(SECOND);
-    return post({
-      action: 'lift',
-      case_id: c.case_id,
-      expected_version: c.version,
-    }).expect(200);
+    return post(liftOf(c)).expect(200);
+  };
+
+  const handover = async () => {
+    const [auth] = await db.prisma.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT id FROM boarding_recipient_authorizations`,
+    );
+    const fingerprint = await db.prisma.$transaction((tx) =>
+      computeLeaveCustodyFingerprint(tx, T1, STUDENT, { tenantWide: true }),
+    );
+    const exeat = uid(61);
+    await sql(`DELETE FROM exeat_requests`);
+    await sql(
+      `INSERT INTO exeat_requests (id,tenant_id,student_id,requested_by,leave_start,leave_end,reason,custody_fingerprint)
+       VALUES ('${exeat}','${T1}','${STUDENT}','${HOLDER}',now(),now() + interval '1 day','home','${fingerprint}')`,
+    );
+    return recordHandover(db.prisma, exeat, T1, HOLDER, {
+      intent_id: randomUUID(),
+      recipient_authorization_id: auth.id,
+      handed_over_at: new Date().toISOString(),
+      evidence_ref: 'desk',
+    });
   };
 
   it('H1 a boarding authorisation stops with the hold and returns on lift', async () => {
@@ -772,26 +806,9 @@ describe('P3-34 guardian hold', () => {
     await sql(
       `ALTER TABLE boarding_recipient_authorizations ENABLE TRIGGER USER`,
     );
-    const [auth] = await db.prisma.$queryRawUnsafe<{ id: string }[]>(
-      `SELECT id FROM boarding_recipient_authorizations`,
-    );
-    const fingerprint = await db.prisma.$transaction((tx) =>
-      computeLeaveCustodyFingerprint(tx, T1, STUDENT, { tenantWide: true }),
-    );
-    const exeat = uid(61);
-    await sql(`DELETE FROM exeat_requests`);
-    await sql(
-      `INSERT INTO exeat_requests (id,tenant_id,student_id,requested_by,leave_start,leave_end,reason,custody_fingerprint)
-       VALUES ('${exeat}','${T1}','${STUDENT}','${HOLDER}',now(),now() + interval '1 day','home','${fingerprint}')`,
-    );
-    await expect(
-      recordHandover(db.prisma, exeat, T1, HOLDER, {
-        intent_id: randomUUID(),
-        recipient_authorization_id: auth.id,
-        handed_over_at: new Date().toISOString(),
-        evidence_ref: 'desk',
-      }),
-    ).rejects.toMatchObject({ response: { code: 'GUARDIAN_LINK_HELD' } });
+    await expect(handover()).rejects.toMatchObject({
+      response: { code: 'GUARDIAN_LINK_HELD' },
+    });
   });
 
   it('H3 a legacy account link alone can be picked, held and lifted', async () => {
@@ -913,7 +930,7 @@ describe('P3-34 guardian hold', () => {
     expect(await liveFor('CARD-77')).toBe(0);
     expect(await liveFor(THIRD)).toBe(1);
     expect((await current()) as object).toMatchObject({
-      suspended_pickups: ['CARD-77'],
+      suspended_pickups: [{ name: 'CARD-77' }],
     });
     await lift();
     expect(await liveFor('CARD-77')).toBe(1);
@@ -940,5 +957,143 @@ describe('P3-34 guardian hold', () => {
     await lift();
     expect(await liveFor('CARD-77')).toBe(1);
     expect(await authorisations('active')).toBe(1);
+  });
+
+  const transport = () => new TransportHandoverAuthoritiesService(db.prisma);
+  const desk = { tenantId: T1, userId: HOLDER };
+  const idOf = async (table: string, where: string) =>
+    (
+      await db.prisma.$queryRawUnsafe<{ id: string }[]>(
+        `SELECT id FROM public.${table} WHERE ${where}`,
+      )
+    )[0].id;
+
+  it('a revocation or dispute made during the hold outlives the lift', async () => {
+    await clearAuthorisations();
+    await pickup('CARD-77');
+    await pickup(GUARDIAN);
+    await sql(authorisation(null, 'Card holder'));
+    await sql(authorisation(PARENT));
+    await hold().expect(200);
+    await transport().revoke(
+      desk as never,
+      [SCHOOL_A],
+      await idOf('transport_handover_authorities', `recipient_ref='CARD-77'`),
+      { reason: 'card lost' } as never,
+    );
+    await disputeRecipientAuthorization(
+      db.prisma,
+      await idOf(
+        'boarding_recipient_authorizations',
+        `recipient_name='Card holder'`,
+      ),
+      T1,
+      HOLDER,
+      { intent_id: randomUUID(), reason: 'not family' },
+    );
+    expect(
+      await count('audit_logs', `action='transport.handover_authority.revoke'`),
+    ).toBeGreaterThan(0);
+    await lift();
+    expect(await liveFor('CARD-77')).toBe(0);
+    expect(await liveFor(GUARDIAN)).toBe(1);
+    expect(await authorisations('disputed')).toBe(1);
+    expect(await authorisations('active')).toBe(1);
+  });
+
+  it('a companion record is lifted only at the version the reviewer saw', async () => {
+    await clearAuthorisations();
+    await record(SECOND_RECORD, null, null);
+    await sql(
+      `UPDATE guardians SET phone_primary='0700' WHERE id='${SECOND_RECORD}'`,
+    );
+    await sql(linkSql(SECOND_RECORD));
+    await hold().expect(200);
+    const cases = async () => {
+      as(THIRD);
+      return (await list().expect(200)).body.items as (Held & {
+        guardian: string;
+      })[];
+    };
+    const main = async () => {
+      const c = (await cases()).find((i) => i.guardian !== 'Other Record')!;
+      as(SECOND);
+      return c;
+    };
+    const seen = await main();
+    expect(seen.companions).toEqual([
+      expect.objectContaining({ guardian: 'Other Record' }),
+    ]);
+    const refused = async (body: object) => {
+      const res = await post(body).expect(409);
+      expect(JSON.stringify(res.body)).toContain('Other Record');
+      expect(await links()).toBe(0);
+    };
+    await refused({ ...liftOf(seen), companions: undefined });
+    const other = (await cases()).find((i) => i.guardian === 'Other Record')!;
+    as(THIRD);
+    await post({
+      action: 'propose_end',
+      case_id: other.case_id,
+      expected_version: other.version,
+      ...reason,
+    }).expect(200);
+    as(SECOND);
+    await refused(liftOf(seen));
+    await refused(liftOf(await main()));
+    await post({
+      action: 'reject',
+      case_id: other.case_id,
+      expected_version: other.version + 1,
+    }).expect(200);
+    await post(liftOf(await main())).expect(200);
+    expect(await links()).toBe(2);
+  });
+
+  it('a pickup added without an account during a hold waits for a reviewer', async () => {
+    await clearAuthorisations();
+    await hold().expect(200);
+    await pickup('CARD-88');
+    await sql(authorisation(null, 'New card holder'));
+    expect(await liveFor('CARD-88')).toBe(0);
+    expect(await authorisations('held')).toBe(1);
+    const seen = await current();
+    const waiting = (seen as Held).suspended_pickups!;
+    expect(waiting.map((w) => w.name).sort()).toEqual([
+      'CARD-88',
+      'New card holder',
+    ]);
+    const release = async (who: string, name: string) => {
+      const c = (await current()) as Held;
+      as(who);
+      return post({
+        action: 'release_pickup',
+        case_id: c.case_id,
+        expected_version: c.version,
+        pickup_id: c.suspended_pickups!.find((w) => w.name === name)!.pickup_id,
+      });
+    };
+    expect((await release(HOLDER, 'CARD-88')).status).toBe(403);
+    expect((await release(SECOND, 'CARD-88')).status).toBe(200);
+    expect((await release(SECOND, 'New card holder')).status).toBe(200);
+    expect(await liveFor('CARD-88')).toBe(1);
+    expect(await authorisations('active')).toBe(1);
+    await lift();
+    expect(await liveFor('CARD-88')).toBe(1);
+  });
+
+  it('the handover refuses an unreleased pickup without an account', async () => {
+    await clearAuthorisations();
+    await hold().expect(200);
+    await sql(
+      `ALTER TABLE boarding_recipient_authorizations DISABLE TRIGGER USER`,
+    );
+    await sql(authorisation(null, 'Slipped'));
+    await sql(
+      `ALTER TABLE boarding_recipient_authorizations ENABLE TRIGGER USER`,
+    );
+    await expect(handover()).rejects.toMatchObject({
+      response: { code: 'PICKUP_UNDER_GUARDIAN_REVIEW' },
+    });
   });
 });

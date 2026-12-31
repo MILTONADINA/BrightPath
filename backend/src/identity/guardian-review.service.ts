@@ -38,6 +38,7 @@ function caseItem(row: CaseRow, actor: string) {
     new_person_added: row.new_person_added,
     same_contact: row.same_contact,
     suspended_pickups: row.suspended_pickups,
+    companions: row.companions,
     can_hold: !held && !ended,
     can_propose: !proposer && !ended,
     can_withdraw: proposer === actor,

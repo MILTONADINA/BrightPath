@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { ConflictException } from '@nestjs/common';
+import { releasePickup } from './guardian-hold-pickup.helper';
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { GuardianReviewDto } from './dto/guardian-review.dto';
@@ -72,7 +74,8 @@ async function target(
       proposed_by: null,
       overdue: false,
       new_person_added: false,
-      suspended_pickups: [] as string[],
+      suspended_pickups: [],
+      companions: [],
       group_id: null,
       reason: null,
       evidence: null,
@@ -88,7 +91,13 @@ function next(row: CaseRow, body: GuardianReviewDto, actor: string) {
     holder,
     proposer,
   };
-  // An ended case is listed only to report a new person; nothing changes it.
+  // A release gives access back, so never by the person who held.
+  if (body.action === 'release_pickup') {
+    if (state !== 'held' && state !== 'ended') throw stale();
+    if (actor === holder) denyReview();
+    return { ...kept };
+  }
+  // Otherwise an ended case is only listed; nothing changes it.
   if (state === 'ended') throw stale();
   switch (body.action) {
     case 'hold':
@@ -228,7 +237,10 @@ async function holdSameContact(
   }
 }
 
-/** The other held records of the same act, which a lift gives back together. */
+/**
+ * The other held records of the same act, which a lift gives back together.
+ * Each must be at the version the reviewer saw and free of its own proposal.
+ */
 async function liftCompanions(
   tx: Prisma.TransactionClient,
   scope: ReviewScope,
@@ -236,19 +248,35 @@ async function liftCompanions(
   digest: string,
   row: CaseRow,
 ) {
-  if (!row.group_id) return [];
-  const others = await tx.$queryRaw<{ id: string; version: number }[]>(
-    Prisma.sql`SELECT id, version FROM public.guardian_link_cases
-      WHERE tenant_id=${scope.tenant}::uuid AND group_id=${row.group_id}::uuid
-        AND id<>${row.id}::uuid AND state='held' ORDER BY id`,
-  );
+  const others = row.group_id
+    ? await tx.$queryRaw<
+        {
+          id: string;
+          version: number;
+          proposed_by: string | null;
+          name: string;
+        }[]
+      >(Prisma.sql`SELECT c.id, c.version, c.proposed_by,
+          btrim(concat_ws(' ',g.first_name,g.last_name)) AS name
+        FROM public.guardian_link_cases c
+        LEFT JOIN public.guardians g ON g.tenant_id=c.tenant_id AND g.id=c.party_id
+        WHERE c.tenant_id=${scope.tenant}::uuid AND c.group_id=${row.group_id}::uuid
+          AND c.id<>${row.id}::uuid AND c.state='held' ORDER BY c.id`)
+    : [];
+  const seen = body.companions ?? [];
+  if (seen.some((s) => !others.some((o) => o.id === s.case_id)))
+    throw companionChanged('A record held with this one');
   const pairs: HeldPair[] = [];
   for (const other of others) {
+    const version = seen.find((s) => s.case_id === other.id)?.expected_version;
+    if (version !== other.version || other.proposed_by)
+      throw companionChanged(other.name);
     const request = {
       ...body,
       intent_id: randomUUID(),
       case_id: other.id,
       expected_version: other.version,
+      companions: undefined,
     };
     const found = await target(tx, scope, request);
     if (await heldElsewhere(tx, scope, found.row)) denyReview();
@@ -256,6 +284,12 @@ async function liftCompanions(
   }
   return pairs;
 }
+
+const companionChanged = (name: string) =>
+  new ConflictException({
+    code: 'GUARDIAN_COMPANION_CHANGED',
+    message: `${name} is held with this record but has changed or has an open proposal. Decide it, reload, then lift.`,
+  });
 
 export async function decideCase(
   tx: Prisma.TransactionClient,
@@ -272,6 +306,11 @@ export async function decideCase(
     await takeAccessAway(tx, pair);
     await holdSameContact(tx, scope, body, digest, row);
   }
+  if (
+    body.action === 'release_pickup' &&
+    !(await releasePickup(tx, pair, body.pickup_id as string))
+  )
+    throw stale();
   if (body.action === 'confirm_end') {
     if (!wasHeld) await takeAccessAway(tx, pair);
     await endAccess(tx, pair);

@@ -25,7 +25,8 @@ export interface CaseRow {
   evidence: string | null;
   new_person_added: boolean;
   same_contact: SameContact[];
-  suspended_pickups: string[];
+  suspended_pickups: { pickup_id: string; name: string }[];
+  companions: { case_id: string; version: number; guardian: string }[];
   group_id: string | null;
 }
 
@@ -117,16 +118,32 @@ const SAME_CONTACT = Prisma.sql`(
       OR (m.phone<>'' AND m.phone IN (${phone(Prisma.sql`o.phone_primary`)}, ${phone(Prisma.sql`o.phone_secondary`)})))
 )`;
 
-/** Pickup references without an account that this case suspended. */
-const SUSPENDED_PICKUPS = Prisma.sql`ARRAY(
-  SELECT b.recipient_name::text FROM public.guardian_link_held_rows h
-    JOIN public.boarding_recipient_authorizations b ON b.tenant_id=h.tenant_id AND b.id=h.row_id
-    WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='boarding' AND b.recipient_user_id IS NULL
-  UNION SELECT a.recipient_ref::text FROM public.guardian_link_held_rows h
-    JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
-    WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='handover'
-      AND a.recipient_ref !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-  ORDER BY 1)`;
+/** Pickups without an account that wait for a reviewer on this case. */
+const SUSPENDED_PICKUPS = Prisma.sql`(
+  SELECT coalesce(json_agg(json_build_object('pickup_id', s.id, 'name', s.name)
+    ORDER BY s.name, s.id), '[]'::json)
+  FROM (
+    SELECT b.id, b.recipient_name::text AS name FROM public.guardian_link_held_rows h
+      JOIN public.boarding_recipient_authorizations b ON b.tenant_id=h.tenant_id AND b.id=h.row_id
+      WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='boarding'
+        AND b.recipient_user_id IS NULL AND b.status='held'
+    UNION SELECT a.id, a.recipient_ref::text FROM public.guardian_link_held_rows h
+      JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
+      WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='handover'
+        AND (a.valid_to IS NULL OR a.valid_to > now())
+        AND a.recipient_ref !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        AND NOT EXISTS (SELECT 1 FROM public.guardian_link_held_rows w
+          WHERE w.tenant_id=h.tenant_id AND w.row_id=h.row_id
+            AND w.source IN ('handover_withdrawn','handover_released'))
+  ) s)`;
+
+/** The records held in the same act, each with the version on screen. */
+const COMPANIONS = Prisma.sql`(
+  SELECT coalesce(json_agg(json_build_object('case_id', o.id, 'version', o.version,
+    'guardian', btrim(concat_ws(' ',og.first_name,og.last_name))) ORDER BY o.id), '[]'::json)
+  FROM public.guardian_link_cases o
+  LEFT JOIN public.guardians og ON og.tenant_id=o.tenant_id AND og.id=o.party_id
+  WHERE o.tenant_id=x.tenant_id AND o.group_id=x.group_id AND o.id<>x.id AND o.state='held')`;
 
 /** A party of the link never sees its case: the filter is in the query. */
 export function caseRows(
@@ -137,7 +154,8 @@ export function caseRows(
   return tx.$queryRaw<CaseRow[]>(Prisma.sql`
     SELECT * FROM (
       SELECT x.id, x.group_id, ${NEW_PERSON} AS new_person_added,
-        ${SAME_CONTACT} AS same_contact, ${SUSPENDED_PICKUPS} AS suspended_pickups, x.version, x.state, x.learner_id, x.party_type, x.party_id, x.user_id,
+        ${SAME_CONTACT} AS same_contact, ${SUSPENDED_PICKUPS} AS suspended_pickups,
+        ${COMPANIONS} AS companions, x.version, x.state, x.learner_id, x.party_type, x.party_id, x.user_id,
         x.held_by, x.held_at, x.proposed_by, e.reason, e.evidence,
         coalesce(x.state='held' AND x.held_at < clock_timestamp() - interval '7 days', false) AS overdue,
         ${identified(actor)}
@@ -147,7 +165,8 @@ export function caseRows(
         WHERE ev.tenant_id=x.tenant_id AND ev.case_id=x.id AND ev.reason IS NOT NULL
         ORDER BY ev.version DESC LIMIT 1) e ON true
       WHERE x.tenant_id=${tenant}::uuid AND x.organization_id=${school}::uuid
-        AND (x.state IN ('proposed','held') OR (x.state='ended' AND ${NEW_PERSON}))
+        AND (x.state IN ('proposed','held') OR (x.state='ended' AND (${NEW_PERSON}
+          OR json_array_length(${SUSPENDED_PICKUPS}) > 0)))
         AND x.user_id IS DISTINCT FROM ${actor}::uuid
     ) c WHERE NOT c.is_party
       ${filter.id ? Prisma.sql`AND c.id=${filter.id}::uuid` : Prisma.empty}

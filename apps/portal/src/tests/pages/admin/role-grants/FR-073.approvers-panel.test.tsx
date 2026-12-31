@@ -6,7 +6,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryRouter, Link, Outlet, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, Link, MemoryRouter, Outlet, RouterProvider } from 'react-router-dom';
+import { GuardianReviewsMenuItem } from '@/components/identity/GuardianReviewsMenuItem';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { backendApi as sharedBackend } from '@/lib/api/backendApi';
 import { StepUpProvider } from '@/components/web-session/useStepUp';
 import { setCsrfProof } from '@/lib/web-session/csrf-proof';
 import { axe } from '@/tests/a11y/axe-helper';
@@ -44,6 +47,8 @@ const auth = {
   isLoading: false,
   // An invited administrator's profile names no school: the page reads it from their own grants.
   getCurrentOrganizationId: () => null,
+  grantSchools: [] as string[],
+  getCurrentTenantId: () => 'tenant',
   signOut: vi.fn(),
   refreshUserData: vi.fn(),
 };
@@ -134,6 +139,7 @@ beforeEach(() => {
   mocks.items = [];
   mocks.families = FAMILIES;
   mocks.ownRole = 'school_administrator';
+  auth.grantSchools = [];
   vi.stubEnv('VITE_PORTAL_SESSION_MODE', 'bff');
   vi.stubGlobal('fetch', mocks.fetch);
   setCsrfProof('a'.repeat(43));
@@ -326,5 +332,51 @@ describe('the school approvers panel', () => {
     expect(await screen.findByText(/APPROVER_PERSON_NOT_IN_SCHOOL/)).toHaveTextContent(
       'not a member of this school'
     );
+  });
+
+  it('FR-073, feature 21 P3-34: an administrator names the guardian reviewer here, and that person then sees the review entry', async () => {
+    mocks.families = ['guardian_review'];
+    mocks.post.mockImplementationOnce(async () => {
+      mocks.items = [nomination({ family: 'guardian_review' })];
+      return { data: mocks.items[0] };
+    });
+    mount('/admin/role-grants');
+    await openApprovers();
+    fireEvent.click(await screen.findByRole('button', { name: 'Name an approver for Guardian review' }));
+    const dialog = await screen.findByRole('dialog', { name: /Name an approver/ });
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: 'Pat Nominee' })).toBeInTheDocument());
+    fireEvent.change(within(dialog).getByLabelText(/^Person/), { target: { value: PERSON } });
+    fireEvent.change(within(dialog).getByLabelText(/^Until/), { target: { value: '2027-12-01' } });
+    fireEvent.change(within(dialog).getByLabelText(/^Reason/), { target: { value: 'Safeguarding lead' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Name approver' }));
+    await waitFor(() =>
+      expect(mocks.post).toHaveBeenCalledWith(
+        APPROVERS,
+        expect.objectContaining({ family: 'guardian_review', person_id: PERSON }),
+        expect.anything()
+      )
+    );
+    cleanup();
+
+    auth.grantSchools = [SCHOOL];
+    // The named person's menu asks the reviewers' list, which admits only a named one.
+    const list = vi.spyOn(sharedBackend, 'get').mockResolvedValue({ data: { items: [], next_cursor: null } } as never);
+    render(
+      <MemoryRouter>
+        <DropdownMenu>
+          <DropdownMenuTrigger>account</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <GuardianReviewsMenuItem />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </MemoryRouter>
+    );
+    fireEvent.click(screen.getByText('account'));
+    expect(await screen.findByRole('menuitem', { name: 'Guardian reviews' })).toBeInTheDocument();
+    expect(list).toHaveBeenCalledWith(
+      expect.stringContaining('/guardian-reviews'),
+      expect.anything()
+    );
+    list.mockRestore();
   });
 });

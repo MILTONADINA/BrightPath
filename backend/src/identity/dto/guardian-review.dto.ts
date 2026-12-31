@@ -31,6 +31,7 @@ export const REVIEW_ACTIONS = [
   'reject',
   'confirm_end',
   'lift',
+  'release_pickup',
 ] as const;
 const PARTY_TYPES = ['guardian', 'principal'] as const;
 
@@ -73,6 +74,12 @@ const needsReason = (body: GuardianReviewDto) =>
   body.action === 'hold' || body.action === 'propose_end';
 const newCase = (body: GuardianReviewDto) => !body.case_id;
 
+export class GuardianCompanionDto {
+  @ApiProperty() @IsUUID() case_id!: string;
+  @ApiProperty() @IsInt() @Min(1)
+  @Max(2147483647) expected_version!: number;
+}
+
 export class GuardianReviewDto {
   @ApiProperty({ enum: REVIEW_ACTIONS })
   @IsIn(REVIEW_ACTIONS)
@@ -113,10 +120,33 @@ export class GuardianReviewDto {
   @ArrayMaxSize(50)
   @IsUUID(undefined, { each: true })
   leave_ids?: string[];
+  /** On a lift: every record held in the same act, at the version on screen. */
+  @ApiPropertyOptional({ type: [GuardianCompanionDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => GuardianCompanionDto)
+  companions?: GuardianCompanionDto[];
+  @ApiPropertyOptional()
+  @ValidateIf((b: GuardianReviewDto) => b.action === 'release_pickup')
+  @IsUUID()
+  pickup_id?: string;
 }
 
 export class SameContactDto {
   @ApiProperty() @IsUUID() party_id!: string;
+  @ApiProperty() @IsString() guardian!: string;
+}
+
+export class GuardianSuspendedPickupDto {
+  @ApiProperty() @IsUUID() pickup_id!: string;
+  @ApiProperty() @IsString() name!: string;
+}
+
+export class GuardianCompanionViewDto {
+  @ApiProperty() @IsUUID() case_id!: string;
+  @ApiProperty() @IsInt() version!: number;
   @ApiProperty() @IsString() guardian!: string;
 }
 
@@ -136,10 +166,14 @@ export class GuardianReviewItemDto {
   @IsOptional()
   @IsArray()
   same_contact?: SameContactDto[];
-  @ApiPropertyOptional({ type: [String] })
+  @ApiPropertyOptional({ type: [GuardianSuspendedPickupDto] })
   @IsOptional()
   @IsArray()
-  suspended_pickups?: string[];
+  suspended_pickups?: GuardianSuspendedPickupDto[];
+  @ApiPropertyOptional({ type: [GuardianCompanionViewDto] })
+  @IsOptional()
+  @IsArray()
+  companions?: GuardianCompanionViewDto[];
   @ApiPropertyOptional() @IsOptional() @IsString() reason?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() evidence?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() can_hold?: boolean;

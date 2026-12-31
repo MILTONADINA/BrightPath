@@ -19,8 +19,10 @@ import {
   authorityOverlap,
   authorityRaced,
   authorityView,
+  revokeSuspended,
   sameAuthority,
 } from './transport-handover-authorities.helper';
+import { PICKUP_REVIEW_SENTENCE } from '../guardians/guardian-review-required';
 
 const page = <T>(data: T[], next_cursor: string | null) => ({
   pagination: 'LIVE_KEYSET' as const,
@@ -100,7 +102,9 @@ export class TransportHandoverAuthoritiesService {
         { type: 'transport_handover_authority', id: row.id },
         { verification_ref: dto.verification_ref, reason: dto.reason },
       );
-      return authorityView(row);
+      return row.revoked_at
+        ? { ...authorityView(row), suspended_reason: PICKUP_REVIEW_SENTENCE }
+        : authorityView(row);
     });
   }
 
@@ -118,7 +122,10 @@ export class TransportHandoverAuthoritiesService {
       };
       const row = await tx.transport_handover_authorities.findFirst({ where });
       if (!row) throw new NotFoundException('Handover authority not found');
-      if (row.revoked_at) return authorityView(row);
+      if (row.revoked_at) {
+        await revokeSuspended(tx, ctx, id, dto.reason);
+        return authorityView(row);
+      }
       const revoked_at = new Date();
       // The only change the append-only trigger admits.
       const changed = await tx.transport_handover_authorities.updateMany({

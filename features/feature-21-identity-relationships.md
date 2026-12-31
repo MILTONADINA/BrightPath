@@ -141,6 +141,16 @@ suspended and the school issues new ones. A free-text address that equals
 (e-mail without case or spaces; phone by its last nine digits) a contact of a
 held or ended person is dropped, and the drop is written to the audit log.
 
+A lift restores only what the hold itself suspended and nobody decided about
+since: a revocation or dispute made during the hold is kept beside the held row
+with its audit row, and an authority whose end date passed stays ended. While a
+held or ended case exists for the learner, a new or reactivated pickup authority
+that names no account starts suspended, staff see why without any person being
+named, the handover refuses it, and a guardian reviewer other than the holder
+releases it. Records held together are lifted only with every one of them at the
+version the reviewer saw and without its own open proposal; otherwise the lift is
+refused and names it.
+
 Same person, second record: guardian records linked to the learner with the same
 phone or e-mail are offered to the person who holds, ticked, and held in the same
 act unless unticked. Each has its own case; lifting one of the group lifts the

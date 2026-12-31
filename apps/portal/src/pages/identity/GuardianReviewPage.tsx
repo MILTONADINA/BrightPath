@@ -1,42 +1,50 @@
-import { useEffect, useState } from "react";
-import { Alert, Button, Stack, TextField, Typography } from "@mui/material";
-import { useAuth } from "@/contexts/AuthContext";
-import { currentSchoolOf } from "@/lib/auth/current-school";
+import { useEffect, useState } from 'react';
+import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
+import { useAuth } from '@/contexts/AuthContext';
+import { IdentityApiError } from '@/lib/api/identity/identity-api';
+import { currentSchoolOf } from '@/lib/auth/current-school';
 import {
   decideReview,
   readReviews,
   type CaseItem,
   type LinkItem,
   type Page,
-} from "@/components/identity/guardian-review-api";
-import { CaseCard, LinkCard } from "@/components/identity/GuardianReviewCards";
+} from '@/components/identity/guardian-review-api';
+import { CaseCard, LinkCard } from '@/components/identity/GuardianReviewCards';
 
 const messages: Record<string, string> = {
-  held: "Guardian access is on hold.",
-  proposed: "Proposal recorded. Another named reviewer must confirm it.",
-  ended: "Relationship ended.",
-  lifted: "Hold lifted. Access is as it was before.",
-  closed: "Proposal closed.",
+  held: 'Guardian access is on hold.',
+  proposed: 'Proposal recorded. Another named reviewer must confirm it.',
+  ended: 'Relationship ended.',
+  lifted: 'Hold lifted. Access is as it was before.',
+  closed: 'Proposal closed.',
 };
 
+/** The server's own sentence for a refused lift names what to decide first. */
+function conflictMessage(failure: unknown): string | undefined {
+  const original = failure instanceof IdentityApiError ? failure.original : undefined;
+  if (!(original instanceof Error)) return undefined;
+  return 'status' in original && original.status === 409 ? original.message : undefined;
+}
+
 function ReviewList({ school }: { school: string }) {
-  const [after, setAfter] = useState("");
-  const [linksAfter, setLinksAfter] = useState("");
-  const [search, setSearch] = useState("");
+  const [after, setAfter] = useState('');
+  const [linksAfter, setLinksAfter] = useState('');
+  const [search, setSearch] = useState('');
   const [revision, refresh] = useState(0);
   const [cases, setCases] = useState<Page<CaseItem>>();
   const [links, setLinks] = useState<Page<LinkItem>>();
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     let current = true;
-    setError("");
+    setError('');
     void Promise.all([
-      readReviews<CaseItem>(school, { view: "cases", ...(after ? { after } : {}) }),
+      readReviews<CaseItem>(school, { view: 'cases', ...(after ? { after } : {}) }),
       readReviews<LinkItem>(school, {
-        view: "links",
+        view: 'links',
         ...(linksAfter ? { after: linksAfter } : {}),
         ...(search ? { search } : {}),
       }),
@@ -49,7 +57,7 @@ function ReviewList({ school }: { school: string }) {
       .catch(() => {
         if (current)
           setError(
-            "Reviews unavailable. Check your connection and school. Ask the school to name a guardian reviewer if needed."
+            'Reviews unavailable. Check your connection and school. Ask the school to name a guardian reviewer if needed.'
           );
       });
     return () => {
@@ -59,13 +67,16 @@ function ReviewList({ school }: { school: string }) {
 
   async function send(body: Record<string, unknown>) {
     setBusy(true);
-    setMessage("");
+    setMessage('');
     try {
       const result = await decideReview(school, body);
-      setMessage(messages[result.outcome] ?? "Recorded.");
+      setMessage(messages[result.outcome] ?? 'Recorded.');
       refresh((n) => n + 1);
-    } catch {
-      setError("Decision not confirmed. Reload to check the current outcome before trying again.");
+    } catch (failure) {
+      setError(
+        conflictMessage(failure) ??
+          'Decision not confirmed. Reload to check the current outcome before trying again.'
+      );
     } finally {
       setBusy(false);
     }
@@ -76,7 +87,10 @@ function ReviewList({ school }: { school: string }) {
 
   if (error) {
     return (
-      <Alert severity="error" action={<Button onClick={() => refresh((n) => n + 1)}>Reload</Button>}>
+      <Alert
+        severity="error"
+        action={<Button onClick={() => refresh((n) => n + 1)}>Reload</Button>}
+      >
         {error}
       </Alert>
     );
@@ -92,8 +106,10 @@ function ReviewList({ school }: { school: string }) {
       {cases.items.map((item) => (
         <CaseCard key={`${item.case_id}:${item.version}`} item={item} busy={busy} send={onSend} />
       ))}
-      {cases.next_cursor && <Button onClick={() => setAfter(cases.next_cursor ?? "")}>Next page</Button>}
-      {after && <Button onClick={() => setAfter("")}>First page</Button>}
+      {cases.next_cursor && (
+        <Button onClick={() => setAfter(cases.next_cursor ?? '')}>Next page</Button>
+      )}
+      {after && <Button onClick={() => setAfter('')}>First page</Button>}
       <Typography variant="h6" component="h2">
         Guardian links
       </Typography>
@@ -101,19 +117,24 @@ function ReviewList({ school }: { school: string }) {
         label="Find by learner or guardian name"
         value={search}
         onChange={(e) => {
-          setLinksAfter("");
+          setLinksAfter('');
           setSearch(e.target.value);
         }}
         slotProps={{ htmlInput: { maxLength: 80 } }}
       />
       {links.items.length === 0 && <Typography>No guardian links to review.</Typography>}
       {links.items.map((link) => (
-        <LinkCard key={`${link.learner_id}:${link.party_id}`} link={link} busy={busy} send={onSend} />
+        <LinkCard
+          key={`${link.learner_id}:${link.party_id}`}
+          link={link}
+          busy={busy}
+          send={onSend}
+        />
       ))}
       {links.next_cursor && (
-        <Button onClick={() => setLinksAfter(links.next_cursor ?? "")}>More links</Button>
+        <Button onClick={() => setLinksAfter(links.next_cursor ?? '')}>More links</Button>
       )}
-      {linksAfter && <Button onClick={() => setLinksAfter("")}>First links</Button>}
+      {linksAfter && <Button onClick={() => setLinksAfter('')}>First links</Button>}
     </Stack>
   );
 }
@@ -127,10 +148,14 @@ export default function GuardianReviewPage() {
         Guardian reviews
       </Typography>
       <Typography>
-        A hold stops a guardian&apos;s access at once. A second named reviewer lifts it or ends the link.
+        A hold stops a guardian&apos;s access at once. A second named reviewer lifts it or ends the
+        link.
       </Typography>
       {school ? (
-        <ReviewList key={`${auth.getCurrentTenantId()}:${auth.user?.id}:${school}`} school={school} />
+        <ReviewList
+          key={`${auth.getCurrentTenantId()}:${auth.user?.id}:${school}`}
+          school={school}
+        />
       ) : (
         <Alert severity="info">Select a school to review guardian relationships.</Alert>
       )}

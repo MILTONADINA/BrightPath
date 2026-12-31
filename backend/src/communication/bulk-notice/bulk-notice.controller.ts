@@ -21,7 +21,6 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { AdmitsSchoolGrant } from '../../auth/role-grants/school-grant-door.helper';
-import { Roles } from '../../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import {
@@ -50,7 +49,7 @@ function actorOf(req: RoleScopedRequest) {
 }
 
 /**
- * features/feature-09 FR-029/FR-030. `@Roles()` names no label, so the role door
+ * features/feature-09 FR-029/FR-030. No route declares `@Roles`, so the role door
  * always refuses and only a stored school grant admits.
  */
 @ApiTags('Communication')
@@ -59,7 +58,6 @@ function actorOf(req: RoleScopedRequest) {
 @ApiForbiddenResponse({ description: 'Forbidden' })
 @Controller('communication/bulk-notices')
 @UseGuards(SupabaseGuard, RolesGuard)
-@Roles()
 export class BulkNoticeController {
   constructor(private readonly notices: BulkNoticeService) {}
 

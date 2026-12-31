@@ -9,6 +9,7 @@ import {
   grantWorld,
   moduleOver,
   OTHER_TENANT,
+  PERSON,
   SCHOOL,
   SIBLING,
   TENANT,
@@ -62,6 +63,16 @@ describe('FR-020 batch consent check by stored grant', () => {
 
   it.each([
     ['no grant', () => undefined],
+    [
+      'an administrator role label with no stored grant',
+      (world: GrantWorld) =>
+        world.rows('user_roles').push({
+          user_id: PERSON,
+          tenant_id: TENANT,
+          organization_id: SCHOOL,
+          role: 'admin',
+        }),
+    ],
     [
       'a grant of another tenant',
       (world: GrantWorld) =>

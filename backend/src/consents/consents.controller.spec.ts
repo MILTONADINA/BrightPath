@@ -6,8 +6,9 @@ import {
 import { Reflector } from '@nestjs/core';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ROLES_KEY } from '../auth/roles.decorator';
 import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
+import { SCHOOL_GRANT_DOOR_KEY } from '../auth/role-grants/school-grant-door.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConsentsController } from './consents.controller';
 import { ConsentsService } from './consents.service';
@@ -153,14 +154,17 @@ describe('ConsentsController', () => {
       (handler) => expect(skipRolesFor(handler)).toBe(true),
     );
 
-    it('keeps batch-check behind its admin/principal role gate', () => {
+    it('keeps batch-check behind its stored grant door and no role label', () => {
       expect(skipRolesFor('batchCheckConsents')).toBeUndefined();
       expect(
         reflector.getAllAndOverride(ROLES_KEY, [
           proto.batchCheckConsents,
           ConsentsController,
         ]),
-      ).toEqual([UserRole.ADMIN, UserRole.PRINCIPAL]);
+      ).toBeUndefined();
+      expect(
+        reflector.get(SCHOOL_GRANT_DOOR_KEY, proto.batchCheckConsents),
+      ).toBe('privacy.consent.batch_check');
     });
   });
 });

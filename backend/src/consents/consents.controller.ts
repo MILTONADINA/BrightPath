@@ -19,7 +19,6 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { Roles, UserRole } from '../auth/roles.decorator';
 import { ConsentsService } from './consents.service';
 import {
   GrantConsentDto,
@@ -51,8 +50,8 @@ interface AuthenticatedRequest extends Request {
 // A class-level @SkipRoles short-circuits RolesGuard before it ever reads a
 // method-level @Roles (getAllAndOverride([handler, class]) returns the class
 // value when the handler has no @SkipRoles), which would silently defeat the
-// admin gate on batch-check. Keep self-service handlers @SkipRoles and leave
-// privileged handlers (batch-check) gated by @Roles.
+// gate on batch-check. Keep self-service handlers @SkipRoles and leave
+// batch-check behind its stored grant door.
 export class ConsentsController {
   constructor(private readonly consentsService: ConsentsService) {}
 
@@ -115,8 +114,7 @@ export class ConsentsController {
   @Post('batch-check')
   // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  // FR-020: a stored grant admits after the labels refuse (second factor).
+  // FR-020: no @Roles, so no role label admits; only the stored grant (second factor).
   @AdmitsSchoolGrant('privacy.consent.batch_check')
   @ApiOperation({ summary: 'Batch check consents for multiple users' })
   async batchCheckConsents(

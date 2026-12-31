@@ -10,6 +10,32 @@ import {
   Min,
 } from 'class-validator';
 
+export class OwnerCancellationReviewDto {
+  @ApiProperty({ format: 'uuid' })
+  tenant_id!: string;
+
+  @ApiProperty()
+  tenant_name!: string;
+
+  @ApiProperty({ type: String, nullable: true, format: 'uuid' })
+  subscription_id!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  policy_version!: number | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  earliest_effective_at!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  notice_ends_at!: string | null;
+
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  appeal_ends_at!: string | null;
+
+  @ApiProperty({ type: [String] })
+  retained_paths!: string[];
+}
+
 const INTENT_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 
 /**

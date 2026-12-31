@@ -84,6 +84,7 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 // Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
 // page; the backend jobs.schedule.* capability check remains the authority.
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
+const CancellationTerms = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CancellationTermsPage"), "CancellationTermsPage");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
@@ -108,6 +109,7 @@ export const platformRoutes: RouteObject[] = [
   // never shadows this screen (an earlier same-shape route wins in React Router).
   rbacRoute("/platform-admin/tenants/:id/lifecycle", PlatformTenantLifecycle),
   rbacRoute("/platform-admin/commercial-offers", CommercialOffers),
+  rbacRoute("/platform-admin/cancellation-terms", CancellationTerms),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),

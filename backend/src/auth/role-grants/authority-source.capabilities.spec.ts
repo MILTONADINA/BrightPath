@@ -88,6 +88,8 @@ const LIFECYCLE: Row[] = [
 const COMMERCIAL: Row[] = [
   ['saas.catalog.manage', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.cancellation_terms.draft', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
+  ['saas.cancellation_terms.publish', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
 const ROWS: Row[] = [
@@ -272,6 +274,7 @@ describe('AS-AC4 / FR-044 the drafter cannot approve', () => {
     'saas.catalog.approve',
     'ops.signal_inventory.approve',
     'release.manifest.admit',
+    'saas.cancellation_terms.publish',
   ] as const)('%s is refused to the drafter', async (capability) => {
     const world = authorityWorld();
     world.grant(capability);

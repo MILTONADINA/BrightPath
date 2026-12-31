@@ -1,0 +1,245 @@
+{
+ "verdict": "PARTIAL",
+ "brief": "lead-b1231-year-grade-finish (b1231 founder set-up grants)",
+ "branch": "feature/cloud-b1231-founder-setup-grants",
+ "base": "origin/feature/cloud-b1231-signup-delta 05a2200b59, with origin/feature/cloud-b1229-b3-year-grade-grant-answer e92d088e3d merged first (a432d763c5)",
+ "head": "08e5c3be761362a78ebf617be0823a499a90ce5c (last code commit; this report is committed after it)",
+ "why_partial": "Self-check 5 is not met: the Grade Levels screen calls GET/POST/PATCH/DELETE /academic/grade-levels, none has a release catalogue row.",
+ "acts_granted": [
+  {
+   "act": "grade levels and their list",
+   "id": "BP-ACADEMIC-LEVEL-001",
+   "stored": true,
+   "read_by_a_route": true,
+   "note": "POST /academic/grade-levels, POST /classes/grade-levels, GET /academic/grade-levels"
+  },
+  {
+   "act": "calendar years and terms, and their lists",
+   "id": "BP-ACADEMIC-CALENDAR-001",
+   "stored": true,
+   "read_by_a_route": false
+  },
+  {
+   "act": "cohorts and sections, and their lists",
+   "id": "BP-ACADEMIC-COHORT-001",
+   "stored": true,
+   "read_by_a_route": false
+  },
+  {
+   "act": "staff invitation",
+   "id": "BP-INVITATION-ISSUE-001",
+   "stored": true,
+   "read_by_a_route": false
+  },
+  {
+   "act": "reading the set-up lists",
+   "id": "no separate id",
+   "note": "The grade-level list is read under the LEVEL id (AS-FS1 asserts 200). The other lists are admitted by the founder's school_administrator role grant, not by these rows."
+  }
+ ],
+ "done": [
+  {
+   "item": "Ruling written into the spec",
+   "at": "features/feature-30-principal-capabilities.md, 'Founder set-up grants (brief b1231)', AS-FS1 to AS-FS4; FR-097 rewritten; FR-081 names the sign-up writer"
+  },
+  {
+   "item": "Sign-up writes the four named grants in its own transaction",
+   "at": "backend/src/school-signup/school-signup-setup-grants.helper.ts, called from school-signup-grant.helper.ts"
+  },
+  {
+   "item": "Database guard admits only that closed list from the policy issuer; one-time back-fill",
+   "at": "supabase/migrations/20261230012400_founder_setup_grants.sql"
+  },
+  {
+   "item": "Grade-level create admitted by the named grant only",
+   "at": "backend/src/academic-grade-levels.controller.ts:47-48, backend/src/classes/classes-grade-levels.controller.ts:81-82"
+  },
+  {
+   "item": "b1231-verify-year-grade-report HIGH and MEDIUM findings",
+   "at": "none: verdict ACCEPT, findings []. Follow-ups F1 to F3 are covered by this branch; F4 to F8 are under not_done."
+  }
+ ],
+ "missing": [
+  {
+   "item": "Release catalogue rows for the screen's routes",
+   "at": "apps/portal/src/hooks/useGradeLevels.ts:40,51,64,92,120; backend/release-catalogue-unmapped.baseline:2,129,130,1492,1663",
+   "effect": "A release-restricted runtime refuses the screen, so the founder cannot use it there."
+  },
+  {
+   "item": "One end-to-end 'from the menu' test",
+   "at": "Menu (portal AS-YG2.grade-levels-entry) and create (backend AS-FS1) are proved separately."
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "AS-FS1",
+   "clause": "clause id needed (features/feature-30-principal-capabilities.md)",
+   "test": "backend/src/school-signup/founder-setup-grants.AS-FS.spec.ts",
+   "red": "before code: founder 403 on both creates, no named rows, id absent from GET /me/capabilities",
+   "green": "passes",
+   "code": "school-signup-setup-grants.helper.ts"
+  },
+  {
+   "criterion": "AS-FS2",
+   "clause": "clause id needed",
+   "test": "same file",
+   "red": "none: passed before the code (refusals)",
+   "green": "passes",
+   "code": "school-grant-door.helper.ts"
+  },
+  {
+   "criterion": "AS-FS3",
+   "clause": "clause id needed",
+   "test": "same file: publish and cohort routes refused, and a pin that only the LEVEL id has a reader",
+   "red": "none: passed before the code",
+   "green": "passes",
+   "code": "school-capability.catalogue.ts",
+   "note": "The spec says every publication and approval route; the test covers calendar publish and cohort create and supersede, not every route."
+  },
+  {
+   "criterion": "AS-FS4",
+   "clause": "clause id needed",
+   "test": "founder-setup-grants.persistence.repo-contract.test.ts + persistence-runner.cjs (pglite whole chain)",
+   "red": "not observed",
+   "green": "passes: run twice grants once; a stray policy-issued named grant is refused",
+   "code": "migration 20261230012400"
+  }
+ ],
+ "changed_assertions": [
+  {
+   "file": "organization/school-setup-doors.FR-096.spec.ts",
+   "old": "AS-SD2: the administrator role grant creates a grade level",
+   "new": "only a holder of the named grant; role grant alone 403"
+  },
+  {
+   "file": "same",
+   "old": "a role label 'admin' creates a grade level: 201",
+   "new": "403"
+  },
+  {
+   "file": "same",
+   "old": "AS-SD3 sibling and another tenant's school: create 403",
+   "new": "404 (named door answers not-found outside the held schools)"
+  },
+  {
+   "file": "same",
+   "old": "AS-SD3 no school: create 403, nothing written",
+   "new": "201 at the single held school; the level route still answers 400. This comes from the merged b1229 b3 head, which tests the same rule."
+  },
+  {
+   "file": "same",
+   "old": "fake persistence: role rows only",
+   "new": "adds profiles, an operational-school fake and the named-grant clause"
+  },
+  {
+   "file": "classes/classes.controller.spec.ts and the b3 merge conflicts",
+   "old": "dev: @Roles plus @AdmitsBySchoolGrant on POST /classes/grade-levels",
+   "new": "b3: named grant only"
+  },
+  {
+   "file": "school-capability-grants/school-capability.catalogue.spec.ts",
+   "old": "25 rows",
+   "new": "26 rows; named-only rows cite their own id"
+  },
+  {
+   "file": "school-capability-grants/school-capability.sole-writer.spec.ts",
+   "old": "one writer of role-less catalogue rows besides runners",
+   "new": "adds school-signup-setup-grants.helper.ts and founder-setup-grants.persistence-runner.cjs. A second writer of such rows now exists. The migration's INSERT is outside this census."
+  },
+  {
+   "file": "export/export-read-only-standing.spec.ts",
+   "old": "owner holds one stored grant",
+   "new": "one school_administrator role row; all rows belong to that tenant and actor"
+  },
+  {
+   "file": "academic/grade-level-create-named-grant.AS-YG2.spec.ts",
+   "old": "issues through the grant HTTP route",
+   "new": "issues through grantCapability with a session elevation, because dev's route now admits only a BFF browser session; the HTTP issue route is no longer exercised here"
+  }
+ ],
+ "design_choices": [
+  "PROVISIONAL: setup grants have no end date (the founder role grant has none) and second factor NONE.",
+  "PROVISIONAL: the three ids without a reader are stored but not added to the catalogue, so nothing reads them and nobody can be granted them. The calendar and cohort acts include publishing: a later reader must exclude it.",
+  "Back-fill only where exactly one live profile holds a live school_administrator grant; a withdrawn named grant is not issued again.",
+  "The founder guard trigger (AFTER INSERT only, so revocation is unaffected) is disabled for the back-fill inside BEGIN/COMMIT, so a failure rolls the disable back."
+ ],
+ "tests": {
+  "note": "Head failures were compared by name with the base 05a2200b59 in a separate worktree. None is new.",
+  "organization release-catalogue ux-journeys common academic.controller school-signup academic classes school-capability-grants": "at e6563dc70c: 36 failed, 14603 passed; base has the same 36 names",
+  "organization school-signup school-capability-grants academic (final head)": "Tests: 3 failed, 2835 passed, 2838 total (the 3 are base failures)",
+  "auth export signup-integration academic-versions domain-persistence": "at e6563dc70c: 23 failed, 8053 passed; base 23 failed, 8049 passed; same names",
+  "backend root src/*.spec.ts": "2 failed, 723 passed; base identical",
+  "portal navigation and hooks": "Test Files 380 passed, Tests 3817 passed",
+  "portal grade-level and class pages": "Test Files 5 passed, Tests 29 passed",
+  "backend tsc --noEmit (final head)": "exit 0",
+  "portal typecheck (final head)": "0 errors",
+  "unbounded-queries": "PASS: 9170 backend files, 1918 findMany calls, zero unbounded",
+  "god-files": "PASS: 8557 source files scanned with four per-tree floors"
+ },
+ "migration_checks": {
+  "no origin/dev migration modified": "yes",
+  "gate [36] check-portal-orphan-tests": "pass",
+  "gate [43] check-applied-schema-deps and scan-unapplied-schema-deps": "pass",
+  "gate [44] check-behavioural-proofs": "pass",
+  "gate [72] check-domain-persistence-contract": "fails, same output as base",
+  "check-migration-rls": "fails, same output as base",
+  "check-migration-review": "fails, same output as base",
+  "check-wire-contract-roundtrip": "fails, same output as base",
+  "check-release-catalogue": "fails, same output as base (includes a stale unmapped line for POST /api/v1/classes/grade-levels, left in place)",
+  "check-openapi-freshness": "NOT VERIFIED: its build fails on head and base (jest types in common/testing/app-module-routes.spec-helper.ts)",
+  "check-restore-note-dependencies": "fails on base too, and WORSE on head because of this migration: see owner_must_add"
+ },
+ "owner_must_add": [
+  "Restore note of 20261110124426_30_principal_capabilities_grants.sql: add 20261230012400_founder_setup_grants to 'revert first'.",
+  "Restore note of 20261110124528_36_school_create_archive.sql: add 20261230012400_founder_setup_grants (it reads archived_at); the note says no later migration depends on it, and 3 now do.",
+  "An INV clause id for founder set-up grants in PLATFORM_INVARIANTS_SPEC.md.",
+  "Release catalogue rows (pending requirement id) for GET, POST, PATCH and DELETE /academic/grade-levels.",
+  "Sole-writer pin stays red for five files that were already missing on base (boarding, learner-membership, platform-pricing, school-signup)."
+ ],
+ "not_done": [
+  "F4: the label admin's Add button and the classes.ts POST /classes/grade-levels caller now get 403.",
+  "F5 to F7 of b1231-verify-year-grade-report.",
+  "F8: no school picker on the Grade Levels screen; the Class Levels menu entry shares the id.",
+  "GET /academic/years and GET /classes/grade-levels stay role-label only (b3 report).",
+  "Semgrep ratchet, /verify and Docker verification not run."
+ ],
+ "possible_lockouts_after_backfill": {
+  "note": "Report only, nothing widened. A sole administrator made by these paths has no named grant, and FR-082 refuses self-grant, so that school cannot create a grade level until a second administrator grants it.",
+  "paths": [
+   "backend/src/auth/role-grants/role-grant-issue.helper.ts:123",
+   "backend/src/auth/role-grants/platform-grant-issue.helper.ts:165",
+   "backend/src/auth/principal-exit-role-grants.helper.ts:117 (ending others can leave one administrator)",
+   "a school signed up between applying the migration and deploying the new code",
+   "a school with two or more administrators at back-fill time that never grants it (FR-082 remains its path)"
+  ]
+ },
+ "self_check": {
+  "1 menu entry": "met: apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts:42 'Grade Levels'",
+  "2 picked from lists, no typed id": "met for ids: the form types name, code and level number, and picks education level; no id field",
+  "3 route mounted": "met: apps/portal/src/routes/admin.routes.tsx:199",
+  "4 admitted by a stored grant": "met for create (named grant). Calendar, cohort and invitation acts stay admitted by the role grant. PATCH and DELETE stay @Roles(ADMIN) label routes: backend/src/academic-grade-levels.controller.ts:115,134",
+  "5 catalogue row for every route the screen calls": "NOT MET (see missing)",
+  "6 real guard chain tests": "met for create: admit, without grant, other school, support session (AS-FS1, AS-FS2, AS-YG2)",
+  "7 tsc and portal typecheck": "met",
+  "8 no key-shaped values": "met; gitleaks origin/dev..HEAD: no leaks"
+ },
+ "incidents": [
+  "Guard refusal, verbatim: '[guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human'. The command began with git checkout on my own spec file to drop a one-line temporary logger change. Nothing in it ran; I did not retry it in any other git form and put the line back with an ordinary file edit.",
+  "A merge resolution of mine dropped six CLINICAL_* catalogue entries from dev; the catalogue spec caught it and they were restored in cfa9555dab."
+ ],
+ "commits": [
+  "a432d763c5",
+  "2ab6beeb86",
+  "5b51767439",
+  "cfa9555dab",
+  "e6563dc70c",
+  "7c77089347",
+  "08e5c3be76"
+ ],
+ "owner_questions": [
+  "Should the calendar and cohort ids be issued at all while their acts include publishing? Safest default taken: stored, no reader.",
+  "Is a set-up grant with no end date and no second factor acceptable (exception to FR-081)?",
+  "Should label and role-grant administrators keep a way to create grade levels? Default taken: named grant only.",
+  "Should an administrator made by the operator or exit paths get the set-up list too? Default taken: no."
+ ]
+}

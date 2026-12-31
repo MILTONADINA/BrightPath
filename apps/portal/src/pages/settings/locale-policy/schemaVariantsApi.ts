@@ -2,6 +2,7 @@ import { API_OPERATIONS } from '@brightpath/shared/api';
 import { isAxiosError } from 'axios';
 import { backendApi } from '@/lib/backend-api';
 import { localePolicyErrorKind, type LocalePolicyPage } from '@/lib/api/locale-policy';
+import type { InstitutionType } from '@/pages/organization/institutions/institutionsApi';
 
 export type VariantKind = 'curriculum' | 'calendar' | 'accreditor';
 export interface SchoolVariant {
@@ -39,8 +40,14 @@ async function page<T>(path: string, after?: string, organizationId?: string, li
   return result;
 }
 
+/** SV-9: the type the list was read for; null when the school is not classified. */
+export type SchoolVariantPage = LocalePolicyPage<SchoolVariant> & { institution_type: InstitutionType | null };
 export const schoolVariants = (organizationId: string, after?: string, limit?: number) =>
-  page<SchoolVariant>(API_OPERATIONS.LocalePolicySchoolVariantsController_list.path, after, organizationId, limit);
+  page<SchoolVariant>(API_OPERATIONS.LocalePolicySchoolVariantsController_list.path, after, organizationId, limit) as
+    Promise<SchoolVariantPage>;
+
+export const NOT_CLASSIFIED_COPY =
+  'This school is not classified yet. The owner of the institution picks its type under School types.';
 export const drafts = (after?: string) =>
   page<VariantDraft>(API_OPERATIONS.LocalePolicyVariantLifecycleController_drafts.path, after);
 export const publications = (after?: string) =>

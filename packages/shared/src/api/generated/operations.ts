@@ -13002,6 +13002,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/schools',
     tags: ['Organization'],
   },
+  SchoolInstitutionTypeController_list: {
+    method: 'GET',
+    path: '/api/v1/organization/school-institution-types',
+    tags: ['Organization'],
+  },
+  SchoolInstitutionTypeController_pick: {
+    method: 'POST',
+    path: '/api/v1/organization/school-institution-types/{id}',
+    tags: ['Organization'],
+  },
   SchoolMoveController_move: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/move',

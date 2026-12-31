@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:ed46a609f9066fe10100ea106f69c379f770e79f28134ce41e2f1a9dfa47383f",
-  "count": 3483,
+  "digest": "sha256:bd82f1c52f1a35ad9b36ffb3c935f5e6dac68016f23965eb7245e5685594f995",
+  "count": 3485,
   "unclassified_count": 67,
   "operations": [
     {
@@ -14707,6 +14707,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-settings.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/organization/school-institution-types",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/organization/school-institution-types",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/school-institution-type.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/organization/school-topology",
@@ -38874,6 +38888,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-billing.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/organization/school-institution-types/:id",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/organization/school-institution-types/:id",
+      "owning_module": "tenancy-lifecycle",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tenancy-lifecycle/school-institution-type.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/organization/schools",

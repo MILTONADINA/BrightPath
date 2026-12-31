@@ -10,6 +10,7 @@ import {
   buildGateIndex,
   decideCatalogueGate,
 } from './release-catalogue-gate.helper';
+import { SchoolInstitutionTypeController } from '../tenancy-lifecycle/school-institution-type.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
 
 const ROUTES = [
@@ -17,6 +18,16 @@ const ROUTES = [
     'locale.schema_variant.in_force_list',
     LocalePolicySchoolVariantsController,
     'list',
+  ],
+  [
+    'school.institution_type.list',
+    SchoolInstitutionTypeController,
+    'list',
+  ],
+  [
+    'school.institution_type.pick',
+    SchoolInstitutionTypeController,
+    'pick',
   ],
 ] as const;
 
@@ -35,7 +46,7 @@ function bindingOf(
 const rowOf = (id: string) =>
   RELEASE_CATALOGUE_ENTRIES.filter((e) => e.catalogue_operation_id === id);
 
-describe('schema variant catalogue rows (SV-5)', () => {
+describe('schema variant and school type catalogue rows (SV-5, SV-10)', () => {
   it.each(ROUTES)('%s is the one row of its route', (id, controller, name) => {
     const binding = bindingOf(controller, name);
     const rows = rowOf(id);

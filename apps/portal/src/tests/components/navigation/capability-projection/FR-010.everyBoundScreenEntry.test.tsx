@@ -67,6 +67,8 @@ const NO_ENTRY: Record<string, string> = {
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/schools/topology', '/owner/settings/domain',
+  // Feature 24 SV-8, SV-10: the school type pick is on no release list.
+  '/owner/schools/institution-type',
   // Feature 24 SV-5: the school variant list is on no release list.
   '/settings/locale-policy/schema-variants',
 ];

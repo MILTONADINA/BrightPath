@@ -37,7 +37,15 @@ class SchoolSchemaVariantPageDto {
   @ApiProperty({ type: LocalePolicyPageMetaDto })
   meta!: LocalePolicyPageMetaDto;
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'The type listed for; null when the school is not classified',
+  })
+  institution_type!: string | null;
 }
+
+type ChoicesPage = Omit<SchoolSchemaVariantPageDto, 'institution_type'>;
 
 @Controller('academic/institution-schema-variants')
 @LocalePolicySchoolRoutes()
@@ -79,9 +87,20 @@ export class LocalePolicySchoolVariantsController {
         });
         if (!school) throw localePolicyNotFound();
         const type = await latestTaxonomyType(tx, tenantId, organization_id);
-        if (!type) throw localePolicyNotFound();
+        // SV-9: an unclassified school is an answer, not a missing record.
+        if (!type) {
+          return {
+            data: [],
+            meta: { nextCursor: null, complete: true },
+            pagination: 'LIVE_KEYSET' as const,
+            institution_type: null,
+          };
+        }
 
-        return publishedChoices(tx, type, limit, after);
+        return {
+          ...(await publishedChoices(tx, type, limit, after)),
+          institution_type: type,
+        };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
     );
@@ -93,7 +112,7 @@ export async function publishedChoices(
   institutionType: string,
   requested = DEFAULT_PAGE_SIZE,
   after?: string,
-): Promise<SchoolSchemaVariantPageDto> {
+): Promise<ChoicesPage> {
   const limit = Math.min(requested, 100);
   // Global reference tables. Apply the publication window BEFORE paging;
   // even a withdrawal or a change of audience supersedes the old version.

@@ -50,6 +50,7 @@ export function useLevelReads(organizationId: string | null) {
     variants: variants.query,
     choices: variants.current ? (variants.query.data?.data ?? []) : [],
     variantsCurrent: variants.current,
+    institutionType: variants.current ? variants.query.data?.institution_type : undefined,
     moreVariants: variants.current && Boolean(variants.query.data?.meta.nextCursor),
     checking: online && Boolean(organizationId) && !answer && !failed,
     failed,

@@ -26,6 +26,8 @@ import { ActivationOffersService } from './activation-offers.service';
 import { TenantTrialService } from './tenant-trial.service';
 import { SchoolRenameController } from './school-rename.controller';
 import { SchoolRenameService } from './school-rename.service';
+import { SchoolInstitutionTypeController } from './school-institution-type.controller';
+import { SchoolInstitutionTypeService } from './school-institution-type.service';
 import { SchoolCreateController } from './school-create.controller';
 import { SchoolCreateService } from './school-create.service';
 import { SchoolArchiveController } from './school-archive.controller';
@@ -76,6 +78,7 @@ import { StaffTransferService } from './staff-transfer.service';
     TenantOffersController,
     TenantSubscriptionTermsController,
     SchoolRenameController,
+    SchoolInstitutionTypeController,
     SchoolCreateController,
     SchoolArchiveController,
     EntitlementSuspensionController,
@@ -105,6 +108,7 @@ import { StaffTransferService } from './staff-transfer.service';
     ActivationOffersService,
     TenantTrialService,
     SchoolRenameService,
+    SchoolInstitutionTypeService,
     SchoolCreateService,
     SchoolArchiveService,
     QuotaReservationService,

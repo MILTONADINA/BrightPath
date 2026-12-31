@@ -279,6 +279,20 @@ describe('level-structure write institution type (SV-7, SV-AC7)', () => {
 
   const UNTOUCHED = ['1:current:school'];
 
+  it.each([
+    ['noTaxonomy', null],
+    ['otherType', 'PRIMARY'],
+  ])('answers the type the school list used (SV-9): %s', async (name, type) => {
+    const w = seeded[name];
+    signIn(w.home, w.holder);
+    const list = await request(app.getHttpServer() as never)
+      .get(LIST)
+      .query({ organization_id: w.home.organizationId })
+      .expect(200);
+    expect(list.body.institution_type).toBe(type);
+    if (type === null) expect(list.body.data).toEqual([]);
+  });
+
   it('supersedes with a version picked from the school list', async () => {
     const w = seeded.picked;
     signIn(w.home, w.holder);

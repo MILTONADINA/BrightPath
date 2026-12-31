@@ -1,0 +1,110 @@
+import { Injectable } from '@nestjs/common';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { appendTaxonomyVersion } from '../organization/organization-institutions-taxonomy-append.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import type {
+  SchoolInstitutionTypePageDto,
+  SchoolInstitutionTypePickDto,
+  SchoolInstitutionTypeQueryDto,
+  SchoolInstitutionTypeViewDto,
+} from './dto/school-institution-type.dto';
+
+const DEFAULT_PAGE = 25;
+
+/** The active leaf schools of one tenant: the only schools the owner may see. */
+const activeSchools = (tenantId: string) => ({
+  tenant_id: tenantId,
+  type: 'school',
+  is_active: true,
+  archived_at: null,
+});
+
+/**
+ * Feature 24 SV-8. Prisma runs as service_role, so every query names the
+ * caller's tenant. It classifies an unclassified school and nothing else.
+ */
+@Injectable()
+export class SchoolInstitutionTypeService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(
+    tenantId: string,
+    query: SchoolInstitutionTypeQueryDto,
+  ): Promise<SchoolInstitutionTypePageDto> {
+    const limit = query.limit ?? DEFAULT_PAGE;
+    const found = await this.prisma.organizations.findMany({
+      where: {
+        ...activeSchools(tenantId),
+        ...(query.after ? { id: { gt: query.after } } : {}),
+      },
+      select: { id: true, name: true },
+      orderBy: { id: 'asc' },
+      take: limit + 1,
+    });
+    const page = found.slice(0, limit);
+    // One latest version per school of this page.
+    const versions = await this.prisma.institution_taxonomy_versions.findMany({
+      where: {
+        tenant_id: tenantId,
+        organization_id: { in: page.map((school) => school.id) },
+      },
+      select: { organization_id: true, institution_type: true },
+      orderBy: [{ organization_id: 'asc' }, { version_no: 'desc' }],
+      distinct: ['organization_id'],
+      take: limit,
+    });
+    const types = new Map(
+      versions.map((v) => [v.organization_id, v.institution_type]),
+    );
+    const complete = found.length <= limit;
+    return {
+      data: page.map((school) => ({
+        organization_id: school.id,
+        name: school.name,
+        institution_type: types.get(school.id) ?? null,
+      })),
+      meta: {
+        nextCursor: complete ? null : (page[page.length - 1]?.id ?? null),
+        complete,
+      },
+      pagination: 'LIVE_KEYSET',
+    };
+  }
+
+  async pick(
+    actor: { tenantId: string; userId: string },
+    organizationId: string,
+    dto: SchoolInstitutionTypePickDto,
+    idempotencyKey: string,
+  ): Promise<SchoolInstitutionTypeViewDto> {
+    const school = await this.prisma.organizations.findFirst({
+      where: { ...activeSchools(actor.tenantId), id: organizationId },
+      select: { id: true },
+    });
+    if (!school) {
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'School not found',
+      );
+    }
+    // Base version null: a school that already has a type answers a conflict.
+    const row = await appendTaxonomyVersion(
+      this.prisma,
+      { ...actor, organizationId },
+      organizationId,
+      {
+        intent_id: dto.intent_id,
+        base_version_no: null,
+        institution_type: dto.institution_type,
+      },
+      idempotencyKey,
+      dto.reason,
+    );
+    return {
+      organization_id: row.organization_id,
+      institution_type: row.institution_type,
+      version_no: row.version_no,
+    };
+  }
+}

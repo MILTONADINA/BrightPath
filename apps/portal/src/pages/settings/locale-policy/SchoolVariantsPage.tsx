@@ -1,6 +1,6 @@
 import { Alert, Stack, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
-import { schoolVariants } from './schemaVariantsApi';
+import { NOT_CLASSIFIED_COPY, schoolVariants } from './schemaVariantsApi';
 import VariantList from './VariantList';
 
 export default function SchoolVariantsPage() {
@@ -11,8 +11,9 @@ export default function SchoolVariantsPage() {
       <Typography variant="h4" component="h1">School schema variants</Typography>
       {!school ? <Alert severity="info">Choose a school to see its published versions.</Alert> :
         <VariantList key={`${user?.id}:${school}`} title="Versions in force"
-          empty="No published versions are in force for this type of school."
-          load={after => schoolVariants(school, after)}>
+          empty={page => page.institution_type === null ? NOT_CLASSIFIED_COPY
+            : 'No published versions are in force for this type of school.'}
+          load={(after?: string) => schoolVariants(school, after)}>
           {row => <>
             <Typography component="h3" variant="h6">{row.name} · {row.version}</Typography>
             <Typography>{row.kind} · {row.code}</Typography>

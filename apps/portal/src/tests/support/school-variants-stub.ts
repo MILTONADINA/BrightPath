@@ -9,5 +9,5 @@ export const SCHOOL_VARIANTS_PATH = '/academic/institution-schema-variants/in-fo
 
 export const withSchoolVariants = (get: Get, choices: () => object[]): Get => (url, config) =>
   url === SCHOOL_VARIANTS_PATH
-    ? Promise.resolve({ data: { success: true, data: { data: choices(), meta: { nextCursor: null, complete: true } } } })
+    ? Promise.resolve({ data: { success: true, data: { data: choices(), meta: { nextCursor: null, complete: true }, institution_type: 'PRIMARY' } } })
     : get(url, config);

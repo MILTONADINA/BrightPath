@@ -1006,6 +1006,69 @@ const SCHEMA_VARIANT_ENTRIES: readonly CatalogueEntry[] = [
   },
 ];
 
+// Feature 24 SV-10, DISABLED: both ids are PENDING REGISTRATION (ledger BM-242,
+// supervisor ruling 2026-12-23, owner confirms before main), on no release list.
+const SCHOOL_INSTITUTION_TYPE_ENTRIES: readonly CatalogueEntry[] = [
+  {
+    catalogue_operation_id: 'school.institution_type.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/organization/school-institution-types',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-TYPE-LIST-001',
+    acceptance_ids: ['BP-SCHOOL-TYPE-LIST-AC-001'],
+    scope_kind: 'TENANT',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the schools of the owner with their institution type',
+    resource_scope: 'the active schools of the session tenant, for its live recorded owner',
+    duty_separation: 'read-only; no record is changed by this read',
+    projection: 'at most 100 schools: id, name and type',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:school.institution_type.list',
+  },
+  {
+    catalogue_operation_id: 'school.institution_type.pick',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/organization/school-institution-types/:id',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-TYPE-PICK-001',
+    acceptance_ids: ['BP-SCHOOL-TYPE-PICK-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'the same intent replays; an already classified school is refused',
+    purpose: 'classify one unclassified school',
+    resource_scope: 'one active school of the session tenant, for its live recorded owner',
+    duty_separation: 'a set type is never rewritten by this operation',
+    projection: 'the school id, type and version number',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:school.institution_type.pick',
+  },
+];
+
 /** Feature 38 FR-015, pending registration (ledger BM-242): listed, never enabled. */
 function handoverAuthorityEntry(
   id: string,
@@ -1225,6 +1288,7 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   ...SCHEMA_VARIANT_ENTRIES,
+  ...SCHOOL_INSTITUTION_TYPE_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {
     catalogue_operation_id: 'scheduler.jobs.drain',

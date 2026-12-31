@@ -4,10 +4,13 @@ import type { LocalePolicyPage } from '@/lib/api/locale-policy';
 import { useCurrentRead, useOnlinePeriod } from './degradedRules';
 import { variantError } from './schemaVariantsApi';
 
+/** SV-9: the school list also says which type it was read for. */
+type ListPage<T> = LocalePolicyPage<T> & { institution_type?: string | null };
+
 interface Props<T> {
   title: string;
-  empty: string;
-  load: (after?: string) => Promise<LocalePolicyPage<T>>;
+  empty: string | ((page: ListPage<T>) => string);
+  load: (after?: string) => Promise<ListPage<T>>;
   children: (row: T) => ReactNode;
 }
 
@@ -26,7 +29,7 @@ export default function VariantList<T extends { id: string }>({ title, empty, lo
           {variantError(query.error, 'Could not load. Try again.')}
         </Alert>
         : !page ? <Typography role="status">Loading {title.toLowerCase()}…</Typography>
-        : !page.data.length ? <Typography role="status">{after ? 'No more entries.' : empty}</Typography>
+        : !page.data.length ? <Typography role="status">{after ? 'No more entries.' : typeof empty === 'string' ? empty : empty(page)}</Typography>
         : page.data.map(row => <Paper variant="outlined" key={row.id} sx={{ p: 2, overflowWrap: 'anywhere' }}>
           {children(row)}
         </Paper>)}

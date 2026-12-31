@@ -51,8 +51,8 @@ const LEVEL = {
 const choice = (id: string, name: string) => ({
   id, name, kind: 'curriculum', code: name, version: '2028', effective_from: '2027-01-01T00:00:00.000Z',
 });
-const page = (data: unknown[], nextCursor: string | null = null) => ({
-  data: { success: true, data: { data, meta: { nextCursor, complete: nextCursor === null } } },
+const page = (data: unknown[], nextCursor: string | null = null, type: string | null = 'PRIMARY') => ({
+  data: { success: true, data: { data, meta: { nextCursor, complete: nextCursor === null }, institution_type: type } },
 });
 const httpError = (status: number, code?: string) =>
   Object.assign(new Error('http'), { response: { status, data: code ? { code } : {}, headers: {} } });
@@ -134,6 +134,20 @@ describe('SV-AC8 the level-structure supersede picker', () => {
     open();
     expect(await screen.findByText("This is not available in your school's release.")).toBeInTheDocument();
     expect(await supersede()).toBeDisabled();
+  });
+
+  it('SV-AC11 shows the type the school list answers and asks no locale-policy view', async () => {
+    open();
+    expect(await screen.findByText(/Institution type: Primary\./)).toBeInTheDocument();
+    expect(mockGet.mock.calls.map(([url]) => url)).not.toContain('/settings/locale-policy');
+  });
+
+  it('SV-AC11 says an unclassified school is not classified, not that nothing was published', async () => {
+    rows = [];
+    choices = async () => page([], null, null);
+    open();
+    expect(await screen.findByText(/This school is not classified yet\./)).toBeInTheDocument();
+    expect(screen.queryByText(/No variant is available/)).not.toBeInTheDocument();
   });
 
   it('says when only the first 100 are offered', async () => {

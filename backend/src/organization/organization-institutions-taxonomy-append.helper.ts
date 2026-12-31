@@ -31,14 +31,19 @@ export async function appendTaxonomyVersion(
   prisma: PrismaService,
   ctx: LeafContext,
   organizationId: string,
-  dto: InstitutionModelAppendTaxonomyDto,
+  dto: Pick<
+    InstitutionModelAppendTaxonomyDto,
+    'intent_id' | 'institution_type' | 'local_label'
+  > & { base_version_no: number | null },
   idempotencyKey: string,
+  reason?: string,
 ) {
   const digest = semanticDigest(CAP.TAXONOMY_APPEND, {
     organization_id: organizationId,
     base_version_no: dto.base_version_no,
     institution_type: dto.institution_type,
     local_label: dto.local_label ?? null,
+    ...(reason === undefined ? {} : { reason }),
   });
   const scope = {
     tenant_id: ctx.tenantId,
@@ -63,7 +68,7 @@ export async function appendTaxonomyVersion(
         const row = await tx.institution_taxonomy_versions.create({
           data: {
             ...scope,
-            version_no: dto.base_version_no + 1,
+            version_no: (dto.base_version_no ?? 0) + 1,
             institution_type: dto.institution_type,
             local_label: dto.local_label ?? null,
             operation_id: CAP.TAXONOMY_APPEND,
@@ -82,6 +87,7 @@ export async function appendTaxonomyVersion(
           {
             version_no: row.version_no,
             institution_type: row.institution_type,
+            ...(reason === undefined ? {} : { reason }),
           },
         );
         return { ...taxonomyView(row), enabled_operations: [] as string[] };

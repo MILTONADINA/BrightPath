@@ -221,3 +221,40 @@ describe('the Plan features menu entry (feature 36 J091)', () => {
     await expect(answered()).resolves.toEqual(new Set([LIST]));
   });
 });
+
+describe('the Plan catalogue menu entry (feature 93 PLC-6)', () => {
+  const LIST = 'platform.plan.catalogue.entry.list';
+  const opened = () =>
+    openedRouteOperations((executionId) =>
+      Promise.resolve(
+        executionId === 'backend:GET /api/v1/platform/plan-catalogue/:kind',
+      ),
+    );
+  const answered = () =>
+    platformScopeOperations(asRoot(db), {
+      principalId: OPERATOR,
+      published: new Set([LIST]),
+    });
+
+  it('J111 is published only when the release opens its exact list route', async () => {
+    await expect(opened()).resolves.toEqual([
+      { operationId: LIST, surfaces: ['portal'] },
+    ]);
+    await expect(
+      openedRouteOperations(() => Promise.resolve(false)),
+    ).resolves.toEqual([]);
+  });
+
+  it('J111 is answered to a live platform operator and to nobody else', async () => {
+    await expect(answered()).resolves.toEqual(new Set());
+    seedOperator(db, { principal_id: OPERATOR });
+    await expect(answered()).resolves.toEqual(new Set([LIST]));
+  });
+
+  it('J111 is not answered to a grant holder whose profile belongs to a school', async () => {
+    seedOperator(db, { principal_id: OPERATOR });
+    for (const row of db.profiles.rows)
+      if (row.id === OPERATOR) row.tenant_id = TENANT_A;
+    await expect(answered()).resolves.toEqual(new Set());
+  });
+});

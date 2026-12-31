@@ -110,6 +110,18 @@ describe('plan catalogue lifecycles (feature 93 PLC-1 to PLC-3, PLC-5)', () => {
     },
   );
 
+  it('PLC-AC2 refuses a support session before any catalogue read or write', async () => {
+    const token = 'x'.repeat(40);
+    const url = `${BASE}/features`;
+    const read = await w.get(url).set('x-impersonation-token', token);
+    const write = await w
+      .post(url, entry.features())
+      .set('x-impersonation-token', token);
+    expect(read.status).toBe(403);
+    expect(write.status).toBe(403);
+    expect(rows('features')).toHaveLength(0);
+  });
+
   it.each(KINDS)(
     'PLC-AC3 %s: a replay answers the stored entry, other content is refused',
     async (kind) => {

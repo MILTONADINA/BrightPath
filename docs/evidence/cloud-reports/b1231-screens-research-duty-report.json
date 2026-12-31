@@ -1,0 +1,142 @@
+{
+  "verdict": "PARTIAL",
+  "head": "1abc33e4da (code head; this report is the commit after it)",
+  "base": "dev@79013159411dba1e754cc80dc2473ae63247ee41",
+  "branch": "feature/cloud-b1231-screens-research-duty",
+  "items": [
+    {
+      "item": "J022 research family activations",
+      "state": "DONE",
+      "checks_before_done": {
+        "1_menu_entry": "yes: apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts 'Research Families'; binding in navOperationBindings.ts; absent from a release build",
+        "2_picked_from_lists": "yes: family from the closed list, withdrawal from a history row, school from the session; version and reason are typed text, no id is typed",
+        "3_route_mounted": "yes: /university/research/families in apps/portal/src/routes/support.routes.tsx",
+        "4_admitted_by_stored_grant": "yes: feature 30 school-named approver grant, family university.research_catalogue. The nominee's school membership is a teacher role grant issued through its route; no user_roles row",
+        "5_catalogue_row_per_route": "yes: the three rows already on dev; PINNED lines added. They cite BP-BLUEPRINT-0595-001 (on no release list), not a newly minted id; see questions",
+        "6_real_guard_chain_test": "yes: admit; refuse not named, the administrator, another school, support session, before naming (backend/src/university/research-catalogue/research-catalogue.admission.http.spec.ts)"
+      }
+    },
+    {
+      "item": "J168 access duty conflicts",
+      "state": "NOT DONE: the part cannot be taken alone with identical files",
+      "why": [
+        "Source read: origin/feature/cloud-b1229-b3-academic-onto-8g2 (commits through 272db51a10). Dev has no backend/src/auth/duty-conflicts/.",
+        "The eight duty routes' release rows are in backend/src/release-catalogue/fragments/wave-d.entries.ts, shared with profile-cell, cohort-membership, communication audience and quiet-hours rows; dev has no backend/src/communication/audiences, communication/quiet-hours-policy or security/release-evidence, so the file cannot come unchanged.",
+        "They are mounted by backend/src/wiring/wave-d.wiring.module.ts, which imports those same absent modules.",
+        "The routes also need migration 20261229225800_access_duty_rule_versions.sql, a schema.prisma hunk, and enforcement changes in principal-grant.store.ts, principal-grant-issue.helper.ts and role-grants (the store and issue hunks pass git apply --check).",
+        "A screen already exists on that branch: apps/portal/src/pages/admin/academic-catalogues/DutyRulesPage.tsx with lib/api/duty-rules.ts (272db51a10). Building a second one here would duplicate it."
+      ],
+      "join_step": "Join J168 from lane 1's branch as a whole. No duty-conflict file was added or changed here."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "named approver admitted and only that person",
+      "clause": "feature 77 FR-029, FR-025",
+      "test": "backend/src/university/research-catalogue/research-catalogue.admission.http.spec.ts",
+      "red": "expected 201 \"Created\", got 400 \"Bad Request\" (6 failed, 1 passed)",
+      "green": "in the research-catalogue folder run; no failure",
+      "code": "backend/src/university/research-catalogue/research-catalogue.module.ts; backend/src/approver-grants/approver-families.ts"
+    },
+    {
+      "criterion": "GET /me/capabilities answers the menu id to that person at that school",
+      "clause": "FR-029",
+      "test": "backend/src/ux-journeys/staging-approve-duty-admission.spec.ts 'feature 77 FR-029 ...'",
+      "red": "written after the duty row; no red line kept",
+      "green": "src/ux-journeys: 163 passed, 1 failed (base red)",
+      "code": "backend/src/auth/role-grants/pending-route-admissions.ts"
+    },
+    {
+      "criterion": "menu entry for the holder only",
+      "clause": "FR-029",
+      "test": "apps/portal/src/pages/university/research-families/FR-029.test.tsx 'shows the menu entry to the named approver only'",
+      "red": "expected [] to include '/university/research/families'",
+      "green": "Tests 6 passed (6)",
+      "code": "apps/portal/src/hooks/useRoleNavigation/nav-bound-screens.ts"
+    },
+    {
+      "criterion": "screen: history paged, activate, withdraw, failed read, release refusal",
+      "clause": "FR-029",
+      "test": "apps/portal/src/pages/university/research-families/FR-029.test.tsx",
+      "red": "none: these five were written after the components",
+      "green": "Tests 6 passed (6)",
+      "code": "apps/portal/src/pages/university/research-families/"
+    }
+  ],
+  "changed_assertions": [
+    {
+      "test": "research-catalogue.http.spec.ts shipped module refusal",
+      "old": "404 RELEASE.OPERATION.DISABLED in the test runtime (red on dev: got 403)",
+      "new": "the same under NODE_ENV=production"
+    },
+    {
+      "test": "release-catalogue-fr-007.spec.ts PINNED",
+      "old": "no research_catalogue rows",
+      "new": "three lines added"
+    },
+    {
+      "test": "separation-of-duty.census.spec.ts",
+      "old": "three research ids unclassified",
+      "new": "SINGLE_ACTOR_ENTRIES lists them"
+    },
+    {
+      "test": "staging-release-catalogue.adapter.spec.ts",
+      "old": "vocabulary without the research duty",
+      "new": "adds BP-BLUEPRINT-0595-001:APPROVE"
+    },
+    {
+      "test": "staging-approve-duty-admission.spec.ts, staging-route-admission.spec.ts",
+      "old": "database double without tenant_owner_records (500 on dev)",
+      "new": "table added, same lines as lane 1 commit 5c005b55cc"
+    },
+    {
+      "test": "FR-010.prototypeModulesAbsent.test.ts",
+      "old": "reviewed bindings without the screen",
+      "new": "one pair added"
+    },
+    {
+      "test": "FR-010.everyBoundScreenEntry.test.tsx",
+      "old": "two screens not in a release build",
+      "new": "/university/research/families added (on no release list)"
+    },
+    {
+      "test": "portal-capability-id-census.test.ts",
+      "old": "an id must be published to a role that uses the screen",
+      "new": "ids in generated approver_duties are accepted as published to the named person. VERIFIER: please look, this widens the census's model"
+    }
+  ],
+  "commits": [
+    "cf9fbe9288",
+    "9449367b05",
+    "1abc33e4da"
+  ],
+  "tests": {
+    "backend_src_university_release-catalogue_common": "mine: 19 failed, 13894 passed; dev: 20 failed, 13886 passed; no failure that dev does not have",
+    "backend_approver-grants_ux-journeys_research_role-grants": "dev: 16 failed; every remaining failure after the fixes is one dev also has",
+    "portal_navigation_routes_release_capability_folders": "Tests 7 failed | 348 passed (355); dev has the same 7 (J046 x6, census unread useListAdmission.ts)",
+    "backend_tsc": "exit 0",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0, syntax-class 0)",
+    "unbounded_queries": "PASS: 8965 backend files, 1885 findMany calls, zero unbounded",
+    "god_files": "PASS: 8466 source files scanned with four per-tree floors"
+  },
+  "design_choices": [
+    "Approver bound to NamedApproverService (useExisting), family added to the closed list, as FR-025 states.",
+    "Menu id uses the FR-009e duty mechanism: BP-BLUEPRINT-0595-001:APPROVE, the id the rows already cite.",
+    "The screen is not added to PORTAL_ENABLED_SCREENS."
+  ],
+  "questions": [
+    "PROVISIONAL: should the three research rows cite a new pending id instead of BP-BLUEPRINT-0595-001? Default: unchanged (registered, unapproved, on no release list).",
+    "PROVISIONAL: the menu id ends ':APPROVE' although the holder owns a catalogue rather than approves. Default: reuse the existing mechanism."
+  ],
+  "owner_must_add": [
+    "Each school names a person for university.research_catalogue (School access, Approvers) before anyone can use the screen."
+  ],
+  "not_done": [
+    "J168 (above).",
+    "Dart SDK projections: dart is not installed, so packages/dart-sdk may lack the new approver family value.",
+    "node scripts/check-openapi-freshness.mjs fails on dev too (jest globals in app-module-routes.spec-helper.ts). backend/openapi.json (4 enum lines) was written by a scratch copy of that script with jest types added.",
+    "reachability manifest and other join inventories not regenerated or checked.",
+    "Gate sections 36, 43, 44 and full gates not run (owner order in the rules: spec tests only).",
+    "Migration numbers needed: none."
+  ]
+}

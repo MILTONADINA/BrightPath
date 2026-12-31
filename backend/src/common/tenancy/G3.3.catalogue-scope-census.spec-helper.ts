@@ -1,3 +1,4 @@
+import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
@@ -102,6 +103,9 @@ type Decider =
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
   | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  // J081 own-record option routes (ledger BM-242): no grant; the service
+  // admits only the learner record linked to the caller's own profile.
+  | 'LinkedLearnerHandler'
   // The three guardian diet-limit routes (feature-06 FR-014):
   | 'GuardianLinkHandler' // findCurrentDietLimitGuardian in all three methods
   // Wiring wave b. Grant proofs live in the named feature specs.
@@ -160,6 +164,8 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+  [OptionsController, 'mine', 'LinkedLearnerHandler'],
+  [OptionsController, 'propose', 'LinkedLearnerHandler'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {

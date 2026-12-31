@@ -1,0 +1,173 @@
+{
+ "verdict": "PARTIAL",
+ "head": "aaab41d4977c5cd54e2e5258243f2a44acd40cc2",
+ "head_note": "The code head. This report is the one commit on top of it.",
+ "branch": "feature/cloud-b1231-recruitment",
+ "dev_merged": "1fb897599202370f03358fc45695be86b6fd38e4 (dev moved 45 commits further before the push; not merged)",
+ "spec_map": [
+  {
+   "criterion": "policy drafted and published by two people from a screen",
+   "clause": "feature 32 FR-019",
+   "test": "backend/src/recruitment/recruitment-usable.route.http.spec.ts ; apps/portal/src/tests/pages/staff/recruitment/recruitment-usable.test.tsx",
+   "red": "route spec: self-publish answered 200, expected 403",
+   "green": "passes on the final head",
+   "code": "recruitment-policies.service.ts; apps/portal/src/pages/staff/recruitment/RecruitmentPolicy.tsx"
+  },
+  {
+   "criterion": "approvers and conflicted people chosen by name",
+   "clause": "feature 32 FR-020",
+   "test": "backend/src/recruitment/recruitment-usable.route.http.spec.ts ; apps/portal/src/tests/pages/staff/recruitment/recruitment-usable.test.tsx",
+   "red": "route spec: staff options answered 404",
+   "green": "passes on the final head",
+   "code": "recruitment-staff-options.controller.ts; components/StaffPicker.tsx"
+  },
+  {
+   "criterion": "requisition can be published: explicit no-conflict declaration",
+   "clause": "feature 32 FR-020",
+   "test": "apps/portal/src/tests/pages/staff/recruitment/recruitment-usable.test.tsx",
+   "red": "1 failed, 4 passed",
+   "green": "passes on the final head",
+   "code": "components/RequisitionEditorForm.tsx; components/requisition-form.ts"
+  },
+  {
+   "criterion": "application intake entered by HR",
+   "clause": "feature 32 FR-021",
+   "test": "apps/portal/src/tests/pages/staff/recruitment/recruitment-usable.test.tsx",
+   "red": "suite failed to import before the screens existed",
+   "green": "passes on the final head",
+   "code": "components/ApplicationIntake.tsx"
+  },
+  {
+   "criterion": "decision chosen from the application, not typed",
+   "clause": "feature 32 FR-022",
+   "test": "backend/src/recruitment/recruitment-usable.route.http.spec.ts ; ApplicantDecision.test.tsx",
+   "red": "route spec: decisions answered 404",
+   "green": "passes on the final head",
+   "code": "recruitment-decision-reads.controller.ts; components/DecisionList.tsx"
+  },
+  {
+   "criterion": "another school's requisition, application and offer by id",
+   "clause": "feature 32 FR-023",
+   "test": "backend/src/recruitment/recruitment-usable.route.http.spec.ts",
+   "red": "none: already held before this piece",
+   "green": "passes on the final head",
+   "code": "unchanged"
+  }
+ ],
+ "red_runs": {
+  "backend": "Tests: 7 failed, 10 passed, 17 total",
+  "portal": "3 failed tests plus recruitment-usable failing to import"
+ },
+ "self_check": {
+  "items": [
+   "policy screen",
+   "requisition editor pickers",
+   "application intake",
+   "decision list",
+   "requisition publication"
+  ],
+  "1_menu": "Recruitment Policy entry added; the other items sit on the existing Job Requisitions, Job Applications and Hiring Decisions entries",
+  "2_picked_from_lists": "reviewers, conflicted people and decisions are picked; offer acceptance evidence reference stays free text (it is not an internal id)",
+  "3_route_mounted": "yes: /portal/staff/recruitment/policy; two new backend controllers registered in recruitment.module.ts",
+  "4_stored_grant": "yes: recruitment.policy.manage, .requisition.publish, .application.review, .decision.record",
+  "5_catalogue_rows": "two new reads have their own pending ids (BP-RECRUITMENT-STAFF-OPTION-LIST-001, BP-RECRUITMENT-DECISION-LIST-001), PINNED lines and pending-list entries; every other route the screens call already had a row; unmapped baseline shrank by 3",
+  "6_real_guard_chain": "new routes are in recruitment-stored-grant.route.http.spec.ts: admits, refuses no grant, another school only, support session. Requisition publication has no single end-to-end route test of its own (service specs cover the rule)",
+  "7_typecheck": "backend tsc exit 0 and portal typecheck 0 errors on the code head",
+  "8_no_lookalike_secrets": "gitleaks origin/dev..HEAD: no leaks found"
+ },
+ "who_writes_the_lists": {
+  "policy versions": "Recruitment Policy screen (POST /recruitment/policies, /publish)",
+  "requisitions": "Job Requisitions screen",
+  "staff picker": "hire screen (POST /schools/:organizationId/staff-records); names come from profiles",
+  "applications": "Job Applications screen intake form",
+  "decisions": "Hiring Decisions screen",
+  "offers": "Job Offers screen",
+  "appeals": "NO SCREEN WRITER: the portal reads appeals but records none",
+  "background checks": "NO SCREEN WRITER: the portal lists and disputes checks but records none",
+  "the admitting grants": "school named-permission screen, whose labels include every recruitment capability; not exercised end to end here"
+ },
+ "not_done": [
+  "Department and position on a requisition: recruitment_requisitions has no columns for them (backend/prisma/schema.prisma, model recruitment_requisitions). The staff picker shows each person's department and designation only.",
+  "Appeals and background checks have no screen writer (apps/portal/src/lib/api/recruitment.ts has no record call for either).",
+  "Shortlist: feature 32 has no separate shortlist row; the proceed/decline decision is the only step built.",
+  "Public application form and CV file upload: out of this piece.",
+  "Retention: no period is set or applied (LB-08 undecided); nothing is deleted.",
+  "Staff, requisition and application pickers show the first 100 rows and say so."
+ ],
+ "migration_numbers_needed": 1,
+ "changed_assertions": [
+  "wave-d.entries.spec.ts mounted length 26 to 27 (candidates row)",
+  "comm-audience.controller.spec.ts provides the candidates service; both comm controller specs' actor adds secondFactorVerified false",
+  "comm-audience.service.spec.ts: role-scope refusal case replaced by 'asks no role row: the stored grant of the school decides' (merge)",
+  "SchoolLifecycle.test.tsx: cursor replaces after (dev's wire shape)",
+  "recruitment-policies.service.spec.ts: a second person publishes",
+  "ApplicantDecision.test.tsx: typed decision reference case replaced by choosing from the decision list",
+  "recruitment-menu.test.ts: policy screen added; the unrelated id is now recruitment.appeal.decide",
+  "recruitment-staff.entries.spec.ts: 34 to 36 routes, per-row requirement id",
+  "release-catalogue-fr-007.spec.ts: pins for two new rows and four publication policy rows of the base lane",
+  "communication-nav-publication.route.spec.ts: the fake answers the duty rule reads (dev's new read)",
+  "3 lines removed from release-catalogue-unmapped.baseline"
+ ],
+ "tests": {
+  "backend_head": "src/recruitment release-catalogue communication common ux-journeys: Test Suites 23 failed, 1024 passed; Tests 55 failed, 14766 passed, 14821 total",
+  "backend_dev_1fb8975992": "same folders: Tests 49 failed, 14472 passed, 14521 total",
+  "backend_only_on_head": "6 pin censuses: G3.3 catalogue scope (2), G5.5 release-disabled (4). Route counts and a decider partition that the join regenerates.",
+  "backend_repo_contract": "5 failed on head and on dev, same names (wire contract, INV-TIME-001, surface conformance)",
+  "portal_touched_folders": "Test Files 279 passed (279); Tests 1906 passed (1906)",
+  "portal_receipts_security": "3 failed, 33 passed; the same 3 names fail on dev",
+  "portal_whole_app": "not completed: stopped by its 3000 s timeout",
+  "portal_lint": "0 errors, 5 warnings in files this piece did not edit"
+ },
+ "checks": {
+  "unbounded-queries": "PASS: 9145 backend files, 1946 findMany calls, zero unbounded",
+  "god-files": "PASS: 8603 source files scanned with four per-tree floors",
+  "gate_36": "PASS",
+  "gate_43": "PASS",
+  "gate_44": "PASS",
+  "gate_72": "FAIL (3 NEW: platform_region_map_versions, platform_trial_term_versions, subscription_policy_drafts); identical on the earlier dev head",
+  "migration_rls": "FAIL (3 platform tables); identical on the earlier dev head",
+  "restore_notes": "PASS: 292 notes, 0 problems",
+  "migration_review": "FAIL (3 findings); identical on the earlier dev head",
+  "release_catalogue": "entries=427 failures=23 unmapped_new=23 (dev 1fb8975992 side had the same 23 new unmapped routes)",
+  "wire_contract": "FAIL: committed inventory stale (head only) plus two hr_staff_assignments baseline lines (also on dev); not regenerated"
+ },
+ "owner_must_add": [
+  "Registration (or refusal) of the two pending requirement ids before main",
+  "A migration number if a requisition must store department and position",
+  "The retention period for applicant data (LB-08)"
+ ],
+ "owner_questions": [
+  "Should publishing a requisition or issuing an offer also need two people? Only the policy does now.",
+  "Are screens for recording appeals and background checks the next piece?"
+ ],
+ "join_steps": [
+  "Refresh G3.3 and G5.5 census pins and inventories",
+  "node scripts/check-wire-contract-roundtrip.mjs --write",
+  "Regenerate packages/dart-sdk contract and mobile APIs",
+  "Regenerate the PROFILE receipt with its script",
+  "Merge the current dev head"
+ ],
+ "design_choices": [
+  "Staff options take the school from the path, so no DTO accepts an authority field",
+  "Merge: dev's communication keyset wire shape kept; the lane's member-candidates read rebuilt on it; the lane's two duplicate comm migrations deleted",
+  "CommAudienceCandidateQueryDto.organization_id (from the base lane) is flagged by the FR-004 DTO census; left unchanged"
+ ],
+ "guard_refusals": [
+  "PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human. The command (a checkout --theirs on backend/operation-catalogue.json during a merge) did not run and was not retried in another spelling; the repository's own generator rewrote that file."
+ ],
+ "not_run": [
+  "/verify before commits (owner order: spec tests only)",
+  "Docker, browser"
+ ],
+ "commits": [
+  "35b11c54bdb9ee9a1a92a8e23578553d3dac5f25 merge: origin/dev into the lane 2 finish head",
+  "f1a884ebd50e21773ddb5f281e97dfa46e2bb38f Recruitment: two-person policy publish, staff options and decision list reads",
+  "2ee2ba52ddd5e413e0c91c81bab78c07fb99f656 Recruitment screens: policy, reviewers by name, application intake, decision list",
+  "1151ffc4348a2d6fc641327f7df182257e3a8bbd Shrink the unmapped route baseline by three catalogued routes",
+  "327ce51464be689878160f8db34d2d259c3a68c9 Requisition editor records an explicit no-conflict declaration, so a requisition can be published",
+  "84f72cbc6964ba34a45e9caeb272567235e9022c Merge origin/dev into the recruitment branch",
+  "5d9a468f002a42debca550f2fb1d5f94d246d8b6 Pin the base lane's publication policy rows and teach the J010 fake that no duty rule is published",
+  "6370bbeadfc55d7abbe4b6452e20dfbf54d905ae J010 fake answers the duty rule reads with the shared helper",
+  "aaab41d4977c5cd54e2e5258243f2a44acd40cc2 Staff options take the school from the path, so no DTO accepts an authority field"
+ ]
+}

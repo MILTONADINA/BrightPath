@@ -453,6 +453,8 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
         'BP-INVITATION-ACCEPT-001',
         'BP-ACADEMIC-CALENDAR-001',
         'BP-ACADEMIC-COHORT-001',
+        'BP-GRANT-ISSUE-001',
+        'BP-ACADEMIC-ASSIGNMENT-001',
       ],
       cells: { 'BP-INVITATION-ACCEPT-001': { '005': 'APPLIES' } },
       not_after: new Date(Date.now() + 3_600_000).toISOString(),
@@ -778,6 +780,23 @@ describe('BP-ACADEMIC-COHORT-001 (FR-005, J046): cohort supersede over the whole
   let assignment: Assignment;
 
   it('BP-ACADEMIC-ASSIGNMENT-001 B1231-AC2: the grant-only administrator hires, assigns, supersedes and ends from server answers', async () => {
+    // What the screens read to show themselves and to name the school.
+    const shown = [
+      'BP-ACADEMIC-CALENDAR-001',
+      'BP-ACADEMIC-ASSIGNMENT-001',
+      'BP-GRANT-ISSUE-001',
+    ];
+    expect(await capabilities(adminBrowser)).toEqual(
+      expect.arrayContaining(shown),
+    );
+    const outsider = await capabilities(bystanderBrowser);
+    expect(shown.filter((id) => outsider.includes(id))).toEqual([]);
+    expect(
+      expectData<{ grant_schools: string[] }>(
+        await adminBrowser.get('auth/roles'),
+        200,
+      ).grant_schools,
+    ).toEqual([SCHOOL]);
     await teacherWithStaffRole();
     const candidates = expectData<{
       items: { userId: string; displayName: string }[];

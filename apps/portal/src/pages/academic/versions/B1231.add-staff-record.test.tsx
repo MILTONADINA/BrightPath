@@ -11,13 +11,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), request: vi.fn() }));
 const hire = vi.hoisted(() => ({ fetchStaffCandidates: vi.fn(), hireExistingMember: vi.fn() }));
-const grants = vi.hoisted(() => ({ fetchGrants: vi.fn() }));
+const school = vi.hoisted(() => ({ current: null as string | null }));
 const admitted = vi.hoisted(() => new Set<string>());
 vi.mock('@/lib/backend-api', () => ({ backendApi: api }));
 vi.mock('@/lib/api/staff/hire', () => hire);
-vi.mock('@/pages/admin/role-grants/grants-api', () => grants);
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'admin-1', tenant_id: 'tenant-1' }, getCurrentOrganizationId: () => null }),
+  useAuth: () => ({ profile: { id: 'admin-1', tenant_id: 'tenant-1' }, getCurrentOrganizationId: () => school.current }),
 }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: (operation: string) => admitted.has(operation),
@@ -45,7 +44,8 @@ beforeEach(() => {
   staffRows = [];
   api.get.mockImplementation((url: string) => Promise.resolve(
     page(url === '/academic/assignments/staff-choices' ? staffRows : [])));
-  grants.fetchGrants.mockResolvedValue({ data: [{ school_id: SCHOOL, state: 'ACTIVE' }], meta: {} });
+  // The auth context names the profile school, else the one grant school.
+  school.current = SCHOOL;
   hire.fetchStaffCandidates.mockResolvedValue({ items: [{ userId: MEMBER, displayName: 'Amina Otieno' }], nextCursor: null });
   hire.hireExistingMember.mockImplementation(() => {
     staffRows = [{ id: STAFF, staff_number: 'S-1', name: 'Amina Otieno' }];
@@ -67,20 +67,17 @@ describe('B1231-AC3 staff record from the assignment screen', () => {
     expect(await screen.findByRole('option', { name: 'Amina Otieno (S-1)' })).toBeInTheDocument();
   });
 
-  it('B1231-AC3: offers nothing, and reads no grant, without the role-grant operation', async () => {
+  it('B1231-AC3: offers nothing without the role-grant operation', async () => {
     mount();
     await screen.findByText('No current assignments yet.');
     expect(screen.queryByRole('button', { name: 'Add a staff record' })).not.toBeInTheDocument();
-    expect(grants.fetchGrants).not.toHaveBeenCalled();
   });
 
-  it('B1231-AC3: a failed school read says so and retries', async () => {
+  it('B1231-AC3: without one current school it says why and offers no act', async () => {
     admitted.add('BP-GRANT-ISSUE-001');
-    grants.fetchGrants.mockRejectedValueOnce(new Error('down'));
-    const user = userEvent.setup();
+    school.current = null;
     mount();
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load. Try again.');
-    await user.click(screen.getByRole('button', { name: 'Retry: your school' }));
-    expect(await screen.findByRole('button', { name: 'Add a staff record' })).toBeInTheDocument();
+    expect(await screen.findByText(/does not name exactly one/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add a staff record' })).not.toBeInTheDocument();
   });
 });

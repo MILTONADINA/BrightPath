@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:466cee728990d0409a63903a5bc8f549658c7071b5c4ee283506eff4c61ade13",
-  "count": 3413,
+  "digest": "sha256:14b574e53f2d0f86acd6d02d6a408b10382028dc1243288d86887667d20e7baf",
+  "count": 3414,
   "unclassified_count": 67,
   "operations": [
     {
@@ -20475,6 +20475,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/transport/transport-vehicle-records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/accommodations",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accommodations",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-accommodations.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/accreditor-vocabulary-versions",

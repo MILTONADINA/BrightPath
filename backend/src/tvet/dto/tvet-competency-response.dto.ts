@@ -80,6 +80,15 @@ export class TvetCompetencyAccommodationView {
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
 }
 
+export class TvetCompetencyAccommodationPageView {
+  @ApiProperty({ type: [TvetCompetencyAccommodationView], maxItems: 100 })
+  data!: TvetCompetencyAccommodationView[];
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+  @ApiProperty({ type: 'integer' }) limit!: number;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  next_cursor!: string | null;
+}
+
 /** `TVET_AWARD_DECISION_SELECT` without the digest. */
 export class TvetCompetencyAwardDecisionView {
   @ApiProperty({ type: String, format: 'uuid' }) id!: string;

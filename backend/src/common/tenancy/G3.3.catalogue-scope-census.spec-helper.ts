@@ -1,3 +1,4 @@
+import { TvetCompetencyAccommodationsController } from '../../tvet/tvet-competency-accommodations.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
@@ -67,6 +68,9 @@ type Decider =
   | 'AlumniPolicyNamedApprover'
   // publishWirePrerequisite -> assertNamedApprover, on the held guard tx:
   | 'WirePrerequisiteNamedApprover'
+  // assertTvetCompetencyCapability, before any read. Its grant table is empty
+  // (owner decision open), so every caller is refused: fr-022 spec.
+  | 'TvetCompetencyServiceCapability'
   // Path school guard, then the service's live school_administrator grant at
   // that school (assertNominationReader, nominationAuthority).
   | 'NominationIssuerAuthority'
@@ -111,6 +115,11 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     AlumniWirePrerequisitesController,
     'publish',
     'WirePrerequisiteNamedApprover',
+  ],
+  [
+    TvetCompetencyAccommodationsController,
+    'list',
+    'TvetCompetencyServiceCapability',
   ],
 ];
 

@@ -5120,6 +5120,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',
@@ -12437,6 +12447,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
   },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
+  },
   ResearchProjectsController_create: {
     method: 'POST',
     path: '/api/v1/academic/research-projects',
@@ -15460,6 +15485,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/tvet/competency-assessments/{id}/certification-decision',
     tags: ['Institution rules (programmes)'],
+  },
+  TvetCompetencyAccommodationsController_list: {
+    method: 'GET',
+    path: '/api/v1/tvet/accommodations',
+    tags: ['TVET'],
   },
   TvetCompetencyAttemptsController_approveAccommodation: {
     method: 'POST',

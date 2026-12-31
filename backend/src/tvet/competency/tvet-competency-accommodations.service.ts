@@ -5,8 +5,12 @@ import {
 } from '@nestjs/common';
 import { assertTvetCompetencyCapability } from '../../common/capabilities/tvet-competency.capabilities';
 import { PrismaService } from '../../prisma/prisma.service';
-import type { TvetCompetencyApproveAccommodationDto } from '../dto/tvet-competency-versions.dto';
+import type {
+  TvetCompetencyAccommodationListQueryDto,
+  TvetCompetencyApproveAccommodationDto,
+} from '../dto/tvet-competency-versions.dto';
 import { assertTvetAccommodationDefined } from './tvet-competency-accommodation';
+import { listTvetAccommodationPage } from './tvet-competency-accommodation-list.helper';
 import { stripTvetDigest } from './tvet-competency-attempts.helper';
 import { writeTvetCompetencyAudit } from './tvet-competency-audit.helper';
 import {
@@ -26,6 +30,29 @@ import {
 @Injectable()
 export class TvetCompetencyAccommodationsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * FR-022: the approval records of one learner and unit version. Behind the
+   * same deny-by-default capability as the approval itself.
+   */
+  async listAccommodations(
+    tenantId: string,
+    query: TvetCompetencyAccommodationListQueryDto,
+    actor: TvetCompetencyActor,
+  ) {
+    assertTvetCompetencyCapability(
+      'tvet.competency.accommodation.approve',
+      actor.roles,
+    );
+    const school = await resolveTvetCompetencySchool(
+      this.prisma,
+      tenantId,
+      query.organization_id,
+      actor,
+    );
+    await assertTvetCompetencyStudent(this.prisma, school, query.student_id);
+    return listTvetAccommodationPage(this.prisma, school, query);
+  }
 
   async approveAccommodation(
     tenantId: string,

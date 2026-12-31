@@ -33,6 +33,17 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: the TVET accommodation list (feature 91 FR-022).
+  // Ledger BM-242. Reason: no registered id covers this read, and a list-A id
+  // would grow a release list. Verifier report: to be named at the join (cloud
+  // build report docs/evidence/cloud-reports/b1229-unavailable-tvet-options-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'tvet.accommodation.list',
+    requirement: 'BP-TVET-ACCOMMODATION-READ-001',
+    binding: 'GET /api/v1/tvet/accommodations',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

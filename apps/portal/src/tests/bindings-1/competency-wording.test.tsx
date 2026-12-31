@@ -44,7 +44,8 @@ function mount(ui: ReactNode) {
 
 async function chooseLearnerAndUnit() {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Learner ID'), LEARNER);
+  await user.click(screen.getByRole('combobox', { name: 'Learner' }));
+  await user.click(await screen.findByRole('option', { name: /Test Learner/ }));
   await user.click(await screen.findByRole('combobox', { name: /Competency unit version/ }));
   await user.keyboard('{ArrowDown}{Enter}');
   return user;
@@ -53,7 +54,22 @@ async function chooseLearnerAndUnit() {
 beforeEach(() => {
   vi.resetAllMocks();
   served.accommodations = undefined;
-  api.get.mockResolvedValue({ data: { data: [UNIT_VERSION] } });
+  api.get.mockImplementation((url: string) => {
+    if (url === '/students')
+      return Promise.resolve({
+        data: [
+          {
+            id: LEARNER,
+            organization_id: '70000000-0000-4000-8000-000000000001',
+            first_name: 'Test',
+            last_name: 'Learner',
+            admission_number: 'ADM-1',
+          },
+        ],
+      });
+    if (url === '/tvet/accommodations') return Promise.reject({ response: { status: 500 } });
+    return Promise.resolve({ data: { data: [UNIT_VERSION] } });
+  });
 });
 afterEach(() => {
   cleanup();
@@ -91,14 +107,13 @@ describe('AC1 unread histories are not available, never empty', () => {
 });
 
 describe('AC2 accommodation notice in the assessment dialog', () => {
-  it('AC2 says earlier approvals are not listed, requests nothing for them, and closes by keyboard', async () => {
+  it('AC2 says a failed approval read was not loaded, and closes by keyboard', async () => {
     const close = vi.fn();
     mount(<CompetencyAssessmentDialog open onOpenChange={close} />);
     const user = await chooseLearnerAndUnit();
     expect(
-      await screen.findByText(/previously approved accommodations is not available/i)
+      await screen.findByText(/approved accommodations: could not load\. try again\./i)
     ).toBeVisible();
-    expect(api.get.mock.calls.every(([url]) => url === '/tvet/competency-unit-versions')).toBe(true);
     expect((await axe(screen.getByRole('dialog'))).violations).toEqual([]);
     screen.getByRole('button', { name: 'Close' }).focus();
     await user.keyboard('{Enter}');
@@ -129,6 +144,6 @@ describe('AC2 accommodation notice in the assessment dialog', () => {
     expect(await screen.findByText('extra-time: approval REF-NEW')).toBeVisible();
     expect(screen.getByText('oral-alt: withdrawn, reference REF-WITHDRAWN')).toBeVisible();
     expect(screen.queryByText(/REF-OLD/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/previously approved accommodations/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/approved accommodations:/i)).not.toBeInTheDocument();
   });
 });

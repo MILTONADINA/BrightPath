@@ -16,7 +16,6 @@ vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: api }));
 vi.mock('@/hooks/useFeatureFlag', () => ({ useFeatureFlag: vi.fn() }));
 
 import {
-  useCompetencyAccommodations,
   useCompetencyRuleVersion,
 } from '@/hooks/useTvet/competencyAttempts';
 import {
@@ -52,7 +51,6 @@ function expectNoTransport() {
 describe('reads and writes with no published operation refuse without transport', () => {
   it.each<[string, () => UseQueryResult<unknown, Error>]>([
     ['rule version', () => useCompetencyRuleVersion('school-1', 'rule-1')],
-    ['accommodations', () => useCompetencyAccommodations('school-1', 'learner-1', 'version-1')],
   ])(
     'PB-02 %s is not available, classified as unavailable, and not requested',
     async (_name, hook) => {

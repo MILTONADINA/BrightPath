@@ -62,6 +62,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 import { TvetStatsController } from './tvet-stats.controller';
 import { TvetCompetencyUnitsController } from './tvet-competency-units.controller';
 import { TvetCompetencyAttemptsController } from './tvet-competency-attempts.controller';
+import { TvetCompetencyAccommodationsController } from './tvet-competency-accommodations.controller';
 import { TvetCompetencyAwardsController } from './tvet-competency-awards.controller';
 import { TvetCompetencyUnitsService } from './competency/tvet-competency-units.service';
 import { TvetCompetencyAttemptsService } from './competency/tvet-competency-attempts.service';
@@ -108,6 +109,7 @@ const TVET_CONTROLLERS = [
   TvetEquipmentController,
   TvetCompetencyUnitsController,
   TvetCompetencyAttemptsController,
+  TvetCompetencyAccommodationsController,
   TvetCompetencyAwardsController,
   TvetCompetencyProgrammesController,
   TvetAssessorQualificationController,

@@ -85,7 +85,7 @@ export function useCompetencyAttempts(
   });
 }
 
-/** FR-017: approval records have no published read; only this session's are shown. */
+/** FR-022: GET /tvet/accommodations, the newest 100 of one learner and unit version. */
 export function useCompetencyAccommodations(
   organizationId: string | null,
   studentId: string,
@@ -95,8 +95,16 @@ export function useCompetencyAccommodations(
     queryKey: COMPETENCY_ATTEMPT_KEYS.accommodations(organizationId, studentId, unitVersionId),
     enabled: Boolean(organizationId && studentId && unitVersionId),
     retry: false,
-    queryFn: async (): Promise<Paged<CompetencyAccommodation>> => {
-      throw readNotAvailable('The list of approved accommodations');
+    queryFn: async () => {
+      const res = await backendApi.get('/tvet/accommodations', {
+        params: {
+          organization_id: organizationId,
+          student_id: studentId,
+          unit_version_id: unitVersionId,
+          limit: 100,
+        },
+      });
+      return unwrapCompetency<{ data: CompetencyAccommodation[]; next_cursor: string | null }>(res.data);
     },
   });
 }

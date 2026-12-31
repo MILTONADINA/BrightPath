@@ -84,8 +84,10 @@ describe('affected screens: real MUI, axe and keyboard', () => {
   it('J058 unavailable history stays partial and assessment dialog can be closed by keyboard', async () => {
     const user = userEvent.setup();
     const close = vi.fn();
+    api.get.mockResolvedValue({ data: [{ id: '11111111-1111-4111-8111-111111111111', organization_id: 'school-1', first_name: 'Test', last_name: 'Learner', admission_number: 'ADM-1' }] });
     mount(<CompetencyAssessmentDialog open onOpenChange={close} />);
-    await user.type(screen.getByLabelText('Learner ID'), '11111111-1111-4111-8111-111111111111');
+    await user.click(screen.getByRole('combobox', { name: 'Learner' }));
+    await user.click(await screen.findByRole('option', { name: /Test Learner/ }));
     await user.click(screen.getByRole('combobox', { name: 'Competency unit version' }));
     await user.keyboard('{ArrowDown}{Enter}');
     await screen.findByText(/full attempt history is not available/i);
@@ -93,7 +95,7 @@ describe('affected screens: real MUI, axe and keyboard', () => {
     screen.getByRole('button', { name: 'Close' }).focus();
     await user.keyboard('{Enter}');
     expect(close).toHaveBeenCalledWith(false);
-    expect(api.get).not.toHaveBeenCalled();
+    expect(api.get.mock.calls.every(([url]) => url === '/students')).toBe(true);
   });
 
   it('J060 unavailable history does not become a successful empty base; learner inputs remain keyboard accessible', async () => {

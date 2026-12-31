@@ -44,6 +44,40 @@ export class TvetCompetencySchoolQueryDto {
   limit?: number;
 }
 
+/** A live keyset list: no page or offset parameter. */
+export class TvetCompetencyAccommodationListQueryDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Leaf school the request is scoped to',
+  })
+  @IsUUID()
+  organization_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  student_id!: string;
+
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  unit_version_id!: string;
+
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'next_cursor of the previous page',
+  })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+}
+
 export class TvetCompetencyProgressQueryDto extends TvetCompetencySchoolQueryDto {
   @ApiProperty({ format: 'uuid' })
   @IsUUID()

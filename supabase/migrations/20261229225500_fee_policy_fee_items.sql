@@ -1,7 +1,7 @@
 -- BP-FEE-POLICY-PUBLISH-001 / BP-INVOICE-ISSUE-001 (features/feature-19 FR-015.a and
 -- FR-019.a; CTO money ruling 2026-12-23, ledger BM-083): a fee-policy version may be made of
--- fee items. Additive: four new columns, two CHECK constraints widened, and the
--- fee-structure lineage key. No stored row is
+-- fee items. Additive: five new columns, two CHECK constraints widened, and the
+-- fee lineage key. No stored row is
 -- rewritten; every existing published version still holds at least one fee structure.
 --
 -- Restore path: revert the code first. While no published version has zero fee structures,
@@ -59,19 +59,19 @@ ALTER TABLE public.finance_obligation_batch_items
     )
   );
 
--- FR-019.a: a replacement fee structure carries the lineage of the one it replaces (the
--- id of the chain's first structure), so a price correction is not billed twice. NULL:
+-- FR-019.a: a replacement fee carries the lineage of the one it replaces, so a price
+-- correction is not billed twice. The value is the id of the first fee structure, or the
+-- item_key of the first fee item, of the chain, so it can cross the two kinds and has no
+-- foreign key; the server takes it from a row of the same tenant, school and year. NULL:
 -- no replacement recorded. Recorded once, by a person; never derived.
 ALTER TABLE public.fee_structures
   ADD COLUMN IF NOT EXISTS lineage_id uuid;
 ALTER TABLE public.fee_structures
-  ADD CONSTRAINT fee_structures_tenant_id_id_key UNIQUE (tenant_id, id);
-ALTER TABLE public.fee_structures
   ADD CONSTRAINT fee_structures_lineage_not_self CHECK (lineage_id <> id);
-ALTER TABLE public.fee_structures
-  ADD CONSTRAINT fee_structures_lineage_fkey
-  FOREIGN KEY (tenant_id, lineage_id) REFERENCES public.fee_structures (tenant_id, id);
 CREATE INDEX IF NOT EXISTS idx_fee_structures_lineage
   ON public.fee_structures (tenant_id, lineage_id);
+ALTER TABLE public.finance_fee_items
+  ADD COLUMN IF NOT EXISTS lineage_id uuid
+  CONSTRAINT finance_fee_items_lineage_not_self CHECK (lineage_id <> item_key);
 
 COMMIT;

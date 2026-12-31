@@ -144,7 +144,7 @@ const yearIssuers = [randomUUID(), randomUUID(), randomUUID()];
 /** Enrolled in grade 3 by the two-term case, for term 1 and then term 2. */
 const termLearner = randomUUID();
 /** Issuers for the billing period cases, for the same batch limit. */
-const periodIssuers = Array.from({ length: 12 }, () => randomUUID());
+const periodIssuers = Array.from({ length: 16 }, () => randomUUID());
 /** One structure per declared billing frequency. */
 const [termFee, yearFee, monthFee] = [randomUUID(), randomUUID(), randomUUID()];
 /** One structure per policy of the legacy bulk cases. */
@@ -1793,4 +1793,133 @@ it('FR-019.a recording the replacement on the real route leaves the refused lear
     },
   });
   expect(lines).toHaveLength(1);
+});
+
+/** FR-019.a: a fee billed in term 1, then another put in its place for term 2. */
+async function billedThenSwapped(
+  issuer: string,
+  old: { fee_structure_ids?: string[]; fee_item_ids?: string[] },
+  next: { fee_structure_ids?: string[]; fee_item_ids?: string[] },
+) {
+  const { working, first } = await structureOrItemPolicy(old);
+  await moveToTerm(term1);
+  await issue(first, undefined, issuer).expect(201);
+  const latest = await republish(working, {
+    fee_structure_ids: [],
+    fee_item_ids: [],
+    ...next,
+  });
+  await moveToTerm(term2);
+  return async () => result(await issue(latest, term2, issuer), learner3);
+}
+
+async function structureOrItemPolicy(fees: object) {
+  const working = await draft({
+    fee_structure_ids: [],
+    cohort_all_grades: false,
+    cohort_grade_level_id: grade3,
+    ...fees,
+  });
+  const response = await publish(working);
+  expect([response.status, response.body]).toMatchObject([201, {}]);
+  return { working, first: data<Version & { policy_id: string }>(response) };
+}
+
+const gradeItem = (name: string, replaced: Record<string, string> = {}) =>
+  item(name, '30.00', {
+    cohort_grade_level_id: grade3,
+    category: 'levy',
+    ...replaced,
+  });
+
+const patchStructure = (id: string, body: object) =>
+  request(server())
+    .patch(`/api/v1/finance/fee-structures/${id}`)
+    .set('Authorization', bearer(labelBursar))
+    .set('Idempotency-Key', randomUUID())
+    .send(body);
+
+it('FR-019.a a billed structure replaced by a fee item is refused until recorded, then billed once', async () => {
+  const issuer = periodIssuers[11];
+  const old = await ownStructure('Swap levy', 'annual');
+  const run = await billedThenSwapped(
+    issuer,
+    { fee_structure_ids: [old] },
+    { fee_item_ids: [await gradeItem('Swap levy item')] },
+  );
+  expect(await run()).toEqual(
+    refusedAs('unrecorded_fee_replacement', 'Swap levy item'),
+  );
+  const recorded = await billedThenSwapped(
+    issuer,
+    {
+      fee_structure_ids: [await ownStructure('Swap levy two', 'annual')],
+    },
+    {
+      fee_item_ids: [
+        await gradeItem('Swap levy recorded', {
+          replaces_fee_structure_id: await store.fee_structures
+            .findFirstOrThrow({
+              where: { tenant_id: tenant, name: 'Swap levy two' },
+            })
+            .then((row) => row.id),
+        }),
+      ],
+    },
+  );
+  expect(await recorded()).toEqual(
+    refusedAs('existing_obligation', 'Swap levy recorded'),
+  );
+});
+
+it('FR-019.a a billed fee item replaced by a structure is refused until recorded on the structure route', async () => {
+  const issuer = periodIssuers[12];
+  const old = await gradeItem('Reverse levy');
+  const next = await ownStructure('Reverse levy structure', 'annual');
+  const run = await billedThenSwapped(
+    issuer,
+    { fee_item_ids: [old] },
+    { fee_structure_ids: [next] },
+  );
+  expect(await run()).toEqual(
+    refusedAs('unrecorded_fee_replacement', 'Reverse levy structure'),
+  );
+  await patchStructure(next, { replaces_fee_item_id: old }).expect(200);
+  expect(await run()).toEqual(
+    refusedAs('existing_obligation', 'Reverse levy structure'),
+  );
+});
+
+it('FR-019.a A billed, B unrecorded, C replacing B is still refused; linking B to A closes the gap', async () => {
+  const issuer = periodIssuers[13];
+  const a = await ownStructure('Hole levy A', 'annual');
+  const b = await ownStructure('Hole levy B', 'annual');
+  const c = await ownStructure('Hole levy C', 'annual');
+  await patchStructure(c, { replaces_fee_structure_id: b }).expect(200);
+  const run = await billedThenSwapped(
+    issuer,
+    { fee_structure_ids: [a] },
+    { fee_structure_ids: [c] },
+  );
+  expect(await run()).toEqual(
+    refusedAs('unrecorded_fee_replacement', 'Hole levy C'),
+  );
+  await patchStructure(b, { replaces_fee_structure_id: a }).expect(200);
+  expect(await run()).toEqual(refusedAs('existing_obligation', 'Hole levy C'));
+});
+
+it('FR-019.a a recorded target that was never billed lifts nothing', async () => {
+  const issuer = periodIssuers[14];
+  const a = await ownStructure('Target levy A', 'annual');
+  const never = await ownStructure('Target levy never billed', 'annual');
+  const next = await ownStructure('Target levy next', 'annual');
+  await patchStructure(next, { replaces_fee_structure_id: never }).expect(200);
+  const run = await billedThenSwapped(
+    issuer,
+    { fee_structure_ids: [a] },
+    { fee_structure_ids: [next] },
+  );
+  expect(await run()).toEqual(
+    refusedAs('unrecorded_fee_replacement', 'Target levy next'),
+  );
 });

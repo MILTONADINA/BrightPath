@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=96 UNCATALOGUED=4001 NOT-ENABLED=655; unsuppressed failures=4656. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=96 UNCATALOGUED=3992 NOT-ENABLED=659; unsuppressed failures=4651. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -1894,12 +1894,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | RecordSettlementPage / /finance/adjustments/settlements/new | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
-| FeeDraftsPage / /finance/collection/fee-drafts | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
-| FeeDraftsPage / /finance/collection/fee-drafts | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
-| FeeDraftsPage / /finance/collection/fee-drafts | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | FeeDraftsPage / /finance/collection/fee-drafts | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeeStructuresController_findAllFeeStructures | GET /api/v1/finance/fee-structures | — | no | UNCATALOGUED | apps/portal/src/lib/api/financial/fee-structure-pages.ts:9 |
 | FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
 | FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_login | POST /api/v1/auth/web-session/login | auth.bff.web_session_login | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:170 |
 | FeeDraftsPage / /finance/collection/fee-drafts | BffWebSessionController_refresh | POST /api/v1/auth/web-session/refresh | auth.bff.web_session_refresh | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:182 |
@@ -1917,10 +1913,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_publishFeePolicy | POST /api/v1/finance/fee-policy-drafts/:id/publish | finance.fee_policy.publish | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:122 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_listFeePolicies | GET /api/v1/finance/fee-policy-drafts | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/collection-api.ts:78 |
 | FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyController_createFeePolicy | POST /api/v1/finance/fee-policy-drafts | finance.fee_policy_draft.create | yes | OK | apps/portal/src/pages/finance/collection/collection-api.ts:89 |
-| FeeDraftsPage / /finance/collection/fee-drafts | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/use-fee-choices.ts:59 |
-| FeeItemsPage / /finance/collection/fee-items | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
-| FeeItemsPage / /finance/collection/fee-items | AcademicGradeLevelsController_findAllGradeLevels | GET /api/v1/academic/grade-levels | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
-| FeeItemsPage / /finance/collection/fee-items | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:41 |
+| FeeDraftsPage / /finance/collection/fee-drafts | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:41 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -1936,10 +1930,11 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | GET :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/bounded-fetch.ts:50 |
 | FeeItemsPage / /finance/collection/fee-items | (no generated operation) | POST /api/v1/auth/web-session/revoke-all | — | no | UNCATALOGUED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
 | FeeItemsPage / /finance/collection/fee-items | BffWebSessionController_logout | POST /api/v1/auth/web-session/logout | auth.bff.web_session_logout | no | NOT-ENABLED | apps/portal/src/lib/web-session/session-revocation.ts:16 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:41 |
+| FeeItemsPage / /finance/collection/fee-items | FinanceFeePolicyChoicesController_choices | GET /api/v1/finance/fee-policy-choices | finance.fee_policy_choices.read | no | NOT-ENABLED | apps/portal/src/pages/finance/collection/fee-choices-api.ts:41 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_list | GET /api/v1/finance/fee-items | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/fee-item-api.ts:27 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_create | POST /api/v1/finance/fee-items | finance.fee_item.create | yes | OK | apps/portal/src/pages/finance/collection/fee-item-api.ts:35 |
 | FeeItemsPage / /finance/collection/fee-items | FinanceFeeItemController_supersede | POST /api/v1/finance/fee-items/:id/supersede | finance.fee_item.supersede | yes | OK | apps/portal/src/pages/finance/collection/fee-item-api.ts:47 |
-| FeeItemsPage / /finance/collection/fee-items | OrganizationController_getSchoolBasic | GET /api/v1/organization/schools/:id/basic | — | no | UNCATALOGUED | apps/portal/src/pages/finance/collection/use-fee-choices.ts:59 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | ObligationIssuePage / /finance/collection/issue | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
 | ObligationIssuePage / /finance/collection/issue | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |

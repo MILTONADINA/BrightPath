@@ -103,6 +103,8 @@ async function readGroup(
             category: true,
             amount: true,
             term_id: true,
+            item_key: true,
+            lineage_id: true,
           },
           orderBy: { id: 'asc' },
           take: itemIds.length,
@@ -117,9 +119,13 @@ async function readGroup(
     const billable = own.filter(
       (fee) => billingPeriod(fee.billing_frequency) !== 'UNSUPPORTED',
     );
-    // FR-019.a: two structures of one lineage are one fee; never both.
-    const lineages = billable.map((fee) => fee.lineage_id ?? fee.id);
-    const doubled = billable.filter(
+    // FR-019.a: two fees of one lineage, of either kind, are one fee.
+    const named = [...billable, ...chosen];
+    const lineages = [
+      ...billable.map((fee) => fee.lineage_id ?? fee.id),
+      ...chosen.map((item) => item.lineage_id ?? item.item_key),
+    ];
+    const doubled = named.filter(
       (fee, at) => lineages.indexOf(lineages[at]) !== at,
     );
     const missing = [

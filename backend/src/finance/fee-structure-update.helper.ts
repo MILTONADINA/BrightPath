@@ -12,7 +12,10 @@ import {
   feeStructureWriteScopeWhere,
   resolveFeeStructureUpdateOrganization,
 } from './fee-structure-organization-scope.helper';
-import { recordReplacement } from './fee-structure-lineage.helper';
+import {
+  namesReplaced,
+  recordReplacement,
+} from './fee-structure-lineage.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 
 function normalized(value: string): string {
@@ -191,7 +194,7 @@ export function updateFinanceFeeStructureSerialized(
           );
       }
 
-      const lineage = dto.replaces_fee_structure_id
+      const lineage = namesReplaced(dto)
         ? await recordReplacement(
             tx,
             tenantId,
@@ -200,7 +203,7 @@ export function updateFinanceFeeStructureSerialized(
               organization_id: organizationId,
               academic_year_id: academicYearId,
             },
-            dto.replaces_fee_structure_id,
+            dto,
           )
         : undefined;
       const updated = await tx.fee_structures.update({

@@ -7,7 +7,10 @@ import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
 import { resolveFeeStructureCreateOrganization } from './fee-structure-organization-scope.helper';
 import { assertFeeStructureNotInUse } from './fee-structure-update.helper';
 import { withFeeCatalogLock } from './fee-catalog-lock.helper';
-import { replacementLineage } from './fee-structure-lineage.helper';
+import {
+  namesReplaced,
+  replacementLineage,
+} from './fee-structure-lineage.helper';
 import { exactInsensitive } from '../common/exact-identifier.helper';
 
 function normalized(value: string): string {
@@ -62,12 +65,12 @@ export function createFinanceFeeStructureSerialized(
       const name = normalized(dto.name);
       const category = normalized(dto.category);
       const billingFrequency = normalized(dto.billing_frequency);
-      const lineage = dto.replaces_fee_structure_id
+      const lineage = namesReplaced(dto)
         ? await replacementLineage(
             tx,
             tenantId,
             { organizationId, academicYearId: dto.academic_year_id },
-            dto.replaces_fee_structure_id,
+            dto,
           )
         : null;
       const existing = await tx.fee_structures.findFirst({

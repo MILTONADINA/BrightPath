@@ -5605,6 +5605,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/fee-items/{id}/supersede',
     tags: ['Finance'],
   },
+  FinanceFeePolicyChoicesController_choices: {
+    method: 'GET',
+    path: '/api/v1/finance/fee-policy-choices',
+    tags: ['Finance'],
+  },
   FinanceFeePolicyController_createFeePolicy: {
     method: 'POST',
     path: '/api/v1/finance/fee-policy-drafts',

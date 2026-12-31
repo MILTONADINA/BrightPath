@@ -1,6 +1,6 @@
 import { splitAlreadyBilled } from './finance-obligation-billed.helper';
 import type { FrozenFeeLine } from './finance-obligation-capture.helper';
-import { judgeStructures } from './finance-obligation-structure-lineage.helper';
+import { judgeFees } from './finance-obligation-fee-lineage.helper';
 
 /** features/feature-19 FR-019.a: a resumed batch never bills a yearly fee twice. */
 const line = (period?: string): FrozenFeeLine => ({
@@ -48,13 +48,15 @@ const split = (fee: FrozenFeeLine, termId: string | null) =>
     [fee],
   );
 
+const use = (structureId: string) => ({ structureId, itemId: null });
+
 const judge = (
   lines: { structureId: string; perTerm: boolean }[],
   heldId: string,
   heldTerm: string | null,
   termId: string | null,
 ) =>
-  judgeStructures(
+  judgeFees(
     {
       fee_structures: {
         findMany: jest.fn().mockResolvedValue(
@@ -68,8 +70,8 @@ const judge = (
       },
     } as never,
     { tenantId: 't', organizationId: 'o' },
-    lines,
-    [{ structureId: heldId, termId: heldTerm }],
+    lines.map((row) => ({ ...use(row.structureId), perTerm: row.perTerm })),
+    [{ ...use(heldId), termId: heldTerm }],
     termId,
   );
 
@@ -88,9 +90,9 @@ describe('splitAlreadyBilled', () => {
   it('a TERM line in a batch with a term counts only that term and invoices without one', async () => {
     const rows = (term: string | null) =>
       judge([{ structureId: 'fs', perTerm: true }], 'fs', term, 'term-2');
-    expect((await rows('term-1')).billed.size).toBe(0);
-    expect((await rows('term-2')).billed.size).toBe(1);
-    expect((await rows(null)).billed.size).toBe(1);
+    expect(await rows('term-1')).toEqual(['due']);
+    expect(await rows('term-2')).toEqual(['billed']);
+    expect(await rows(null)).toEqual(['billed']);
   });
 
   it('a held structure the version still holds is not one it replaces', async () => {
@@ -98,12 +100,7 @@ describe('splitAlreadyBilled', () => {
       structureId,
       perTerm: false,
     }));
-    const verdict = await judge(both, 'fs', null, null);
-    expect([[...verdict.billed], [...verdict.unrecorded]]).toEqual([
-      ['fs'],
-      [],
-    ]);
-    const dropped = await judge([both[1]], 'fs', null, null);
-    expect([...dropped.unrecorded]).toEqual(['other']);
+    expect(await judge(both, 'fs', null, null)).toEqual(['billed', 'due']);
+    expect(await judge([both[1]], 'fs', null, null)).toEqual(['unrecorded']);
   });
 });

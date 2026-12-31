@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 247,
+  "catalogue_entry_count": 248,
   "counts": {
     "OK": 96,
-    "UNCATALOGUED": 4001,
-    "NOT-ENABLED": 655
+    "UNCATALOGUED": 3992,
+    "NOT-ENABLED": 659
   },
-  "failures": 4656,
+  "failures": 4651,
   "screens": [
     {
       "route": "/teacher/home",
@@ -962,7 +962,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 22
+      "call_sites": 20
     },
     {
       "route": "/finance/collection/fee-drafts",
@@ -981,7 +981,7 @@
         "BP-FEE-POLICY-PUBLISH-001"
       ],
       "reason": "List A rows 36-42,47-49: manual finance, drafts and publication. Include mixed legacy entry points; provider, export and refund calls within them are findings, never profile grants.",
-      "call_sites": 24
+      "call_sites": 21
     },
     {
       "route": "/finance/collection/issue",
@@ -45099,78 +45099,6 @@
     {
       "screen": "FeeDraftsPage",
       "route": "/finance/collection/fee-drafts",
-      "operation": "AcademicController_findAllYears",
-      "binding": "GET /api/v1/academic/years",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-list-pages.ts:68",
-      "column": 28,
-      "source_path": "/academic/years",
-      "expression": "backendApi.get<unknown>(path, {",
-      "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:51",
-        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:74",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:65",
-        "apps/portal/src/lib/api/academic-list-pages.ts:79",
-        "apps/portal/src/lib/api/academic-list-pages.ts:61"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "FeeDraftsPage",
-      "route": "/finance/collection/fee-drafts",
-      "operation": "AcademicGradeLevelsController_findAllGradeLevels",
-      "binding": "GET /api/v1/academic/grade-levels",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-list-pages.ts:68",
-      "column": 28,
-      "source_path": "/academic/grade-levels",
-      "expression": "backendApi.get<unknown>(path, {",
-      "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:51",
-        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:74",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:65",
-        "apps/portal/src/lib/api/academic-list-pages.ts:79",
-        "apps/portal/src/lib/api/academic-list-pages.ts:61"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "FeeDraftsPage",
-      "route": "/finance/collection/fee-drafts",
-      "operation": "AcademicTermsController_findAllTerms",
-      "binding": "GET /api/v1/academic/terms",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-list-pages.ts:68",
-      "column": 28,
-      "source_path": "/academic/terms",
-      "expression": "backendApi.get<unknown>(path, {",
-      "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:51",
-        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:74",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:65",
-        "apps/portal/src/lib/api/academic-list-pages.ts:79",
-        "apps/portal/src/lib/api/academic-list-pages.ts:61"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "FeeDraftsPage",
-      "route": "/finance/collection/fee-drafts",
       "operation": "(no generated operation)",
       "binding": "{*} :dynamic",
       "catalogue_id": null,
@@ -45219,28 +45147,6 @@
         "apps/portal/src/lib/web-session/bff-session-http.ts:49",
         "apps/portal/src/lib/api/auth/web-session-helpers.ts:111",
         "apps/portal/src/lib/api/auth/bff-mfa-http.ts:20"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "FeeDraftsPage",
-      "route": "/finance/collection/fee-drafts",
-      "operation": "FinanceFeeStructuresController_findAllFeeStructures",
-      "binding": "GET /api/v1/finance/fee-structures",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/financial/fee-structure-pages.ts:9",
-      "column": 30,
-      "source_path": "/finance/fee-structures",
-      "expression": "backendApi.get<RawFeeStructureListWireRow[]>(",
-      "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:51",
-        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
-        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
-        "apps/portal/src/pages/finance/collection/FeeStructurePicker.tsx:10",
-        "apps/portal/src/lib/api/financial/fee-structure-pages.ts:6"
       ],
       "allowlist_reason": null
     },
@@ -45650,94 +45556,44 @@
     {
       "screen": "FeeDraftsPage",
       "route": "/finance/collection/fee-drafts",
-      "operation": "OrganizationController_getSchoolBasic",
-      "binding": "GET /api/v1/organization/schools/:id/basic",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/finance/collection/use-fee-choices.ts:59",
-      "column": 28,
-      "source_path": "/organization/schools/{*}/basic",
-      "expression": "backendApi.get<Choice>(`/organization/schools/${id}/basic`)",
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:41",
+      "column": 19,
+      "source_path": "/finance/fee-policy-choices?{*}",
+      "expression": "backendApi",
       "import_chain": [
         "apps/portal/src/routes/finance.routes.tsx:51",
         "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
         "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:74",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55"
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:29"
       ],
       "allowlist_reason": null
     },
     {
-      "screen": "FeeItemsPage",
-      "route": "/finance/collection/fee-items",
-      "operation": "AcademicController_findAllYears",
-      "binding": "GET /api/v1/academic/years",
-      "catalogue_id": null,
-      "requirement_id": null,
+      "screen": "FeeDraftsPage",
+      "route": "/finance/collection/fee-drafts",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
       "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-list-pages.ts:68",
-      "column": 28,
-      "source_path": "/academic/years",
-      "expression": "backendApi.get<unknown>(path, {",
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:41",
+      "column": 19,
+      "source_path": "/finance/fee-policy-choices",
+      "expression": "backendApi",
       "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:74",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:65",
-        "apps/portal/src/lib/api/academic-list-pages.ts:79",
-        "apps/portal/src/lib/api/academic-list-pages.ts:61"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "FeeItemsPage",
-      "route": "/finance/collection/fee-items",
-      "operation": "AcademicGradeLevelsController_findAllGradeLevels",
-      "binding": "GET /api/v1/academic/grade-levels",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-list-pages.ts:68",
-      "column": 28,
-      "source_path": "/academic/grade-levels",
-      "expression": "backendApi.get<unknown>(path, {",
-      "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:74",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:65",
-        "apps/portal/src/lib/api/academic-list-pages.ts:79",
-        "apps/portal/src/lib/api/academic-list-pages.ts:61"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "FeeItemsPage",
-      "route": "/finance/collection/fee-items",
-      "operation": "AcademicTermsController_findAllTerms",
-      "binding": "GET /api/v1/academic/terms",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/lib/api/academic-list-pages.ts:68",
-      "column": 28,
-      "source_path": "/academic/terms",
-      "expression": "backendApi.get<unknown>(path, {",
-      "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:74",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:65",
-        "apps/portal/src/lib/api/academic-list-pages.ts:79",
-        "apps/portal/src/lib/api/academic-list-pages.ts:61"
+        "apps/portal/src/routes/finance.routes.tsx:51",
+        "apps/portal/src/pages/finance/collection/FeeDraftsPage.tsx:45",
+        "apps/portal/src/pages/finance/collection/FeeDraftEditor.tsx:39",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:29"
       ],
       "allowlist_reason": null
     },
@@ -46118,6 +45974,50 @@
     {
       "screen": "FeeItemsPage",
       "route": "/finance/collection/fee-items",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:41",
+      "column": 19,
+      "source_path": "/finance/fee-policy-choices?{*}",
+      "expression": "backendApi",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
+        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:29"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeItemsPage",
+      "route": "/finance/collection/fee-items",
+      "operation": "FinanceFeePolicyChoicesController_choices",
+      "binding": "GET /api/v1/finance/fee-policy-choices",
+      "catalogue_id": "finance.fee_policy_choices.read",
+      "requirement_id": "finance.fee_policy_choices.read",
+      "enabled_in_profile": false,
+      "verdict": "NOT-ENABLED",
+      "location": "apps/portal/src/pages/finance/collection/fee-choices-api.ts:41",
+      "column": 19,
+      "source_path": "/finance/fee-policy-choices",
+      "expression": "backendApi",
+      "import_chain": [
+        "apps/portal/src/routes/finance.routes.tsx:57",
+        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
+        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
+        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55",
+        "apps/portal/src/pages/finance/collection/fee-choices-api.ts:29"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "FeeItemsPage",
+      "route": "/finance/collection/fee-items",
       "operation": "FinanceFeeItemController_list",
       "binding": "GET /api/v1/finance/fee-items",
       "catalogue_id": null,
@@ -46174,28 +46074,6 @@
         "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
         "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
         "apps/portal/src/pages/finance/collection/fee-item-api.ts:41"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "FeeItemsPage",
-      "route": "/finance/collection/fee-items",
-      "operation": "OrganizationController_getSchoolBasic",
-      "binding": "GET /api/v1/organization/schools/:id/basic",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/finance/collection/use-fee-choices.ts:59",
-      "column": 28,
-      "source_path": "/organization/schools/{*}/basic",
-      "expression": "backendApi.get<Choice>(`/organization/schools/${id}/basic`)",
-      "import_chain": [
-        "apps/portal/src/routes/finance.routes.tsx:57",
-        "apps/portal/src/pages/finance/collection/FeeItemsPage.tsx:83",
-        "apps/portal/src/pages/finance/collection/FeeItemEditor.tsx:70",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:74",
-        "apps/portal/src/pages/finance/collection/use-fee-choices.ts:55"
       ],
       "allowlist_reason": null
     },
@@ -46653,7 +46531,7 @@
         "apps/portal/src/routes/finance.routes.tsx:52",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:244",
         "apps/portal/src/pages/finance/collection/ObligationIssuePage.tsx:197",
-        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:24",
+        "apps/portal/src/pages/finance/collection/ObligationBatchResults.tsx:26",
         "apps/portal/src/pages/finance/collection/collection-batch-api.ts:58"
       ],
       "allowlist_reason": null

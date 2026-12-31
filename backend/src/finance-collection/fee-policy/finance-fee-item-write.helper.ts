@@ -24,6 +24,10 @@ import type {
   FinanceFeeItemCreateDto,
   FinanceFeeItemSupersedeDto,
 } from './finance-fee-item.dto';
+import {
+  namesReplaced,
+  replacementLineage,
+} from '../../finance/fee-structure-lineage.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -131,6 +135,9 @@ export async function createFeeItemInTx(
   };
   await assertFeeItemScope(tx, itemScope);
   await assertNoOverlap(tx, itemScope, dto);
+  const lineage = namesReplaced(dto)
+    ? await replacementLineage(tx, actor.tenantId, itemScope, dto)
+    : null;
   const id = randomUUID();
   const row = await tx.finance_fee_items.create({
     data: {
@@ -138,6 +145,7 @@ export async function createFeeItemInTx(
       tenant_id: actor.tenantId,
       organization_id: dto.organization_id,
       item_key: id,
+      lineage_id: lineage,
       version: 1,
       status: 'current',
       academic_year_id: dto.academic_year_id,
@@ -251,6 +259,7 @@ export async function supersedeFeeItemInTx(
       tenant_id: tenantId,
       organization_id: prior.organization_id,
       item_key: prior.item_key,
+      lineage_id: prior.lineage_id,
       version: prior.version + 1,
       status: 'current',
       supersedes_id: prior.id,

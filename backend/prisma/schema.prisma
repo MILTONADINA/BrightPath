@@ -196,6 +196,7 @@ model academic_departments {
   tenants                                           tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   academic_programs                                 academic_programs[]
   university_courses                                university_courses[]
+  university_course_versions university_course_versions[]
 
   @@unique([tenant_id, code])
   @@index([chair_id], map: "idx_academic_departments_chair_id_fk")
@@ -5017,6 +5018,7 @@ model organizations {
   alumni_external_profiles       alumni_external_profiles[]
   alumni_free_text               alumni_free_text[]
   alumni_grant_withdrawal_events alumni_grant_withdrawal_events[]
+  university_course_versions university_course_versions[]
 
   @@unique([tenant_id, id], map: "idx_organizations_tenant_org_identity")
   @@unique([id, tenant_id], map: "organizations_id_tenant_key")
@@ -7419,6 +7421,7 @@ model tenants {
   rights_export_capabilities                        rights_export_capabilities[]
   subscription_policies                  subscription_policies[]
   access_write_fences access_write_fences[]
+  university_course_versions university_course_versions[]
 
   @@index([country_preset_id], map: "idx_tenants_country_preset_id")
   @@index([created_at(sort: Desc)], map: "idx_tenants_created_at")
@@ -8179,13 +8182,49 @@ model university_courses {
   metadata             Json?                @default("{}")
   created_at           DateTime?            @default(now()) @db.Timestamptz(6)
   updated_at           DateTime?            @default(now()) @db.Timestamptz(6)
+  retired_at           DateTime?            @db.Timestamptz(6)
+  retired_by           String?              @db.Uuid
   course_sections      course_sections[]
   academic_departments academic_departments @relation(fields: [department_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   tenants              tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@unique([tenant_id, code])
+  @@index([tenant_id, code], map: "university_courses_tenant_code_idx")
   @@index([department_id], map: "idx_university_courses_department")
   @@index([tenant_id], map: "idx_university_courses_tenant")
+  @@schema("public")
+}
+
+model university_course_versions {
+  id                   String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id            String               @db.Uuid
+  organization_id      String               @db.Uuid
+  course_id            String               @db.Uuid
+  department_id        String               @db.Uuid
+  version              Int
+  state                String
+  code                 String
+  name                 String
+  description          String?
+  credits              Int
+  lecture_hours        Int                  @default(0)
+  lab_hours            Int                  @default(0)
+  tutorial_hours       Int                  @default(0)
+  revision             Int                  @default(1)
+  editor_ids           String[]             @default([]) @db.Uuid
+  intent_id            String?              @db.Uuid
+  published_by         String?              @db.Uuid
+  published_at         DateTime?            @db.Timestamptz(6)
+  created_at           DateTime             @default(now()) @db.Timestamptz(6)
+  updated_at           DateTime             @default(now()) @db.Timestamptz(6)
+  tenants              tenants              @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  organizations        organizations        @relation(fields: [organization_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  academic_departments academic_departments @relation(fields: [department_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([tenant_id, course_id, version], map: "university_course_versions_version_key")
+  @@unique([tenant_id, intent_id], map: "university_course_versions_intent_key")
+  @@index([tenant_id, organization_id, state, id], map: "university_course_versions_school_idx")
+  @@index([department_id], map: "university_course_versions_department_idx")
+  @@index([organization_id], map: "university_course_versions_organization_idx")
   @@schema("public")
 }
 

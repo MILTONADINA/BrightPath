@@ -71,88 +71,61 @@ export function catalogueWorld() {
   const schemas: Row[] = [];
   const mappings: Row[] = [];
 
-  const scopeKeyOf = (body: {
-    projection: { scope?: { tenantId: string; organizationId: string } };
-  }) => {
-    const { scope } = body.projection;
-    return scope ? `${scope.tenantId}:${scope.organizationId}` : 'platform';
+  /** The governed tables, held as the columns each statement names. */
+  const storeOf = (table: string) =>
+    table.endsWith('_decisions')
+      ? decisions
+      : table.endsWith('_sources')
+        ? sources
+        : publications;
+  const tableOf = (sql: Sql) =>
+    /(?:INTO|FROM) public\.(governed\w+)/.exec(sql.text)?.[1] ?? '';
+  const inserted = (sql: Sql): Row => {
+    const columns = /\(([^)]*)\)\s+VALUES/.exec(sql.text)?.[1] ?? '';
+    return Object.fromEntries([
+      ['table', tableOf(sql)],
+      ...columns
+        .split(',')
+        .map((column, i): [string, unknown] => [column.trim(), sql.values[i]]),
+    ]);
   };
-  const readable = (sql: Sql, row: Row) =>
-    fits(sql, row, [...KEY, 'author_id', 'tenant_id', 'scope_key']) &&
-    !(
-      sql.text.includes("scope_key = 'platform'") &&
-      row.scope_key !== 'platform'
+  const selected = (sql: Sql): Row[] => {
+    const table = tableOf(sql);
+    const literal = /\bfamily = '(\w+)'/.exec(sql.text)?.[1];
+    return storeOf(table).filter(
+      (row) =>
+        row.table === table &&
+        (literal === undefined || row.family === literal) &&
+        fits(sql, row, [
+          ...KEY,
+          'author_id',
+          'tenant_id',
+          'organization_id',
+          'catalogue_key',
+          'id',
+        ]),
     );
+  };
 
   const query = (sql: Sql): Promise<unknown[]> => {
     const v = sql.values;
     const text = sql.text;
     if (text.includes('clock_timestamp')) return w.db.$queryRaw(sql);
-    if (text.includes('INSERT INTO public.governed_catalogue_source_dec')) {
-      const row = {
-        family: v[0],
-        source_ref: v[1],
-        source_version: v[2],
-        scope_key: v[4],
-        decision_version: v[7],
-        decision: v[8],
-        actor_id: v[9],
-        review_ref: v[10],
-        reason: v[11],
-        decided_at: v[12],
-      };
-      decisions.unshift(row);
+    if (text.includes('INSERT INTO public.governed')) {
+      const row: Row = { id: randomUUID(), ...inserted(sql) };
+      storeOf(tableOf(sql)).unshift(row);
       return Promise.resolve([row]);
     }
-    if (text.includes('FROM public.governed_catalogue_source_decisions'))
+    if (tableOf(sql)) {
+      const found = selected(sql);
+      const digest = /source_digest = \$(\d+) AS matches/.exec(text);
       return Promise.resolve(
-        decisions
-          .filter((r) => fits(sql, r, [...KEY, 'scope_key']))
-          .slice(0, 1),
-      );
-    if (text.includes('FROM public.governed_catalogue_sources')) {
-      const found = sources.filter((r) => readable(sql, r));
-      if (text.includes('SELECT body ='))
-        return Promise.resolve(
-          found.map((r) => ({ matches: JSON.stringify(r.body) === v[0] })),
-        );
-      return Promise.resolve(found.map((r) => ({ body: r.body })));
-    }
-    if (text.includes('INSERT INTO public.governed_catalogue_publications')) {
-      const row = {
-        id: randomUUID(),
-        family: v[0],
-        scope_key: v[1],
-        catalogue_key: v[4],
-        publication_version: v[5],
-        source_ref: v[6],
-        source_version: v[7],
-        author_id: v[8],
-        source_binding: JSON.parse(String(v[17])) as unknown,
-        target_ref: v[18],
-      };
-      publications.unshift(row);
-      return Promise.resolve([row]);
-    }
-    if (text.includes('FROM public.governed_catalogue_publications')) {
-      if (text.includes('source_binding =')) {
-        const found = publications.filter((r) =>
-          fits(sql, r, [...KEY, 'scope_key', 'author_id']),
-        );
-        return Promise.resolve(found.map((r) => ({ ...r, matches: true })));
-      }
-      if (text.includes("family = 'exchange_connections'"))
-        return Promise.resolve(
-          publications.filter(
-            (r) =>
-              r.family === 'exchange_connections' &&
-              fits(sql, r, ['id', 'catalogue_key']),
-          ),
-        );
-      return Promise.resolve(
-        publications
-          .filter((r) => fits(sql, r, [...KEY, 'scope_key', 'catalogue_key']))
-          .slice(0, 1),
+        digest
+          ? found.map((r) => ({
+              ...r,
+              matches: r.source_digest === v[Number(digest[1]) - 1],
+            }))
+          : found.slice(0, 1),
       );
     }
     if (text.includes('FROM public.students'))
@@ -164,17 +137,8 @@ export function catalogueWorld() {
   const execute = (sql: Sql): Promise<number> => {
     const v = sql.values;
     if (sql.text.includes('pg_advisory_xact_lock')) return Promise.resolve(1);
-    if (sql.text.includes('INSERT INTO public.governed_catalogue_sources')) {
-      const body = JSON.parse(String(v[7])) as Parameters<typeof scopeKeyOf>[0];
-      sources.push({
-        family: v[0],
-        source_ref: v[1],
-        source_version: v[2],
-        author_id: v[3],
-        scope_key: scopeKeyOf(body),
-        tenant_id: v[5],
-        body,
-      });
+    if (sql.text.includes('INSERT INTO public.governed')) {
+      sources.unshift(inserted(sql));
     } else if (sql.text.includes('INSERT INTO public.exchange_connections'))
       connections.push({
         connection: v[0],
@@ -260,7 +224,7 @@ export function catalogueWorld() {
       try {
         return await work(tx);
       } catch (error) {
-        sources.splice(counts[0]);
+        sources.splice(0, sources.length - counts[0]);
         publications.splice(0, publications.length - counts[1]);
         decisions.splice(0, decisions.length, ...before);
         throw error;

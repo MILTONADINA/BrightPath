@@ -6,9 +6,15 @@ import {
   latestDecision,
   lockSource,
 } from '../platform/catalogue-publication-source.helper';
+import {
+  catalogueTables,
+  draftFromColumns,
+  scopeFilter,
+  sourceSelectList,
+} from '../platform/catalogue-source-columns.helper';
 import type {
-  CatalogueProjection,
   PublicationFamily,
+  PublicationScope,
 } from '../platform/catalogue-publication.types';
 import { refusePublication } from '../platform/catalogue-publication-validation.helper';
 
@@ -18,15 +24,11 @@ export interface SourceKey {
   sourceVersion: number;
 }
 /** `null` is the platform scope; a school source needs both predicates. */
-export type SourceScope = { tenantId: string; organizationId: string } | null;
-
-const scopeKey = (scope: SourceScope) =>
-  scope ? `${scope.tenantId}:${scope.organizationId}` : 'platform';
+export type SourceScope = PublicationScope | null;
 
 interface Publication {
   id: string;
   publication_version: number;
-  source_binding: { projection: CatalogueProjection };
 }
 
 async function publicationOf(
@@ -35,12 +37,27 @@ async function publicationOf(
   scope: SourceScope,
 ): Promise<Publication | undefined> {
   const rows = await tx.$queryRaw<Publication[]>(Prisma.sql`
-    SELECT id, publication_version, source_binding
-    FROM public.governed_catalogue_publications
-    WHERE family = ${key.family} AND source_ref = ${key.sourceRef}
-      AND source_version = ${key.sourceVersion} AND scope_key = ${scopeKey(scope)}
+    SELECT id, publication_version
+    FROM ${catalogueTables(key.family).publications}
+    WHERE ${scopeFilter(scope)}family = ${key.family} AND source_ref = ${key.sourceRef}
+      AND source_version = ${key.sourceVersion}
     LIMIT 1`);
   return rows[0];
+}
+
+async function draftOf(
+  tx: Prisma.TransactionClient,
+  key: SourceKey,
+  scope: SourceScope,
+) {
+  const rows = await tx.$queryRaw<Record<string, unknown>[]>(Prisma.sql`
+    SELECT ${sourceSelectList(key.family)}
+    FROM ${catalogueTables(key.family).sources}
+    WHERE ${scopeFilter(scope)}family = ${key.family} AND source_ref = ${key.sourceRef}
+      AND source_version = ${key.sourceVersion}`);
+  return rows.length
+    ? draftFromColumns(rows[0], key.family, scope)
+    : undefined;
 }
 
 /** Another scope's source answers as absent. */
@@ -49,22 +66,15 @@ export async function readSource(
   key: SourceKey,
   scope: SourceScope,
 ) {
-  const rows = await tx.$queryRaw<{ body: object }[]>(Prisma.sql`
-    SELECT body FROM public.governed_catalogue_sources
-    WHERE family = ${key.family} AND source_ref = ${key.sourceRef}
-      AND source_version = ${key.sourceVersion} AND scope_key = ${scopeKey(scope)}`);
-  if (!rows.length) throw new NotFoundException('No such catalogue source.');
-  const decision = await latestDecision(
-    tx,
-    { ...key, actorId: '' },
-    scopeKey(scope),
-  );
+  const draft = await draftOf(tx, key, scope);
+  if (!draft) throw new NotFoundException('No such catalogue source.');
+  const decision = await latestDecision(tx, { ...key, actorId: '' }, scope);
   const published = await publicationOf(tx, key, scope);
   return {
     family: key.family,
     source_ref: key.sourceRef,
     source_version: key.sourceVersion,
-    source: rows[0].body,
+    source: draft,
     state: decision?.decision ?? 'draft',
     publication_id: published?.id ?? null,
     publication_version: published?.publication_version ?? null,
@@ -81,7 +91,8 @@ export async function endPublished(
 ): Promise<void> {
   const published = await publicationOf(tx, key, scope);
   if (!published) return;
-  const p = published.source_binding.projection;
+  const p = (await draftOf(tx, key, scope))?.projection;
+  if (!p) refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
   if (p.family === 'exchange_connections') {
     await tx.exchange_connections.updateMany({
       where: { connection: p.connection },
@@ -128,12 +139,12 @@ export async function activateSchemaVersion(
   actorId: string,
 ) {
   const request = { ...key, actorId };
-  await lockSource(tx, request);
+  await lockSource(tx, request, null);
   const published = await publicationOf(tx, key, null);
-  const p = published?.source_binding.projection;
+  const p = published && (await draftOf(tx, key, null))?.projection;
   if (p?.family !== 'exchange_schema_versions')
     refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
-  const decision = await latestDecision(tx, request, scopeKey(null));
+  const decision = await latestDecision(tx, request, null);
   if (decision?.decision !== 'reviewed')
     refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
   if (decision.actor_id !== actorId)

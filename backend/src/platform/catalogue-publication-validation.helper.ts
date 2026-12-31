@@ -83,10 +83,6 @@ export function catalogueIdentity(p: CatalogueProjection): string {
 export function publicationScope(p: CatalogueProjection) {
   return 'scope' in p ? p.scope : null;
 }
-export function scopeKeyOf(p: CatalogueProjection): string {
-  const scope = publicationScope(p);
-  return scope ? `${scope.tenantId}:${scope.organizationId}` : 'platform';
-}
 const text = (s: string) => typeof s === 'string' && s.trim().length > 0;
 const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
 const uuid = (s: string) =>
@@ -105,7 +101,8 @@ export function validatePublicationRequest(r: PublicationRequest): void {
     PUBLICATION_FAMILIES.includes(r.family) &&
       text(r.sourceRef) &&
       positive(r.sourceVersion) &&
-      uuid(r.actorId),
+      uuid(r.actorId) &&
+      (r.organizationId === undefined || uuid(r.organizationId)),
   );
 }
 export function validatePublication(

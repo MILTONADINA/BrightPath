@@ -1,0 +1,120 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_reason": "None of the nine items is CONNECTED and no route or screen was built. Each item stops under the brief's rule: a source that refuses everyone, a capability or authority with no holder, or a dependency on such an item. No product code, migration, generated file, catalogue or release file changed.",
+  "base": "feature/cloud-wave-l-fix1-20261222 at 3f17770338",
+  "branch": "feature/cloud-routes-wave-l-20261222",
+  "items": {
+    "J083": "MISSING (route exists, denied to everyone by design). GET /api/v1/platform/audit-logs has an empty role set (backend/src/platform/platform-admin.controller.ts:75) and is recorded as withheld because its rows are unscoped provider auth rows with payload and IP (backend/src/common/platform-operator-content-routes.ts:297-302). Opening it is an admission decision.",
+    "J091": "MISSING: no platform reviewer; no price list. PlatformPriceListProjectionPort has no binding and no injection token.",
+    "J135": "MISSING: same two bindings as J091.",
+    "J138": "MISSING: no platform reviewer.",
+    "J192": "MISSING: no school-named approver family covers video provider evidence.",
+    "J193": "MISSING: no platform reviewer.",
+    "J194": "MISSING: no platform reviewer; also needs a J193 publication (connectionPublicationId).",
+    "J195": "MISSING: publication needs a J193 publication of the connection. Also, on this base no product route writes the named-approver nomination that would admit the caller.",
+    "J197": "MISSING: no platform reviewer."
+  },
+  "missing_bindings": [
+    {
+      "items": ["J091", "J135", "J138", "J193", "J194", "J197"],
+      "module": "PlatformModule",
+      "token": "PUBLICATION_REVIEW_PORT (isPlatformReviewer)",
+      "file": "backend/src/platform/catalogue-named-review.helper.ts:32",
+      "fact": "Answers false for every person. Stage, decide and publish of a platform family refuse CATALOGUE_REVIEWER_REQUIRED. The platform_operator catalogue (backend/src/auth/role-grants/first-school-role.catalogue.ts:186) holds no catalogue publication operation, and OWNER-GRANT-001 provisional lists no capability for these families."
+    },
+    {
+      "items": ["J091", "J135"],
+      "module": "PlatformModule",
+      "token": "PlatformPriceListProjectionPort (no token declared); PUBLICATION_SOURCE_PORT",
+      "file": "backend/src/platform/catalogue-price-list-source.helper.ts:14",
+      "fact": "No implementation. PriceListPublicationSource (same file, line 27) is not wired: backend/src/platform/platform.module.ts:120 binds DatabasePublicationSource, which returns null for both commercial families. The separate price list on origin/feature/cloud-price-list-r3-fix3-20261222 holds regional per-learner prices and trial terms, with no plan entitlement rows and no operation map, so it cannot serve this port."
+    },
+    {
+      "items": ["J091", "J135"],
+      "module": "TenancyLifecycleModule",
+      "token": "TENANCY_LIFECYCLE_GRANTS (saas.catalog.manage, saas.catalog.approve)",
+      "file": "backend/src/auth/role-grants/role-grant-module-adapters.ts:22",
+      "fact": "TENANCY_LIFECYCLE_LIST_A maps neither capability, so the existing commercial offer catalogue (commercial_offers) refuses every author and approver on this base."
+    },
+    {
+      "items": ["J192"],
+      "module": "PlatformModule",
+      "token": "PUBLICATION_REVIEW_PORT (isNamedApprover); SCHOOL_APPROVER_FAMILY",
+      "file": "backend/src/platform/catalogue-named-review.helper.ts:16",
+      "fact": "No entry for lms_video_provider_profiles, so line 43 answers false for every person. OWNER-GRANT-001 provisional has only lms-video-provider.profile.read for the profile, no publish capability."
+    },
+    {
+      "items": ["J195"],
+      "module": "PlatformModule",
+      "token": "exchange_connections governed publication",
+      "file": "backend/src/platform/catalogue-publication-write.helper.ts:101",
+      "fact": "A mapping publishes only after a governed publication of its connection (CATALOGUE_CONNECTION_PUBLICATION_REQUIRED). Only J193 writes one, and J193 has no reviewer."
+    },
+    {
+      "items": ["J195"],
+      "module": "ApproverGrantsModule",
+      "token": "school.named_approver.exchange.external_identifiers",
+      "file": "backend/src/approver-grants/approver-grants.module.ts:6",
+      "fact": "No controller on this base, so no product route writes the nomination. origin/dev has ApproverNominationsController (access/schools/:organizationId/approvers), so this gap should close when this line takes dev."
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "Who reviews the platform catalogue families (J091, J135, J138, J193, J194, J197)?",
+      "default_taken": "Nobody. PROVISIONAL, marked in features 36, 55, 74 and 76.",
+      "recommendation": "Add catalogued publication operations held through a live PLATFORM grant, with a different operator reviewing than authoring, step-up, and no user_roles label (INV-AUTHZ-173). The unmerged price list uses the live platform-operator grant for the same two-person shape (its feature 36 FR-032). This changes the operator's operation list, so it is the owner's or CTO's act."
+    },
+    {
+      "question": "Which school-named approver family covers video provider evidence (J192)?",
+      "default_taken": "None. PROVISIONAL, marked in feature 72.",
+      "recommendation": "A new closed family for video provider evidence. Do not borrow an existing lms family."
+    },
+    {
+      "question": "Where do approved plan entitlement terms and operation maps come from (J091, J135)?",
+      "default_taken": "Nowhere. PROVISIONAL, marked in feature 36. No term, amount, feature or operation is invented.",
+      "recommendation": "Say whether operators draft and approve them in a platform price list of their own, or whether they are derived from the entitlements of approved commercial offers. Both need a holder for draft and approve first."
+    },
+    {
+      "question": "Is GET /api/v1/platform/audit-logs ever admitted (J083)?",
+      "default_taken": "No. PROVISIONAL, marked in feature 37.",
+      "recommendation": "Keep it denied and use GET /audit/search, unless a minimized, scoped projection of the provider history is specified."
+    }
+  ],
+  "spec_map": [],
+  "spec_map_note": "No acceptance criterion was implemented, so there is no red-then-green pair. The lines below are existing tests that passed unchanged and show the refusals that block the items.",
+  "blocker_evidence": [
+    {
+      "items": ["J091", "J135", "J138", "J192", "J193", "J194", "J195", "J197"],
+      "test": "backend/src/wiring/wave-l.publication-binding.spec.ts",
+      "last_line": "Tests:       33 passed, 33 total"
+    },
+    {
+      "items": ["J083"],
+      "test": "backend/src/wiring/wave-l.routes.spec.ts",
+      "last_line": "Tests:       6 passed, 6 total"
+    }
+  ],
+  "design_choices": [
+    "Did not read a live platform-operator grant as catalogue review. It would confer a new authority on every operator by role, and the brief and rules say a blocked item stops and admits nobody.",
+    "Did not build routes that only refuse. The brief's bar says a binding that refuses everyone fails.",
+    "Did not build the J195 stage and decide routes alone. Publication cannot succeed until J193 has a reviewer, and on this base the nomination has no product route.",
+    "The PROVISIONAL notes are appended at the end of each feature spec, so cited spec line numbers do not move."
+  ],
+  "changed_assertions": [],
+  "commits": [
+    "c1378baa18d44a27a433e5c9075ae489c4da4577 PROVISIONAL defaults in features 36, 37, 55, 72, 74 and 76",
+    "the commit that adds this report"
+  ],
+  "checks": {
+    "unbounded_queries": "python3 scripts/code-quality-subgates.py unbounded-queries: exit 0; PASS: 8295 backend files, 1699 findMany calls, zero unbounded",
+    "god_files": "python3 scripts/code-quality-subgates.py god-files: exit 0; PASS: 8234 source files scanned with four per-tree floors",
+    "type_check": "not run: no TypeScript file changed"
+  },
+  "owner_must_add": [],
+  "not_done": [
+    "No HTTP route or screen for any of J091, J135, J138, J192, J193, J194, J195, J197. J083's route stays denied.",
+    "No price list for J091.",
+    "No migration.",
+    "When a holder exists, each new route also needs its release catalogue entry and a regenerated backend/openapi.json and client projections, none of which this brief may write by hand or admit."
+  ]
+}

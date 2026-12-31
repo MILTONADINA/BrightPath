@@ -129,9 +129,48 @@ export function reviewed(projection: CatalogueProjection): ReviewedPublication {
 export function requestFor(s: ReviewedPublication): ScopedPublicationRequest {
   return {
     tenantId: TENANT,
+    ...('scope' in s.projection
+      ? { organizationId: s.projection.scope.organizationId }
+      : {}),
     family: s.projection.family,
     sourceRef: s.sourceRef,
     sourceVersion: s.sourceVersion,
     actorId: s.authorId,
   };
+}
+
+export type FakeRow = Record<string, unknown>;
+/** The value a statement binds to `column = $n`; undefined without it. */
+export function bound(
+  sql: { text: string; values: unknown[] },
+  column: string,
+): unknown {
+  const found = new RegExp(`\\b${column} = \\$(\\d+)`).exec(sql.text);
+  return found ? sql.values[Number(found[1]) - 1] : undefined;
+}
+/** The columns and bound values of `INSERT INTO t(a, b) VALUES (...)`. */
+export function insertedRow(sql: {
+  text: string;
+  values: unknown[];
+}): [string, FakeRow] {
+  const found = /INSERT INTO public\.(\w+)\s*\(([^)]*)\)/.exec(sql.text);
+  if (!found) throw new Error(`not an insert: ${sql.text}`);
+  const columns = found[2].split(',').map((c) => c.trim());
+  if (columns.length !== sql.values.length)
+    throw new Error('one bound value per column');
+  return [
+    found[1],
+    Object.fromEntries(columns.map((c, i) => [c, sql.values[i]])),
+  ];
+}
+/** Applies only the equality predicates the statement really carries. */
+export function matching(
+  rows: FakeRow[],
+  sql: { text: string; values: unknown[] },
+): FakeRow[] {
+  const where = sql.text.slice(sql.text.indexOf('WHERE'));
+  const asked = [...where.matchAll(/\b(\w+) = \$(\d+)/g)];
+  return rows.filter((row) =>
+    asked.every(([, column, n]) => row[column] === sql.values[Number(n) - 1]),
+  );
 }

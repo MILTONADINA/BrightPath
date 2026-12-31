@@ -134,7 +134,7 @@
   "not_done": [
     "No HTTP route for publication. A route must take actorId from the signed-in person, never from the request body.",
     "No check that an identifier mapping's internalId belongs to the publishing school.",
-    "NestJS does not compare the source's scope.tenantId with the request tenant; only the composite foreign keys reject a mismatch (supabase/migrations/20261222192000 lines 41-42, 20261222192001 lines 31-32 and 56-57).",
+    "NestJS does not compare the source's scope.tenantId with the request tenant; only the composite foreign keys reject a mismatch (supabase/migrations/20261229214000 lines 41-42, 20261229214100 lines 31-32 and 56-57).",
     "No test against real PostgreSQL through the named approver adapter.",
     "PlatformPriceListProjectionPort, a platform reviewer source and a video evidence approver family.",
     "J136, J139 and the video provider choices of J192 stay with the owner.",

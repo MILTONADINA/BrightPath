@@ -91,6 +91,21 @@ describe('wave l criteria map', () => {
     expect(problems(map)).toEqual([]);
   });
 
+  it('refuses a cited file that is not a test file', () => {
+    const file = 'docs/evidence/b86-wave-l-criteria-map.json';
+    const found = problems([
+      {
+        item: 'J083',
+        clause: 'INV-DATA-012',
+        criterion: 'AC1',
+        test: [{ file, name: 'J083' }],
+        code: [],
+        missing: [],
+      },
+    ]);
+    expect(found).toContain(`J083: no test file ${file}`);
+  });
+
   it('reports a missing item, an absent test file and an absent test name', () => {
     const planted = {
       item: 'J083',

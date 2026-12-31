@@ -63,6 +63,7 @@ export class ProviderDataExchangeCatalogueService {
       {
         ...key,
         actorId,
+        organizationId: scope?.organizationId,
         decision: dto.decision,
         reviewRef: dto.review_ref,
         reason: dto.reason,
@@ -79,7 +80,11 @@ export class ProviderDataExchangeCatalogueService {
 
   async publish(actorId: string, key: SourceKey, scope: SourceScope) {
     if (scope) await this.read(key, scope);
-    return this.publications.publish({ ...key, actorId });
+    return this.publications.publish({
+      ...key,
+      actorId,
+      organizationId: scope?.organizationId,
+    });
   }
 
   read(key: SourceKey, scope: SourceScope) {

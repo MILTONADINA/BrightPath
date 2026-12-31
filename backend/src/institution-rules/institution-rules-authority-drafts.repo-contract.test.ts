@@ -60,6 +60,7 @@ let prisma: PrismaService;
 let app: INestApplication;
 let tenantId = '';
 let school = '';
+let otherSchool = '';
 let admin = '';
 let drafter = '';
 let publisher = '';
@@ -121,6 +122,9 @@ beforeAll(async () => {
   );
   tenantId = tenant.tenantId;
   school = tenant.organizationId;
+  otherSchool = (
+    await provision(world, `owner-${randomUUID()}@fixture.example`)
+  ).organizationId;
   const join = async () => {
     const email = `staff-${randomUUID()}@fixture.example`;
     return accept(world, await platformInvite(world, tenant, email), email);
@@ -269,17 +273,21 @@ async function publish(
     draft_digest: draft.draft_digest,
   };
   const route = `tvet/${family}-drafts/${draft.id}/publications`;
-  expect((await post(route, publication)).status).toBe(403); // own draft
+  expect(answer(await post(route, publication))).toEqual([
+    403,
+    'OPERATION.NOT_PERMITTED',
+  ]); // own draft
   as(publisher);
   const pending = await get(`tvet/${family}-drafts?organization_id=${school}`);
-  expect(data<{ items: unknown[] }>(pending.body).items).toMatchObject([
-    {
-      id: draft.id,
-      authored_by_caller: false,
-      current: true,
-      source_document_date: '2025-11-30',
-    },
-  ]);
+  expect(
+    data<{ items: { id: string }[] }>(pending.body).items.find(
+      (row) => row.id === draft.id,
+    ),
+  ).toMatchObject({
+    authored_by_caller: false,
+    current: true,
+    source_document_date: '2025-11-30',
+  });
   expect(
     answer(await post(route, { ...publication, draft_digest: '0'.repeat(64) })),
   ).toEqual([409, 'INSTITUTION.RULE_VERSION.CONFLICT']);
@@ -294,7 +302,9 @@ async function publish(
     replayed: true,
   });
   const after = await get(`tvet/${family}-drafts?organization_id=${school}`);
-  expect(data<{ items: unknown[] }>(after.body).items).toEqual([]);
+  expect(
+    data<{ items: { id: string }[] }>(after.body).items.map((row) => row.id),
+  ).not.toContain(draft.id);
   return version.version_id;
 }
 
@@ -305,39 +315,40 @@ describe('J160 from an empty school to a published competency rule', () => {
     const path = `tvet/regulators/${randomUUID()}/authority-drafts`;
     const rows = () => prisma.tvet_authority_version_drafts.count();
     as(drafter, false);
-    expect((await post(path, body, key)).status).toBe(403);
+    expect(answer(await post(path, body, key))).toEqual([
+      403,
+      'SECURITY.STEP_UP.REQUIRED',
+    ]);
     expect(await rows()).toBe(0);
     as(drafter);
     expect((await post(path, body, key)).status).toBe(201);
     // Sent again, the same intent answers the draft already written.
     expect((await post(path, body)).status).toBe(201);
     expect(await rows()).toBe(1);
-    // Left unpublished and out of the way of the chain below.
-    await prisma.$executeRawUnsafe(
-      'ALTER TABLE public.tvet_authority_version_drafts DISABLE TRIGGER USER',
-    );
-    await prisma.tvet_authority_version_drafts.deleteMany({});
-    await prisma.$executeRawUnsafe(
-      'ALTER TABLE public.tvet_authority_version_drafts ENABLE TRIGGER USER',
-    );
   });
 
   it('refuses a person without the grant, another school and support', async () => {
     const path = `tvet/regulators/${regulatorId}/authority-drafts`;
     as(admin);
-    expect((await post(path, regulatorDraft())).status).toBe(403);
+    expect(answer(await post(path, regulatorDraft()))).toEqual([
+      403,
+      'INSTITUTION.RULES_CAPABILITY.REQUIRED',
+    ]);
     as(drafter);
     expect(
-      (
+      answer(
         await post(path, {
           ...regulatorDraft(),
-          organization_id: randomUUID(),
-        })
-      ).status,
-    ).toBe(404);
+          organization_id: otherSchool,
+        }),
+      ),
+    ).toEqual([404, 'NOT_FOUND']);
     as(drafter);
     caller.actorSub = admin;
-    expect((await post(path, regulatorDraft())).status).toBe(403);
+    expect(answer(await post(path, regulatorDraft()))).toEqual([
+      403,
+      'INSTITUTION.RULES_CAPABILITY.REQUIRED',
+    ]);
   });
 
   it('refuses the single-person version write', async () => {
@@ -345,9 +356,10 @@ describe('J160 from an empty school to a published competency rule', () => {
     const body: Record<string, unknown> = { ...regulatorDraft() };
     delete body.source_document_date;
     expect(
-      (await post(`tvet/regulators/${regulatorId}/authority-versions`, body))
-        .status,
-    ).toBe(403);
+      answer(
+        await post(`tvet/regulators/${regulatorId}/authority-versions`, body),
+      ),
+    ).toEqual([403, 'OPERATION.NOT_PERMITTED']);
     expect(await prisma.regulator_authority_versions.count()).toBe(0);
   });
 
@@ -387,6 +399,35 @@ describe('J160 from an empty school to a published competency rule', () => {
     );
     expect(data<{ items: unknown[] }>(listed.body).items).toMatchObject([
       { id: regulatorVersion, source_document_date: '2025-11-30' },
+    ]);
+  });
+
+  it('two drafts on one base: the second is shown stale and cannot publish', async () => {
+    as(drafter);
+    const path = `tvet/regulators/${randomUUID()}/authority-drafts`;
+    const ids: { id: string; draft_digest: string }[] = [];
+    for (let i = 0; i < 2; i += 1) {
+      const drafted = await post(path, regulatorDraft());
+      expect(drafted.status).toBe(201);
+      ids.push(data<{ id: string; draft_digest: string }>(drafted.body));
+    }
+    const publishing = (draft: { id: string; draft_digest: string }) =>
+      post(`tvet/regulator-authority-drafts/${draft.id}/publications`, {
+        organization_id: school,
+        draft_digest: draft.draft_digest,
+      });
+    as(publisher);
+    expect((await publishing(ids[0])).status).toBe(201);
+    const pending = await get(
+      `tvet/regulator-authority-drafts?organization_id=${school}`,
+    );
+    const items = data<{ items: { id: string; current: boolean }[] }>(
+      pending.body,
+    ).items;
+    expect(items.find((row) => row.id === ids[1].id)?.current).toBe(false);
+    expect(answer(await publishing(ids[1]))).toEqual([
+      409,
+      'INSTITUTION.RULE_VERSION.CONFLICT',
     ]);
   });
 

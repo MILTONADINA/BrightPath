@@ -53,6 +53,19 @@ describe('DnsTxtDomainProof (feature 36 FR-021)', () => {
     });
   });
 
+  // D1: a Verify refused by DNS wrote nothing, so the same key runs again.
+  it('marks every verify refusal as having had no effect', async () => {
+    for (const records of [[], [['other']]]) {
+      resolveTxt.mockResolvedValue(records);
+      await expect(observe()).rejects.toMatchObject({ provenNoEffect: true });
+    }
+    resolveTxt.mockRejectedValue(dnsError('ETIMEOUT'));
+    await expect(observe()).rejects.toMatchObject({ provenNoEffect: true });
+    await expect(
+      proof.issueChallenge({ ...subject, domain: 'db.internal' }),
+    ).rejects.not.toHaveProperty('provenNoEffect');
+  });
+
   it.each([
     ['ENOTFOUND', 'was not found'],
     ['ENODATA', 'was not found'],

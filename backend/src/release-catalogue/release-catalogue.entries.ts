@@ -1091,7 +1091,68 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
     ),
   ];
 
+// J109/J110, pending registration BM-242. No release profile selects these.
+function purchaseEntry(
+  id: string,
+  binding: string,
+  purpose: string,
+): CatalogueEntry {
+  const writes = binding.startsWith('POST ');
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding,
+    client_versions: [],
+    requirement_id: 'BP-PROCUREMENT-REQUEST-001',
+    acceptance_ids: ['BP-PROCUREMENT-REQUEST-AC-001'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_FINANCIAL_RECORD',
+    effect_class: writes ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: writes ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'named-school-grant',
+      'manifest-admission',
+      ...(writes ? ['intent-idempotency'] : []),
+    ],
+    audit_policy: writes
+      ? 'atomic-record-version-and-audit'
+      : 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: writes ? 'retry the identical intent' : 'repeat the read',
+    purpose,
+    resource_scope: 'the finance grant school within the authenticated tenant',
+    duty_separation: writes
+      ? 'requester, named purchase approver and receiver all distinct'
+      : 'read-only school finance grant',
+    projection: writes
+      ? 'one request reference'
+      : 'one page of school requests and suppliers',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  purchaseEntry(
+    'finance.purchase.list',
+    'GET /api/v1/finance/purchases',
+    'list school requests and active supplier choices',
+  ),
+  purchaseEntry(
+    'finance.purchase.submit',
+    'POST /api/v1/finance/purchases',
+    'submit typed purchase lines',
+  ),
+  purchaseEntry(
+    'finance.purchase.decide',
+    'POST /api/v1/finance/purchases/decisions',
+    'approve or record full receipt',
+  ),
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
   {

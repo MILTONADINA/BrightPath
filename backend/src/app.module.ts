@@ -18,6 +18,7 @@ import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
+import { PurchasesModule } from './purchases/purchases.module';
 import { FinanceAdjustmentsModule } from './finance-adjustments/finance-adjustments.module';
 import { FinanceCollectionModule } from './finance-collection/finance-collection.module';
 import { FinanceLedgerModule } from './finance-collection/ledger/finance-ledger.module';
@@ -252,6 +253,7 @@ import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prere
     UsersModule,
     AcademicModule,
     FinanceModule,
+    PurchasesModule,
     FinanceAdjustmentsModule,
     FinanceCollectionModule,
     FinanceLedgerModule,

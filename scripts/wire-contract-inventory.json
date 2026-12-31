@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 492,
-    "decimal": 201,
+    "fields": 493,
+    "decimal": 202,
     "date": 291,
-    "mappedFields": 42,
-    "mappings": 45,
+    "mappedFields": 43,
+    "mappings": 46,
     "unmapped": 450,
-    "handlersWithResponseDto": 932
+    "handlersWithResponseDto": 935
   },
   "mapped": [
     {
@@ -311,6 +311,17 @@
       "projected": false,
       "handler": "backend/src/finance/payments-gateway.controller.ts:60",
       "decimalScale": 2
+    },
+    {
+      "model": "procurement_lines",
+      "field": "amount",
+      "kind": "Decimal",
+      "dto": "PurchaseLineViewDto",
+      "property": "amount",
+      "dtoFile": "backend/src/purchases/purchases.dto.ts",
+      "projected": true,
+      "handler": "backend/src/purchases/purchases.controller.ts:74",
+      "decimalScale": 4
     },
     {
       "model": "progression_policy_intents",

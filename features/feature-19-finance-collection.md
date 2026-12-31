@@ -157,6 +157,15 @@
   - `BP-FEE-POLICY-DRAFT-001`, `BP-FEE-POLICY-PUBLISH-001`, `BP-INVOICE-WAIVER-001`, `BP-PAYMENT-SETTLE-001`, `BP-FINANCE-DUE-POLICY-001` and `BP-PAYMENT-ACCESSIBLE-UX-001` (unlisted): `BP_GLOBAL_AC_001` to `012` `PENDING`, `013` `APPLIES`.
   Recommended disposition for the LB-06 review (OPEN, not decided here): for the three list A rows, `BP_GLOBAL_AC_005` is `APPLIES`, satisfied for an online-only profile by FR-006 and FR-013 (explicit offline state, nothing saved locally, committed versus indeterminate distinguished, lost response reconciled under the same `intent_id`), with the LB-18 decision cited as evidence; it is not `N/A`, because the indeterminate and committed states still apply online. Until the review records each cell, the implementation MUST satisfy every `PENDING` cell as if it applied.
 
+### FR-031 — J109/J110 procurement (PROVISIONAL, BM-061/BM-006/BM-009)
+
+Pending BP-PROCUREMENT-REQUEST-001 (not a release root). Feature 58 FR-001 and INV-AUTHZ-023 apply. No legacy rows are imported.
+
+- AC1: From Finance → Purchase requests, a current school finance preparer chooses active school suppliers and a currency from an effective, approved school finance policy. Submit 1–50 described lines with positive decimal-string unit prices and integral quantities. Store immutable typed lines, bind the currency policy version and show the exact server sum as text. Lists use bounded pages. Without a published currency, refuse new requests. No settlement or stock posting.
+- AC2: GET /finance/purchases and POST /finance/purchases and /finance/purchases/decisions require a live BP-FIN-VIEW-001 school grant and the matching duty for writes. Refuse impersonation, missing grants and foreign schools/tenants. PROVISIONAL: refuse ambiguous multi-school contexts rather than choose a school. No administrator override.
+- AC3: Only a different finance approver named for FINANCE_PURCHASE_ORDER may approve the immutable request. A third finance preparer may acknowledge full delivery. Append each reason and actor once; refuse stale, repeated or out-of-order decisions except identical intent retries. No amendments, partial receipts, budget commitments or payment authority; these remain unavailable pending separate policy.
+- AC4: Backend and portal type checks and source size limits apply. The request board and both writes stay disabled in release profiles.
+
 ### Payer is text on the ledger (b86 counting-money piece, ledger BM-084, PROVISIONAL)
 
 OWNER_DECISIONS_2026-10-07 (OWNER-FINANCE-001) records that the payer is text as written on the settlement and that BrightPath has no payer links in V1. These rows bind the feature-18 ledger that this feature allocates.

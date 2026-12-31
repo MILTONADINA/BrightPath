@@ -5120,6 +5120,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment-prerequisites',
     tags: ['Enrolment'],
   },
+  EnrolmentPrerequisiteKindReadsController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published-kinds',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPrerequisiteRecordReadsController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisites',
+    tags: ['Enrolment'],
+  },
   EntitlementSuspensionController_lift: {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/subscriptions/{subscriptionId}/suspensions/{suspensionId}/lift',
@@ -11927,6 +11937,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/integrations/webhooks/{id}/deliveries/replay',
     tags: ['Integrations'],
   },
+  PurchasesController_board: {
+    method: 'GET',
+    path: '/api/v1/finance/purchases',
+    tags: ['Finance'],
+  },
+  PurchasesController_decide: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases/decisions',
+    tags: ['Finance'],
+  },
+  PurchasesController_submit: {
+    method: 'POST',
+    path: '/api/v1/finance/purchases',
+    tags: ['Finance'],
+  },
   QueueStatusController_getStatus: {
     method: 'GET',
     path: '/api/v1/queues/status',
@@ -12436,6 +12461,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/reports/report-card',
     tags: ['Reports'],
+  },
+  ResearchCatalogueController_activate: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations',
+    tags: ['University'],
+  },
+  ResearchCatalogueController_revoke: {
+    method: 'POST',
+    path: '/api/v1/university/research-catalogue/{organizationId}/activations/{activationId}/revoke',
+    tags: ['University'],
   },
   ResearchProjectsController_create: {
     method: 'POST',

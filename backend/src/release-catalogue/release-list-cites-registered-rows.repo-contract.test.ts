@@ -332,6 +332,27 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
     ledger: 'BM-041',
   },
+  // J109/J110 have no registered procurement row; BM-242, pending review
+  // merge-receipts/verifier-procurement-9f402f1494.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.purchase.list',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'GET /api/v1/finance/purchases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase.submit',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'POST /api/v1/finance/purchases',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.purchase.decide',
+    requirement: 'BP-PROCUREMENT-REQUEST-001',
+    binding: 'POST /api/v1/finance/purchases/decisions',
+    ledger: 'BM-242',
+  },
   // Feature 38 FR-015: the producer of handover authorities had no row. Ledger
   // BM-242; no verifier report yet (built-not-verified.tsv,
   // feature/build-campus-services-20261229); supervisor ruling 2026-12-23,

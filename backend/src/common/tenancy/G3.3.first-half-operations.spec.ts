@@ -311,7 +311,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
+  // J109/J110: three school grant routes; BM-242.
+  // merge-receipts/verifier-procurement-9f402f1494.json
+  // supervisor ruling 2026-12-23, owner confirms before main
   SCHOOL: [
+    'finance.purchase.list',
+    'finance.purchase.submit',
+    'finance.purchase.decide',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',

@@ -62,6 +62,9 @@ import 'package:brightpath_api/src/model/academic_publication_bulk_preview_chang
 import 'package:brightpath_api/src/model/academic_publication_bulk_preview_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_correct_grade_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_decide_grade_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_draft_assessment_dto.dart';
+import 'package:brightpath_api/src/model/academic_publication_draft_assessments_controller_list_draft_assessments200_response.dart';
+import 'package:brightpath_api/src/model/academic_publication_draft_assessments_page_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_file_appeal_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_grade_cohort_dto.dart';
 import 'package:brightpath_api/src/model/academic_publication_grade_cohort_learner_dto.dart';
@@ -98,6 +101,10 @@ import 'package:brightpath_api/src/model/academic_publication_withdraw_grade_dto
 import 'package:brightpath_api/src/model/academic_resource_version_controller_history200_response.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_resource_version_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/academic_setup_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/academic_setup_staff_choices_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/academic_staff_choice_dto.dart';
+import 'package:brightpath_api/src/model/academic_staff_choice_page_dto.dart';
 import 'package:brightpath_api/src/model/academic_staff_choices_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_standing_appeal_controller_file201_response.dart';
 import 'package:brightpath_api/src/model/academic_standing_appeal_event_response_dto.dart';
@@ -1124,6 +1131,14 @@ import 'package:brightpath_api/src/model/class_performance_grade_dto.dart';
 import 'package:brightpath_api/src/model/class_performance_report_response_dto.dart';
 import 'package:brightpath_api/src/model/class_performance_student_dto.dart';
 import 'package:brightpath_api/src/model/class_student_counts_dto.dart';
+import 'package:brightpath_api/src/model/class_teacher_assign_dto.dart';
+import 'package:brightpath_api/src/model/class_teacher_controller_assign200_response.dart';
+import 'package:brightpath_api/src/model/class_teacher_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/class_teacher_name_dto.dart';
+import 'package:brightpath_api/src/model/class_teacher_page_dto.dart';
+import 'package:brightpath_api/src/model/class_teacher_page_meta_dto.dart';
+import 'package:brightpath_api/src/model/class_teacher_section_dto.dart';
+import 'package:brightpath_api/src/model/class_teacher_written_dto.dart';
 import 'package:brightpath_api/src/model/classify_registration_coverage_dto.dart';
 import 'package:brightpath_api/src/model/clinic_visit_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/clinic_visit_page_response_dto.dart';
@@ -5697,6 +5712,9 @@ part 'serializers.g.dart';
   AcademicPublicationBulkPreviewDto,
   AcademicPublicationCorrectGradeDto,
   AcademicPublicationDecideGradeDto,
+  AcademicPublicationDraftAssessmentDto,
+  AcademicPublicationDraftAssessmentsControllerListDraftAssessments200Response,
+  AcademicPublicationDraftAssessmentsPageDto,
   AcademicPublicationFileAppealDto,
   AcademicPublicationGradeCohortDto,
   AcademicPublicationGradeCohortLearnerDto,
@@ -5733,6 +5751,10 @@ part 'serializers.g.dart';
   AcademicResourceVersionControllerHistory200Response,
   AcademicResourceVersionControllerList200Response,
   AcademicResourceVersionControllerPublish201Response,
+  AcademicSetupPageMetaDto,
+  AcademicSetupStaffChoicesControllerList200Response,
+  AcademicStaffChoiceDto,
+  AcademicStaffChoicePageDto,
   AcademicStaffChoicesControllerList200Response,
   AcademicStandingAppealControllerFile201Response,
   AcademicStandingAppealEventResponseDto,
@@ -6759,6 +6781,14 @@ part 'serializers.g.dart';
   ClassPerformanceReportResponseDto,
   ClassPerformanceStudentDto,
   ClassStudentCountsDto,
+  ClassTeacherAssignDto,
+  ClassTeacherControllerAssign200Response,
+  ClassTeacherControllerList200Response,
+  ClassTeacherNameDto,
+  ClassTeacherPageDto,
+  ClassTeacherPageMetaDto,
+  ClassTeacherSectionDto,
+  ClassTeacherWrittenDto,
   ClassifyRegistrationCoverageDto,
   ClinicVisitPageMetaDto,
   ClinicVisitPageResponseDto,

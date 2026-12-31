@@ -71,6 +71,8 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
+const SECTION_LINK_PROOF =
+  'src/enrolment-read/cohort-section-link.service.spec.ts';
 const CAPABILITY_PROOF =
   'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
 
@@ -261,6 +263,8 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'learner.record.version.publish',
     proofs: ['src/students/learner-records/learner-record-achievement.spec.ts'],
   },
+  // Feature 96 FR-013: the drafter of a link cannot publish it.
+  { id: 'enrolment.cohort_section_link.publish', proofs: [SECTION_LINK_PROOF] },
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
@@ -384,6 +388,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'finance.due_policy.record',
   'finance.provider.callback',
   'publication.grade.published.read',
+  'publication.grade.awaiting.read',
   'publication.grade.history.read',
   'publication.grade.draft.cohort.read',
   // BP-ASSESSMENT-POLICY-001: feature-02-academic-structure.md:18,149,153
@@ -424,6 +429,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
   'enrolment.membership.create',
+  // A draft is published by another person (the publish row); a read.
+  'enrolment.cohort_section_link.draft',
+  'enrolment.cohort_section_link.list',
+  'enrolment.cohort_section_link.section_options',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',
   'enrolment.existing_batch.read',
@@ -483,6 +492,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // A hire grants nothing and names no second actor (feature 17 D17-HIRE-005).
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'employment.existing_member.candidates.read',
+  'employment.existing_member.hire',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

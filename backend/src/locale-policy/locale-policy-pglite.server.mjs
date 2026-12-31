@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { replayChain } from '../../../scripts/lib/pglite-whole-chain-replay.mjs';
+import { oneReadyPerTurn } from '../release-authority/testing/pglite-one-ready-per-turn.mjs';
 
 const backend = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 // pglite-socket is a dependency of the `prisma` CLI package, resolved from there.
@@ -25,6 +26,7 @@ const { db, files, failures } = await replayChain(
 await db.exec(
   "SET TIME ZONE 'UTC'; ALTER DATABASE postgres SET timezone TO 'UTC';",
 );
+oneReadyPerTurn(db);
 const server = new PGLiteSocketServer({ db, port: 0, host: '127.0.0.1' });
 await server.start();
 const port = Number(String(server.getServerConn()).split(':').pop());

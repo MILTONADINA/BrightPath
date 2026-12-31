@@ -12,6 +12,8 @@ import { requestSchoolScope } from '../common/guards/school-scoped-resource.guar
 import { requiredOrganizationRecordScopeWhere } from '../common/organization-scope.helper';
 import { requireRequestTenantId } from '../common/guards/request-user-id';
 import { PrismaService } from '../prisma/prisma.service';
+import { findMembershipTarget } from '../enrolment-read/membership-exit.helper';
+import { hasMembershipStore } from '../enrolment-read/membership-store';
 import {
   holdsTeacherBoundRow,
   sectionsTeachingRelationshipHolds,
@@ -97,7 +99,9 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
     ].flatMap(uuid);
 
     const [enrollmentsOk, studentsOk, sectionsOk] = await Promise.all([
-      this.allEnrollmentsInScope(req, tenantId, enrollmentIds),
+      this.allEnrollmentsInScope(req, tenantId, enrollmentIds).then(
+        (ok) => ok || this.membershipWithdrawalInScope(context, req, tenantId),
+      ),
       this.allStudentsInScope(req, tenantId, studentIds),
       this.allSectionsInScope(req, tenantId, sectionIds),
     ]);
@@ -142,6 +146,31 @@ export class EnrollmentWriteScopeGuard implements CanActivate {
     return (
       students.length === wanted.length &&
       (await teachingRelationshipHolds(this.prisma, req, tenantId, students))
+    );
+  }
+
+  /**
+   * Feature 96 FR-016: the withdraw route's `:id` may name a membership. Same
+   * tenant and school predicates, then the same learner scope (and teaching
+   * relationship) a legacy id must satisfy. No other route admits one.
+   */
+  private async membershipWithdrawalInScope(
+    context: ExecutionContext,
+    req: WriteRequest,
+    tenantId: string,
+  ) {
+    const [id] = uuid(req.params?.id);
+    if (!id || !hasMembershipStore(this.prisma)) return false;
+    if (context.getHandler().name !== 'withdraw') return false;
+    const target = await findMembershipTarget(
+      this.prisma,
+      tenantId,
+      requestSchoolScope(req),
+      id,
+    );
+    return (
+      target !== null &&
+      this.allStudentsInScope(req, tenantId, [target.learnerId])
     );
   }
 

@@ -265,6 +265,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/grades/appeals/{appealId}/resolution',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationAwaitingController_list: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/grades/awaiting-publication',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationBulkController_bulkMark: {
     method: 'POST',
     path: '/api/v1/academic-publication/attendance/sessions/{sessionId}/bulk-mark',
@@ -3625,6 +3630,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/control/manifests/{id}/transitions',
     tags: ['Release Control'],
   },
+  CohortSectionLinkController_draft: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_publish: {
+    method: 'POST',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/{linkId}/publication',
+    tags: ['Enrolment'],
+  },
+  CohortSectionLinkController_sectionOptions: {
+    method: 'GET',
+    path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
+    tags: ['Enrolment'],
+  },
   CommDispatchAcceptController_accept: {
     method: 'POST',
     path: '/api/v1/communication/dispatches',
@@ -4015,6 +4040,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/disciplinary/hearings/{id}/appeals',
     tags: ['Disciplinary'],
   },
+  ConductAuthorityController_issuePurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityController_renewPurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants/{id}/renewals',
+    tags: ['Disciplinary'],
+  },
+  ConductAuthorityController_withdrawPurpose: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/purpose-grants/{id}/withdrawals',
+    tags: ['Disciplinary'],
+  },
   ConductCaseFactController_listFacts: {
     method: 'GET',
     path: '/api/v1/disciplinary/incidents/{id}/facts',
@@ -4133,6 +4173,21 @@ export const API_OPERATIONS = {
   ConductRetentionController_placeHold: {
     method: 'POST',
     path: '/api/v1/disciplinary/evidence/{id}/legal-holds',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_appoint: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_reinstate: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/reinstatements',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentController_revoke: {
+    method: 'POST',
+    path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/revocations',
     tags: ['Disciplinary'],
   },
   ConductWitnessStatementController_listWitnessStatements: {
@@ -5030,6 +5085,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/{id}/exit/corrections',
     tags: ['Enrollments'],
   },
+  EnrolmentMembershipListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrolment-memberships',
+    tags: ['Enrolment'],
+  },
   EnrolmentPolicyController_draft: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies',
@@ -5038,6 +5098,11 @@ export const API_OPERATIONS = {
   EnrolmentPolicyController_publish: {
     method: 'POST',
     path: '/api/v1/enrolment-prerequisite-policies/{id}/publish',
+    tags: ['Enrolment'],
+  },
+  EnrolmentPolicyController_published: {
+    method: 'GET',
+    path: '/api/v1/enrolment-prerequisite-policies/published',
     tags: ['Enrolment'],
   },
   EnrolmentPrerequisiteController_authorize: {
@@ -7010,6 +7075,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/health/students/{studentId}/profile',
     tags: ['Health'],
   },
+  HireExistingMemberController_candidates: {
+    method: 'GET',
+    path: '/api/v1/schools/{organizationId}/staff-candidates',
+    tags: ['Staff'],
+  },
+  HireExistingMemberController_hire: {
+    method: 'POST',
+    path: '/api/v1/schools/{organizationId}/staff-records',
+    tags: ['Staff'],
+  },
   HodAnalyticsController_coursesDetailed: {
     method: 'GET',
     path: '/api/v1/hod/department/{id}/courses',
@@ -8049,6 +8124,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/enrollments/batches/options',
     tags: ['Enrollments'],
+  },
+  LearnerBatchListController_list: {
+    method: 'GET',
+    path: '/api/v1/enrollments/batches',
+    tags: ['Learner batches'],
   },
   LearnerBatchSupersedeController_supersede: {
     method: 'POST',
@@ -9423,6 +9503,26 @@ export const API_OPERATIONS = {
   LocalePolicySubjectInForceController_inForce: {
     method: 'GET',
     path: '/api/v1/academic/subject-versions/in-force',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants/drafts',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/institution-schema-variants/drafts/{id}/publish',
+    tags: ['Locale Policy'],
+  },
+  LocalePolicyVariantLifecycleController_published: {
+    method: 'GET',
+    path: '/api/v1/platform/institution-schema-variants',
     tags: ['Locale Policy'],
   },
   LogsController_logDebug: {
@@ -15155,6 +15255,21 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/transport/fuel-logs',
     tags: ['Transport'],
+  },
+  TransportHandoverAuthoritiesController_issue: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_list: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities',
+    tags: ['Transport handover authorities'],
+  },
+  TransportHandoverAuthoritiesController_revoke: {
+    method: 'POST',
+    path: '/api/v1/transport/handover-authorities/{id}/revocation',
+    tags: ['Transport handover authorities'],
   },
   TransportOfficerStatsController_officerStats: {
     method: 'GET',

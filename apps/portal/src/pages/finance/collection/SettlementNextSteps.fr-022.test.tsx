@@ -27,6 +27,7 @@ describe('settlement next steps', () => {
       money,
       unallocated: money,
       payer_ref: 'p1',
+      payer_text: null,
       student_id: 's1',
       proposed_obligation_id: null,
       intent_id: 'i1',
@@ -35,7 +36,7 @@ describe('settlement next steps', () => {
     };
     render(
       <MemoryRouter>
-        <SettlementResult record={record} />
+        <SettlementResult record={record} learner="Ada Learner" />
       </MemoryRouter>,
     );
     expect(screen.getByRole('link', { name: 'Apply this payment to fees' })).toHaveAttribute(

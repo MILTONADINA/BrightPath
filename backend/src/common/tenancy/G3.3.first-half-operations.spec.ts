@@ -119,7 +119,10 @@ import { proveApproverNomination } from './G3.3.approver-rows.spec-helper';
 import { proveProgressionPolicy } from './G3.3.progression-rows.spec-helper';
 import { proveOperatorClaimsRead } from './G3.3.operator-claims-rows.spec-helper';
 import { proveOperatorDraft } from './G3.3.operator-draft-rows.spec-helper';
+import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
+import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
+import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -171,7 +174,10 @@ const PROVERS = {
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  HIRE_EXISTING_MEMBER: proveHireExistingMember,
+  SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
+  SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -213,6 +219,12 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 38 FR-015: no role; the stored named grant alone admits.
+  SCHOOL_GRANT_DOOR: [
+    'transport.handover_authority.issue',
+    'transport.handover_authority.revoke',
+    'transport.handover_authority.list',
+  ],
   COLLECTION: [
     'finance.fee_item.create',
     'finance.fee_item.supersede',
@@ -300,6 +312,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   SCHOOL: [
+    'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
     'identity.invitation.issue',
@@ -324,6 +337,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    'enrolment.cohort_section_link.draft',
+    'enrolment.cohort_section_link.section_options',
     'progression.enrolment.withdraw',
     'attendance.policy.draft',
     'attendance.policy.publish',
@@ -385,6 +400,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'progression.policy.versions.list',
     'progression.policy.version.read',
   ],
+  SECTION_LINK: [
+    'enrolment.cohort_section_link.publish',
+    'enrolment.cohort_section_link.list',
+  ],
   APPROVER_NOMINATION: [
     'access.named_approver.read',
     'access.named_approver.issue',
@@ -407,6 +426,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'learner.team_membership_record.version.draft',
     'learner.record.version.publish',
     'learner.record.version.list',
+  ],
+  // Reason: the two hire routes, proven by G3.3.hire-rows.spec-helper.ts.
+  // Ledger BM-070. Review file: merge-receipts/verifier-projection-follow-ups-645b28868a.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  HIRE_EXISTING_MEMBER: [
+    'employment.existing_member.candidates.read',
+    'employment.existing_member.hire',
   ],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',

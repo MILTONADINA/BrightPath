@@ -10,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
 import process from 'node:process';
+import { oneReadyPerTurn } from './pglite-one-ready-per-turn.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const backend = join(here, '..', '..', '..');
@@ -102,6 +103,8 @@ if (!wholeChain) {
     ),
   );
 }
+
+oneReadyPerTurn(db);
 
 // One connection unless a suite asks for more: a case that provokes a server
 // error gives that step a client of its own and throws the connection away.

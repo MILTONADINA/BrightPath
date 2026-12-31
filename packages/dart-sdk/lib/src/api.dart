@@ -199,6 +199,7 @@ import 'package:brightpath_api/src/api/tertiary_registration_api.dart';
 import 'package:brightpath_api/src/api/timetable_versions_api.dart';
 import 'package:brightpath_api/src/api/timetables_api.dart';
 import 'package:brightpath_api/src/api/transport_api.dart';
+import 'package:brightpath_api/src/api/transport_handover_authorities_api.dart';
 import 'package:brightpath_api/src/api/university_api.dart';
 import 'package:brightpath_api/src/api/university_appointments_api.dart';
 import 'package:brightpath_api/src/api/university_professional_registration_preparation_api.dart';
@@ -1410,6 +1411,12 @@ class BrightpathApi {
   /// by doing that all interceptors will not be executed
   TransportApi getTransportApi() {
     return TransportApi(dio, serializers);
+  }
+
+  /// Get TransportHandoverAuthoritiesApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  TransportHandoverAuthoritiesApi getTransportHandoverAuthoritiesApi() {
+    return TransportHandoverAuthoritiesApi(dio, serializers);
   }
 
   /// Get UniversityApi instance, base route and serializer can be overridden by a given but be careful,

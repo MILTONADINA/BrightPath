@@ -93,6 +93,8 @@ it('INV-AUTHZ-046 grant school returns only scoped reference projections with te
         tenant_id: TENANT_A,
         classes: { tenant_id: TENANT_A, organization_id: SCHOOL_A },
         is_active: true,
+        // FR-016.a: a section derived from a cohort is never offered.
+        source_cohort_key: null,
       },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
       take: 101,
@@ -182,6 +184,7 @@ it('INV-AUTHZ-046 academic_year_id narrows class sections to that period, still 
     tenant_id: TENANT_A,
     classes: { tenant_id: TENANT_A, organization_id: SCHOOL_A },
     is_active: true,
+    source_cohort_key: null,
     OR: [{ academic_year_id: YEAR }, { academic_year_id: null }],
   });
 });

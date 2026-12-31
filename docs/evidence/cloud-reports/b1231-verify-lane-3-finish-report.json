@@ -1,0 +1,14 @@
+{
+  "verdict": "FIX",
+  "head": "36ba2bc8a488177c2ead416dab1b160b14fa28ac",
+  "status": "interim: HIGH finding pushed at once; the full report follows",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "what": "An administrator of another school can cancel the tenant's contracted subscription (403 became 201), and an accepted cancellation leaves the contracted plan 'contracted'. The finish merge 0e8d23a0d1 joined 7847's cancellation with PBR-4: current_period_end is no longer written when one exists, but the trigger end_contracted_plan acts only when current_period_end = effective_at, so for an earlier effective time it matches no row and its authority check never runs.",
+      "where": "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts:122-126; supabase/migrations/20261230003900_contracted_plan_cancel_authority.sql (loop condition s.current_period_end = NEW.effective_at)",
+      "evidence": "jest -c jest.repo-contract.config.js src/platform/plan-screens.repo-contract.test.ts: head 5 failed, 9 passed (plan-screens.repo-contract.test.ts:616 expected 403, received 201; :553 expected cancelled, received contracted); parent 7847f83e2a 14 passed."
+    }
+  ]
+}

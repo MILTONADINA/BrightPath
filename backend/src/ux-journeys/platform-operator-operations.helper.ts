@@ -72,6 +72,8 @@ async function heldWithLiveGrant<Id extends string>(
  */
 export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
+  // Feature 93 H-1: the payment review page's entry.
+  'platform.payment.review_list',
 ]);
 
 /**

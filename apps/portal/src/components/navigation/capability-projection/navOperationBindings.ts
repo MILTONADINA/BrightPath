@@ -150,6 +150,12 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 93 R-11: PlatformPaymentsPage calls only the bill, quote and
+  // platform-payment routes, @AdmitsSchoolGrant('platform.payment.school_start').
+  '/finance/platform-payments': 'platform.payment.school_start',
+  // Feature 93 H-1: the operator's own route operation, published only to a
+  // live platform grant; the page calls the review and held-exit routes.
+  '/platform-admin/payments': 'platform.payment.review_list',
 });
 
 /**

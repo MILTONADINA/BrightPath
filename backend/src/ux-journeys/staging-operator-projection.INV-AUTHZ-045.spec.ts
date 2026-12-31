@@ -6,6 +6,8 @@
  * then walked to the real guard or check that admits it.
  */
 import type { ExecutionContext, INestApplication } from '@nestjs/common';
+import { PlatformPaymentReviewController } from '../platform-payment-api/platform-payment-review.controller';
+import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { Logger } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -298,7 +300,13 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
       { user_id: OPERATOR, tenant_id: null, role: 'platform_admin' },
     ];
     await expect(answered(operator, { userRoles })).resolves.toEqual(
-      [...BOOTSTRAP_OPERATOR, 'BP-TENANT-RESTRICT-001'].sort(),
+      [
+        ...BOOTSTRAP_OPERATOR,
+        'BP-TENANT-RESTRICT-001',
+        // Reason: feature 93 R-7, the payment review page's entry. Ledger BM-242.
+        // supervisor ruling 2026-12-23, owner confirms before main
+        'platform.payment.review_list',
+      ].sort(),
     );
   });
 
@@ -426,6 +434,12 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           prisma(world),
         ).canActivate(context(who)),
       ),
+    'platform.payment.review_list': (who, world) =>
+      admits(async () => {
+        const asked = context(who, PlatformPaymentReviewController, 'list');
+        await new RolesGuard(new Reflector(), prisma(world)).canActivate(asked);
+        await new PlatformOperatorGrantGuard(prisma(world)).canActivate(asked);
+      }),
     [INVITE]: async (who, world) =>
       (await admits(() =>
         new PlatformInvitationGate(staging()).canActivate(context(who)),

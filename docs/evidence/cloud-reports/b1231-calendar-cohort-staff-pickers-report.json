@@ -1,13 +1,13 @@
 {
   "verdict": "PARTIAL",
-  "head": "b98312613f (last code commit; this report is the commit after it)",
+  "head": "665cdd5bdb (last code commit; this report is the commit after it)",
   "base": "feature/q-join-ready-20261230 at 08d38363fa",
   "items": {
     "J046": {
       "done": [
         "The calendar version is chosen from a list, not typed (already on base via 987c5db329): apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:142",
         "Menu entries: apps/portal/src/components/navigation/capability-projection/navOperationBindings.ts:119-122",
-        "Real-route admit and refuse: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:598,623,875",
+        "Real-route admit and refuse: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:597,622,874",
         "Pending rows for the screen reads: backend/src/release-catalogue/release-catalogue.entries.ts:4668"
       ],
       "missing": [
@@ -17,8 +17,8 @@
     },
     "J047": {
       "done": [
-        "The cohort version is chosen from a list (already on base): apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:155",
-        "Publish, supersede and end by a grant-only administrator from ids in server answers: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:782",
+        "The cohort version is chosen from a list (already on base): apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:164",
+        "Publish, supersede and end by a grant-only administrator from ids in server answers: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:781",
         "Staff record made through the product from the assignment screen: apps/portal/src/pages/academic/versions/AddStaffRecord.tsx, apps/portal/src/pages/academic/versions/StaffAssignmentsPage.tsx:162"
       ],
       "missing": [
@@ -27,8 +27,8 @@
     },
     "J048": {
       "done": [
-        "Invite, accept, hire and assign with only access_grants rows for the administrator: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:782",
-        "Refusals (no grant, another school, support session) on 13 screen routes: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:875"
+        "Invite, accept, hire and assign with only access_grants rows for the administrator: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:781",
+        "Refusals (no grant, sibling school, support header) on the 13 academic screen routes and the two hire routes, with no staff record written: backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:874"
       ],
       "missing": [
         "Same school level and grade level gap as J046."
@@ -47,7 +47,7 @@
     {
       "criterion": "B1231-AC2",
       "clause": "features/feature-31-record-boundaries.md:117",
-      "test": "backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:782,875",
+      "test": "backend/src/academic-versions/FR-005.cohort-supersede-route.repo-contract.test.ts:781,874",
       "red": "POST /academic/assignments answered 500: timeout exceeded when trying to connect",
       "green": "Tests: 5 passed, 5 total",
       "code": "backend/src/academic-versions/academic-assignment-version.service.ts and academic-assignment-version-write.helper.ts (assertInputs reads on the open transaction)"
@@ -65,7 +65,7 @@
     "release-catalogue-fr-007.spec.ts PINNED: four ids added.",
     "separation-of-duty.census.spec.ts and G3.3.first-half-operations.spec.ts: the same four ids added.",
     "B1231.add-staff-record.test.tsx (new on this branch): the school now comes from the auth context instead of a grant read; 'a failed school read retries' became 'without one current school it says why'.",
-    "FR-005.cohort-supersede-route.repo-contract.test.ts: sibling school, teacher account and two cases added; BP-GRANT-ISSUE-001 and BP-ACADEMIC-ASSIGNMENT-001 added to the test manifest; no earlier assertion removed."
+    "FR-005.cohort-supersede-route.repo-contract.test.ts: sibling school, teacher account and two cases added; BP-ACADEMIC-ASSIGNMENT-001 added to the test manifest; no earlier assertion removed."
   ],
   "commits": [
     "8af4e069d8 merge e1a1445097 (grant-admitted POST /staff door)",
@@ -76,11 +76,12 @@
     "beeb0f4f1f route proof",
     "792e787396 portal entry",
     "91290ab6da paging mode and census lines",
-    "b98312613f school from auth context"
+    "b98312613f school from auth context",
+    "665cdd5bdb entry gated on the hire id; refusal proof covers the hire routes"
   ],
   "tests_last_lines": {
     "route proof (jest.repo-contract.config.js)": "Tests: 5 passed, 5 total",
-    "staff-create-school-grant.FR-096.spec.ts": "18 passed",
+    "staff-create-school-grant.FR-096.spec.ts": "with the screen-reads spec at the final code head: Tests: 22 passed, 22 total",
     "release-list-cites-registered-rows repo-contract": "58 passed",
     "census and academic-versions run, before the portal fix": "Tests: 8 failed, 1224 passed, 1232 total. Five failures (rows 15-22 block, FR-007 immutable, separation-of-duty, G3.3 enumeration, term-id columns) name only ids and columns that fail on base; three are G5.5 pins moved by these rows.",
     "portal src/pages/academic/versions": "Tests 27 passed (27)",
@@ -113,10 +114,11 @@
     "POST /staff and POST /classes from the merged door have no catalogue rows. The assignment screen does not call them.",
     "POST /staff still refuses on the hire-date rule; the screen uses the existing hire route instead.",
     "The screen writes that already had catalogue rows citing list A ids were left as they were.",
-    "Not merged with current origin/dev."
+    "Not merged with current origin/dev.",
+    "The support case sends a support credential header on the browser channel, which is refused as such. A live server-side support elevation (INV-AUTHZ-351) was not set up in this proof."
   ],
   "design_choices": [
-    "The hire entry is offered only with BP-GRANT-ISSUE-001 and uses the school the auth context names (GET /auth/roles grant_schools).",
+    "The hire entry is offered only with BP-EMPLOYMENT-HIRE-001 and uses the school the auth context names (GET /auth/roles grant_schools). The staff directory button (components/staff/StaffDirectoryTab.tsx:35) still asks for BP-GRANT-ISSUE-001 for the same act.",
     "PROVISIONAL: the four new rows cite pending ids and ledger BM-242, supervisor ruling 2026-12-23, owner confirms before main.",
     "No admission was widened by this piece's own code. The merged door does admit a stored grant holder to POST /staff and POST /classes."
   ],

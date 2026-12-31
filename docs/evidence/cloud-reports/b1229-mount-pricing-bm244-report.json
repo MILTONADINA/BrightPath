@@ -1,0 +1,107 @@
+{
+ "verdict": "PARTIAL",
+ "spec_map": [
+  {
+   "criterion": "A live operator grant without the capability is refused on all six pricing routes (booted guard chain)",
+   "clause": "features/feature-36-tenancy-lifecycle.md FR-032; INV-AUTHZ-355",
+   "test": "backend/src/platform-pricing/platform-pricing.route.b1229.spec.ts; backend/src/platform-pricing/price-list-authority.spec.ts",
+   "red": "before the code: route spec 18 failed / 6 passed, authority spec 4 failed / 1 passed",
+   "green": "src/platform-pricing 6 suites, 106 tests pass",
+   "code": "backend/src/platform-pricing/price-list-authority.ts"
+  },
+  {
+   "criterion": "A grant that holds the capability is admitted in a non-release runtime (capability added to the stored row BY THE TEST: no product writer issues it)",
+   "clause": "features/feature-36-tenancy-lifecycle.md FR-032",
+   "test": "backend/src/platform-pricing/platform-pricing.route.b1229.spec.ts",
+   "red": "same run",
+   "green": "same run",
+   "code": "backend/src/platform-pricing/price-list-authority.ts; backend/src/app.module.ts"
+  },
+  {
+   "criterion": "Six catalogue rows, each with its own new pending requirement id, on no release list; a release runtime refuses",
+   "clause": "features/feature-36-tenancy-lifecycle.md FR-032; ledger BM-242",
+   "test": "backend/src/platform-pricing/platform-pricing.route.b1229.spec.ts; backend/src/platform-pricing/price-list.controller.spec.ts; backend/src/release-catalogue/release-catalogue-fr-007.spec.ts",
+   "red": "route not mounted and no row before the code",
+   "green": "same runs; check-release-catalogue: entries=225 failures=0 unmapped_new=0",
+   "code": "backend/src/release-catalogue/release-catalogue.entries.ts"
+  }
+ ],
+ "release_refusal_observed": "In the booted app a release-restricted runtime answers 503 RELEASE_AUTHORITY_UNAVAILABLE (ADR-007 containment answers first); the catalogue gate decision for each of the six rows is RELEASE.OPERATION.DISABLED. No pricing table is read.",
+ "six_point_bar": {
+  "1_real_route": "holds",
+  "2_backend_admits_stored_holder": "holds only with the capability added to the grant by hand",
+  "3_screen_capability_ids": "not applicable: no screen; saas.catalog.* are operator-grant operations, not BP-* ids",
+  "4_written_by_product_routes": "DOES NOT HOLD",
+  "5_screen_has_a_way_in": "not applicable: no screen",
+  "6_record_producible_through_product": "DOES NOT HOLD"
+ },
+ "changed_assertions": [
+  "backend/src/platform-pricing/price-list-authority.spec.ts: 'admits each of two operators that hold a live platform-operator grant' now also requires the capability on the live grant; two cases added (live grants only; live grant without the capability refused)",
+  "backend/src/platform-pricing/price-list.controller.spec.ts: 'a release-restricted runtime refuses %s %s until it is catalogued' became 'refuses %s %s: its row is admitted by nothing' (catalogue gate DISABLED, ReleaseAdmissionGuard 503)",
+  "backend/src/auth/role-grants/platform-authority-sites.INV-AUTHZ-355.spec.ts: seeded operator grants now hold operations ['saas.catalog.manage']",
+  "backend/src/auth/role-grants/role-grants.spec-helper.ts: the shared grant fake now honours Prisma array `has`",
+  "release-catalogue-fr-007, separation-of-duty census, G3.3 operation rows, G3.6 validation census: six routes added"
+ ],
+ "design_choices": [
+  "PROVISIONAL: the grant itself must hold saas.catalog.manage (draft, list, in force) or saas.catalog.approve; refusal names the capability",
+  "PROVISIONAL tightening: school offer `entitlements` accepts only flat boolean/number/string values (the database requires only an object); `countries` mirrors the database constraint",
+  "Price list page declares pagination LIVE_KEYSET, maxItems 100",
+  "Generated files and writer-owned counts were regenerated (openapi.json, shared projection, Dart SDKs, census pins, G3.4, per-id traceability, portal release-call inventory), following brief item 4 over the general no-generated-files rule. The SDK regeneration also picks up drift already on dev (comm_notification and sync/communication files)"
+ ],
+ "reds": {
+  "mine": [
+   "INV-AUTHZ-167 production-mode admission census: UNCLASSIFIED REFUSAL platform.pricing.school_offer.approve BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED. PUBLICATION-scope platform routes have no adapter in release-authority-execution-registry.helper.ts. Not fixed: an adapter widens release authority; listing in GAP_OPERATIONS grows an allowlist. Matrix and vendored copies not regenerated",
+   "repo-contract surface-repo-conformance FR-011: dart tree digest reviewed sha256:a58d77e0... observed sha256:a980080b... (backend/src/common/surface-repo-conformance.baseline.json not edited; observed tree also contains the dev SDK drift)"
+  ],
+  "not_mine": [
+   "BP-BLUEPRINT-0728-AC-001 and 0733-AC-001 (alumni acceptance): red on base",
+   "FR-020 direct process.env reads: red on base",
+   "OWNER-GRANT-001 DenyAll rebinding: red on base",
+   "SEC-F18 linear-time timing: red on base",
+   "release-artifact-http-revocation 'retained operation' test: 12 answers of 404 are six tvet routes (assessor-qualification-requests, placement-record-requests); TVET lane",
+   "release-artifact-http-census two tests: hand-pinned typed count 187, built artifact has 207 with the six pricing rows, so 201 without them (inferred by subtraction, not rebuilt on base); owner of that gate file",
+   "check-domain-persistence-contract and check-migration-rls: platform_* pricing/school_offer tables; identical output on base; owner of the pricing migrations",
+   "scan-unbounded-materialization: apps/portal/src/components/grades/lifecycle-review/submitted-grade-choices.ts:18; portal grades lane (no portal file changed here)"
+  ]
+ },
+ "counts": {
+  "jest_five_folders_head": "5 failed / 888 passed suites of 893; 6 failed / 14151 passed tests of 14157 (run before two later test-only commits; platform-pricing and G3.3 rerun green after them)",
+  "jest_five_folders_base": "892 suites, 14121 tests, 10 failed, 4 of them this task's own new red tests present during that run; not a clean base run",
+  "repo_contract_head": "1 failed / 128 passed suites; 901/902 tests; not run on base",
+  "node_scripts_head": "184 pass / 4 fail of 188; the portal release-call one (219 vs 225) was mine and is fixed (that file now 21/21); not run on base"
+ },
+ "gate_last_lines": {
+  "check-release-catalogue": "entries=225 failures=0 catalogue_unmapped_binding_total=3066 unmapped_new=0",
+  "check-restore-note-dependencies": "PASS: restore-note dependencies - 292 notes, 0 problems",
+  "check-domain-persistence-contract": "NEW FR-014 MISSING_TENANT_WITHOUT_CLOSED_CLASS platform_trial_term_versions (exit 1, as base)",
+  "check-migration-rls": "new violation platform_trial_term_versions: unclassified-no-tenant-id (exit 1, as base)",
+  "subgate god-files": "PASS: 8340 source files scanned with four per-tree floors",
+  "subgate unbounded-queries": "PASS: 8602 backend files, 1776 findMany calls, zero unbounded",
+  "gates 36, 43, 44": "PASS (--selftest variants not run separately)"
+ },
+ "base": "branched from origin/dev 0359a2d4a9; dev moved since and was not merged",
+ "commits": [
+  "587ab19a4e spec(pricing): the operator grant must hold the pricing capability (FR-032)",
+  "2b1a9d22df feat(pricing): honour the operator grant capability; real-route and authority tests",
+  "0c4c9aceaf feat(pricing): mount the pricing module; six disabled catalogue rows with pending ids",
+  "827b4ad301 fix(pricing): close the DTO, paging and authority census gaps the mount exposed",
+  "7fcf9d0495 chore(pricing): regenerate openapi, shared projection and Dart SDKs",
+  "64ddca63e5 chore(pricing): move census pins and traceability by their writers",
+  "2f59520a87 test(pricing): drop the double cast and an unneeded assertion",
+  "8f7a01c3eb chore(pricing): move the portal release-call inventory by its writer"
+ ],
+ "owner_must_add": [
+  "Register rows for the six pending ids before main: BP-PRICING-LIST-001, BP-PRICING-READ-001, BP-PRICING-DRAFT-001, BP-PRICING-APPROVE-001, BP-SCHOOL-OFFER-DRAFT-001, BP-SCHOOL-OFFER-APPROVE-001",
+  "The verifier's review report file cited by the six PENDING_REGISTRATION rows"
+ ],
+ "owner_questions": [
+  "QUESTION: which product chain writes saas.catalog.manage and saas.catalog.approve onto an operator grant? Default taken: none added, so no product-written grant is admitted",
+  "QUESTION (CTO): the six PUBLICATION-scope routes: add execution adapters, or classify them as admission-census gaps?",
+  "QUESTION: should school offer entitlements stay flat scalar values?"
+ ],
+ "not_done": [
+  "An admitting chain through product routes (bar points 4 and 6)",
+  "Admission census classification, its matrix (docs/security/inventories/production-mode-admission-census.json/.md) and vendored copies",
+  "surface-repo-conformance dart digest baseline; reachable manifest not regenerated"
+ ]
+}

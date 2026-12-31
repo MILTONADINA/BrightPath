@@ -12,8 +12,8 @@ import { SchoolOfferController } from './school-offer.controller';
 import { SchoolOfferService } from './school-offer.service';
 
 /**
- * Not yet imported by AppModule (its owner registers it). The billing reader is
- * exported for the activation and billing owners.
+ * Mounted by AppModule; all six routes are catalogued disabled (BM-244). The
+ * billing reader is exported for the activation and billing owners.
  */
 @Module({
   imports: [SupabaseModule, PrismaModule],

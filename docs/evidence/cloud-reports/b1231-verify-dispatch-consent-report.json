@@ -1,0 +1,52 @@
+{
+  "verdict": "FIX",
+  "head": "5fec9ddcc526c72fe7a231ad7f2c3c1e047fd81c",
+  "judged": "origin/dev e2c85bb4437ae2602a137b62fdc034c4d47f95f4; merge base 9f402f149451c4e2f8c090ea55fb558c0e6864b4; the b1229 piece is e86ab4c5e9..5fec9ddcc5",
+  "criteria": [
+    "Q1 batch check open without a stored grant? NO. backend/src/consents/consents.controller.ts:117-118 has no @Roles; backend/src/auth/roles.guard.ts:201 then refuses every caller at the role door and only the grant door (roles.guard.ts:146, school-grant-door.helper.ts:48-50) admits. PASS.",
+    "Q1 unreachable branch: consents.controller.ts:129-131 passes undefined only if a non-grant door admitted, which none does. If one is added, consent-batch-scope.helper.ts:40 still requires an ADMIN or PRINCIPAL row, and helper line 65 is tenant-wide only for a tenant-wide such row. Not open today; dead code. PASS.",
+    "Q2 consent read per learner and per school at the moment of sending? NO. backend/src/communication/bulk-notice/bulk-notice-decide.helper.ts:51-80 re-reads enrolments and guardian links for the school, then calls transport.deliver with no consent, opt-in, preference or block read. FAIL (finding F1).",
+    "J074 consent read: per user id (not per learner), per tenant, live at call time; school narrowing is user_roles membership at consent-batch-scope.helper.ts:66-72. It checks, it sends nothing. PASS with follow-ups.",
+    "Tenant and school boundary on bulk notices: decide scoped at bulk-notice-decide.helper.ts:30-35, draft class at bulk-notice.service.ts:104-112, lists and audiences at service lines 48 and 73, recipients at bulk-notice-audience.helper.ts:34. PASS.",
+    "Second person and replay: author refused at bulk-notice-decide.helper.ts:38, single decision by conditional update at line 67, database CHECK at supabase/migrations/20261230120000_bulk_notices.sql:27, repeat approval adds no recipient row (spec). PASS.",
+    "Tables: tenant_id NOT NULL, row security enabled and direct access denied (20261230120000_bulk_notices.sql:6,38,53,60). The only migration SQL the branch adds or changes against the merge base is this new file; other differences against origin/dev are dev having moved. PASS (not run on a database).",
+    "Permission weaker than dev in consents: no; the role-label gate is replaced by a second-factor grant (school-capability.catalogue.ts, mfa REQUIRED). Drafting needs no second factor, which matches the catalogue's existing mfa NONE for communication.message.send; NO_STEP_UP names that one id only. PASS.",
+    "Admitting cases: both specs use the real guard chain, overriding authentication only; stored grants, no user_roles row for the admitted holder. Grants are seeded, not issued through the product issue route. Approver also needs a staff role grant (school-capability-holding.helper.ts:105). PASS with gaps below.",
+    "Refusals: no grant, other tenant, revoked, missing second factor are on the routes; another school is on the route for bulk notices (404) but not for batch check; other school and support (impersonated) session for all six are proven at guard level by the G3.3 rows, not through a route (school-grant-door.helper.ts:48). PASS with follow-up.",
+    "Release-restricted refusal of the six disabled rows: pinned (release-list-cites-registered-rows.repo-contract.test.ts, 58/58). PASS.",
+    "Money: none moved, computed or recorded by this piece. Not applicable.",
+    "Can a user really do it, J074: no screen and no caller. In a release-restricted runtime the route is refused. Elsewhere a second-factor holder of the grant can call the API.",
+    "Can a user really do it, J064: not in a release build (screen is on NOT_IN_RELEASE_BUILD, routes are disabled rows). In a non-release build two people with a staff role grant plus the named grants can draft and approve; nothing is sent. Issuing those grants through the product was not exercised.",
+    "Spec tests: consents-batch-check.FR-020 6/6; bulk-notice.FR-029 12/12; BulkNoticesPage.FR-031 4/4. Also consents.controller.spec 22/22, FR-010.everyBoundScreenEntry 70/70, G5.5 disabled census 6/6.",
+    "G3.3.first-half-operations.spec: 252 passed, 8 failed (the missing-rows enumeration, naming none of the six, and seven ALUMNI_POLICY scenarios). Not run on the base by me.",
+    "Type checks: backend tsc exit 0; portal typecheck PASS 0 errors; shared tsc printed no diagnostics. unbounded-queries PASS; god-files PASS."
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "HIGH",
+      "title": "Approving a bulk notice ignores consent, opt-out, preference and block",
+      "where": "backend/src/communication/bulk-notice/bulk-notice-decide.helper.ts:51-80; bulk-notice-audience.helper.ts:44-61",
+      "detail": "The audience is every guardian account linked to an enrolled learner of the class. Nothing reads guardians.sms_opt_in, comm_preferences, data_processing_consents or the block list. The existing dispatch path reads opt-in, block and preference (communication/outbox/comm-dispatch-audience.helper.ts:98,109,116) and its recheck also reads the consent ledger. A guardian who opted out is recorded as a recipient and the notice is shown as approved and sent to them.",
+      "clause": "Feature 09 FR-012 (opt-out while queued MUST suppress the provider effect unless a mandatory or emergency basis is admitted) and FR-013 (dispatch across consent, basis and preference); FR-029/FR-030 cite the FR-013 requirement id and state no exemption.",
+      "limits": "Today nothing leaves the platform: only the TEST transport is bound, the rows are disabled and the screen is not in a release build. The risk becomes real when a transport is bound: deliver() takes user ids only and has no gate in front of it.",
+      "fix": "At approval, in the same transaction, drop opted-out, blocked and consent-withdrawn guardians per learner and school (reuse the dispatch audience rules), record the excluded count, and add a route test with an opted-out guardian. If the owner rules that class notices are a mandatory basis, write that into FR-030 instead."
+    }
+  ],
+  "follow_ups": [
+    "J074 test stubs the consent SQL, so the school narrowing and a true opted_in are never exercised against data. Membership is read from user_roles, so a member who holds only stored grants always reads opted_in false.",
+    "J074 has no route case for a grant of a sibling school; neither spec has a support-session route case.",
+    "J064 audience does not narrow by custody_rights while the identity relationships flag is off, and does not check that the guardian account is active.",
+    "transport.deliver runs inside the database transaction (bulk-notice-decide.helper.ts:80): safe for TEST, a resend risk for a real transport after a rollback.",
+    "bulk-notice.service.ts draft replay is looked up by tenant and intent only: an author whose grant for that school ended but who holds another still gets the old notice back.",
+    "release-catalogue.entries.ts:1199 labels decide idempotency INTENT_ID although its body carries no intent; the consent check row carries data_class TENANT_COMMUNICATION_RECORD.",
+    "Builder committed a baseline line removal, pin and inventory updates and script edits (run-preflight-g3-4-postgres.mjs, preflight-g3-4.helper.mjs) that the rules list as join steps; the join owner should confirm them. The counts move by the six new operations.",
+    "Join: the branch does not hold current dev e2c85bb443; the migration number is provisional; Dart clients are not regenerated."
+  ],
+  "not_done": [
+    "The integration-base part of origin/dev...HEAD (below e86ab4c5e9) was not judged as a whole. Seen only: locale-policy-capability.guard.ts widens role-capability admission to the level, subject and policy reads (spec-backed, feature 24 LG-6, PROVISIONAL); the markable-classes and notification inbox controllers changed; the platform operator reads and invitation setup are no weaker.",
+    "No database, Docker or deployment run.",
+    "Three ratchet sections [36], [43], [44] not run (builder step).",
+    "gitleaks is not installed here, so no secret scan was run on this branch. The four barred commits 012b1416b8, 2b1a9d22df, a432f79de9, fd6f990fd5 are not ancestors of the judged head."
+  ]
+}

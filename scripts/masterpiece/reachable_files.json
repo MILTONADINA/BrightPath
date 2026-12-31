@@ -7182,6 +7182,7 @@
 "backend/src/common/encrypted-search-guard.ts",
 "backend/src/common/encryption-envelope-codec.helper.ts",
 "backend/src/common/encryption.service.ts",
+"backend/src/common/errors/before-write.helper.ts",
 "backend/src/common/errors/domain.exception.ts",
 "backend/src/common/errors/error-codes.ts",
 "backend/src/common/errors/error-contract-approver-rows.ts",

@@ -7,6 +7,7 @@ import { TertiaryRegistrationLateTransitionDto } from './dto/tertiary-registrati
 import { UniversityRegistrationTransitionService } from './university-registration-transition.service';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 import { universityTestRequest } from './university-test-context.spec-helper';
+import { publishedLedgerTable } from './university-tertiary-prisma.spec-helper';
 import { isAfterAddDropDeadline } from './university-registration-late-override.helper';
 
 /*
@@ -33,6 +34,8 @@ interface State {
   students: Row[];
   registrationPolicies: Row[];
   courseVersions: Row[];
+  /** Published late policy versions; unset means every row in `policies`. */
+  ledger?: Row[];
   seq: number;
 }
 
@@ -93,6 +96,10 @@ function table(rows: () => Row[], prefix: string, state: State) {
 
 function buildPrisma(state: State) {
   const tx = {
+    tertiary_policy_facts: publishedLedgerTable(() => ({
+      tertiary_registration_policies: state.registrationPolicies,
+      tertiary_late_transition_policies: state.ledger ?? state.policies,
+    })),
     semesters: table(() => state.semesters, 'sem', state),
     course_offerings: {
       ...table(() => state.offerings, 'off', state),
@@ -604,6 +611,14 @@ describe('FR-009 / BP-BLUEPRINT-0508-AC-001 Late swap with stale capacity and an
       expect(code).toBe('TERTIARY.LATE_POLICY.NOT_PUBLISHED');
       expect(state.transitions).toHaveLength(0);
       expect(enrolledIn(state, 'off-a')).toBe(1);
+    });
+
+    it('refuses a policy row whose version has no publication in the ledger', async () => {
+      state.ledger = [];
+      expect(
+        await refusalCode(service.transition('swap', context(), swapBody())),
+      ).toBe('TERTIARY.LATE_POLICY.NOT_PUBLISHED');
+      expect(state.transitions).toHaveLength(0);
     });
 
     it('refuses when the published policy does not cover the transition kind', async () => {

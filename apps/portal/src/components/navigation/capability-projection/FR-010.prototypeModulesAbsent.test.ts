@@ -167,6 +167,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed: RegistrationPoliciesPage; each route asks the stored grant itself
+      // (BM-242, pending registration).
+      ['/university/governance/registration', 'BP-TERTIARY-REGPOLICY-DRAFTLIST-001'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

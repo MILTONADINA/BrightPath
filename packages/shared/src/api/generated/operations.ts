@@ -16411,6 +16411,41 @@ export const API_OPERATIONS = {
     path: '/api/v1/university/registration/coverage/classify',
     tags: ['University'],
   },
+  UniversityRegistrationPoliciesController_draft: {
+    method: 'POST',
+    path: '/api/v1/university/governance/registration-policies/{family}/drafts',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPoliciesController_publish: {
+    method: 'POST',
+    path: '/api/v1/university/governance/registration-policies/{family}/publications',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPoliciesController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/university/governance/registration-policies/{family}/withdrawals',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPolicyReadsController_current: {
+    method: 'GET',
+    path: '/api/v1/university/governance/registration-policies/{family}/current',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPolicyReadsController_drafts: {
+    method: 'GET',
+    path: '/api/v1/university/governance/registration-policies/{family}/drafts',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPolicyReadsController_programmeKeys: {
+    method: 'GET',
+    path: '/api/v1/university/governance/registration-policies/programme-keys',
+    tags: ['University registration policy lifecycles'],
+  },
+  UniversityRegistrationPolicyReadsController_version: {
+    method: 'GET',
+    path: '/api/v1/university/governance/registration-policies/{family}/versions/{id}',
+    tags: ['University registration policy lifecycles'],
+  },
   UniversityResearchAccessController_readProject: {
     method: 'GET',
     path: '/api/v1/university/research/{id}',

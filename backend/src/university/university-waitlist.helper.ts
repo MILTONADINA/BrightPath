@@ -10,6 +10,7 @@ import type { UniversityAuthorizationContext } from './university-authorization-
 import { membershipActive } from './university-learner-access.helper';
 import { readReservedHolders } from './university-complete-reads.helper';
 import { writeAuditWithFact } from '../audit/integrity/audit-legacy-with-fact.helper';
+import { publishedVersion } from './registration-policies/policy-read.helper';
 
 type Leaf = { tenant_id: string; organization_id: string };
 
@@ -42,13 +43,15 @@ export async function waitlistPolicy(
       message: 'The offering has no publication in this school',
     });
   }
+  const version = await publishedVersion(
+    tx,
+    leaf,
+    'waitlist',
+    today,
+    publication.programme_key,
+  );
   const policy = await tx.tertiary_waitlist_policies.findFirst({
-    where: {
-      ...leaf,
-      programme_key: publication.programme_key,
-      effective_from: { lte: today },
-    },
-    orderBy: { version: 'desc' },
+    where: { ...leaf, programme_key: publication.programme_key, version },
   });
   if (!policy) {
     throw new ConflictException({

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   TvetAccommodationGrant,
   TvetAccommodationGrantGuard,
@@ -39,6 +40,7 @@ export class TvetAccommodationChoicesController {
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'List learners to pick from (max 100)' })
   @ApiResponse({ status: 200, type: TvetAccommodationLearnerChoicePageDto })
+  @ProjectResponseOnto(TvetAccommodationLearnerChoicePageDto)
   learners(
     @Query() query: TvetAccommodationLearnerQueryDto,
     @Req() req: TvetAccommodationRequestContext,
@@ -53,6 +55,7 @@ export class TvetAccommodationChoicesController {
     summary: 'List unit versions and their adjustments (max 100)',
   })
   @ApiResponse({ status: 200, type: TvetAccommodationUnitChoicePageDto })
+  @ProjectResponseOnto(TvetAccommodationUnitChoicePageDto)
   unitVersions(
     @Query() query: TvetAccommodationPageQueryDto,
     @Req() req: TvetAccommodationRequestContext,

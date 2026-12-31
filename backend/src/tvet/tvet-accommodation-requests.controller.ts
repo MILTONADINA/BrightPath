@@ -20,6 +20,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   TvetAccommodationGrant,
   TvetAccommodationGrantGuard,
@@ -57,6 +58,7 @@ export class TvetAccommodationRequestsController {
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'List accommodation requests, without reasons' })
   @ApiResponse({ status: 200, type: TvetAccommodationRequestPageDto })
+  @ProjectResponseOnto(TvetAccommodationRequestPageDto)
   list(
     @Query() query: TvetAccommodationPageQueryDto,
     @Req() req: TvetAccommodationRequestContext,
@@ -73,6 +75,7 @@ export class TvetAccommodationRequestsController {
   @Throttle({ short: { limit: 120, ttl: 60000 } })
   @ApiOperation({ summary: 'Read one accommodation request with its reason' })
   @ApiResponse({ status: 200, type: TvetAccommodationRequestDetailDto })
+  @ProjectResponseOnto(TvetAccommodationRequestDetailDto)
   read(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() _query: TvetAccommodationSchoolQueryDto,
@@ -86,6 +89,7 @@ export class TvetAccommodationRequestsController {
   @Throttle({ short: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: 'Enter an accommodation request' })
   @ApiResponse({ status: 201, type: TvetAccommodationRequestCreatedDto })
+  @ProjectResponseOnto(TvetAccommodationRequestCreatedDto)
   enter(
     @Body() dto: CreateTvetAccommodationRequestDto,
     @Req() req: TvetAccommodationRequestContext,
@@ -98,6 +102,7 @@ export class TvetAccommodationRequestsController {
   @Throttle({ short: { limit: 20, ttl: 60000 } })
   @ApiOperation({ summary: 'Approve a request another person entered' })
   @ApiResponse({ status: 201, type: TvetCompetencyAccommodationView })
+  @ProjectResponseOnto(TvetCompetencyAccommodationView)
   approve(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ApproveTvetAccommodationRequestDto,

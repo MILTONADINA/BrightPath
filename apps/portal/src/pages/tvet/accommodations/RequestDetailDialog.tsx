@@ -1,7 +1,18 @@
 /** One request with its reason (health data): read on open and not kept after. */
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Skeleton, Stack, TextField, Typography } from '@mui/material';
+import {
+  Alert,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Skeleton,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
 import { newAcademicIntentId } from '@/lib/api/academic-versions';
 import { approveRequest, readRequest } from '@/lib/api/tvet-accommodations';
 import { describeCompetencyRefusal } from '../competency-attempts/competency-copy';
@@ -26,7 +37,11 @@ export function RequestDetailDialog({ school, id, mayApprove, onClose }: Props) 
   });
   const approve = useMutation({
     mutationFn: () =>
-      approveRequest(id, { organization_id: school, approval_reference: reference.trim(), intent_id: intentId }),
+      approveRequest(id, {
+        organization_id: school,
+        approval_reference: reference.trim(),
+        intent_id: intentId,
+      }),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ['tvet-accommodations', 'requests', school] });
       onClose();
@@ -41,7 +56,9 @@ export function RequestDetailDialog({ school, id, mayApprove, onClose }: Props) 
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           {request.isPending && <Skeleton height={80} />}
-          {request.isError && <ReadFailure error={request.error} onRetry={() => void request.refetch()} />}
+          {request.isError && (
+            <ReadFailure error={request.error} onRetry={() => void request.refetch()} />
+          )}
           {row && (
             <>
               <Typography>{`${row.student_name} · ${row.unit_key} · ${row.accommodation_key}`}</Typography>
@@ -49,7 +66,9 @@ export function RequestDetailDialog({ school, id, mayApprove, onClose }: Props) 
               <Typography>{row.reason}</Typography>
               {row.approved && <Typography>Approved.</Typography>}
               {!row.approved && row.entered_by_you && (
-                <Alert severity="info">You entered this request. A different person must approve it.</Alert>
+                <Alert severity="info">
+                  You entered this request. A different person must approve it.
+                </Alert>
               )}
             </>
           )}
@@ -62,7 +81,9 @@ export function RequestDetailDialog({ school, id, mayApprove, onClose }: Props) 
               inputProps={{ maxLength: 200 }}
             />
           )}
-          {approve.isError && <Alert severity="error">{describeCompetencyRefusal(approve.error).message}</Alert>}
+          {approve.isError && (
+            <Alert severity="error">{describeCompetencyRefusal(approve.error).message}</Alert>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>

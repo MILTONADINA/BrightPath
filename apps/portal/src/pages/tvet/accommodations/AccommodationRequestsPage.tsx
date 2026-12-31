@@ -1,7 +1,16 @@
 /** Feature 91 FR-023: accommodation requests of the current school. No list shows a reason. */
 import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Box, Button, List, ListItem, ListItemText, Skeleton, Stack, Typography } from '@mui/material';
+import {
+  Box,
+  Button,
+  List,
+  ListItem,
+  ListItemText,
+  Skeleton,
+  Stack,
+  Typography,
+} from '@mui/material';
 import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty';
 import { useAuth } from '@/contexts/AuthContext';
@@ -16,7 +25,8 @@ export default function AccommodationRequestsPage() {
   const school = getCurrentOrganizationId();
   const projection = useCapabilityProjection();
   // Presentation only: the server decides every entry and approval.
-  const mayApprove = projection.status === 'ready' && projection.admitted.has('tvet.accommodation.approve');
+  const mayApprove =
+    projection.status === 'ready' && projection.admitted.has('tvet.accommodation.approve');
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const requests = useInfiniteQuery({
@@ -31,7 +41,13 @@ export default function AccommodationRequestsPage() {
 
   return (
     <Box sx={{ p: { xs: 2, md: 3 } }}>
-      <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2}>
+      <Stack
+        direction="row"
+        justifyContent="space-between"
+        alignItems="center"
+        flexWrap="wrap"
+        gap={2}
+      >
         <Typography variant="h5" component="h1">
           Assessment accommodations
         </Typography>
@@ -43,8 +59,12 @@ export default function AccommodationRequestsPage() {
       </Stack>
       {!school && <Typography role="alert">No school is selected for this account.</Typography>}
       {school && requests.isPending && <Skeleton height={120} />}
-      {requests.isError && <ReadFailure error={requests.error} onRetry={() => void requests.refetch()} />}
-      {requests.isSuccess && rows.length === 0 && <Typography>No accommodation requests yet.</Typography>}
+      {requests.isError && (
+        <ReadFailure error={requests.error} onRetry={() => void requests.refetch()} />
+      )}
+      {requests.isSuccess && rows.length === 0 && (
+        <Typography>No accommodation requests yet.</Typography>
+      )}
       <List>
         {rows.map((row) => (
           <ListItem
@@ -64,7 +84,11 @@ export default function AccommodationRequestsPage() {
               primary={row.student_name}
               secondary={
                 <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  {row.approved ? <CheckCircleIcon fontSize="small" /> : <HourglassEmptyIcon fontSize="small" />}
+                  {row.approved ? (
+                    <CheckCircleIcon fontSize="small" />
+                  ) : (
+                    <HourglassEmptyIcon fontSize="small" />
+                  )}
                   {`${row.approved ? 'Approved' : 'Waiting for approval'} · ${row.unit_key} · ${row.accommodation_key}`}
                 </Box>
               }
@@ -77,9 +101,16 @@ export default function AccommodationRequestsPage() {
           Show more
         </Button>
       )}
-      {creating && school && <NewRequestDialog school={school} onClose={() => setCreating(false)} />}
+      {creating && school && (
+        <NewRequestDialog school={school} onClose={() => setCreating(false)} />
+      )}
       {openId && school && (
-        <RequestDetailDialog school={school} id={openId} mayApprove={mayApprove} onClose={() => setOpenId(null)} />
+        <RequestDetailDialog
+          school={school}
+          id={openId}
+          mayApprove={mayApprove}
+          onClose={() => setOpenId(null)}
+        />
       )}
     </Box>
   );

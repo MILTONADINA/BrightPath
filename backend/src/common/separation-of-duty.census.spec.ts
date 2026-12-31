@@ -123,7 +123,11 @@ const COST_APPROVAL_PROOF =
 const ALUMNI_APPROVERS_PROOF = 'src/alumni/alumni.module.approvers.spec.ts';
 const WIRE_PREREQUISITE_PROOF =
   'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
+const ACCOMMODATION_PROOF =
+  'src/tvet/competency/fr-023.accommodation-requests.spec.ts';
 const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  { id: 'tvet.accommodation_request.create', proofs: [ACCOMMODATION_PROOF] },
+  { id: 'tvet.accommodation_request.approve', proofs: [ACCOMMODATION_PROOF] },
   {
     id: 'tvet.assessor_qualification_request.create',
     proofs: [QUALIFICATION_PROOFS[0]],
@@ -420,6 +424,12 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'university.research_catalogue.revoke',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',
+  'tvet.accommodation.list',
+  'tvet.accommodation_request.list',
+  'tvet.accommodation_request.read',
+  'tvet.accommodation_choice.learners',
+  'tvet.accommodation_choice.unit_versions',
+  'tvet.accommodation_assigned.list',
   'tvet.placement_record_request.list',
   'alumni.directory_disclosure_policy.list',
   'alumni.cost_owner_approval.list',

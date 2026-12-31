@@ -59,7 +59,9 @@ export const listRequests = (school: string, cursor?: string) =>
   read<Page<AccommodationRequest>>(REQUESTS, { organization_id: school, ...after(cursor) });
 
 export const readRequest = (school: string, id: string) =>
-  read<AccommodationRequestDetail>(`${REQUESTS}/${encodeURIComponent(id)}`, { organization_id: school });
+  read<AccommodationRequestDetail>(`${REQUESTS}/${encodeURIComponent(id)}`, {
+    organization_id: school,
+  });
 
 export const listLearnerChoices = (school: string, search: string) =>
   read<Page<LearnerChoice>>('/tvet/accommodation-choices/learners', {
@@ -85,7 +87,7 @@ export async function enterRequest(body: NewAccommodationRequest) {
 
 export async function approveRequest(
   id: string,
-  body: { organization_id: string; approval_reference: string; intent_id: string },
+  body: { organization_id: string; approval_reference: string; intent_id: string }
 ) {
   await backendApi.post(`${REQUESTS}/${encodeURIComponent(id)}/approval`, body, {
     headers: { 'Idempotency-Key': body.intent_id },

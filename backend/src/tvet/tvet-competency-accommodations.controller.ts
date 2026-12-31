@@ -10,6 +10,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   TvetAccommodationGrant,
   TvetAccommodationGrantGuard,
@@ -47,6 +48,7 @@ export class TvetCompetencyAccommodationsController {
     type: TvetCompetencyAccommodationPageView,
     description: 'Paged records, newest first (max 100)',
   })
+  @ProjectResponseOnto(TvetCompetencyAccommodationPageView)
   list(
     @Query() query: TvetCompetencyAccommodationListQueryDto,
     @Req() req: TvetAccommodationRequestContext,

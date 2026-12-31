@@ -12,7 +12,11 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => SCHOOL }),
 }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
-  useCapabilityProjection: () => ({ status: 'ready', admitted: admitted.ids, fetchedAtMs: Date.now() }),
+  useCapabilityProjection: () => ({
+    status: 'ready',
+    admitted: admitted.ids,
+    fetchedAtMs: Date.now(),
+  }),
 }));
 
 import AccommodationRequestsPage from '@/pages/tvet/accommodations/AccommodationRequestsPage';
@@ -94,7 +98,10 @@ describe('FR-023 accommodation requests screen', () => {
     await user.click(screen.getByRole('button', { name: 'Approve' }));
     await waitFor(() => expect(api.post).toHaveBeenCalled());
     expect(api.post.mock.calls[0][0]).toBe('/tvet/accommodation-requests/r1/approval');
-    expect(api.post.mock.calls[0][1]).toMatchObject({ organization_id: SCHOOL, approval_reference: 'AR-1' });
+    expect(api.post.mock.calls[0][1]).toMatchObject({
+      organization_id: SCHOOL,
+      approval_reference: 'AR-1',
+    });
   });
 
   it('offers no approval of one’s own request, and none to a reader', async () => {
@@ -151,7 +158,7 @@ describe('FR-023 accommodation requests screen', () => {
       filterNavigation(
         buildNavigationItems(() => true, 'test'),
         { status: 'ready', admitted: new Set(ids), fetchedAtMs: Date.now() },
-        { mode: 'test' },
+        { mode: 'test' }
       ).items.map((item) => item.href);
     expect(offered(['tvet.accommodation.read'])).toContain('/tvet/accommodations');
     expect(offered(['tvet.accommodation.approve'])).toContain('/tvet/accommodations');

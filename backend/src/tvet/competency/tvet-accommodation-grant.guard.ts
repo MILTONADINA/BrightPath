@@ -81,7 +81,7 @@ export class TvetAccommodationGrantGuard implements CanActivate {
     const tenantId = requestTenantId(req);
     const school = route && req[route.schoolIn]?.organization_id;
     if (!route || typeof school !== 'string' || !isUUID(school)) this.refuse();
-    let stepUp: unknown;
+    let stepUp: DomainException | undefined;
     for (const capability of route.anyOf) {
       try {
         const held = await holdsCapability(
@@ -102,10 +102,11 @@ export class TvetAccommodationGrantGuard implements CanActivate {
           return true;
         }
       } catch (error) {
-        const needsFactor =
-          error instanceof DomainException &&
-          error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED;
-        if (!needsFactor) throw error;
+        if (
+          !(error instanceof DomainException) ||
+          error.code !== ErrorCode.SECURITY_STEP_UP_REQUIRED
+        )
+          throw error;
         stepUp = error;
       }
     }

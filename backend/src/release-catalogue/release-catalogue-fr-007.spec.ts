@@ -333,8 +333,7 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   // Feature 91 FR-022, pending registration (ledger BM-242).
   'tvet.accommodation.list': 'GET /api/v1/tvet/accommodations',
-  'tvet.accommodation_request.list':
-    'GET /api/v1/tvet/accommodation-requests',
+  'tvet.accommodation_request.list': 'GET /api/v1/tvet/accommodation-requests',
   'tvet.accommodation_request.read':
     'GET /api/v1/tvet/accommodation-requests/:id',
   'tvet.accommodation_request.create':
@@ -345,8 +344,7 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tvet/accommodation-choices/learners',
   'tvet.accommodation_choice.unit_versions':
     'GET /api/v1/tvet/accommodation-choices/unit-versions',
-  'tvet.accommodation_assigned.list':
-    'GET /api/v1/tvet/accommodation-assigned',
+  'tvet.accommodation_assigned.list': 'GET /api/v1/tvet/accommodation-assigned',
   'enrolment.prerequisite-policy.published-kinds':
     'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
   'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',

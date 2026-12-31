@@ -5,13 +5,20 @@ import CheckCircleIcon from '@mui/icons-material/CheckCircle';
 import { listAssignedAdjustments } from '@/lib/api/tvet-accommodations';
 import { ReadFailure } from './read-failure';
 
-export function AssignedAdjustments({ organizationId, attemptId }: { organizationId: string; attemptId: string }) {
+export function AssignedAdjustments({
+  organizationId,
+  attemptId,
+}: {
+  organizationId: string;
+  attemptId: string;
+}) {
   const assigned = useQuery({
     queryKey: ['tvet-accommodations', 'assigned', organizationId, attemptId],
     queryFn: () => listAssignedAdjustments(organizationId, attemptId),
     retry: false,
   });
-  if (assigned.isError) return <ReadFailure error={assigned.error} onRetry={() => void assigned.refetch()} />;
+  if (assigned.isError)
+    return <ReadFailure error={assigned.error} onRetry={() => void assigned.refetch()} />;
   if (!assigned.data) return null;
   return (
     <Box>

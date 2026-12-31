@@ -1,9 +1,25 @@
 /** Feature 91 FR-023: learner, unit version and adjustment are picked from server lists. */
 import { useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import {
+  Alert,
+  Autocomplete,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  MenuItem,
+  Stack,
+  TextField,
+} from '@mui/material';
 import { newAcademicIntentId } from '@/lib/api/academic-versions';
-import { enterRequest, listLearnerChoices, listUnitChoices, type LearnerChoice } from '@/lib/api/tvet-accommodations';
+import {
+  enterRequest,
+  listLearnerChoices,
+  listUnitChoices,
+  type LearnerChoice,
+} from '@/lib/api/tvet-accommodations';
 import { describeCompetencyRefusal } from '../competency-attempts/competency-copy';
 import { ReadFailure } from './read-failure';
 
@@ -47,11 +63,19 @@ export function NewRequestDialog({ school, onClose }: { school: string; onClose:
   const ready = learner && unit && adjustment && reason.trim();
 
   return (
-    <Dialog open onClose={onClose} fullWidth maxWidth="sm" aria-labelledby="new-accommodation-title">
+    <Dialog
+      open
+      onClose={onClose}
+      fullWidth
+      maxWidth="sm"
+      aria-labelledby="new-accommodation-title"
+    >
       <DialogTitle id="new-accommodation-title">New accommodation request</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          {learners.isError && <ReadFailure error={learners.error} onRetry={() => void learners.refetch()} />}
+          {learners.isError && (
+            <ReadFailure error={learners.error} onRetry={() => void learners.refetch()} />
+          )}
           <Autocomplete
             options={learners.data?.data ?? []}
             value={learner}
@@ -66,7 +90,9 @@ export function NewRequestDialog({ school, onClose }: { school: string; onClose:
             noOptionsText={learners.isError ? 'Learners were not loaded' : 'No learner found'}
             renderInput={(params) => <TextField {...params} label="Learner" />}
           />
-          {units.isError && <ReadFailure error={units.error} onRetry={() => void units.refetch()} />}
+          {units.isError && (
+            <ReadFailure error={units.error} onRetry={() => void units.refetch()} />
+          )}
           <TextField
             select
             label="Unit version"
@@ -91,10 +117,17 @@ export function NewRequestDialog({ school, onClose }: { school: string; onClose:
             value={adjustment}
             disabled={!unit}
             onChange={(event) => setAdjustment(event.target.value)}
-            helperText={unit && unit.adjustments.length === 0 ? 'The rule of this unit defines no adjustment.' : undefined}
+            helperText={
+              unit && unit.adjustments.length === 0
+                ? 'The rule of this unit defines no adjustment.'
+                : undefined
+            }
           >
             {(unit?.adjustments ?? []).map((a) => (
-              <MenuItem key={a.key} value={a.key}>{`${a.key} (${a.component}, ${a.evidence_form})`}</MenuItem>
+              <MenuItem
+                key={a.key}
+                value={a.key}
+              >{`${a.key} (${a.component}, ${a.evidence_form})`}</MenuItem>
             ))}
           </TextField>
           <TextField
@@ -107,14 +140,21 @@ export function NewRequestDialog({ school, onClose }: { school: string; onClose:
             inputProps={{ maxLength: 2000 }}
             helperText="Health information. Only people who may view accommodations can read it."
           />
-          {save.isError && <Alert severity="error">{describeCompetencyRefusal(save.error).message}</Alert>}
+          {save.isError && (
+            <Alert severity="error">{describeCompetencyRefusal(save.error).message}</Alert>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button sx={{ minHeight: 48 }} onClick={onClose}>
           Cancel
         </Button>
-        <Button variant="contained" sx={{ minHeight: 48 }} disabled={!ready || save.isPending} onClick={() => save.mutate()}>
+        <Button
+          variant="contained"
+          sx={{ minHeight: 48 }}
+          disabled={!ready || save.isPending}
+          onClick={() => save.mutate()}
+        >
           Save request
         </Button>
       </DialogActions>

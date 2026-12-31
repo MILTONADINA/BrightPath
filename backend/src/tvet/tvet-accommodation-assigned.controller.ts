@@ -10,6 +10,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   requestGrantPrincipalId,
   requestTenantId,
@@ -41,6 +42,7 @@ export class TvetAccommodationAssignedController {
     summary: 'Approved adjustments of an attempt the caller assesses',
   })
   @ApiResponse({ status: 200, type: TvetApprovedAdjustmentListDto })
+  @ProjectResponseOnto(TvetApprovedAdjustmentListDto)
   list(
     @Query() query: TvetAccommodationAssignedQueryDto,
     @Req() req: TvetAccommodationRequestContext,

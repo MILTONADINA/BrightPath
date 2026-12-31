@@ -1,0 +1,132 @@
+{
+ "verdict": "DONE",
+ "head": "12dd6f9d5f",
+ "head_note": "last code commit; only report commits follow it",
+ "base": "origin/feature/cloud-b1231-signup-delta 05a2200b59; dev not merged. origin/dev is 216d4d59fe at build time, newer than the e2c85bb443 the branch merged.",
+ "counts_note": "The brief says 28 and 31 ids; this base measured 21 without a G3.3 row and 19 unclassified in the census. All measured ids are done.",
+ "done": [
+  {
+   "item": 1,
+   "commit": "39d61e71d1, 12dd6f9d5f",
+   "what": "G3.3 rows for 21 ids",
+   "rows": {
+    "COMM_LIFECYCLE (compiled feature 09 modules; stored dispatch grant drafts, school-named approver publishes or signs, never own draft)": [
+     "communication.audience.draft",
+     "communication.audience.publish",
+     "communication.audience.drafts.list",
+     "communication.audience.draft.members.list",
+     "communication.audience.versions.list",
+     "communication.audience.candidates.list",
+     "communication.quiet_hours.draft",
+     "communication.quiet_hours.sign",
+     "communication.quiet_hours.drafts.list",
+     "communication.quiet_hours.versions.list"
+    ],
+    "SCHOOL (existing prover, real SchoolCapabilityGuard)": [
+     "publication.policy.template.read",
+     "publication.policy.pending.read",
+     "publication.policy.draft.create",
+     "publication.policy.sign"
+    ],
+    "SAFETY_ASSIGNMENT_LIST (school-named safety appointer)": [
+     "conduct.safety_assignment.list"
+    ],
+    "GRADE_LEVEL_SCHOOL_GRANT (real RolesGuard, school grant)": [
+     "academic.grade_level.create"
+    ],
+    "RESEARCH_STAFF_SHIPPED_ADMITS_NOBODY (real RolesGuard; capability unlisted so nobody is admitted; scoping shown with it listed for the row only)": [
+     "university.research_qualifications.record",
+     "university.research_qualifications.end",
+     "university.research_qualifications.list",
+     "university.research_conflicts.record",
+     "university.research_conflicts.list"
+    ]
+   },
+   "red": "'G3.3 every catalogue entry has a row' listed the 21 ids",
+   "green": "with census: Tests: 358 passed, 358 total",
+   "mutation_proof": "five temporary product edits (author check, own-draft check, safety appointer check, school-grant school match, research school bound): 17 of the 17 ids on new provers failed by name; reverted by hand edit, product diff empty, green again. The 4 publication ids use the existing SCHOOL prover and were not separately mutated.",
+   "code": "backend/src/common/tenancy/G3.3.comm-lifecycle-rows.spec-helper.ts, G3.3.conduct-and-level-rows.spec-helper.ts, G3.3.research-staff-rows.spec-helper.ts, G3.3.first-half-operations.spec.ts"
+  },
+  {
+   "item": 2,
+   "commit": "4c6f0ccae3",
+   "what": "19 ids classified from their duty texts",
+   "two_actor": [
+    "communication.audience.draft",
+    "communication.audience.publish",
+    "communication.quiet_hours.draft",
+    "communication.quiet_hours.sign",
+    "publication.policy.sign"
+   ],
+   "single_actor": [
+    "communication.audience.drafts.list",
+    "communication.audience.draft.members.list",
+    "communication.audience.versions.list",
+    "communication.audience.candidates.list",
+    "communication.quiet_hours.drafts.list",
+    "communication.quiet_hours.versions.list",
+    "publication.policy.template.read",
+    "publication.policy.pending.read",
+    "publication.policy.draft.create",
+    "employment.capture_setting.read",
+    "employment.capture_setting.change",
+    "payroll.bank_export.generate",
+    "payroll.bank_export.retrieve",
+    "transport.handover_authority.learner.list"
+   ],
+   "red": "'classifies every catalogue entry exactly once' failed",
+   "green": "Tests: 6 passed; the four cited proof specs: Tests: 97 passed"
+  },
+  {
+   "item": 3,
+   "commit": "d43508ac3c",
+   "what": "the thesis read clause (the newer of the two FR-025) is now FR-035; the research catalogue keeps FR-025. 001..034 were used on some origin ref; 035 was not.",
+   "code": "features/feature-77-research-supervision.md; backend/src/university/university-thesis-read*.ts, university-dvc-pending.helper.ts, university.service.spec.ts",
+   "green": "thesis helper and university.service specs: Tests: 102 passed. The thesis postgres integration spec (titles changed) was not run: no database in this session."
+  },
+  {
+   "item": 4,
+   "commit": "none",
+   "what": "node scripts/profile-r2-per-id-traceability.mjs --write changed no byte; --check: CHECK OK"
+  }
+ ],
+ "changed_assertions": [
+  "university-thesis-read specs: describe and case titles FR-025 -> FR-035; fixture school names and slugs fr025 -> fr035. No expected value changed."
+ ],
+ "self_check": {
+  "1_menu_entry": "not applicable: no screen added",
+  "2_picked_from_lists": "not applicable: no screen",
+  "3_route_mounted": "every one of the 21 ids resolves to exactly one compiled handler (the G3.3 spec requires it)",
+  "4_stored_grant": "COMM_LIFECYCLE, SCHOOL and GRADE_LEVEL: stored grant or nomination; SAFETY: school-named nomination; RESEARCH: admits nobody",
+  "5_catalogue_row": "not applicable: no route added; all 21 already have rows",
+  "6_real_guard_chain": "per row: admits (except research, as shipped) and refuses sibling school, foreign tenant, support session, revocation. SupabaseGuard itself is not run: rows start from an authenticated request. No end-to-end HTTP case was added.",
+  "7_typecheck": "backend tsc --noEmit -p tsconfig.json: exit 0; portal typecheck: 0 errors (baseline 0) PASS",
+  "8_no_key_like_values": "yes; gitleaks clean"
+ },
+ "tests": {
+  "folders": "backend jest src/common src/university (unit and repo-contract)",
+  "base_unit": "Tests: 25 failed, 13378 passed, 13403 total (19 suites of 985)",
+  "head_unit": "Tests: 23 failed, 13401 passed, 13424 total (17 suites of 985)",
+  "base_repo_contract": "Tests: 5 failed, 103 passed, 108 total",
+  "head_repo_contract": "Tests: 5 failed, 103 passed, 108 total",
+  "new_failures_on_head": "none (failing test names compared)",
+  "after_the_folder_run": "one lint and scanner edit to the comm spec helper; G3.3 and census rerun: 358 passed",
+  "unbounded_queries": "PASS: 9170 backend files, 1918 findMany calls, zero unbounded",
+  "god_files": "PASS: 8557 source files scanned with four per-tree floors",
+  "migrations": "no merge made and no migration touched; git diff --no-renames e2c85bb443 HEAD -- supabase/migrations: 16 added files only. The diff against the newer dev head is for the join."
+ },
+ "not_done": [
+  "Gate sections [36], [43], [44] not run (they follow a dev merge, which this brief does not ask for)",
+  "Join step: scripts/run-r124-finance-postgres-regression.sh:82 comment still says feature 77 FR-025 for the thesis read proof; now FR-035 (script, outside lane)",
+  "No admitting case for research qualifications and conflicts: university.research.supervisor_qualification.manage and ...supervisor_conflict.record are not in the closed catalogue",
+  "Rows do not exercise the second way in: the named approver reading the communication lists, and the role-label door of grade level create"
+ ],
+ "observations": [
+  "communication draft routes and candidate list answer a plain 403 when only the second factor is missing: requireCommCapability (communication/outbox/comm-capability-grants.ts) swallows the step-up refusal, so a screen cannot ask for step-up. Not changed.",
+  "communication/audiences/comm-approver.binding.spec.ts says the two approver families are not in the closed list yet; approver-families.ts lists both. Comment only.",
+  "scripts/r122-verification-wiring.test.mjs case 25 fails on base and head."
+ ],
+ "questions": [],
+ "owner_must_add": [],
+ "migration_numbers_needed": 0
+}

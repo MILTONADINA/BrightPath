@@ -13,8 +13,8 @@
 --   Reversal is a new migration that removes, in this order, the table
 --   comm_recipient_relationships.
 --   Revert first the later migrations that mention these objects
---   (20261209100200_comm_dispatch_reference_contract, 20261209100100_comm_dispatch_messages,
---   20261110124326_comm_outbox).
+--   (20261230013000_comm_audience_lifecycle, 20261209100200_comm_dispatch_reference_contract,
+--   20261209100100_comm_dispatch_messages, 20261110124326_comm_outbox).
 --   Rows written to this table since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

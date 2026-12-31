@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useIsOperationAdmitted } from '@/components/navigation/capability-projection/useCapabilityProjection';
@@ -12,6 +12,8 @@ export interface TransitionField {
   value: string;
   multiline?: boolean;
   options?: Array<{ value: string; label: string }>;
+  /** A field that is chosen from a list the field itself reads, never typed. */
+  render?: (value: string, set: (next: string) => void, disabled: boolean) => ReactNode;
   /** The server list behind `options`: adds its load error, retry and next page. */
   list?: ServerList;
 }
@@ -89,6 +91,7 @@ function TransitionForm({ label, online, baseVersion, fields, newIntent, save, f
             setValues({ ...values, [field.name]: value });
             setIntent(newIntent());
           };
+          if (field.render) return <Box key={field.name}>{field.render(values[field.name], change, locked)}</Box>;
           return field.list ? (
             <ServerChoiceField key={field.name} label={field.label} value={values[field.name]} onChange={change}
               list={{ ...field.list, choices: field.options ?? [] }} emptyText="" disabled={locked} />

@@ -21,6 +21,7 @@ import {
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { CanonicalParseUUIDPipe } from '../common/validation/canonical-uuid';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
@@ -67,6 +68,7 @@ export class EnrolmentPolicyController {
     description:
       'Coded refusal: ENROLMENT_SCHOOL_NOT_SINGLE when the grants name several schools.',
   })
+  @ProjectResponseOnto(PublishedEnrolmentPolicyView)
   published(@Req() req: AuthenticatedRequest & SchoolCapabilityRequest) {
     return this.service.published(
       requireTenantId(req.user?.tenant_id),

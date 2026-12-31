@@ -585,6 +585,18 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
       ['security.lockouts.read', 'GET /api/v1/security/lockouts'],
       // Listed, not enabled: the grant-only teacher's by-id assessment read.
       ['assessments.assessment.read', 'GET /api/v1/assessments/:id'],
+      // Feature 09 inbox (pull request 1007): notification.inbox.list,
+      // notification.inbox.unread-count and notification.inbox.mark-read are the
+      // caller's own rows, tenant scope, listed DISABLED; measured on the joined
+      // tree. Ledger BM-207;
+      // review merge-receipts/verifier-integration-5-98e3509d21.json;
+      // supervisor ruling 2026-12-23, owner confirms before main.
+      ['notification.inbox.list', 'GET /api/v1/notifications'],
+      [
+        'notification.inbox.unread-count',
+        'GET /api/v1/notifications/unread-count',
+      ],
+      ['notification.inbox.mark-read', 'POST /api/v1/notifications/:id/read'],
     ]);
     expect(
       businessHttp.find(

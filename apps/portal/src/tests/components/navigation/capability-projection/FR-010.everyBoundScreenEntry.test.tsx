@@ -51,6 +51,7 @@ import { EMITTABLE_CAPABILITY_IDS, NAMED_ONLY_CAPABILITY_IDS, emittable, pending
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 import { filterNavigation } from '@/components/navigation/capability-projection/filterNavigation';
 import { NAV_ALSO_ADMITS, NAV_OPERATION_BINDINGS } from '@/components/navigation/capability-projection/navOperationBindings';
+import { ROUTE_DECLARATIONS } from '@/components/navigation/capability-projection/teacherEntries';
 
 const TENANT = '00000000-0000-4000-8000-000000000001';
 
@@ -66,7 +67,11 @@ const NO_ENTRY: Record<string, string> = {
  * their routes. Enabling one fails the check below and takes it off this list.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
-  '/owner/schools/topology', '/owner/settings/domain',
+  '/owner/schools/topology',
+  '/owner/settings/domain',
+  '/owner/settings/custom-domain',
+  '/owner/settings/lifecycle',
+  '/owner/settings/cancellation',
   // Feature 24 SV-8, SV-10: the school type pick is on no release list.
   '/owner/schools/institution-type',
   // Feature 24 SV-5: the school variant list is on no release list.
@@ -162,7 +167,14 @@ describe('FR-010.a every bound screen is offered to the person who holds its cap
 
   it('keeps every listed entry in a production build', () => {
     expect(LISTED.length + PENDING.length + NAMED.length).toBe(SCREENS.length);
-    const hrefs = offered(emittable(LISTED.map(({ id }) => id)), 'production');
+    // An address may demand its opener's requirement besides the screen's own (the route gate), so
+    // the holder has both. Computed from the declarations. Ledger BM-207; supervisor ruling
+    // 2026-12-23, owner confirms before main.
+    const openers = Object.values(ROUTE_DECLARATIONS)
+      .flatMap(({ opens, operations }) => opens.map((name) => operations[name]))
+      .filter((requirement): requirement is string => typeof requirement === 'string');
+    const admitted = emittable([...new Set([...LISTED.map(({ id }) => id), ...openers])]);
+    const hrefs = offered(admitted, 'production');
     const released = LISTED.map(({ href }) => href).filter((href) => !NOT_IN_RELEASE_BUILD.includes(href));
     expect(hrefs).toEqual(expect.arrayContaining(released));
     for (const href of NOT_IN_RELEASE_BUILD) {

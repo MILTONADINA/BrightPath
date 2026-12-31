@@ -40,6 +40,8 @@ export type RoleGrantTx = RoleGrantClient &
     | 'audit_logs'
     | 'organizations'
     | '$executeRaw'
+    // The duty-rule reads (feature 82 FR-019).
+    | '$queryRaw'
   >;
 
 export type RoleGrantGrantor = 'platform_operator' | 'school_administrator';

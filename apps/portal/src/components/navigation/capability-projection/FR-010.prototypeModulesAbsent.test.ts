@@ -163,11 +163,23 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
-      // school routes; TenantClaimsPage calls the slug and domain claim routes. Each
-      // asserts its owner capability with the TENANT_LIFECYCLE step-up. The ids are
+      // school routes; TenantClaimsPage calls the slug and domain claim routes. The
+      // school routes assert their owner capability with the TENANT_LIFECYCLE step-up;
+      // the claim routes assert the grant (assertGranted). The ids are
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
+      // /platform/tenants/:tenantId/domain-claims routes, which assert the
+      // tenant.domain.claim grant (domain-claim.controller.ts).
+      ['/owner/settings/custom-domain', 'tenant.domain.claim'],
+      // ServiceHistoryPage reads GET /platform/tenants/:tenantId/lifecycle, which
+      // asserts the tenant.lifecycle.read grant (lifecycle-timeline.controller.ts).
+      ['/owner/settings/lifecycle', 'tenant.lifecycle.read'],
+      // CancelServicePage reads the organization and subscription, then posts POST
+      // /platform/tenants/:tenantId/cancellations, which asserts tenant.cancel with
+      // the TENANT_LIFECYCLE step-up (tenant-cancellation.controller.ts).
+      ['/owner/settings/cancellation', 'tenant.cancel'],
       // Feature 24 SV-8: the school type pick asks the owner's school-record authority.
       ['/owner/schools/institution-type', 'school.rename'],
     ]);

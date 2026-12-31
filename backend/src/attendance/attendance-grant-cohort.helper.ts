@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   grantsAt,
@@ -56,6 +57,64 @@ export async function resolveGrantedAttendanceCohort(
     return organizationId;
   }
   throw new ForbiddenException(ATTENDANCE_COHORT_NOT_ASSIGNED);
+}
+
+/**
+ * FR-047: the authority of resolveGrantedAttendanceCohort as one filter over
+ * classes, so a list offers exactly what a commit would admit. A school held by
+ * a non-teacher grant is covered whole; a teacher grant covers assigned classes
+ * only (the same three relationships teacherAssignedToCohort reads).
+ */
+export async function grantedCohortWhere(
+  prisma: PrismaService,
+  actorId: string,
+  tenantId: string,
+  grants: readonly SchoolCapabilityGrant[],
+): Promise<Prisma.classesWhereInput> {
+  const schools = [...new Set(grants.map((g) => g.organizationId))];
+  const whole = schools.filter((id) =>
+    grantsAt(grants, id).some((g) => g.role !== 'teacher'),
+  );
+  const assignedOnly = schools.filter((id) => !whole.includes(id));
+  const staff = await prisma.staff.findFirst({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: actorId }, { profile_id: actorId }],
+    },
+    select: { id: true },
+  });
+  const sections = staff
+    ? await prisma.class_sections.findMany({
+        // prisma-scan-allow-unbounded: the complete set of sections this staff
+        // member leads is an authorization boundary; a page would hide classes.
+        where: { tenant_id: tenantId, class_teacher_id: staff.id },
+        select: { class_id: true },
+      })
+    : [];
+  const taught = assignedOnly.length
+    ? await loadEffectiveTeachingAssignments(prisma, tenantId, actorId, {
+        tenantWide: false,
+        organizationIds: assignedOnly,
+      })
+    : [];
+  const assigned = [
+    ...sections.map((s) => s.class_id),
+    ...taught.map((a) => a.parentClassId),
+  ].filter((id): id is string => Boolean(id));
+  return {
+    tenant_id: tenantId,
+    OR: [
+      { organization_id: { in: whole } },
+      {
+        organization_id: { in: assignedOnly },
+        OR: [
+          ...(staff ? [{ class_teacher_id: staff.id }] : []),
+          { id: { in: [...new Set(assigned)] } },
+        ],
+      },
+    ],
+  };
 }
 
 async function teacherAssignedToCohort(

@@ -93,6 +93,17 @@
 - **FR-007** (INV-TRUTH-028): A public product claim MUST be supported by the release profile; the marketing, privacy and terms text, pricing and in-product copy are checked against the profile cells, and an unsupported claim blocks release (LB-08-PUBLIC-TEXT).
 - **FR-008** (INV-SEC-005, LB-26): Operational signals, logs, audit facts and error reports MUST NOT carry raw email, phone, IP, user agent, credential, token, learner or payment data; only the approved transformed fields survive, with a seeded-canary test in the production artifact before any provider is enabled.
 - **FR-009** (INV-TENANCY-001, ADR-006): Profile, cohort and manifest reads and writes MUST carry explicit tenant (and, where school-scoped, leaf) predicates; cohort membership changes are control-plane transitions with their own authorization and receipt, never caller-selected scope.
+- **FR-010** (FR-001, FR-007, FR-009): Profile cells MUST be produced only by the governed cell-set lifecycle. A named drafter records an append-only draft (the whole cell set of one profile key, with a reason); a different named approver publishes it as the next profile version. Both also need a live platform-operator grant, a write needs a fresh step-up, and a support session is refused. Profile cells are CONTROL_PLANE data (platform scope, no tenant column).
+  - Who: drafting and publishing pass the port `CohortProfileLifecycleAuthority` (family `release.profile_cells`), whose default refuses (`PROFILE.CAPABILITY.NOT_GRANTED`); no role name or rank grants either. The publisher MUST NOT be the drafter (`RELEASE.TRANSITION.NOT_PERMITTED`; the database refuses it too).
+  - Versions: the server allocates the version above every version already held by the cells, the publications and the release manifests of that key, so a publication never fills a version a manifest already names. A correction or withdrawal is a new version; drafts, publications and published cells are never updated or deleted (the database refuses it). A draft whose base is no longer the latest publication is refused (`RELEASE.TRANSITION.CONFLICT`); so is publishing a draft twice. An unknown draft answers `RESOURCE.NOT_FOUND`.
+  - Effect: a publication takes effect at `effective_from` (default: the publication time; never earlier). Readers use the latest publication in force at the read time; a version not yet in force is never read. With no publication in force a reader behaves as before the lifecycle existed. Publishing changes no manifest and enables no operation.
+  - Writes are idempotent by `intent_id` bound to the actor (a different request answers `PROFILE.INTENT.CONFLICT`), carry their audit fact in the same transaction, and have no success path in a release runtime until catalogued. Lists are keyset pages of at most 100.
+- **FR-011** (FR-009): Cohort membership MUST change only through the governed membership lifecycle. A named drafter records an append-only draft (one tenant, one cohort key, `ACTIVE` or `REMOVED`, with a reason); a different named approver publishes it as the next version of that tenant and cohort. Membership is CONTROL_PLANE data keyed by tenant.
+  - Who: port `CohortProfileLifecycleAuthority` (family `release.cohort_membership`), default refuses. Publication also requires a change receipt (`receipt_ref`) that the same port verifies against the exact draft; this is the binding point for the release-approver and emergency-disable signatures of Data Ownership & Isolation, and its default refuses (`RELEASE.TRANSITION.NOT_PERMITTED`). The publisher MUST NOT be the drafter (the database refuses it too).
+  - Versions: drafts and publications are never updated or deleted. A draft whose base is no longer the latest publication of that tenant and cohort is refused (`RELEASE.TRANSITION.CONFLICT`). An unknown tenant or draft answers `RESOURCE.NOT_FOUND`; publishing and listing name the tenant, so a draft of another tenant is unknown.
+  - Effect: for one tenant and cohort, the latest publication in force at the read time decides membership and overrides an older `cohort_members` row; with none in force the `cohort_members` row is read exactly as before. Existing `cohort_members` rows are not rewritten or imported, and that table gains no writer. Membership alone admits no operation: admission still needs the signed manifest, catalogue and profile (FR-006).
+  - Relation to the release-authority lane: its signed cohort assignments (ADR-007 D-CP-8) remain the authority of the release-authority gate. This lifecycle feeds only the feature-08 readers and does not write or replace those assignments.
+  - Writes are idempotent by `intent_id` bound to the actor, carry their audit fact in the same transaction, and have no success path in a release runtime until catalogued. Every tenant read carries the tenant predicate. Lists are keyset pages of at most 100.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -159,6 +170,23 @@ Scope discriminant: profile, cohort and manifest data are **control-plane** clas
 | Implementation | One control-plane scope helper for manifest/cohort operations and the existing organization/tenant helpers for settings; equivalent routes share authority (INV-AUTHZ-007, INV-AUTHZ-016). |
 
 ---
+
+### Closed catalogue class CONTROL_PLANE: profile cell tables
+
+Migration `20261230012800_08_profile_cell_lifecycle.sql`. `profile_cell_drafts`,
+`profile_cell_draft_cells` and `profile_cell_publications` have no `tenant_id`: they are the closed
+catalogue class `CONTROL_PLANE`. Owner: release authority (FR-010). Writers: the draft and
+publication routes only. A draft requires the named drafter and a publication the named publisher,
+who is not the drafter; both require a live platform-operator grant and a fresh step-up and refuse a
+support session; every one of these authorities refuses everyone today. Readers: the draft and
+publication lists and the cell readers. Scope is the profile key; no caller-supplied tenant or school
+selects a row. RLS is on and denies `anon` and `authenticated`; `service_role` holds SELECT and
+INSERT only; triggers refuse update, delete and truncate.
+Review: `merge-receipts/review-platform-tables-35d2598f5e.md` and `review-platform-tables-1230b.md`.
+Provisional until the owner confirms.
+
+The cells of a draft are typed rows, one per numbered position, never a JSON value. The database
+refuses at commit a draft that does not hold every cell it declares.
 
 ## Key Entities
 

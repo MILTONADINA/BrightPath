@@ -44,6 +44,9 @@ export function matches(row: Row, where: Where | undefined): boolean {
     const c = cond as Record<string, unknown>;
     if ('in' in c && !(c.in as unknown[]).includes(value)) return false;
     if ('not' in c && value === c.not) return false;
+    // A Postgres array column: `has` is membership, as Prisma applies it.
+    if ('has' in c && !(Array.isArray(value) && value.includes(c.has)))
+      return false;
     if ('lte' in c && !(value instanceof Date && value <= (c.lte as Date)))
       return false;
     // `gt` is a time bound (Date) or the keyset cursor of a paged grant read
@@ -162,14 +165,20 @@ export function grantStoreFake() {
     { id: GROUP_A, tenant_id: TENANT_A, type: 'group', is_active: true },
     { id: SCHOOL_B, tenant_id: TENANT_B, type: 'school', is_active: true },
   ];
+  // Feature 82 FR-017 duty-rule versions in force; none published by default.
+  const dutyRules: {
+    platform?: unknown;
+    schools: Record<string, unknown>;
+  } = { schools: {} };
   const db = {
+    dutyRules,
+    access_duty_conflicts: table([], []),
     access_grants: table([], [['tenant_id', 'intent_id']]),
     access_grant_revocations: table(
       [],
       [['grant_id'], ['tenant_id', 'intent_id']],
     ),
     access_grant_events: table([], [['tenant_id', 'intent_id']]),
-    access_duty_conflicts: table([], []),
     platform_grant_revocations: table([], [['grant_id'], ['intent_id']]),
     control_plane_audit_facts: table([], []),
     audit_logs: table([], []),
@@ -192,10 +201,21 @@ export function grantStoreFake() {
     auth_users: table([], [['id']]),
     $executeRaw: jest.fn(async () => 1),
     $queryRaw: jest.fn(
-      async (query: { sql?: string; values?: unknown[] }): Promise<unknown[]> =>
-        db.profiles.rows
+      async (
+        query: { sql?: string; values?: unknown[] },
+        ...bound: unknown[]
+      ): Promise<unknown[]> => {
+        // The duty-rule reads are tagged templates; the rest send Prisma.sql.
+        if (Array.isArray(query)) {
+          const pairs = query.join('?').includes('platform_rule_publications')
+            ? dutyRules.platform
+            : dutyRules.schools[String(bound[1])];
+          return pairs ? [{ pairs }] : [];
+        }
+        return db.profiles.rows
           .filter((row) => row.id === query.values?.[0])
-          .map((row) => ({ id: row.id })),
+          .map((row) => ({ id: row.id }));
+      },
     ),
     $transaction: jest.fn(
       async (fn: (tx: unknown) => unknown): Promise<unknown> => fn(tables),

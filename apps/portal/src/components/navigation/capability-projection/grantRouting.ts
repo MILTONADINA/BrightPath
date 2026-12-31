@@ -14,6 +14,7 @@ import type { CapabilityProjection } from './capabilityProjection.types';
 import { NAV_OPERATION_BINDINGS, opensRoute } from './navOperationBindings';
 import { isProjectionStale } from './capabilityProjectionStore';
 import { portalRouteInBuild } from '@/routes/release-profile-routes';
+import { grantMayLand, grantMayOpen } from './teacherEntries';
 
 type Bindings = Readonly<Record<string, string>>;
 
@@ -44,7 +45,7 @@ export function grantHomeRoute(
   if (!admitted) return null;
   for (const [route, operationId] of Object.entries(bindings)) {
     // A page about one record (a `:param` binding) is never a landing page.
-    if (portalRouteInBuild(route) && opensRoute(route, operationId, admitted) && !isPattern(route)) return route;
+    if (portalRouteInBuild(route) && opensRoute(route, operationId, admitted) && grantMayLand(route, admitted) && !isPattern(route)) return route;
   }
   return null;
 }
@@ -100,6 +101,7 @@ export function routeAdmittedByGrant(
   if (!admitted) return false;
   if (!portalRouteInBuild(path)) return false;
   return Object.entries(bindings).some(
-    ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path),
+    // P1-56: a withheld teaching route is not opened by its address either.
+    ([route, operationId]) => opensRoute(route, operationId, admitted) && routeOwns(route, path) && grantMayOpen(route, admitted),
   );
 }

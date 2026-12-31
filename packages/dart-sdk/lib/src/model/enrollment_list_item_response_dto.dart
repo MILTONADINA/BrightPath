@@ -32,6 +32,7 @@ part 'enrollment_list_item_response_dto.g.dart';
 /// * [deletedAt]
 /// * [students]
 /// * [classSections]
+/// * [recordKind] - `id` serves only the actions of this kind of row
 @BuiltValue()
 abstract class EnrollmentListItemResponseDto
     implements
@@ -87,6 +88,11 @@ abstract class EnrollmentListItemResponseDto
 
   @BuiltValueField(wireName: r'class_sections')
   EnrollmentClassSectionRefDto get classSections;
+
+  /// `id` serves only the actions of this kind of row
+  @BuiltValueField(wireName: r'record_kind')
+  EnrollmentListItemResponseDtoRecordKindEnum get recordKind;
+  // enum recordKindEnum {  membership,  enrolment,  };
 
   EnrollmentListItemResponseDto._();
 
@@ -213,6 +219,12 @@ class _$EnrollmentListItemResponseDtoSerializer
     yield serializers.serialize(
       object.classSections,
       specifiedType: const FullType(EnrollmentClassSectionRefDto),
+    );
+    yield r'record_kind';
+    yield serializers.serialize(
+      object.recordKind,
+      specifiedType:
+          const FullType(EnrollmentListItemResponseDtoRecordKindEnum),
     );
   }
 
@@ -364,6 +376,14 @@ class _$EnrollmentListItemResponseDtoSerializer
           ) as EnrollmentClassSectionRefDto;
           result.classSections.replace(valueDes);
           break;
+        case r'record_kind':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(EnrollmentListItemResponseDtoRecordKindEnum),
+          ) as EnrollmentListItemResponseDtoRecordKindEnum;
+          result.recordKind = valueDes;
+          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -391,4 +411,27 @@ class _$EnrollmentListItemResponseDtoSerializer
     );
     return result.build();
   }
+}
+
+class EnrollmentListItemResponseDtoRecordKindEnum extends EnumClass {
+  /// `id` serves only the actions of this kind of row
+  @BuiltValueEnumConst(wireName: r'membership')
+  static const EnrollmentListItemResponseDtoRecordKindEnum membership =
+      _$enrollmentListItemResponseDtoRecordKindEnum_membership;
+
+  /// `id` serves only the actions of this kind of row
+  @BuiltValueEnumConst(wireName: r'enrolment')
+  static const EnrollmentListItemResponseDtoRecordKindEnum enrolment =
+      _$enrollmentListItemResponseDtoRecordKindEnum_enrolment;
+
+  static Serializer<EnrollmentListItemResponseDtoRecordKindEnum>
+      get serializer => _$enrollmentListItemResponseDtoRecordKindEnumSerializer;
+
+  const EnrollmentListItemResponseDtoRecordKindEnum._(String name)
+      : super(name);
+
+  static BuiltSet<EnrollmentListItemResponseDtoRecordKindEnum> get values =>
+      _$enrollmentListItemResponseDtoRecordKindEnumValues;
+  static EnrollmentListItemResponseDtoRecordKindEnum valueOf(String name) =>
+      _$enrollmentListItemResponseDtoRecordKindEnumValueOf(name);
 }

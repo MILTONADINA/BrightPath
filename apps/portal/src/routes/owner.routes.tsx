@@ -14,7 +14,10 @@ const OwnerSchools = lazyWithRetry(() => import("@/pages/owner/SchoolsDirectory"
 const OwnerSchoolDetail = lazyWithRetry(() => import("@/pages/owner/OwnerSchoolDetail"), "OwnerSchoolDetail");
 const SchoolTopologySettings = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/SchoolTopologySettingsPage"), "SchoolTopologySettings");
 const SchoolInstitutionType = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/SchoolInstitutionTypePage"), "SchoolInstitutionType");
-const TenantClaims = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/TenantClaimsPage"), "TenantClaims");
+const TenantAddress = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/TenantClaimsPage").then(m => ({ default: m.AddressPage })), "TenantAddress");
+const TenantDomain = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/TenantClaimsPage").then(m => ({ default: m.DomainPage })), "TenantDomain");
+const ServiceHistory = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/OwnerServicePage").then(m => ({ default: m.ServiceHistoryPage })), "ServiceHistory");
+const CancelService = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/organization/OwnerServicePage").then(m => ({ default: m.CancelServicePage })), "CancelService");
 const AssignPrincipals = lazyWithRetry(() => import("@/pages/owner/AssignPrincipals"), "AssignPrincipals");
 const TransferRequests = lazyWithRetry(() => import("@/pages/owner/TransferRequests"), "TransferRequests");
 const OwnerBilling = lazyWithRetry(() => import("@/pages/owner/OrganizationBilling"), "OwnerBilling");
@@ -41,7 +44,10 @@ export const ownerRoutes: RouteObject[] = [
   rbacRoute("/owner/assign-principals", AssignPrincipals),
   rbacRoute("/owner/transfer-requests", TransferRequests),
   rbacRoute("/owner/billing", OwnerBilling),
-  rbacRoute("/owner/settings/domain", TenantClaims),
+  rbacRoute("/owner/settings/domain", TenantAddress),
+  rbacRoute("/owner/settings/custom-domain", TenantDomain),
+  rbacRoute("/owner/settings/lifecycle", ServiceHistory),
+  rbacRoute("/owner/settings/cancellation", CancelService),
   rbacRoute("/owner/settings", OwnerSettings),
 
   // Org Admin Routes

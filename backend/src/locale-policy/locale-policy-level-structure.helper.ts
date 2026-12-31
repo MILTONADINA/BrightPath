@@ -15,6 +15,7 @@ import {
   throwIfRefused,
 } from './locale-policy-request';
 import { variantWithheld } from './locale-policy-variant-lifecycle.helper';
+import { isWithheldVariant } from './provisional-schema-variants';
 
 type Tx = Prisma.TransactionClient;
 
@@ -119,15 +120,17 @@ export async function admittedVariant(
     : await tx.institution_schema_variants.findUnique({
         where: { id: variantId },
       });
-  const variant: SchemaVariant | null = row
-    ? {
-        id: row.id,
-        kind: row.kind as VariantKind,
-        institution_types: row.institution_types,
-        admitted_by_decision: row.admitted_by_decision,
-        status: row.status === 'admitted' ? 'admitted' : 'unavailable',
-      }
-    : null;
+  // VR-1: a withheld provisional variant is refused as if it were not there.
+  const variant: SchemaVariant | null =
+    row && !isWithheldVariant(row)
+      ? {
+          id: row.id,
+          kind: row.kind as VariantKind,
+          institution_types: row.institution_types,
+          admitted_by_decision: row.admitted_by_decision,
+          status: row.status === 'admitted' ? 'admitted' : 'unavailable',
+        }
+      : null;
   return throwIfRefused(admitVariantForInstitution(variant, institutionType));
 }
 
@@ -189,6 +192,7 @@ export async function listStructures(
   limit: number,
   after?: string,
 ): Promise<{
+  pagination: 'LIVE_KEYSET';
   data: LocalePolicyLevelStructureDto[];
   meta: { nextCursor: string | null; complete: boolean };
 }> {
@@ -203,7 +207,11 @@ export async function listStructures(
     include: STRUCTURE_INCLUDE,
   });
   const page = toPage(rows, Math.min(limit, 100));
-  return { data: page.data.map(toStructureDto), meta: page.meta };
+  return {
+    pagination: 'LIVE_KEYSET',
+    data: page.data.map(toStructureDto),
+    meta: page.meta,
+  };
 }
 
 export async function getStructure(

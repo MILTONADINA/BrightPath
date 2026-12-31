@@ -11,7 +11,8 @@
 --   conduct_appeals, conduct_policy_versions, then the function
 --   conduct_appeal_records_append_only().
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261126235000_scoped_access_path_indexes,
+--   (20261229211000_conduct_grant_withdrawal_and_transitions,
+--   20261126235000_scoped_access_path_indexes,
 --   20261110124600_60_conduct_investigation_policy_version,
 --   20261110124325_conduct_policy_allowed_outcomes, 20261110124313_conduct_retention,
 --   20261110124300_conduct_appeal_restorations, 20261110124157_conduct_investigations,

@@ -12537,6 +12537,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/recruitment/requisitions/{id}/supersede',
     tags: ['Recruitment'],
   },
+  RedirectAllowlistLifecycleController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/redirect-allowlist/drafts',
+    tags: ['PlatformRedirectAllowlist'],
+  },
+  RedirectAllowlistLifecycleController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/redirect-allowlist/drafts',
+    tags: ['PlatformRedirectAllowlist'],
+  },
+  RedirectAllowlistLifecycleController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/redirect-allowlist/in-force',
+    tags: ['PlatformRedirectAllowlist'],
+  },
+  RedirectAllowlistLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/redirect-allowlist/drafts/{draftId}/publish',
+    tags: ['PlatformRedirectAllowlist'],
+  },
+  RedirectAllowlistLifecycleController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/redirect-allowlist/versions',
+    tags: ['PlatformRedirectAllowlist'],
+  },
   ReleaseActivationController_getProfile: {
     method: 'GET',
     path: '/api/v1/platform/release/profiles/{profileId}',

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:fa038b84be556b9903fccd255e9a71661bf920b9c04c53830a5c85e919754582",
-  "count": 3487,
+  "digest": "sha256:88bf794c8faea792b50ed09acca766975ca22728e1edca7e7171af47c3aed75d",
+  "count": 3492,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16091,6 +16091,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform/platform.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/redirect-allowlist/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/redirect-allowlist/drafts",
+      "owning_module": "common",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/redirect-allowlist/in-force",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/redirect-allowlist/in-force",
+      "owning_module": "common",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/redirect-allowlist/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/redirect-allowlist/versions",
+      "owning_module": "common",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/release/operations",
@@ -39869,6 +39911,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/platform-pricing/price-list.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/redirect-allowlist/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/redirect-allowlist/drafts",
+      "owning_module": "common",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/redirect-allowlist/drafts/:draftId/publish",
+      "owning_module": "common",
+      "auth_class": "supabase-session",
+      "guards": [
+        "PlatformOperatorGrantGuard",
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/common/security-content/redirect-allowlist-lifecycle.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/release/profiles/:profileId/transitions",

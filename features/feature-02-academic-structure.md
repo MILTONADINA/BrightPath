@@ -651,6 +651,10 @@ School data (`tenant_id` plus the school `organization_id`). The canonical subje
 - **STRUCT-SUBJ-003 (reader)**: Core-subject auto-enrolment reads, for the learner's tenant and school, the highest published version of each subject code. A code with no published version for that school keeps the designation it has today (`subject_catalog`). A draft is never read.
 - **STRUCT-SUBJ-004 (routes)**: Every input is a validated DTO; the draft list is keyset paginated at 100 rows at most; a replayed write is applied once.
 
+### PROVISIONAL J081 — subject options (feature 24 AC1–AC4)
+
+School data, never the legacy optional group pointer. The subject configuration grant drafts; publication also requires a separate named `academic.subject_catalogue` approver. A name within one school, year and grade or programme identifies a series. Record author, publisher, reason and publication time; a new version supersedes for future choices only. Only current non-core school catalogue publications are selectable. Prerequisites require an active subject enrolment, not an inferred passing grade. Unknown membership or evidence refuses. Use the school enrolment creation grant for registration. Own-record proposals via the linked learner profile have no enrolment effect until independently confirmed. Confirm only the current version, once per intent, and refuse conflicting active subject ownership. Withdraw before renewing; preserve history and never withdraw locked or unrelated memberships.
+
 ### Academic period used by course enrolment (J094)
 
 School data. The canonical academic-period record already exists and belongs to [feature-88](feature-88-tertiary-registration.md) FR-002 (`tertiary_academic_period_versions`, append-only writer). `semesters` is legacy and gets no writer.

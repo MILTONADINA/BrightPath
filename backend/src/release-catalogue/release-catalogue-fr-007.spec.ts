@@ -274,6 +274,16 @@ const PINNED: Record<string, string> = {
   'enrolment.membership.create': 'POST /api/v1/enrolment-memberships',
   // Feature 91 FR-022, pending registration (ledger BM-242).
   'tvet.accommodation.list': 'GET /api/v1/tvet/accommodations',
+  // J081 BM-242: new bindings, no release admission. merge-receipts/verifier-options-5d73640260.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'academic.options.list': 'GET /api/v1/subject-options',
+  'academic.options.draft': 'POST /api/v1/subject-options/draft',
+  'academic.options.publish': 'POST /api/v1/subject-options/publish',
+  'academic.options.select': 'POST /api/v1/subject-options/select',
+  'academic.options.confirm': 'POST /api/v1/subject-options/confirm',
+  'academic.options.withdraw': 'POST /api/v1/subject-options/withdraw',
+  'academic.options.mine': 'GET /api/v1/subject-options/mine',
+  'academic.options.propose': 'POST /api/v1/subject-options/propose',
   'progression.enrolment.withdraw': 'POST /api/v1/enrollments/:id/withdraw',
   // Attendance (FIRST_SCHOOL_PORTAL_V1 rows 23, 24, 26, 27).
   'attendance.register.mark.correct':

@@ -33,6 +33,24 @@ import { RELEASE_CATALOGUE_ENTRIES } from './release-catalogue.entries';
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // J081 BM-242: no registered subject option operations. Do not extend a release list.
+  // Review: merge-receipts/verifier-options-5d73640260.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  ...[
+    'list',
+    'draft',
+    'publish',
+    'select',
+    'confirm',
+    'withdraw',
+    'mine',
+    'propose',
+  ].map((act) => ({
+    operation: `academic.options.${act}`,
+    requirement: `BP-SUBJECT-OPTIONS-${act.toUpperCase()}-001`,
+    binding: `${act === 'list' || act === 'mine' ? 'GET' : 'POST'} /api/v1/subject-options${act === 'list' ? '' : `/${act}`}`,
+    ledger: 'BM-242',
+  })),
   // PENDING REGISTRATION: the TVET accommodation list (feature 91 FR-022).
   // Ledger BM-242. Reason: no registered id covers this read, and a list-A id
   // would grow a release list. Verifier report: to be named at the join (cloud

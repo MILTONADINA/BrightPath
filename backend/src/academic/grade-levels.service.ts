@@ -20,8 +20,6 @@ import {
   updateGradeLevelWithFeeGuard,
 } from './grade-level-reparent.helper';
 
-import { HELD_GRADE_LEVEL_SELECT } from '../common/school-holder-list-door';
-
 const GRADE_LEVEL_READ_ROLES = [
   'admin',
   'principal',
@@ -117,7 +115,17 @@ export class GradeLevelsService {
           ...baseWhere,
           ...(query.after ? { id: { gt: query.after } } : {}),
         },
-        ...(held ? { select: HELD_GRADE_LEVEL_SELECT } : {}),
+        ...(held
+          ? {
+              select: {
+                id: true,
+                name: true,
+                code: true,
+                level: true,
+                organization_id: true,
+              },
+            }
+          : {}),
         orderBy: { id: 'asc' },
         take: limit + 1,
       }),

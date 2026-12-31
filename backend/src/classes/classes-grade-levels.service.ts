@@ -24,8 +24,6 @@ import { updateScopedClassGradeLevel } from './classes-grade-level-update.helper
 /**
  * ClassesGradeLevelsService — grade level CRUD + student count split from ClassesService.
  */
-import { HELD_GRADE_LEVEL_SELECT } from '../common/school-holder-list-door';
-
 @Injectable()
 export class ClassesGradeLevelsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -40,7 +38,13 @@ export class ClassesGradeLevelsService {
       return this.prisma.grade_levels.findMany({
         // prisma-scan-allow-unbounded: the grade levels of the granted schools.
         where: { tenant_id: user.tenant_id, organization_id: { in: held } },
-        select: HELD_GRADE_LEVEL_SELECT,
+        select: {
+          id: true,
+          name: true,
+          code: true,
+          level: true,
+          organization_id: true,
+        },
         orderBy: [{ level: 'asc' }, { name: 'asc' }, { id: 'asc' }],
       });
     }

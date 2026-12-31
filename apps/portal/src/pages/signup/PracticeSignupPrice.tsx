@@ -17,7 +17,7 @@ export function PracticeSignupPrice({ price, country, busy, onRetry }: {
   if (price.status === 'unpublished') return <Alert severity="info">No price is published yet.</Alert>;
   const code = country.toUpperCase();
   if (!/^[A-Z]{2}$/.test(code)) return <Typography>Enter your country code to see the price.</Typography>;
-  const region = Object.hasOwn(price.countries, code) ? price.countries[code] : undefined;
+  const region = Object.prototype.hasOwnProperty.call(price.countries, code) ? price.countries[code] : undefined;
   const row = region ? price.regions[region] : undefined;
   if (!row) return <Alert severity="info">No published price covers this country.</Alert>;
   return <Box aria-live="polite">

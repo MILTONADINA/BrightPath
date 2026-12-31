@@ -18,6 +18,7 @@ part 'lms_unlocking_override_dto.g.dart';
 /// * [moduleId]
 /// * [learnerId] - Learner profile (completion overrides only).
 /// * [correctedVersion] - The corrected graph or completion-evidence version.
+/// * [seenEvidenceVersion] - Required for completion overrides: the latest completion-evidence version the author saw. A newer one on file refuses the override.
 /// * [reason]
 @BuiltValue()
 abstract class LmsUnlockingOverrideDto
@@ -43,6 +44,10 @@ abstract class LmsUnlockingOverrideDto
   /// The corrected graph or completion-evidence version.
   @BuiltValueField(wireName: r'corrected_version')
   num get correctedVersion;
+
+  /// Required for completion overrides: the latest completion-evidence version the author saw. A newer one on file refuses the override.
+  @BuiltValueField(wireName: r'seen_evidence_version')
+  num? get seenEvidenceVersion;
 
   @BuiltValueField(wireName: r'reason')
   String get reason;
@@ -109,6 +114,13 @@ class _$LmsUnlockingOverrideDtoSerializer
       object.correctedVersion,
       specifiedType: const FullType(num),
     );
+    if (object.seenEvidenceVersion != null) {
+      yield r'seen_evidence_version';
+      yield serializers.serialize(
+        object.seenEvidenceVersion,
+        specifiedType: const FullType(num),
+      );
+    }
     yield r'reason';
     yield serializers.serialize(
       object.reason,
@@ -180,6 +192,13 @@ class _$LmsUnlockingOverrideDtoSerializer
             specifiedType: const FullType(num),
           ) as num;
           result.correctedVersion = valueDes;
+          break;
+        case r'seen_evidence_version':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.seenEvidenceVersion = valueDes;
           break;
         case r'reason':
           final valueDes = serializers.deserialize(

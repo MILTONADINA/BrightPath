@@ -117,7 +117,11 @@ import 'package:brightpath_api/src/api/integrations_api.dart';
 import 'package:brightpath_api/src/api/integrations_video_api.dart';
 import 'package:brightpath_api/src/api/issued_documents_api.dart';
 import 'package:brightpath_api/src/api/lms_api.dart';
+import 'package:brightpath_api/src/api/lms_access_api.dart';
 import 'package:brightpath_api/src/api/lms_discussion_api.dart';
+import 'package:brightpath_api/src/api/lms_evidence_api.dart';
+import 'package:brightpath_api/src/api/lms_governance_api.dart';
+import 'package:brightpath_api/src/api/lms_governed_records_api.dart';
 import 'package:brightpath_api/src/api/lms_offline_api.dart';
 import 'package:brightpath_api/src/api/lms_quiz_journey_api.dart';
 import 'package:brightpath_api/src/api/lms_quizzes_api.dart';
@@ -928,10 +932,34 @@ class BrightpathApi {
     return LMSApi(dio, serializers);
   }
 
+  /// Get LMSAccessApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LMSAccessApi getLMSAccessApi() {
+    return LMSAccessApi(dio, serializers);
+  }
+
   /// Get LMSDiscussionApi instance, base route and serializer can be overridden by a given but be careful,
   /// by doing that all interceptors will not be executed
   LMSDiscussionApi getLMSDiscussionApi() {
     return LMSDiscussionApi(dio, serializers);
+  }
+
+  /// Get LMSEvidenceApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LMSEvidenceApi getLMSEvidenceApi() {
+    return LMSEvidenceApi(dio, serializers);
+  }
+
+  /// Get LMSGovernanceApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LMSGovernanceApi getLMSGovernanceApi() {
+    return LMSGovernanceApi(dio, serializers);
+  }
+
+  /// Get LMSGovernedRecordsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  LMSGovernedRecordsApi getLMSGovernedRecordsApi() {
+    return LMSGovernedRecordsApi(dio, serializers);
   }
 
   /// Get LMSOfflineApi instance, base route and serializer can be overridden by a given but be careful,

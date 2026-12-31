@@ -1,12 +1,30 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import {
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 /** Feature 96 FR-013: publish the draft named in the path. */
 export class PublishCohortSectionLinkDto {
   @ApiProperty({ format: 'uuid', description: 'Client intent' })
   @IsUUID()
   intent_id!: string;
+}
+
+/** Feature 96 FR-013.c: end the published link named in the path. */
+export class EndCohortSectionLinkDto extends PublishCohortSectionLinkDto {
+  @ApiProperty({ maxLength: 500, description: 'Why the link is ended' })
+  @IsString()
+  @Matches(/\S/)
+  @MaxLength(500)
+  reason!: string;
 }
 
 /** Feature 96 FR-013: the school is named in the path, never in the body. */
@@ -54,6 +72,12 @@ export class CohortSectionLinkViewDto {
   published_by!: string | null;
   @ApiProperty({ format: 'date-time', nullable: true, type: String })
   published_at!: Date | null;
+  @ApiProperty({ format: 'uuid', nullable: true, type: String })
+  ended_by!: string | null;
+  @ApiProperty({ format: 'date-time', nullable: true, type: String })
+  ended_at!: Date | null;
+  @ApiProperty({ nullable: true, type: String, maxLength: 500 })
+  end_reason!: string | null;
 }
 
 export class CohortSectionLinkPageMetaDto {
@@ -69,6 +93,9 @@ export class CohortSectionLinkListItemDto extends CohortSectionLinkViewDto {
 
   @ApiProperty({ nullable: true, type: String })
   class_section_name!: string | null;
+
+  @ApiProperty({ nullable: true, type: String })
+  ended_by_name!: string | null;
 }
 
 export class CohortSectionLinkPageDto {

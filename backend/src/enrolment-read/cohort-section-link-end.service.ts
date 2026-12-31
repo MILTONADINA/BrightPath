@@ -12,8 +12,8 @@ import {
 import { LINK_VIEW, refused } from './cohort-section-link-view.helper';
 
 /**
- * Feature 96 FR-013.c: the school-named approver ends a published link. Only the
- * status changes, so the history stays; a superseded link places nobody.
+ * Feature 96 FR-013.c: the school-named approver ends a published link and the
+ * link records who, when and why. The history stays; an ended link places nobody.
  */
 @Injectable()
 export class CohortSectionLinkEndService {
@@ -25,7 +25,7 @@ export class CohortSectionLinkEndService {
   async end(
     tenantId: string,
     actorId: string,
-    input: { organizationId: string; linkId: string },
+    input: { organizationId: string; linkId: string; reason: string },
   ) {
     const school = {
       tenant_id: tenantId,
@@ -58,7 +58,12 @@ export class CohortSectionLinkEndService {
         if (!still) throw this.notNamed();
         const { count } = await tx.cohort_section_link_versions.updateMany({
           where: { ...school, id: link.id, status: 'published' },
-          data: { status: 'superseded' },
+          data: {
+            status: 'superseded',
+            ended_by: actorId,
+            ended_at: new Date(),
+            end_reason: input.reason.trim(),
+          },
         });
         if (count !== 1) {
           throw refused(

@@ -11532,6 +11532,9 @@ model cohort_section_link_versions {
   drafted_at        DateTime  @default(now()) @db.Timestamptz(6)
   published_by      String?   @db.Uuid
   published_at      DateTime? @db.Timestamptz(6)
+  ended_by          String?   @db.Uuid
+  ended_at          DateTime? @db.Timestamptz(6)
+  end_reason        String?
 
   @@unique([tenant_id, organization_id, id], map: "cohort_section_link_scope_key")
   @@unique([tenant_id, organization_id, cohort_version_id, version_no], map: "cohort_section_link_version_no_key")

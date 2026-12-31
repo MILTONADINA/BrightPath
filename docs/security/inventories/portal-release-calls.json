@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 385,
+  "catalogue_entry_count": 386,
   "counts": {
     "OK": 109,
-    "UNCATALOGUED": 3955,
+    "UNCATALOGUED": 3954,
     "NOT-ENABLED": 715
   },
-  "failures": 4670,
+  "failures": 4669,
   "screens": [
     {
       "route": "/teacher/home",
@@ -567,7 +567,7 @@
         "BP-ACADEMIC-ASSIGNMENT-001"
       ],
       "reason": "List A rows 15,18,19 explicitly named by the versioned route module.",
-      "call_sites": 32
+      "call_sites": 31
     },
     {
       "route": "/academic/staff-assignments",
@@ -9800,8 +9800,8 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:40",
         "apps/portal/src/pages/academic/enrolment/CohortLinkDraftForm.tsx:15",
         "apps/portal/src/pages/academic/versions/academic-choice-hooks.ts:68",
         "apps/portal/src/lib/api/academic-choices.ts:35"
@@ -9932,17 +9932,17 @@
       "requirement_id": "BP-ENROLMENT-SECTION-LINK-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/cohort-section-links.ts:27",
+      "location": "apps/portal/src/lib/api/cohort-section-links.ts:30",
       "column": 26,
       "source_path": "/enrolment/schools/{*}/cohort-section-links",
       "expression": "backendApi.get(linksPath(school), { params: cursor ? { cursor } : {} })",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:40",
         "apps/portal/src/pages/academic/enrolment/useSectionLinks.ts:5",
-        "apps/portal/src/lib/api/cohort-section-links.ts:26"
+        "apps/portal/src/lib/api/cohort-section-links.ts:29"
       ],
       "allowlist_reason": null
     },
@@ -9955,17 +9955,17 @@
       "requirement_id": "BP-ENROLMENT-SECTION-LINK-001",
       "enabled_in_profile": false,
       "verdict": "NOT-ENABLED",
-      "location": "apps/portal/src/lib/api/cohort-section-links.ts:33",
+      "location": "apps/portal/src/lib/api/cohort-section-links.ts:36",
       "column": 26,
       "source_path": "/enrolment/schools/{*}/cohort-section-links/section-options",
       "expression": "backendApi.get(`${linksPath(school)}/section-options`, { params })",
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:40",
         "apps/portal/src/pages/academic/enrolment/CohortLinkDraftForm.tsx:15",
-        "apps/portal/src/lib/api/cohort-section-links.ts:31"
+        "apps/portal/src/lib/api/cohort-section-links.ts:34"
       ],
       "allowlist_reason": null
     },
@@ -10396,8 +10396,8 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:40",
         "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:16"
       ],
       "allowlist_reason": null
@@ -10418,32 +10418,9 @@
       "import_chain": [
         "apps/portal/src/routes/academic-versions.routes.tsx:17",
         "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:23",
+        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:40",
         "apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:16"
-      ],
-      "allowlist_reason": null
-    },
-    {
-      "screen": "CohortVersionsPage",
-      "route": "/academic/cohort-versions",
-      "operation": "RoleGrantsController_list",
-      "binding": "GET /api/v1/access/role-grants",
-      "catalogue_id": null,
-      "requirement_id": null,
-      "enabled_in_profile": false,
-      "verdict": "UNCATALOGUED",
-      "location": "apps/portal/src/pages/admin/role-grants/grants-api.ts:98",
-      "column": 46,
-      "source_path": "/access/role-grants",
-      "expression": "backendApi.get<GrantList>('/access/role-grants', { params })",
-      "import_chain": [
-        "apps/portal/src/routes/academic-versions.routes.tsx:17",
-        "apps/portal/src/pages/academic/versions/CohortVersionsPage.tsx:44",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:22",
-        "apps/portal/src/pages/academic/enrolment/CohortLinkSection.tsx:39",
-        "apps/portal/src/pages/academic/enrolment/useActingSchool.ts:10",
-        "apps/portal/src/pages/admin/role-grants/grants-api.ts:97"
       ],
       "allowlist_reason": null
     },

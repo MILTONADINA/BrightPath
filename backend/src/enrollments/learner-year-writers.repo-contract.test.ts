@@ -461,4 +461,32 @@ describe('BP-ENROLMENT-CREATE-001 one enrolment per learner-year', () => {
     expect(item.error_code).toContain('DUPLICATE');
     await expect(memberships(learner)).resolves.toBe(1);
   });
+
+  it('BP-ENROLMENT-CREATE-001 a class at its capacity refuses the next learner and places nobody', async () => {
+    const w = await world();
+    await granted(w);
+    // A published version cannot be edited, so the one-seat cohort is its own.
+    const oneSeat = await prisma.academic_cohort_versions.create({
+      data: {
+        tenant_id: w.s.tenantId,
+        organization_id: w.s.schoolId,
+        cohort_key: randomUUID(),
+        version_no: 1,
+        calendar_version_id: w.s.calendarId,
+        name: 'One seat',
+        level_code: 'G4',
+        capacity: 1,
+        status: 'published',
+        published_by: randomUUID(),
+      },
+      select: { id: true },
+    });
+    expect((await place(w, await free(w), oneSeat.id)).status).toBe(201);
+
+    const next = await free(w);
+    const refused = await place(w, next, oneSeat.id);
+    expect(refused.status).toBe(409);
+    expect(refused.body.code).toBe('ENROLMENT_COHORT_FULL');
+    await expect(memberships(next)).resolves.toBe(0);
+  });
 });

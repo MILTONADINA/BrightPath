@@ -32,7 +32,8 @@ vi.mock('@/contexts/AuthContext', () => ({
     profile: { id: 'u1', tenant_id: 't1' },
     roles: who.roles,
     hasRole: (role: string) => who.roles.some((held) => held.role === role),
-    getCurrentOrganizationId: () => null,
+    // No profile school: the context answers the one grant school of the session.
+    getCurrentOrganizationId: () => SCHOOL,
   }),
 }));
 vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature: async () => false }) }));
@@ -116,6 +117,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-048 enrolment on the Classes and Cohorts sc
         },
       ],
     ]);
+    expect(getPaths()).not.toContain('/access/role-grants');
     expect(api.get).toHaveBeenCalledWith('/students', { params: expect.objectContaining({ page: 1, limit: 50 }) });
   });
 

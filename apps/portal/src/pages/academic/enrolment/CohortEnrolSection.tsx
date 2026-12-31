@@ -15,7 +15,7 @@ import { EnrolmentPolicyPanel, type PolicyView } from '../EnrolmentPolicyPanel';
 import { CohortMembers } from './CohortMembers';
 import { EnrolLearnerForm } from './EnrolLearnerForm';
 import { useActingSchool } from './useActingSchool';
-import { ENROLMENT_CREATE_OPERATION, LOAD_FAILED, readProblem } from './enrolment-acts.strings';
+import { ENROLMENT_CREATE_OPERATION, readProblem } from './enrolment-acts.strings';
 
 type SectionProps = {
   cohorts: CohortVersion[];
@@ -31,7 +31,7 @@ export function CohortEnrolSection(props: SectionProps) {
 }
 
 function EnrolmentActs({ cohorts, online, renderClass }: SectionProps) {
-  const { ownGrants, organizationId } = useActingSchool();
+  const { organizationId } = useActingSchool();
   const policy = useQuery({
     queryKey: ['enrol-published-policy', organizationId],
     queryFn: async () =>
@@ -45,23 +45,6 @@ function EnrolmentActs({ cohorts, online, renderClass }: SectionProps) {
   const queryClient = useQueryClient();
   const inForce = justPublished ?? policy.data?.policy ?? null;
 
-  if (ownGrants.isError) {
-    return (
-      <Alert
-        severity="error"
-        role="alert"
-        sx={{ mt: 3 }}
-        action={
-          <Button onClick={() => void ownGrants.refetch()} sx={{ minBlockSize: 48 }}>
-            Retry
-          </Button>
-        }
-      >
-        {LOAD_FAILED}
-      </Alert>
-    );
-  }
-  if (ownGrants.isLoading) return <CircularProgress aria-label="Loading your school" />;
   if (!organizationId) {
     return (
       <Alert severity="info" sx={{ mt: 3 }}>

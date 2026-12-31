@@ -142,7 +142,7 @@ export const proveSectionLink: Prover = async (route) => {
         ? endController.end(
             school,
             String(rows[0].id),
-            { intent_id: randomUUID() },
+            { intent_id: randomUUID(), reason: 'wrong section' },
             req,
           )
         : publishing

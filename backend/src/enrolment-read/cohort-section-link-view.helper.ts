@@ -15,6 +15,9 @@ export const LINK_VIEW = {
   drafted_at: true,
   published_by: true,
   published_at: true,
+  ended_by: true,
+  ended_at: true,
+  end_reason: true,
 } as const;
 
 export const LIST_MAX = 100;
@@ -60,9 +63,13 @@ export function keysetPage<T extends { id: string }>(rows: T[], limit: number) {
   };
 }
 
-/** The cohort and section names of a page, read for this school only. */
+/** The cohort, section and ender names of a page, read for this school only. */
 async function withNames<
-  T extends { cohort_version_id: string; class_section_id: string },
+  T extends {
+    cohort_version_id: string;
+    class_section_id: string;
+    ended_by?: string | null;
+  },
 >(prisma: PrismaService, tenantId: string, organizationId: string, rows: T[]) {
   if (rows.length === 0) return [];
   const school = { tenant_id: tenantId, organization_id: organizationId };
@@ -80,12 +87,22 @@ async function withNames<
     select: { id: true, name: true },
     take: rows.length,
   });
+  const enderIds = rows.flatMap((r) => (r.ended_by ? [r.ended_by] : []));
+  const enders = enderIds.length
+    ? await prisma.profiles.findMany({
+        where: { tenant_id: tenantId, id: { in: enderIds } },
+        select: { id: true, full_name: true },
+        take: enderIds.length,
+      })
+    : [];
   const nameOf = (found: { id: string; name: string }[], id: string) =>
     found.find((row) => row.id === id)?.name ?? null;
   return rows.map((row) => ({
     ...row,
     cohort_name: nameOf(cohorts, row.cohort_version_id),
     class_section_name: nameOf(sections, row.class_section_id),
+    ended_by_name:
+      enders.find((person) => person.id === row.ended_by)?.full_name ?? null,
   }));
 }
 

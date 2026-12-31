@@ -6,7 +6,7 @@ Proposed list A requirement membership only; NOT signed operation admission. The
 
 Declaration-level import graph, named/barrel re-exports, lazy imports, runtime module effects and shared shell. All branches and object members of reached declarations are included conservatively; these are potential calls, not observed network requests. Dynamic path segments expand against generated method/path operations; unresolved paths remain findings, including generic transport forwarding sites. Third-party implementation internals are excluded. The explicit scope mapping is a reviewed static analysis input, not an automatically inferred activation manifest.
 
-Counts: OK=109 UNCATALOGUED=3955 NOT-ENABLED=715; unsuppressed failures=4670. Counts are screen/call-site/generated-operation rows, not unique operations.
+Counts: OK=109 UNCATALOGUED=3954 NOT-ENABLED=715; unsuppressed failures=4669. Counts are screen/call-site/generated-operation rows, not unique operations.
 
 Shared shell rows apply to every screened route. Scope mappings and reasons are retained in portal-release-calls.scope.json. No route mapping enables a backend operation.
 
@@ -385,8 +385,8 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-versions.ts:152 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} :dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | {*} /api/v1:dynamic | — | no | UNCATALOGUED | apps/portal/src/lib/api/auth/bff-mfa-http.ts:41 |
-| CohortVersionsPage / /academic/cohort-versions | CohortSectionLinkController_list | GET /api/v1/enrolment/schools/:organizationId/cohort-section-links | enrolment.cohort_section_link.list | no | NOT-ENABLED | apps/portal/src/lib/api/cohort-section-links.ts:27 |
-| CohortVersionsPage / /academic/cohort-versions | CohortSectionLinkController_sectionOptions | GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options | enrolment.cohort_section_link.section_options | no | NOT-ENABLED | apps/portal/src/lib/api/cohort-section-links.ts:33 |
+| CohortVersionsPage / /academic/cohort-versions | CohortSectionLinkController_list | GET /api/v1/enrolment/schools/:organizationId/cohort-section-links | enrolment.cohort_section_link.list | no | NOT-ENABLED | apps/portal/src/lib/api/cohort-section-links.ts:30 |
+| CohortVersionsPage / /academic/cohort-versions | CohortSectionLinkController_sectionOptions | GET /api/v1/enrolment/schools/:organizationId/cohort-section-links/section-options | enrolment.cohort_section_link.section_options | no | NOT-ENABLED | apps/portal/src/lib/api/cohort-section-links.ts:36 |
 | CohortVersionsPage / /academic/cohort-versions | LocalePolicyLevelStructureController_inForce | GET /api/v1/academic/level-structures/in-force | academic.level_structure.in_force | yes | OK | apps/portal/src/lib/api/locale-policy.ts:121 |
 | CohortVersionsPage / /academic/cohort-versions | StudentsController_findAll | GET /api/v1/students | — | no | UNCATALOGUED | apps/portal/src/lib/api/students/list.ts:33 |
 | CohortVersionsPage / /academic/cohort-versions | BffWebSessionController_status | GET /api/v1/auth/web-session/status | auth.bff.web_session_status | no | NOT-ENABLED | apps/portal/src/lib/bff/web-session/client.ts:157 |
@@ -406,7 +406,6 @@ Shared shell rows apply to every screened route. Scope mappings and reasons are 
 | CohortVersionsPage / /academic/cohort-versions | EnrolmentMembershipListController_list | GET /api/v1/enrolment-memberships | enrolment.membership.list | no | NOT-ENABLED | apps/portal/src/pages/academic/enrolment/CohortMembers.tsx:34 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:32 |
 | CohortVersionsPage / /academic/cohort-versions | (no generated operation) | POST :dynamic | — | no | UNCATALOGUED | apps/portal/src/pages/academic/enrolment/useEnrolmentWrite.ts:33 |
-| CohortVersionsPage / /academic/cohort-versions | RoleGrantsController_list | GET /api/v1/access/role-grants | — | no | UNCATALOGUED | apps/portal/src/pages/admin/role-grants/grants-api.ts:98 |
 | AcademicDataManager / /academic/data | AcademicTermsController_findAllTerms | GET /api/v1/academic/terms | — | no | UNCATALOGUED | apps/portal/src/hooks/useAcademicData/terms.ts:24 |
 | AcademicDataManager / /academic/data | AcademicController_findAllYears | GET /api/v1/academic/years | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-list-pages.ts:68 |
 | AcademicDataManager / /academic/data | ProgramPagesController_findPage | GET /api/v1/academic/program-pages | — | no | UNCATALOGUED | apps/portal/src/lib/api/academic-program-pages.ts:15 |

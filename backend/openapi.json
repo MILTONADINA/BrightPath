@@ -56219,7 +56219,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PublishCohortSectionLinkDto"
+                "$ref": "#/components/schemas/EndCohortSectionLinkDto"
               }
             }
           }
@@ -263336,6 +263336,21 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "ended_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "end_reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
           }
         },
         "required": [
@@ -263348,7 +263363,10 @@
           "drafted_by",
           "drafted_at",
           "published_by",
-          "published_at"
+          "published_at",
+          "ended_by",
+          "ended_at",
+          "end_reason"
         ]
       },
       "PublishCohortSectionLinkDto": {
@@ -263412,11 +263430,30 @@
             "format": "date-time",
             "nullable": true
           },
+          "ended_by": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "end_reason": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500
+          },
           "cohort_name": {
             "type": "string",
             "nullable": true
           },
           "class_section_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "ended_by_name": {
             "type": "string",
             "nullable": true
           }
@@ -263432,8 +263469,12 @@
           "drafted_at",
           "published_by",
           "published_at",
+          "ended_by",
+          "ended_at",
+          "end_reason",
           "cohort_name",
-          "class_section_name"
+          "class_section_name",
+          "ended_by_name"
         ]
       },
       "CohortSectionLinkPageDto": {
@@ -263460,6 +263501,25 @@
           "data",
           "meta",
           "pagination"
+        ]
+      },
+      "EndCohortSectionLinkDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Client intent"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Why the link is ended"
+          }
+        },
+        "required": [
+          "intent_id",
+          "reason"
         ]
       },
       "CreateEnrolmentMembershipDto": {

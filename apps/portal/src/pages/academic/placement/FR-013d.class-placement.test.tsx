@@ -72,13 +72,35 @@ describe('FR-013.d class placement screen', () => {
     expect(await screen.findByText('Class: East')).toBeInTheDocument();
   });
 
-  it('FR-013.c ends a published link with its intent', async () => {
+  it('FR-013.c shows who ended a link, when and why', async () => {
+    api.get.mockImplementation((path: string) =>
+      path === PATH
+        ? Promise.resolve(
+            page([
+              {
+                ...LINK,
+                status: 'superseded',
+                ended_at: '2026-03-04T09:00:00Z',
+                ended_by_name: 'Head Teacher',
+                end_reason: 'Wrong section',
+              },
+            ]),
+          )
+        : answer(path),
+    );
+    show();
+    expect(await screen.findByText('Ended 2026-03-04 by Head Teacher: Wrong section')).toBeInTheDocument();
+  });
+
+  it('FR-013.c ends a published link with its reason and intent', async () => {
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'End Grade 7 to East' }));
+    fireEvent.change(screen.getByLabelText(/Reason for ending/), { target: { value: 'Wrong section' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm end' }));
     expect(await screen.findByText(/^Ended Grade 7 to East/)).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledWith(
       `${PATH}/link-1/end`,
-      { intent_id: expect.any(String) },
+      { reason: 'Wrong section', intent_id: expect.any(String) },
       { headers: { 'Idempotency-Key': expect.any(String) } },
     );
   });

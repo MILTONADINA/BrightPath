@@ -11,6 +11,7 @@ import { useCapabilityProjection } from '@/components/navigation/capability-proj
 import { linksPath, type SectionLink } from '@/lib/api/cohort-section-links';
 import { projectionAdmits } from '@/pages/admin/role-grants/grant-access';
 import { CohortLinkDraftForm } from './CohortLinkDraftForm';
+import { EndLinkControl, endedRecord } from './EndLinkControl';
 import { ENROLMENT_CREATE_OPERATION, readProblem } from './enrolment-acts.strings';
 import { useActingSchool } from './useActingSchool';
 import { useEnrolmentWrite } from './useEnrolmentWrite';
@@ -37,7 +38,7 @@ export function CohortLinkSection({ online, startOpen = false }: { online: boole
 }
 
 function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
-  const { organizationId, personId, ownGrants } = useActingSchool();
+  const { organizationId, personId } = useActingSchool();
   const queryClient = useQueryClient();
   const write = useEnrolmentWrite<unknown>();
   const [message, setMessage] = useState<{ severity: 'success' | 'error'; text: string } | null>(null);
@@ -56,9 +57,9 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
     refresh();
   }
 
-  async function end(link: SectionLink, school: string) {
+  async function end(link: SectionLink, school: string, reason: string) {
     setMessage(null);
-    const result = await write.send(`${linksPath(school)}/${encodeURIComponent(link.id)}/end`, {}, true);
+    const result = await write.send(`${linksPath(school)}/${encodeURIComponent(link.id)}/end`, { reason }, true);
     if (!result) return;
     if (result.saved === false) return setMessage({ severity: 'error', text: result.problem });
     setMessage({ severity: 'success', text: `Ended ${nameOf(link)}. Its learners are no longer on that class roster.` });
@@ -66,7 +67,7 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
   }
 
   // The enrolment section below says why no single school could be named.
-  if (ownGrants.isError || (!organizationId && !ownGrants.isLoading)) return null;
+  if (!organizationId) return null;
 
   return (
     <Stack component="section" spacing={2} aria-labelledby="cohort-links-title" sx={{ mt: 4, maxWidth: 560 }}>
@@ -77,7 +78,7 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
         Enrolled learners appear on a class roster once their cohort is linked to a section. One person drafts the link
         and a different person, named by the school, publishes it.
       </Typography>
-      {(ownGrants.isLoading || links.isLoading) && <CircularProgress aria-label="Loading class links" />}
+      {links.isLoading && <CircularProgress aria-label="Loading class links" />}
       {links.isError && (
         <Alert
           severity="error"
@@ -96,7 +97,7 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
         <List aria-label="Class links">
           {rows.map((link) => (
             <ListItem key={link.id} disableGutters sx={{ flexWrap: 'wrap', gap: 1 }}>
-              <ListItemText primary={nameOf(link)} secondary={STATUS[link.status]} />
+              <ListItemText primary={nameOf(link)} secondary={endedRecord(link) ?? STATUS[link.status]} />
               {link.status === 'draft' && link.drafted_by !== personId && (
                 <Button
                   variant="outlined"
@@ -109,15 +110,11 @@ function Links({ online, canDraft }: { online: boolean; canDraft: boolean }) {
                 </Button>
               )}
               {link.status === 'published' && (
-                <Button
-                  variant="outlined"
+                <EndLinkControl
+                  name={nameOf(link)}
                   disabled={!online || write.state === 'busy'}
-                  aria-label={`End ${nameOf(link)}`}
-                  onClick={() => void end(link, organizationId as string)}
-                  sx={{ minHeight: 48 }}
-                >
-                  End link
-                </Button>
+                  onEnd={(reason) => void end(link, organizationId as string, reason)}
+                />
               )}
             </ListItem>
           ))}

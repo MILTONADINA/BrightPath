@@ -12,6 +12,9 @@ export interface SectionLink {
   class_section_name: string | null;
   status: 'draft' | 'published' | 'superseded';
   drafted_by: string;
+  ended_at?: string | null;
+  ended_by_name?: string | null;
+  end_reason?: string | null;
 }
 
 export interface SectionOption {

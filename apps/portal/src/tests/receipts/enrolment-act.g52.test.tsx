@@ -12,6 +12,7 @@ import {
   COHORT,
   LEARNER,
   POSTS,
+  SCHOOL,
   readyProjection,
   schoolGet,
   schoolPost,
@@ -21,7 +22,8 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 const who = vi.hoisted(() => ({ projection: { status: 'loading' } as unknown }));
 vi.mock('@/lib/api/backend-api-client', () => ({ backendApi: api }));
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, getCurrentOrganizationId: () => null }),
+  // No profile school: the context answers the one grant school of the session.
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, getCurrentOrganizationId: () => SCHOOL }),
 }));
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useCapabilityProjection: () => who.projection,

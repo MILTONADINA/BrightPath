@@ -374,7 +374,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
     const year = await prisma.academic_years.create({
       data: {
         tenant_id: tenantId,
-        name: `2027 ${school.schoolId}`,
+        name: `2027 ${randomUUID()}`,
         start_date: new Date('2027-01-01T00:00:00Z'),
         end_date: new Date('2027-12-31T00:00:00Z'),
         status: 'draft',
@@ -524,6 +524,18 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
     }
   });
 
+  it('FR-013 a class of another academic year cannot be linked to the cohort', async () => {
+    const later = await laterYear();
+    const before = await linkCount();
+    const refused = await draft(drafter, {
+      class_section_id: later.sectionId,
+    }).expect(409);
+    expect(refused.body).toMatchObject({
+      error: { code: 'ENROLMENT_SECTION_LINK_TARGET_INVALID' },
+    });
+    await expect(linkCount()).resolves.toBe(before);
+  });
+
   it('FR-013.c only the named person ends a published link, once, and nothing else changes', async () => {
     const end = (
       user: string,
@@ -538,7 +550,7 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
         request(app.getHttpServer()).post(`${base(schoolId)}/${linkId}/end`),
         user,
         impersonated,
-      ).send({ intent_id: randomUUID(), ...body });
+      ).send({ intent_id: randomUUID(), reason: 'Wrong section', ...body });
     const row = (id: string) =>
       prisma.cohort_section_link_versions.findFirstOrThrow({
         where: { tenant_id: tenantId, id },
@@ -559,15 +571,36 @@ describe('BP-ENROLMENT-CREATE-001 FR-013 the cohort-to-section link routes', () 
     await end(approver, link.id, { body: { intent_id: undefined } }).expect(
       400,
     );
+    await end(approver, link.id, { body: { reason: '  ' } }).expect(400);
+    await end(approver, link.id, { body: { reason: undefined } }).expect(400);
     await end(approver, randomUUID()).expect(404);
     await expect(row(link.id)).resolves.toEqual(published);
 
     const ended = await end(approver, link.id).expect(201);
     expect(ended.body).toMatchObject({ id: link.id, status: 'superseded' });
-    await expect(row(link.id)).resolves.toEqual({
+    const recorded = await row(link.id);
+    expect(recorded).toEqual({
       ...published,
       status: 'superseded',
+      ended_by: approver,
+      ended_at: expect.any(Date),
+      end_reason: 'Wrong section',
     });
     await end(approver, link.id).expect(409);
+    // The record is written once: the database refuses a rewrite.
+    await expect(
+      prisma.cohort_section_link_versions.update({
+        where: { tenant_id: tenantId, id: link.id },
+        data: { end_reason: 'Rewritten' },
+      }),
+    ).rejects.toThrow('enrolment.section_link_immutable');
+    const listed = await list(approver).expect(200);
+    expect(
+      (listed.body.data as { id: string }[]).find((l) => l.id === link.id),
+    ).toMatchObject({
+      ended_by: approver,
+      ended_by_name: null,
+      end_reason: 'Wrong section',
+    });
   });
 });

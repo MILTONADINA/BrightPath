@@ -25,7 +25,7 @@ import { caller, type LinkRequest } from './cohort-section-link-caller.helper';
 import { CohortSectionLinkEndService } from './cohort-section-link-end.service';
 import {
   CohortSectionLinkViewDto,
-  PublishCohortSectionLinkDto,
+  EndCohortSectionLinkDto,
 } from './dto/cohort-section-link.dto';
 
 /** Feature 96 FR-013.c: end a published cohort-to-section link. */
@@ -50,10 +50,14 @@ export class CohortSectionLinkEndController {
   end(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,
     @Param('linkId', ParseUUIDPipe) linkId: string,
-    @Body() _dto: PublishCohortSectionLinkDto,
+    @Body() dto: EndCohortSectionLinkDto,
     @Req() req: LinkRequest,
   ) {
     const { tenantId, actorId } = caller(req);
-    return this.service.end(tenantId, actorId, { organizationId, linkId });
+    return this.service.end(tenantId, actorId, {
+      organizationId,
+      linkId,
+      reason: dto.reason,
+    });
   }
 }

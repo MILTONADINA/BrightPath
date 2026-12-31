@@ -3,15 +3,21 @@
  * school: the memberships in force, else the stored legacy row of a learner-year
  * the membership store does not own. A learner is returned from one store.
  */
+import { canonicalId } from '../common/validation/canonical-uuid';
 import type { Prisma } from '@prisma/client';
 import { readCompleteSet } from '../common/complete-read.helper';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import {
   liveLearnerIds,
   loadMembershipFacts,
+  type MembershipFacts,
   type UnplacedMembership,
 } from './membership-facts.helper';
-import type { MembershipReader, SchoolScope } from './membership-store';
+import {
+  hasMembershipStore,
+  type MembershipReader,
+  type SchoolScope,
+} from './membership-store';
 import { excludingSuperseded } from './superseded.helper';
 
 export interface CurrentEnrolment {
@@ -84,7 +90,8 @@ export async function listCurrentEnrolments(
       .filter(
         (m) =>
           live.has(m.learnerId) &&
-          (!q.classSectionId || m.classSectionId === q.classSectionId),
+          (!q.classSectionId ||
+            m.classSectionId === canonicalId(q.classSectionId)),
       )
       .map((m) => ({
         source: 'membership' as const,
@@ -126,4 +133,152 @@ export async function listCurrentEnrolments(
       hasMore: pageNo * limit < Math.max(rows.length, unplaced.length),
     },
   };
+}
+
+export interface LearnerYearEnrolment {
+  /** The enrolment in force for the year, from one store; null when none. */
+  current: {
+    source: 'membership' | 'legacy';
+    enrolmentId: string;
+    /** Null for a membership whose cohort has no published section. */
+    classSectionId: string | null;
+  } | null;
+  /**
+   * The membership store has a membership of this year, in force or ended. A
+   * stored legacy row of the year must not be written: FR-015 would hide it.
+   */
+  heldByMembership: boolean;
+}
+
+/**
+ * Feature 96 FR-015/FR-020: one learner's enrolment of one academic year at one
+ * school. A withdrawn membership wins over a legacy row that still says enrolled.
+ */
+export async function currentEnrolmentOfLearner(
+  db: CurrentEnrolmentsDb,
+  q: SchoolScope,
+  learnerId: string,
+  academicYearId: string,
+): Promise<LearnerYearEnrolment> {
+  const facts = await loadMembershipFacts(db, {
+    tenantId: q.tenantId,
+    organizationId: q.organizationId,
+    learnerIds: [learnerId],
+  });
+  const year = canonicalId(academicYearId);
+  const ofYear = <T extends { academicYearId: string }>(rows: T[]) =>
+    rows.find((row) => row.academicYearId === year);
+  const placed = ofYear(facts.placed);
+  const unplaced = ofYear(facts.unplaced);
+  const inForce = placed ?? unplaced;
+  if (inForce) {
+    return {
+      current: {
+        source: 'membership',
+        enrolmentId: inForce.membershipId,
+        classSectionId: placed?.classSectionId ?? null,
+      },
+      heldByMembership: true,
+    };
+  }
+  if (ofYear(facts.superseded)) {
+    return { current: null, heldByMembership: true };
+  }
+  const row = await db.student_enrollments.findFirst({
+    where: {
+      tenant_id: q.tenantId,
+      student_id: learnerId,
+      academic_year_id: academicYearId,
+      deleted_at: null,
+      status: { in: ENROLLED_STATUSES },
+      students: {
+        tenant_id: q.tenantId,
+        organization_id: q.organizationId,
+      },
+    },
+    select: { id: true, class_section_id: true },
+  });
+  return {
+    current: row
+      ? {
+          source: 'legacy',
+          enrolmentId: row.id,
+          classSectionId: row.class_section_id,
+        }
+      : null,
+    heldByMembership: false,
+  };
+}
+
+/** What the store says about these learners, each read at its own school. */
+async function factsBySchool(
+  db: MembershipReader,
+  tenantId: string,
+  learnerIds: readonly string[],
+): Promise<MembershipFacts[]> {
+  if (!hasMembershipStore(db) || learnerIds.length === 0) return [];
+  const ids = [...new Set(learnerIds)];
+  const learners = await db.students.findMany({
+    where: { tenant_id: tenantId, id: { in: ids } },
+    select: { id: true, organization_id: true },
+    take: ids.length,
+  });
+  const bySchool = new Map<string, string[]>();
+  for (const learner of learners) {
+    const atSchool = bySchool.get(learner.organization_id) ?? [];
+    atSchool.push(learner.id);
+    bySchool.set(learner.organization_id, atSchool);
+  }
+  const facts: MembershipFacts[] = [];
+  for (const [organizationId, atSchool] of bySchool) {
+    facts.push(
+      await loadMembershipFacts(db, {
+        tenantId,
+        organizationId,
+        learnerIds: atSchool,
+      }),
+    );
+  }
+  return facts;
+}
+
+const learnersOfYear = (
+  rows: readonly { learnerId: string; academicYearId: string }[],
+  academicYearId: string,
+) =>
+  new Set(
+    rows
+      .filter((row) => row.academicYearId === canonicalId(academicYearId))
+      .map((row) => row.learnerId),
+  );
+
+/**
+ * The same question for many learners of one year (FR-020): which of them the
+ * membership store holds, in force (placed or not yet placed) or ended.
+ */
+export async function learnersHeldByMembership(
+  db: MembershipReader,
+  tenantId: string,
+  academicYearId: string,
+  learnerIds: readonly string[],
+): Promise<Set<string>> {
+  const facts = await factsBySchool(db, tenantId, learnerIds);
+  return learnersOfYear(
+    facts.flatMap((f) => [...f.placed, ...f.unplaced, ...f.superseded]),
+    academicYearId,
+  );
+}
+
+/** Of those, the ones whose memberships of the year have all ended. */
+export async function learnersWithdrawnInYear(
+  db: MembershipReader,
+  tenantId: string,
+  academicYearId: string,
+  learnerIds: readonly string[],
+): Promise<Set<string>> {
+  const facts = await factsBySchool(db, tenantId, learnerIds);
+  return learnersOfYear(
+    facts.flatMap((f) => f.withdrawn),
+    academicYearId,
+  );
 }

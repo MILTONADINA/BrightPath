@@ -826,6 +826,67 @@ const WAVE_A2_REACH: Readonly<Record<WaveA2Family, string>> = {
     'records of one leaf school inside the session tenant; the server checks the school',
 };
 
+function planEntitlementEntries(): CatalogueEntry[] {
+  const operations = [
+    ['list', 'GET', '', 'list drafts and publications by cursor'],
+    [
+      'choices',
+      'GET',
+      '/choices',
+      'list active tiers or feature keys for drafting',
+    ],
+    ['read', 'GET', '/:id', 'read one draft and publication'],
+    ['draft', 'POST', '', 'draft a plan feature under approved pricing'],
+    [
+      'publish',
+      'POST',
+      '/:id/publish',
+      'publish a separately drafted plan feature',
+    ],
+  ] as const;
+  return operations.map(([action, method, path, purpose]): CatalogueEntry => {
+    const id = `platform.plan_entitlements.${action}`;
+    const write = method === 'POST';
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding: `${method} /api/v1/platform/plan-entitlements${path}`,
+      client_versions: [],
+      requirement_id: id,
+      acceptance_ids: [id],
+      scope_kind: 'PUBLICATION',
+      authentication_class: 'CONTROL_PLANE',
+      dependencies: [],
+      data_class: 'PLAN_ENTITLEMENT_VERSION',
+      effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+      idempotency: write ? 'INTENT_ID' : 'NONE',
+      gates: [
+        'supabase-session',
+        'live-platform-grant',
+        ...(write ? ['aal2'] : []),
+        'manifest-admission',
+      ],
+      audit_policy: write
+        ? 'immutable-draft-or-publication-fact'
+        : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: write
+        ? 'retry the same actor and intent'
+        : 'repeat the read',
+      purpose,
+      resource_scope:
+        'deployment catalogue only; no tenant activation or school data',
+      duty_separation:
+        'a different live platform operator must publish the draft',
+      projection:
+        'feature version, approval and pricing provenance; no intent keys',
+      effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+      semantic_digest: `sem.v1:${id}`,
+    };
+  });
+}
+
 function waveA2Entry(op: WaveA2Operation): CatalogueEntry {
   const platform = op.family === 'PLATFORM';
   return {
@@ -1907,6 +1968,34 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     ],
     semantic_digest:
       'sem.v2:communication.dispatch.accept:message_ref:audience_ref',
+  },
+  {
+    catalogue_operation_id: 'communication.capability.self.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/communication/capabilities',
+    client_versions: [],
+    requirement_id: 'BP-COMMS-REPORT-001',
+    acceptance_ids: ['BP-COMMS-REPORT-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'PRINCIPAL_AUTHORITY_METADATA',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: ['supabase-session', 'own-principal', 'manifest-admission'],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after session or grant refresh',
+    purpose:
+      'tell the signed-in caller which communication safety capabilities the server would grant',
+    resource_scope:
+      'authenticated subject only, in the session tenant and one named school of that tenant',
+    duty_separation:
+      'read-only; no grant is issued or changed and no operation is authorized',
+    projection: 'capability ids only: held and undetermined',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:communication.capability.self.read',
   },
   // ------------------------------------------------------------ HEALTH (FR-012)
   {
@@ -4069,6 +4158,39 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:platform.tenant.activation_offers_read',
   },
+  ...planEntitlementEntries(),
+  {
+    catalogue_operation_id: 'owner.billing.contract_read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/owner/billing/contract',
+    client_versions: [],
+    requirement_id: 'owner.billing.contract_read',
+    acceptance_ids: ['owner.billing.contract_read'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_SUBSCRIPTION_TERMS',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant.lifecycle.read',
+      'tenant-owner-step-up',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'repeat the read after verification',
+    purpose:
+      'show the school plan issued from accepted terms to its tenant owner',
+    resource_scope:
+      'session tenant and the exact school bound to its approved offer',
+    duty_separation: 'read only; no issue, renewal or price decision',
+    projection: 'school name, contracted plan code, state and window only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:owner.billing.contract_read',
+  },
 
   // ------------- INVITATIONS AND ROLE GRANTS (FIRST_SCHOOL_PORTAL_V1 rows 10-14)
   //
@@ -5626,73 +5748,6 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:enrolment.membership.create',
   },
-  // Feature 31 FR-041/FR-042, kept equal to fragments/enrolment-reads.entries.ts.
-  {
-    catalogue_operation_id: 'enrolment.prerequisite-policy.read',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'GET /api/v1/enrolment-prerequisite-policies/published',
-    client_versions: [],
-    requirement_id: 'BP-ENROLMENT-CREATE-001',
-    acceptance_ids: ['BP-ENROLMENT-CREATE-AC-001'],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
-    authentication_class: 'USER',
-    dependencies: [],
-    data_class: 'TENANT_ACADEMIC_RECORD',
-    effect_class: 'NONE',
-    idempotency: 'NONE',
-    gates: [
-      'supabase-session',
-      'school-capability',
-      'tenant-school-predicate',
-      'read-only',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'stateless read; no effect to replay',
-    purpose: "read the school's current published prerequisite policy",
-    resource_scope:
-      'the one leaf school of the caller school grant inside the session tenant',
-    duty_separation:
-      'reading a policy neither drafts nor publishes one; those are separate operations',
-    projection: 'the policy version view, or a null policy',
-    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-    semantic_digest: 'sem.v1:enrolment.prerequisite-policy.read',
-  },
-  {
-    catalogue_operation_id: 'enrolment.membership.list',
-    operation_class: 'BUSINESS_HTTP',
-    artifact_member: BACKEND_ARTIFACT_MEMBER,
-    binding: 'GET /api/v1/enrolment-memberships',
-    client_versions: [],
-    requirement_id: 'BP-ENROLMENT-CREATE-001',
-    acceptance_ids: ['BP-ENROLMENT-CREATE-AC-001'],
-    scope_kind: 'TENANT_SCHOOL_RESOURCE',
-    authentication_class: 'USER',
-    dependencies: [],
-    data_class: 'TENANT_ACADEMIC_RECORD',
-    effect_class: 'NONE',
-    idempotency: 'NONE',
-    gates: [
-      'supabase-session',
-      'school-capability',
-      'tenant-school-predicate',
-      'read-only',
-      'manifest-admission',
-    ],
-    audit_policy: 'denial-audited-no-payload',
-    signals: [DENIAL_SIGNAL],
-    recovery_path: 'stateless read; no effect to replay',
-    purpose: 'list the memberships of one cohort, with any recorded end',
-    resource_scope:
-      'one cohort of a school of the caller school grant inside the session tenant, keyset pages of at most 100',
-    duty_separation:
-      'listing changes nothing; enrolment and withdrawal are separate operations',
-    projection: 'the declared membership list fields only',
-    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
-    semantic_digest: 'sem.v1:enrolment.membership.list',
-  },
   {
     catalogue_operation_id: 'progression.enrolment.withdraw',
     operation_class: 'BUSINESS_HTTP',
@@ -5736,6 +5791,73 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       'the exit view (exit id, effective time, reason, closed memberships) only',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:progression.enrolment.withdraw',
+  },
+  // Feature 31 FR-041/FR-042, kept equal to fragments/enrolment-reads.entries.ts.
+  {
+    catalogue_operation_id: 'enrolment.prerequisite-policy.read',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published',
+    client_versions: [],
+    requirement_id: 'enrolment.prerequisite-policy.read',
+    acceptance_ids: ['enrolment.prerequisite-policy.read'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: "read the school's current published prerequisite policy",
+    resource_scope:
+      'the one leaf school of the caller school grant inside the session tenant',
+    duty_separation:
+      'reading a policy neither drafts nor publishes one; those are separate operations',
+    projection: 'the policy version view, or a null policy',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.prerequisite-policy.read',
+  },
+  {
+    catalogue_operation_id: 'enrolment.membership.list',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'GET /api/v1/enrolment-memberships',
+    client_versions: [],
+    requirement_id: 'enrolment.membership.list',
+    acceptance_ids: ['enrolment.membership.list'],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'school-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: [DENIAL_SIGNAL],
+    recovery_path: 'stateless read; no effect to replay',
+    purpose: 'list the memberships of one cohort, with any recorded end',
+    resource_scope:
+      'one cohort of a school of the caller school grant inside the session tenant, keyset pages of at most 100',
+    duty_separation:
+      'listing changes nothing; enrolment and withdrawal are separate operations',
+    projection: 'the declared membership list fields only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:enrolment.membership.list',
   },
   // Not part of the row 19 write block: the read beside the legacy
   // assign-teacher write (that write stays uncatalogued).
@@ -7388,6 +7510,72 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...progressionPolicyEntries(),
   ...admissionsPolicySetUpEntries(),
+  // Feature 30 FR-096 and FR-097: the school set-up doors, DISABLED (pending
+  // requirement ids of their own, ledger BM-242; on no release list).
+  // INTENT_ID is the only value an effectful row may declare: neither route
+  // replays an intent id yet, so that must be built before either is admitted.
+  {
+    catalogue_operation_id: 'academic.institution_level.set',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'PUT /api/v1/organization/institution-level',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-LEVEL-SET-001',
+    acceptance_ids: ['BP-SCHOOL-LEVEL-SET-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'the same value replays; a different value is refused as a conflict',
+    purpose: 'set the unset institution level of one school',
+    resource_scope:
+      'the school profile at the body organization_id inside the session tenant',
+    duty_separation: 'a set level is never rewritten by this operation',
+    projection: 'the school id and level only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.institution_level.set',
+  },
+  {
+    catalogue_operation_id: 'academic.grade_level.create',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: 'POST /api/v1/classes/grade-levels',
+    client_versions: [],
+    requirement_id: 'BP-SCHOOL-GRADE-CREATE-001',
+    acceptance_ids: ['BP-SCHOOL-GRADE-CREATE-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_ACADEMIC_RECORD',
+    effect_class: 'ZERO_OR_ONE',
+    idempotency: 'INTENT_ID',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'manifest-admission',
+    ],
+    audit_policy: 'mutation-and-denial-audited',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'the school code is unique, so a repeat is refused and the first row stays',
+    purpose: 'create one grade level of one school',
+    resource_scope:
+      'one grade level at the named school inside the session tenant',
+    duty_separation: 'updating and archiving are separate operations',
+    projection: 'the stored grade level only',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:academic.grade_level.create',
+  },
   ...WAVE_A1_CATALOGUE_ENTRIES,
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
   {
@@ -7624,6 +7812,39 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...WAVE_A2_CATALOGUE_ENTRIES,
   ...BUILD_ALUMNI_CATALOGUE_ENTRIES,
+  // Feature 60 FR-023: classed so the route is known; no list admits it.
+  {
+    catalogue_operation_id: 'conduct.safety_assignment.list',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: 'backend',
+    client_versions: [],
+    requirement_id: 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001',
+    acceptance_ids: ['BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001-AC-001'],
+    scope_kind: 'TENANT_SCHOOL',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'TENANT_RECORD',
+    effect_class: 'NONE',
+    idempotency: 'NONE',
+    gates: [
+      'supabase-session',
+      'tenant-school-predicate',
+      'school-named-approver',
+      'manifest-admission',
+    ],
+    audit_policy: 'denial-audited-no-payload',
+    signals: ['operation_gate_denied_total'],
+    recovery_path: 'repeat the read',
+    purpose: 'list the safety and retention assignments of one school',
+    resource_scope:
+      'the tenant of the verified principal and one school leaf of it',
+    duty_separation: 'the school-named safety appointer of that school only',
+    projection: 'at most 100 assignments with their grant and revocation times',
+    effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    semantic_digest: 'sem.v1:conduct.safety_assignment.list',
+  },
   // Wave c1: the same literals as fragments/wave-c1.entries.ts (kept equal by its spec).
   {
     catalogue_operation_id: 'tvet.assessor_qualification_request.create',

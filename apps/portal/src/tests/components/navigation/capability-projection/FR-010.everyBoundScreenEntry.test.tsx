@@ -64,11 +64,16 @@ const NO_ENTRY: Record<string, string> = {
  * Bound screens that are not in a production build: no release requirement names
  * a tenant owner capability (feature 41 FR-009d/e), so the release runtime refuses
  * their routes. Enabling one fails the check below and takes it off this list.
+ * Plan features (feature 36 J091) is the same: its operation is not registered.
  */
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
-  '/owner/schools/topology', '/owner/settings/domain',
+  '/owner/billing',
+  '/owner/schools/topology',
+  '/owner/settings/domain',
   // Feature 93 PLC-6: the plan catalogue routes are on no release list.
   '/platform-admin/plan-catalogue',
+  '/platform-admin/plan-features',
+  '/settings/billing/standing',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

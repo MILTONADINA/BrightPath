@@ -6,7 +6,7 @@
     "mappedFields": 46,
     "mappings": 49,
     "unmapped": 447,
-    "handlersWithResponseDto": 1024
+    "handlersWithResponseDto": 1033
   },
   "mapped": [
     {
@@ -740,21 +740,21 @@
       "table": "assessment_definition_versions",
       "field": "assessment_date",
       "kind": "Date",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "max_score",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessment_definition_versions",
       "table": "assessment_definition_versions",
       "field": "weight",
       "kind": "Decimal",
-      "serializer": "backend/src/academic-publication/grade-target.helper.ts:46"
+      "serializer": "backend/src/academic-publication/grade-target.helper.ts:47"
     },
     {
       "model": "assessments",

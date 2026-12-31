@@ -102,6 +102,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // /platform/tenants/:tenantId/subscriptions (saas.activate -> BP-SAAS-ACTIVATE-001);
   // SignalDashboard GET /ops/signals/:journey (ops.signal.read -> BP-OPS-SIGNAL-001).
   '/platform-admin/tenants/provisioning': 'BP-TENANT-PROVISION-001',
+  // Platform route operations bind the exact catalogue id, not a requirement or role.
+  '/platform-admin/plan-features': 'platform.plan_entitlements.list',
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
@@ -149,6 +151,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 41 FR-009e: the tenant owner's screens, admitted by the operations
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
+  '/owner/billing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
+  // Feature 36 J108: the owner's way to the cancel control.
+  '/settings/billing/standing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
   // Feature 93 PLC-2: the operator's plan catalogue, keyed like the invitation
   // page on its own route operation. No release opens it yet. Appended last.

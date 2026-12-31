@@ -41,7 +41,9 @@ export class EnrolmentMembershipListController {
     summary: 'List the memberships of one cohort, across its versions',
   })
   @ApiOkResponse({ type: EnrolmentMembershipPageView })
-  @ApiNotFoundResponse({ description: 'Cohort version not found at this school' })
+  @ApiNotFoundResponse({
+    description: 'Cohort version not found at this school',
+  })
   list(
     @Query() query: ListEnrolmentMembershipsQueryDto,
     @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,

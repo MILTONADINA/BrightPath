@@ -1,5 +1,6 @@
 import { domainError, requestDigest } from './alumni-domain-error.helper';
 import type { PolicyAuditWriter } from './governed-policies/governed-policy-audit';
+import { alumniSecondFactorProven } from './alumni-second-factor.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { DomainException } from '../common/errors/domain.exception';
@@ -127,7 +128,11 @@ export async function resolveStaffActor(
     tenantId,
     organizationId,
     userId,
-    ...(secondFactorVerified === undefined ? {} : { secondFactorVerified }),
+    ...(secondFactorVerified === true
+      ? { secondFactorVerified: true, routeSecondFactor: true }
+      : alumniSecondFactorProven(req, userId) && {
+          secondFactorVerified: true,
+        }),
   });
   return { tenantId, organizationId, userId, capabilities };
 }

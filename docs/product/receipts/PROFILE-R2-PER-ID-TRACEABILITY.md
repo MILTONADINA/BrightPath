@@ -17,7 +17,7 @@ its evidence-owed list; this file supersedes its tables as the current per-ID vi
 | `docs/product/release-profiles/FIRST_SCHOOL_PORTAL_V1.md` | `7f52ded3a1e1d53687f4cdbc18d35eda21b3d7628ea6c7ed6090c49adff6d65e` |
 | `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` | `daf290e3affc43b2b18f0f15dafa224fc3aa521bd82a171b030510176a36a6d2` |
 | `docs/audit/RECLASS_COMPARISON_20261129.md` | `0dfc08324040c2b84acd37d19d655f2442967545b4b8c6add2bdcb7bf330db67` |
-| `backend/src/release-catalogue/release-catalogue.entries.ts` | `59475fa108682f576fc8f45477ac702f4e8f35b26ad13eddc278a21d529e1460` |
+| `backend/src/release-catalogue/release-catalogue.entries.ts` | `214b3cc92137dfe034d32cb5a09920af19c0e4e957a26f9038288075a19c1386` |
 
 ## 1. The 19 compared classifications and their live register cells
 
@@ -75,7 +75,7 @@ operation enables nothing; a signed manifest must admit it.
 | 18 | `BP-ACADEMIC-COHORT-001` | 4 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.cohort.publish`, `academic.cohort.supersede` |
 | 19 | `BP-ACADEMIC-ASSIGNMENT-001` | 2 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `academic.assignment.assign`, `academic.assignment.end`, `academic.assignment.supersede`, `timetable.assignable_teacher.list` |
 | 20 | `BP-ASSESSMENT-POLICY-001` | 21 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `publication.policy.current.read` |
-| 21 | `BP-ENROLMENT-CREATE-001` | 40 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `enrolment.membership.create`, `enrolment.membership.list`, `enrolment.prerequisite-policy.draft`, `enrolment.prerequisite-policy.publish`, `enrolment.prerequisite-policy.read`, `enrolment.prerequisite.authorize` |
+| 21 | `BP-ENROLMENT-CREATE-001` | 40 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `enrolment.membership.create`, `enrolment.prerequisite-policy.draft`, `enrolment.prerequisite-policy.publish`, `enrolment.prerequisite.authorize` |
 | 22 | `BP-PROGRESSION-WITHDRAW-001` | 107 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 11 / 0 / 2 | `progression.enrolment.withdraw` |
 | 23 | `BP-ATTENDANCE-POLICY-001` | 26 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.policy.current`, `attendance.policy.draft`, `attendance.policy.list`, `attendance.policy.publish` |
 | 24 | `BP-ATTENDANCE-SESSION-001` | 28 | PILOT_TEMPLATE_UNAPPROVED | APPROVED_REQUIREMENT | 12 / 0 / 1 | `attendance.session.open` |

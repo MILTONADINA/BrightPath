@@ -124,6 +124,7 @@ import { proveHireExistingMember } from './G3.3.hire-rows.spec-helper';
 import { proveSectionLink } from './G3.3.section-link-rows.spec-helper';
 import { proveSchoolCapabilityGrant } from './G3.3.school-capability-grant-rows.spec-helper';
 import { proveSchoolGrantDoor } from './G3.3.grant-door-rows.spec-helper';
+import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
 import {
   proveLearnerRecord,
@@ -196,6 +197,7 @@ const PROVERS = {
   SECTION_LINK: proveSectionLink,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
   SCHOOL_GRANT_DOOR: proveSchoolGrantDoor,
+  RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
@@ -251,6 +253,12 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // Feature 38 FR-015: no role; the stored named grant alone admits.
+  // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
+  RESEARCH_CATALOGUE: [
+    'university.research_catalogue.activation_list',
+    'university.research_catalogue.activate',
+    'university.research_catalogue.revoke',
+  ],
   SCHOOL_GRANT_DOOR: [
     'transport.handover_authority.issue',
     'transport.handover_authority.revoke',
@@ -331,6 +339,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'auth.bff.web_session_mfa_factors',
     'auth.bff.web_session_mfa_enroll',
     'auth.bff.web_session_mfa_replace',
+    // J063 FR-027: own capability read, decided by the live session guard.
+    'communication.capability.self.read',
   ],
   CONTROL: [
     'release.authority.admit_artifact',
@@ -343,6 +353,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   PROVISION: ['platform.tenant.provision'],
   TEACHER_GRANT_READ: ['assessments.assessment.read'],
   SCHOOL: [
+    'academic.institution_level.set',
     'publication.grade.awaiting.read',
     'publication.grade.draft.cohort.read',
     'enrolment.batch.options.read',
@@ -370,6 +381,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    // Feature 31 enrolment reads: the enrolment capability of one school.
+    'enrolment.prerequisite-policy.read',
+    'enrolment.prerequisite-policy.published-kinds',
+    'enrolment.prerequisite.list',
+    'enrolment.membership.list',
+    // Feature 31 submitted-register correction and reopening.
+    'attendance.register.mark.correct',
+    'attendance.register.reopen',
     'enrolment.cohort_section_link.draft',
     'enrolment.cohort_section_link.section_options',
     'progression.enrolment.withdraw',

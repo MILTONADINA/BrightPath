@@ -10,11 +10,11 @@ import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/alumni_directory_disclosure_policy_controller_list200_response.dart';
-import 'package:brightpath_api/src/model/alumni_directory_disclosure_policy_controller_propose201_response.dart';
 import 'package:brightpath_api/src/model/alumni_directory_export_dto.dart';
 import 'package:brightpath_api/src/model/alumni_directory_mentorship_controller_count200_response.dart';
 import 'package:brightpath_api/src/model/alumni_directory_mentorship_controller_lookup200_response.dart';
 import 'package:brightpath_api/src/model/alumni_directory_mentorship_controller_search200_response.dart';
+import 'package:brightpath_api/src/model/alumni_event_feedback_grant_controller_choose200_response.dart';
 import 'package:brightpath_api/src/model/disclosure_draft_dto.dart';
 import 'package:brightpath_api/src/model/policy_decision_dto.dart';
 import 'package:built_collection/built_collection.dart';
@@ -134,9 +134,9 @@ class AlumniDirectoryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AlumniDirectoryDisclosurePolicyControllerPropose201Response] as data
+  /// Returns a [Future] containing a [Response] with a [AlumniEventFeedbackGrantControllerChoose200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AlumniDirectoryDisclosurePolicyControllerPropose201Response>>
+  Future<Response<AlumniEventFeedbackGrantControllerChoose200Response>>
       alumniDirectoryDisclosurePolicyControllerPropose({
     required DisclosureDraftDto disclosureDraftDto,
     CancelToken? cancelToken,
@@ -193,7 +193,7 @@ class AlumniDirectoryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AlumniDirectoryDisclosurePolicyControllerPropose201Response? _responseData;
+    AlumniEventFeedbackGrantControllerChoose200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -202,8 +202,8 @@ class AlumniDirectoryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                  AlumniDirectoryDisclosurePolicyControllerPropose201Response),
-            ) as AlumniDirectoryDisclosurePolicyControllerPropose201Response;
+                  AlumniEventFeedbackGrantControllerChoose200Response),
+            ) as AlumniEventFeedbackGrantControllerChoose200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -214,8 +214,7 @@ class AlumniDirectoryApi {
       );
     }
 
-    return Response<
-        AlumniDirectoryDisclosurePolicyControllerPropose201Response>(
+    return Response<AlumniEventFeedbackGrantControllerChoose200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,
@@ -240,9 +239,9 @@ class AlumniDirectoryApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AlumniDirectoryDisclosurePolicyControllerPropose201Response] as data
+  /// Returns a [Future] containing a [Response] with a [AlumniEventFeedbackGrantControllerChoose200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AlumniDirectoryDisclosurePolicyControllerPropose201Response>>
+  Future<Response<AlumniEventFeedbackGrantControllerChoose200Response>>
       alumniDirectoryDisclosurePolicyControllerPublish({
     required String id,
     required PolicyDecisionDto policyDecisionDto,
@@ -304,7 +303,7 @@ class AlumniDirectoryApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AlumniDirectoryDisclosurePolicyControllerPropose201Response? _responseData;
+    AlumniEventFeedbackGrantControllerChoose200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -313,8 +312,8 @@ class AlumniDirectoryApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                  AlumniDirectoryDisclosurePolicyControllerPropose201Response),
-            ) as AlumniDirectoryDisclosurePolicyControllerPropose201Response;
+                  AlumniEventFeedbackGrantControllerChoose200Response),
+            ) as AlumniEventFeedbackGrantControllerChoose200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -325,8 +324,7 @@ class AlumniDirectoryApi {
       );
     }
 
-    return Response<
-        AlumniDirectoryDisclosurePolicyControllerPropose201Response>(
+    return Response<AlumniEventFeedbackGrantControllerChoose200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

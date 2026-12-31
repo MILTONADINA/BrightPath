@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AuditService } from '../../audit/audit.service';
@@ -57,101 +57,111 @@ export class SaasCancellationService {
       effective_at: dto.effective_at,
       reason: dto.reason,
     });
-    return this.prisma.$transaction(async (tx) => {
-      const sub = await loadSubscriptionForTenant(tx, tenantId);
-      const byIntent = await tx.subscription_cancellations.findFirst({
-        where: { tenant_id: sub.tenant_id, intent_id: dto.intent_id },
-      });
-      if (byIntent) {
-        if (byIntent.request_digest !== digest) throw intentReuseConflict();
-        return this.view(byIntent, true);
-      }
-      const prior = await tx.subscription_cancellations.findFirst({
-        where: { tenant_id: sub.tenant_id, subscription_id: sub.id },
-        orderBy: { created_at: 'desc' },
-      });
-      if (prior && sub.cancel_at_period_end === true)
-        return this.view(prior, true);
-      if (
-        !(TENANT_CANCELLABLE_STATUSES as readonly string[]).includes(sub.status)
-      ) {
-        throw transitionRefused(['STATE_NOT_CANCELLABLE']);
-      }
+    return this.prisma
+      .$transaction(async (tx) => {
+        const sub = await loadSubscriptionForTenant(tx, tenantId);
+        const byIntent = await tx.subscription_cancellations.findFirst({
+          where: { tenant_id: sub.tenant_id, intent_id: dto.intent_id },
+        });
+        if (byIntent) {
+          if (byIntent.request_digest !== digest) throw intentReuseConflict();
+          return this.view(byIntent, true);
+        }
+        const prior = await tx.subscription_cancellations.findFirst({
+          where: { tenant_id: sub.tenant_id, subscription_id: sub.id },
+          orderBy: { created_at: 'desc' },
+        });
+        if (prior && sub.cancel_at_period_end === true)
+          return this.view(prior, true);
+        if (
+          !(TENANT_CANCELLABLE_STATUSES as readonly string[]).includes(
+            sub.status,
+          )
+        ) {
+          throw transitionRefused(['STATE_NOT_CANCELLABLE']);
+        }
 
-      const now = await dbNow(tx);
-      const effectiveAt = new Date(dto.effective_at);
-      const policy = await loadEffectivePolicy(tx, sub.tenant_id, now);
-      const timeRefusal = validateCancellationEffectiveAt(
-        effectiveAt,
-        now,
-        policy,
-      );
-      if (timeRefusal) {
-        throw new DomainException(
-          ErrorCode.SUBSCRIPTION_EFFECTIVE_TIME_INVALID,
-          'The effective time is not permitted.',
-          {
-            refusals: [timeRefusal],
-          },
+        const now = await dbNow(tx);
+        const effectiveAt = new Date(dto.effective_at);
+        const policy = await loadEffectivePolicy(tx, sub.tenant_id, now);
+        const timeRefusal = validateCancellationEffectiveAt(
+          effectiveAt,
+          now,
+          policy,
         );
-      }
-      if (sub.current_period_end && effectiveAt > sub.current_period_end) {
-        throw new DomainException(
-          ErrorCode.SUBSCRIPTION_EFFECTIVE_TIME_INVALID,
-          'The effective time is after the service end.',
-          {
-            refusals: ['EFFECTIVE_AFTER_SERVICE_END'],
-          },
-        );
-      }
+        if (timeRefusal) {
+          throw new DomainException(
+            ErrorCode.SUBSCRIPTION_EFFECTIVE_TIME_INVALID,
+            'The effective time is not permitted.',
+            {
+              refusals: [timeRefusal],
+            },
+          );
+        }
+        if (sub.current_period_end && effectiveAt > sub.current_period_end) {
+          throw new DomainException(
+            ErrorCode.SUBSCRIPTION_EFFECTIVE_TIME_INVALID,
+            'The effective time is after the service end.',
+            {
+              refusals: ['EFFECTIVE_AFTER_SERVICE_END'],
+            },
+          );
+        }
 
-      const consequences = cancellationConsequences(
-        await loadIntentFacts(tx, sub),
-      );
-      const toVersion = await advanceSubscription(
-        tx,
-        sub,
-        dto.base_version,
-        {
-          status: 'cancelled',
-          cancel_at_period_end: true,
-          cancelled_at: now,
-          // PBR-4: paid time is never taken away. A later time than an existing
-          // end is refused above, so this is written only where there is none.
-          ...(sub.current_period_end
-            ? {}
-            : { current_period_end: effectiveAt }),
-        },
-        now,
-      );
-      const record = await tx.subscription_cancellations.create({
-        data: {
-          tenant_id: sub.tenant_id,
-          subscription_id: sub.id,
-          intent_id: dto.intent_id,
-          request_digest: digest,
-          effective_at: effectiveAt,
-          requested_at: now,
-          reason: dto.reason,
-          base_version: dto.base_version,
-          actor_user_id: actor.userId,
-          actor_kind: actor.kind,
-          consequences: {
-            currencies: consequences.map((c) => ({ ...c })),
-            refund_row: 'BP-PAYMENT-REFUND-001 disabled',
-          } satisfies Prisma.InputJsonObject,
-        },
+        const consequences = cancellationConsequences(
+          await loadIntentFacts(tx, sub),
+        );
+        const toVersion = await advanceSubscription(
+          tx,
+          sub,
+          dto.base_version,
+          {
+            status: 'cancelled',
+            cancel_at_period_end: true,
+            cancelled_at: now,
+            // PBR-4: paid time is never taken away. A later time than an existing
+            // end is refused above, so this is written only where there is none.
+            ...(sub.current_period_end
+              ? {}
+              : { current_period_end: effectiveAt }),
+          },
+          now,
+        );
+        const record = await tx.subscription_cancellations.create({
+          data: {
+            tenant_id: sub.tenant_id,
+            subscription_id: sub.id,
+            intent_id: dto.intent_id,
+            request_digest: digest,
+            effective_at: effectiveAt,
+            requested_at: now,
+            reason: dto.reason,
+            base_version: dto.base_version,
+            actor_user_id: actor.userId,
+            actor_kind: actor.kind,
+            consequences: {
+              currencies: consequences.map((c) => ({ ...c })),
+              refund_row: 'BP-PAYMENT-REFUND-001 disabled',
+            } satisfies Prisma.InputJsonObject,
+          },
+        });
+        await recordTransition(tx, this.audit, sub, actor, {
+          transition: 'cancelled',
+          fromStatus: sub.status,
+          toStatus: 'cancelled',
+          fromVersion: dto.base_version,
+          toVersion,
+          intentId: dto.intent_id,
+        });
+        return this.view(record, false);
+      }, SERIALIZABLE)
+      .catch((error: unknown) => {
+        // BM-287: the database's own refusal (another school's administrator)
+        // is a 403, not an internal error.
+        if (String(error).includes('SAAS.PLAN.CANCELLATION_NOT_GRANTED'))
+          throw new ForbiddenException('SAAS.PLAN.CANCELLATION_NOT_GRANTED');
+        throw error;
       });
-      await recordTransition(tx, this.audit, sub, actor, {
-        transition: 'cancelled',
-        fromStatus: sub.status,
-        toStatus: 'cancelled',
-        fromVersion: dto.base_version,
-        toVersion,
-        intentId: dto.intent_id,
-      });
-      return this.view(record, false);
-    }, SERIALIZABLE);
   }
 
   private view(record: CancellationRow, replayed: boolean) {

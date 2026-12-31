@@ -21,6 +21,13 @@ export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set([
   ...NAMED_ONLY_CAPABILITY_IDS,
 ]);
 
+/**
+ * FR-009a: the named school grants no role and no other source holds. A
+ * non-restricted stack answers one to its holder only, and a release runtime
+ * answers none.
+ */
+export const NAMED_ONLY_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.staging.school_grant_holder);
+
 /** The admitted set the server could answer for these grants. */
 export function emittable(ids: Iterable<string>): Set<string> {
   return new Set([...ids].filter((id) => EMITTABLE_CAPABILITY_IDS.has(id)));

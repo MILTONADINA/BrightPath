@@ -4,13 +4,13 @@
 
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/bright_path_response_meta.dart';
-import 'package:brightpath_api/src/model/policy_write_result_dto.dart';
+import 'package:brightpath_api/src/model/price_list_in_force_dto.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
-part 'alumni_directory_disclosure_policy_controller_propose201_response.g.dart';
+part 'price_list_controller_in_force200_response.g.dart';
 
-/// AlumniDirectoryDisclosurePolicyControllerPropose201Response
+/// PriceListControllerInForce200Response
 ///
 /// Properties:
 /// * [success]
@@ -18,15 +18,15 @@ part 'alumni_directory_disclosure_policy_controller_propose201_response.g.dart';
 /// * [message]
 /// * [meta]
 @BuiltValue()
-abstract class AlumniDirectoryDisclosurePolicyControllerPropose201Response
+abstract class PriceListControllerInForce200Response
     implements
-        Built<AlumniDirectoryDisclosurePolicyControllerPropose201Response,
-            AlumniDirectoryDisclosurePolicyControllerPropose201ResponseBuilder> {
+        Built<PriceListControllerInForce200Response,
+            PriceListControllerInForce200ResponseBuilder> {
   @BuiltValueField(wireName: r'success')
   bool get success;
 
   @BuiltValueField(wireName: r'data')
-  PolicyWriteResultDto get data;
+  PriceListInForceDto get data;
 
   @BuiltValueField(wireName: r'message')
   String? get message;
@@ -34,43 +34,34 @@ abstract class AlumniDirectoryDisclosurePolicyControllerPropose201Response
   @BuiltValueField(wireName: r'meta')
   BrightPathResponseMeta? get meta;
 
-  AlumniDirectoryDisclosurePolicyControllerPropose201Response._();
+  PriceListControllerInForce200Response._();
 
-  factory AlumniDirectoryDisclosurePolicyControllerPropose201Response(
-          [void updates(
-              AlumniDirectoryDisclosurePolicyControllerPropose201ResponseBuilder
-                  b)]) =
-      _$AlumniDirectoryDisclosurePolicyControllerPropose201Response;
+  factory PriceListControllerInForce200Response(
+          [void updates(PriceListControllerInForce200ResponseBuilder b)]) =
+      _$PriceListControllerInForce200Response;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(
-          AlumniDirectoryDisclosurePolicyControllerPropose201ResponseBuilder
-              b) =>
-      b;
+  static void _defaults(PriceListControllerInForce200ResponseBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AlumniDirectoryDisclosurePolicyControllerPropose201Response>
-      get serializer =>
-          _$AlumniDirectoryDisclosurePolicyControllerPropose201ResponseSerializer();
+  static Serializer<PriceListControllerInForce200Response> get serializer =>
+      _$PriceListControllerInForce200ResponseSerializer();
 }
 
-class _$AlumniDirectoryDisclosurePolicyControllerPropose201ResponseSerializer
-    implements
-        PrimitiveSerializer<
-            AlumniDirectoryDisclosurePolicyControllerPropose201Response> {
+class _$PriceListControllerInForce200ResponseSerializer
+    implements PrimitiveSerializer<PriceListControllerInForce200Response> {
   @override
   final Iterable<Type> types = const [
-    AlumniDirectoryDisclosurePolicyControllerPropose201Response,
-    _$AlumniDirectoryDisclosurePolicyControllerPropose201Response
+    PriceListControllerInForce200Response,
+    _$PriceListControllerInForce200Response
   ];
 
   @override
-  final String wireName =
-      r'AlumniDirectoryDisclosurePolicyControllerPropose201Response';
+  final String wireName = r'PriceListControllerInForce200Response';
 
   Iterable<Object?> _serializeProperties(
     Serializers serializers,
-    AlumniDirectoryDisclosurePolicyControllerPropose201Response object, {
+    PriceListControllerInForce200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
     yield r'success';
@@ -81,7 +72,7 @@ class _$AlumniDirectoryDisclosurePolicyControllerPropose201ResponseSerializer
     yield r'data';
     yield serializers.serialize(
       object.data,
-      specifiedType: const FullType(PolicyWriteResultDto),
+      specifiedType: const FullType(PriceListInForceDto),
     );
     if (object.message != null) {
       yield r'message';
@@ -102,7 +93,7 @@ class _$AlumniDirectoryDisclosurePolicyControllerPropose201ResponseSerializer
   @override
   Object serialize(
     Serializers serializers,
-    AlumniDirectoryDisclosurePolicyControllerPropose201Response object, {
+    PriceListControllerInForce200Response object, {
     FullType specifiedType = FullType.unspecified,
   }) {
     return _serializeProperties(serializers, object,
@@ -115,8 +106,7 @@ class _$AlumniDirectoryDisclosurePolicyControllerPropose201ResponseSerializer
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
     required List<Object?> serializedList,
-    required AlumniDirectoryDisclosurePolicyControllerPropose201ResponseBuilder
-        result,
+    required PriceListControllerInForce200ResponseBuilder result,
     required List<Object?> unhandled,
   }) {
     for (var i = 0; i < serializedList.length; i += 2) {
@@ -133,8 +123,8 @@ class _$AlumniDirectoryDisclosurePolicyControllerPropose201ResponseSerializer
         case r'data':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(PolicyWriteResultDto),
-          ) as PolicyWriteResultDto;
+            specifiedType: const FullType(PriceListInForceDto),
+          ) as PriceListInForceDto;
           result.data.replace(valueDes);
           break;
         case r'message':
@@ -160,13 +150,12 @@ class _$AlumniDirectoryDisclosurePolicyControllerPropose201ResponseSerializer
   }
 
   @override
-  AlumniDirectoryDisclosurePolicyControllerPropose201Response deserialize(
+  PriceListControllerInForce200Response deserialize(
     Serializers serializers,
     Object serialized, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    final result =
-        AlumniDirectoryDisclosurePolicyControllerPropose201ResponseBuilder();
+    final result = PriceListControllerInForce200ResponseBuilder();
     final serializedList = (serialized as Iterable<Object?>).toList();
     final unhandled = <Object?>[];
     _deserializeProperties(

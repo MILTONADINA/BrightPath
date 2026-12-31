@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, PickType, ApiPropertyOptional } from '@nestjs/swagger';
 import { CreateEnrolmentMembershipDto } from '../../enrolment-create/dto/create-enrolment-membership.dto';
 import { Type } from 'class-transformer';
@@ -16,10 +17,12 @@ import {
 
 export class EnrolmentBatchItemDto {
   @ApiProperty({ format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID('4')
   item_id!: string;
 
   @ApiProperty({ format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   learner_id!: string;
 
@@ -36,6 +39,7 @@ export class EnrolmentBatchItemDto {
       'Omit to authorize the existing learner record at commit; the published policy must list EXISTING_LEARNER_RECORD',
   })
   @IsOptional()
+  @CanonicalUuid()
   @IsUUID()
   prerequisite_record_id?: string;
 }

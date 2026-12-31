@@ -3930,6 +3930,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/preferences',
     tags: ['Communication'],
   },
+  CommSafetyCapabilitiesController_read: {
+    method: 'GET',
+    path: '/api/v1/communication/capabilities',
+    tags: ['Communication'],
+  },
   CommercialOfferController_approve: {
     method: 'POST',
     path: '/api/v1/platform/commercial-offers/{offerId}/approve',
@@ -4363,6 +4368,11 @@ export const API_OPERATIONS = {
   ConductSafetyAssignmentController_revoke: {
     method: 'POST',
     path: '/api/v1/disciplinary/conduct/safety-assignments/{id}/revocations',
+    tags: ['Disciplinary'],
+  },
+  ConductSafetyAssignmentReadController_list: {
+    method: 'GET',
+    path: '/api/v1/disciplinary/conduct/schools/{organizationId}/safety-assignments',
     tags: ['Disciplinary'],
   },
   ConductWitnessStatementController_listWitnessStatements: {
@@ -7710,6 +7720,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/institution/junior-secondary/students/{studentId}/pathway',
     tags: ['Institution'],
   },
+  InstitutionLevelController_set: {
+    method: 'PUT',
+    path: '/api/v1/organization/institution-level',
+    tags: ['Organization'],
+  },
   InstitutionModelController_outcomeAccess: {
     method: 'GET',
     path: '/api/v1/institution-model/outcomes/{outcome}/access',
@@ -10435,6 +10450,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/offline/boundaries',
     tags: ['Offline'],
   },
+  OfflineBoundaryAdminController_create: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_end: {
+    method: 'POST',
+    path: '/api/v1/platform/offline-boundaries/{id}/end',
+    tags: ['Offline Boundaries'],
+  },
+  OfflineBoundaryAdminController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/offline-boundaries',
+    tags: ['Offline Boundaries'],
+  },
   OfflineController_create: {
     method: 'POST',
     path: '/api/v1/lms/offline/packs',
@@ -10519,6 +10549,31 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/onboarding/validation',
     tags: ['Onboarding'],
+  },
+  OperationDecisionController_draft: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_drafts: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_publish: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/drafts/{draftId}/publication',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionController_revoke: {
+    method: 'POST',
+    path: '/api/v1/finance/operation-decisions/{id}/revocation',
+    tags: ['Provider Operation Decisions'],
   },
   OperationEvidencePublicationsController_list: {
     method: 'GET',
@@ -10909,6 +10964,11 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/owner/principal-transfer-requests',
     tags: ['Owner'],
+  },
+  OwnerContractController_read: {
+    method: 'GET',
+    path: '/api/v1/owner/billing/contract',
+    tags: ['Entitlements'],
   },
   OwnerController_findOrganization: {
     method: 'GET',
@@ -11319,6 +11379,31 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/platform/plan-catalogue/{kind}/{id}/retire',
     tags: ['Platform Plan Catalogue'],
+  },
+  PlanEntitlementController_choices: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/choices',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-entitlements/{id}/publish',
+    tags: ['Platform Pricing'],
+  },
+  PlanEntitlementController_read: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-entitlements/{id}',
+    tags: ['Platform Pricing'],
   },
   PlanInstanceController_cancel: {
     method: 'POST',
@@ -14201,6 +14286,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/finance/subscription-payments/stripe/intent',
     tags: ['Finance'],
+  },
+  SubscriptionPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/subscription-policies/drafts',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_drafts: {
+    method: 'GET',
+    path: '/api/v1/platform/subscription-policies/drafts',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/platform/subscription-policies/drafts/{draftId}/publication',
+    tags: ['Subscription Policies'],
+  },
+  SubscriptionPolicyController_versions: {
+    method: 'GET',
+    path: '/api/v1/platform/subscription-policies',
+    tags: ['Subscription Policies'],
   },
   SupportCuesController_generateFromValue: {
     method: 'POST',

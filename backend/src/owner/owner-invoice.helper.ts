@@ -403,9 +403,15 @@ export async function listPlanInstances(
     definitions.map((definition) => [definition.id, definition]),
   );
 
-  return instances.map((instance) => {
-    const definition = instance.plan_definition_id
-      ? definitionsById.get(instance.plan_definition_id)
+  return instances.map((row) => {
+    // The invoice picker never projects school activation or terms identifiers.
+    const instance: Partial<typeof row> = { ...row };
+    delete instance.school_id;
+    delete instance.activation_terms_id;
+    delete instance.price_list_version_id;
+    delete instance.subscription_id;
+    const definition = row.plan_definition_id
+      ? definitionsById.get(row.plan_definition_id)
       : undefined;
     return {
       ...instance,

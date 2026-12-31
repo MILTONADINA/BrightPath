@@ -5088,7 +5088,14 @@ model plan_entitlements {
   updated_at       DateTime         @default(now()) @db.Timestamptz(6)
   plan_definitions plan_definitions @relation(fields: [plan_tier], references: [tier], onDelete: Cascade, onUpdate: NoAction)
 
-  @@unique([plan_tier, feature_key])
+  draft_id           String?   @unique @db.Uuid
+  published_by       String?   @db.Uuid
+  publication_intent String?   @unique @db.VarChar(128)
+  version            Int?
+  effective_at       DateTime? @db.Timestamptz(6)
+
+  @@unique([plan_tier, feature_key, version], map: "entitlement_version")
+  @@unique([plan_tier, feature_key, effective_at], map: "entitlement_effective")
   @@index([feature_key], map: "idx_plan_entitlements_feature")
   @@index([plan_tier], map: "idx_plan_entitlements_tier")
   @@schema("public")
@@ -9751,6 +9758,10 @@ model subscription_addons {
 model plan_instances {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tenant_id          String    @db.Uuid
+  school_id          String?   @db.Uuid
+  subscription_id    String?   @db.Uuid
+  activation_terms_id String?  @unique @db.Uuid
+  price_list_version_id String? @db.Uuid
   plan_definition_id String?   @db.Uuid
   status             String?   @default("active")
   started_at         DateTime? @default(now()) @db.Timestamptz(6)
@@ -9761,6 +9772,7 @@ model plan_instances {
   updated_at         DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([tenant_id])
+  @@index([tenant_id, school_id, subscription_id], map: "plan_instance_school_scope")
   @@schema("public")
 }
 
@@ -31190,5 +31202,53 @@ model report_card_delivery_policy_drafts {
   prepared_at             DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, intent_id], map: "report_card_delivery_draft_intent_key")
+  @@schema("public")
+}
+
+model subscription_policy_drafts {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id           String?   @db.Uuid
+  intent_id           String    @unique(map: "subscription_policy_drafts_intent_key") @db.Uuid
+  grace_period_hours      Int?
+  notice_hours            Int?
+  appeal_window_hours     Int?
+  skew_tolerance_seconds  Int
+  outage_rule             String?  @db.VarChar(16)
+  allows_immediate_cancel Boolean  @default(false)
+  minimum_rights          String[] @default([])
+  effective_at            DateTime @db.Timestamptz(6)
+  reason                  String   @db.VarChar(500)
+  drafted_by          String    @db.Uuid
+  published_policy_id String?   @db.Uuid
+  published_by        String?   @db.Uuid
+  published_at        DateTime? @db.Timestamptz(6)
+  created_at          DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@schema("public")
+}
+
+model provider_operation_decision_drafts {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String    @db.Uuid
+  organization_id String    @db.Uuid
+  intent_id       String    @db.Uuid
+  operation       String    @db.VarChar(60)
+  provider        String    @db.VarChar(60)
+  product_version String    @db.VarChar(60)
+  account_ref     String    @db.VarChar(120)
+  environment     String    @db.VarChar(16)
+  country         String    @db.Char(2)
+  currency        String?   @db.Char(3)
+  evidence_digest String    @db.VarChar(128)
+  valid_from      DateTime  @db.Timestamptz(6)
+  valid_to        DateTime  @db.Timestamptz(6)
+  drafted_by      String    @db.Uuid
+  decision_id     String?   @db.Uuid
+  published_by    String?   @db.Uuid
+  published_at    DateTime? @db.Timestamptz(6)
+  created_at      DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, intent_id], map: "provider_operation_decision_drafts_intent_key")
+  @@index([tenant_id, organization_id, id], map: "idx_provider_operation_decision_drafts_scope")
   @@schema("public")
 }

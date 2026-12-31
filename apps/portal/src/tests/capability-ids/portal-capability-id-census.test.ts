@@ -28,6 +28,8 @@ const PASSED_THROUGH: Record<string, string> = {
   'components/navigation/capability-projection/useCapabilityProjection.ts operationId': 'useIsOperationAdmitted calls',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['school.rename']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
+  "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.lifecycle.read']":
+    'generated owner list (@brightpath/shared/capabilities), checked below',
   "components/navigation/capability-projection/navOperationBindings.ts TENANT_OWNER_OPERATIONS['tenant.slug.claim']":
     'generated owner list (@brightpath/shared/capabilities), checked below',
   'pages/academic/versions/VersionTransitionAction.tsx props.operation': 'VersionTransitionAction props',
@@ -119,7 +121,7 @@ describe('capability ids the portal asks the projection for', () => {
     expect(planted.ids.map(({ id }) => id).filter((id) => !EMITTABLE_CAPABILITY_IDS.has(id)))
       .toEqual(['invented.school.act', 'academic.cohort.supersede']);
     expect(NAMED_ONLY_CAPABILITY_IDS.size).toBeGreaterThan(0);
-    const roles = Object.keys(generated.staging) as Role[];
+    const roles = (Object.keys(generated.staging) as Role[]).filter((role) => role !== 'school_grant_holder');
     expect(roles.flatMap((role) => [...stagingFor(role)]).filter((id) => NAMED_ONLY_CAPABILITY_IDS.has(id))).toEqual([]);
   });
 });

@@ -34,6 +34,45 @@ import { PLAN_PENDING_REGISTRATION } from './release-list-pending-plan-catalogue
  * leaves this list in the change that registers its requirement.
  */
 const PENDING_REGISTRATION = [
+  // PENDING REGISTRATION: plan features (feature 36 J091) and the owner's
+  // contracted plan (J108). Ledger BM-041. Reason: no registered row names
+  // these operations; each is on no release list.
+  {
+    operation: 'platform.plan_entitlements.list',
+    requirement: 'platform.plan_entitlements.list',
+    binding: 'GET /api/v1/platform/plan-entitlements',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.choices',
+    requirement: 'platform.plan_entitlements.choices',
+    binding: 'GET /api/v1/platform/plan-entitlements/choices',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.read',
+    requirement: 'platform.plan_entitlements.read',
+    binding: 'GET /api/v1/platform/plan-entitlements/:id',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.draft',
+    requirement: 'platform.plan_entitlements.draft',
+    binding: 'POST /api/v1/platform/plan-entitlements',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'platform.plan_entitlements.publish',
+    requirement: 'platform.plan_entitlements.publish',
+    binding: 'POST /api/v1/platform/plan-entitlements/:id/publish',
+    ledger: 'BM-041',
+  },
+  {
+    operation: 'owner.billing.contract_read',
+    requirement: 'owner.billing.contract_read',
+    binding: 'GET /api/v1/owner/billing/contract',
+    ledger: 'BM-041',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.
@@ -526,22 +565,6 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/academic/assignments/staff-choices',
     ledger: 'BM-242',
   },
-  // PENDING REGISTRATION, PROVISIONAL (feature 31 FR-021): the two enrolment
-  // prerequisite reads. BP-ENROLMENT-CREATE-001 is on list A and would enable
-  // them in every list-A selector with no one choosing them. Owner confirms
-  // the id and the ledger row before main.
-  {
-    operation: 'enrolment.prerequisite.list',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisites',
-    ledger: 'BM-041',
-  },
-  {
-    operation: 'enrolment.prerequisite-policy.published-kinds',
-    requirement: 'BP-ENROLMENT-PREREQUISITE-READ-001',
-    binding: 'GET /api/v1/enrolment-prerequisite-policies/published-kinds',
-    ledger: 'BM-041',
-  },
   ...PLAN_PENDING_REGISTRATION,
   // J177-J179 queue reads (feature 49). Reason: no register row names a read of
   // verified receipts or of submissions awaiting publication. Ledger BM-242.
@@ -562,6 +585,24 @@ const PENDING_REGISTRATION = [
       'GET /api/v1/alumni/outcomes/schools/:organizationId/evidence-submissions/:family',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the two enrolment reads (feature 31 FR-041/FR-042).
+  // Reason: no register row names either read, and BP-ENROLMENT-CREATE-001 is on
+  // list A, so citing it would let a release root admit them under the create
+  // rule. Each row cites its own operation id and is on no release list.
+  // Ledger BM-224. Cloud verdict on 639d3e1383 (FIX, one HIGH).
+  // CTO ruling 2026-12-29, owner confirms before main
+  {
+    operation: 'enrolment.prerequisite-policy.read',
+    requirement: 'enrolment.prerequisite-policy.read',
+    binding: 'GET /api/v1/enrolment-prerequisite-policies/published',
+    ledger: 'BM-224',
+  },
+  {
+    operation: 'enrolment.membership.list',
+    requirement: 'enrolment.membership.list',
+    binding: 'GET /api/v1/enrolment-memberships',
+    ledger: 'BM-224',
+  },
   // PENDING REGISTRATION: correct and reopen a submitted register (feature 31).
   // Reason: the two routes are not the operations row 27 admits
   // (BP-ATTENDANCE-CORRECT-001, list A), so citing it would let a release root
@@ -578,6 +619,32 @@ const PENDING_REGISTRATION = [
     requirement: 'attendance.register.reopen',
     binding: 'POST /api/v1/attendance/records/:id/reopen',
     ledger: 'BM-224',
+  },
+  // Supervisor ruling 2026-12-23, owner confirms before main. Built
+  // 2026-12-29, not yet verified: no verifier report exists.
+  {
+    operation: 'conduct.safety_assignment.list',
+    requirement: 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001',
+    binding:
+      'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
+    ledger: 'BM-242',
+  },
+  // PENDING REGISTRATION: the school set-up doors (feature 30 FR-096, FR-097).
+  // Ledger BM-242. Reason: no registered id fits, and a list-A id would grow a
+  // release list; the routes stay disabled.
+  // Review: docs/evidence/cloud-reports/b1229-build-school-setup-doors-2-report.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.institution_level.set',
+    requirement: 'BP-SCHOOL-LEVEL-SET-001',
+    binding: 'PUT /api/v1/organization/institution-level',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.grade_level.create',
+    requirement: 'BP-SCHOOL-GRADE-CREATE-001',
+    binding: 'POST /api/v1/classes/grade-levels',
+    ledger: 'BM-242',
   },
 ] as const;
 

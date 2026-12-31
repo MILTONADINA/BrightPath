@@ -150,6 +150,10 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the projection answers for the recorded owner (FR-009d). Appended last.
   '/owner/schools/topology': TENANT_OWNER_OPERATIONS['school.rename'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 60 FR-023 / FR-024: the person the school named for the family is
+  // answered this duty (APPROVER_DUTY_FAMILIES); the reads ask the same rule.
+  '/admin/conduct/purpose-grants': 'BP-CONDUCT-PURPOSE-GRANT-READ-001:APPROVE',
+  '/admin/conduct/safety-assignments': 'BP-CONDUCT-SAFETY-ASSIGNMENT-READ-001:APPROVE',
 });
 
 /**

@@ -432,6 +432,30 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/classes/grade-levels',
     ledger: 'BM-242',
   },
+  // PENDING REGISTRATION: the finance screens' reads. Ledger BM-242. Reason:
+  // no registered id covers these reads on their own, and citing a list A row
+  // would grow a release list. Review: verifier report to be named at the join
+  // (this cloud build:
+  // docs/evidence/cloud-reports/b1231-screens-finance-report.json)
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'finance.fee_draft.read',
+    requirement: 'BP-FEE-DRAFT-READ-001',
+    binding: 'GET /api/v1/finance/fee-policy-drafts/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.obligation_batch.read',
+    requirement: 'BP-INVOICE-BATCH-READ-001',
+    binding: 'GET /api/v1/finance/obligation-batches/:id',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'finance.invoice.export_rows',
+    requirement: 'BP-INVOICE-EXPORT-LIST-001',
+    binding: 'GET /api/v1/finance/invoices/export',
+    ledger: 'BM-242',
+  },
 ] as const;
 
 const product = (path: string): string =>

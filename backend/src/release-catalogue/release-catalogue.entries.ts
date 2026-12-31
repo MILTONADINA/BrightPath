@@ -1180,6 +1180,28 @@ const ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES: readonly CatalogueEntry[
     ),
   ];
 
+// B1231, kept equal to fragments/finance-screen-reads.entries.ts.
+const FINANCE_SCREEN_READ = {
+  operation_class: 'BUSINESS_HTTP' as const,
+  artifact_member: 'backend',
+  client_versions: [],
+  scope_kind: 'TENANT_SCHOOL_RESOURCE' as const,
+  authentication_class: 'USER' as const,
+  dependencies: [],
+  data_class: 'TENANT_FINANCIAL_RECORD',
+  effect_class: 'NONE' as const,
+  idempotency: 'NONE' as const,
+  audit_policy: 'denial-audited-no-payload',
+  signals: ['operation_gate_denied_total'],
+  recovery_path: 'stateless read; no effect to replay',
+  duty_separation: 'a read; it names no second actor',
+  effect_time_revalidation: [
+    'ENTITLEMENT' as const,
+    'RELATIONSHIP' as const,
+    'PROFILE' as const,
+  ],
+};
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -8267,6 +8289,61 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...waveBEntries(),
   ...hireExistingMemberEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  {
+    ...FINANCE_SCREEN_READ,
+    catalogue_operation_id: 'finance.fee_draft.read',
+    binding: 'GET /api/v1/finance/fee-policy-drafts/:id',
+    requirement_id: 'BP-FEE-DRAFT-READ-001',
+    acceptance_ids: ['BP-FEE-DRAFT-READ-AC-001'],
+    purpose: 'read one fee policy draft or published version',
+    resource_scope: 'one fee policy version of a caller finance grant school',
+    projection: 'the declared fee policy version fields only',
+    gates: [
+      'supabase-session',
+      'finance-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    semantic_digest: 'sem.v1:finance.fee_draft.read',
+  },
+  {
+    ...FINANCE_SCREEN_READ,
+    catalogue_operation_id: 'finance.obligation_batch.read',
+    binding: 'GET /api/v1/finance/obligation-batches/:id',
+    requirement_id: 'BP-INVOICE-BATCH-READ-001',
+    acceptance_ids: ['BP-INVOICE-BATCH-READ-AC-001'],
+    purpose: 'read one obligation batch with its outcome counts',
+    resource_scope: 'one batch of a caller finance grant school',
+    projection: 'the declared batch fields only',
+    gates: [
+      'supabase-session',
+      'finance-capability',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    semantic_digest: 'sem.v1:finance.obligation_batch.read',
+  },
+  {
+    ...FINANCE_SCREEN_READ,
+    catalogue_operation_id: 'finance.invoice.export_rows',
+    binding: 'GET /api/v1/finance/invoices/export',
+    requirement_id: 'BP-INVOICE-EXPORT-LIST-001',
+    acceptance_ids: ['BP-INVOICE-EXPORT-LIST-AC-001'],
+    purpose: 'read the invoice rows of a CSV export',
+    resource_scope:
+      'the invoices of the schools of the caller role or finance export grant',
+    projection: 'the declared invoice export fields only',
+    gates: [
+      'supabase-session',
+      'staff-role-or-school-grant',
+      'tenant-school-predicate',
+      'read-only',
+      'manifest-admission',
+    ],
+    semantic_digest: 'sem.v1:finance.invoice.export_rows',
+  },
 ];
 
 /**

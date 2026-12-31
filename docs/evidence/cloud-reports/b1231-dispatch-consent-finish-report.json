@@ -1,6 +1,6 @@
 {
   "verdict": "DONE",
-  "head": "b51f57a21b947b47ea41d21b2fc7af31085bd320 (last code commit; this report is the commit after it)",
+  "head": "4963b2e69d5c5bbda0ed571e0a2c33c81126933c (last code commit; this report is the commit after it)",
   "base": "origin/feature/cloud-b1229-b3-unavailable-dispatch-consent 5fec9ddcc5",
   "spec_map": [
     {
@@ -15,7 +15,9 @@
   "done": [
     "Drop runs in the deciding transaction. Reuses findBlockedRecipientIds, findCurrentPreference and the dispatch SMS opt-in and current-relationship rules.",
     "Excluded guardian-account count recorded in the decision's audit_logs.changes.excluded. No migration, DTO or route change.",
-    "Added a support-session refusal through the real route (draft and approvals list)."
+    "Support-session refusal through the real routes: the approver reads the queue (200), then as a support session gets 403 on the queue and the decision; the notice stays pending.",
+    "The verify report has no MEDIUM finding; F1 (HIGH) is its only finding.",
+    "The guardians read at approval carries the tenant predicate."
   ],
   "design_choices": [
     "Preference purpose is guardian_messaging, channel sms (the only channel preferences have).",
@@ -36,7 +38,10 @@
     "unbounded-queries: PASS: 8849 backend files, 1856 findMany calls, zero unbounded",
     "god-files: PASS: 8452 source files scanned with four per-tree floors",
     "gitleaks 8.24.3 git --log-opts=origin/dev..HEAD: exit 0, no leaks (needs diff.renameLimit raised in the environment, else it stops on a git warning)",
-    "git diff --no-renames 5fec9ddcc5 HEAD -- supabase/migrations: empty"
+    "git diff --no-renames 5fec9ddcc5 HEAD -- supabase/migrations: empty",
+    "After the last test commit: jest src/communication/bulk-notice 21/21; backend tsc exit 0; eslint exit 0",
+    "git diff --stat 5fec9ddcc5 HEAD -- backend/src/release-catalogue backend/src/common: empty, so the two reds above read no changed file there",
+    "Barred commits: this is a shallow clone, so not checked here; the verify report states they are not ancestors of 5fec9ddcc5, and no merge was made since"
   ],
   "self_check": [
     "1 menu entry: no new screen.",
@@ -59,5 +64,9 @@
     "Report follow-ups unchanged: J074 reads membership from user_roles (consents/consent-batch-scope.helper.ts:66-72); a real transport would be called inside the transaction (bulk-notice-decide.helper.ts).",
     "Join: origin/dev is now a609c822ae and is not merged; ratchet sections [36], [43], [44] not run (join step)."
   ],
-  "commits": ["c99f0ec4edbe057a9742e6720be8dc890e25c804", "b51f57a21b947b47ea41d21b2fc7af31085bd320"]
+  "commits": [
+    "c99f0ec4edbe057a9742e6720be8dc890e25c804",
+    "b51f57a21b947b47ea41d21b2fc7af31085bd320",
+    "4963b2e69d5c5bbda0ed571e0a2c33c81126933c"
+  ]
 }

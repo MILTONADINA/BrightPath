@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { bumpPrincipalAuthority } from '../tenancy-lifecycle/authority-generation-bump.helper';
 import { applyRelationshipTransition } from './learner-relationship-transition.helper';
+import { restorePickups, suspendPickups } from './guardian-hold-pickup.helper';
 import { appendRelationshipFacts } from './learner-relationship-write.helper';
 
 export interface HeldPair {
@@ -80,23 +81,6 @@ async function bump(tx: Prisma.TransactionClient, p: HeldPair) {
     });
 }
 
-/** A pickup authority can only be revoked, so a lift issues it again. */
-async function stopHandovers(
-  tx: Prisma.TransactionClient,
-  p: HeldPair,
-  key: Prisma.Sql,
-) {
-  const live = Prisma.sql`tenant_id=${p.tenant}::uuid AND student_id=${p.learner}::uuid
-    AND revoked_at IS NULL AND (valid_to IS NULL OR valid_to > now())
-    AND recipient_ref IN (SELECT x.id::text FROM (${guardianIds(p)}) x(id)
-      UNION SELECT y.id::text FROM (${accounts(p)}) y(id))`;
-  await tx.$executeRaw(Prisma.sql`
-    INSERT INTO public.guardian_link_held_rows (tenant_id,organization_id,case_id,source,row_id)
-    SELECT ${key},'handover',id FROM public.transport_handover_authorities WHERE ${live}`);
-  await tx.$executeRaw(Prisma.sql`
-    UPDATE public.transport_handover_authorities SET revoked_at=now() WHERE ${live}`);
-}
-
 /** Copy every row that gives this person access to the learner, then remove it. */
 export async function takeAccessAway(
   tx: Prisma.TransactionClient,
@@ -128,7 +112,7 @@ export async function takeAccessAway(
       Prisma.sql`DELETE FROM public.parent_student_links WHERE ${account}`,
     );
   }
-  await stopHandovers(tx, p, key);
+  await suspendPickups(tx, p, accounts(p), guardianIds(p));
   for (const row of await relationshipRows(tx, p, ['active', 'narrowed'])) {
     await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.guardian_link_held_rows (tenant_id,organization_id,case_id,source,row_id,prior_state)
@@ -172,14 +156,7 @@ export async function restoreAccess(
       SELECT h.row_id,h.tenant_id,h.guardian_id,${p.learner}::uuid,h.relationship,
         h.is_primary_contact,h.is_emergency_contact,h.can_pickup,h.receives_reports,h.receives_financial,h.row_created_at
       FROM public.guardian_link_held_rows h WHERE ${held} AND h.source='account_link' ON CONFLICT DO NOTHING`);
-  await tx.$executeRaw(Prisma.sql`
-    INSERT INTO public.transport_handover_authorities
-      (tenant_id,organization_id,student_id,recipient_ref,valid_from,valid_to,created_by)
-    SELECT a.tenant_id,a.organization_id,a.student_id,a.recipient_ref,
-      greatest(a.valid_from,now()),a.valid_to,${p.actor}::uuid
-    FROM public.guardian_link_held_rows h
-    JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
-    WHERE ${held} AND h.source='handover' AND (a.valid_to IS NULL OR a.valid_to > now())`);
+  await restorePickups(tx, p);
   const rows = await tx.$queryRaw<{ row_id: string; prior_state: string }[]>(
     Prisma.sql`SELECT h.row_id, h.prior_state FROM public.guardian_link_held_rows h
       WHERE ${held} AND h.source='relationship'`,

@@ -84,7 +84,7 @@ export async function assertReportCardRecipient(
   const held = await heldContacts(prisma, tenantId, student.id);
   if (held.email(recipientEmail)) {
     throw new ForbiddenException(
-      'Report cards can only be sent to a guardian email on file',
+      'Report cards can only be sent to a guardian email on file. This address belongs to a person whose access is on hold. Open Guardian reviews.',
     );
   }
   // Preserve institutions that have not migrated the legacy guardian fields.

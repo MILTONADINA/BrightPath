@@ -30,6 +30,8 @@ import { assertReportCardRecipient } from '../notifications/report-card-email-au
 import { dispatchCommunicationRecipients } from '../communication/communications-dispatch.helper';
 import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
 import { refuseLinkedGuardian } from '../guardians/guardian-review-required';
+import { computeLeaveCustodyFingerprint } from '../boarding/boarding-custody-fingerprint.helper';
+import { recordHandover } from '../boarding/boarding-handover.helper';
 
 // P3-34 on the whole migration chain: real SQL, triggers and school guard. The
 // session is stubbed; the named grant has its own specs and is faked by list.
@@ -188,12 +190,16 @@ describe('P3-34 guardian hold', () => {
       await sql(`ALTER TABLE ${t} DISABLE TRIGGER USER`);
     await sql(`TRUNCATE guardian_link_cases CASCADE`);
     await sql(`DELETE FROM student_guardians`);
-    await sql(`ALTER TABLE transport_handover_authorities DISABLE TRIGGER USER`);
+    await sql(
+      `ALTER TABLE transport_handover_authorities DISABLE TRIGGER USER`,
+    );
     await sql(`DELETE FROM transport_handover_authorities`);
     await sql(`ALTER TABLE transport_handover_authorities ENABLE TRIGGER USER`);
     await sql(`ALTER TABLE guardians DISABLE TRIGGER USER`);
     await sql(`DELETE FROM guardians WHERE id <> '${GUARDIAN}'`);
-    await sql(`UPDATE guardians SET user_id='${PARENT}' WHERE id='${GUARDIAN}'`);
+    await sql(
+      `UPDATE guardians SET user_id='${PARENT}' WHERE id='${GUARDIAN}'`,
+    );
     await sql(`ALTER TABLE guardians ENABLE TRIGGER USER`);
     for (const [link, student] of [
       [LINK, STUDENT],
@@ -233,7 +239,12 @@ describe('P3-34 guardian hold', () => {
     session = { ...session, actorSub: SECOND };
     await hold().expect(403);
     as(HOLDER);
-    const body = { intent_id: randomUUID(), action: 'hold', ...pair, ...reason };
+    const body = {
+      intent_id: randomUUID(),
+      action: 'hold',
+      ...pair,
+      ...reason,
+    };
     await post(body).expect(200);
     await post(body).expect(200, { outcome: 'held' });
     await post({ ...body, evidence: 'other' }).expect(409);
@@ -273,7 +284,9 @@ describe('P3-34 guardian hold', () => {
       outcome: 'proposed',
     });
     expect(await links()).toBe(1);
-    await (await act(SECOND, 'hold', reason)).req.expect(200, { outcome: 'held' });
+    await (
+      await act(SECOND, 'hold', reason)
+    ).req.expect(200, { outcome: 'held' });
     await (await act(SECOND, 'withdraw')).req.expect(403);
     await (await act(HOLDER, 'withdraw')).req.expect(200, { outcome: 'held' });
     await (await act(SECOND, 'propose_end', reason)).req.expect(200);
@@ -286,7 +299,9 @@ describe('P3-34 guardian hold', () => {
     await hold().expect(200);
     await (await act(SECOND, 'propose_end', reason)).req.expect(200);
     await (await act(HOLDER, 'confirm_end')).req.expect(403);
-    await (await act(THIRD, 'confirm_end')).req.expect(200, { outcome: 'ended' });
+    await (
+      await act(THIRD, 'confirm_end')
+    ).req.expect(200, { outcome: 'ended' });
     expect(await links()).toBe(0);
     expect(
       await db.refusal(
@@ -345,9 +360,9 @@ describe('P3-34 guardian hold', () => {
   it('review 1: a guardian named by a case cannot be deleted', async () => {
     await sql(`DELETE FROM student_guardians WHERE id='${OTHER_LINK}'`);
     await hold().expect(200);
-    await expect(
-      refuseLinkedGuardian(db.prisma, GUARDIAN, T1),
-    ).rejects.toThrow(/no longer ended or narrowed/);
+    await expect(refuseLinkedGuardian(db.prisma, GUARDIAN, T1)).rejects.toThrow(
+      /no longer ended or narrowed/,
+    );
     expect(
       await db.refusal(`DELETE FROM guardians WHERE id='${GUARDIAN}'`),
     ).toMatch(/GUARDIAN_LINK_HELD/);
@@ -358,27 +373,27 @@ describe('P3-34 guardian hold', () => {
     const real = db.prisma.$transaction.bind(db.prisma) as (
       run: (tx: Record<string, unknown>) => unknown,
     ) => Promise<unknown>;
-    const spy = jest
-      .spyOn(db.prisma, '$transaction')
-      .mockImplementation(((run: (tx: unknown) => unknown) =>
-        real((tx) => {
-          const query = tx.$queryRaw as (...a: unknown[]) => unknown;
-          return run(
-            new Proxy(tx, {
-              get: (target, key) =>
-                key === '$queryRaw'
-                  ? (...args: unknown[]) => {
-                      const text = (args[0] as { sql?: string }).sql ?? '';
-                      if (text.includes('FOR UPDATE'))
-                        locks.push(
-                          text.includes('public.students') ? 'learner' : 'case',
-                        );
-                      return query.apply(target, args);
-                    }
-                  : (Reflect.get(target, key) as unknown),
-            }),
-          );
-        })) as never);
+    const spy = jest.spyOn(db.prisma, '$transaction').mockImplementation(((
+      run: (tx: unknown) => unknown,
+    ) =>
+      real((tx) => {
+        const query = tx.$queryRaw as (...a: unknown[]) => unknown;
+        return run(
+          new Proxy(tx, {
+            get: (target, key) =>
+              key === '$queryRaw'
+                ? (...args: unknown[]) => {
+                    const text = (args[0] as { sql?: string }).sql ?? '';
+                    if (text.includes('FOR UPDATE'))
+                      locks.push(
+                        text.includes('public.students') ? 'learner' : 'case',
+                      );
+                    return query.apply(target, args);
+                  }
+                : (Reflect.get(target, key) as unknown),
+          }),
+        );
+      })) as never);
     await hold().expect(200);
     const c = await current();
     locks.length = 0;
@@ -403,7 +418,9 @@ describe('P3-34 guardian hold', () => {
     await sql(`UPDATE guardians SET user_id=NULL WHERE id='${GUARDIAN}'`);
     await sql(`DELETE FROM student_guardians WHERE id='${OTHER_LINK}'`);
     await hold().expect(200);
-    await sql(`UPDATE guardians SET user_id='${PARENT}' WHERE id='${GUARDIAN}'`);
+    await sql(
+      `UPDATE guardians SET user_id='${PARENT}' WHERE id='${GUARDIAN}'`,
+    );
     as(PARENT);
     const res = await request(app.getHttpServer())
       .get('/identity/me/guardian-access')
@@ -419,9 +436,7 @@ describe('P3-34 guardian hold', () => {
   it('review 4: a lift is refused while another case holds the same person', async () => {
     await record(SECOND_RECORD, PARENT, null);
     await sql(linkSql(SECOND_RECORD));
-    await sql(
-      `UPDATE guardians SET user_id=NULL WHERE id='${SECOND_RECORD}'`,
-    );
+    await sql(`UPDATE guardians SET user_id=NULL WHERE id='${SECOND_RECORD}'`);
     await hold().expect(200);
     await post({
       action: 'hold',
@@ -460,9 +475,7 @@ describe('P3-34 guardian hold', () => {
   });
 
   it('review 5: the same verified contact or a pickup authority is refused, a stranger is flagged', async () => {
-    await sql(
-      `UPDATE users SET email_verified_at=now() WHERE id='${PARENT}'`,
-    );
+    await sql(`UPDATE users SET email_verified_at=now() WHERE id='${PARENT}'`);
     await hold().expect(200);
     await record(SECOND_RECORD, null, 'P3@EXAMPLE.TEST');
     expect(await db.refusal(linkSql(SECOND_RECORD))).toMatch(
@@ -485,7 +498,6 @@ describe('P3-34 guardian hold', () => {
     });
   });
 
-
   it('a pickup authority given before the hold stops with it and returns on lift', async () => {
     const live = () =>
       db.prisma.$queryRawUnsafe<{ n: number }[]>(
@@ -507,7 +519,6 @@ describe('P3-34 guardian hold', () => {
     }).expect(200);
     expect((await live())[0].n).toBe(1);
   });
-
 
   const raw = () => db.prisma.$queryRaw.bind(db.prisma);
   const found = (value: unknown) => ({
@@ -556,6 +567,7 @@ describe('P3-34 guardian hold', () => {
   it('sending: a fee reminder leaves out the held contacts typed on the learner', async () => {
     await contactsOf();
     await hold().expect(200);
+    const audit: unknown[] = [];
     const client = {
       $queryRaw: raw(),
       students: found({
@@ -568,6 +580,12 @@ describe('P3-34 guardian hold', () => {
       student_guardians: found(null),
       tenants: found({ country_code: 'KE' }),
       profiles: found(null),
+      audit_logs: {
+        create: ({ data }: { data: unknown }) => {
+          audit.push(data);
+          return Promise.resolve(data);
+        },
+      },
     };
     const { contacts } = await resolveInvoiceReminderContacts(
       client as never,
@@ -575,6 +593,11 @@ describe('P3-34 guardian hold', () => {
       STUDENT,
     );
     expect(contacts).toEqual({ phones: [], emails: [] });
+    expect(audit).toEqual([
+      expect.objectContaining({
+        action: 'finance.reminder_contact_withheld',
+      }),
+    ]);
   });
 
   it('sending: a report card does not go to the held address typed on the learner', async () => {
@@ -675,4 +698,247 @@ describe('P3-34 guardian hold', () => {
     expect(JSON.stringify(answer.body)).not.toContain('GUARDIAN_LINK_HELD"}');
   });
 
+  const authorisation = (user: string | null, name = 'Recipient') =>
+    `INSERT INTO boarding_recipient_authorizations (tenant_id,organization_id,student_id,recipient_name,recipient_relationship,recipient_user_id,intent_id,intent_digest,authorized_by)
+     VALUES ('${T1}','${SCHOOL_A}','${STUDENT}','${name}','aunt',${user ? `'${user}'` : 'NULL'},'${randomUUID()}',repeat('a',64),'${HOLDER}')`;
+  const authorisations = (status: string) =>
+    count(
+      'boarding_recipient_authorizations',
+      `student_id='${STUDENT}' AND status='${status}'`,
+    );
+  const clearAuthorisations = () =>
+    sql(`DELETE FROM boarding_recipient_authorizations`);
+  const pickup = (ref: string) =>
+    sql(
+      `INSERT INTO transport_handover_authorities (tenant_id,organization_id,student_id,recipient_ref,valid_from,created_by)
+       VALUES ('${T1}','${SCHOOL_A}','${STUDENT}','${ref}',now() - interval '1 day','${HOLDER}')`,
+    );
+  const liveFor = (ref: string) =>
+    count(
+      'transport_handover_authorities',
+      `student_id='${STUDENT}' AND recipient_ref='${ref}' AND revoked_at IS NULL`,
+    );
+  const lift = async (caseId?: string) => {
+    as(THIRD);
+    const items = (await list().expect(200)).body.items as {
+      case_id: string;
+      version: number;
+    }[];
+    const c = items.find((i) => !caseId || i.case_id === caseId)!;
+    as(SECOND);
+    return post({
+      action: 'lift',
+      case_id: c.case_id,
+      expected_version: c.version,
+    }).expect(200);
+  };
+
+  it('H1 a boarding authorisation stops with the hold and returns on lift', async () => {
+    await clearAuthorisations();
+    await sql(authorisation(PARENT));
+    await sql(authorisation(null, 'Card holder'));
+    await sql(authorisation(THIRD, 'Other adult'));
+    await hold().expect(200);
+    // The account itself, as a reference or a principal, is refused too.
+    expect(
+      await db.refusal(
+        `INSERT INTO transport_handover_authorities (tenant_id,organization_id,student_id,recipient_ref,valid_from,created_by)
+         VALUES ('${T1}','${SCHOOL_A}','${STUDENT}','${PARENT}',now(),'${HOLDER}')`,
+      ),
+    ).toMatch(/GUARDIAN_LINK_HELD/);
+    expect(
+      await db.refusal(
+        `INSERT INTO learner_relationships (tenant_id,organization_id,learner_id,party_type,party_id,purpose,state,version,effective_from,proof_ref,created_by)
+         VALUES ('${T1}','${SCHOOL_A}','${STUDENT}','principal','${PARENT}','guardian','active',1,now(),'proof','${HOLDER}')`,
+      ),
+    ).toMatch(/GUARDIAN_LINK_HELD/);
+    expect(await authorisations('held')).toBe(2);
+    expect(await authorisations('active')).toBe(1);
+    expect(await db.refusal(authorisation(PARENT))).toMatch(
+      /GUARDIAN_LINK_HELD/,
+    );
+    await lift();
+    expect(await authorisations('active')).toBe(3);
+  });
+
+  it('H1 the handover itself refuses a held person', async () => {
+    await clearAuthorisations();
+    await hold().expect(200);
+    // A row that slipped past the fence: the handover still has to say no.
+    await sql(
+      `ALTER TABLE boarding_recipient_authorizations DISABLE TRIGGER USER`,
+    );
+    await sql(authorisation(PARENT));
+    await sql(
+      `ALTER TABLE boarding_recipient_authorizations ENABLE TRIGGER USER`,
+    );
+    const [auth] = await db.prisma.$queryRawUnsafe<{ id: string }[]>(
+      `SELECT id FROM boarding_recipient_authorizations`,
+    );
+    const fingerprint = await db.prisma.$transaction((tx) =>
+      computeLeaveCustodyFingerprint(tx, T1, STUDENT, { tenantWide: true }),
+    );
+    const exeat = uid(61);
+    await sql(`DELETE FROM exeat_requests`);
+    await sql(
+      `INSERT INTO exeat_requests (id,tenant_id,student_id,requested_by,leave_start,leave_end,reason,custody_fingerprint)
+       VALUES ('${exeat}','${T1}','${STUDENT}','${HOLDER}',now(),now() + interval '1 day','home','${fingerprint}')`,
+    );
+    await expect(
+      recordHandover(db.prisma, exeat, T1, HOLDER, {
+        intent_id: randomUUID(),
+        recipient_authorization_id: auth.id,
+        handed_over_at: new Date().toISOString(),
+        evidence_ref: 'desk',
+      }),
+    ).rejects.toMatchObject({ response: { code: 'GUARDIAN_LINK_HELD' } });
+  });
+
+  it('H3 a legacy account link alone can be picked, held and lifted', async () => {
+    await sql(
+      `INSERT INTO auth.users (id,email) VALUES ('${NOBODY}','only@example.test') ON CONFLICT (id) DO NOTHING`,
+    );
+    await sql(
+      `INSERT INTO users (id,tenant_id,email,first_name,last_name) VALUES ('${NOBODY}','${T1}','only@example.test','Only','Link') ON CONFLICT (id) DO NOTHING`,
+    );
+    await sql(
+      `INSERT INTO profiles (id,tenant_id,email,full_name) VALUES ('${NOBODY}','${T1}','only@example.test','Only Link')
+       ON CONFLICT (id) DO UPDATE SET tenant_id=excluded.tenant_id, full_name=excluded.full_name`,
+    );
+    await sql(`DELETE FROM parent_student_links`);
+    for (const parent of [NOBODY, PARENT])
+      await sql(
+        `INSERT INTO parent_student_links (tenant_id,parent_id,student_id,relationship) VALUES ('${T1}','${parent}','${STUDENT}','aunt')`,
+      );
+    const picks = (await list('links').expect(200)).body.items as {
+      learner_id: string;
+      party_type: string;
+      party_id: string;
+    }[];
+    // A bound guardian record stands for its account: one entry, not two.
+    expect(
+      picks
+        .filter((p) => p.learner_id === STUDENT)
+        .map((p) => `${p.party_type}:${p.party_id}`)
+        .sort(),
+    ).toEqual([`guardian:${GUARDIAN}`, `principal:${NOBODY}`]);
+    await post({
+      action: 'hold',
+      ...pair,
+      party_type: 'principal',
+      party_id: NOBODY,
+      ...reason,
+    }).expect(200);
+    const mine = () => count('parent_student_links', `parent_id='${NOBODY}'`);
+    expect(await mine()).toBe(0);
+    await lift();
+    expect(await mine()).toBe(1);
+    await sql(`DELETE FROM parent_student_links`);
+  });
+
+  it('H4 a held account cannot come back through a new record', async () => {
+    await hold().expect(200);
+    await record(SECOND_RECORD, null, null);
+    await sql(
+      `INSERT INTO learner_relationships (tenant_id,organization_id,learner_id,party_type,party_id,purpose,state,version,effective_from,proof_ref,created_by)
+       VALUES ('${T1}','${SCHOOL_A}','${STUDENT}','guardian','${SECOND_RECORD}','guardian','active',1,now() - interval '1 day','proof','${HOLDER}')`,
+    );
+    const bind = () =>
+      db.refusal(
+        `UPDATE guardians SET user_id='${PARENT}' WHERE id='${SECOND_RECORD}'`,
+      );
+    expect(await bind()).toMatch(/GUARDIAN_LINK_HELD/);
+    await sql(`ALTER TABLE learner_relationships DISABLE TRIGGER USER`);
+    await sql(
+      `UPDATE learner_relationships SET state='revoked' WHERE party_id='${SECOND_RECORD}'`,
+    );
+    await sql(`ALTER TABLE learner_relationships ENABLE TRIGGER USER`);
+    await pickup(SECOND_RECORD);
+    expect(await bind()).toMatch(/GUARDIAN_LINK_HELD/);
+  });
+
+  it('M1 a second record with the same contact is offered, held together and lifted together', async () => {
+    await record(SECOND_RECORD, null, null);
+    await sql(
+      `UPDATE guardians SET phone_primary='+254 700' WHERE id='${SECOND_RECORD}'`,
+    );
+    await sql(
+      `UPDATE guardians SET phone_primary='254700' WHERE id='${GUARDIAN}'`,
+    );
+    await sql(linkSql(SECOND_RECORD));
+    const picks = (await list('links').expect(200)).body.items as {
+      learner_id: string;
+      party_id: string;
+      same_contact?: { party_id: string; guardian: string }[];
+    }[];
+    expect(
+      picks.find((p) => p.learner_id === STUDENT && p.party_id === GUARDIAN)
+        ?.same_contact,
+    ).toEqual([{ party_id: SECOND_RECORD, guardian: 'Other Record' }]);
+    await hold().expect(200);
+    expect(await links()).toBe(0);
+    expect(await db.refusal(linkSql(SECOND_RECORD))).toMatch(
+      /GUARDIAN_LINK_HELD/,
+    );
+    await lift();
+    expect(await links()).toBe(2);
+    await sql(
+      `UPDATE guardians SET phone_primary='0700' WHERE id='${GUARDIAN}'`,
+    );
+  });
+
+  it('M1 an unticked record keeps its link and stays visible in the case', async () => {
+    await record(SECOND_RECORD, null, null);
+    await sql(
+      `UPDATE guardians SET phone_primary='0700' WHERE id='${SECOND_RECORD}'`,
+    );
+    await sql(linkSql(SECOND_RECORD));
+    await post({
+      action: 'hold',
+      ...pair,
+      ...reason,
+      leave_ids: [SECOND_RECORD],
+    }).expect(200);
+    expect(await links()).toBe(1);
+    expect((await current()) as object).toMatchObject({
+      same_contact: [{ party_id: SECOND_RECORD, guardian: 'Other Record' }],
+    });
+  });
+
+  it('M2 a pickup reference without an account is suspended and given back', async () => {
+    await clearAuthorisations();
+    await pickup('CARD-77');
+    await pickup(THIRD);
+    await hold().expect(200);
+    expect(await liveFor('CARD-77')).toBe(0);
+    expect(await liveFor(THIRD)).toBe(1);
+    expect((await current()) as object).toMatchObject({
+      suspended_pickups: ['CARD-77'],
+    });
+    await lift();
+    expect(await liveFor('CARD-77')).toBe(1);
+  });
+
+  it('M2 the references stay suspended while another hold on the learner is in force', async () => {
+    await clearAuthorisations();
+    await record(SECOND_RECORD, null, null);
+    await sql(linkSql(SECOND_RECORD));
+    await pickup('CARD-77');
+    await sql(authorisation(null, 'Card holder'));
+    await hold().expect(200);
+    const first = (await current()).case_id;
+    as(HOLDER);
+    await post({
+      action: 'hold',
+      ...pair,
+      party_id: SECOND_RECORD,
+      ...reason,
+    }).expect(200);
+    await lift(first);
+    expect(await liveFor('CARD-77')).toBe(0);
+    expect(await authorisations('held')).toBe(1);
+    await lift();
+    expect(await liveFor('CARD-77')).toBe(1);
+    expect(await authorisations('active')).toBe(1);
+  });
 });

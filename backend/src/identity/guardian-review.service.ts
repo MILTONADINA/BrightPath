@@ -36,6 +36,8 @@ function caseItem(row: CaseRow, actor: string) {
     reason: row.reason ?? undefined,
     evidence: row.evidence ?? undefined,
     new_person_added: row.new_person_added,
+    same_contact: row.same_contact,
+    suspended_pickups: row.suspended_pickups,
     can_hold: !held && !ended,
     can_propose: !proposer && !ended,
     can_withdraw: proposer === actor,
@@ -104,6 +106,7 @@ export class GuardianReviewService {
             party_id: r.party_id,
             learner: r.learner ?? 'Learner not identified',
             guardian: r.guardian ?? 'Guardian not identified',
+            same_contact: r.same_contact,
           }),
           (r) => r.key,
         );

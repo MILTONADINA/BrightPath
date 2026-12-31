@@ -15,6 +15,8 @@ CREATE TABLE public.guardian_link_cases (
   held_by uuid,
   held_at timestamptz,
   proposed_by uuid,
+  -- Records held in one act, lifted together.
+  group_id uuid,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
   UNIQUE (tenant_id, organization_id, id)
 );
@@ -46,7 +48,7 @@ CREATE TABLE public.guardian_link_held_rows (
   tenant_id uuid NOT NULL,
   organization_id uuid NOT NULL,
   case_id uuid NOT NULL,
-  source text NOT NULL CHECK (source IN ('link','account_link','relationship','handover')),
+  source text NOT NULL CHECK (source IN ('link','account_link','relationship','handover','boarding')),
   row_id uuid NOT NULL,
   guardian_id uuid,
   relationship text,
@@ -84,6 +86,13 @@ CREATE TRIGGER guardian_link_held_rows_append_only
   BEFORE UPDATE OR DELETE OR TRUNCATE ON public.guardian_link_held_rows
   FOR EACH STATEMENT EXECUTE FUNCTION public.bp_learner_relationship_append_only_guard();
 
+-- A held pickup authorisation is neither active nor a dispute.
+ALTER TABLE public.boarding_recipient_authorizations
+  DROP CONSTRAINT boarding_recipient_authorizations_status_check;
+ALTER TABLE public.boarding_recipient_authorizations
+  ADD CONSTRAINT boarding_recipient_authorizations_status_check
+  CHECK (status IN ('active','disputed','held'));
+
 -- The person is resolved when the check runs, through the party of the case and
 -- its account then: an account linked or changed later is still held.
 CREATE FUNCTION public.bp_guardian_hold_fence() RETURNS trigger
@@ -93,6 +102,7 @@ DECLARE
   v_learner uuid;
   v_party uuid;
   v_user uuid;
+  v_account uuid;
   v_email text;
   v_phone text;
 BEGIN
@@ -120,9 +130,18 @@ BEGIN
       WHERE c.tenant_id = NEW.tenant_id AND c.state IN ('held','ended')
         AND (
           -- another record of a held person that links the learner
-          (c.party_id <> NEW.id AND (c.user_id = NEW.user_id OR g.user_id = NEW.user_id)
-            AND EXISTS (SELECT 1 FROM public.student_guardians sg
-              WHERE sg.tenant_id = c.tenant_id AND sg.guardian_id = NEW.id AND sg.student_id = c.learner_id))
+          (c.party_id <> NEW.id AND (c.user_id = NEW.user_id OR g.user_id = NEW.user_id) AND (
+            EXISTS (SELECT 1 FROM public.student_guardians sg
+              WHERE sg.tenant_id = c.tenant_id AND sg.guardian_id = NEW.id AND sg.student_id = c.learner_id)
+            OR EXISTS (SELECT 1 FROM public.learner_relationships r
+              WHERE r.tenant_id = c.tenant_id AND r.learner_id = c.learner_id AND r.party_type = 'guardian'
+                AND r.party_id = NEW.id AND r.state IN ('active','narrowed'))
+            OR EXISTS (SELECT 1 FROM public.transport_handover_authorities a
+              WHERE a.tenant_id = c.tenant_id AND a.student_id = c.learner_id AND a.revoked_at IS NULL
+                AND lower(a.recipient_ref) = NEW.id::text)
+            OR EXISTS (SELECT 1 FROM public.boarding_recipient_authorizations b
+              WHERE b.tenant_id = c.tenant_id AND b.student_id = c.learner_id AND b.status = 'active'
+                AND b.recipient_user_id = NEW.user_id)))
           -- or the held record taking an account that reaches the learner itself
           OR (c.party_id = NEW.id AND (
             EXISTS (SELECT 1 FROM public.parent_student_links l
@@ -148,7 +167,14 @@ BEGIN
     v_learner := (v_row->>'student_id')::uuid;
     IF v_row->>'recipient_ref' ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
       v_party := (v_row->>'recipient_ref')::uuid;
+      v_user := v_party;
     END IF;
+  ELSIF TG_TABLE_NAME = 'boarding_recipient_authorizations' THEN
+    IF v_row->>'status' <> 'active' OR v_row->>'recipient_user_id' IS NULL THEN
+      RETURN NEW;
+    END IF;
+    v_learner := (v_row->>'student_id')::uuid;
+    v_user := (v_row->>'recipient_user_id')::uuid;
   ELSE
     IF TG_OP = 'UPDATE' AND v_row->>'state' NOT IN ('active','narrowed') THEN
       RETURN NEW;
@@ -163,9 +189,11 @@ BEGIN
   PERFORM 1 FROM public.students s
     WHERE s.tenant_id = NEW.tenant_id AND s.id = v_learner FOR NO KEY UPDATE;
   IF v_party IS NOT NULL THEN
-    SELECT coalesce(g.user_id, v_user), lower(g.email), g.phone_primary
-      INTO v_user, v_email, v_phone
+    -- No record clears these three, never the account already in hand.
+    SELECT g.user_id, lower(g.email), g.phone_primary
+      INTO v_account, v_email, v_phone
       FROM public.guardians g WHERE g.tenant_id = NEW.tenant_id AND g.id = v_party;
+    v_user := coalesce(v_account, v_user);
   END IF;
   IF EXISTS (
     SELECT 1 FROM public.guardian_link_cases c
@@ -196,6 +224,8 @@ CREATE TRIGGER guardian_hold_fence BEFORE INSERT OR UPDATE OF state
   ON public.learner_relationships FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
 CREATE TRIGGER guardian_hold_fence BEFORE INSERT OR UPDATE OF student_id, recipient_ref
   ON public.transport_handover_authorities FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
+CREATE TRIGGER guardian_hold_fence BEFORE INSERT OR UPDATE OF student_id, recipient_user_id, status
+  ON public.boarding_recipient_authorizations FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
 CREATE TRIGGER guardian_hold_fence BEFORE DELETE OR UPDATE OF user_id
   ON public.guardians FOR EACH ROW EXECUTE FUNCTION public.bp_guardian_hold_fence();
 COMMIT;

@@ -1,4 +1,7 @@
-import { heldContacts } from '../identity/guardian-hold-recipient.helper';
+import {
+  GUARDIAN_PAUSED_REASON,
+  heldContacts,
+} from '../identity/guardian-hold-recipient.helper';
 import { createHash } from 'crypto';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -381,6 +384,20 @@ export async function resolveInvoiceReminderContacts(
     directPhones.length > 0 ? directPhones : guardianContacts.phones;
   const emails =
     directEmails.length > 0 ? directEmails : guardianContacts.emails;
+  // Staff see in the audit log that an address was left out, and why.
+  const withheld = [...phones.filter(held.phone), ...emails.filter(held.email)];
+  if (withheld.length) {
+    await prisma.audit_logs.create({
+      data: {
+        tenant_id: tenantId,
+        action: 'finance.reminder_contact_withheld',
+        resource_type: 'student',
+        resource_id: studentId,
+        status: 'success',
+        changes: { reason: GUARDIAN_PAUSED_REASON, count: withheld.length },
+      },
+    });
+  }
   return {
     contacts: {
       // Guardian contacts are fallbacks. A student profile that already has a

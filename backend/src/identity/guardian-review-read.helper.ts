@@ -24,9 +24,18 @@ export interface CaseRow {
   reason: string | null;
   evidence: string | null;
   new_person_added: boolean;
+  same_contact: SameContact[];
+  suspended_pickups: string[];
+  group_id: string | null;
+}
+
+export interface SameContact {
+  party_id: string;
+  guardian: string;
 }
 
 export interface PairRow {
+  same_contact: SameContact[];
   key: string;
   learner_id: string;
   party_type: string;
@@ -67,8 +76,57 @@ const NEW_PERSON = Prisma.sql`coalesce(x.held_at < greatest(
     WHERE n.tenant_id=x.tenant_id AND n.student_id=x.learner_id),
   (SELECT max(n.created_at) FROM public.learner_relationships n
     WHERE n.tenant_id=x.tenant_id AND n.learner_id=x.learner_id),
+  (SELECT max(n.authorized_at) FROM public.boarding_recipient_authorizations n
+    WHERE n.tenant_id=x.tenant_id AND n.student_id=x.learner_id),
   (SELECT max(n.created_at) FROM public.transport_handover_authorities n
     WHERE n.tenant_id=x.tenant_id AND n.student_id=x.learner_id)), false)`;
+
+/** Contacts compare without case, spaces or country code. */
+const email = (column: Prisma.Sql) =>
+  Prisma.sql`lower(btrim(coalesce(${column},'')))`;
+const phone = (column: Prisma.Sql) =>
+  Prisma.sql`right(regexp_replace(coalesce(${column},''),'[^0-9]','','g'),9)`;
+
+/** Other records of the learner's carers with this person's phone or e-mail. */
+const SAME_CONTACT = Prisma.sql`(
+  WITH account AS (
+    SELECT a.user_id AS id FROM public.guardians a
+      WHERE a.tenant_id=x.tenant_id AND a.id=x.party_id AND a.user_id IS NOT NULL
+    UNION SELECT x.party_id WHERE x.party_type='principal'),
+  mine AS (
+    SELECT ${email(Prisma.sql`v.email`)} AS email, ${phone(Prisma.sql`v.phone`)} AS phone FROM (
+      SELECT a.email, a.phone_primary AS phone FROM public.guardians a
+        WHERE a.tenant_id=x.tenant_id AND a.id=x.party_id
+      UNION ALL SELECT NULL, a.phone_secondary FROM public.guardians a
+        WHERE a.tenant_id=x.tenant_id AND a.id=x.party_id
+      UNION ALL SELECT u.email, u.phone FROM public.users u WHERE u.id IN (SELECT id FROM account)
+      UNION ALL SELECT f.email, f.phone FROM public.profiles f WHERE f.id IN (SELECT id FROM account)
+    ) v)
+  SELECT coalesce(json_agg(json_build_object('party_id', o.id,
+    'guardian', btrim(concat_ws(' ',o.first_name,o.last_name))) ORDER BY o.id), '[]'::json)
+  FROM public.guardians o
+  WHERE o.tenant_id=x.tenant_id AND o.id<>x.party_id
+    AND (o.user_id IS NULL OR o.user_id NOT IN (SELECT id FROM account))
+    AND (EXISTS (SELECT 1 FROM public.student_guardians n WHERE n.tenant_id=x.tenant_id
+          AND n.student_id=x.learner_id AND n.guardian_id=o.id)
+      OR EXISTS (SELECT 1 FROM public.learner_relationships n WHERE n.tenant_id=x.tenant_id
+          AND n.learner_id=x.learner_id AND n.party_type='guardian' AND n.party_id=o.id
+          AND n.state IN ('active','narrowed')))
+    AND EXISTS (SELECT 1 FROM mine m WHERE
+      (m.email<>'' AND m.email=${email(Prisma.sql`o.email`)})
+      OR (m.phone<>'' AND m.phone IN (${phone(Prisma.sql`o.phone_primary`)}, ${phone(Prisma.sql`o.phone_secondary`)})))
+)`;
+
+/** Pickup references without an account that this case suspended. */
+const SUSPENDED_PICKUPS = Prisma.sql`ARRAY(
+  SELECT b.recipient_name::text FROM public.guardian_link_held_rows h
+    JOIN public.boarding_recipient_authorizations b ON b.tenant_id=h.tenant_id AND b.id=h.row_id
+    WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='boarding' AND b.recipient_user_id IS NULL
+  UNION SELECT a.recipient_ref::text FROM public.guardian_link_held_rows h
+    JOIN public.transport_handover_authorities a ON a.tenant_id=h.tenant_id AND a.id=h.row_id
+    WHERE h.tenant_id=x.tenant_id AND h.case_id=x.id AND h.source='handover'
+      AND a.recipient_ref !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+  ORDER BY 1)`;
 
 /** A party of the link never sees its case: the filter is in the query. */
 export function caseRows(
@@ -78,7 +136,8 @@ export function caseRows(
 ) {
   return tx.$queryRaw<CaseRow[]>(Prisma.sql`
     SELECT * FROM (
-      SELECT x.id, ${NEW_PERSON} AS new_person_added, x.version, x.state, x.learner_id, x.party_type, x.party_id, x.user_id,
+      SELECT x.id, x.group_id, ${NEW_PERSON} AS new_person_added,
+        ${SAME_CONTACT} AS same_contact, ${SUSPENDED_PICKUPS} AS suspended_pickups, x.version, x.state, x.learner_id, x.party_type, x.party_id, x.user_id,
         x.held_by, x.held_at, x.proposed_by, e.reason, e.evidence,
         coalesce(x.state='held' AND x.held_at < clock_timestamp() - interval '7 days', false) AS overdue,
         ${identified(actor)}
@@ -121,9 +180,18 @@ export function pairRows(
       FROM public.learner_relationships r
       WHERE r.tenant_id=${tenant}::uuid AND r.organization_id=${school}::uuid
         AND r.purpose='guardian' AND r.state IN ('active','narrowed','disputed')
+      UNION
+      -- A legacy account link alone; a bound guardian record stands for it.
+      SELECT l.tenant_id, st.organization_id, l.student_id,
+        CASE WHEN b.id IS NULL THEN 'principal' ELSE 'guardian' END, coalesce(b.id, l.parent_id)
+      FROM public.parent_student_links l
+      JOIN public.students st ON st.tenant_id=l.tenant_id AND st.id=l.student_id
+      LEFT JOIN public.guardians b ON b.tenant_id=l.tenant_id AND b.user_id=l.parent_id
+      WHERE l.tenant_id=${tenant}::uuid AND st.organization_id=${school}::uuid
     )
     SELECT * FROM (
       SELECT concat(x.learner_id,':',x.party_id) AS key, x.learner_id, x.party_type, x.party_id,
+        ${SAME_CONTACT} AS same_contact,
         ${identified(actor)}
       FROM x
       ${PARTY_JOINS}

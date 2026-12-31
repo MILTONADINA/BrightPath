@@ -33,7 +33,11 @@ export async function heldForLearner(
 const digits = (phone: string) => phone.replace(/\D/g, '').slice(-9);
 
 /** The held people's own addresses, to strike out of free-text contacts. */
-export async function heldContacts(db: Reader, tenant: string, learner: string) {
+export async function heldContacts(
+  db: Reader,
+  tenant: string,
+  learner: string,
+) {
   const rows = await db.$queryRaw<
     { held_email?: string | null; held_phone?: string | null }[]
   >(Prisma.sql`

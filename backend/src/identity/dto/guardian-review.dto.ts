@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -37,7 +39,11 @@ export class ReviewQueryDto {
   @IsOptional()
   @IsIn(['cases', 'links'])
   view?: 'cases' | 'links';
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(80) after?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  after?: string;
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -89,7 +95,9 @@ export class GuardianReviewDto {
   party_type?: (typeof PARTY_TYPES)[number];
   @ApiPropertyOptional() @ValidateIf(newCase) @IsUUID() party_id?: string;
   @ApiPropertyOptional({ enum: REVIEW_REASONS })
-  @ValidateIf((b: GuardianReviewDto) => needsReason(b) || b.reason !== undefined)
+  @ValidateIf(
+    (b: GuardianReviewDto) => needsReason(b) || b.reason !== undefined,
+  )
   @IsIn(REVIEW_REASONS)
   reason?: (typeof REVIEW_REASONS)[number];
   @ApiPropertyOptional()
@@ -98,6 +106,18 @@ export class GuardianReviewDto {
   @Matches(/\S/)
   @MaxLength(240)
   evidence?: string;
+  /** Same-contact records the reviewer unticked; every other one is held. */
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsUUID(undefined, { each: true })
+  leave_ids?: string[];
+}
+
+export class SameContactDto {
+  @ApiProperty() @IsUUID() party_id!: string;
+  @ApiProperty() @IsString() guardian!: string;
 }
 
 export class GuardianReviewItemDto {
@@ -112,6 +132,14 @@ export class GuardianReviewItemDto {
   @ApiPropertyOptional() @IsOptional() @IsBoolean() overdue?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() waiting?: boolean;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() new_person_added?: boolean;
+  @ApiPropertyOptional({ type: [SameContactDto] })
+  @IsOptional()
+  @IsArray()
+  same_contact?: SameContactDto[];
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  suspended_pickups?: string[];
   @ApiPropertyOptional() @IsOptional() @IsString() reason?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() evidence?: string;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() can_hold?: boolean;

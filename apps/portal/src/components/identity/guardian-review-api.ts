@@ -1,16 +1,21 @@
-import { backendApi } from "@/lib/api/backendApi";
-import { identityCall, newIdentityIntentId } from "@/lib/api/identity/identity-api";
+import { backendApi } from '@/lib/api/backendApi';
+import { identityCall, newIdentityIntentId } from '@/lib/api/identity/identity-api';
 
 export const REASONS = {
-  custody_dispute: "Custody dispute",
-  age_dispute: "Age dispute",
-  account_restriction: "Account restriction",
-  withdrawal: "Withdrawal",
+  custody_dispute: 'Custody dispute',
+  age_dispute: 'Age dispute',
+  account_restriction: 'Account restriction',
+  withdrawal: 'Withdrawal',
 };
 export type Reason = keyof typeof REASONS;
-export type Action = "hold" | "propose_end" | "withdraw" | "reject" | "confirm_end" | "lift";
+export type Action = 'hold' | 'propose_end' | 'withdraw' | 'reject' | 'confirm_end' | 'lift';
 
+export interface SameContact {
+  party_id: string;
+  guardian: string;
+}
 export interface LinkItem {
+  same_contact?: SameContact[];
   learner_id: string;
   party_type: string;
   party_id: string;
@@ -18,6 +23,8 @@ export interface LinkItem {
   guardian: string;
 }
 export interface CaseItem {
+  same_contact?: SameContact[];
+  suspended_pickups?: string[];
   case_id: string;
   version: number;
   state: string;

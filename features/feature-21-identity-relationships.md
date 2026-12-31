@@ -130,6 +130,27 @@ learner is dropped, with an audit row, for a held person left with no other link
 learner. A write the database fence refuses answers 409 with the sentence that
 points to Guardian reviews.
 
+Pickup (CTO ruling on the 20ae7ef394 findings, PROVISIONAL): a hold also
+suspends the person's boarding pickup authorisations, and the handover itself
+refuses a held person at the moment of the handover. Pickup authorities of the
+learner that name no account (a name only, a card number, a phone reference) are
+suspended with the hold although they may belong to someone else; the case lists
+them; a lift gives back exactly those the hold suspended, and none that another
+held or ended case of the learner also records. After a confirmed ending they stay
+suspended and the school issues new ones. A free-text address that equals
+(e-mail without case or spaces; phone by its last nine digits) a contact of a
+held or ended person is dropped, and the drop is written to the audit log.
+
+Same person, second record: guardian records linked to the learner with the same
+phone or e-mail are offered to the person who holds, ticked, and held in the same
+act unless unticked. Each has its own case; lifting one of the group lifts the
+group. An unticked record stays linked and is named on the case.
+
+Clause (table decisions): every table that names a person and a learner is
+reached by the hold or listed with the reason it is not, in
+`backend/src/identity/guardian-hold-tables.ts`; a repo-contract test holds that
+list against the migrated schema, so a new table without a decision fails.
+
 Data already on a phone cannot be recalled. The app keeps no guardian's learner
 in its offline store (the sync pull omits the learner roster for guardians) and
 reads the linked learners live, so the learner is gone at the next refresh.
@@ -153,6 +174,12 @@ queued for sending are not recalled.
    person back in; a stranger added afterwards is flagged.
 9. AC9: No sender delivers about the learner to the held person, and a fenced
    write is a 409 pointing to Guardian reviews.
+10. AC10: After a hold the person cannot collect the learner: no boarding or
+    transport authority of theirs is live or can be created, and binding their
+    account to another record does not bring them back.
+11. AC11: A legacy account link alone can be picked, held and lifted.
+12. AC12: Same-contact records are held together unless unticked.
+13. AC13: Every table naming a person and a learner has a stated decision.
 
 ### US-21.8: Establish, narrow, dispute and end guardian relationships per learner and purpose
 **As a** school administrator  

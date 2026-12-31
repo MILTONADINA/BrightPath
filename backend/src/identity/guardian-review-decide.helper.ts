@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { ConflictException, ForbiddenException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { GuardianReviewDto } from './dto/guardian-review.dto';
@@ -19,8 +20,7 @@ export function denyReview(): never {
   throw new ForbiddenException({ code: 'GUARDIAN_REVIEW_DENIED' });
 }
 
-const stale = () =>
-  new ConflictException({ code: 'GUARDIAN_REVIEW_CONFLICT' });
+const stale = () => new ConflictException({ code: 'GUARDIAN_REVIEW_CONFLICT' });
 
 /** The case named by the request, or the facts for a new one. */
 async function target(
@@ -72,6 +72,8 @@ async function target(
       proposed_by: null,
       overdue: false,
       new_person_added: false,
+      suspended_pickups: [] as string[],
+      group_id: null,
       reason: null,
       evidence: null,
     },
@@ -142,20 +144,21 @@ async function heldElsewhere(
   return other?.other === true;
 }
 
-export async function decideCase(
+/** Writes one case edge and its event; access is changed by the caller. */
+async function record(
   tx: Prisma.TransactionClient,
   scope: ReviewScope,
   body: GuardianReviewDto,
   digest: string,
-) {
+  { row, fresh }: { row: CaseRow; fresh: boolean },
+): Promise<{ state: string; pair: HeldPair; wasHeld: boolean }> {
   const { tenant, school, actor } = scope;
-  const { row, fresh } = await target(tx, scope, body);
   const after = next(row, body, actor);
-  if (body.action === 'lift' && (await heldElsewhere(tx, scope, row)))
-    denyReview();
   const version = row.version + 1;
   const heldAt =
-    body.action === 'hold' ? Prisma.sql`clock_timestamp()` : Prisma.sql`held_at`;
+    body.action === 'hold'
+      ? Prisma.sql`clock_timestamp()`
+      : Prisma.sql`held_at`;
   if (fresh) {
     const inserted = await tx.$executeRaw(Prisma.sql`
       INSERT INTO public.guardian_link_cases
@@ -187,12 +190,96 @@ export async function decideCase(
     party: row.party_id,
     user: row.user_id,
   };
-  const wasHeld = row.state === 'held';
-  if (body.action === 'hold') await takeAccessAway(tx, pair);
+  return { state: after.state, pair, wasHeld: row.state === 'held' };
+}
+
+/** A hold takes the ticked same-contact records with it, one case each. */
+async function holdSameContact(
+  tx: Prisma.TransactionClient,
+  scope: ReviewScope,
+  body: GuardianReviewDto,
+  digest: string,
+  row: CaseRow,
+) {
+  const left = new Set(body.leave_ids ?? []);
+  const group = row.version === 0 ? body.intent_id : row.id;
+  for (const { party_id } of row.same_contact ?? []) {
+    if (left.has(party_id)) continue;
+    const [open] = await tx.$queryRaw<{ id: string; version: number }[]>(
+      Prisma.sql`SELECT id, version FROM public.guardian_link_cases
+        WHERE tenant_id=${scope.tenant}::uuid AND learner_id=${row.learner_id}::uuid
+          AND party_type='guardian' AND party_id=${party_id}::uuid AND state='proposed'`,
+    );
+    const request: GuardianReviewDto = {
+      ...body,
+      intent_id: randomUUID(),
+      case_id: open?.id,
+      expected_version: open?.version,
+      learner_id: row.learner_id,
+      party_type: 'guardian',
+      party_id,
+    };
+    const other = await target(tx, scope, request);
+    const { pair } = await record(tx, scope, request, digest, other);
+    await takeAccessAway(tx, pair);
+    await tx.$executeRaw(Prisma.sql`UPDATE public.guardian_link_cases
+      SET group_id=${group}::uuid
+      WHERE tenant_id=${scope.tenant}::uuid AND id IN (${group}::uuid, ${pair.caseId}::uuid)`);
+  }
+}
+
+/** The other held records of the same act, which a lift gives back together. */
+async function liftCompanions(
+  tx: Prisma.TransactionClient,
+  scope: ReviewScope,
+  body: GuardianReviewDto,
+  digest: string,
+  row: CaseRow,
+) {
+  if (!row.group_id) return [];
+  const others = await tx.$queryRaw<{ id: string; version: number }[]>(
+    Prisma.sql`SELECT id, version FROM public.guardian_link_cases
+      WHERE tenant_id=${scope.tenant}::uuid AND group_id=${row.group_id}::uuid
+        AND id<>${row.id}::uuid AND state='held' ORDER BY id`,
+  );
+  const pairs: HeldPair[] = [];
+  for (const other of others) {
+    const request = {
+      ...body,
+      intent_id: randomUUID(),
+      case_id: other.id,
+      expected_version: other.version,
+    };
+    const found = await target(tx, scope, request);
+    if (await heldElsewhere(tx, scope, found.row)) denyReview();
+    pairs.push((await record(tx, scope, request, digest, found)).pair);
+  }
+  return pairs;
+}
+
+export async function decideCase(
+  tx: Prisma.TransactionClient,
+  scope: ReviewScope,
+  body: GuardianReviewDto,
+  digest: string,
+) {
+  const found = await target(tx, scope, body);
+  const { row } = found;
+  if (body.action === 'lift' && (await heldElsewhere(tx, scope, row)))
+    denyReview();
+  const { state, pair, wasHeld } = await record(tx, scope, body, digest, found);
+  if (body.action === 'hold') {
+    await takeAccessAway(tx, pair);
+    await holdSameContact(tx, scope, body, digest, row);
+  }
   if (body.action === 'confirm_end') {
     if (!wasHeld) await takeAccessAway(tx, pair);
     await endAccess(tx, pair);
   }
-  if (body.action === 'lift') await restoreAccess(tx, pair);
-  return { outcome: after.state };
+  if (body.action === 'lift') {
+    // Every case reads lifted before any row returns: the fence sees contacts.
+    const others = await liftCompanions(tx, scope, body, digest, row);
+    for (const each of [pair, ...others]) await restoreAccess(tx, each);
+  }
+  return { outcome: state };
 }

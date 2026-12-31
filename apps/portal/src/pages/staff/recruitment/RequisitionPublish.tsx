@@ -150,6 +150,7 @@ export default function RequisitionPublish() {
           <RequisitionEditorForm
             key={`${mode}:${selected?.id ?? 'new'}:${selected?.revision ?? 0}`}
             initial={mode === 'create' ? null : selected}
+            organizationId={mode === 'create' ? organizationId : selected?.organization_id ?? organizationId}
             submitLabel={mode === 'create' ? 'Save draft' : mode === 'edit' ? 'Save changes' : 'Create new version'}
             busy={action.busy !== null}
             onSubmit={(content) => { void submit(content); }}

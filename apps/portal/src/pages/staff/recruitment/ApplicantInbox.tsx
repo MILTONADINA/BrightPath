@@ -18,6 +18,7 @@ import TableRow from '@mui/material/TableRow';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import { listApplicationInbox, type InboxItem } from '@/lib/api/recruitment';
+import { ApplicationIntake } from './components/ApplicationIntake';
 import { CursorPager } from './components/CursorPager';
 import { RecruitmentPageHeader, RecruitmentStatusGate } from './components/RecruitmentStatus';
 import { RequisitionPicker } from './components/RequisitionPicker';
@@ -70,6 +71,8 @@ export default function ApplicantInbox() {
           {STATUS_FILTERS.map((value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}
         </TextField>
       </Box>
+
+      {requisitionId !== null && <ApplicationIntake key={requisitionId} requisitionId={requisitionId} />}
 
       {requisitionId === null ? (
         <Box sx={{ color: 'text.secondary' }}>Choose a requisition to see its applications.</Box>

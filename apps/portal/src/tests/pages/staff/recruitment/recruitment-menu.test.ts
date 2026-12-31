@@ -1,5 +1,5 @@
 /**
- * Feature 32 and feature 41 FR-010.a: each of the six staff recruitment screens
+ * Feature 32 and feature 41 FR-010.a: each of the seven staff recruitment screens
  * has a menu entry that opens for the named capability its act needs (the id
  * GET /me/capabilities answers a holder of the stored grant on a non-restricted
  * stack), for no other id, and in no release build.
@@ -10,6 +10,7 @@ import { routeAdmittedByGrant } from '@/components/navigation/capability-project
 import { buildNavigationItems } from '@/hooks/useRoleNavigation/useRoleNavigation';
 
 const SCREENS = [
+  ['/portal/staff/recruitment/policy', 'Recruitment Policy', 'recruitment.policy.manage'],
   ['/portal/staff/recruitment/requisitions', 'Job Requisitions', 'recruitment.requisition.publish'],
   ['/portal/staff/recruitment/applications', 'Job Applications', 'recruitment.application.review'],
   ['/portal/staff/recruitment/interviews', 'Interview Scorecards', 'recruitment.interview.score'],
@@ -36,7 +37,7 @@ describe('staff recruitment menu entries', () => {
   });
 
   it('offers nothing to a holder of an unrelated id', () => {
-    expect(offered('recruitment.policy.manage', 'development')).toEqual([]);
+    expect(offered('recruitment.appeal.decide', 'development')).toEqual([]);
     expect(offered('BP-GRANT-REVOKE-001', 'development')).toEqual([]);
   });
 

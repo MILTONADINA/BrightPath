@@ -20,7 +20,7 @@ export interface RequisitionFormValues {
   outreach_channels: string;
 }
 
-const listOf = (text: string) => text.split(/[\n,]/).map((v) => v.trim()).filter(Boolean);
+export const listOf = (text: string) => text.split(/[\n,]/).map((v) => v.trim()).filter(Boolean);
 
 export function valuesFrom(row: RequisitionListItem | null): RequisitionFormValues {
   return {

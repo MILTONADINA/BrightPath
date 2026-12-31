@@ -69,6 +69,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
+  { label: "Recruitment Policy", href: "/portal/staff/recruitment/policy", icon: FactCheckIcon },
   { label: "Job Requisitions", href: "/portal/staff/recruitment/requisitions", icon: EditNoteIcon },
   { label: "Job Applications", href: "/portal/staff/recruitment/applications", icon: ListAltIcon },
   { label: "Interview Scorecards", href: "/portal/staff/recruitment/interviews", icon: GradingIcon },

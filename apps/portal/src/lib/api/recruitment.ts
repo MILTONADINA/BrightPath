@@ -251,3 +251,40 @@ export const completeConversion = (offerId: string, intentId: string) =>
   mutate<ConversionResult>('post', `${R}/offers/${offerId}/conversion`, intentId);
 export const abandonConversion = (offerId: string, intentId: string) =>
   mutate<ConversionResult>('post', `${R}/offers/${offerId}/conversion/abandon`, intentId);
+
+// FR-019 policy versions
+export interface RecruitmentPolicy {
+  id: string;
+  organization_id: string;
+  version_no: number;
+  policy_reference: string;
+  status: string;
+  required_application_fields: string[];
+  created_by_user_id: string | null;
+}
+export interface PolicyPage {
+  data: RecruitmentPolicy[];
+  meta: { hasMore: boolean; nextCursor: string | null };
+}
+export const listPolicies = (params: { organization_id?: string; after?: string; limit?: number } = {}) =>
+  read<PolicyPage>(`${R}/policies`, params);
+export const createPolicyDraft = (
+  input: { organization_id: string; policy_reference: string; required_application_fields: string[] },
+  intentId: string,
+) => mutate<RecruitmentPolicy>('post', `${R}/policies`, intentId, { ...input });
+export const publishPolicy = (id: string, intentId: string) =>
+  mutate<RecruitmentPolicy>('post', `${R}/policies/${id}/publish`, intentId);
+
+// FR-020 staff choices, FR-021 intake, FR-022 decision choices
+export interface StaffOption {
+  user_id: string;
+  name: string;
+  designation: string;
+  department: string | null;
+}
+export const listStaffOptions = (organizationId: string) =>
+  read<RecruitmentPage<StaffOption>>(`${R}/staff-options`, { organization_id: organizationId, limit: 100 });
+export const submitApplication = (requisitionId: string, fields: Record<string, string>, intentId: string) =>
+  mutate<{ id: string }>('post', `${R}/requisitions/${requisitionId}/applications`, intentId, { fields });
+export const listDecisions = (applicationId: string, params: { after?: string; limit?: number } = {}) =>
+  read<RecruitmentPage<DecisionResult>>(`${R}/applications/${applicationId}/decisions`, params);

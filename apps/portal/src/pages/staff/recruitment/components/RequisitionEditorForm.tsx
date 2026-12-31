@@ -8,17 +8,19 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import type { RequisitionContent, RequisitionListItem } from '@/lib/api/recruitment';
-import { contentFrom, validate, valuesFrom, type RequisitionFormValues } from './requisition-form';
+import { contentFrom, listOf, validate, valuesFrom, type RequisitionFormValues } from './requisition-form';
+import { StaffPicker } from './StaffPicker';
 
 interface Props {
   initial: RequisitionListItem | null;
+  organizationId: string | null;
   submitLabel: string;
   busy: boolean;
   onSubmit: (content: RequisitionContent) => void;
   onCancel: () => void;
 }
 
-export function RequisitionEditorForm({ initial, submitLabel, busy, onSubmit, onCancel }: Props) {
+export function RequisitionEditorForm({ initial, organizationId, submitLabel, busy, onSubmit, onCancel }: Props) {
   const [values, setValues] = useState<RequisitionFormValues>(() => valuesFrom(initial));
   const [touched, setTouched] = useState(false);
   const errors = validate(values);
@@ -57,8 +59,15 @@ export function RequisitionEditorForm({ initial, submitLabel, busy, onSubmit, on
       {field('compensation_max', 'Compensation maximum', { inputProps: { inputMode: 'decimal' } })}
       {field('currency', 'Currency (ISO 4217)', { inputProps: { maxLength: 3 } })}
       {field('outreach_channels', 'Approved outreach channels (comma separated)')}
-      {field('reviewer_ids', 'Reviewer user ids (comma separated)')}
-      {field('conflict_declarations', 'Declared conflicted user ids (comma separated)')}
+      {([['reviewer_ids', 'Reviewers'], ['conflict_declarations', 'Declared conflicts']] as const).map(([key, label]) => (
+        <StaffPicker
+          key={key}
+          label={label}
+          organizationId={organizationId}
+          selected={listOf(values[key])}
+          onChange={(ids) => setValues((prev) => ({ ...prev, [key]: ids.join(',') }))}
+        />
+      ))}
       <Box sx={{ gridColumn: '1 / -1', display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
         <Button onClick={onCancel} disabled={busy}>Cancel</Button>
         <Button type="submit" variant="contained" disabled={busy}>{submitLabel}</Button>

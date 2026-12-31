@@ -82,12 +82,18 @@ export async function recordWorld() {
   const root: PrismaService = new Proxy(fake.prisma, {
     get(target, property) {
       if (property === '$queryRaw')
-        return (query: Prisma.Sql) =>
-          query.strings.join('').includes('clock_timestamp')
+        return (query: Prisma.Sql | TemplateStringsArray) => {
+          // A tagged template is a published duty-rule read: none is published.
+          if ('raw' in query && query.join('').includes('access_duty_'))
+            return Promise.resolve([]);
+          return (query as Prisma.Sql).strings
+            ?.join('')
+            .includes('clock_timestamp')
             ? Promise.resolve([
                 { epoch_ms: Date.now(), isolation: 'read committed' },
               ])
-            : target.$queryRaw(query);
+            : target.$queryRaw(query as Prisma.Sql);
+        };
       if (property === '$executeRaw') return () => Promise.resolve(1);
       if (property === '$transaction')
         return (work: (tx: unknown) => unknown) =>

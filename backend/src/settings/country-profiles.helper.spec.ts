@@ -37,10 +37,10 @@ import {
   validateName,
   type LocaleRuleSet,
 } from './country-profiles-locale.helper';
-import {
-  COUNTRY_PROFILE_CAPABILITIES,
-  holdsCountryProfileCapability,
-} from '../common/capabilities/country-profiles.capabilities';
+import { COUNTRY_PROFILE_CAPABILITIES } from '../common/capabilities/country-profiles.capabilities';
+import { authoritySourceOf } from '../common/capabilities/authority-sources.capabilities';
+import { isSchoolCapability } from '../auth/role-grants/school-capability.catalogue';
+import { assertCountryProfileCapability } from './country-profiles.helper';
 import {
   catalogueUpsertRefusals,
   decodeCatalogueCursor,
@@ -525,66 +525,40 @@ describe('country profiles locale helper (FR-004, FR-005, FR-006, US-11.2)', () 
       );
     });
 
-    it('FR-005 role labels grant nothing: every capability is deny-by-default (OWNER-GRANT-001)', () => {
-      expect(
-        Object.values(COUNTRY_PROFILE_CAPABILITIES).length,
-      ).toBeGreaterThan(0);
-      for (const capability of Object.values(COUNTRY_PROFILE_CAPABILITIES)) {
-        expect(
-          holdsCountryProfileCapability({
+    it('FR-005 role labels grant nothing: the helper reads stored grants only', async () => {
+      // A person with no staff grant holds nothing, whatever their labels say.
+      const prisma = {
+        organizations: { findFirst: jest.fn().mockResolvedValue({ id: 'o' }) },
+        profiles: { findFirst: jest.fn().mockResolvedValue(null) },
+      };
+      for (const capability of [
+        COUNTRY_PROFILE_CAPABILITIES.SELECT,
+        COUNTRY_PROFILE_CAPABILITIES.LABELS_MANAGE,
+      ]) {
+        await expect(
+          assertCountryProfileCapability(
+            prisma as never,
+            { tenantId: 't', actorId: 'a', organizationId: 'o' },
             capability,
-            roleRows: [
-              { role: 'admin', organization_id: null },
-              { role: 'principal', organization_id: 'org-1' },
-              { role: 'platform_admin', organization_id: null },
-            ],
-            organizationId: 'org-1',
-          }),
-        ).toBe(false);
+          ),
+        ).rejects.toMatchObject({
+          code: 'COUNTRY_PROFILE.CAPABILITY.REQUIRED',
+        });
       }
     });
 
-    it('US-11.2 an approved grant applies only at the granted leaf and never to an unknown capability', () => {
-      const grants = [
-        {
-          capability: COUNTRY_PROFILE_CAPABILITIES.SELECT,
-          role: 'admin',
-          receipt: 'TEST-RECEIPT',
-        },
-      ] as const;
-      const rows = [{ role: 'admin', organization_id: 'org-1' }];
+    it('US-11.2 each capability has one admitting source and no unknown one', () => {
+      expect(isSchoolCapability(COUNTRY_PROFILE_CAPABILITIES.SELECT)).toBe(
+        true,
+      );
       expect(
-        holdsCountryProfileCapability({
-          capability: COUNTRY_PROFILE_CAPABILITIES.SELECT,
-          roleRows: rows,
-          organizationId: 'org-1',
-          grants,
-        }),
+        isSchoolCapability(COUNTRY_PROFILE_CAPABILITIES.LABELS_MANAGE),
       ).toBe(true);
       expect(
-        holdsCountryProfileCapability({
-          capability: COUNTRY_PROFILE_CAPABILITIES.SELECT,
-          roleRows: rows,
-          organizationId: 'org-2',
-          grants,
-        }),
-      ).toBe(false);
-      expect(
-        holdsCountryProfileCapability({
-          capability: 'settings.anything',
-          roleRows: rows,
-          organizationId: 'org-1',
-          grants,
-        }),
-      ).toBe(false);
-      expect(
-        holdsCountryProfileCapability({
-          capability: COUNTRY_PROFILE_CAPABILITIES.SELECT,
-          roleRows: rows,
-          organizationId: 'org-1',
-          grants: [{ ...grants[0], receipt: ' ' }],
-        }),
-      ).toBe(false);
+        authoritySourceOf(COUNTRY_PROFILE_CAPABILITIES.CATALOGUE_PUBLISH),
+      ).toMatchObject({ holder: 'PLATFORM_OPERATOR', scope: 'PLATFORM' });
+      expect(isSchoolCapability('settings.anything')).toBe(false);
+      expect(authoritySourceOf('settings.anything')).toBeNull();
     });
   });
 

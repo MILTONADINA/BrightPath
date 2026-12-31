@@ -38,6 +38,23 @@ import {
   type CountryProfileUpsertDto,
 } from './dto/country-profiles.dto';
 
+/** A roster that names nobody. */
+const nobody = {
+  decide: () =>
+    Promise.resolve({
+      granted: false as const,
+      reason: 'ROSTER_UNAVAILABLE' as const,
+    }),
+};
+/** Release admission is the second lock of a restricted runtime only. */
+function restrictedRuntime(): () => void {
+  const saved = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  return () => {
+    process.env.NODE_ENV = saved;
+  };
+}
+
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ORG = '22222222-2222-4222-8222-222222222222';
 const ACTOR = '44444444-4444-4444-8444-444444444444';
@@ -150,7 +167,6 @@ const principal: CountryProfilePrincipal = {
   tenantId: TENANT,
   actorId: ACTOR,
   organizationId: ORG,
-  roleRows: [{ role: 'admin', organization_id: ORG }],
 };
 
 describe('FR-008 catalogue proposals', () => {
@@ -186,15 +202,17 @@ describe('FR-008 catalogue proposals', () => {
     });
 
     it('the route itself never reaches a write while the release profile is not admitted', async () => {
+      const restore = restrictedRuntime();
       const prisma = makePrisma();
       const controller = new CountryProfilesController(
-        new CountryProfilesService(asPrisma(prisma)),
+        new CountryProfilesService(asPrisma(prisma), nobody),
       );
       await expect(
         controller.upsert(req, 'GH', upsert({ status: 'ENABLED' })),
       ).rejects.toMatchObject({
         code: 'RELEASE.AUTHORITY.UNAVAILABLE',
       });
+      restore();
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
@@ -291,7 +309,7 @@ describe('FR-008 catalogue proposals', () => {
         proposalRow(),
       );
       const controller = new CountryProfilesController(
-        new CountryProfilesService(asPrisma(prisma)),
+        new CountryProfilesService(asPrisma(prisma), nobody),
       );
       await expect(controller.getVersion(req, 'GH', 1)).rejects.toMatchObject({
         code: 'COUNTRY_PROFILE.VERSION.NOT_FOUND',

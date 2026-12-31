@@ -88,6 +88,15 @@ const COMMERCIAL: Row[] = [
   ['saas.catalog.approve', 'PLATFORM_OPERATOR', 'PLATFORM', 'ADMITS'],
 ];
 
+const COUNTRY: Row[] = [
+  [
+    'platform.country_profile.publish',
+    'PLATFORM_OPERATOR',
+    'PLATFORM',
+    'ADMITS',
+  ],
+];
+
 const ROWS: Row[] = [
   ...RESEARCH,
   ...PROFILE,
@@ -95,6 +104,7 @@ const ROWS: Row[] = [
   ...RELEASE,
   ...LIFECYCLE,
   ...COMMERCIAL,
+  ...COUNTRY,
 ];
 
 beforeAll(() => {

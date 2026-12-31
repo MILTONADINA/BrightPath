@@ -1,5 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuthoritySourceResolver } from '../auth/role-grants/authority-source.resolver';
+import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import { DomainException, ErrorCode } from '../common/errors';
 import { COUNTRY_PROFILE_CAPABILITIES } from '../common/capabilities/country-profiles.capabilities';
 import {
@@ -21,6 +23,7 @@ import {
 import {
   assertCountryProfileOperationReleased,
   COUNTRY_PROFILE_RELEASE_OPERATIONS as RELEASE_OPS,
+  type CountryProfileReleaseOperation,
 } from './country-profiles-release.helper';
 import {
   validateContact,
@@ -40,6 +43,7 @@ export interface CountryProfileCaller {
   readonly tenantId: string;
   readonly actorId: string;
   readonly requestedOrganizationId?: unknown;
+  readonly secondFactorProven?: boolean;
 }
 
 /**
@@ -55,28 +59,44 @@ export interface CountryProfileCaller {
 export class CountryProfilesService {
   private readonly logger = new Logger(CountryProfilesService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly sources: AuthoritySourceResolver,
+  ) {}
 
-  private principal(
+  private async principal(
     caller: CountryProfileCaller,
   ): Promise<CountryProfilePrincipal> {
-    return resolveCountryProfilePrincipal(
+    const principal = await resolveCountryProfilePrincipal(
       this.prisma,
       caller.tenantId,
       caller.actorId,
       caller.requestedOrganizationId,
     );
+    return {
+      ...principal,
+      secondFactorProven: caller.secondFactorProven === true,
+    };
+  }
+
+  /**
+   * The signed release profile is the second lock of a release-restricted
+   * runtime only; outside one the stored authority decides.
+   */
+  private assertReleased(operation: CountryProfileReleaseOperation): void {
+    if (isReleaseRestrictedRuntime(process.env))
+      assertCountryProfileOperationReleased(this.logger, operation);
   }
 
   /** GET /settings/country-profiles — tenant-agnostic catalogue read. */
   async list(actorId: string, query: CountryProfilePageQueryDto) {
-    const operator = await isCatalogueOperator(this.prisma, actorId);
+    const operator = await isCatalogueOperator(this.sources, actorId);
     return listCatalogue(this.prisma, query, operator);
   }
 
   /** GET /settings/country-profiles/:code/versions/:version */
   async getVersion(actorId: string, code: string, version: number) {
-    const operator = await isCatalogueOperator(this.prisma, actorId);
+    const operator = await isCatalogueOperator(this.sources, actorId);
     return toVersion(
       await findCatalogueVersion(this.prisma, code, version, operator),
     );
@@ -108,12 +128,12 @@ export class CountryProfilesService {
   /** PUT /settings/country-profile */
   async select(caller: CountryProfileCaller, dto: CountryProfileSelectDto) {
     // FR-007: release admission before any domain read.
-    assertCountryProfileOperationReleased(this.logger, RELEASE_OPS.SELECT);
+    this.assertReleased(RELEASE_OPS.SELECT);
     const principal = await this.principal(caller);
-    assertCountryProfileCapability(
+    await assertCountryProfileCapability(
+      this.prisma,
       principal,
       COUNTRY_PROFILE_CAPABILITIES.SELECT,
-      'settings.country_profile.select',
     );
     const selection = await selectCountryProfile(this.prisma, principal, dto);
     this.logger.log(
@@ -157,10 +177,10 @@ export class CountryProfilesService {
     dto: CountryProfileUpdateLabelSetDto,
   ) {
     const principal = await this.principal(caller);
-    assertCountryProfileCapability(
+    await assertCountryProfileCapability(
+      this.prisma,
       principal,
       COUNTRY_PROFILE_CAPABILITIES.LABELS_MANAGE,
-      'settings.labels.manage',
     );
     const loaded = await loadSelectedRuleSet(this.prisma, principal);
     return updateLabelSet(
@@ -177,11 +197,8 @@ export class CountryProfilesService {
     code: string,
     dto: CountryProfileUpsertDto,
   ) {
-    assertCountryProfileOperationReleased(
-      this.logger,
-      RELEASE_OPS.CATALOGUE_PUBLISH,
-    );
-    if (!(await isCatalogueOperator(this.prisma, actorId))) {
+    this.assertReleased(RELEASE_OPS.CATALOGUE_PUBLISH);
+    if (!(await isCatalogueOperator(this.sources, actorId))) {
       this.logger.warn(
         'country_profile.capability.denied operation=platform.country_profile.publish scope_class=platform',
       );

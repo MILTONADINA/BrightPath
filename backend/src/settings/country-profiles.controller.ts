@@ -19,6 +19,15 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
 import { requestActorId, requestTenantId } from '../common/request-identity';
 import {
+  StoredSchoolCapability,
+  StoredSchoolCapabilityGuard,
+} from '../auth/role-grants/stored-school-capability.guard';
+import { COUNTRY_PROFILE_CAPABILITIES as CAP } from '../common/capabilities/country-profiles.capabilities';
+import {
+  CountryProfilePublishGuard,
+  sessionProven,
+} from './country-profiles-publish.guard';
+import {
   CountryProfilesService,
   type CountryProfileCaller,
 } from './country-profiles.service';
@@ -38,9 +47,10 @@ import {
 } from './country-profiles-route.helper';
 
 /**
- * Feature 11 routes. Authority is the capability (country-profiles.capabilities.ts,
- * deny-by-default), not a role label, so RolesGuard is bypassed with @SkipRoles
- * while SupabaseGuard still requires authentication. The global
+ * Feature 11 routes. Authority is the stored capability, not a role label, so
+ * RolesGuard is bypassed with @SkipRoles while SupabaseGuard still requires
+ * authentication. Step-up is decided in the route guards, before the
+ * idempotency record. The global
  * ReleaseAdmissionGuard keeps every route disabled in production until LB-09.
  */
 @docs.CountryProfilesControllerDocs()
@@ -55,6 +65,7 @@ export class CountryProfilesController {
       tenantId: requestTenantId(req),
       actorId: requestActorId(req),
       requestedOrganizationId: organizationId,
+      secondFactorProven: sessionProven(req),
     };
   }
 
@@ -88,6 +99,8 @@ export class CountryProfilesController {
   }
 
   @Put('settings/country-profile')
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability(CAP.SELECT)
   @Throttle(WRITE_LIMIT)
   @docs.ApiSelectOk()
   select(
@@ -123,6 +136,8 @@ export class CountryProfilesController {
   }
 
   @Put('settings/locale/labels')
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability(CAP.LABELS_MANAGE)
   @Throttle(WRITE_LIMIT)
   @docs.ApiUpdateLabelsOk()
   updateLabels(
@@ -134,6 +149,7 @@ export class CountryProfilesController {
   }
 
   @Put('platform/country-profiles/:code')
+  @UseGuards(CountryProfilePublishGuard)
   @Throttle(WRITE_LIMIT)
   @docs.ApiUpsertOk()
   upsert(

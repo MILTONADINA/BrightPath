@@ -249,6 +249,8 @@ async function give(
   capability: string,
   at = school.organizationId,
 ): Promise<void> {
+  // One step-up serves one school's grants, so the administrator takes one each.
+  await elevate(admin, 'ROLE_GRANT');
   await grantCapability(
     prisma(),
     {

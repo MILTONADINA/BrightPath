@@ -1,13 +1,12 @@
 /**
- * INV-TENANCY-099: feature 47 FR-007 alumni policy rows. This census runs in a
- * release-restricted runtime, where the shipped ports admit no operation: that
- * refusal is proven, with and without a nomination. A test source is bound to
- * the admission, preparer and acting-school ports only; the approver question
- * stays on the shipped binding. The stored-grant side of the shipped binding is
- * proven by alumni/governed-policies/policy-admission.spec.ts.
+ * INV-TENANCY-099: feature 47 FR-007 alumni policy rows. The preparer
+ * capability and the acting school have no shipped source, so the refusal of
+ * the shipped ports is proven and a test source is bound to those ports only.
+ * The approver question stays on the shipped binding.
  *
  * The test-source positives are NOT admitting cases: they control the tenant
- * and school predicates behind the ports.
+ * and school predicates behind the ports. Over the real route nobody is
+ * admitted (alumni.module.wiring.spec.ts).
  */
 import {
   FOREIGN,
@@ -51,7 +50,6 @@ import {
 const ADMIT = `ADMIT:${TENANT}:${SCHOOL}`;
 const NOT_GRANTED = '403 ALUMNI_POLICY_SCHOOL_NOT_GRANTED';
 const UNNAMED = '400 ALUMNI_POLICY_NAMED_APPROVER_REQUIRED';
-const DISABLED = '404 RELEASE.OPERATION.DISABLED';
 const APPROVER_ACTIONS = ['publish', 'approve', 'revoke'];
 
 const COST = {
@@ -237,17 +235,16 @@ export const proveAlumniPolicy: Prover = async (route) => {
   const admitted = action === 'list' ? 'ADMIT:own-school' : ADMIT;
   const actual: Record<string, string> = {
     shippedPorts: await decide({ source: null }),
-    shippedPortsNoGrant: await decide({ source: null, nomination: 'none' }),
     positive: await decide(),
     foreignTenant: await decide({ source: FOREIGN }),
     impersonated: await decide({ impersonated: true }),
   };
   const expected: Record<string, string> = {
-    shippedPorts: DISABLED,
-    shippedPortsNoGrant: NOT_GRANTED,
+    // CO-3 and DP-3: the shipped ports refuse a release-restricted runtime.
+    shippedPorts: '404 RELEASE.OPERATION.DISABLED',
     positive: admitted,
     foreignTenant: NOT_GRANTED,
-    // No grant is read for an impersonated subject (FR-025).
+    // CO-2 and DP-2: an impersonated request is refused.
     impersonated: NOT_GRANTED,
   };
   if (APPROVER_ACTIONS.includes(action)) {

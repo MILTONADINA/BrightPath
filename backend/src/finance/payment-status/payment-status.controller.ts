@@ -3,7 +3,6 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -12,6 +11,7 @@ import { AdmitsSchoolGrant } from '../../auth/role-grants/school-grant-door.help
 import { type RoleScopedRequest, RolesGuard } from '../../auth/roles.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { requireTenantId } from '../../common/require-tenant-id';
+import { ProjectedResponse } from '../../common/validation/response-projection';
 import {
   PaymentInitiationPageDto,
   PaymentInitiationQueryDto,
@@ -36,7 +36,7 @@ export class PaymentStatusController {
   @Get('initiations')
   @AdmitsSchoolGrant('finance.payment_status.read')
   @ApiOperation({ summary: 'List mobile-money payment initiations' })
-  @ApiOkResponse({ type: PaymentInitiationPageDto })
+  @ProjectedResponse(PaymentInitiationPageDto)
   initiations(
     @Query() query: PaymentInitiationQueryDto,
     @Req() req: RoleScopedRequest,
@@ -53,7 +53,7 @@ export class PaymentStatusController {
   @ApiOperation({
     summary: 'Read the stored status of one initiated payment; settles nothing',
   })
-  @ApiOkResponse({ type: PaymentStatusView })
+  @ProjectedResponse(PaymentStatusView)
   @ApiNotFoundResponse({ description: 'Payment not found' })
   status(
     @Param() params: PaymentStatusParamDto,

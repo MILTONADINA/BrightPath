@@ -10,7 +10,6 @@ import {
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -19,6 +18,7 @@ import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper'
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { CurrentEmploymentTransitionResponseDto } from './dto/employment-current-transition.dto';
 import { EmploymentCurrentTransitionService } from './employment-current-transition.service';
 
@@ -38,7 +38,7 @@ export class EmploymentCurrentTransitionController {
   @Get(':id/employment-transitions/current')
   @AdmitsSchoolGrant('employment.exit.read')
   @ApiOperation({ summary: 'Read the current employment transition' })
-  @ApiOkResponse({ type: CurrentEmploymentTransitionResponseDto })
+  @ProjectedResponse(CurrentEmploymentTransitionResponseDto)
   @ApiNotFoundResponse({ description: 'Staff member not found' })
   current(
     @Param('id', ParseUUIDPipe) id: string,

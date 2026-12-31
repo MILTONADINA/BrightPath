@@ -1,9 +1,13 @@
 /** INV-TENANCY-099: the two reads of the platform performance screen (J056). */
 import { liveOperatorReads } from '../../auth/live-operator.spec-helper';
-import { table } from '../../auth/role-grants/role-grants.spec-helper';
-import { RolesGuard } from '../../auth/roles.guard';
+import { verifyOperatorRoster } from '../../auth/role-grants/authority-operator-roster.helper';
+import {
+  memoryRosterMark,
+  rosterFixture,
+} from '../../auth/role-grants/authority-source.spec-helper';
+import { AuthoritySourceResolver } from '../../auth/role-grants/authority-source.resolver';
 import { SupabaseGuard } from '../../auth/supabase.guard';
-import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
+import { PlatformPerformanceDutyGuard } from '../../platform-performance/platform-performance-duty.guard';
 import {
   ADMIN_A,
   PRINCIPAL_A1,
@@ -11,8 +15,6 @@ import {
 } from '../../tenancy-lifecycle/testing/two-tenant.fixture';
 import { routeContext } from '../testing/app-module-routes.spec-helper';
 import {
-  fromModule,
-  liveSnapshotPrisma,
   outcome,
   requireGuard,
   SESSION_ID,
@@ -28,85 +30,69 @@ const SCHOOL_ACCOUNT: Extra = {
   user: { sub: ADMIN_A, tenant_id: TENANT_A, sessionId: SESSION_ID },
 };
 
-/** A live user_roles world for the real RolesGuard: platform or tenant row. */
-function labelWorld(tenantId: string | null) {
-  const rows: Record<string, unknown>[] = [];
-  const prisma = liveSnapshotPrisma(TENANT_A, {
-    user_roles: table(rows, []),
+/** The live operator's store reads, with the profile lookup the duty makes. */
+function operatorStore() {
+  const reads = liveOperatorReads(PRINCIPAL_A1);
+  return {
+    ...reads,
     profiles: {
-      findUnique: () =>
-        Promise.resolve({
-          tenant_id: tenantId,
-          organization_id: null,
-          status: 'active',
-          updated_at: null,
-          must_change_password: false,
-        }),
+      ...reads.profiles,
+      findFirst: ({ where }: { where: { id: string } }) =>
+        Promise.resolve(where.id === PRINCIPAL_A1 ? { id: where.id } : null),
     },
-    organizations: {
-      findFirst: () => Promise.resolve(null),
-      findMany: () => Promise.resolve([]),
-    },
-    schools: table([], []),
-    ...(tenantId === null ? liveOperatorReads(PRINCIPAL_A1) : {}),
-  });
-  rows.push({
-    user_id: PRINCIPAL_A1,
-    tenant_id: tenantId,
-    role: tenantId === null ? 'platform_admin' : 'admin',
-    organization_id: null,
-  });
-  return { rows, prisma };
+  };
 }
 
-/** The live platform operator grant alone (INV-AUTHZ-044). */
-export const proveOperatorGrantRead: Prover = async (route) => {
+/**
+ * The platform performance duty (feature 55 AC-J056-3): a signed roster entry
+ * naming it plus the live platform operator grant, read by the real guard.
+ */
+export const proveOperatorDutyRead: Prover = async (route) => {
   requireGuard(route, SupabaseGuard);
-  requireGuard(route, PlatformOperatorGrantGuard);
-  const world = () => {
-    const reads = liveOperatorReads(PRINCIPAL_A1);
-    return fromModule(PlatformOperatorGrantGuard, reads);
+  requireGuard(route, PlatformPerformanceDutyGuard);
+  const DUTY = 'ops.platform_performance.read';
+  const now = Date.now();
+  const rostered = async (capability: string) => {
+    const roster = rosterFixture({
+      issuedAt: new Date(now - 60_000),
+      expiresAt: new Date(now + 3_600_000),
+      rawEntries: [
+        {
+          person_id: PRINCIPAL_A1,
+          capabilities: [capability],
+          effective_from: new Date(now - 60_000).toISOString(),
+          expires_at: new Date(now + 3_600_000).toISOString(),
+          revoked: false,
+        },
+      ],
+    }).current();
+    const marks = memoryRosterMark();
+    const verified = verifyOperatorRoster(roster, new Date());
+    if (!verified) throw new Error('the fixture roster must verify');
+    await marks.raise(verified, {} as never);
+    return new PlatformPerformanceDutyGuard(
+      new AuthoritySourceResolver(
+        operatorStore() as never,
+        undefined,
+        undefined,
+        undefined,
+        { current: () => Promise.resolve(roster) },
+        marks,
+      ),
+    );
   };
-  const guard = await world();
-  const decide = (extra: Extra) =>
-    outcome(() =>
+  const decide = async (capability: string, extra: Extra) => {
+    const guard = await rostered(capability);
+    return outcome(() =>
       guard.canActivate(routeContext(route, sessionRequest(route, extra))),
     );
+  };
   return {
     actual: {
-      positive: await decide(OPERATOR),
-      schoolAccount: await decide(SCHOOL_ACCOUNT),
+      positive: await decide(DUTY, OPERATOR),
+      otherDuty: await decide('profile.claims.check', OPERATOR),
+      schoolAccount: await decide(DUTY, SCHOOL_ACCOUNT),
     },
-    expected: { positive: 'ADMIT', schoolAccount: '403' },
-  };
-};
-
-/**
- * RolesGuard(PLATFORM_ADMIN): the database size read of the same screen. The
- * label gate has no support-session refusal of its own; none is pinned here.
- */
-export const proveOperatorLabelRead: Prover = async (route) => {
-  requireGuard(route, RolesGuard);
-  const platform = labelWorld(null);
-  const school = labelWorld(TENANT_A);
-  const decide = async (world: ReturnType<typeof labelWorld>, extra: Extra) => {
-    const roles = await fromModule(RolesGuard, world.prisma);
-    return outcome(() =>
-      roles.canActivate(routeContext(route, sessionRequest(route, extra))),
-    );
-  };
-  const actual: Record<string, string> = {
-    positive: await decide(platform, OPERATOR),
-    tenantAdministrator: await decide(school, SCHOOL_ACCOUNT),
-  };
-  platform.rows.splice(0, platform.rows.length);
-  actual.roleRevoked = await decide(platform, OPERATOR);
-  return {
-    actual,
-    expected: {
-      positive: 'ADMIT',
-      tenantAdministrator: '403',
-      roleRevoked: '403',
-    },
+    expected: { positive: 'ADMIT', otherDuty: '403', schoolAccount: '403' },
   };
 };

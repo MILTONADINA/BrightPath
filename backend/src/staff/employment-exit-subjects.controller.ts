@@ -3,7 +3,6 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiForbiddenResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -12,6 +11,7 @@ import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper'
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { requireTenantId } from '../common/require-tenant-id';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import {
   EmploymentExitSubjectPageDto,
   EmploymentExitSubjectQueryDto,
@@ -35,7 +35,7 @@ export class EmploymentExitSubjectsController {
   @Get('staff')
   @AdmitsSchoolGrant('employment.exit.read')
   @ApiOperation({ summary: 'List the staff whose exit status can be read' })
-  @ApiOkResponse({ type: EmploymentExitSubjectPageDto })
+  @ProjectedResponse(EmploymentExitSubjectPageDto)
   @ApiBadRequestResponse({ description: 'Invalid cursor or limit' })
   list(
     @Query() query: EmploymentExitSubjectQueryDto,

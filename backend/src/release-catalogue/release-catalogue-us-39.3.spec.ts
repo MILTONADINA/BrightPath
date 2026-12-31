@@ -75,10 +75,22 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'access.duty_rules.platform.draft',
       'access.duty_rules.platform.draft_list',
       'access.duty_rules.platform.publish',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      'employment.exit_subject.list',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      'employment.transition.current_read',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      'finance.payment_status.list',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      'finance.payment_status.read',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.draft',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      'platform.performance.database_size_read',
+      // J056/J076/J082, pending registration (ledger BM-242, CTO default 19).
+      'platform.performance.read',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).
       'platform.pricing.school_offer.approve',

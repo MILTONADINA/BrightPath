@@ -8892,6 +8892,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     projection:
       'at most 100 initiations with reference, method and stored status',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:finance.payment_status.list',
   },
   // Feature 19 (J076), pending registration (ledger BM-242): listed, never enabled.
@@ -8925,6 +8926,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     duty_separation: 'read-only; no record is changed by this read',
     projection: 'reference, method, stored status, receipt number and times',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:finance.payment_status.read',
   },
   // Feature 16 (J082), pending registration (ledger BM-242): listed, never enabled.
@@ -8957,6 +8959,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     duty_separation: 'read-only; no record is changed by this read',
     projection: 'transition id, type and effective date',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:employment.transition.current_read',
   },
   // Feature 16 (J082 way in), pending registration (ledger BM-242): listed, never enabled.
@@ -8989,6 +8992,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     duty_separation: 'read-only; no record is changed by this read',
     projection: 'id, staff number and name, at most 100 per page',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:employment.exit_subject.list',
   },
   // J056, pending registration (ledger BM-242): listed, never enabled.
@@ -9006,11 +9010,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'PLATFORM_OPERATIONAL_RECORD',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: [
-      'supabase-session',
-      'platform-operator-grant',
-      'manifest-admission',
-    ],
+    gates: ['supabase-session', 'operator-roster', 'manifest-admission'],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'stateless read; no effect to replay',
@@ -9020,6 +9020,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     duty_separation: 'read-only; no record is changed by this read',
     projection: 'counts, error counts and latency per hour and route template',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.performance.read',
   },
   // J056 screen read, pending registration (ledger BM-242): listed, never enabled.
@@ -9037,7 +9038,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     data_class: 'PLATFORM_OPERATIONAL_RECORD',
     effect_class: 'NONE',
     idempotency: 'NONE',
-    gates: ['supabase-session', 'platform-role', 'manifest-admission'],
+    gates: ['supabase-session', 'operator-roster', 'manifest-admission'],
     audit_policy: 'denial-audited-no-payload',
     signals: [DENIAL_SIGNAL],
     recovery_path: 'stateless read; no effect to replay',
@@ -9046,9 +9047,9 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     duty_separation: 'read-only; no record is changed by this read',
     projection: 'database size figures',
     effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+    deny_only: true,
     semantic_digest: 'sem.v1:platform.performance.database_size_read',
   },
-  ...NOTIFICATION_INBOX_CATALOGUE_ENTRIES,
   // Feature 77 FR-025 to FR-028: the school's research family catalogue.
   // Listing classes the three bindings; no profile or manifest admits them.
   researchCatalogueEntry({

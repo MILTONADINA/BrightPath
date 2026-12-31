@@ -1,0 +1,47 @@
+{
+  "verdict": "ACCEPT",
+  "head": "d826ce3373037724bfb4128b9118f1afb3471b37 (feature/cloud-b1231-native-intents-finish; code head 1854220465). Diff judged: origin/dev...HEAD, merge base 9f402f1494. origin/dev was 216d4d59fe",
+  "verdict_scope": "ACCEPT of the diff and of its own PARTIAL report. It is not a finding that stored intents work in the product: they cannot be sent (400 from replay dispatch), and no attendance screen calls the new save functions",
+  "criteria": [
+    "Tenant scope: HOLDS. Tenant comes from the session at backend/src/sync/sync-operation.controller.ts:98,126,142; status read carries tenant, principal and school predicates (sync-operation-status.service.ts)",
+    "School scope: HOLDS. Role-row scope (sync-operation-school.helper.ts) plus the capture grant in the class's school (attendance-class-ownership.helper.ts, via sync-upsert.runners.ts:181)",
+    "Who may save: HOLDS as ruled. SupabaseGuard, RolesGuard, per-table authority and the grant still apply (sync-operation-admission.helper.ts:37). sync-intent-admission.guard.ts:22 does open the three routes in unrestricted (development/test) runtimes where dev refused them; that is CTO ruling (a). Release-restricted runtimes still answer RELEASE.OPERATION.DISABLED",
+    "Grades, security rounds, deletes through the same routes: HOLDS by reading. Grades use the direct routes' draft grant and ownership helpers; rounds are refused (no grant source bound); grade and round deletes are refused; only a draft register can be deleted (sync-attendance-record-delete.helper.ts)",
+    "Support sessions: HOLDS. Send, batch and status refuse (sync-operation.controller.ts:100,128-134,144)",
+    "Admitting case over the real route: HOLDS with a limit. sync-intent-admission.postgres.repo-contract.test.ts:295,319,342 use only SupabaseGuard stubbed, admit a stored capture grant and refuse no grant, revoked grant, other school and support session. Holders are role-label teachers (named as such); a grant-only holder waits for staff admission",
+    "One effect: HOLDS for sequential and same-process concurrent sends (test line 295; sync-operation-commit.helper.ts:62). Not proved across two database connections",
+    "Money: not touched by this diff",
+    "A-1 can a user do it: NO. POST intents and batch answer 400 IDEMPOTENCY.KEY.UNSUPPORTED in the product (test line 456; SYNC_INTENT_REPLAY_OPERATIONS is empty)",
+    "A-2 can a user do it: NO. The reason text works on the phone, but the shipped gate stores no intent and the send is refused",
+    "A-3, A-4: HOLD (test lines 409, 434). Regression behaviour, not a user action",
+    "A-5 can a user do it: NO, for the same send refusal",
+    "B-1 can a user do it: NO. markAttendanceIntent and correctAttendanceIntent have no caller in lib",
+    "B-2 can a user do it: NO. Server side holds: a changed register is a conflict and is not overwritten (test line 357); online entry writes advance the register version (attendance-entry-transaction.helper.ts:153)",
+    "C-1: recorded only, as the brief asks"
+  ],
+  "findings": [],
+  "follow_ups": [
+    "MEDIUM, fix before submit is opened: the sync attendance upsert has no tenant-day future bound. POST /attendance/records calls assertNotFutureTenantDay (attendance-write-authz.helper.ts:53); upsertAttendance (sync-upsert.runners.ts:140) does not, and nothing under backend/src/sync does. SyncPushAttendanceDto admits UTC today + 1, so a granted teacher could write a register for the school's tomorrow. This falls short of A-1 'exactly the same rule'. Not reachable in the product while replay dispatch refuses submit. Found by reading, not reproduced",
+    "LOW: a replay of an already COMMITTED intent answers success without comparing the principal (sync-operation-commit.helper.ts:62; assertIntentMatches has no principal_id). It needs a granted writer in the same tenant who holds the intent's full content; no effect and no data. replayStoredConflict does compare the principal",
+    "If the phone release gate is enabled before the replay declaration is decided, the 400 marks stored intents REJECTED (the builder's report says so)",
+    "GET /sync/intents/:intentId/status is not behind replay dispatch, so it is live in unrestricted runtimes while submit is not (own intents only)",
+    "Join: origin/dev is 611 commits past the merge base and changes sync, offline and attendance files (32 files in those folders and the joined-transaction helper). Not merged or tested here"
+  ],
+  "tests": {
+    "backend_repo_contract_two_spec_files": "Test Suites: 2 passed, 2 total; Tests: 12 passed, 12 total",
+    "backend_jest_offline_signed_profile_refusal": "Test Suites: 1 passed, 1 total; Tests: 2 passed, 2 total",
+    "backend_tsc": "tsc --noEmit --incremental false: exit 0",
+    "flutter_attendance_intent_journey": "+3: All tests passed! (Flutter 3.50.1)",
+    "flutter_native_intent_journey": "+3: All tests passed!",
+    "flutter_analyze": "No issues found!",
+    "unbounded_queries": "PASS: 8833 backend files, 1846 findMany calls, zero unbounded",
+    "god_files": "PASS: 8408 source files scanned with four per-tree floors"
+  },
+  "not_done": [
+    "Red-before-code lines in the builder's report were not reproduced",
+    "The builder's wider folder, whole Flutter suite and base-comparison counts were not re-run",
+    "No mutation or probe tests (verifier runs the spec tests only)",
+    "No portal type check: the diff changes no portal file",
+    "gitleaks is not installed here; this branch adds only this report and is not a joined head"
+  ]
+}

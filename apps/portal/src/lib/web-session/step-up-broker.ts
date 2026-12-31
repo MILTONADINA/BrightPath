@@ -67,3 +67,27 @@ export async function withStepUp<T>(
     return run();
   }
 }
+
+/**
+ * INV-AUTHZ-610: an act that takes a second factor answers this code to a holder
+ * whose session has not proved one. Nothing was written and the idempotency key
+ * is released, so the same request, with the same key, may be sent once more.
+ */
+export const SECOND_FACTOR_REQUIRED_CODE = "SECURITY.STEP_UP.REQUIRED";
+
+export function isSecondFactorRequired(error: unknown): boolean {
+  const data = (error as { response?: { data?: unknown } } | null)?.response?.data;
+  return codeOf(data) === SECOND_FACTOR_REQUIRED_CODE;
+}
+
+/** One dialog for every request refused while it is open. */
+let confirming: Promise<boolean> | null = null;
+
+export async function resendAfterSecondFactor<T>(error: unknown, resend: () => Promise<T>): Promise<T> {
+  if (!isBffSessionMode() || activeHandler === null) throw error;
+  confirming ??= activeHandler("ROLE_GRANT").finally(() => {
+    confirming = null;
+  });
+  if (!(await confirming)) throw error;
+  return resend();
+}

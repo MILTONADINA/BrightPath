@@ -1,0 +1,80 @@
+import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
+import { backendApi } from './backend-api-client';
+import { writeLmsQuizKey } from './lms/lms-quiz.fetch';
+import { publishLmsAssignment } from './lmsAssignmentModel';
+
+vi.mock('@/lib/web-session/session-mode', async (actual) => ({
+  ...(await actual<typeof import('@/lib/web-session/session-mode')>()),
+  isBffSessionMode: () => true,
+}));
+
+vi.mock('./auth/web-session', async (actual) => ({
+  ...(await actual<typeof import('./auth/web-session')>()),
+  currentCsrfToken: () => 'csrf-token',
+}));
+
+/**
+ * INV-AUTHZ-610: a write refused for the second factor opens the confirm dialog
+ * and is sent once more with the same Idempotency-Key.
+ */
+const sent: InternalAxiosRequestConfig[] = [];
+const confirm = vi.fn<() => Promise<boolean>>();
+const original = backendApi.defaults.adapter;
+let unregister: () => void;
+let refusals = 1;
+
+beforeEach(() => {
+  sent.length = 0;
+  refusals = 1;
+  confirm.mockReset().mockResolvedValue(true);
+  unregister = registerStepUpHandler(confirm);
+  backendApi.defaults.adapter = async (config) => {
+    sent.push(config);
+    const reply = { statusText: '', headers: { 'content-type': 'application/json' }, config };
+    if (sent.length <= refusals) {
+      throw new AxiosError('403', 'ERR_BAD_REQUEST', config, null, {
+        ...reply,
+        status: 403,
+        data: { error: { code: 'SECURITY.STEP_UP.REQUIRED' } },
+      });
+    }
+    return { ...reply, status: 200, data: { success: true, data: { question_id: 'q', version_no: 1, written: true } } };
+  };
+});
+
+afterEach(() => {
+  unregister();
+  backendApi.defaults.adapter = original;
+});
+
+const writes: [string, () => Promise<unknown>][] = [
+  ['a quiz key write', () => writeLmsQuizKey('intent-1', 'quiz-1', 'question-1', {} as never)],
+  ['an assignment publish', () => publishLmsAssignment('assignment-1', { intent_id: 'intent-1' } as never)],
+];
+
+describe.each(writes)('%s refused for the second factor', (_name, write) => {
+  it('asks once and sends the same request with the same key', async () => {
+    await expect(write()).resolves.toBeDefined();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(2);
+    expect(sent[1].headers['Idempotency-Key']).toBe('intent-1');
+    expect(sent[0].headers['Idempotency-Key']).toBe('intent-1');
+    expect(sent[1].data).toBe(sent[0].data);
+    expect(sent[1].url).toBe(sent[0].url);
+  });
+
+  it('keeps the refusal when the dialog is cancelled', async () => {
+    confirm.mockResolvedValue(false);
+    await expect(write()).rejects.toMatchObject({ response: { status: 403 } });
+    expect(sent).toHaveLength(1);
+  });
+
+  it('does not ask a second time when the resend is refused too', async () => {
+    refusals = 2;
+    await expect(write()).rejects.toMatchObject({ response: { status: 403 } });
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(2);
+  });
+});

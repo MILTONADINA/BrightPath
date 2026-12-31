@@ -149,6 +149,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // the entry on 2026-12-22. OWNER-INVITE-002 and its requirement id are unchanged.
       ['/platform-admin/administrator-invitations', 'identity.platform_administrator.invitation_issue'],
       ['/platform-admin/webhook-event-types', 'integrations.webhook_event_type.source_list'],
+      // Feature 93 FR-017: J201, the operator's live grant only.
+      ['/platform/subscription-policies', 'platform.subscription_policy.version.list'],
       // Reason: feature 18 FR-019.a, the correction approver's own page, a list A
       // operation (CTO order 2026-12-23).
       // Ledger BM-171.

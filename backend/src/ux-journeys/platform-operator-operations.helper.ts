@@ -74,6 +74,8 @@ export const PLATFORM_ROUTE_OPERATION_IDS: readonly string[] = Object.freeze([
   'identity.platform_administrator.invitation_issue',
   // Feature 76 FR-014: the event-type catalogue screen's first read.
   'integrations.webhook_event_type.source_list',
+  // Feature 93 FR-017: the subscription policy screen's first read.
+  'platform.subscription_policy.version.list',
 ]);
 
 /**

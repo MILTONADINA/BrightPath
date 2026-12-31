@@ -66,15 +66,6 @@ export function addPlatformOwnerNavItems(addItem: AddItemFn, canAccessRoute: Can
     });
   }
 
-  // Feature 93 FR-017: subscription policy drafts and publications.
-  if (canAccessRoute("/platform/subscription-policies")) {
-    addItem({
-      label: "Subscription Policies",
-      href: "/platform/subscription-policies",
-      icon: DescriptionIcon,
-    });
-  }
-
   // INV-AUTHZ-011: the assignable vendor role owns registered vendor routes;
   // it must not inherit a platform-only home or receive an empty sidebar.
   if (canAccessRoute("/vendor")) {

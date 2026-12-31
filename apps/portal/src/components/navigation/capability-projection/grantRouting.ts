@@ -74,6 +74,7 @@ function routeOwns(root: string, path: string): boolean {
 const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/administrator-invitations',
   '/platform-admin/webhook-event-types',
+  '/platform/subscription-policies',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {

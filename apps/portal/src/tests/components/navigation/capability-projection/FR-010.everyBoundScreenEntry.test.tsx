@@ -69,6 +69,8 @@ const NO_ENTRY: Record<string, string> = {
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/schools/topology',
   '/owner/settings/domain',
+  // J201: pending registration (BM-242), so off the release list.
+  '/platform/subscription-policies',
   // Feature 76 FR-014: pending registration, so off the release list.
   '/platform-admin/webhook-event-types',
   // BM-242: J196 pending registration. Review: merge-receipts/verifier-connectors-e49ec4efa2.json

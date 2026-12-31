@@ -69,6 +69,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
   { label: "Payment Provider Decisions", href: "/finance/provider-decisions", icon: AccountBalanceIcon },
+  { label: "Subscription Policies", href: "/platform/subscription-policies", icon: ListAltIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

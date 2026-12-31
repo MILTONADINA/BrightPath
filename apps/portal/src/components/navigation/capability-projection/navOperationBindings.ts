@@ -143,6 +143,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/administrator-invitations': 'identity.platform_administrator.invitation_issue',
   // Feature 76 FR-014: WebhookEventTypesPage, the operator's own route operation.
   '/platform-admin/webhook-event-types': 'integrations.webhook_event_type.source_list',
+  // Feature 93 FR-017: SubscriptionPoliciesPage, the operator's own route operation.
+  '/platform/subscription-policies': 'platform.subscription_policy.version.list',
   // Feature 18 FR-019.a: the approver's own page. GET /finance/corrections and
   // /:id admit the preparer or the approver; the decision needs the APPROVE duty.
   '/finance/adjustments/corrections/approvals': 'BP-FIN-CORRECTION-001:APPROVE',

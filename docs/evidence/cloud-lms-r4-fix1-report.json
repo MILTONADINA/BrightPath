@@ -1,0 +1,347 @@
+{
+  "verdict": "DONE",
+  "read_first": "Every high and medium finding is closed; F14 and F16 (low) are left with reasons. Two changes need a client before the operations are ever admitted: a completion override now needs seen_evidence_version (the portal does not send it), and each access decision now needs the requester's stored draft (stage: 'draft'). backend/openapi.json is stale. Nothing is admitted, enabled or activated.",
+  "branch": "feature/cloud-lms-r4-fix1-20261222",
+  "base": "32f381f90708c4381ce89988ae303be8b48a2e71",
+  "findings": [
+    {
+      "id": "F1",
+      "brief_id": "F1",
+      "severity": "HIGH",
+      "status": "closed",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts :: the learner cannot override their own revocation by typing their id in another case",
+      "failing_line": "Expected: \"LMS.MODERATION.SEPARATION_OF_DUTIES\" / Received: \"LMS.PREREQUISITE.MODULE_INVALID\" (the in-memory fake is case-sensitive, so on the base the request passed the self check and failed later)",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "46305dc6, fa2e0b85",
+      "why_left": ""
+    },
+    {
+      "id": "F2",
+      "brief_id": "F2",
+      "severity": "HIGH",
+      "status": "closed",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts :: the fake database clock is as strictly increasing as the row clock; two overrides at the same instant that disagree leave nothing in force, whatever their ids",
+      "failing_line": "Expected: -0 / Received: +49 (clock); Expected: false / Received: true (tie)",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "1dc7cba6",
+      "why_left": ""
+    },
+    {
+      "id": "F3",
+      "brief_id": "F3",
+      "severity": "MEDIUM",
+      "status": "closed",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts :: a revocation the author never saw is not undone; a completion override that does not say which version its author saw is refused",
+      "failing_line": "Received promise resolved instead of rejected (both)",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "af9cce29",
+      "why_left": ""
+    },
+    {
+      "id": "F4",
+      "brief_id": "F4",
+      "severity": "HIGH",
+      "status": "closed",
+      "test": "backend/src/lms/access-grants/access-lifecycle.spec.ts :: refuses self-approval typed in another case across ceremonies; keeps one decision chain...; reads the same chain...; serves a guardian their own grant when the target is typed in another case",
+      "failing_line": "Expected chain ids in lower case / Received \"[\\\"MATERIAL-1\\\",\\\"STUDENT-1\\\",\\\"GUARDIAN-1\\\",\\\"learning_content\\\"]\"; Received promise rejected instead of resolved (guardian own read)",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "8adc0b99",
+      "why_left": ""
+    },
+    {
+      "id": "F15",
+      "brief_id": "F5",
+      "severity": "HIGH",
+      "status": "closed",
+      "test": "backend/src/lms/lms-guardian-grant.helper.spec.ts :: serves nothing once the latest decision revokes the grant (and 7 sibling cases: narrowed, not yet effective, expired, other row, earlier publication, other release profile, per-chain query)",
+      "failing_line": "8 failed on the base: \"+ Received + 6\" (projections still served)",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "33d6959d",
+      "why_left": ""
+    },
+    {
+      "id": "F5",
+      "brief_id": "F6",
+      "severity": "MEDIUM",
+      "status": "closed",
+      "test": "backend/src/lms/material-progress.controller.spec.ts and material-progress.service.spec.ts (base unlock assertions restored with dated revocation fixtures)",
+      "failing_line": "With the override branch mutated to apply only to kind \"never\": Expected: true / Received: false (2 failed, 9 passed). Before the restore the controller spec passed under that mutant.",
+      "passing_line": "11 passed with the helper restored",
+      "commit": "6013fee1",
+      "why_left": ""
+    },
+    {
+      "id": "F6",
+      "brief_id": "F7",
+      "severity": "MEDIUM",
+      "status": "closed",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts :: one learner's completion override unlocks nothing for another learner",
+      "failing_line": "Guard test, red by mutation (learner predicate removed): Expected: false / Received: true",
+      "passing_line": "21 passed with the predicate restored",
+      "commit": "cc8b9987",
+      "why_left": ""
+    },
+    {
+      "id": "F7",
+      "brief_id": "F8",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "backend/src/approver-grants/approver-grants.spec.ts :: self-naming typed in another case is refused by name, before any write",
+      "failing_line": "Expected code \"APPROVER_SELF_NAMING\" / Received \"ACCESS.GRANT.NOT_FOUND\"",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "bb212fd9",
+      "why_left": ""
+    },
+    {
+      "id": "F8",
+      "brief_id": "F9",
+      "severity": "MEDIUM",
+      "status": "closed",
+      "test": "backend/src/lms/access-grants/access-lifecycle.spec.ts :: refuses a policy|guardian|accommodation decision naming a colleague who stored no draft, and writes nothing; 'a decision needs exactly what its requester drafted' block; lms-lifecycle-routes.spec.ts :: publishes through two signed-in people; lms-decision-reread.spec.ts 'stored draft' case; lms-source-custody.repo-contract.test.ts draft lines",
+      "failing_line": "Received promise resolved instead of rejected (all 3 ceremonies); routes: Received \"VALIDATION.FIELD.UNKNOWN\" before the stage field existed",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "d18a982d, 4be998af, 9cc61625",
+      "why_left": ""
+    },
+    {
+      "id": "F9",
+      "brief_id": "F10",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts :: a revocation recorded before the override but in effect at its very instant is not undone",
+      "failing_line": "Guard test, red by mutation (< changed to <=): Expected: false / Received: true",
+      "passing_line": "21 passed with the comparison restored",
+      "commit": "cc8b9987",
+      "why_left": ""
+    },
+    {
+      "id": "F10",
+      "brief_id": "F11",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "backend/src/lms/lms-source-custody.repo-contract.test.ts :: 'published material file_url rewrite' on a published object material",
+      "failing_line": "Red by mutation of the trigger (file_url clause removed): \"published material file_url rewrite was not refused\"",
+      "passing_line": "LMS_CUSTODY_HELD published material file_url rewrite; 1 passed; migration restored byte for byte",
+      "commit": "4fc945e3",
+      "why_left": ""
+    },
+    {
+      "id": "F11",
+      "brief_id": "F12",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts :: an override naming a revoked version is ignored: the latest version decides, no earlier override returns",
+      "failing_line": "Expected: true / Received: false",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "d5b3c4e1",
+      "why_left": ""
+    },
+    {
+      "id": "F12",
+      "brief_id": "F13",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "backend/src/lms/evidence/lms-completion-evidence-lifecycle.spec.ts :: refuses self-approval typed in another case (preparedBy and learnerId)",
+      "failing_line": "Received promise resolved instead of rejected (learnerId); \"- Expected - 1 / + Received + 2\" (preparedBy)",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "04133969",
+      "why_left": ""
+    },
+    {
+      "id": "F13",
+      "brief_id": "F14",
+      "severity": "LOW",
+      "status": "closed",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts :: a pinned graph version older than the newest 500 still gates its module; refuses, and unlocks nothing, when a pinned graph version is not on file",
+      "failing_line": "Expected: false / Received: true; Received promise resolved instead of rejected",
+      "passing_line": "the named test passes on the branch head",
+      "commit": "3565122a",
+      "why_left": ""
+    },
+    {
+      "id": "F14",
+      "brief_id": "F15",
+      "severity": "LOW",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "Both halves are rule choices the specs are silent on, and either one changes which stored prerequisite overrides apply: whether a pin expires when a newer graph is saved, and whether a gated learner who holds the capability may record one. See needs_decision."
+    },
+    {
+      "id": "F16",
+      "brief_id": "F16",
+      "severity": "LOW",
+      "status": "left",
+      "test": "",
+      "failing_line": "",
+      "passing_line": "",
+      "commit": "",
+      "why_left": "No code defect. The edited feature text (FR-009.a/b, FR-013.a/b, FR-002.a) is already on the branch and this repair did not touch features/ (out of lane). Lead or owner accepts those sub-clauses or moves them."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "AC1/AC3",
+      "clause": "FR-014, FR-014.a (features/feature-67)",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts (F3 pair)",
+      "red": "Received promise resolved instead of rejected",
+      "green": "the named test passes on the branch head",
+      "code": "backend/src/lms/lms-unlocking-override.service.ts, dto/lms-discussion-unlocking.dto.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-014.a",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts (F2 tie, F9, F11)",
+      "red": "see findings",
+      "green": "the named test passes on the branch head",
+      "code": "backend/src/lms/lms-completion-override.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-014.a: author is not the learner concerned",
+      "test": "backend/src/lms/lms-completion-override-order.spec.ts (F1)",
+      "red": "see F1",
+      "green": "the named test passes on the branch head",
+      "code": "backend/src/lms/lms-canonical-id.ts, lms-discussion-policy.helper.ts"
+    },
+    {
+      "criterion": "AC6/AC7",
+      "clause": "FR-014 base assertions",
+      "test": "material-progress.*.spec.ts (F5)",
+      "red": "see F5",
+      "green": "11 passed",
+      "code": "specs only"
+    },
+    {
+      "criterion": "AC8",
+      "clause": "FR-014.a, FR-009.a",
+      "test": "F6, F9, F10 tests",
+      "red": "mutation, see findings",
+      "green": "the named test passes on the branch head",
+      "code": "tests only"
+    },
+    {
+      "criterion": "F4, F15",
+      "clause": "FR-003 (features/feature-66): revocation denies new access; a grant permits only its projection",
+      "test": "backend/src/lms/access-grants/access-lifecycle.spec.ts, backend/src/lms/lms-guardian-grant.helper.spec.ts",
+      "red": "see findings",
+      "green": "the named test passes on the branch head",
+      "code": "access-grants/*, lms-guardian-grant.helper.ts, lms-guardian-decided.helper.ts"
+    },
+    {
+      "criterion": "F8",
+      "clause": "FR-003/FR-004, FR-009.b (every dependency read after the school lock). No sentence yet states the draft itself: owner_must_add",
+      "test": "backend/src/lms/access-grants/access-lifecycle.spec.ts, lms-decision-reread.spec.ts, lms-source-custody.repo-contract.test.ts",
+      "red": "see F8",
+      "green": "the named test passes on the branch head",
+      "code": "access-grants/access-draft.service.ts, access-draft-check.ts, access-inputs.ts, supabase/migrations/20261223214000_lms_access_decision_drafts.sql"
+    }
+  ],
+  "design_choices": [
+    "F2: overrides stamped at one instant that name different versions leave none in force; row ids never break the tie (the stricter reading).",
+    "F3: seen_evidence_version is required for kind 'completion' and compared with the latest evidence version under the school lock; a missing or older value is 409 LMS_COMPLETION_OVERRIDE_STALE.",
+    "F11: followed the FR-014.a text: an override naming a revoked version is ignored.",
+    "F1, F4: ids are lower-cased in services, not in DTO transforms. A first attempt with a DTO transform broke an existing transform census test; it was removed (commits 46305dc6, fa2e0b85).",
+    "F15: a managed grant is served only while its latest decision is approved, in effect, about that row, the same publication version and the same release profile.",
+    "F8: the draft is the second stage of the three existing decision routes (stage: 'draft'), accepted only from requestedBy. Separate draft routes were built first (d18a982d) and replaced (4be998af) because they moved the pinned count of 36 lifecycle routes.",
+    "F8: only a SHA-256 of the drafted request is stored, so an unapproved accommodation draft keeps no evidence in an append-only table. An approver therefore cannot read a draft from the API; the requester must pass the content to them.",
+    "F8: a draft has no expiry or withdrawal. It is bound to intentId and baseVersion, so a newer decision on the chain makes it unusable. Who may draft is any signed-in person in the school's scope; the spec does not say, and the draft alone confers nothing.",
+    "F8: the new migration was corrected once on this branch (9cc61625 added version_no, which the LMS admission rule FR-004 requires). It is new on this branch and was never applied anywhere.",
+    "F8, to drop it: revert d18a982d and 4be998af, and from 9cc61625 only the version_no and access-draft lines. 9cc61625 also carries the replay runner's seen_evidence_version (F3) and the removed test cast (F15), which stay."
+  ],
+  "needs_decision": [
+    {
+      "topic": "F15 legacy guardian grants that no decision manages",
+      "options": [
+        "Keep serving them as before (current)",
+        "Refuse them until reviewed through the governed ceremony"
+      ]
+    },
+    {
+      "topic": "F14 prerequisite override pin",
+      "options": [
+        "The pin expires when a newer graph is saved",
+        "The pin holds until another override (current)"
+      ]
+    },
+    {
+      "topic": "F14 gated learner holding the capability",
+      "options": [
+        "Refuse a prerequisite override by a learner gated by it",
+        "Allow it (current)"
+      ]
+    },
+    {
+      "topic": "F8 protective revocation now waits for a second person's draft",
+      "options": [
+        "Keep two people for revocation too (current, as governed records do)",
+        "Let one named approver revoke alone"
+      ]
+    },
+    {
+      "topic": "Sibling of F15, found by sweep, not changed: assertAccommodationPartition (backend/src/lms/lms-accommodation-partition.helper.ts), used by the quiz authoring and assignment transition writers, accepts any partition row of the school, including one whose governed decision was revoked",
+      "options": [
+        "Require the latest decision of the chain to be active",
+        "Leave until those writers are admitted (LB-07 open)"
+      ]
+    },
+    {
+      "topic": "Seen in the verifier's AC6 detail: the custody trigger does not freeze course_id of a published material",
+      "options": [
+        "FR-009.a 'scope' includes the audience anchor: add it to the trigger",
+        "'scope' means tenant and school only (current)"
+      ]
+    }
+  ],
+  "owner_must_add": [
+    "apps/portal/src/lib/api/lms/unlocking.ts lines 146-176 (LmsUnlockOverrideInput, recordLmsUnlockOverride) and apps/portal/src/components/lms/unlocking/OverrideDialog.tsx line 80 onwards: send seen_evidence_version (latest completion-evidence version shown to the author) for kind 'completion'.",
+    "Regenerate backend/openapi.json, the shared TS projection and the Dart SDKs for seen_evidence_version and the access decision 'stage' field (openapi.json was already stale on the base).",
+    "features/feature-67 FR-014.a, add: 'A completion override MUST state the latest completion-evidence version its author saw and is refused when a newer one is on file. Overrides recorded at one instant that name different versions have no effect.'",
+    "features/feature-66, add under FR-009.b: 'A policy, guardian or accommodation decision MUST match a draft that the person named as requester stored themselves, field for field; a name typed by the approver is not a second person.'",
+    "backend/src/auth/principal-grant-issue.helper.ts line 40 compares dto.principal_id === actor.principalId case-sensitively (outside this lane): compare lower-cased ids.",
+    "node scripts/security-inventories.mjs --write: crypto-inventory.json was already stale on the base."
+  ],
+  "changed_assertions": [
+    "backend/src/lms/material-progress.controller.spec.ts, material-progress.service.spec.ts: base assertions restored; fixtures dated; seen_evidence_version added.",
+    "lms-discussion-fr-014-unlocking.spec.ts, lms-unlocking.controller.response-shape.spec.ts, lms-discussion-requirement-proofs.spec.ts, evidence/lms-evidence-persistence-runner.mjs: send seen_evidence_version.",
+    "lms-unlocking-override.service.cov.spec.ts: seen version added, evidence mock returns it, the named-version query assertion moved from the last call to the one before it and the latest-version query is now asserted.",
+    "lms-discussion.spec-helper.ts: the fake database clock is strictly increasing.",
+    "feature-66-rows.spec.ts, lms-material-content.service.spec.ts, lms-reads.service.spec.ts, lms-reads.controller.spec.ts, lms-material-access.helper.spec.ts, lms-material-access.truth004.spec.ts: empty guardian-decision double added.",
+    "access-grants/access-lifecycle.spec.ts harness, lms-lifecycle-routes.spec-helper.ts, lms-decision-reread.spec.ts, lms-approver-revocation-race.spec.ts: draft-store double added. No existing expectation changed."
+  ],
+  "commits": [
+    "1dc7cba6 fix(lms): give the fake database clock an order and leave tied overrides unapplied",
+    "6013fee1 test(lms): restore the base unlock assertions with dated revocation fixtures",
+    "cc8b9987 test(lms): cover the effective-time boundary and the learner predicate of the override read",
+    "d5b3c4e1 fix(lms): ignore a completion override that names a revoked version, as FR-014.a states",
+    "af9cce29 fix(lms): refuse a completion override whose author has not seen the latest evidence version",
+    "46305dc6 fix(lms): compare person ids in one form so another case cannot pass the self check",
+    "fa2e0b85 fix(lms): canonicalise ids in services only, keeping every DTO transform numeric or list",
+    "8adc0b99 fix(lms): build access ceremonies, chains and reads on one form of each id",
+    "bb212fd9 fix(approver-grants): refuse self-naming typed in another case by name",
+    "04133969 fix(lms): refuse evidence self-approval typed in another case",
+    "4fc945e3 test(lms): prove a published object material's file_url alone cannot be rewritten",
+    "3565122a fix(lms): read pinned graph versions by number and refuse a missing one",
+    "33d6959d fix(lms): serve a governed guardian grant only as its latest decision allows",
+    "d18a982d fix(lms): require the requester's own stored draft before an access decision (F8)",
+    "4be998af refactor(lms): take the access draft on the decision route, so no route or census count moves (F8)",
+    "9cc61625 fix(lms): give the access draft a row version, send the seen evidence version in the replay, drop a test cast"
+  ],
+  "checks": {
+    "jest, whole backend unit suite": "Tests: 23 failed, 75357 passed; Suites: 14 failed, 7040 passed, 7054 total. One suite was a worker the kernel killed for memory and it passed when rerun. The other 13 suites fail with the same 23 test names on the untouched base: inherited, not fixed here.",
+    "same 14 files, base and head": "Tests: 23 failed, 1101 passed on both; identical failing names",
+    "jest repo-contract src/lms": "Tests: 3 passed. It failed 2 on an earlier head of this branch (migration admission, replay runner); fixed in 9cc61625.",
+    "tsc --noEmit": "exit 0",
+    "eslint and prettier on changed files": "clean",
+    "check-tenancy-invariants, check-backend-jest-mount-scope, check-migration-review, check-migration-rls, check-migration-order --base a8ab815ae7": "PASS",
+    "security-inventories --check": "crypto-inventory.json stale, as on the base",
+    "anchor spec graph-lms-discussion-unlocking-policy-helper.spec.ts": "unchanged since a8ab815ae7"
+  },
+  "not_done": [
+    "lms-unlocking-override.service.ts calls capability.has outside the interactive transaction (verifier AC4 note). The port takes no transaction and today always answers false; pass it the transaction when a real source is bound.",
+    "scripts/ci-local-gates.sh was not run as a whole; no Docker backend verification (not allowed here); no coverage measurement.",
+    "Two-session lock contention on real connections was not exercised."
+  ]
+}

@@ -22,6 +22,9 @@ const dto = (over: Record<string, unknown> = {}) =>
 
 function setup() {
   const tx = {
+    // The school lock and the database clock that stamps a saved version.
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn().mockResolvedValue([{ now: new Date() }]),
     lms_prerequisite_graph_versions: {
       findFirst: jest.fn(),
       create: jest.fn(),

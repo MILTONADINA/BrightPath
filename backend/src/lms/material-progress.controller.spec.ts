@@ -17,6 +17,7 @@ import {
   SCHOOL as F67_SCHOOL,
   TENANT as F67_TENANT,
   codeOf as f67CodeOf,
+  holdsCapability,
   uuid as f67Uuid,
 } from './lms-discussion.spec-helper';
 import {
@@ -119,7 +120,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
     const writes = new LmsUnlockingController(
       new LmsUnlockingGraphService(db.prisma()),
       reads,
-      new LmsUnlockingOverrideService(db.prisma()),
+      new LmsUnlockingOverrideService(db.prisma(), holdsCapability),
     );
     const readRoutes = new LmsUnlockingReadController(reads);
     const req = (sub: string) =>
@@ -178,7 +179,9 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
       course_id: course,
     });
 
-    // A stale proof (superseded) and a known revocation exist for B.
+    // A stale proof (superseded) and a known revocation exist for B, both
+    // recorded and in effect before the override below.
+    const earlier = new Date(Date.now() - 2 * 60 * 60 * 1000);
     for (const [version, revoked] of [
       [1, false],
       [2, true],
@@ -192,7 +195,8 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
         learner_id: learnerId,
         evidence_version: version,
         source: 'offline_sync',
-        revoked_at: revoked ? new Date() : null,
+        created_at: earlier,
+        revoked_at: revoked ? earlier : null,
       });
     }
     // The layout is reordered; the learner opens A: still locked.
@@ -220,6 +224,7 @@ describe('BPB-LMS-DISCUSSION-UNLOCKING D4 joined journey', () => {
         module_id: B,
         learner_id: learnerId,
         corrected_version: 1,
+        seen_evidence_version: 2,
         reason: 'Revocation recorded in error',
       },
       req(teacherId),

@@ -426,6 +426,9 @@ describe('BPB-LMS-CONTENT D3 server primitives', () => {
       student_guardians: {
         findMany: jest.fn().mockResolvedValue([{ student_id: 'stu-1' }]),
       },
+      lms_guardian_grant_decisions: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       lms_material_guardian_grants: {
         findMany: jest.fn().mockResolvedValue([
           {

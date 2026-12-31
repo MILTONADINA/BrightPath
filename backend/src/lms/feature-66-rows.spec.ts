@@ -122,6 +122,9 @@ function guardianPrisma(over: {
         .fn()
         .mockResolvedValue(over.links ?? [{ student_id: 's1' }]),
     },
+    lms_guardian_grant_decisions: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     lms_material_guardian_grants: {
       findMany: jest.fn().mockResolvedValue(over.grants ?? [GRANT]),
     },

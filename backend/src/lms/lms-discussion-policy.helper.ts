@@ -1,5 +1,6 @@
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { sameLmsId } from './lms-canonical-id';
 import type {
   LmsContributionRef,
   LmsDiscussionContributionPort,
@@ -84,7 +85,7 @@ export function assertLmsSeparateModerator(
   actorId: string,
   authorId: string,
 ): void {
-  if (actorId === authorId) {
+  if (sameLmsId(actorId, authorId)) {
     throw new DomainException(
       ErrorCode.LMS_MODERATION_SEPARATION_OF_DUTIES,
       'A different moderator must decide this action.',

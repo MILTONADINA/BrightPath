@@ -189,8 +189,23 @@ import {
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 
+import { proveRoster } from './G3.3.roster-rows.spec-helper';
+import { proveOwnerControl } from './G3.3.owner-control-rows.spec-helper';
+import { proveGradeCreation } from './G3.3.grade-creation-rows.spec-helper';
+import {
+  proveSafetyList,
+  proveSchoolDuty,
+  proveCommDecision,
+} from './G3.3.school-decision-rows.spec-helper';
+
 const reflector = new Reflector();
 const PROVERS = {
+  GRADE_CREATION: proveGradeCreation,
+  SAFETY_LIST: proveSafetyList,
+  SCHOOL_DUTY: proveSchoolDuty,
+  COMM_DECISION: proveCommDecision,
+  OPERATOR_ROSTER: proveRoster,
+  OWNER_CONTROL: proveOwnerControl,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -264,6 +279,37 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // BM-336: HTTP admission through the installed authority paths.
+  GRADE_CREATION: ['academic.grade_level.create'],
+  SAFETY_LIST: ['conduct.safety_assignment.list'],
+  SCHOOL_DUTY: ['access.duty_rules.school.draft_list'],
+  COMM_DECISION: [
+    'communication.audience.publish',
+    'communication.audience.draft_list',
+    'communication.audience.draft_member_list',
+    'communication.audience.list',
+    'communication.quiet_hours.sign',
+    'communication.quiet_hours.draft_list',
+    'communication.quiet_hours.list',
+  ],
+  OPERATOR_ROSTER: [
+    'profile.claims.check',
+    'profile.budget.record',
+    'profile.locale.admit',
+    'ops.signal_inventory.approve',
+    'ops.signal_inventory.draft',
+    'release.manifest.admit',
+    'release.manifest.transition',
+    'release.manifest.read',
+    'release.cohort.read',
+  ],
+  OWNER_CONTROL: [
+    'platform.tenant.cancel',
+    'platform.tenant.delete',
+    'tenant.lifecycle.read',
+    'tenant.slug.claim',
+    'tenant.domain.claim',
+  ],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
   RESEARCH_CATALOGUE: [
@@ -364,9 +410,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',

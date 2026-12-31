@@ -118,7 +118,7 @@
  "join_steps": [
   "merge the base lane first (or together), then newest dev; regenerate openapi, operation catalogue, shared projection, capability ids and the production-mode admission census by their writers there",
   "node scripts/check-restore-note-dependencies.mjs --write --check, then node scripts/add-migration-review-declarations.mjs",
-  "node scripts/census-pins.mjs --write (G5.5 pins are already stale at base)",
+  "node scripts/census-pins.mjs --write (G5.5 pins are stale at base; this item adds one more red assertion, 'each non-catalogued compiled binding', 3051 expected vs 3047)",
   "Dart SDK regeneration"
  ],
  "changed_assertions": [
@@ -169,7 +169,9 @@
   "backend_tsc": "clean",
   "backend_release_catalogue_admission_persistence": "73 suites / 757 tests passed; repo-contract release and whole-way 7 suites / 152 passed",
   "openapi": "byte-identical to a fresh export (export needs a local types shim: common/testing/app-module-routes.spec-helper.ts fails TS2304 on jest; scripts/check-openapi-freshness.mjs itself fails that way)",
-  "gitleaks": "exit 0"
+  "gitleaks": "exit 0",
+  "backend_whole_folders": "jest institution-rules, tvet, auth/role-grants, school-capability-grants, approver-grants, common, release-catalogue: head 23 suites / 48 tests failed, 15170 passed of 15218; base (a95952cffe) 23 / 47 failed, 15161 passed of 15208. One head-only failure: G5.5 'each non-catalogued compiled binding answers 404' (pin arithmetic expects 3051, finds 3047: this item's rows catalogue 4 formerly unmapped reads). Fix is the pins writer, not edited here",
+  "backend_repo_contract_folders": "head 29 failed / 513 passed of 542; base 29 failed / 496 passed of 525; no head-only failure name"
  },
  "head_note": "last code commit; the commits after it change only this report"
 }

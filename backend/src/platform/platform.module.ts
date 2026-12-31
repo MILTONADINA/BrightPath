@@ -5,6 +5,8 @@ import { PlatformController } from './platform.controller';
 import { OperatorGrantPriceListAuthority } from '../platform-pricing/price-list-authority';
 import { PlanEntitlementController } from './plan-entitlement.controller';
 import { PlanEntitlementService } from './plan-entitlement.service';
+import { EntitlementOperationMapController } from './entitlement-operation-map.controller';
+import { EntitlementOperationMapService } from './entitlement-operation-map.service';
 import { FullPlatformCoverageController } from './full-platform-coverage.controller';
 import {
   FULL_PLATFORM_COVERAGE_REGISTER_PROVIDER,
@@ -65,6 +67,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
     FullPlatformCoverageController,
     PlatformSettingsItemsController,
     PlanEntitlementController,
+    EntitlementOperationMapController,
     OwnerContractController,
     PlatformController,
     PlatformPoliciesController,
@@ -81,6 +84,7 @@ import { PlatformTenantLifecycleModule } from './tenant-lifecycle/platform-tenan
   providers: [
     OperatorGrantPriceListAuthority,
     PlanEntitlementService,
+    EntitlementOperationMapService,
     PlatformService,
     PlatformStatsService,
     PlatformInsightsService,

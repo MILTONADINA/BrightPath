@@ -15490,9 +15490,14 @@ model entitlement_operation_maps {
   approved_by     String?   @db.Uuid
   approved_at     DateTime? @db.Timestamptz(6)
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
+  drafted_by      String?   @db.Uuid
+  draft_intent    String?   @db.VarChar(128)
+  publication_intent String? @db.VarChar(128)
 
   @@unique([map_version, entitlement_key, operation_id], map: "entitlement_operation_maps_entry_key")
   @@index([map_version, state, entitlement_key], map: "idx_entitlement_operation_maps_version_state")
+  @@index([draft_intent], map: "idx_entitlement_operation_maps_draft_intent")
+  @@index([publication_intent], map: "idx_entitlement_operation_maps_publication_intent")
   @@schema("public")
 }
 

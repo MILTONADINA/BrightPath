@@ -9,11 +9,17 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/cohort_memberships_controller_draft201_response.dart';
+import 'package:brightpath_api/src/model/cohort_memberships_controller_drafts200_response.dart';
+import 'package:brightpath_api/src/model/cohort_memberships_controller_publish201_response.dart';
+import 'package:brightpath_api/src/model/cohort_memberships_controller_versions200_response.dart';
 import 'package:brightpath_api/src/model/cohort_profile_release_control_controller_admit201_response.dart';
 import 'package:brightpath_api/src/model/cohort_profile_release_control_controller_cohorts200_response.dart';
 import 'package:brightpath_api/src/model/cohort_profile_release_control_controller_manifests200_response.dart';
 import 'package:brightpath_api/src/model/cohort_profile_release_control_controller_transition201_response.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_admit_manifest_dto.dart';
+import 'package:brightpath_api/src/model/cohort_profiles_membership_draft_dto.dart';
+import 'package:brightpath_api/src/model/cohort_profiles_membership_publish_dto.dart';
 import 'package:brightpath_api/src/model/cohort_profiles_transition_dto.dart';
 import 'package:brightpath_api/src/model/release_control_activate_dto.dart';
 import 'package:brightpath_api/src/model/release_control_admit_manifest_dto.dart';
@@ -29,6 +35,433 @@ class ReleaseControlApi {
   final Serializers _serializers;
 
   const ReleaseControlApi(this._dio, this._serializers);
+
+  /// Draft a cohort membership change (idempotent by intent_id)
+  ///
+  ///
+  /// Parameters:
+  /// * [cohortProfilesMembershipDraftDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CohortMembershipsControllerDraft201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CohortMembershipsControllerDraft201Response>>
+      cohortMembershipsControllerDraft({
+    required CohortProfilesMembershipDraftDto cohortProfilesMembershipDraftDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/control/cohort-memberships/drafts';
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CohortProfilesMembershipDraftDto);
+      _bodyData = _serializers.serialize(cohortProfilesMembershipDraftDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CohortMembershipsControllerDraft201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(CohortMembershipsControllerDraft201Response),
+            ) as CohortMembershipsControllerDraft201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CohortMembershipsControllerDraft201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Membership drafts, newest first (max 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [tenantId]
+  /// * [cursor] - Opaque cursor: id of the last row of the previous page
+  /// * [limit]
+  /// * [cohortKey]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CohortMembershipsControllerDrafts200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CohortMembershipsControllerDrafts200Response>>
+      cohortMembershipsControllerDrafts({
+    required String tenantId,
+    String? cursor,
+    num? limit = 25,
+    String? cohortKey,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/control/cohort-memberships/drafts';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      r'tenant_id':
+          encodeQueryParameter(_serializers, tenantId, const FullType(String)),
+      if (cohortKey != null)
+        r'cohort_key': encodeQueryParameter(
+            _serializers, cohortKey, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CohortMembershipsControllerDrafts200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(CohortMembershipsControllerDrafts200Response),
+            ) as CohortMembershipsControllerDrafts200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CohortMembershipsControllerDrafts200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Publish a membership change; never by its drafter
+  ///
+  ///
+  /// Parameters:
+  /// * [draftId]
+  /// * [cohortProfilesMembershipPublishDto]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CohortMembershipsControllerPublish201Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CohortMembershipsControllerPublish201Response>>
+      cohortMembershipsControllerPublish({
+    required String draftId,
+    required CohortProfilesMembershipPublishDto
+        cohortProfilesMembershipPublishDto,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path =
+        r'/api/v1/control/cohort-memberships/drafts/{draftId}/publication'
+            .replaceAll(
+                '{' r'draftId' '}',
+                encodeQueryParameter(
+                        _serializers, draftId, const FullType(String))
+                    .toString());
+    final _options = Options(
+      method: r'POST',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      contentType: 'application/json',
+      validateStatus: validateStatus,
+    );
+
+    dynamic _bodyData;
+
+    try {
+      const _type = FullType(CohortProfilesMembershipPublishDto);
+      _bodyData = _serializers.serialize(cohortProfilesMembershipPublishDto,
+          specifiedType: _type);
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _options.compose(
+          _dio.options,
+          _path,
+        ),
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    final _response = await _dio.request<Object>(
+      _path,
+      data: _bodyData,
+      options: _options,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CohortMembershipsControllerPublish201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType:
+                  const FullType(CohortMembershipsControllerPublish201Response),
+            ) as CohortMembershipsControllerPublish201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CohortMembershipsControllerPublish201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
+
+  /// Membership versions, newest first (max 100)
+  ///
+  ///
+  /// Parameters:
+  /// * [tenantId]
+  /// * [cursor] - Opaque cursor: id of the last row of the previous page
+  /// * [limit]
+  /// * [cohortKey]
+  /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
+  /// * [headers] - Can be used to add additional headers to the request
+  /// * [extras] - Can be used to add flags to the request
+  /// * [validateStatus] - A [ValidateStatus] callback that can be used to determine request success based on the HTTP status of the response
+  /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
+  /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
+  ///
+  /// Returns a [Future] containing a [Response] with a [CohortMembershipsControllerVersions200Response] as data
+  /// Throws [DioException] if API call or serialization fails
+  Future<Response<CohortMembershipsControllerVersions200Response>>
+      cohortMembershipsControllerVersions({
+    required String tenantId,
+    String? cursor,
+    num? limit = 25,
+    String? cohortKey,
+    CancelToken? cancelToken,
+    Map<String, dynamic>? headers,
+    Map<String, dynamic>? extra,
+    ValidateStatus? validateStatus,
+    ProgressCallback? onSendProgress,
+    ProgressCallback? onReceiveProgress,
+  }) async {
+    final _path = r'/api/v1/control/cohort-memberships/versions';
+    final _options = Options(
+      method: r'GET',
+      headers: <String, dynamic>{
+        ...?headers,
+      },
+      extra: <String, dynamic>{
+        'secure': <Map<String, String>>[
+          {
+            'type': 'http',
+            'scheme': 'bearer',
+            'name': 'supabase-jwt',
+          },
+        ],
+        ...?extra,
+      },
+      validateStatus: validateStatus,
+    );
+
+    final _queryParameters = <String, dynamic>{
+      if (cursor != null)
+        r'cursor':
+            encodeQueryParameter(_serializers, cursor, const FullType(String)),
+      if (limit != null)
+        r'limit':
+            encodeQueryParameter(_serializers, limit, const FullType(num)),
+      r'tenant_id':
+          encodeQueryParameter(_serializers, tenantId, const FullType(String)),
+      if (cohortKey != null)
+        r'cohort_key': encodeQueryParameter(
+            _serializers, cohortKey, const FullType(String)),
+    };
+
+    final _response = await _dio.request<Object>(
+      _path,
+      options: _options,
+      queryParameters: _queryParameters,
+      cancelToken: cancelToken,
+      onSendProgress: onSendProgress,
+      onReceiveProgress: onReceiveProgress,
+    );
+
+    CohortMembershipsControllerVersions200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+              rawResponse,
+              specifiedType: const FullType(
+                  CohortMembershipsControllerVersions200Response),
+            ) as CohortMembershipsControllerVersions200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<CohortMembershipsControllerVersions200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
+  }
 
   /// Verify and admit a signed release manifest (idempotent by intent_id)
   ///

@@ -32,12 +32,36 @@ export type DispatchAudienceClient = Pick<
   | 'comm_recipient_relationships'
   | 'audit_logs'
   | 'students'
+  | 'comm_dispatch_audiences'
   | 'comm_dispatch_audience_members'
   | 'guardians'
   | 'conversation_participants'
   | 'comm_user_blocks'
   | 'comm_preferences'
 >;
+
+/**
+ * Only the published version in force may be dispatched to: a row that was never
+ * published, or that a later publication of this school supersedes, is refused
+ * exactly like an unknown audience.
+ */
+async function assertAudienceInForce(
+  tx: DispatchAudienceClient,
+  tenantId: string,
+  organizationId: string,
+  definition: DispatchContext['audience'],
+): Promise<void> {
+  if (definition.published_by === null) refuseDispatch();
+  const successor = await tx.comm_dispatch_audiences.findFirst({
+    where: {
+      tenant_id: tenantId,
+      organization_id: organizationId,
+      supersedes_audience_id: definition.id,
+    },
+    select: { id: true },
+  });
+  if (successor && successor.id !== definition.id) refuseDispatch();
+}
 
 /**
  * features/feature-09 FR-023 + FR-015 (BP-COMMS-PROVIDER-CHANNEL-001). Derives the
@@ -53,6 +77,7 @@ export async function resolveDispatchAudience(
   definition: DispatchContext['audience'],
   now: Date,
 ): Promise<DispatchRecipients> {
+  await assertAudienceInForce(tx, tenantId, organizationId, definition);
   const members = await tx.comm_dispatch_audience_members.findMany({
     where: {
       audience_id: definition.id,

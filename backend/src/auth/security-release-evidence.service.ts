@@ -7,6 +7,7 @@ import {
   requireCapability,
   summariseEvidence,
 } from './security-keys-supply-chain.helper';
+import { newestArtifactInForce } from '../security/release-evidence/release-evidence-in-force.helper';
 import type { AuthenticatedRequest } from './authenticated-request.interface';
 import type {
   SecurityKeysReleaseEvidenceDto,
@@ -24,9 +25,10 @@ const EVIDENCE_READ_LIMIT = 100;
  * EVIDENCE_MISSING (503), never a pass.
  *
  * FR-014 / US-80.4: the verified artifact digest exists only once the
- * post-activation check (scripts/verify-vercel-deployment.mjs against the
- * BuildProvenanceRecord) has recorded a DEPLOYMENT row for that exact
- * artifact. With no DEPLOYMENT row for the newest artifact the running
+ * post-activation check against the BuildProvenanceRecord has been recorded
+ * as a DEPLOYMENT row for that exact artifact, through the producer in
+ * security/release-evidence (FR-023). No script records it today:
+ * scripts/verify-vercel-deployment.mjs only verifies. With no DEPLOYMENT row for the newest artifact the running
  * artifact is unproven, so the answer is EVIDENCE_MISSING; a failing
  * DEPLOYMENT row is reported with a null digest so operators see the
  * rejection.
@@ -45,6 +47,8 @@ export class SecurityReleaseEvidenceService {
       orderBy: [{ captured_at: 'desc' }, { id: 'desc' }],
       take: EVIDENCE_READ_LIMIT,
       select: {
+        id: true,
+        supersedes_id: true,
         artifact_digest: true,
         tree_hash: true,
         catalogue_digest: true,
@@ -54,12 +58,10 @@ export class SecurityReleaseEvidenceService {
         captured_at: true,
       },
     });
-    const summary = summariseEvidence(query.surface, rows);
-    const deployment = rows.find(
-      (r) =>
-        r.kind === 'DEPLOYMENT' &&
-        r.artifact_digest === rows[0].artifact_digest,
-    );
+    // FR-025: only evidence in force; a superseded record is never reported.
+    const current = newestArtifactInForce(rows);
+    const summary = summariseEvidence(query.surface, current);
+    const deployment = current.find((r) => r.kind === 'DEPLOYMENT');
     if (!deployment)
       throw new DomainException(
         ErrorCode.SECURITY_EVIDENCE_MISSING,

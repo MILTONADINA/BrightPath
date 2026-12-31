@@ -7,7 +7,8 @@
  * catalogue digest, both server-derived from currentArtifactIdentity) has
  * result PASS and population_count > 0. Missing, failing, zero-population,
  * wrong-artifact, future-dated or unreadable evidence yields false. A later
- * FAIL supersedes an earlier PASS. key_versioning is true only when every
+ * FAIL supersedes an earlier PASS. Only records in force count (FR-025), and
+ * each control's state says PASS, FAIL or NOT_AVAILABLE. key_versioning is true only when every
  * KEY_PURPOSES entry has exactly one ACTIVE encryption_key_versions row and no
  * ACTIVE row names an unknown purpose.
  *
@@ -26,12 +27,13 @@ import { KEY_PURPOSES } from '../common/graph-security-keys-supply-chain-policy-
 import { currentArtifactIdentity } from '../release-control/release-control-runtime.helper';
 import {
   buildEnforcement,
-  NO_SUPPLY_CHAIN_EVIDENCE,
+  SUPPLY_CHAIN_CONTROLS,
   supplyChainPostureView,
   type SecurityEnforcementView,
   type SupplyChainControl,
   type SupplyChainPostureFlags,
 } from './security-enforcement';
+import { evidenceInForce } from './release-evidence/release-evidence-in-force.helper';
 
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const RUNNING_SURFACE = 'backend';
@@ -55,6 +57,8 @@ export interface RunningArtifact {
 }
 
 export interface PostureEvidenceRow {
+  id?: string;
+  supersedes_id?: string | null;
   artifact_digest: string;
   catalogue_digest: string;
   surface: string;
@@ -79,18 +83,38 @@ export function isKnownArtifact(
   );
 }
 
+type ArtifactControl = keyof typeof EVIDENCE_KIND_FOR;
+
+/** NOT_AVAILABLE: no record in force speaks for this control. */
+export type EvidenceState = 'PASS' | 'FAIL' | 'NOT_AVAILABLE';
+
+const FAILED_NOTES: Record<ArtifactControl, string> = {
+  supply_chain_scans:
+    'Release evidence in force for the running artifact records a failed or empty security scan.',
+  build_provenance:
+    'Release evidence in force for the running artifact records failed build provenance.',
+  sbom: 'Release evidence in force for the running artifact records a failed or empty SBOM.',
+  security_headers:
+    'Release evidence in force for the running artifact records failed security-header checks.',
+};
+
 /**
- * Pure: newest row per kind for the running artifact decides. Rows are
- * re-checked against the artifact even though the query filters by it.
+ * Pure: the newest record in force per kind for the running artifact decides.
+ * Rows are re-checked against the artifact even though the query filters by it.
  */
-export function evidenceFlags(
+export function supplyChainEvidenceStates(
   artifact: RunningArtifact | null | undefined,
   rows: readonly PostureEvidenceRow[],
   now: Date,
-): Omit<SupplyChainPostureFlags, 'key_versioning'> {
-  const { key_versioning: _unused, ...out } = NO_SUPPLY_CHAIN_EVIDENCE;
+): Record<ArtifactControl, EvidenceState> {
+  const out: Record<ArtifactControl, EvidenceState> = {
+    supply_chain_scans: 'NOT_AVAILABLE',
+    build_provenance: 'NOT_AVAILABLE',
+    sbom: 'NOT_AVAILABLE',
+    security_headers: 'NOT_AVAILABLE',
+  };
   if (!isKnownArtifact(artifact)) return out;
-  const mine = rows
+  const mine = evidenceInForce(rows)
     .filter(
       (r) =>
         r.surface === RUNNING_SURFACE &&
@@ -102,15 +126,31 @@ export function evidenceFlags(
     )
     .sort((a, b) => b.captured_at.getTime() - a.captured_at.getTime());
   for (const [control, kind] of Object.entries(EVIDENCE_KIND_FOR) as Array<
-    [keyof typeof EVIDENCE_KIND_FOR, string]
+    [ArtifactControl, string]
   >) {
     const newest = mine.find((r) => r.kind === kind);
+    if (!newest) continue;
     out[control] =
-      !!newest &&
-      newest.result === 'PASS' &&
-      Number(newest.population_count) > 0;
+      newest.result === 'PASS' && Number(newest.population_count) > 0
+        ? 'PASS'
+        : 'FAIL';
   }
   return out;
+}
+
+/** True only for a PASS; NOT_AVAILABLE and FAIL are both false. */
+export function evidenceFlags(
+  artifact: RunningArtifact | null | undefined,
+  rows: readonly PostureEvidenceRow[],
+  now: Date,
+): Omit<SupplyChainPostureFlags, 'key_versioning'> {
+  const states = supplyChainEvidenceStates(artifact, rows, now);
+  return {
+    supply_chain_scans: states.supply_chain_scans === 'PASS',
+    build_provenance: states.build_provenance === 'PASS',
+    sbom: states.sbom === 'PASS',
+    security_headers: states.security_headers === 'PASS',
+  };
 }
 
 /** Pure: exactly one ACTIVE version for every catalogue purpose, nothing else. */
@@ -148,6 +188,8 @@ async function readEvidence(
       orderBy: [{ captured_at: 'desc' }, { id: 'desc' }],
       take: EVIDENCE_READ_LIMIT,
       select: {
+        id: true,
+        supersedes_id: true,
         artifact_digest: true,
         catalogue_digest: true,
         surface: true,
@@ -177,21 +219,31 @@ async function readActiveKeys(
   }
 }
 
+async function readPosture(
+  prisma: PosturePrisma,
+  artifact: RunningArtifact | null,
+  now: Date,
+) {
+  const [rows, keys] = await Promise.all([
+    isKnownArtifact(artifact)
+      ? readEvidence(prisma, artifact)
+      : Promise.resolve([]),
+    readActiveKeys(prisma),
+  ]);
+  const flags: SupplyChainPostureFlags = {
+    ...evidenceFlags(artifact, rows, now),
+    key_versioning: keyVersioningFlag(keys),
+  };
+  return { flags, states: supplyChainEvidenceStates(artifact, rows, now) };
+}
+
 /** Posture flags for the running artifact; every failure path is false. */
 export async function supplyChainPostureFlags(
   prisma: PosturePrisma,
   artifact: RunningArtifact | null = currentArtifactIdentity(),
   now: Date = new Date(),
 ): Promise<SupplyChainPostureFlags> {
-  const known = isKnownArtifact(artifact);
-  const [rows, keys] = await Promise.all([
-    known ? readEvidence(prisma, artifact) : Promise.resolve([]),
-    readActiveKeys(prisma),
-  ]);
-  return {
-    ...evidenceFlags(artifact, rows, now),
-    key_versioning: keyVersioningFlag(keys),
-  };
+  return (await readPosture(prisma, artifact, now)).flags;
 }
 
 /** The enforcement block of GET /security/settings with its posture filled in. */
@@ -200,6 +252,12 @@ export async function enforcementWithSupplyChain(
   artifact: RunningArtifact | null = currentArtifactIdentity(),
   now: Date = new Date(),
 ): Promise<SecurityEnforcementView> {
-  const flags = await supplyChainPostureFlags(prisma, artifact, now);
-  return { ...buildEnforcement(), supply_chain: supplyChainPostureView(flags) };
+  const { flags, states } = await readPosture(prisma, artifact, now);
+  const view = supplyChainPostureView(flags);
+  const notes = SUPPLY_CHAIN_CONTROLS.map((control, i) =>
+    control !== 'key_versioning' && states[control] === 'FAIL'
+      ? FAILED_NOTES[control]
+      : view.notes[i],
+  );
+  return { ...buildEnforcement(), supply_chain: { ...view, notes } };
 }

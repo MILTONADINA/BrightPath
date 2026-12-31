@@ -90,8 +90,9 @@ describe('cross-domain query DTO transform contracts', () => {
       limit: '101',
     });
 
+    // The list is a keyset page: `page` is not a parameter of it at all.
     expect(
-      validateSync(dto)
+      validateSync(dto, { whitelist: true, forbidNonWhitelisted: true })
         .map(({ property }) => property)
         .sort(),
     ).toEqual(['limit']);

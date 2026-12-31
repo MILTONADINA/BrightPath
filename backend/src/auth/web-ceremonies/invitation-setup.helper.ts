@@ -273,13 +273,8 @@ export async function ensureInvitationSetupProfile(
 ) {
   // INV-AUTHZ-355: no profile is made for an account an operator grant names;
   // the accept then refuses like any other, and nothing comes alive.
-  if (await namesOperatorGrant(db, subjectId)) {
-    const held = await db.profiles.findUnique({
-      where: { id: subjectId },
-      select: { id: true },
-    });
-    if (!held) return;
-  }
+  // An existing profile needs nothing here either: the upsert changes none.
+  if (await namesOperatorGrant(db, subjectId)) return;
   await db.profiles.upsert({
     where: { id: subjectId },
     update: {},

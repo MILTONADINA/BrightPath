@@ -854,13 +854,10 @@ describe('Communication API', () => {
   });
 
   describe('createBulkNotificationRecords', () => {
-    it('should create bulk notifications', async () => {
+    it('refuses bulk notification creation without creating recipient records', async () => {
       mockPost.mockResolvedValue({ data: [{ id: 'n1' }] });
-      const res = await createBulkNotificationRecords([{ type: 'sms' }]);
-      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/bulk', {
-        notifications: [{ type: 'sms' }],
-      });
-      expect(res).toEqual([{ id: 'n1' }]);
+      await expect(createBulkNotificationRecords([{ type: 'sms' }])).rejects.toThrow('Bulk notification creation is not available');
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 

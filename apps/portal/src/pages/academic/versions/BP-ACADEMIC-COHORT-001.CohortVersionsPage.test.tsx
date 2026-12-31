@@ -27,7 +27,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ getCurrentOrganizationId: () => '50000000-0000-4000-8000-000000000001' }),
 }));
 // The pickers ask for a list only while the projection admits its capability.
-// The enrolment section (FR-039) shows nothing until a projection admits it.
+// The enrolment section (FR-048) shows nothing until a projection admits it.
 vi.mock('@/components/navigation/capability-projection/useCapabilityProjection', () => ({
   useIsOperationAdmitted: (operation: string) =>
     emittable(['BP-ACADEMIC-CALENDAR-001', 'BP-ACADEMIC-COHORT-001', 'BP-ACADEMIC-LEVEL-001']).has(operation),

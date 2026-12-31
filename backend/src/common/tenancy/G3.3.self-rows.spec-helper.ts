@@ -41,7 +41,7 @@ import {
   type RowResult,
 } from './G3.3.row-kit.spec-helper';
 
-async function sessionGuard(route: CompiledRoute): Promise<RowResult> {
+export async function sessionGuard(route: CompiledRoute): Promise<RowResult> {
   const answers = await controlAuthorityMatrix(route, 'SESSION');
   return {
     actual: Object.fromEntries(

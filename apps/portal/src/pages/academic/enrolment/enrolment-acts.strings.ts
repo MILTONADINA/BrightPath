@@ -1,4 +1,4 @@
-/** Words of the enrolment acts (feature 31 FR-039/FR-040). Server text is never shown. */
+/** Words of the enrolment acts (feature 31 FR-048/FR-040). Server text is never shown. */
 export const ENROLMENT_CREATE_OPERATION = 'BP-ENROLMENT-CREATE-001';
 /** The operation of the withdrawal page a member row links to. */
 export const WITHDRAW_OPERATION = 'BP-PROGRESSION-WITHDRAW-001';
@@ -11,6 +11,11 @@ export const OUTCOME_UNKNOWN =
 export const PREREQUISITE_UNUSABLE = 'That prerequisite cannot be used for this learner. Authorize it again.';
 
 const REFUSALS: Record<string, string> = {
+  ENROLMENT_SECTION_LINK_APPROVER_NOT_NAMED:
+    'The school has not named you to approve class links. A school administrator names approvers under School access.',
+  ENROLMENT_SECTION_LINK_SECOND_PERSON_REQUIRED: 'A different person must publish the link.',
+  ENROLMENT_SECTION_LINK_NOT_DRAFT: 'This link is no longer a draft.',
+  ENROLMENT_SECTION_LINK_TARGET_INVALID: 'That section cannot take this cohort. Choose another section.',
   'RELEASE.OPERATION.DISABLED': RELEASE_UNAVAILABLE,
   ENROLMENT_POLICY_INTENT_REUSED: 'This draft was already saved with different kinds. Refresh and try again.',
   ENROLMENT_POLICY_NOT_DRAFT: 'This version is already published. Draft a new version to change the policy.',

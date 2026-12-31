@@ -33,6 +33,8 @@ export class ConductSafetyAssignmentRowDto {
 }
 
 export class ConductSafetyAssignmentPageDto {
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+
   @ApiProperty({ type: [ConductSafetyAssignmentRowDto] })
   @Type(() => ConductSafetyAssignmentRowDto)
   data!: ConductSafetyAssignmentRowDto[];

@@ -68,6 +68,8 @@ const PINNED: Record<string, string> = {
   'communication.capability.self.read':
     'GET /api/v1/communication/capabilities',
   'communication.dispatch.accept': 'POST /api/v1/communication/dispatches',
+  'conduct.safety_assignment.list':
+    'GET /api/v1/disciplinary/conduct/schools/:organizationId/safety-assignments',
   'enrolment.existing_batch.validate': 'POST /api/v1/enrolment-batches',
   'enrolment.existing_batch.commit':
     'POST /api/v1/enrolment-batches/:batchId/commit',

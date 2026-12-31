@@ -392,6 +392,11 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 30 FR-096/FR-097 school set-up and feature 38's assignment list:
+  // one actor writes or reads; the routes name no second actor.
+  'academic.grade_level.create',
+  'academic.institution_level.set',
+  'conduct.safety_assignment.list',
   // Feature 38 FR-015: a holder of the stored named grant
   // transport.handover_authority.manage, with a second factor, issues, revokes
   // or lists alone; no role admits and the controller names no second actor.

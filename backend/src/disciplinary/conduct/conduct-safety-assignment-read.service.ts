@@ -47,6 +47,7 @@ export class ConductSafetyAssignmentReadService {
     });
     const data = rows.slice(0, limit);
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data,
       nextCursor: rows.length > limit ? data[data.length - 1].id : null,
     };

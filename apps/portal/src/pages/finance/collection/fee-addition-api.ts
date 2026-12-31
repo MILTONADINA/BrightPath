@@ -47,8 +47,9 @@ export async function listFeeAdditions(): Promise<FeeAddition[]> {
   const rows: FeeAddition[] = [];
   let cursor: string | null = null;
   do {
-    const query = cursor ? `?cursor=${cursor}` : '';
-    const { data } = await collectionRead(() =>
+    const query: string = cursor ? `?cursor=${cursor}` : '';
+    const { data }: { data: { rows: FeeAddition[]; next_cursor: string | null } } =
+      await collectionRead(() =>
       backendApi.get<{ rows: FeeAddition[]; next_cursor: string | null }>(
         `/finance/fee-additions${query}`,
       ),

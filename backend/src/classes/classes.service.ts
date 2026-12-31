@@ -9,6 +9,7 @@ import {
 import { listClassesForActor } from './classes-list-query.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
+  findHeldClass,
   findScopedClass,
   getScopedClassStudentCount,
   getScopedClassSubjects,
@@ -72,6 +73,10 @@ export class ClassesService {
     organizationScope: ActorOrganizationScope,
   ) {
     return findScopedClass(this.prisma, id, tenantId, organizationScope);
+  }
+
+  findHeld(id: string, tenantId: string, held: string[]) {
+    return findHeldClass(this.prisma, id, tenantId, held);
   }
 
   async update(

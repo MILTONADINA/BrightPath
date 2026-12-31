@@ -4,6 +4,7 @@ import {
   schoolCapabilityGrants,
   grantSchools,
   grantsAt,
+  type SchoolCapabilityClient,
 } from '../auth/role-grants/school-capability-grants.helper';
 import {
   requestGrantPrincipalId,
@@ -16,6 +17,23 @@ export interface AcademicPolicyActor {
   actorId: string;
   tenantId: string;
   organizationId: string;
+}
+
+export function policyScope(actor: AcademicPolicyActor) {
+  return { tenant_id: actor.tenantId, organization_id: actor.organizationId };
+}
+
+export async function requirePolicyGrant(
+  tx: SchoolCapabilityClient,
+  actor: AcademicPolicyActor,
+) {
+  const grants = await schoolCapabilityGrants(tx, {
+    tenantId: actor.tenantId,
+    principalId: actor.actorId,
+    capabilities: ['BP-ASSESSMENT-POLICY-001'],
+  });
+  if (!grantsAt(grants, actor.organizationId).length)
+    throw new ForbiddenException('Policy capability not granted');
 }
 
 /** Resolve the school from current grants and the server-owned profile only. */

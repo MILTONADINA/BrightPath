@@ -26,7 +26,12 @@ const signed = {
 
 function setup() {
   const db = new FakeAcademicDb();
-  return { db, service: new AcademicPublicationPolicyService(db.asPrisma()) };
+  return {
+    db,
+    service: new AcademicPublicationPolicyService(db.asPrisma(), {
+      requireNamedApproverInTransaction: jest.fn(),
+    }),
+  };
 }
 
 it('returns the current signed version and body, not a newer draft or superseded row', async () => {

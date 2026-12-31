@@ -4,7 +4,7 @@
  * caller's intent id so a retry of the same intent replays instead of duplicating.
  * Nothing is cached for offline use: the first-school portal is online-only (LB-18).
  */
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   createLmsDraftAssignment,
@@ -46,9 +46,23 @@ export function useLmsIntent(): [string, () => void] {
   return [intentId, renew];
 }
 
+/**
+ * One intent id per content as it is sent. The same body keeps its id across retries, a lost
+ * answer, a space that is trimmed and an edit that was undone; any other body gets its own.
+ */
+export function useLmsContentIntent(): (sent: unknown) => string {
+  const ids = useRef(new Map<string, string>());
+  return useCallback((sent) => {
+    const content = JSON.stringify(sent);
+    const id = ids.current.get(content) ?? newLmsIntentId();
+    ids.current.set(content, id);
+    return id;
+  }, []);
+}
+
 export function useCreateLmsDraft() {
-  return useMutation<Awaited<ReturnType<typeof createLmsDraftAssignment>>, LmsModelError, LmsCreateDraftInput>({
-    mutationFn: (input) => typed(() => createLmsDraftAssignment(input)),
+  return useMutation<Awaited<ReturnType<typeof createLmsDraftAssignment>>, LmsModelError, { input: LmsCreateDraftInput; intentId: string }>({
+    mutationFn: ({ input, intentId }) => typed(() => createLmsDraftAssignment(input, intentId)),
     retry: false,
   });
 }
@@ -57,9 +71,9 @@ export function useUpdateLmsDraft() {
   return useMutation<
     Awaited<ReturnType<typeof updateLmsDraftAssignment>>,
     LmsModelError,
-    { id: string; input: Parameters<typeof updateLmsDraftAssignment>[1] }
+    { id: string; intentId: string; input: Parameters<typeof updateLmsDraftAssignment>[1] }
   >({
-    mutationFn: ({ id, input }) => typed(() => updateLmsDraftAssignment(id, input)),
+    mutationFn: ({ id, input, intentId }) => typed(() => updateLmsDraftAssignment(id, input, intentId)),
     retry: false,
   });
 }

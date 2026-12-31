@@ -705,7 +705,3 @@ Detection: refusal metrics, protected-evidence audience alerts, conversion-aband
 - School hiring lead: provide the approved job, employment and outreach policy and reviewer/conflict rules.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
-
-## Join note, lane 2 (PROVISIONAL)
-
-The disabled release catalogue rows for the staff recruitment routes were taken out again at this join: catalogued, the routes fail the G3.3 authority-decider census (no decider) and the G3.6 nested-shape census (`fields`, `scores`). The routes stay uncatalogued, so a release-restricted runtime denies them.

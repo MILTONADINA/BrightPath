@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:fe9e74b751027a9209f780cc8d1c2efc23be5a7f069ae31a131a80804242612f",
-  "count": 3467,
+  "digest": "sha256:f451d468a967f9aba56564e484ada9bf7b04d3d1b505987f59f78ca3e53257a5",
+  "count": 3479,
   "unclassified_count": 67,
   "operations": [
     {
@@ -1614,6 +1614,20 @@
       "surface": "backend-http",
       "method": "GET",
       "path": "/api/v1/academic-publication/policy/current",
+      "owning_module": "academic-publication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/academic-publication/academic-publication-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/academic-publication/policy/drafts/pending",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/academic-publication/policy/drafts/pending",
       "owning_module": "academic-publication",
       "auth_class": "supabase-session",
       "guards": [
@@ -6348,6 +6362,58 @@
       "source": "backend/src/communication/communication-approvals.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/communication/audiences",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/audiences",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/audiences/comm-audience.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/audiences/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/audiences/drafts",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/audiences/comm-audience.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/audiences/drafts/:id/members",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/audiences/drafts/:id/members",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/audiences/comm-audience.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/audiences/member-candidates",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/audiences/member-candidates",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/audiences/comm-audience.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/communication/broadcast/recipient-counts",
       "surface": "backend-http",
       "method": "GET",
@@ -6620,6 +6686,32 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/comm-preference.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/quiet-hours-policies",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/quiet-hours-policies",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/communication/quiet-hours-policies/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/communication/quiet-hours-policies/drafts",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/communication/recipient-links/dispatchable",
@@ -17503,6 +17595,19 @@
       ],
       "public_marker": false,
       "source": "backend/src/security-ops/security-retention-policies.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/security-ops/round-appointment-options",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/security-ops/round-appointment-options",
+      "owning_module": "security-ops",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/security-ops/security-round-options.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/security-ops/round-appointments",
@@ -30204,6 +30309,32 @@
       "source": "backend/src/communication/communication-approvals.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/communication/audiences/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/communication/audiences/drafts",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/audiences/comm-audience.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/communication/audiences/drafts/:id/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/communication/audiences/drafts/:id/publish",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/audiences/comm-audience.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/communication/broadcasts",
       "surface": "backend-http",
       "method": "POST",
@@ -30519,6 +30650,32 @@
       ],
       "public_marker": false,
       "source": "backend/src/communication/communication-preview-check.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/communication/quiet-hours-policies/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/communication/quiet-hours-policies/drafts",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/communication/quiet-hours-policies/drafts/:id/sign",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/communication/quiet-hours-policies/drafts/:id/sign",
+      "owning_module": "communication",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/communication/quiet-hours-policy/comm-quiet-hours-policy.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/communication/recipient-links",

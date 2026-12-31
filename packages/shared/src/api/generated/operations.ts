@@ -315,6 +315,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/academic-publication/policy/drafts',
     tags: ['Academic Publication'],
   },
+  AcademicPublicationPolicyController_pending: {
+    method: 'GET',
+    path: '/api/v1/academic-publication/policy/drafts/pending',
+    tags: ['Academic Publication'],
+  },
   AcademicPublicationPolicyController_sign: {
     method: 'POST',
     path: '/api/v1/academic-publication/policy/drafts/{id}/sign',
@@ -3720,6 +3725,36 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrolment/schools/{organizationId}/cohort-section-links/section-options',
     tags: ['Enrolment'],
   },
+  CommAudienceController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listCandidates: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/member-candidates',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listDraftMembers: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/drafts/{id}/members',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences/drafts',
+    tags: ['Communication'],
+  },
+  CommAudienceController_listPublished: {
+    method: 'GET',
+    path: '/api/v1/communication/audiences',
+    tags: ['Communication'],
+  },
+  CommAudienceController_publish: {
+    method: 'POST',
+    path: '/api/v1/communication/audiences/drafts/{id}/publish',
+    tags: ['Communication'],
+  },
   CommDispatchAcceptController_accept: {
     method: 'POST',
     path: '/api/v1/communication/dispatches',
@@ -3823,6 +3858,26 @@ export const API_OPERATIONS = {
   CommPreferenceController_set: {
     method: 'POST',
     path: '/api/v1/communication/preferences',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/communication/quiet-hours-policies/drafts',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_listDrafts: {
+    method: 'GET',
+    path: '/api/v1/communication/quiet-hours-policies/drafts',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_listSigned: {
+    method: 'GET',
+    path: '/api/v1/communication/quiet-hours-policies',
+    tags: ['Communication'],
+  },
+  CommQuietHoursPolicyController_sign: {
+    method: 'POST',
+    path: '/api/v1/communication/quiet-hours-policies/drafts/{id}/sign',
     tags: ['Communication'],
   },
   CommercialOfferController_approve: {

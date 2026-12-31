@@ -1,6 +1,6 @@
 {
   "verdict": "PARTIAL",
-  "why_partial": "The duty rule and the ten security profile and redirect list routes are built and tested. No portal screen or menu entry exists (feature 33 names none), and generated files must be regenerated at the join: until then four tests are red on this head that are green on dev.",
+  "why_partial": "The duty rule and the ten security profile and redirect list routes are built and tested. No portal screen or menu entry exists (feature 33 names none), and generated files and inventories must be regenerated at the join: until then some tests that pass on dev are red on this head (listed in tests).",
   "head": "c746fa33d08cbc676d1e680974dce0274afa42a6",
   "head_note": "head is the last code commit; the commit that adds this report comes after it",
   "base": "2315b5d90ad032f2c68dc9079fb0915fda91ceb5",
@@ -88,11 +88,12 @@
     "No portal screen or menu entry for these ten routes (feature 33 names no screen)",
     "The other 18 routes on ed9960a5f1 were not lifted, nor its any-rostered-operator guard (backend/src/common/platform-operator on that branch), roster-file loader changes or migrations",
     "The routes are deny_only and have no execution identity, so release-restricted runtimes refuse them",
-    "Join step: regenerate backend/operation-catalogue.json and backend/openapi.json (then packages/shared, packages/dart-sdk and scripts/wire-contract-inventory.json)",
-    "Join step: node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings",
     "G3.3 'every catalogue entry has a row': already red on dev; it now also lists these 10 ids (no prover rows added)",
     "INV-AUTHZ-350 listed platform routes: already red on dev; these /platform/ routes are not in LISTED_PLATFORM_ROUTES",
-    "INV-AUTHZ-596 has no mutation run of its own beyond the two red runs in spec_map"
+    "INV-AUTHZ-596 has no mutation run of its own beyond the two red runs in spec_map",
+    "Join step 1: regenerate backend/operation-catalogue.json and backend/openapi.json, then packages/shared, packages/dart-sdk and scripts/wire-contract-inventory.json",
+    "Join step 2: node scripts/census-pins.mjs --write compiledBindings typedCatalogueBindings",
+    "Join step 3: regenerate docs/security/inventories/production-mode-admission-census.{json,md} (and its vendored copy under backend/test/fixtures/canonical-mount) and docs/security/inventories/portal-release-calls.{json,md}"
   ],
   "design_choices": [
     "PROVISIONAL: duty ids platform.security_profile.draft/.approve and platform.redirect_allowlist.draft/.approve",
@@ -122,7 +123,7 @@
     "8_no_key_like_values": "gitleaks v8.30.1 (checksum as CI pins) over origin/dev..HEAD: no leaks found"
   },
   "tests": {
-    "new_spec": "Tests: 18 passed, 18 total",
+    "new_spec": "Test Suites: 1 passed, 1 total; Tests: 18 passed, 18 total",
     "touched_folders": "jest src/common src/auth src/platform src/release-catalogue src/security-ops src/tenancy-lifecycle src/ux-journeys src/cohort-profiles",
     "head": "Test Suites: 29 failed, 1495 passed, 1524 total; Tests: 58 failed, 20623 passed, 20681 total",
     "dev_base": "Test Suites: 28 failed, 1495 passed, 1523 total; Tests: 54 failed, 20590 passed, 20644 total",
@@ -130,9 +131,14 @@
       "G5.5 census covers the whole compiled route graph (pins)",
       "G5.5 typed catalogue bindings defer (pins)",
       "G5.5 emergency disable (pins)",
-      "G3.6 resolves every HTTP catalogue binding (openapi.json not regenerated)"
+      "G3.6 resolves every HTTP catalogue binding (openapi.json not regenerated)",
+      "outside those folders: production-mode-admission-census.spec.ts, 3 tests ('missing build operation platform.redirect_allowlist.draft.create'; stale operation catalogue)",
+      "scripts/operation-catalogue.test.mjs, 2 tests (catalogue drift; join step 1)",
+      "scripts/check-portal-release-calls.test.mjs, test 21 (catalogue_entry_count 400 against a committed 390; join step 3; not re-proven after regeneration)"
     ],
-    "join_proof": "In a throwaway tree of the pre-merge head, regenerating the operation catalogue, openapi.json and the two pins cleared all ten UNRECOGNIZED_BINDING lines, G5.5 and the G3.6 resolve test; the two other G3.6 failures there were dev's own entries. Not repeated after merging the newer dev."
+    "join_proof": "Repeated on the merged head in a throwaway tree: after regenerating the operation catalogue, openapi.json, the two pins and the admission matrix, check-release-catalogue is back to dev's 24 failures, G5.5 passes, the admission census passes 3/3 (none of these routes is among its GAP rows), and G3.6 keeps only two failures that name other routes.",
+    "outside_folders": "158 backend specs outside those folders that enumerate routes, the catalogue or the feature specs were listed, 132 are in the unit jest config and ran: 8 suites failed on head; on dev the same suites fail except the admission census. The whole backend suite was not run.",
+    "script_tests": "node --test for operation-catalogue, check-portal-release-calls, check-role-reachability, check-migration-rls, check-wire-contract-roundtrip, check-production-env-census, release-artifact-http-census, unsaved-input-spec-literal, verify-session-custody-claims: head differs from dev only in the first two"
   },
   "checks": {
     "[36]": "PASS: 683 Flutter test files — 0 orphans (selftest PASS)",
@@ -144,6 +150,9 @@
     "check-release-catalogue": "head failures=34, dev failures=24; the 10 extra are UNRECOGNIZED_BINDING until the operation catalogue is regenerated",
     "check-wire-contract-roundtrip": "FAILS on dev too; head adds only 'scripts/wire-contract-inventory.json is stale' (join step)",
     "unbounded-queries": "PASS: 9137 backend files, 1941 findMany calls, zero unbounded",
-    "god-files": "PASS: 8578 source files scanned with four per-tree floors"
-  }
+    "god-files": "PASS: 8578 source files scanned with four per-tree floors",
+    "check-spec-traceability": "PASS: 574 clauses, 110 gates, 559 mechanical, 13 PROCESS, 0 UNENFORCED",
+    "gitleaks": "git --log-opts=origin/dev..HEAD: 'no leaks found', exit 0, run again before the push"
+  },
+  "edit_to_existing_dev_behaviour": "backend/src/common/session-custody/security-profile-lifecycle.dto.ts (ValidateBy 'securityProfileParametersKeys' on parameters): unknown top-level sections are now refused by the DTO with 400. The duty rule did not require it; without it, once openapi.json is regenerated G3.6 lists SecurityProfileDraftDto.parameters as unvalidated."
 }

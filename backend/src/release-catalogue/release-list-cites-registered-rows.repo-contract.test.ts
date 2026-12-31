@@ -823,6 +823,20 @@ const PENDING_REGISTRATION = [
   // registered ids are BP-SAAS-CATALOG-001 and BP-SAAS-ACTIVATE-001, which a
   // provisional row never borrows; each route has its own id and stays
   // disabled. Review: the verifier's report file, not yet written.
+  // J203, BM-242: no registered id for these retention acts. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'sync.retained_report.list',
+    requirement: 'BP-RETAINED-REPORT-LIST-001',
+    binding: 'GET /api/v1/sync/retained-reports',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'sync.retained_report.read',
+    requirement: 'BP-RETAINED-REPORT-READ-001',
+    binding: 'GET /api/v1/sync/retained-reports/:reportId',
+    ledger: 'BM-242',
+  },
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'platform.pricing.version.list',

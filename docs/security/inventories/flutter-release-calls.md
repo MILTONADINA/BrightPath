@@ -5,7 +5,7 @@ This source census includes generated mobile operations actually referenced by F
 It is a candidate v1 native operation set, not an enabled profile or custody evidence. Merge/activation waits for the owner-signed ADR-012 A2 (INV-SEC-077).
 Uncatalogued calls remain refused (503); this change adds no catalogue entry. Adapter sites are recorded in JSON.
 
-Operations: 92; catalogued: 19; uncatalogued: 73.
+Operations: 92; catalogued: 20; uncatalogued: 72.
 
 | Screen/feature (source) | Operation | Binding | Catalogued? | Verdict |
 | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ Operations: 92; catalogued: 19; uncatalogued: 73.
 | offline_preload (apps/flutter/lib/features/offline_preload/data/offline_preload_repository.dart:122) | backend:GET /api/v1/sync/datasets/:datasetId/preload | GET /api/v1/sync/datasets/:datasetId/preload | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/intent/intent_transport.dart:142) | backend:GET /api/v1/sync/intents/:intentId/status | GET /api/v1/sync/intents/:intentId/status | no | REFUSED_UNCATALOGUED |
 | core/offline (apps/flutter/lib/core/offline/lost_response_identity.dart:82) | backend:GET /api/v1/sync/native-offline/intents/:intentId | GET /api/v1/sync/native-offline/intents/:intentId | no | REFUSED_UNCATALOGUED |
-| core/offline (apps/flutter/lib/core/offline/pull/retained_report_client.dart:72) | backend:GET /api/v1/sync/retained-reports/:reportId | GET /api/v1/sync/retained-reports/:reportId | no | REFUSED_UNCATALOGUED |
+| core/offline (apps/flutter/lib/core/offline/pull/retained_report_client.dart:72) | backend:GET /api/v1/sync/retained-reports/:reportId | GET /api/v1/sync/retained-reports/:reportId | yes | REFUSED_NOT_INSTALLED_NATIVE |
 | grades (apps/flutter/lib/features/grades/providers/grade_roster_loader.dart:52) | backend:GET /api/v1/teacher/assessments/:assessmentId/roster | GET /api/v1/teacher/assessments/:assessmentId/roster | no | REFUSED_UNCATALOGUED |
 | timetable (apps/flutter/lib/features/timetable/providers/timetable_current_loader.dart:56) | backend:GET /api/v1/timetables/current | GET /api/v1/timetables/current | yes | PROFILE_REQUIRED |
 | timetable (apps/flutter/lib/features/timetable/providers/timetable_page_loader.dart:35) | backend:GET /api/v1/timetables/entries | GET /api/v1/timetables/entries | no | REFUSED_UNCATALOGUED |

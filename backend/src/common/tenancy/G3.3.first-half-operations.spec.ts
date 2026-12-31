@@ -132,6 +132,7 @@ import {
 } from './G3.3.grant-door-rows.spec-helper';
 import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 import { proveSchoolCapabilityRead } from './G3.3.school-capability-read-rows.spec-helper';
+import { proveRetainedReport } from './G3.3.retained-report-rows.spec-helper';
 import {
   proveLearnerRecord,
   proveSchoolRecord,
@@ -224,6 +225,7 @@ const PROVERS = {
   NAMED_SAFETY_READ: proveNamedSafetyRead,
   RESEARCH_CATALOGUE: proveResearchCatalogue,
   SCHOOL_CAPABILITY_READ: proveSchoolCapabilityRead,
+  RETAINED_REPORT: proveRetainedReport,
   SUBSCRIPTION_TERMS: proveSubscriptionTerms,
   TENANT_RESTRICTION: proveTenantRestriction,
   RELEASE_CONTROL: proveReleaseControl,
@@ -281,6 +283,12 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // J203, BM-242: stored grant and data scope. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  RETAINED_REPORT: [
+    'sync.retained_report.list',
+    'sync.retained_report.read',
+  ],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
@@ -793,6 +801,10 @@ const STEP_UP: readonly string[] = [
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
 const MFA_PROOF: readonly string[] = [
+  // J203, BM-242: retained metadata requires MFA. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.list',
+  'sync.retained_report.read',
   'platform.plan_entitlements.draft',
   'platform.plan_entitlements.publish',
   'platform.tenant.subscription_activate',

@@ -14541,6 +14541,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/sync/retained-reports',
     tags: ['Sync'],
   },
+  SyncRetainedReportController_list: {
+    method: 'GET',
+    path: '/api/v1/sync/retained-reports',
+    tags: ['Sync'],
+  },
   SyncRetainedReportController_read: {
     method: 'GET',
     path: '/api/v1/sync/retained-reports/{reportId}',

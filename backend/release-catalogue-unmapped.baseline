@@ -1229,7 +1229,6 @@ GET /api/v1/sync/datasets/:datasetId/preload
 GET /api/v1/sync/intents/:intentId/status
 GET /api/v1/sync/native-offline/error-registry
 GET /api/v1/sync/native-offline/intents/:intentId
-GET /api/v1/sync/retained-reports/:reportId
 GET /api/v1/teacher/:teacherId/assignment-stats
 GET /api/v1/teacher/activity-feed
 GET /api/v1/teacher/analytics/assignment-stats

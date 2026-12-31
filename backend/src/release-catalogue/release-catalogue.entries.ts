@@ -1445,6 +1445,67 @@ function notificationInboxEntry(
   };
 }
 
+/** J203 / feature 57 FR-035 reads; creation stays the FR-032 refusal (wave-b). */
+function retainedReportEntries(): CatalogueEntry[] {
+  const path = '/api/v1/sync/retained-reports';
+  const row = (
+    act: string,
+    binding: string,
+    projection: string,
+  ): CatalogueEntry => {
+    const id = `sync.retained_report.${act}`;
+    const requirement = `BP-RETAINED-REPORT-${act.toUpperCase()}`;
+    return {
+      catalogue_operation_id: id,
+      operation_class: 'BUSINESS_HTTP',
+      artifact_member: BACKEND_ARTIFACT_MEMBER,
+      binding,
+      client_versions: [],
+      requirement_id: `${requirement}-001`,
+      acceptance_ids: [`${requirement}-AC-001`],
+      scope_kind: 'TENANT_SCHOOL_RESOURCE',
+      authentication_class: 'USER',
+      dependencies: [],
+      data_class: 'TENANT_FINANCE',
+      effect_class: 'NONE',
+      idempotency: 'NONE',
+      gates: [
+        'supabase-session',
+        'aal2',
+        'stored-school-capability',
+        'reports.retained.read',
+        'finance.export.retrieve',
+        'manifest-admission',
+      ],
+      audit_policy:
+        act === 'read'
+          ? 'awaited-read-and-denial-audited'
+          : 'denial-audited-no-payload',
+      signals: [DENIAL_SIGNAL],
+      recovery_path: 'repeat online with fresh grants; never renew access',
+      purpose: `${act} retained finance export metadata`,
+      resource_scope: 'own report in granted school',
+      duty_separation: 'no approval or second actor',
+      projection,
+      effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+      deny_only: true,
+      semantic_digest: `sem.v1:${id}`,
+    };
+  };
+  return [
+    row(
+      'list',
+      `GET ${path}`,
+      'live report references, kind and observation time',
+    ),
+    row(
+      'read',
+      `GET ${path}/:reportId`,
+      'as-of identity, expiry and non-renewal',
+    ),
+  ];
+}
+
 const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   notificationInboxEntry(
     'notification.inbox.list',
@@ -1589,6 +1650,7 @@ const ACADEMIC_SCREEN_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
   );
 
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
+  ...retainedReportEntries(),
   ...[
     'list',
     'draft',

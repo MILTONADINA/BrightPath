@@ -1443,3 +1443,12 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
 
 ---
+
+## PROVISIONAL 2026-12-29: retained report reads (J203)
+
+- **FR-035** (J203, PROVISIONAL CTO ruling 2026-12-31, narrows FR-005): List and open require the named school permission `reports.retained.read` (label “Read retained reports”, second factor, nobody by default) AND the underlying `finance.export.retrieve` at the same school. Only `finance.export` is mapped; other kinds are closed. No support or impersonation. This read grant confers no write, export, renewal or offline storage authority. Creation stays refused under FR-032, so no screen or act writes a snapshot today; no revoke route is added.
+  - AC1: From the account menu in an unrestricted build, pick an own live report without entering an identifier. Display the as-of identity, observation time and expiry, not current data. Audit each open before disclosure; no disclosure if audit fails. Handle loading, empty, failure and refusal.
+  - AC2: For both GETs refuse absent grants, split schools, wrong tenant, missing second factor and support. Exclude other principals, schools, tenants, unmapped kinds and locked rows from the picker; recheck at open, retaining typed locks.
+  - AC3: Single-reader act, no approval. Both read bindings have distinct pending registrations, not release admission.
+  - AC4: Backend and portal type checks and source caps apply.
+  - Proof: `backend/src/sync/retained-reports.route.repo-contract.test.ts` (AppModule and whole-chain PGlite), `apps/portal/src/tests/routes/retained-reports.test.tsx`, backend and portal type checks.

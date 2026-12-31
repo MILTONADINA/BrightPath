@@ -139,6 +139,10 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       // Ledger BM-242, order O97; no verifier has run.
       'saas.catalog.offer_list',
       'security.release_evidence.record',
+      // J203, BM-242: no release identity. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+      // supervisor ruling 2026-12-23, owner confirms before main
+      'sync.retained_report.list',
+      'sync.retained_report.read',
       // J035/J041/J042: owner actions pending registration, not release-enabled.
       // merge-receipts/verifier-owner-claims-ee215018e4.json
       // supervisor ruling 2026-12-23, owner confirms before main

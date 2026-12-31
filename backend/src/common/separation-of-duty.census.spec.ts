@@ -876,6 +876,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // J203, BM-242: single-actor retention. Review: merge-receipts/verifier-j203-a0f5c956d8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'sync.retained_report.list',
+  'sync.retained_report.read',
   // Plan features: one operator drafts or reads; publishing is above.
   'platform.plan_entitlements.list',
   'platform.plan_entitlements.choices',

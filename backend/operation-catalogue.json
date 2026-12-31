@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:88b08da44344bfaab6672c03e38ac01bfc950557ca6d39bbd1bf22452ed7f9bd",
-  "count": 3515,
+  "digest": "sha256:f432d5598f33ec68f580a8372326a863c319a7eb57ab940c0fbbfe53dd5583bf",
+  "count": 3516,
   "unclassified_count": 67,
   "operations": [
     {
@@ -9308,7 +9308,7 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/finance/operation-decisions/operation-decision.controller.ts"
+      "source": "backend/src/finance/operation-decisions/operation-decision-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/operation-decisions/drafts",
@@ -9322,7 +9322,21 @@
         "SupabaseGuard"
       ],
       "public_marker": false,
-      "source": "backend/src/finance/operation-decisions/operation-decision.controller.ts"
+      "source": "backend/src/finance/operation-decisions/operation-decision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/finance/operation-decisions/school-options",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/finance/operation-decisions/school-options",
+      "owning_module": "finance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/finance/operation-decisions/operation-decision-read.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/finance/operations",

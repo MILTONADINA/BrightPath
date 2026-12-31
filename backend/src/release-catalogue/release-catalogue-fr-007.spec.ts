@@ -16,6 +16,20 @@ import { catalogueDigest } from './release-catalogue.tokens';
 
 /** Pinned id -> binding map: renaming or re-pointing an id must fail here. */
 const PINNED: Record<string, string> = {
+  // BM-242: freeze J196 decision bindings before release.
+  // Review: merge-receipts/verifier-connectors-e49ec4efa2.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'finance.governance.provider.list': 'GET /api/v1/finance/operation-decisions',
+  'finance.governance.provider.school_list':
+    'GET /api/v1/finance/operation-decisions/school-options',
+  'finance.governance.provider.draft_list':
+    'GET /api/v1/finance/operation-decisions/drafts',
+  'finance.governance.provider.draft':
+    'POST /api/v1/finance/operation-decisions/drafts',
+  'finance.governance.provider.publish':
+    'POST /api/v1/finance/operation-decisions/drafts/:draftId/publication',
+  'finance.governance.provider.revoke':
+    'POST /api/v1/finance/operation-decisions/:id/revocation',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).
   'platform.tenant.cancel':
     'POST /api/v1/platform/tenants/:tenantId/cancellations',

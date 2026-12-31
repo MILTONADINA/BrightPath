@@ -253,6 +253,18 @@ export const SCHOOL_CAPABILITIES: Readonly<
   },
   'finance.fund.allocate': { spec: '48:210', mfa: 'REQUIRED' },
   'finance.fund.correct': { spec: '48:211', mfa: 'REQUIRED' },
+  'finance.governance.provider.draft': {
+    spec: '75:335',
+    mfa: 'REQUIRED',
+    label: 'Draft payment provider decisions',
+    requirement: 'BP-PROVIDER-DECISION-001',
+  },
+  'finance.governance.provider.publish': {
+    spec: '75:335',
+    mfa: 'REQUIRED',
+    label: 'Publish payment provider decisions',
+    requirement: 'BP-PROVIDER-DECISION-001',
+  },
   'finance.plan.agree': { spec: '18:251', mfa: 'REQUIRED' },
   'finance.plan.referral.read': { spec: '18:38', mfa: 'NONE' },
   'finance.policy.threshold': { spec: '18:250', mfa: 'REQUIRED' },

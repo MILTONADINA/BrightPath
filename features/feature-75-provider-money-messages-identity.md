@@ -331,6 +331,12 @@ On 2026-10-09 the owner delegated every open decision raised by these specs ("fo
 - **Responsive/low-bandwidth**: payer screen under 40 KB, no images, polls with backoff, works on 3G; last-known-state caching in memory only (no money response in the service worker).
 - **WCAG 2.2 AA tests**: axe checks, TalkBack and VoiceOver reading of amount, currency and state, 48 dp touch targets on native, contrast checks, no timeout without warning.
 
+### FR-016 — School provider decisions (J196, PROVISIONAL)
+Named duties: `finance.governance.provider.draft` and `finance.governance.provider.publish` require a proven second factor; support sessions and foreign scopes are refused.
+AC1: list, draft and publish from a school menu, choosing from lists and typing no record id. A draft changes nothing; publishing by a second person writes the one decision the money gates read (`provider_operation_decisions`), for that school and operation only. Absence means denied. A decision switches no live provider on.
+AC2: one publisher revokes at once with a kept reason shown on the screen; the gate denies on the next read. Undoing a revoke is a new draft and a second person.
+Requirement ids are pending registration (ledger BM-242); every operation is off every release list.
+
 ## Compliance & Data Governance
 
 - **Data classes**: payer names and phone numbers (personal), account references (confidential), amounts (financial), provider tokens (secret-bearing); no card data class exists in BrightPath.

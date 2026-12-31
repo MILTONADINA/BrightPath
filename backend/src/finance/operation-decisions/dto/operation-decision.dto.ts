@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -83,6 +83,17 @@ export class OperationDecisionDraftDto {
   @ApiProperty({ format: 'date-time' })
   @IsISO8601({ strict: true })
   valid_to!: string;
+}
+
+export class OperationDecisionRevocationDto {
+  @ApiProperty({ maxLength: 500, description: 'Kept with the decision' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  reason!: string;
 }
 
 export class OperationDecisionListQueryDto {

@@ -8,13 +8,10 @@ import { Prisma } from '@prisma/client';
 import { AuditService } from '../../audit/audit.service';
 import type { SchoolGrantActor } from '../../common/school-grant-actor.helper';
 import { PrismaService } from '../../prisma/prisma.service';
-import type {
-  OperationDecisionDraftDto,
-  OperationDecisionListQueryDto,
-} from './dto/operation-decision.dto';
-import { decisionTerms, page, scoped } from './operation-decision-rows.helper';
+import type { OperationDecisionDraftDto } from './dto/operation-decision.dto';
+import { decisionTerms, scoped } from './operation-decision-rows.helper';
+import { recordDecisionAct } from './operation-decision-audit.helper';
 
-const RESOURCE = 'finance.provider_operation_decision';
 const conflict = (code: string, message: string) =>
   new ConflictException({ code, message });
 
@@ -65,7 +62,14 @@ export class OperationDecisionService {
           ...decisionTerms(payload),
         },
       });
-      await this.record(tx, actor, 'CREATE', row.id, organization_id);
+      await recordDecisionAct(
+        this.audit,
+        tx,
+        actor,
+        'CREATE',
+        row.id,
+        organization_id,
+      );
       return row;
     });
   }
@@ -110,7 +114,8 @@ export class OperationDecisionService {
         if (marked.count !== 1) {
           throw conflict('OPERATION.DECISION.PUBLISHED', 'Already published');
         }
-        await this.record(
+        await recordDecisionAct(
+          this.audit,
           tx,
           actor,
           'CREATE',
@@ -123,67 +128,31 @@ export class OperationDecisionService {
     );
   }
 
-  async revoke(actor: SchoolGrantActor, id: string) {
+  async revoke(actor: SchoolGrantActor, id: string, reason: string) {
     const where = { id, family: 'MONEY', ...scoped(actor) };
     return this.prisma.$transaction(async (tx) => {
       const changed = await tx.provider_operation_decisions.updateMany({
         where: { ...where, revoked_at: null },
-        data: { revoked_at: new Date() },
+        data: {
+          revoked_at: new Date(),
+          revoked_by: actor.userId,
+          revocation_reason: reason,
+        },
       });
       const row = await tx.provider_operation_decisions.findFirst({ where });
       if (!row) throw new NotFoundException('Record not found');
       if (changed.count === 0) {
         throw conflict('OPERATION.DECISION.REVOKED', 'Already revoked');
       }
-      await this.record(tx, actor, 'UPDATE', id, row.organization_id);
+      await recordDecisionAct(
+        this.audit,
+        tx,
+        actor,
+        'UPDATE',
+        id,
+        row.organization_id,
+      );
       return row;
     });
-  }
-
-  async list(actor: SchoolGrantActor, query: OperationDecisionListQueryDto) {
-    const limit = Math.min(query.limit ?? 25, 100);
-    const rows = await this.prisma.provider_operation_decisions.findMany({
-      where: {
-        family: 'MONEY',
-        ...scoped(actor),
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
-      },
-      orderBy: { id: 'asc' },
-      take: limit + 1,
-    });
-    return page(rows, limit);
-  }
-
-  async drafts(actor: SchoolGrantActor, query: OperationDecisionListQueryDto) {
-    const limit = Math.min(query.limit ?? 25, 100);
-    const rows = await this.prisma.provider_operation_decision_drafts.findMany({
-      where: {
-        ...scoped(actor),
-        ...(query.cursor ? { id: { gt: query.cursor } } : {}),
-      },
-      orderBy: { id: 'asc' },
-      take: limit + 1,
-    });
-    return page(rows, limit);
-  }
-
-  private record(
-    tx: Prisma.TransactionClient,
-    actor: SchoolGrantActor,
-    action: 'CREATE' | 'UPDATE',
-    resourceId: string,
-    schoolId: string,
-  ) {
-    return this.audit.logAwait(
-      {
-        tenantId: actor.tenantId,
-        userId: actor.userId,
-        action,
-        resourceType: RESOURCE,
-        resourceId,
-        schoolId,
-      },
-      { tx },
-    );
   }
 }

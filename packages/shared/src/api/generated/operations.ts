@@ -10540,16 +10540,6 @@ export const API_OPERATIONS = {
     path: '/api/v1/finance/operation-decisions/drafts',
     tags: ['Provider Operation Decisions'],
   },
-  OperationDecisionController_drafts: {
-    method: 'GET',
-    path: '/api/v1/finance/operation-decisions/drafts',
-    tags: ['Provider Operation Decisions'],
-  },
-  OperationDecisionController_list: {
-    method: 'GET',
-    path: '/api/v1/finance/operation-decisions',
-    tags: ['Provider Operation Decisions'],
-  },
   OperationDecisionController_publish: {
     method: 'POST',
     path: '/api/v1/finance/operation-decisions/drafts/{draftId}/publication',
@@ -10558,6 +10548,21 @@ export const API_OPERATIONS = {
   OperationDecisionController_revoke: {
     method: 'POST',
     path: '/api/v1/finance/operation-decisions/{id}/revocation',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionReadController_drafts: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions/drafts',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionReadController_list: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions',
+    tags: ['Provider Operation Decisions'],
+  },
+  OperationDecisionReadController_schools: {
+    method: 'GET',
+    path: '/api/v1/finance/operation-decisions/school-options',
     tags: ['Provider Operation Decisions'],
   },
   OperationEvidencePublicationsController_list: {

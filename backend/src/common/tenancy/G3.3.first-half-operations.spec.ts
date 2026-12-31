@@ -188,9 +188,11 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveProviderDuty } from './G3.3.provider-duty-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  PROVIDER_DUTY: proveProviderDuty,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -364,9 +366,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.institution_level.set',
@@ -583,6 +583,14 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.pricing.school_offer.draft',
     'platform.pricing.school_offer.approve',
   ],
+  PROVIDER_DUTY: [
+    'finance.governance.provider.list',
+    'finance.governance.provider.school_list',
+    'finance.governance.provider.draft_list',
+    'finance.governance.provider.draft',
+    'finance.governance.provider.publish',
+    'finance.governance.provider.revoke',
+  ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',
@@ -738,6 +746,12 @@ const MFA_PROOF: readonly string[] = [
   'platform.pricing.school_offer.approve',
   'profile.cells.draft',
   'profile.cells.publish',
+  'finance.governance.provider.list',
+  'finance.governance.provider.school_list',
+  'finance.governance.provider.draft_list',
+  'finance.governance.provider.draft',
+  'finance.governance.provider.publish',
+  'finance.governance.provider.revoke',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

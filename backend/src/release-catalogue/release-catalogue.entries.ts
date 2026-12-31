@@ -1258,6 +1258,49 @@ const NOTIFICATION_INBOX_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+function providerDecisionEntry(
+  action: string,
+  method: 'GET' | 'POST',
+  path: string,
+): CatalogueEntry {
+  const id = `finance.governance.provider.${action}`;
+  const write = method === 'POST';
+  return {
+    catalogue_operation_id: id,
+    operation_class: 'BUSINESS_HTTP',
+    artifact_member: BACKEND_ARTIFACT_MEMBER,
+    binding: `${method} /api/v1/finance/operation-decisions${path}`,
+    client_versions: [],
+    requirement_id: id,
+    acceptance_ids: [id],
+    scope_kind: 'TENANT_SCHOOL_RESOURCE',
+    authentication_class: 'USER',
+    dependencies: [],
+    data_class: 'FINANCE_POLICY',
+    effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+    idempotency: write ? 'INTENT_ID' : 'NONE',
+    gates: [
+      'bff-session-csrf',
+      'school-capability',
+      'aal2',
+      'manifest-admission',
+    ],
+    audit_policy: write
+      ? 'immutable-decision-facts'
+      : 'redacted-authorization-denial',
+    signals: [DENIAL_SIGNAL],
+    recovery_path:
+      'refresh the scoped list; replay the same intent or publication',
+    purpose:
+      'record permitted provider operations without routing or payment effects',
+    resource_scope: 'one leaf school in the authenticated tenant',
+    duty_separation: 'named publisher must differ from draft author',
+    projection: 'decision metadata without actor or account identifiers',
+    effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
+    semantic_digest: `sem.v1:${id}`,
+  };
+}
+
 export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   ...HANDOVER_AUTHORITY_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.
@@ -9260,6 +9303,13 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   },
   ...tenantLifecycleEntries(),
   ...ATTENDANCE_REGISTER_CORRECTION_CATALOGUE_ENTRIES,
+  // Feature 75 J196: PENDING REGISTRATION, on no release list.
+  providerDecisionEntry('list', 'GET', ''),
+  providerDecisionEntry('school_list', 'GET', '/school-options'),
+  providerDecisionEntry('draft_list', 'GET', '/drafts'),
+  providerDecisionEntry('draft', 'POST', '/drafts'),
+  providerDecisionEntry('publish', 'POST', '/drafts/:draftId/publication'),
+  providerDecisionEntry('revoke', 'POST', '/:id/revocation'),
 ];
 
 /**

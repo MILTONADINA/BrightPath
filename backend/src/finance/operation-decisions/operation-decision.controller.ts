@@ -1,11 +1,9 @@
 import {
   Body,
   Controller,
-  Get,
   Param,
   ParseUUIDPipe,
   Post,
-  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -21,7 +19,7 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { schoolGrantActor } from '../../common/school-grant-actor.helper';
 import {
   OperationDecisionDraftDto,
-  OperationDecisionListQueryDto,
+  OperationDecisionRevocationDto,
 } from './dto/operation-decision.dto';
 import { OperationDecisionService } from './operation-decision.service';
 
@@ -36,28 +34,6 @@ const PUBLISH = 'finance.governance.provider.publish';
 @Throttle({ short: { limit: 5, ttl: 1000 } })
 export class OperationDecisionController {
   constructor(private readonly decisions: OperationDecisionService) {}
-
-  @Get()
-  @StoredSchoolCapability(DRAFT, PUBLISH)
-  @RequireMfaProof()
-  @ApiOperation({ summary: 'List provider operation decisions (max 100)' })
-  list(
-    @Req() req: SchoolCapabilityRequest,
-    @Query() query: OperationDecisionListQueryDto,
-  ) {
-    return this.decisions.list(schoolGrantActor(req), query);
-  }
-
-  @Get('drafts')
-  @StoredSchoolCapability(DRAFT, PUBLISH)
-  @RequireMfaProof()
-  @ApiOperation({ summary: 'List provider operation decision drafts' })
-  drafts(
-    @Req() req: SchoolCapabilityRequest,
-    @Query() query: OperationDecisionListQueryDto,
-  ) {
-    return this.decisions.drafts(schoolGrantActor(req), query);
-  }
 
   @Post('drafts')
   @StoredSchoolCapability(DRAFT)
@@ -88,7 +64,8 @@ export class OperationDecisionController {
   revoke(
     @Req() req: SchoolCapabilityRequest,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: OperationDecisionRevocationDto,
   ) {
-    return this.decisions.revoke(schoolGrantActor(req), id);
+    return this.decisions.revoke(schoolGrantActor(req), id, dto.reason);
   }
 }

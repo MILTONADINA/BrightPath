@@ -166,6 +166,8 @@ describe('FR-010 prototype modules stay absent', () => {
       // school routes assert their owner capability with the TENANT_LIFECYCLE step-up;
       // the claim routes assert the grant (assertGranted). The ids are
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
+  // BM-242: J196 pending registration; supervisor ruling 2026-12-23.
+      ['/finance/provider-decisions', 'finance.governance.provider.draft'],
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
       // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the

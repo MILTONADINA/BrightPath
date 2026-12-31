@@ -1,4 +1,22 @@
 import type { SchoolGrantActor } from '../../common/school-grant-actor.helper';
+import type { PrismaService } from '../../prisma/prisma.service';
+
+/** Names of the granted schools, for choosing a school from a list. */
+export async function schoolNames(
+  prisma: PrismaService,
+  actor: SchoolGrantActor,
+) {
+  const items = await prisma.organizations.findMany({
+    where: {
+      tenant_id: actor.tenantId,
+      id: { in: actor.scope.organizationIds },
+    },
+    select: { id: true, name: true },
+    orderBy: { name: 'asc' },
+    take: 100,
+  });
+  return { items };
+}
 
 export function scoped(actor: SchoolGrantActor) {
   return {
@@ -10,6 +28,7 @@ export function scoped(actor: SchoolGrantActor) {
 export function page<T extends { id: string }>(rows: T[], limit: number) {
   const items = rows.slice(0, limit);
   return {
+    pagination: 'LIVE_KEYSET' as const,
     items,
     next_cursor: rows.length > limit ? items[items.length - 1].id : null,
   };

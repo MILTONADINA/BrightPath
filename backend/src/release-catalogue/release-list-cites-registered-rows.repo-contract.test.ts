@@ -362,6 +362,39 @@ const PENDING_REGISTRATION = [
     binding: 'GET /api/v1/learner-records/:family/versions',
     ledger: 'BM-236',
   },
+  // BM-242: J196 decisions have no registered requirement; supervisor ruling
+  // 2026-12-23, owner confirms before main.
+  ...[
+    [
+      'finance.governance.provider.list',
+      'GET /api/v1/finance/operation-decisions',
+    ],
+    [
+      'finance.governance.provider.school_list',
+      'GET /api/v1/finance/operation-decisions/school-options',
+    ],
+    [
+      'finance.governance.provider.draft_list',
+      'GET /api/v1/finance/operation-decisions/drafts',
+    ],
+    [
+      'finance.governance.provider.draft',
+      'POST /api/v1/finance/operation-decisions/drafts',
+    ],
+    [
+      'finance.governance.provider.publish',
+      'POST /api/v1/finance/operation-decisions/drafts/:draftId/publication',
+    ],
+    [
+      'finance.governance.provider.revoke',
+      'POST /api/v1/finance/operation-decisions/:id/revocation',
+    ],
+  ].map(([operation, binding]) => ({
+    operation,
+    binding,
+    requirement: operation,
+    ledger: 'BM-242',
+  })),
   // PENDING REGISTRATION (ledger BM-242, order O97): operator-roster operations
   // of feature 30 FR-091 and FR-093. Reason: no registered id names these acts
   // alone and a list-A id would widen a release list. Review: cloud report

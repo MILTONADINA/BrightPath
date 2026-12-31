@@ -69,6 +69,8 @@ const NO_ENTRY: Record<string, string> = {
 const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/owner/schools/topology',
   '/owner/settings/domain',
+  // BM-242: J196 pending registration; supervisor ruling 2026-12-23.
+  '/finance/provider-decisions',
   '/owner/settings/custom-domain',
   '/owner/settings/lifecycle',
   '/owner/settings/cancellation',

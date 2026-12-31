@@ -27603,6 +27603,8 @@ model provider_operation_decisions {
   valid_to        DateTime  @db.Timestamptz(6)
   revoked_at      DateTime? @db.Timestamptz(6)
   created_by      String    @db.Uuid
+  revoked_by      String?   @db.Uuid
+  revocation_reason String?
   created_at      DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, id], map: "provider_operation_decisions_scope_key")

@@ -12,3 +12,11 @@ One small round:
    the case list, communication.moderation.triage; a holder of moderation.view only opens a single case he is sent to (no list, no menu entry). The emergency menu entry shows
    for a holder of ANY emergency grant. communication.outbox.read stays closed: do not open the dispatch status screen.
 Test first for the changed admission, then code; rerun only the tests the report names and those of FR-024a. No new holder, role or route beyond the rulings.
+
+## SELF-CHECK BEFORE YOU REPORT DONE (CTO; answer every point, per item, in the report)
+1. Menu entry for every screen. 2. Things are picked from lists: no typed or pasted id. 3. The route is mounted. 4. Admitted by a stored grant (or the recorded owner the spec names).
+5. A release catalogue row for EVERY route the screen calls, reads too (own pending id, on no release list, PINNED line added, unmapped baseline only shrinks).
+6. A test through the real guard chain: it admits, and it refuses without the grant, for another school and for a support session.
+7. Whole-project `npx tsc --noEmit -p tsconfig.json` (backend) and the portal type check pass on the final commit.
+8. No made-up value that looks like a key, token or secret: write `'x'.repeat(40)`.
+Prefer finishing WHOLE items over touching many.

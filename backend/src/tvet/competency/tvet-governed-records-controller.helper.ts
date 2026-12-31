@@ -2,6 +2,7 @@ import type { AuthenticatedRequest } from '../../auth/authenticated-request.inte
 import type {
   TvetAssessorQualificationRequestDto,
   TvetGovernedQueryDto,
+  TvetGovernedRequestDto,
   TvetGovernedReviewDto,
   TvetPlacementRecordRequestDto,
 } from '../dto/tvet-governed-records.dto';
@@ -14,14 +15,11 @@ import type {
   ProducerSubmission,
 } from './tvet-producer-submission.types';
 
-type Family = Extract<
-  ProducerFamily,
-  'competency_assessor_qualifications' | 'placement_records'
->;
+type Family = ProducerFamily;
 
 /** The author is the authenticated principal, never a body field. */
-function decision(
-  dto: TvetAssessorQualificationRequestDto | TvetPlacementRecordRequestDto,
+export function governedDecision(
+  dto: TvetGovernedRequestDto,
   authorId: string,
 ) {
   return {
@@ -34,7 +32,7 @@ function decision(
   };
 }
 
-async function submit(
+export async function submitGovernedRequest(
   service: TvetGovernedProducersService,
   req: AuthenticatedRequest,
   organizationId: string,
@@ -51,26 +49,31 @@ export function submitQualificationRequest(
   req: AuthenticatedRequest,
   dto: TvetAssessorQualificationRequestDto,
 ) {
-  return submit(service, req, dto.organization_id, (authorId) => {
-    // Absent values stay absent: the stored shape refuses what is missing.
-    const change =
-      dto.action === 'withdraw'
-        ? { action: 'withdraw', qualificationId: dto.qualification_id }
-        : {
-            action: 'grant',
-            staffId: dto.staff_id,
-            ruleVersionId: dto.rule_version_id ?? null,
-            unitKey: dto.unit_key ?? null,
-            external: dto.external,
-          };
-    return {
-      family: 'competency_assessor_qualifications',
-      input: {
-        ...decision(dto, authorId),
-        ...change,
-      } as AssessorQualificationChange,
-    };
-  });
+  return submitGovernedRequest(
+    service,
+    req,
+    dto.organization_id,
+    (authorId) => {
+      // Absent values stay absent: the stored shape refuses what is missing.
+      const change =
+        dto.action === 'withdraw'
+          ? { action: 'withdraw', qualificationId: dto.qualification_id }
+          : {
+              action: 'grant',
+              staffId: dto.staff_id,
+              ruleVersionId: dto.rule_version_id ?? null,
+              unitKey: dto.unit_key ?? null,
+              external: dto.external,
+            };
+      return {
+        family: 'competency_assessor_qualifications',
+        input: {
+          ...governedDecision(dto, authorId),
+          ...change,
+        } as AssessorQualificationChange,
+      };
+    },
+  );
 }
 
 export function submitPlacementRecordRequest(
@@ -78,16 +81,21 @@ export function submitPlacementRecordRequest(
   req: AuthenticatedRequest,
   dto: TvetPlacementRecordRequestDto,
 ) {
-  return submit(service, req, dto.organization_id, (authorId) => ({
-    family: 'placement_records',
-    input: {
-      ...decision(dto, authorId),
-      attachmentId: dto.attachment_id,
-      partnerId: dto.partner_id,
-      baseVersion: dto.base_version,
-      withdrawn: dto.withdrawn,
-    },
-  }));
+  return submitGovernedRequest(
+    service,
+    req,
+    dto.organization_id,
+    (authorId) => ({
+      family: 'placement_records',
+      input: {
+        ...governedDecision(dto, authorId),
+        attachmentId: dto.attachment_id,
+        partnerId: dto.partner_id,
+        baseVersion: dto.base_version,
+        withdrawn: dto.withdrawn,
+      },
+    }),
+  );
 }
 
 export async function reviewGovernedRequest(

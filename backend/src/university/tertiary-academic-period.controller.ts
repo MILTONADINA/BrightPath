@@ -16,50 +16,75 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import type { RoleScopedRequest } from '../auth/roles.guard';
+import {
+  SchoolCapability,
+  SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
+} from '../auth/role-grants/school-capability.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { PrismaService } from '../prisma/prisma.service';
+import { AcademicPeriodDraftView } from './dto/tertiary-academic-period-draft.dto';
+import {
+  assertPublishableDraft,
+  draftAcademicPeriod,
+  listAcademicPeriodDrafts,
+  periodContext,
+} from './university-academic-period-draft.helper';
 import {
   AcademicPeriodQueryDto,
   CreateAcademicPeriodVersionDto,
 } from './dto/tertiary-academic-period.dto';
 import { UniversityAcademicPeriodService } from './university-academic-period.service';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
 import {
   UniversityTertiaryAcademicPeriodVersionView,
   UniversityTertiaryAcademicPeriodWriteView,
 } from './dto/university-tertiary-response.dto';
 
-const PERIOD_ROLES = [
-  UserRole.ADMIN,
-  UserRole.VICE_CHANCELLOR,
-  UserRole.DEPUTY_VICE_CHANCELLOR,
-  UserRole.REGISTRAR,
-] as const;
-
-/**
- * TertiaryAcademicPeriodController — FR-002 / BP-BLUEPRINT-0504-001.
- * Academic periods are effective-dated versions chosen by the institution, not
- * inferred from labels. Publishing a calendar date never publishes results.
- */
+/** FR-002 / BP-BLUEPRINT-0504-001: a calendar date never publishes results. */
 @ApiTags('Tertiary Academic Periods')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tertiary/academic-periods')
-@UseGuards(SupabaseGuard, RolesGuard)
+@UseGuards(SupabaseGuard, SchoolCapabilityGuard)
+@SchoolCapability('BP-ACADEMIC-CALENDAR-001')
 export class TertiaryAcademicPeriodController {
   constructor(
     private readonly service: UniversityAcademicPeriodService,
     private readonly reads: UniversityAcademicPeriodReadService,
+    private readonly prisma: PrismaService,
   ) {}
 
+  @Post('drafts')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Draft an academic period version (FR-002)' })
+  @ApiResponse({ status: 201, type: AcademicPeriodDraftView })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  @ApiResponse({ status: 409, description: 'Reused intent' })
+  draft(
+    @Body() dto: CreateAcademicPeriodVersionDto,
+    @Req() req: SchoolCapabilityRequest,
+  ) {
+    return draftAcademicPeriod(this.prisma, periodContext(req), dto);
+  }
+
+  @Get('drafts')
+  @ApiOperation({
+    summary: 'List up to 100 academic period drafts of one school (FR-002)',
+  })
+  @ApiResponse({ status: 200, type: [AcademicPeriodDraftView] })
+  @ApiResponse({ status: 403, description: 'Forbidden' })
+  listDrafts(
+    @Query() query: AcademicPeriodQueryDto,
+    @Req() req: SchoolCapabilityRequest,
+  ) {
+    return listAcademicPeriodDrafts(this.prisma, periodContext(req), query);
+  }
+
   @Post('versions')
-  @Roles(...PERIOD_ROLES)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      'Append an effective-dated academic period version and publish its calendar (FR-002)',
+      'Publish a drafted academic period version; not by its author (FR-002)',
   })
   @ApiResponse({
     status: 200,
@@ -74,15 +99,16 @@ export class TertiaryAcademicPeriodController {
     description:
       'Model not selected, invalid timezone, missing or invalid date, invalid interval order or break outside term',
   })
-  createVersion(
+  async createVersion(
     @Body() dto: CreateAcademicPeriodVersionDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
   ) {
-    return this.service.createVersion(universityAuthorizationContext(req), dto);
+    const context = periodContext(req);
+    await assertPublishableDraft(this.prisma, context, dto);
+    return this.service.createVersion(context, dto);
   }
 
   @Get(':periodKey/versions')
-  @Roles(...PERIOD_ROLES)
   @ApiOperation({
     summary:
       'List up to 100 versions of one academic period, oldest first (FR-002)',
@@ -96,17 +122,12 @@ export class TertiaryAcademicPeriodController {
   listVersions(
     @Param('periodKey') periodKey: string,
     @Query() query: AcademicPeriodQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
   ) {
-    return this.reads.listVersions(
-      universityAuthorizationContext(req),
-      periodKey,
-      query,
-    );
+    return this.reads.listVersions(periodContext(req), periodKey, query);
   }
 
   @Get(':periodKey/effective')
-  @Roles(...PERIOD_ROLES)
   @ApiOperation({
     summary:
       'Resolve the academic period version effective on a calendar date (FR-002)',
@@ -121,12 +142,8 @@ export class TertiaryAcademicPeriodController {
   effectiveOn(
     @Param('periodKey') periodKey: string,
     @Query() query: AcademicPeriodQueryDto,
-    @Req() req: RoleScopedRequest,
+    @Req() req: SchoolCapabilityRequest,
   ) {
-    return this.reads.effectiveOn(
-      universityAuthorizationContext(req),
-      periodKey,
-      query,
-    );
+    return this.reads.effectiveOn(periodContext(req), periodKey, query);
   }
 }

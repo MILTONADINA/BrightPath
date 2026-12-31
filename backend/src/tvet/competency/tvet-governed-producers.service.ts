@@ -31,8 +31,8 @@ import {
 
 export const TVET_PRODUCER_APPROVERS = Symbol('TVET_PRODUCER_APPROVERS');
 /** Internal application boundary for J160/J162; callers supply authenticated
- * principal + tenant, not client-selected actor IDs. No HTTP operation or release
- * admission is introduced. Pattern: tvet-competency-units.service.ts:36-51.
+ * principal + tenant, not client-selected actor IDs. The HTTP routes are on no
+ * release list. Pattern: tvet-competency-units.service.ts:36-51.
  */
 @Injectable()
 export class TvetGovernedProducersService {

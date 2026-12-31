@@ -15,7 +15,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-class TvetGovernedDecisionDto {
+export class TvetGovernedDecisionDto {
   @ApiProperty({ format: 'uuid' }) @IsUUID() intent_id!: string;
   @ApiProperty({ format: 'uuid' }) @IsUUID() organization_id!: string;
   @ApiProperty() @IsString() @IsNotEmpty() @MaxLength(2000) reason!: string;
@@ -26,7 +26,7 @@ class TvetGovernedDecisionDto {
   evidence_ref!: string;
 }
 
-class TvetGovernedRequestDto extends TvetGovernedDecisionDto {
+export class TvetGovernedRequestDto extends TvetGovernedDecisionDto {
   @ApiProperty({ format: 'date-time' })
   @IsISO8601({ strict: true })
   effective_from!: string;

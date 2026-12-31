@@ -7,6 +7,8 @@ import {
   Optional,
   SetMetadata,
 } from '@nestjs/common';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { sessionSecondFactorProven } from '../university/university-authorization-context.helper';
 import { Reflector } from '@nestjs/core';
 import type {
   InstitutionRulesCapability,
@@ -58,7 +60,16 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
     const organizationIds =
       required && this.grants && tenantId && actorId
         ? leavesGrantingRule(
-            await this.grants.grantsFor(tenantId, actorId),
+            await this.grants.grantsFor(tenantId, actorId, {
+              required,
+              secondFactorVerified: sessionSecondFactorProven(
+                request as RoleScopedRequest,
+                actorId,
+              ),
+              impersonated: Boolean(
+                request.user?.actorSub || request.user?.impersonationSessionId,
+              ),
+            }),
             required,
           )
         : [];

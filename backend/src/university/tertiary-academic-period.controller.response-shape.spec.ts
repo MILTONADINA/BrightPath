@@ -1,8 +1,11 @@
+import type { Prisma } from '@prisma/client';
+import { selectHonouringPrisma } from '../common/testing/prisma-select.spec-helper';
 import { routeResponseMismatches } from '../common/testing/response-shape.spec-helper';
+import { PrismaService } from '../prisma/prisma.service';
 import { TertiaryAcademicPeriodController } from './tertiary-academic-period.controller';
 import { UniversityAcademicPeriodReadService } from './university-academic-period-read.service';
 import { UniversityAcademicPeriodService } from './university-academic-period.service';
-import { universityTestRequest } from './university-test-context.spec-helper';
+import { buildTertiaryPrisma } from './university-tertiary-prisma.spec-helper';
 import {
   publishesArray,
   tertiaryShapeController,
@@ -39,12 +42,28 @@ const shape = (handler: string, body: unknown) =>
 /** INV-CONTRACT-023: the period write and reads publish their result and `toPeriodVersion`. */
 describe('INV-CONTRACT-023 tertiary academic period responses match their published DTOs', () => {
   it('createVersion (applied, replayed), listVersions and effectiveOn, with and without a break', async () => {
+    const tables = { organizations: [{ id: SCHOOL, tenant_id: TENANT }] };
+    // Another person's stored draft of each publication.
+    const drafts = [version('p-1', 0, true), version('p-2', 1, false)];
+    const prisma = Object.assign(buildTertiaryPrisma(tables), {
+      $queryRaw: (query: Prisma.Sql) =>
+        Promise.resolve(
+          drafts
+            .filter((d) => d.intent_id === query.values[1])
+            .map((payload) => ({ payload, author_id: 'user-2' })),
+        ),
+    });
     const controller = await tertiaryShapeController(
       TertiaryAcademicPeriodController,
       [UniversityAcademicPeriodService, UniversityAcademicPeriodReadService],
-      { organizations: [{ id: SCHOOL, tenant_id: TENANT }] },
+      tables,
+      [{ provide: PrismaService, useValue: selectHonouringPrisma(prisma) }],
     );
-    const req = universityTestRequest(TENANT, 'user-1', 'registrar', null);
+    const req = {
+      user: { sub: 'user-1' },
+      tenantId: TENANT,
+      organizationScope: { tenantWide: false, organizationIds: [SCHOOL] },
+    };
     const v1 = await controller.createVersion(version('p-1', 0, true), req);
     const replay = await controller.createVersion(version('p-1', 0, true), req);
     const v2 = await controller.createVersion(version('p-2', 1, false), req);

@@ -37,7 +37,8 @@ export const FACILITY_TYPE_DRAFT_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
       recovery_path: 'repeat for the same intent_id',
       purpose: 'draft one revision of a work-order type',
       resource_scope: 'one leaf school inside the session tenant',
-      duty_separation: 'a manage holder drafts; another appointed person publishes',
+      duty_separation:
+        'a manage holder drafts; another appointed person publishes',
       projection: 'the stored draft',
       effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
       deny_only: true,
@@ -79,7 +80,8 @@ export const FACILITY_TYPE_DRAFT_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
       catalogue_operation_id: 'facility.workorder_type.draft.publish',
       operation_class: 'BUSINESS_HTTP',
       artifact_member: 'backend',
-      binding: 'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
+      binding:
+        'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
       client_versions: [],
       requirement_id: 'BP-FACILITY-WORKTYPE-DRAFT-001',
       acceptance_ids: ['BP-FACILITY-WORKTYPE-DRAFT-AC-001'],
@@ -101,7 +103,8 @@ export const FACILITY_TYPE_DRAFT_CATALOGUE_ENTRIES: readonly CatalogueEntry[] =
       recovery_path: 'repeat for the same intent_id',
       purpose: 'publish the reviewed draft as the current appointee',
       resource_scope: 'one leaf school inside the session tenant',
-      duty_separation: 'nobody who wrote a revision publishes it; fresh step-up',
+      duty_separation:
+        'nobody who wrote a revision publishes it; fresh step-up',
       projection: 'the published type version',
       effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
       deny_only: true,

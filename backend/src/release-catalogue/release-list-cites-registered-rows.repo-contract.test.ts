@@ -54,7 +54,8 @@ const PENDING_REGISTRATION = [
   {
     operation: 'facility.workorder_type.draft.publish',
     requirement: 'BP-FACILITY-WORKTYPE-DRAFT-001',
-    binding: 'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
+    binding:
+      'POST /api/v1/security-ops/work-order-types/drafts/:draftId/publish',
     ledger: 'BM-242',
   },
   // PENDING REGISTRATION: the work-order list the site-safety screen picks from

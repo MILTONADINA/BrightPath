@@ -79,7 +79,10 @@ export class SecurityWorkOrderTypeDraftsController {
   @RequireSecurityCapability('facility.workorder.manage')
   @ApiOperation({ summary: 'Publish the reviewed draft as its appointee' })
   @ProjectedResponse(WorkOrderTypePublished, { created: true })
-  @ApiResponse({ status: 403, description: 'Not appointed, author, or step-up' })
+  @ApiResponse({
+    status: 403,
+    description: 'Not appointed, author, or step-up',
+  })
   @ApiResponse({ status: 409, description: 'The draft changed or is stale' })
   async publish(
     @Param('draftId', ParseUUIDPipe) draftId: string,

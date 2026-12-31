@@ -404,9 +404,7 @@ describe('J132 drafted by a manage holder, published by another appointee', () =
         created_by: SECOND,
       }),
     ]);
-    expect(drafts()).toEqual([
-      expect.objectContaining({ drafted_by: PERSON }),
-    ]);
+    expect(drafts()).toEqual([expect.objectContaining({ drafted_by: PERSON })]);
     expect(w.db.user_roles.rows).toEqual([]);
   });
 
@@ -596,8 +594,7 @@ describe.each([
 describe('J131 incident-evidence drafts take the session’s proven factor', () => {
   const draftIncident = () =>
     http().post(`${RETENTION}/drafts`).send(policy('incident_evidence'));
-  const incidentDrafts = () =>
-    records.rows('security_retention_policy_drafts');
+  const incidentDrafts = () => records.rows('security_retention_policy_drafts');
 
   it('asks a holder without the factor to step up and writes nothing', async () => {
     holds(PERSON, 'security.incident.review');
@@ -618,8 +615,7 @@ describe('J131 incident-evidence drafts take the session’s proven factor', () 
   it('never steps up a person with no grant, or one held elsewhere', async () => {
     caller = PERSON;
     for (const grantElsewhere of [false, true]) {
-      if (grantElsewhere)
-        holds(PERSON, 'security.incident.review', SIBLING);
+      if (grantElsewhere) holds(PERSON, 'security.incident.review', SIBLING);
       const refused = await draftIncident().expect(403);
       expect(codeOf(refused.body)).toBe('SECURITY.CAPABILITY.REQUIRED');
     }

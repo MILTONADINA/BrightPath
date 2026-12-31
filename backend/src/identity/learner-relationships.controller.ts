@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -114,6 +115,10 @@ export class LearnerRelationshipsController {
     const ctx = relationshipActorContext(req);
     const current = await this.relationships.read(ctx, id);
     this.release.purpose(current.purpose);
+    // P3-34: even a narrow or supersede could end access unilaterally.
+    if (current.purpose === 'guardian') {
+      throw new ForbiddenException({ code: 'GUARDIAN_REVIEW_REQUIRED' });
+    }
     this.release.capability(
       req.authorizedRoles ?? [],
       relationshipWriteCapability(current.purpose as RelationshipPurpose),

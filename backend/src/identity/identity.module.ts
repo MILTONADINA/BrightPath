@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { GuardianReviewController } from './guardian-review.controller';
+import { GuardianReviewService } from './guardian-review.service';
 import { ReleaseAdmissionSetModule } from '../release-authority/release-admission-set.provider';
 import { RelationshipReleaseGate } from './learner-relationships-release.guard';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -43,8 +46,14 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
  * ships dark behind the per-requirement release gate (FR-005).
  */
 @Module({
-  imports: [PrismaModule, ReleaseAdmissionSetModule, EmailModule],
+  imports: [
+    PrismaModule,
+    ReleaseAdmissionSetModule,
+    EmailModule,
+    ApproverGrantsModule,
+  ],
   controllers: [
+    GuardianReviewController,
     IdentityAccountController,
     IdentityContactChangeController,
     IdentityContactChangeOperatorController,
@@ -56,6 +65,7 @@ import { INVITATION_POLICY_PORTS_PROVIDER } from './invitation-policy-ports.prov
     LearnerRelationshipsSelfController,
   ],
   providers: [
+    GuardianReviewService,
     RelationshipReleaseGate,
     IdentityAccountService,
     IdentityInvitationsService,

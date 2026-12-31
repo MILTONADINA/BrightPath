@@ -33,6 +33,10 @@ const IdentityAcceptInvitationPage = lazyWithRetry(
   () => import("@/pages/identity/IdentityAcceptInvitationPage"),
   "IdentityAcceptInvitationPage",
 );
+const GuardianReviewPage = lazyWithRetry(
+  () => import("@/pages/identity/GuardianReviewPage"),
+  "GuardianReviewPage",
+);
 const LearnerRelationshipsPage = lazyWithRetry(
   () => import("@/pages/identity/LearnerRelationshipsPage"),
   "LearnerRelationshipsPage",
@@ -56,6 +60,7 @@ export const identityRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/administrator-invitations", AdministratorInvitationPage),
   rbacRoute("/identity/invitations", IdentityInvitationsPage),
   rbacRoute("/learners/:learnerId/relationships", LearnerRelationshipsPage),
+  selfScopedRoute("/identity/guardian-reviews", GuardianReviewPage),
   selfScopedRoute("/identity/contexts", IdentityContextsPage),
   selfScopedRoute("/identity/account", IdentityAccountPage),
 ];

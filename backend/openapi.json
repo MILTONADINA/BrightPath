@@ -23851,7 +23851,8 @@
                 "university.research_examiner_appointment",
                 "university.research_result_issue",
                 "university.research_data_grant_issue",
-                "cohort_section_link"
+                "cohort_section_link",
+                "guardian_review"
               ]
             }
           },
@@ -213410,6 +213411,156 @@
         ]
       }
     },
+    "/api/v1/identity/schools/{organizationId}/guardian-reviews": {
+      "get": {
+        "operationId": "GuardianReviewController_list",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GuardianReviewPageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Named guardian reviewer required"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Page current guardian relationships for independent review",
+        "tags": [
+          "Identity"
+        ]
+      },
+      "post": {
+        "operationId": "GuardianReviewController_decide",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardianReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/GuardianReviewResultDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Named guardian reviewer required"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Propose or independently confirm a guardian hold or withdrawal",
+        "tags": [
+          "Identity"
+        ]
+      }
+    },
     "/api/v1/identity/principal-bindings": {
       "post": {
         "operationId": "IdentityAccountController_bind",
@@ -236109,7 +236260,8 @@
               "university.research_examiner_appointment",
               "university.research_result_issue",
               "university.research_data_grant_issue",
-              "cohort_section_link"
+              "cohort_section_link",
+              "guardian_review"
             ]
           },
           "person_id": {
@@ -236245,7 +236397,8 @@
               "university.research_examiner_appointment",
               "university.research_result_issue",
               "university.research_data_grant_issue",
-              "cohort_section_link"
+              "cohort_section_link",
+              "guardian_review"
             ]
           },
           "reason": {
@@ -365782,6 +365935,110 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "GuardianReviewItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "number"
+          },
+          "learner": {
+            "type": "string"
+          },
+          "guardian": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "can_confirm": {
+            "type": "boolean"
+          },
+          "proposal_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "learner",
+          "guardian",
+          "state",
+          "can_confirm"
+        ]
+      },
+      "GuardianReviewPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GuardianReviewItemDto"
+            }
+          },
+          "next": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "GuardianReviewDto": {
+        "type": "object",
+        "properties": {
+          "relationship_id": {
+            "type": "string"
+          },
+          "intent_id": {
+            "type": "string"
+          },
+          "proposal_id": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "number"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "age_dispute",
+              "custody_dispute",
+              "account_restriction",
+              "withdrawal"
+            ]
+          },
+          "evidence": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "relationship_id",
+          "intent_id",
+          "expected_version",
+          "reason",
+          "evidence"
+        ]
+      },
+      "GuardianReviewResultDto": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
         ]
       },
       "IdentityPrincipalBindingDto": {

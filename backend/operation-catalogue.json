@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:e5f5f5220bb6420fa30ecc4643642f046cbf189c019d58b4bc5c2e90edf876de",
-  "count": 3413,
+  "digest": "sha256:4f8f9ac2708abc408def513522808c3d6930daee142d286b193ecc569b1662cd",
+  "count": 3415,
   "unclassified_count": 67,
   "operations": [
     {
@@ -11420,6 +11420,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/identity-account.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/identity/schools/:organizationId/guardian-reviews",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/identity/schools/:organizationId/guardian-reviews",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/immunizations/coverage",
@@ -34761,6 +34775,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/identity-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/identity/schools/:organizationId/guardian-reviews",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/identity/schools/:organizationId/guardian-reviews",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/identity/users/:userId/recovery-link",

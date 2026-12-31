@@ -84,6 +84,33 @@
 **Owned requirements:** BP-ACCOUNT-AGE-TRANSITION-001  
 **Acceptance scenarios:** see US-21.7 under Acceptance Criteria
 
+#### P3-34 PROVISIONAL guardian transition table (US-21.5, US-21.7, FR-013, FR-016)
+
+Guardian authority only, not permission to change a principal's global account,
+other learners, or other purposes. BP-GUARDIAN-REVIEW-001 (BM-242, pending
+registration, no release admission). Use the existing FR-011 version and outbox.
+
+| From | Reviewed evidence | Result at second decision |
+| --- | --- | --- |
+| active or narrowed | disputed age, custody dispute or account restriction | disputed: hold access, preserve interval |
+| active, narrowed or disputed | confirmed withdrawal | revoked: end now |
+| any | adult birthday alone, unknown policy or evidence, reactivation, other edge | refuse; no change |
+
+No inferred age, global suspension, new adult access, or automatic restoration.
+Until LB-08 supplies jurisdiction, consent and notice rules, adult conversion is
+unavailable. A pending proposal is not a decision. Only current non-legacy
+guardian links with identifiable parties qualify. Retain the proposal and
+decision with evidence and provenance; approval binds the exact proposal and
+version. The existing generic single-actor transition cannot change these links.
+
+1. AC1: From the menu select a named pair, record evidence and propose; another
+   school-named guardian reviewer can confirm without entering IDs. Replaying
+   the same decision does not append another version.
+2. AC2: Reject absent or foreign school/tenant grants, support sessions, stale
+   versions, other purposes, unlisted edges and subjects acting on themselves.
+3. AC3: Reject the proposer as confirmer, including another session.
+4. AC4: Both surfaces type-check and respect source caps.
+
 ### US-21.8: Establish, narrow, dispute and end guardian relationships per learner and purpose
 **As a** school administrator  
 **I want to** establish a guardian relationship for a learner and a purpose after identity, consent, custody and dispute checks  

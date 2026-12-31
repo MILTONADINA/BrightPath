@@ -176,6 +176,11 @@ export function AppHeader() {
                 <SettingsIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 <Box component="span" sx={{ fontSize: { xs: '1.125rem', sm: '0.875rem' } }}>Settings</Box>
               </DropdownMenuItem>
+              {portalRouteInBuild("/identity/guardian-reviews") && (
+                <DropdownMenuItem onClick={() => { void navigate("/identity/guardian-reviews"); }}>
+                  Guardian reviews
+                </DropdownMenuItem>
+              )}
               {/* Feature 42 FR-010.a: offered only where the build serves the page. */}
               {portalRouteInBuild("/security/mfa") && (
                 <DropdownMenuItem

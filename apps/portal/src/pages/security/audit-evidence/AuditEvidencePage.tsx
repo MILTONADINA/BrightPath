@@ -40,9 +40,10 @@ function TabPanel({ value, current, children }: { value: TabKey; current: TabKey
  * BP-AUDIT-EXPORT-001 is disabled in FIRST_SCHOOL_PORTAL_V1. Online-only.
  */
 export default function AuditEvidencePage() {
-  const { hasRole } = useAuth();
+  const { hasRole, getCurrentOrganizationId } = useAuth();
   const online = useOnlineStatus();
   const operator = hasRole('platform_admin');
+  const schoolId = operator ? undefined : (getCurrentOrganizationId() ?? undefined);
   const [tab, setTab] = useState<TabKey>('search');
 
   const tabs: Array<{ key: TabKey; label: string }> = [
@@ -87,7 +88,7 @@ export default function AuditEvidencePage() {
         <AuditSearchTab />
       </TabPanel>
       <TabPanel value="exports" current={tab}>
-        <AuditExportWizard online={online} operator={operator} />
+        <AuditExportWizard key={schoolId} online={online} operator={operator} schoolId={schoolId} />
       </TabPanel>
       <TabPanel value="verify" current={tab}>
         <AuditVerifyTab online={online} operator={operator} />

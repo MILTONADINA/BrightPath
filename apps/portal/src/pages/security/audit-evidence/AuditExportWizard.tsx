@@ -43,10 +43,20 @@ const StepHeading = styled('h3')(({ theme }) => ({
  * focus moves to the step heading on every step change. The intent id is
  * reused for a retry of the same inputs and replaced when they change.
  */
-export function AuditExportWizard({ online, operator }: { online: boolean; operator: boolean }) {
+export function AuditExportWizard({
+  online,
+  operator,
+  schoolId,
+}: {
+  online: boolean;
+  operator: boolean;
+  /** The acting school: the export's scope, so nobody types a school id. */
+  schoolId?: string;
+}) {
   const theme = useTheme();
   const vertical = useMediaQuery(theme.breakpoints.down('sm'));
-  const [form, setForm] = useState<AuditExportForm>(EMPTY_EXPORT_FORM);
+  const emptyForm = { ...EMPTY_EXPORT_FORM, organization_id: schoolId ?? '' };
+  const [form, setForm] = useState<AuditExportForm>(emptyForm);
   const [step, setStep] = useState(0);
   const intent = useRef<{ key: string; id: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -85,7 +95,7 @@ export function AuditExportWizard({ online, operator }: { online: boolean; opera
   const restart = () => {
     create.reset();
     intent.current = null;
-    setForm(EMPTY_EXPORT_FORM);
+    setForm(emptyForm);
     setStep(0);
   };
 
@@ -120,7 +130,13 @@ export function AuditExportWizard({ online, operator }: { online: boolean; opera
         <StepHeading ref={heading} tabIndex={-1}>
           {E.steps[step]}
         </StepHeading>
-        <AuditExportStepBody step={step} form={form} onChange={update} operator={operator} />
+        <AuditExportStepBody
+          step={step}
+          form={form}
+          onChange={update}
+          operator={operator}
+          fixedSchool={!!schoolId}
+        />
         {create.error ? <AuditErrorView error={create.error} /> : null}
         <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
           <Button disabled={step === 0 || create.pending} onClick={() => setStep(step - 1)}>

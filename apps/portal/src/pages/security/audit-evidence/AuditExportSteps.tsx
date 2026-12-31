@@ -22,6 +22,8 @@ interface StepProps {
   form: AuditExportForm;
   onChange: (next: AuditExportForm) => void;
   operator: boolean;
+  /** The school is the acting school and is not typed. */
+  fixedSchool?: boolean;
 }
 
 function PurposeStep({ form, onChange }: StepProps) {
@@ -51,7 +53,7 @@ function PurposeStep({ form, onChange }: StepProps) {
   );
 }
 
-function ScopeStep({ form, onChange, operator }: StepProps) {
+function ScopeStep({ form, onChange, operator, fixedSchool }: StepProps) {
   const windowError = !!form.window_start && !!form.window_end && !windowIsValid(form);
   const set = (key: keyof AuditExportForm) => (e: { target: { value: string } }) =>
     onChange({ ...form, [key]: e.target.value });
@@ -60,7 +62,9 @@ function ScopeStep({ form, onChange, operator }: StepProps) {
       {operator ? (
         <TextField required label={E.tenant} value={form.tenant_id} onChange={set('tenant_id')} />
       ) : null}
-      <TextField label={E.school} value={form.organization_id} onChange={set('organization_id')} />
+      {fixedSchool ? null : (
+        <TextField label={E.school} value={form.organization_id} onChange={set('organization_id')} />
+      )}
       <TextField
         required
         type="datetime-local"

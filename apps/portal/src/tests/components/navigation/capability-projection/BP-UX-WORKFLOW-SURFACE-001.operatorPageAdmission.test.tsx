@@ -89,6 +89,8 @@ describe('INV-AUTHZ-343 operator page grant admission', () => {
       'profile.claims.tenant_read', 'profile.claims.check', 'profile.budget.record',
       'profile.locale.evidence_submit', 'profile.locale.admit',
       'ops.signal_inventory.draft', 'ops.signal_inventory.approve',
+      // Feature 36 J091/J135 plan screens (PROVISIONAL, defaults 1 and 3).
+      'platform.plan_entitlements.list', 'platform.entitlement_maps.list',
     ]);
     expect(NAV_OPERATION_BINDINGS[INVITE_PAGE]).toBe(INVITE_OPERATION);
   });

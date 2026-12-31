@@ -83,7 +83,7 @@ export async function insertCatalogueProjection(
       const connection = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
         SELECT id FROM public.governed_catalogue_publications
         WHERE id = ${p.connectionPublicationId}::uuid AND family = 'exchange_connections'
-          AND catalogue_key = ${p.connection} AND scope_key = 'platform'`);
+          AND catalogue_key = ${p.connection}`);
       if (connection.length !== 1)
         refusePublication('CATALOGUE_CONNECTION_PUBLICATION_REQUIRED');
       await tx.$executeRaw(Prisma.sql`
@@ -96,7 +96,7 @@ export async function insertCatalogueProjection(
       const published = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
         SELECT id FROM public.governed_catalogue_publications
         WHERE family = 'exchange_connections' AND catalogue_key = ${p.connection}
-          AND scope_key = 'platform' LIMIT 1`);
+        LIMIT 1`);
       if (published.length === 0)
         refusePublication('CATALOGUE_CONNECTION_PUBLICATION_REQUIRED');
       await requireSchoolSubject(tx, p.scope, p.internalId);

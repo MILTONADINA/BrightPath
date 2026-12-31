@@ -30516,74 +30516,8 @@ model hr_staff_assignment_endings {
 }
 
 /// Closed platform catalogue publication facts; tenant evidence retains both scope predicates.
-model governed_catalogue_publications {
-  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  family              String
-  scope_key           String
-  tenant_id           String?  @db.Uuid
-  organization_id     String?  @db.Uuid
-  catalogue_key       String
-  publication_version Int
-  source_ref          String
-  source_version      Int
-  author_id           String   @db.Uuid
-  reviewer_id         String   @db.Uuid
-  review_ref          String
-  provenance_ref      String
-  reason              String
-  reviewed_at         DateTime @db.Timestamptz(6)
-  effective_from      DateTime @db.Timestamptz(6)
-  effective_to        DateTime @db.Timestamptz(6)
-  supersedes_id       String?  @db.Uuid
-  source_binding      Json
-  target_ref          String
-  created_at          DateTime @default(now()) @db.Timestamptz(6)
-
-  @@unique([family, scope_key, catalogue_key, publication_version], map: "governed_catalogue_publications_version")
-  @@unique([family, source_ref, source_version], map: "governed_catalogue_publications_source")
-  @@index([tenant_id, organization_id, family, catalogue_key], map: "governed_catalogue_publications_scope_idx")
-  @@schema("public")
-}
-
 /// Immutable reviewed-import source versions; commercial terms use the platform price list.
-model governed_catalogue_sources {
-  family          String
-  source_ref      String
-  source_version  Int
-  author_id       String   @db.Uuid
-  scope_key       String
-  tenant_id       String?  @db.Uuid
-  organization_id String?  @db.Uuid
-  body            Json
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
-
-  @@id([family, source_ref, source_version])
-  @@unique([family, source_ref, source_version, author_id, scope_key], map: "governed_catalogue_sources_author_scope")
-  @@index([tenant_id, organization_id, family], map: "governed_catalogue_sources_scope_idx")
-  @@schema("public")
-}
-
 /// Separate named review and revocation facts; an author never reviews their own source.
-model governed_catalogue_source_decisions {
-  family           String
-  source_ref       String
-  source_version   Int
-  author_id        String   @db.Uuid
-  scope_key        String
-  tenant_id        String?  @db.Uuid
-  organization_id  String?  @db.Uuid
-  decision_version Int
-  decision         String
-  actor_id         String   @db.Uuid
-  review_ref       String
-  reason           String
-  decided_at       DateTime @db.Timestamptz(6)
-
-  @@id([family, source_ref, source_version, decision_version])
-  @@index([tenant_id, organization_id, family], map: "governed_catalogue_source_decisions_scope_idx")
-  @@schema("public")
-}
-
 /// Feature 30 FR-062: control plane, append-only; who drafted what a platform
 /// approval takes.
 model platform_operator_drafts {
@@ -31149,5 +31083,187 @@ model report_card_delivery_policy_drafts {
   prepared_at             DateTime  @default(now()) @db.Timestamptz(6)
 
   @@unique([tenant_id, organization_id, intent_id], map: "report_card_delivery_draft_intent_key")
+  @@schema("public")
+}
+
+/// Platform-family publication facts; no tenant or school.
+model governed_catalogue_publications {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  family              String
+  catalogue_key       String
+  publication_version Int
+  source_ref          String
+  source_version      Int
+  author_id           String   @db.Uuid
+  reviewer_id         String   @db.Uuid
+  review_ref          String
+  provenance_ref      String
+  reason              String
+  reviewed_at         DateTime @db.Timestamptz(6)
+  effective_from      DateTime @db.Timestamptz(6)
+  effective_to        DateTime @db.Timestamptz(6)
+  supersedes_id       String?  @db.Uuid
+  source_digest       String
+  target_ref          String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([family, catalogue_key, publication_version], map: "governed_catalogue_publications_version")
+  @@unique([family, source_ref, source_version], map: "governed_catalogue_publications_source")
+  @@schema("public")
+}
+
+/// Immutable platform-family reviewed-import source versions, one typed column per value; commercial terms use the price list.
+model governed_catalogue_sources {
+  family                    String
+  source_ref                String
+  source_version            Int
+  author_id                 String    @db.Uuid
+  catalogue_key             String
+  publication_version       Int
+  provenance_ref            String
+  reason                    String
+  effective_from            DateTime  @db.Timestamptz(6)
+  effective_to              DateTime  @db.Timestamptz(6)
+  supersedes_id             String?   @db.Uuid
+  provider_operation        String?
+  contract_version          Int?
+  callback_class            String?
+  algorithm                 String?
+  replay_window_seconds     Int?
+  payload_max_bytes         Int?
+  connection                String?
+  connection_kind           String?
+  legal_owner               String?
+  certification_ref         String?
+  schema_authority_ref      String?
+  correction_contract_ref   String?
+  disclosure_contract_ref   String?
+  connection_publication_id String?   @db.Uuid
+  schema_version            String?
+  schema_effective_from     DateTime? @db.Date
+  schema_effective_to       DateTime? @db.Date
+  certification_status      String?
+  event_type                String?
+  payload_contract_ref      String?
+  allowed_fields            String[]
+  data_classes              String[]
+  max_payload_bytes         Int?
+  created_at                DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@id([family, source_ref, source_version])
+  @@unique([family, source_ref, source_version, author_id], map: "governed_catalogue_sources_author_scope")
+  @@schema("public")
+}
+
+/// Separate named review and revocation facts; an author never reviews their own source.
+model governed_catalogue_source_decisions {
+  family           String
+  source_ref       String
+  source_version   Int
+  author_id        String   @db.Uuid
+  decision_version Int
+  decision         String
+  actor_id         String   @db.Uuid
+  review_ref       String
+  reason           String
+  decided_at       DateTime @db.Timestamptz(6)
+
+  @@id([family, source_ref, source_version, decision_version])
+  @@schema("public")
+}
+
+/// School-family publication facts; every row carries tenant and school.
+model governed_school_catalogue_publications {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  family              String
+  tenant_id           String   @db.Uuid
+  organization_id     String   @db.Uuid
+  catalogue_key       String
+  publication_version Int
+  source_ref          String
+  source_version      Int
+  author_id           String   @db.Uuid
+  reviewer_id         String   @db.Uuid
+  review_ref          String
+  provenance_ref      String
+  reason              String
+  reviewed_at         DateTime @db.Timestamptz(6)
+  effective_from      DateTime @db.Timestamptz(6)
+  effective_to        DateTime @db.Timestamptz(6)
+  supersedes_id       String?  @db.Uuid
+  source_digest       String
+  target_ref          String
+  created_at          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, family, catalogue_key, publication_version], map: "governed_school_catalogue_pub_version")
+  @@unique([tenant_id, organization_id, family, source_ref, source_version], map: "governed_school_catalogue_pub_source")
+  @@unique([tenant_id, organization_id, id], map: "governed_school_catalogue_pub_scope_id")
+  @@index([tenant_id, organization_id, family, catalogue_key], map: "governed_school_catalogue_publications_scope_idx")
+  @@schema("public")
+}
+
+/// Immutable school-family reviewed-import source versions, one typed column per value.
+model governed_school_catalogue_sources {
+  family                     String
+  tenant_id                  String    @db.Uuid
+  organization_id            String    @db.Uuid
+  source_ref                 String
+  source_version             Int
+  author_id                  String    @db.Uuid
+  catalogue_key              String
+  publication_version        Int
+  provenance_ref             String
+  reason                     String
+  effective_from             DateTime  @db.Timestamptz(6)
+  effective_to               DateTime  @db.Timestamptz(6)
+  supersedes_id              String?   @db.Uuid
+  operation                  String?
+  profile_version            Int?
+  kill_switch_tripped        Boolean?
+  provider_ref               String?
+  account_ref                String?
+  country_code               String?
+  age_policy_ref             String?
+  privacy_evidence_ref       String?
+  accessibility_evidence_ref String?
+  custody_ref                String?
+  webhook_reconciliation_ref String?
+  outage_ref                 String?
+  residency_retention_ref    String?
+  cost_owner_ref             String?
+  kill_switch_ref            String?
+  connection                 String?
+  internal_id                String?   @db.Uuid
+  external_id                String?
+  mapping_effective_from     DateTime? @db.Date
+  mapping_effective_to       DateTime? @db.Date
+  provenance                 String?
+  verified_evidence_ref      String?
+  created_at                 DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, family, source_ref, source_version])
+  @@unique([tenant_id, organization_id, family, source_ref, source_version, author_id], map: "governed_school_catalogue_src_author_scope")
+  @@index([tenant_id, organization_id, family], map: "governed_school_catalogue_sources_scope_idx")
+  @@schema("public")
+}
+
+/// Separate named review and revocation facts; an author never reviews their own source.
+model governed_school_catalogue_source_decisions {
+  family           String
+  tenant_id        String   @db.Uuid
+  organization_id  String   @db.Uuid
+  source_ref       String
+  source_version   Int
+  author_id        String   @db.Uuid
+  decision_version Int
+  decision         String
+  actor_id         String   @db.Uuid
+  review_ref       String
+  reason           String
+  decided_at       DateTime @db.Timestamptz(6)
+
+  @@id([tenant_id, organization_id, family, source_ref, source_version, decision_version])
+  @@index([tenant_id, organization_id, family], map: "governed_school_catalogue_source_decisions_scope_idx")
+
   @@schema("public")
 }

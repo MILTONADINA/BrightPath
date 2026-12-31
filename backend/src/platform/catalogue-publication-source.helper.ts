@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import type {
   PublicationEvidence,
   PublicationRequest,
+  PublicationScope,
   ScopedPublicationRequest,
   PublicationReviewPort,
   PublicationSourcePort,
@@ -9,12 +10,25 @@ import type {
   CatalogueProjection,
   ReviewedPublication,
 } from './catalogue-publication.types';
-import { SCHOOL_SCOPED_FAMILIES } from './catalogue-publication.types';
+import { canonicalDigest } from '../common/page-consistency.helper';
+import {
+  catalogueTables,
+  draftFromColumns,
+  hasCanonicalIds,
+  insertSql,
+  named,
+  isSchoolFamily,
+  requestScope,
+  scopeFilter,
+  scopeValues,
+  sourceColumns,
+  sourceColumnValues,
+  sourceSelectList,
+} from './catalogue-source-columns.helper';
 import {
   catalogueIdentity,
   publicationScope,
   refusePublication,
-  scopeKeyOf,
   validateCatalogueProjection,
   validatePublication,
   validatePublicationRequest,
@@ -28,13 +42,6 @@ export type CatalogueSourceDraft = Omit<
 > & {
   projection: CatalogueProjection;
 };
-type StoredDraft = Omit<
-  CatalogueSourceDraft,
-  'effectiveFrom' | 'effectiveTo'
-> & { effectiveFrom: string; effectiveTo: string };
-interface SourceRow {
-  body: StoredDraft;
-}
 export interface DecisionRow {
   decision_version: number;
   decision: 'reviewed' | 'revoked';
@@ -48,42 +55,63 @@ export interface SourceDecision extends PublicationRequest {
   reviewRef: string;
   reason: string;
 }
-async function lockSource(tx: PublicationTx, r: PublicationRequest) {
+type SourceRow = Record<string, unknown>;
+/** The one lock of a source version; a school's key carries tenant and school. */
+export async function lockSource(
+  tx: PublicationTx,
+  r: PublicationRequest,
+  scope: PublicationScope | null,
+) {
   await tx.$executeRaw(Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(
-    ${JSON.stringify(['catalogue-source', r.family, r.sourceRef, r.sourceVersion])}, 0))`);
+    ${JSON.stringify([
+      'catalogue-source',
+      r.family,
+      scope?.tenantId ?? null,
+      scope?.organizationId ?? null,
+      r.sourceRef,
+      r.sourceVersion,
+    ])}, 0))`);
 }
-/** A school family is read only inside the session's tenant (`null` matches no
- * row); every other family only in the platform scope. */
-function readableScope(r: ScopedPublicationRequest) {
-  return SCHOOL_SCOPED_FAMILIES.includes(r.family)
-    ? Prisma.sql`tenant_id = ${r.tenantId}::uuid`
-    : Prisma.sql`scope_key = 'platform'`;
+async function readSource(
+  tx: PublicationTx,
+  r: PublicationRequest,
+  scope: PublicationScope | null,
+  author = Prisma.empty,
+): Promise<CatalogueSourceDraft | undefined> {
+  const rows = await tx.$queryRaw<SourceRow[]>(Prisma.sql`
+    SELECT ${sourceSelectList(r.family)} FROM ${catalogueTables(r.family).sources}
+    WHERE ${scopeFilter(scope)}family = ${r.family} AND source_ref = ${r.sourceRef}
+      AND source_version = ${r.sourceVersion}${author}`);
+  return rows.length ? draftFromColumns(rows[0], r.family, scope) : undefined;
 }
-/** `scopeKey` is the tenant and school of the source already read. */
 async function latestDecision(
   tx: PublicationTx,
   r: PublicationRequest,
-  scopeKey: string,
+  scope: PublicationScope | null,
 ) {
   const rows = await tx.$queryRaw<DecisionRow[]>(Prisma.sql`
     SELECT decision_version, decision, actor_id, review_ref, reason, decided_at
-    FROM public.governed_catalogue_source_decisions
-    WHERE family = ${r.family} AND source_ref = ${r.sourceRef} AND source_version = ${r.sourceVersion}
-      AND scope_key = ${scopeKey}
+    FROM ${catalogueTables(r.family).decisions}
+    WHERE ${scopeFilter(scope)}family = ${r.family} AND source_ref = ${r.sourceRef}
+      AND source_version = ${r.sourceVersion}
     ORDER BY decision_version DESC LIMIT 1`);
   return rows[0];
 }
-function publication(body: StoredDraft, d: DecisionRow): ReviewedPublication {
+function publication(
+  draft: CatalogueSourceDraft,
+  d: DecisionRow,
+): ReviewedPublication {
   return {
-    ...body,
-    effectiveFrom: new Date(body.effectiveFrom),
-    effectiveTo: new Date(body.effectiveTo),
+    ...draft,
     reviewerId: d.actor_id,
     reviewRef: d.review_ref,
     reviewedAt: d.decided_at,
     state: d.decision,
   };
 }
+/** Compared through the stored columns, so nothing outside them counts. */
+const columnsDigest = (draft: CatalogueSourceDraft) =>
+  canonicalDigest(JSON.parse(JSON.stringify(sourceColumns(draft))));
 async function authorized<Tx extends PublicationTx>(
   tx: Tx,
   p: CatalogueProjection,
@@ -131,41 +159,45 @@ export async function stageCatalogueSource<Tx extends PublicationTx>(
     draft.catalogueKey !== catalogueIdentity(draft.projection)
   )
     refusePublication('CATALOGUE_SOURCE_BINDING_MISMATCH');
+  if (
+    !hasCanonicalIds(draft) ||
+    Number.isNaN(draft.effectiveFrom.getTime()) ||
+    Number.isNaN(draft.effectiveTo.getTime())
+  )
+    refusePublication('CATALOGUE_PUBLICATION_INVALID');
+  const scope = publicationScope(draft.projection);
   // Source lock first, as in decide and publish: a binding may take its own
   // grant lock, and two orders would deadlock a re-stage against a decision.
-  await lockSource(tx, r);
+  await lockSource(tx, r, scope);
   await authorized(tx, draft.projection, actorId, draft.provenanceRef, review);
-  const scope = publicationScope(draft.projection);
-  const scopeKey = scopeKeyOf(draft.projection);
-  const body = JSON.stringify(draft);
-  const prior = await tx.$queryRaw<{ matches: boolean }[]>(Prisma.sql`
-    SELECT body = ${body}::jsonb AS matches FROM public.governed_catalogue_sources
-    WHERE family = ${r.family} AND source_ref = ${r.sourceRef} AND source_version = ${r.sourceVersion}
-      AND scope_key = ${scopeKey}`);
-  if (prior.length) {
-    if (!prior[0].matches)
-      refusePublication('CATALOGUE_SOURCE_VERSION_CONFLICT');
-    return {
-      state: 'draft' as const,
-      sourceRef: r.sourceRef,
-      sourceVersion: r.sourceVersion,
-    };
-  }
-  // The source key is global, so another scope may hold it without being read.
-  const inserted = await tx.$executeRaw(Prisma.sql`
-    INSERT INTO public.governed_catalogue_sources(family, source_ref, source_version, author_id, scope_key, tenant_id, organization_id, body)
-    VALUES (${r.family}, ${r.sourceRef}, ${r.sourceVersion}, ${actorId}::uuid, ${scopeKey},
-      ${scope?.tenantId ?? null}::uuid, ${scope?.organizationId ?? null}::uuid, ${body}::jsonb)
-    ON CONFLICT (family, source_ref, source_version) DO NOTHING`);
-  if (inserted === 0) refusePublication('CATALOGUE_SOURCE_VERSION_CONFLICT');
-  return {
+  const staged = {
     state: 'draft' as const,
     sourceRef: r.sourceRef,
     sourceVersion: r.sourceVersion,
   };
+  const prior = await readSource(tx, r, scope);
+  if (prior) {
+    if (columnsDigest(prior) !== columnsDigest(draft))
+      refusePublication('CATALOGUE_SOURCE_VERSION_CONFLICT');
+    return staged;
+  }
+  const values: Parameters<typeof insertSql>[1] = [
+    ...scopeValues(scope),
+    [named`family`, Prisma.sql`${r.family}`],
+    ...sourceColumnValues(draft),
+  ];
+  const key = scope
+    ? Prisma.sql`tenant_id, organization_id, family, source_ref, source_version`
+    : Prisma.sql`family, source_ref, source_version`;
+  const inserted = await tx.$executeRaw(Prisma.sql`
+    ${insertSql(catalogueTables(r.family).sources, values)}
+    ON CONFLICT (${key}) DO NOTHING`);
+  if (inserted === 0) refusePublication('CATALOGUE_SOURCE_VERSION_CONFLICT');
+  return staged;
 }
 /** Approval/revocation appends a decision while holding the very lock the
- * publication reader uses. A revoked source version cannot be re-approved. */
+ * publication reader uses. A revoked source version cannot be re-approved.
+ * A school family proves the caller at the named school before any read. */
 export async function decideCatalogueSource<Tx extends PublicationTx>(
   tx: Tx,
   r: SourceDecision & ScopedPublicationRequest,
@@ -176,18 +208,27 @@ export async function decideCatalogueSource<Tx extends PublicationTx>(
   nonCommercial(r);
   if (!r.reviewRef.trim() || !r.reason.trim())
     refusePublication('CATALOGUE_PUBLICATION_INVALID');
-  await lockSource(tx, r);
-  const rows = await tx.$queryRaw<SourceRow[]>(Prisma.sql`
-    SELECT body FROM public.governed_catalogue_sources WHERE family = ${r.family}
-      AND source_ref = ${r.sourceRef} AND source_version = ${r.sourceVersion}
-      AND ${readableScope(r)}`);
-  if (!rows.length) refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
-  const body = rows[0].body;
-  await authorized(tx, body.projection, r.actorId, r.reviewRef, review);
-  if (body.authorId === r.actorId)
+  const scope = requestScope(r);
+  if (isSchoolFamily(r.family) && !scope)
+    refusePublication('CATALOGUE_NAMED_APPROVER_REQUIRED');
+  await lockSource(tx, r, scope);
+  if (
+    scope &&
+    !(await review.isNamedApprover(
+      tx,
+      scope.organizationId,
+      r.family,
+      r.actorId,
+    ))
+  )
+    refusePublication('CATALOGUE_NAMED_APPROVER_REQUIRED');
+  const draft = await readSource(tx, r, scope);
+  if (!draft) refusePublication('CATALOGUE_SOURCE_UNAVAILABLE');
+  if (!scope)
+    await authorized(tx, draft.projection, r.actorId, r.reviewRef, review);
+  if (draft.authorId === r.actorId)
     refusePublication('CATALOGUE_SEPARATION_REQUIRED');
-  const scopeKey = scopeKeyOf(body.projection);
-  const previous = await latestDecision(tx, r, scopeKey);
+  const previous = await latestDecision(tx, r, scope);
   if (
     previous?.decision === r.decision &&
     previous.actor_id === r.actorId &&
@@ -209,13 +250,13 @@ export async function decideCatalogueSource<Tx extends PublicationTx>(
     >(Prisma.sql`
       SELECT id AS published_source FROM public.governed_catalogue_publications
       WHERE family = ${r.family} AND source_ref = ${r.sourceRef}
-        AND source_version = ${r.sourceVersion} AND scope_key = ${scopeKey}
+        AND source_version = ${r.sourceVersion}
       LIMIT 1`);
     if (published.length)
       refusePublication('CATALOGUE_PUBLISHED_SOURCE_NOT_REVOCABLE');
   }
   if (r.decision === 'reviewed') {
-    const s = publication(body, {
+    const s = publication(draft, {
       decision_version: 1,
       decision: 'reviewed',
       actor_id: r.actorId,
@@ -223,20 +264,32 @@ export async function decideCatalogueSource<Tx extends PublicationTx>(
       reason: r.reason,
       decided_at: now,
     });
-    validatePublication({ ...r, actorId: body.authorId }, s, now);
+    validatePublication({ ...r, actorId: draft.authorId }, s, now);
   }
-  const scope = publicationScope(body.projection);
+  const values: Parameters<typeof insertSql>[1] = [
+    ...scopeValues(scope),
+    [named`family`, Prisma.sql`${r.family}`],
+    [named`source_ref`, Prisma.sql`${r.sourceRef}`],
+    [named`source_version`, Prisma.sql`${r.sourceVersion}`],
+    [named`author_id`, Prisma.sql`${draft.authorId}::uuid`],
+    [
+      named`decision_version`,
+      Prisma.sql`${(previous?.decision_version ?? 0) + 1}`,
+    ],
+    [named`decision`, Prisma.sql`${r.decision}`],
+    [named`actor_id`, Prisma.sql`${r.actorId}::uuid`],
+    [named`review_ref`, Prisma.sql`${r.reviewRef}`],
+    [named`reason`, Prisma.sql`${r.reason}`],
+    [named`decided_at`, Prisma.sql`${now}`],
+  ];
   const decisions = await tx.$queryRaw<DecisionRow[]>(Prisma.sql`
-    INSERT INTO public.governed_catalogue_source_decisions(family, source_ref, source_version, author_id,
-      scope_key, tenant_id, organization_id, decision_version, decision, actor_id, review_ref, reason, decided_at)
-    VALUES (${r.family}, ${r.sourceRef}, ${r.sourceVersion}, ${body.authorId}::uuid,
-      ${scopeKey}, ${scope?.tenantId ?? null}::uuid, ${scope?.organizationId ?? null}::uuid,
-      ${(previous?.decision_version ?? 0) + 1}, ${r.decision}, ${r.actorId}::uuid, ${r.reviewRef}, ${r.reason}, ${now})
+    ${insertSql(catalogueTables(r.family).decisions, values)}
     RETURNING decision_version, decision, actor_id, review_ref, reason, decided_at`);
   return decisions[0];
 }
 /** Concrete default source binding: only the persisted, independently reviewed
- * exact version, not caller assertions. Commercial terms have a separate port. */
+ * exact version, not caller assertions. Commercial terms have a separate port.
+ * The publisher proves the named school before calling this. */
 export class DatabasePublicationSource implements PublicationSourcePort {
   async load(
     tx: PublicationTx,
@@ -247,15 +300,18 @@ export class DatabasePublicationSource implements PublicationSourcePort {
       r.family === 'entitlement_operation_maps'
     )
       return null;
-    await lockSource(tx, r);
-    const rows = await tx.$queryRaw<SourceRow[]>(Prisma.sql`
-      SELECT body FROM public.governed_catalogue_sources WHERE family = ${r.family}
-        AND source_ref = ${r.sourceRef} AND source_version = ${r.sourceVersion}
-        AND author_id = ${r.actorId}::uuid AND ${readableScope(r)}`);
-    if (!rows.length) return null;
-    const scopeKey = scopeKeyOf(rows[0].body.projection);
-    const decision = await latestDecision(tx, r, scopeKey);
+    const scope = requestScope(r);
+    if (isSchoolFamily(r.family) && !scope) return null;
+    await lockSource(tx, r, scope);
+    const draft = await readSource(
+      tx,
+      r,
+      scope,
+      Prisma.sql` AND author_id = ${r.actorId}::uuid`,
+    );
+    if (!draft) return null;
+    const decision = await latestDecision(tx, r, scope);
     if (!decision || decision.decision !== 'reviewed') return null;
-    return publication(rows[0].body, decision);
+    return publication(draft, decision);
   }
 }

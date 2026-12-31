@@ -2,6 +2,7 @@ import { ContextIdFactory } from '@nestjs/core';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { HttpException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { canonicalDigest } from '../common/page-consistency.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { CataloguePublicationService } from './catalogue-publication.service';
 import { publishCatalogueVersion } from './catalogue-publication.helper';
@@ -23,6 +24,7 @@ import {
   REVIEWER,
   SCHOOL,
   TENANT,
+  bound,
   projectionFixtures,
   requestFor,
   reviewed,
@@ -103,9 +105,18 @@ describe('governed catalogue publication mechanism', () => {
         inserts.every((sql) => sql.text.includes(`public.${p.family}`)),
       ).toBe(true);
       const journal = f.query.mock.calls.find(([sql]) =>
-        sql.text.includes('INSERT INTO public.governed_catalogue_publications'),
+        /INSERT INTO public\.governed_(school_)?catalogue_publications/.test(
+          sql.text,
+        ),
       )?.[0];
-      expect(journal?.values).toContain(JSON.stringify(f.s));
+      expect(journal?.values).toContain(
+        canonicalDigest(JSON.parse(JSON.stringify(f.s))),
+      );
+      expect(journal?.text).toContain(
+        'scope' in p
+          ? 'public.governed_school_catalogue_publications'
+          : 'public.governed_catalogue_publications',
+      );
       expect(journal?.values).toContain(f.s.reviewRef);
       expect(journal?.values).toContain(f.s.reason);
       expect(journal?.values).toContain(f.s.provenanceRef);
@@ -153,7 +164,12 @@ describe('governed catalogue publication mechanism', () => {
             : 'CATALOGUE_REVIEWER_REQUIRED',
         ),
       );
-      expect(f.execute).not.toHaveBeenCalled();
+      // A school family takes its source lock, then asks for the caller's
+      // grant at the named school; nothing is read or written.
+      expect(f.execute.mock.calls.map(([sql]) => sql.text)).toEqual(
+        'scope' in p ? [expect.stringContaining('pg_advisory_xact_lock')] : [],
+      );
+      if ('scope' in p) expect(f.load).not.toHaveBeenCalled();
       expect(f.query).not.toHaveBeenCalled();
     },
   );
@@ -235,8 +251,25 @@ describe('governed catalogue publication mechanism', () => {
         NOW,
       ),
     ).rejects.toEqual(hasCode('CATALOGUE_SOURCE_UNAVAILABLE'));
-    expect(f.review.isNamedApprover).not.toHaveBeenCalled();
-    expect(f.execute).not.toHaveBeenCalled();
+    // Only the caller's own grant was asked; the source's people were not.
+    expect(f.review.isNamedApprover.mock.calls).toEqual([
+      [f.tx, SCHOOL, 'identifier_mappings', AUTHOR],
+    ]);
+    expect(f.query).not.toHaveBeenCalled();
+    expect(f.execute).toHaveBeenCalledTimes(1); // source lock only
+  });
+  it('answers a source scoped to a sibling school as a missing one', async () => {
+    const f = fixture(projectionFixtures()[6]);
+    await expect(
+      publishCatalogueVersion(
+        f.tx,
+        { ...requestFor(f.s), organizationId: REVIEWER },
+        f.source,
+        f.review,
+        NOW,
+      ),
+    ).rejects.toEqual(hasCode('CATALOGUE_SOURCE_UNAVAILABLE'));
+    expect(f.query).not.toHaveBeenCalled();
   });
 
   it.each([projectionFixtures()[6], projectionFixtures()[2]])(
@@ -244,13 +277,18 @@ describe('governed catalogue publication mechanism', () => {
     async (p) => {
       const f = fixture(p);
       await f.publish();
-      const scopeKey = 'scope' in p ? `${TENANT}:${SCHOOL}` : 'platform';
       for (const marker of [' AS matches', 'ORDER BY publication_version']) {
         const read = f.query.mock.calls
           .map(([sql]) => sql)
           .find((sql) => sql.text.includes(marker));
-        expect(read?.text).toContain('scope_key = $');
-        expect(read?.values).toContain(scopeKey);
+        if (!read) throw new Error(`no read for ${marker}`);
+        expect(read.text).not.toContain('scope_key');
+        expect(bound(read, 'tenant_id')).toBe(
+          'scope' in p ? TENANT : undefined,
+        );
+        expect(bound(read, 'organization_id')).toBe(
+          'scope' in p ? SCHOOL : undefined,
+        );
       }
     },
   );

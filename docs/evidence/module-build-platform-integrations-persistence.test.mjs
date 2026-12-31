@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(join(root, 'backend/package.json'));
 require('ts-node').register({ project: join(root, 'backend/tsconfig.json'), transpileOnly: true });
+const { canonicalDigest } = require(join(root, 'backend/src/common/page-consistency.helper.ts'));
 const { publishCatalogueVersion } = require(join(root, 'backend/src/platform/catalogue-publication.helper.ts'));
 const { stageCatalogueSource, decideCatalogueSource, DatabasePublicationSource } = require(join(root, 'backend/src/platform/catalogue-publication-source.helper.ts'));
 const { PriceListPublicationSource } = require(join(root, 'backend/src/platform/catalogue-price-list-source.helper.ts'));
@@ -21,6 +22,9 @@ const FILE = '20261230013500_governed_catalogue_publications.sql';
 const sibling = '10000000-0000-4000-8000-000000000007';
 const otherTenant = '10000000-0000-4000-8000-000000000008';
 const siblingLearner = '10000000-0000-4000-8000-000000000009';
+const PLATFORM_TABLES = ['governed_catalogue_publications', 'governed_catalogue_sources', 'governed_catalogue_source_decisions'];
+const SCHOOL_TABLES = ['governed_school_catalogue_publications', 'governed_school_catalogue_sources', 'governed_school_catalogue_source_decisions'];
+const journalOf = s => `governed_${'scope' in s.projection ? 'school_' : ''}catalogue_publications`;
 const jobIds = ['J091', 'J135', 'J138', 'J192', 'J193', 'J194', 'J195', 'J197'];
 
 function sqlPort(db) {
@@ -82,7 +86,7 @@ test('whole-chain production publication writes, history, denial, rollback and r
         if (options.failJournal) {
           const base = tx.$queryRaw;
           tx.$queryRaw = sql => {
-            if (sql.text.includes('INSERT INTO public.governed_catalogue_publications')) throw new Error('injected journal transport failure');
+            if (/INSERT INTO public\.governed_(school_)?catalogue_publications/.test(sql.text)) throw new Error('injected journal transport failure');
             return base(sql);
           };
         }
@@ -124,24 +128,31 @@ test('whole-chain production publication writes, history, denial, rollback and r
       const receipt = await publish(s);
       receipts.push(receipt); sources.push(s);
       assert.deepEqual((await db.query(readers[index])).rows, expected[index]);
-      const stored = (await db.query(`SELECT source_binding, author_id, reviewer_id FROM governed_catalogue_publications WHERE id=$1`, [receipt.id])).rows[0];
-      assert.deepEqual(stored.source_binding, JSON.parse(JSON.stringify(s)));
+      const stored = (await db.query(`SELECT source_digest, author_id, reviewer_id FROM ${journalOf(s)} WHERE id=$1`, [receipt.id])).rows[0];
+      assert.equal(stored.source_digest, canonicalDigest(JSON.parse(JSON.stringify(s))));
       assert.notEqual(stored.author_id, stored.reviewer_id);
       assert.deepEqual(await publish(s), receipt); // Lost response: no duplicate write.
       console.log(`PASS: ${jobIds[index]} production creator/readback; independent denial; exact source binding; idempotent replay`);
     }
-    assert.equal((await db.query('SELECT count(*)::int AS n FROM governed_catalogue_publications')).rows[0].n, 8);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM governed_catalogue_publications')).rows[0].n, 6);
+    assert.equal((await db.query('SELECT count(*)::int AS n FROM governed_school_catalogue_publications WHERE tenant_id=$1 AND organization_id=$2', [TENANT, SCHOOL])).rows[0].n, 2);
+    const columns = (await db.query(`SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns
+      WHERE table_schema='public' AND table_name = ANY($1)`, [[...PLATFORM_TABLES, ...SCHOOL_TABLES]])).rows;
+    assert.deepEqual(columns.filter(c => c.data_type === 'jsonb' || ['scope_key', 'body', 'source_binding'].includes(c.column_name)), []);
+    assert.deepEqual(columns.filter(c => PLATFORM_TABLES.includes(c.table_name) && ['tenant_id', 'organization_id'].includes(c.column_name)), []);
+    const scoped = columns.filter(c => SCHOOL_TABLES.includes(c.table_name) && ['tenant_id', 'organization_id'].includes(c.column_name));
+    assert.equal(scoped.length, 6);
+    assert.ok(scoped.every(c => c.is_nullable === 'NO'));
     // Database guards remain independent of the application port.
-    for (const sql of [
-      'UPDATE governed_catalogue_publications SET reason=reason',
-      'DELETE FROM governed_catalogue_publications',
-      'TRUNCATE governed_catalogue_publications',
-    ]) await assert.rejects(db.exec(sql), code('23514'));
-    const rls = await db.query(`SELECT relrowsecurity FROM pg_class WHERE oid='public.governed_catalogue_publications'::regclass`);
-    assert.equal(rls.rows[0].relrowsecurity, true);
-    for (const role of ['authenticated', 'anon']) {
-      assert.equal((await db.query(`SELECT has_table_privilege($1, 'public.governed_catalogue_publications', 'SELECT') AS allowed`, [role])).rows[0].allowed, false);
-      await assert.rejects(db.transaction(async pg => { await pg.exec(`SET LOCAL ROLE ${role}`); await pg.query('SELECT * FROM public.governed_catalogue_publications'); }), code('42501'));
+    for (const table of ['governed_catalogue_publications', 'governed_school_catalogue_publications']) {
+      for (const sql of [`UPDATE ${table} SET reason=reason`, `DELETE FROM ${table}`, `TRUNCATE ${table} CASCADE`])
+        await assert.rejects(db.exec(sql), code('23514'));
+      const rls = await db.query(`SELECT relrowsecurity FROM pg_class WHERE oid=$1::regclass`, [`public.${table}`]);
+      assert.equal(rls.rows[0].relrowsecurity, true);
+      for (const role of ['authenticated', 'anon']) {
+        assert.equal((await db.query(`SELECT has_table_privilege($1, $2, 'SELECT') AS allowed`, [role, `public.${table}`])).rows[0].allowed, false);
+        await assert.rejects(db.transaction(async pg => { await pg.exec(`SET LOCAL ROLE ${role}`); await pg.query(`SELECT * FROM public.${table}`); }), code('42501'));
+      }
     }
     console.log('PASS: publication history denies UPDATE DELETE TRUNCATE; RLS enabled; browser roles denied');
 
@@ -163,8 +174,8 @@ test('whole-chain production publication writes, history, denial, rollback and r
     await publish(next);
     assert.deepEqual((await db.query(`SELECT contract_version, payload_max_bytes, enabled FROM provider_operation_contracts WHERE provider_operation='test.payment' ORDER BY contract_version`)).rows,
       [{ contract_version: 1, payload_max_bytes: 8, enabled: false }, { contract_version: 2, payload_max_bytes: 9, enabled: false }]);
-    const old = (await db.query('SELECT source_binding FROM governed_catalogue_publications WHERE id=$1', [receipts[2].id])).rows[0].source_binding;
-    assert.deepEqual(old, JSON.parse(JSON.stringify(sources[2])));
+    const old = (await db.query('SELECT source_digest FROM governed_catalogue_publications WHERE id=$1', [receipts[2].id])).rows[0].source_digest;
+    assert.equal(old, canonicalDigest(JSON.parse(JSON.stringify(sources[2]))));
     console.log('PASS: linked contract correction appends version 2 and preserves version 1; both remain disabled');
 
     // New non-overlapping mapping periods append. A sibling-school collision
@@ -212,27 +223,39 @@ test('whole-chain production publication writes, history, denial, rollback and r
     await db.transaction(pg => decideCatalogueSource(sqlPort(pg), revoke, review, NOW));
     await assert.rejects(publish(sources[7]), code('CATALOGUE_SOURCE_UNAVAILABLE'));
     assert.deepEqual((await db.query(readers[7])).rows, expected[7]);
-    for (const table of ['governed_catalogue_sources', 'governed_catalogue_source_decisions']) {
+    for (const table of [...PLATFORM_TABLES, ...SCHOOL_TABLES].filter(t => !t.endsWith('publications'))) {
       for (const mutation of [`UPDATE public.${table} SET source_ref=source_ref`, `DELETE FROM public.${table}`, `TRUNCATE public.${table} CASCADE`])
         await assert.rejects(db.exec(mutation), code('23514'));
       assert.equal((await db.query(`SELECT relrowsecurity FROM pg_class WHERE oid=$1::regclass`, [`public.${table}`])).rows[0].relrowsecurity, true);
     }
-    await assert.rejects(db.query(`INSERT INTO public.governed_catalogue_sources(family,source_ref,source_version,author_id,scope_key,body)
-      VALUES ('webhook_event_types','test-malformed-source',1,$1,'platform','{}'::jsonb)`, [sources[7].authorId]), code('23514'));
-    await assert.rejects(db.query(`INSERT INTO public.governed_catalogue_source_decisions(family,source_ref,source_version,author_id,scope_key,
+    // Each family's CHECK: its own columns present, every other column null.
+    const webhook = (extra, value) => db.query(`INSERT INTO public.governed_catalogue_sources(family,source_ref,source_version,author_id,
+      catalogue_key,publication_version,provenance_ref,reason,effective_from,effective_to,event_type,schema_version,payload_contract_ref,
+      allowed_fields,data_classes,max_payload_bytes${extra ? `,${extra}` : ''})
+      VALUES ('webhook_event_types','test-shape-${extra || 'missing'}',1,$1,'k',1,'p','r','2026-01-01','2027-01-01','e','v1','c',
+      '{a}','{b}',${value}${extra ? `,'x'` : ''})`, [sources[7].authorId]);
+    await assert.rejects(webhook('', 'NULL'), code('23514'));
+    await assert.rejects(webhook('provider_operation', '8'), code('23514'));
+    await assert.rejects(db.query(`INSERT INTO public.governed_catalogue_source_decisions(family,source_ref,source_version,author_id,
       decision_version,decision,actor_id,review_ref,reason,decided_at)
-      SELECT family,source_ref,source_version,author_id,scope_key,99,'reviewed',author_id,'test-self-review','Refused self review',$1
+      SELECT family,source_ref,source_version,author_id,99,'reviewed',author_id,'test-self-review','Refused self review',$1
       FROM public.governed_catalogue_sources WHERE family='webhook_event_types' AND source_ref=$2`, [NOW, sources[7].sourceRef]), code('23514'));
-    const tables = ['governed_catalogue_publications', 'governed_catalogue_sources', 'governed_catalogue_source_decisions'];
+    const tables = [...PLATFORM_TABLES, ...SCHOOL_TABLES];
     const policies = (await db.query(`SELECT tablename, permissive, qual, with_check FROM pg_policies WHERE schemaname='public' AND tablename=ANY($1) ORDER BY tablename`, [tables])).rows;
     assert.deepEqual(policies, tables.sort().map(tablename => ({ tablename, permissive: 'RESTRICTIVE', qual: 'false', with_check: 'false' })));
-    await assert.rejects(db.transaction(async pg => {
-      await pg.exec('GRANT USAGE ON SCHEMA public TO authenticated; GRANT SELECT,INSERT ON public.governed_catalogue_sources TO authenticated; SET LOCAL ROLE authenticated');
-      assert.deepEqual((await pg.query('SELECT * FROM public.governed_catalogue_sources')).rows, []);
-      const body = { ...sources[7], sourceRef: 'test-rls-refusal' };
-      await pg.query(`INSERT INTO public.governed_catalogue_sources(family,source_ref,source_version,author_id,scope_key,body)
-        VALUES ('webhook_event_types','test-rls-refusal',1,$1,'platform',$2::jsonb)`, [body.authorId, JSON.stringify(body)]);
-    }), code('42501'));
+    for (const table of ['governed_catalogue_sources', 'governed_school_catalogue_sources'])
+      await assert.rejects(db.transaction(async pg => {
+        await pg.exec(`GRANT USAGE ON SCHEMA public TO authenticated; GRANT SELECT,INSERT ON public.${table} TO authenticated; SET LOCAL ROLE authenticated`);
+        assert.deepEqual((await pg.query(`SELECT * FROM public.${table}`)).rows, []);
+        await pg.query(table.includes('school')
+          ? `INSERT INTO public.${table}(tenant_id,organization_id,family,source_ref,source_version,author_id,catalogue_key,publication_version,
+              provenance_ref,reason,effective_from,effective_to,operation,profile_version,kill_switch_tripped)
+              VALUES ('${TENANT}','${SCHOOL}','lms_video_provider_profiles','test-rls-refusal',1,$1,'schedule',1,'p','r','2026-01-01','2027-01-01','schedule',1,false)`
+          : `INSERT INTO public.${table}(family,source_ref,source_version,author_id,catalogue_key,publication_version,provenance_ref,reason,
+              effective_from,effective_to,event_type,schema_version,payload_contract_ref,allowed_fields,data_classes,max_payload_bytes)
+              VALUES ('webhook_event_types','test-rls-refusal',1,$1,'k',1,'p','r','2026-01-01','2027-01-01','e','v1','c','{a}','{b}',8)`,
+          [sources[7].authorId]);
+      }), code('42501'));
     console.log('PASS: concrete source binding stages, independently reviews and revokes immutable versions; revoked publication retries refuse without rewriting targets');
     console.log('PASS: restrictive deny policies independently block browser reads and inserts even with temporary table grants');
   } finally { await db.close(); }

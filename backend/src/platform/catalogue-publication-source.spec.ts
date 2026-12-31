@@ -22,9 +22,13 @@ import {
   REVIEWER,
   SCHOOL,
   TENANT,
+  bound,
+  insertedRow,
+  matching,
   projectionFixtures,
   requestFor,
   reviewed,
+  type FakeRow,
 } from './catalogue-publication.spec-helper';
 
 function setup(p: CatalogueProjection = projectionFixtures()[2]) {
@@ -36,9 +40,7 @@ function setup(p: CatalogueProjection = projectionFixtures()[2]) {
     state: _state,
     ...draft
   } = s;
-  const body = JSON.parse(JSON.stringify(draft));
-  const prior = jest.fn().mockReturnValue([]);
-  const rows = jest.fn().mockReturnValue([{ body }]);
+  const stored: FakeRow[] = [];
   const decision = jest.fn().mockReturnValue([]);
   const result = {
     decision_version: 1,
@@ -49,17 +51,18 @@ function setup(p: CatalogueProjection = projectionFixtures()[2]) {
     decided_at: NOW,
   };
   const query = jest.fn((sql: Prisma.Sql) => {
-    if (sql.text.includes('SELECT body =')) return Promise.resolve(prior());
-    if (sql.text.includes('SELECT body FROM')) return Promise.resolve(rows());
-    if (
-      sql.text.includes(
-        'INSERT INTO public.governed_catalogue_source_decisions',
-      )
-    )
+    if (/^\s*INSERT INTO [\w.]*source_decisions/.test(sql.text))
       return Promise.resolve([result]);
-    return Promise.resolve(decision());
+    if (sql.text.includes('source_decisions'))
+      return Promise.resolve(decision());
+    return Promise.resolve(matching(stored, sql));
   });
-  const execute = jest.fn().mockResolvedValue(1);
+  const execute = jest.fn((sql: Prisma.Sql) => {
+    if (!sql.text.includes('INSERT INTO')) return Promise.resolve(1);
+    const [, row] = insertedRow(sql);
+    stored.push(row);
+    return Promise.resolve(1);
+  });
   const tx: PublicationTx = { $queryRaw: query, $executeRaw: execute };
   const review = {
     isPlatformReviewer: jest.fn().mockResolvedValue(true),
@@ -75,12 +78,15 @@ function setup(p: CatalogueProjection = projectionFixtures()[2]) {
   const stage = () => stageCatalogueSource(tx, AUTHOR, draft, review);
   const decide = (r = request) => decideCatalogueSource(tx, r, review, NOW);
   const load = () => new DatabasePublicationSource().load(tx, requestFor(s));
+  const writes = () =>
+    execute.mock.calls
+      .map(([sql]) => sql)
+      .filter((sql) => sql.text.includes('INSERT INTO'));
   return {
     s,
     draft,
-    body,
-    prior,
-    rows,
+    stored,
+    writes,
     decision,
     result,
     query,
@@ -133,21 +139,32 @@ describe('persisted authoritative catalogue sources', () => {
         sourceRef: f.draft.sourceRef,
         sourceVersion: 1,
       });
-      expect(f.execute.mock.calls[1][0].text).toContain(
-        'INSERT INTO public.governed_catalogue_sources',
+      const [table, row] = insertedRow(f.writes()[0]);
+      expect(table).toBe(
+        'scope' in p
+          ? 'governed_school_catalogue_sources'
+          : 'governed_catalogue_sources',
       );
-      expect(f.execute.mock.calls[1][0].values).toContain(
-        JSON.stringify(f.draft),
-      );
+      expect(row).not.toHaveProperty('body');
+      expect(row).not.toHaveProperty('scope_key');
+      expect(row.tenant_id).toBe('scope' in p ? TENANT : undefined);
+      expect(row.organization_id).toBe('scope' in p ? SCHOOL : undefined);
+      expect(row.catalogue_key).toBe(f.s.catalogueKey);
+      // Staging the same draft again reads the typed columns back as a replay.
+      await expect(f.stage()).resolves.toMatchObject({ state: 'draft' });
+      expect(f.writes()).toHaveLength(1);
       await expect(f.decide()).resolves.toEqual(f.result);
       f.decision.mockReturnValue([f.result]);
       await expect(f.load()).resolves.toEqual({ ...f.s, reviewedAt: NOW });
       const locks = f.execute.mock.calls.filter(([sql]) =>
         sql.text.includes('pg_advisory_xact_lock'),
       );
-      expect(locks).toHaveLength(3);
-      expect(locks[0][0].values).toEqual(locks[1][0].values);
-      expect(locks[1][0].values).toEqual(locks[2][0].values);
+      expect(locks).toHaveLength(4);
+      for (const [sql] of locks) expect(sql.values).toEqual(locks[0][0].values);
+      if ('scope' in p) {
+        expect(String(locks[0][0].values[0])).toContain(TENANT);
+        expect(String(locks[0][0].values[0])).toContain(SCHOOL);
+      }
       if ('scope' in p) expect(f.review.isNamedApprover).toHaveBeenCalled();
       else expect(f.review.isPlatformReviewer).toHaveBeenCalled();
     },
@@ -185,17 +202,17 @@ describe('persisted authoritative catalogue sources', () => {
     await expect(school.stage()).rejects.toEqual(
       coded('CATALOGUE_NAMED_APPROVER_REQUIRED'),
     );
-    f.prior.mockReturnValue([{ matches: true }]);
+    await f.stage();
     await expect(f.stage()).resolves.toMatchObject({ state: 'draft' });
-    f.prior.mockReturnValue([{ matches: false }]);
+    f.stored[0].payload_max_bytes = 9;
     await expect(f.stage()).rejects.toEqual(
       coded('CATALOGUE_SOURCE_VERSION_CONFLICT'),
     );
   });
   it('never returns an absent, draft-only or revoked source as current authority', async () => {
     const f = setup();
-    f.rows.mockReturnValueOnce([]);
     await expect(f.load()).resolves.toBeNull();
+    await f.stage();
     await expect(f.load()).resolves.toBeNull();
     f.decision.mockReturnValue([{ ...f.result, decision: 'revoked' }]);
     await expect(f.load()).resolves.toBeNull();
@@ -205,10 +222,10 @@ describe('persisted authoritative catalogue sources', () => {
     await expect(f.decide({ ...f.request, reviewRef: '' })).rejects.toEqual(
       coded('CATALOGUE_PUBLICATION_INVALID'),
     );
-    f.rows.mockReturnValueOnce([]);
     await expect(f.decide()).rejects.toEqual(
       coded('CATALOGUE_SOURCE_UNAVAILABLE'),
     );
+    await f.stage();
     await expect(f.decide({ ...f.request, actorId: AUTHOR })).rejects.toEqual(
       coded('CATALOGUE_SEPARATION_REQUIRED'),
     );
@@ -223,6 +240,7 @@ describe('persisted authoritative catalogue sources', () => {
   });
   it('replays the same review; revocation appends, and a revoked version cannot be re-approved', async () => {
     const f = setup();
+    await f.stage();
     f.decision.mockReturnValue([f.result]);
     await expect(f.decide()).resolves.toEqual(f.result);
     expect(
@@ -249,40 +267,110 @@ describe('persisted authoritative catalogue sources', () => {
     ).rejects.toEqual(coded('CATALOGUE_SOURCE_DECISION_CONFLICT'));
   });
   it.each([projectionFixtures()[6], projectionFixtures()[2]])(
-    'predicates every $family source and decision read by the session scope',
+    'predicates every $family source and decision statement by its own table and scope',
     async (p) => {
       const f = setup(p);
       await f.stage();
       await f.decide();
       f.decision.mockReturnValue([f.result]);
       await f.load();
-      const reads = f.query.mock.calls
-        .map(([sql]) => sql)
-        .filter((sql) => /^\s*SELECT/.test(sql.text));
-      const scopeKey = 'scope' in p ? `${TENANT}:${SCHOOL}` : 'platform';
-      const sourceBody = reads.filter((sql) =>
-        sql.text.includes('SELECT body FROM'),
-      );
-      expect(sourceBody).toHaveLength(2); // decide and load
-      for (const sql of sourceBody)
-        if ('scope' in p) {
-          expect(sql.text).toContain('tenant_id = $');
-          expect(sql.values).toContain(TENANT);
-        } else expect(sql.text).toContain("scope_key = 'platform'");
-      const rest = reads.filter((sql) => !sourceBody.includes(sql));
-      expect(rest).toHaveLength(3); // stage replay and both decision reads
-      for (const sql of rest) {
-        expect(sql.text).toContain('scope_key = $');
-        expect(sql.values).toContain(scopeKey);
+      const statements = [
+        ...f.query.mock.calls.map(([sql]) => sql),
+        ...f.writes(),
+      ];
+      const school = 'scope' in p;
+      for (const sql of statements) {
+        expect(sql.text).not.toContain('scope_key');
+        expect(sql.text).not.toContain('body');
+        expect(sql.text).toContain(
+          school ? 'public.governed_school_' : 'public.governed_catalogue_',
+        );
+        if (/^\s*SELECT/.test(sql.text)) {
+          expect(bound(sql, 'tenant_id')).toBe(school ? TENANT : undefined);
+          expect(bound(sql, 'organization_id')).toBe(
+            school ? SCHOOL : undefined,
+          );
+        } else {
+          expect(sql.text.includes('tenant_id')).toBe(school);
+          expect(sql.text.includes('organization_id')).toBe(school);
+        }
       }
     },
   );
-  it('refuses a source key already held in another scope without reading it', async () => {
-    const f = setup();
-    f.execute.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
-    await expect(f.stage()).rejects.toEqual(
-      coded('CATALOGUE_SOURCE_VERSION_CONFLICT'),
+  it('refuses a school family that names no school before any read', async () => {
+    const f = setup(projectionFixtures()[6]);
+    const { organizationId: _school, ...unnamed } = f.request;
+    await expect(f.decide(unnamed)).rejects.toEqual(
+      coded('CATALOGUE_NAMED_APPROVER_REQUIRED'),
     );
+    await expect(
+      new DatabasePublicationSource().load(f.tx, {
+        ...unnamed,
+        actorId: AUTHOR,
+      }),
+    ).resolves.toBeNull();
+    expect(f.query).not.toHaveBeenCalled();
+  });
+  it('proves the named school for the caller before reading a school source', async () => {
+    const f = setup(projectionFixtures()[6]);
+    f.review.isNamedApprover.mockResolvedValue(false);
+    await expect(f.decide()).rejects.toEqual(
+      coded('CATALOGUE_NAMED_APPROVER_REQUIRED'),
+    );
+    expect(f.review.isNamedApprover).toHaveBeenCalledWith(
+      f.tx,
+      SCHOOL,
+      'identifier_mappings',
+      REVIEWER,
+    );
+    expect(f.query).not.toHaveBeenCalled();
+  });
+  it('refuses an uppercase record id, which the stored columns would rewrite', async () => {
+    const found = projectionFixtures()[5];
+    if (found.family !== 'exchange_schema_versions') throw new Error('family');
+    const f = setup({
+      ...found,
+      connectionPublicationId: 'ABCDEF00-0000-4000-8000-000000000005',
+    });
+    await expect(f.stage()).rejects.toEqual(
+      coded('CATALOGUE_PUBLICATION_INVALID'),
+    );
+    expect(f.execute).not.toHaveBeenCalled();
+  });
+  it('refuses a support session on a platform family before any grant read', async () => {
+    const f = setup();
+    const module = await Test.createTestingModule({
+      providers: [
+        CataloguePublicationService,
+        { provide: PrismaService, useValue: { $transaction: jest.fn() } },
+        { provide: PUBLICATION_REVIEW_PORT, useValue: f.review },
+      ],
+    }).compile();
+    for (const flag of [
+      { actorSub: REVIEWER },
+      { impersonationSessionId: 'support-session' },
+    ]) {
+      const context = ContextIdFactory.create();
+      module.registerRequestByContextId(
+        { user: { sub: AUTHOR, ...flag } },
+        context,
+      );
+      const service = await module.resolve(
+        CataloguePublicationService,
+        context,
+      );
+      await expect(service.stageSource(AUTHOR, f.draft)).rejects.toEqual(
+        coded('CATALOGUE_REVIEWER_REQUIRED'),
+      );
+      await expect(
+        service.decideSource({ ...f.request, actorId: AUTHOR }),
+      ).rejects.toEqual(coded('CATALOGUE_REVIEWER_REQUIRED'));
+      await expect(
+        service.publish({ ...requestFor(f.s), actorId: AUTHOR }),
+      ).rejects.toEqual(coded('CATALOGUE_REVIEWER_REQUIRED'));
+    }
+    expect(f.review.isPlatformReviewer).not.toHaveBeenCalled();
+    await module.close();
   });
   it('the Nest source commands use the same transaction and configured review authority', async () => {
     const f = setup();
@@ -306,7 +394,6 @@ describe('persisted authoritative catalogue sources', () => {
       effectiveFrom: new Date('2000-01-01'),
       effectiveTo: new Date('2100-01-01'),
     };
-    f.rows.mockReturnValue([{ body: JSON.parse(JSON.stringify(current)) }]);
     const author = await signedIn(AUTHOR);
     await expect(author.stageSource(AUTHOR, current)).resolves.toMatchObject({
       state: 'draft',

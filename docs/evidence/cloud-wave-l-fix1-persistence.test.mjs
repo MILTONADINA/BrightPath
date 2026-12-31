@@ -92,7 +92,7 @@ test('wave l publication refusals on the real schema', { timeout: 300_000 }, asy
     await t.test('a mapping on a connection that was never published is refused with a stable code', async () => {
       await assert.rejects(early(), refusedWith('CATALOGUE_CONNECTION_PUBLICATION_REQUIRED'));
       assert.equal(await count('identifier_mappings'), 0);
-      assert.equal(await count('governed_catalogue_publications'), 0);
+      assert.equal(await count('governed_school_catalogue_publications'), 0);
     });
     await (await prepare(draftOf(projectionFixtures()[4], 'connection')))();
 
@@ -115,9 +115,9 @@ test('wave l publication refusals on the real schema', { timeout: 300_000 }, asy
 
     await t.test('an overlapping external id is refused with a stable code', async () => {
       const publish = await prepare(sourceOf('map-overlap', SECOND_STUDENT, 'ext-1'));
-      const before = await count('governed_catalogue_publications');
+      const before = await count('governed_school_catalogue_publications');
       await assert.rejects(publish(), refusedWith('CATALOGUE_PROJECTION_CONFLICT'));
-      assert.equal(await count('governed_catalogue_publications'), before);
+      assert.equal(await count('governed_school_catalogue_publications'), before);
     });
 
     await t.test('another tenant learns nothing about a source and cannot take its key silently', async () => {
@@ -126,9 +126,12 @@ test('wave l publication refusals on the real schema', { timeout: 300_000 }, asy
       const outsider = as(REVIEWER, OTHER_TENANT);
       for (const draft of [held, { ...held, sourceRef: 'no-such-source' }])
         await assert.rejects(outsider.decideSource(decision(draft)), refusedWith('CATALOGUE_SOURCE_UNAVAILABLE'));
+      // Keys are scoped: another tenant's same key is its own row and touches nothing here.
       const theirs = sourceOf('map-held', FOREIGN_STUDENT, 'ext-theirs', OTHER_SCHOOL, OTHER_TENANT);
-      await assert.rejects(as(AUTHOR, OTHER_TENANT).stageSource(AUTHOR, theirs),
-        refusedWith('CATALOGUE_SOURCE_VERSION_CONFLICT'));
+      await as(AUTHOR, OTHER_TENANT).stageSource(AUTHOR, theirs);
+      const rows = (await db.query(`SELECT tenant_id, external_id FROM public.governed_school_catalogue_sources
+        WHERE source_ref = 'map-held' ORDER BY external_id`)).rows;
+      assert.deepEqual(rows, [{ tenant_id: TENANT, external_id: 'ext-held' }, { tenant_id: OTHER_TENANT, external_id: 'ext-theirs' }]);
     });
   } finally {
     await db.close();

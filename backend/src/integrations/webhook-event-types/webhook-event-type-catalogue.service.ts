@@ -21,7 +21,12 @@ interface SourceRow {
   source_ref: string;
   source_version: number;
   author_id: string;
-  body: { projection: WebhookEventProjection };
+  event_type: string;
+  schema_version: string;
+  payload_contract_ref: string;
+  allowed_fields: string[];
+  data_classes: string[];
+  max_payload_bytes: number;
   decision: string | null;
   published: boolean;
 }
@@ -87,16 +92,17 @@ export class WebhookEventTypeCatalogueService {
       ? Prisma.sql`AND (s.source_ref, s.source_version) > (${ref}, ${Number(version)})`
       : Prisma.empty;
     const found = await this.prisma.$queryRaw<SourceRow[]>(Prisma.sql`
-      SELECT s.source_ref, s.source_version, s.author_id, s.body,
+      SELECT s.source_ref, s.source_version, s.author_id, s.event_type, s.schema_version,
+        s.payload_contract_ref, s.allowed_fields, s.data_classes, s.max_payload_bytes,
         (SELECT d.decision FROM public.governed_catalogue_source_decisions d
           WHERE d.family = s.family AND d.source_ref = s.source_ref
-            AND d.source_version = s.source_version AND d.scope_key = s.scope_key
+            AND d.source_version = s.source_version
           ORDER BY d.decision_version DESC LIMIT 1) AS decision,
         EXISTS(SELECT 1 FROM public.governed_catalogue_publications p
           WHERE p.family = s.family AND p.source_ref = s.source_ref
-            AND p.source_version = s.source_version AND p.scope_key = s.scope_key) AS published
+            AND p.source_version = s.source_version) AS published
       FROM public.governed_catalogue_sources s
-      WHERE s.family = ${FAMILY} AND s.scope_key = 'platform' ${from}
+      WHERE s.family = ${FAMILY} ${from}
       ORDER BY s.source_ref, s.source_version
       LIMIT ${limit + 1}`);
     const rows = found.slice(0, limit);
@@ -105,16 +111,16 @@ export class WebhookEventTypeCatalogueService {
       found.length > limit && last
         ? `${last.source_ref}~${last.source_version}`
         : null;
-    const items = rows.map(({ body: { projection: p }, ...row }) => ({
-      event_type: p.eventType,
+    const items = rows.map(({ author_id, decision, published, ...row }) => ({
+      event_type: row.event_type,
       source_version: row.source_version,
-      schema_version: p.schemaVersion,
-      payload_contract_ref: p.payloadContractRef,
-      allowed_fields: p.allowedFields,
-      data_classes: p.dataClasses,
-      max_payload_bytes: p.maxPayloadBytes,
-      state: row.published ? 'published' : (row.decision ?? 'draft'),
-      drafted_by_me: row.author_id === actorId,
+      schema_version: row.schema_version,
+      payload_contract_ref: row.payload_contract_ref,
+      allowed_fields: row.allowed_fields,
+      data_classes: row.data_classes,
+      max_payload_bytes: row.max_payload_bytes,
+      state: published ? 'published' : (decision ?? 'draft'),
+      drafted_by_me: author_id === actorId,
     }));
     return { pagination: 'LIVE_KEYSET' as const, items, next_cursor };
   }

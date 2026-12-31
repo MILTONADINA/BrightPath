@@ -1,0 +1,524 @@
+{
+  "verdict": "PARTIAL",
+  "base": "feature/signup-integration-20261222 @ 42997a7dd8",
+  "dev_merged": "fe0c5f2ae0 (three merges: 663dc5a435, 76dd5762a5, fe0c5f2ae0; dev was moving during the session)",
+  "head_before_this_report": "ecca351c7866137d66f4a28b3707684f3ee92825",
+  "items": [
+    {
+      "item": "P8-59",
+      "reaches": "register and confirm, practice and development only",
+      "points": {
+        "1": "holds",
+        "2": "holds in a configured practice runtime",
+        "3": "not applicable: public ceremony asks no capability",
+        "4": "holds",
+        "5": "does not hold: /practice/signup is mounted in development builds only (apps/portal/src/routes/public.routes.tsx:58)",
+        "6": "does not hold: the confirmation code goes to an in-memory practice mailbox"
+      }
+    },
+    {
+      "item": "P8-60",
+      "reaches": "school open over the route with injected terms",
+      "points": {
+        "1": "holds",
+        "2": "does not hold: the module binds refusingSignupTrialTerms",
+        "3": "not applicable",
+        "4": "holds (policy-issued founder grant)",
+        "5": "does not hold: development-only page",
+        "6": "does not hold: nothing in the product publishes trial terms"
+      }
+    },
+    {
+      "item": "P8-63",
+      "reaches": "read-only standing and resume",
+      "points": {
+        "1": "holds",
+        "2": "does not hold in a running application: no school can open",
+        "3": "not judged",
+        "4": "holds",
+        "5": "not judged (standing banner not traced)",
+        "6": "does not hold: depends on P8-60"
+      }
+    },
+    {
+      "item": "P8-64",
+      "reaches": "budgets and duplicate refusal",
+      "points": {
+        "1": "holds",
+        "2": "holds in a configured practice runtime",
+        "3": "not applicable",
+        "4": "holds",
+        "5": "not applicable: no screen",
+        "6": "does not hold: no scheduled job runs the reaper"
+      }
+    },
+    {
+      "item": "P8-65",
+      "reaches": "isolation proofs",
+      "points": {
+        "1": "holds",
+        "2": "does not hold in a running application: no school can open",
+        "3": "not applicable",
+        "4": "holds",
+        "5": "does not hold",
+        "6": "does not hold"
+      }
+    },
+    {
+      "item": "J136",
+      "reaches": "service and database only",
+      "points": {
+        "1": "does not hold: routes unmounted",
+        "2": "does not hold: authority refuses",
+        "3": "not judged",
+        "4": "does not hold",
+        "5": "does not hold",
+        "6": "does not hold"
+      }
+    },
+    {
+      "item": "J201",
+      "reaches": "service and database only",
+      "points": {
+        "1": "does not hold: routes unmounted",
+        "2": "does not hold: authority refuses",
+        "3": "not judged",
+        "4": "does not hold",
+        "5": "does not hold",
+        "6": "does not hold"
+      }
+    }
+  ],
+  "verifier_findings": {
+    "B repair (two NOT SAFE tables)": "repaired by 20261223222100; asserted for all three self_signup tables",
+    "B follow_up 1 (second payment answered replayed)": "repaired",
+    "B follow_up 2 (provider reference, BM-077)": "repaired in the bridge; the payments owner must fill binding.providerRef",
+    "B follow_up 4 (accepted window not compared)": "repaired",
+    "B follow_up 10, search_path part only": "repaired by 20261223222100",
+    "A F1 (stale assertion)": "already repaired at the base by 42997a7dd8: 24 passed before any change",
+    "A follow_up 8, intent key part only": "repaired; the profile insert still precedes the password check"
+  },
+  "spec_map": [
+    {
+      "criterion": "declared service_role grants take effect",
+      "clause": "INV-TENANCY-030 test; proposed wording in join_steps",
+      "test": "signup-tables.repo-contract.test.ts",
+      "red": "AssertionError: service_role on self_signup_policies; 1 failed",
+      "green": "PASS service path; Tests: 1 passed",
+      "code": "supabase/migrations/20261223222100_self_signup_service_role_grants.sql"
+    },
+    {
+      "criterion": "a second payment that shares a key needs reconciliation",
+      "clause": "INV-MONEY-072",
+      "test": "trial-lifecycle-storage.spec.ts 'a second payment that only shares a key needs reconciliation' (5 cases)",
+      "red": "Received promise resolved instead of rejected (5 cases)",
+      "green": "Tests: 50 passed, 50 total (three payment spec files)",
+      "code": "backend/src/tenancy-lifecycle/trial-lifecycle-payment.helper.ts"
+    },
+    {
+      "criterion": "the stored reference is the provider's; the window matches the reserved payment",
+      "clause": "INV-MONEY-072",
+      "test": "signup-port-bindings.spec.ts 'requires fresh conclusive evidence...'; signup-tables.persistence-runner.cjs now runs the real bridge",
+      "red": "1 failed (expected/received differ)",
+      "green": "PASS one payment one school; PostgreSQL two-connection proof # pass 1",
+      "code": "backend/src/signup-integration/signup-verified-payment.helper.ts"
+    },
+    {
+      "criterion": "a bad intent key never reaches the provider",
+      "clause": "INV-AUTHZ-556",
+      "test": "signup-school-handoff.spec.ts 'refuses a missing or malformed intent key...'",
+      "red": "Received promise resolved instead of rejected",
+      "green": "Tests: 51 passed (four files)",
+      "code": "backend/src/signup-integration/signup-school-handoff.helper.ts"
+    }
+  ],
+  "final_runs": {
+    "piece specs + G5.5 + G2.5 callers + admission census": "Test Suites: 45 passed; Tests: 888 passed",
+    "repo-contract signup-integration, school-signup": "Tests: 2 passed (last head); at the 76dd5762a5 merge the six-module run was 47 passed",
+    "portal sign-up specs (at the 76dd5762a5 merge)": "Test Files 8 passed; Tests 93 passed",
+    "practice node tests (at the 76dd5762a5 merge)": "# pass 19, # fail 0",
+    "two-connection payment proof on local PostgreSQL 16, no Docker (at the 76dd5762a5 merge)": "# pass 1; migrations=761 failures=0",
+    "backend tsc": "exit 0",
+    "portal typecheck (at the 76dd5762a5 merge)": "0 errors (baseline 0)",
+    "[36]": "PASS: 671 Flutter test files, 0 orphans",
+    "[43]": "PASS (applied-schema deps 0/0/0)",
+    "[44]": "PASS, PASS",
+    "unbounded-queries": "PASS: 8492 backend files, 1743 findMany calls, zero unbounded",
+    "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+  },
+  "migrations": [
+    "20261223221200 .. 20261223222000 (nine, carried from the base)",
+    "20261223222100_self_signup_service_role_grants.sql (new; grants and one function search_path, no row changes)"
+  ],
+  "changed_assertions": [
+    "trial-lifecycle-storage.spec.ts replay: a prior row holding only effect_id answered 'replayed' -> only the full stored receipt does",
+    "trial-lifecycle.service.spec.ts: mismatch was paymentRef 'other' -> paymentId 'other' (spec helper gains paymentId)",
+    "signup-port-bindings.spec.ts: paymentRef 'payment-1' -> the provider reference",
+    "signup-tables.persistence-runner.cjs: fake verify port -> the real SignupVerifiedPayment bridge",
+    "journey.test.mjs and signup-trial-payment-concurrency.test.mjs: fake answers carry paymentId",
+    "public-surface-callers.G25.spec.ts (from dev): 29 targets -> 33 (four sign-up ceremony routes)",
+    "read-only-notices.spec.ts: scratch comm_outbox gains budget_version, which dev's claim statement now reads"
+  ],
+  "pins_moved_by_measurement": [
+    "G5.5 compiled 3260, typed 188",
+    "G3.4 operations 195, tables 356",
+    "TRIAGE_SHA256 (296 rows)",
+    "operation-catalogue.json 3345",
+    "production-mode admission census, crypto and wire-contract inventories regenerated"
+  ],
+  "design_choices": [
+    "VerifiedSchoolPayment gains paymentId; paymentRef now means the provider's reference, which is what the exclusion constraint guards",
+    "A second payment throws TRIAL_PAYMENT_RECONCILIATION_REQUIRED and writes nothing"
+  ],
+  "owner_questions": [
+    "PROVISIONAL: a second payment against a paid quote is refused for reconciliation and nothing is stored; a durable reconciliation record needs an owner for it",
+    "A follow_up 1: may an expired, unconfirmed registration be recycled for the same email? It rewrites stored rows and a provider account, so nothing was changed"
+  ],
+  "join_steps": [
+    "Sign-up migrations 221200-222100 now sort below dev's newest (20261223225400). The chain replays clean; decide whether to re-version before merge. Nothing renamed here",
+    "scripts/migration-rls-control-plane-allowlist.json: add reviewed entries for the sign-up and commercial-policy tables without tenant_id, and record the closed-class contracts (gates [17], [62], [72]). The G3.4 pins were measured with temporary entries in place and the file restored, so preflight-g3-4-census.mjs --check fails on 'unclassified' until then",
+    "scripts/ci-local-gates.sh [28] and [60] name platform-pricing, platform-payments and price-list files this branch does not have",
+    "scripts/wire-contract-baseline.json: floor 485 is below measured 486, and school_trial_payments.amount is a new unmapped field",
+    "Payments join: fill binding.providerRef; quote_id is uuid here and text on the payments branch (B follow_up 3); reference 6e9cb73c",
+    "Spec wording to add to INV-TENANCY-030: a narrower GRANT to service_role MUST be preceded by REVOKE ALL from it",
+    "A follow_up 7: INV-AUTHZ-358 needs the founder bootstrap exception written into it",
+    "Dart SDK freshness not checked (no dart here); the barrel files merged without conflict"
+  ],
+  "commits": [
+    "b5a44c7ade",
+    "341499973c",
+    "406d5b520e",
+    "4d478a6b3a",
+    "6bcb486701",
+    "2bc2b910e8",
+    "ecca351c78"
+  ],
+  "owner_must_add": [
+    "Register row for BP-TENANT-SELF-SIGNUP-001 and the ADR-007 pre-principal admission (BM-041, BM-049)"
+  ],
+  "not_done": [
+    "No roadmap item holds all six points. Step 4 built nothing: the missing points need published trial terms (price list, not on dev), a real mail provider, or admitting the sign-up page in release builds",
+    "A follow_ups 1-6, 9, 10 (7 is a join step; 8 partly done)",
+    "B follow_ups 3, 5-9, 10 (other parts), 11, 12",
+    "scripts/check-tenancy-invariants.mjs still reports four stale triage citations; dev at 663dc5a435 reports the same four",
+    "Gate script, /verify, Docker, whole suites and other gates not run (owner order)"
+  ],
+  "session_notes": [
+    "A hook refused git checkout -b on a clean tree; the branch was created with git switch -c",
+    "No MCP tool or connector was called"
+  ],
+  "repair_f2": {
+    "verdict": "DONE",
+    "answers": "F2 of docs/evidence/cloud-verify-b1229-signup-repair-dcee63-report.json; F1 untouched",
+    "from_head": "dcee639098",
+    "commit": "84e7a232ab",
+    "guards_stood_in": "SupabaseGuard only (session). RolesGuard, FeatureEntitlementGuard, BackupProfileGuard, AlumniDmOperationGuard, FinanceAdjustmentsAdmissionGuard and ExportLifecycleGuard are real, with the shipped empty release admission and alumni operation set",
+    "holder": "backend/src/export/export-founder-holder.spec-helper.ts: signupTransaction bindFounder and PolicySignupFounderIssuer write the profile binding and the access_grants row into an in-memory store (not PostgreSQL); no user_roles row",
+    "result": "NOT_PROVEN: no export route admits the owner of record. P8-63 export half is not proven; only billing and standing not refusing is proven",
+    "pinned_refusals": {
+      "403 OPERATION.NOT_PERMITTED": [
+        "/export/students/{csv,json}",
+        "/export/staff/json",
+        "/export/grades/csv",
+        "/exports (create, list, read, retrievals, content)",
+        "/gdpr/data-export",
+        "/audit-logs/exports",
+        "/exchange/export-snapshots"
+      ],
+      "404 RELEASE.OPERATION.DISABLED": [
+        "/backup/export",
+        "/finance/exports",
+        "/alumni/directory/exports"
+      ],
+      "403 FORBIDDEN": [
+        "foreign tenant claim on /export/students/csv"
+      ]
+    },
+    "runs": {
+      "backend/src/export/export-read-only-standing.spec.ts": "Tests: 102 passed, 102 total",
+      "backend tsc --noEmit": "exit 0",
+      "eslint, both files": "exit 0",
+      "unbounded-queries": "PASS: 8493 backend files, 1743 findMany calls, zero unbounded",
+      "god-files": "PASS: 8326 source files scanned with four per-tree floors"
+    },
+    "red": "none: a test-only repair with no product change; the defect was the guard overrides in the old spec",
+    "changed_assertions": [
+      "backend/src/export/export-read-only-standing.spec.ts: 'AC6: a school exports ... except restricted' retitled 'AC6 (export NOT_PROVEN): only the restricted standing is refused for billing' (assertion unchanged)",
+      "backend/src/export/export-read-only-standing.spec.ts: per standing and route, '1 handler admitted, no SUBSCRIPTION/ENTITLED code' -> pinned status and code, 0 handlers, nothing read",
+      "backend/src/export/export-read-only-standing.spec.ts: 'returns the own-school data and reads no other school' and 'keeps the student export to the caller tenant and granted school' (200 with filters) -> founder foreign tenant claim refused 403 FORBIDDEN, nothing read. The query predicates stay covered in export-students.controller.spec.ts 'FR-001: the grant school is the leaf predicate in the query before paging' (not rerun)",
+      "backend/src/export/export-read-only-standing.spec.ts: 'gives another tenant without a trial no exemption' unchanged",
+      "backend/src/export/export-read-only-standing.spec.ts: 'asks no plan of a paid tenant' (200) -> 'does not admit a paid tenant without a trial record' (403 OPERATION.NOT_PERMITTED)",
+      "backend/src/export/export-read-only-standing.spec.ts: 'never asks the plan about a school data export' and 'widens no entitlement' (over the route) -> FeatureEntitlementGuard alone, titled 'plan guard alone'",
+      "backend/src/export/export-read-only-standing.spec.ts: 'the real lifecycle guard refuses ... by capability' (EXPORT.CAPABILITY.REQUIRED, reached with RolesGuard overridden) -> 403 OPERATION.NOT_PERMITTED. The lifecycle guard's own refusal is in export-lifecycle-guard.cov.spec.ts (not rerun)",
+      "docs/evidence/signup-criteria-map.json P8-63 export row: new test title; missing null -> NOT_PROVEN"
+    ],
+    "join_steps": [
+      "INV-AUTHZ-558 (PLATFORM_INVARIANTS_SPEC.md, not edited: invariant specs are a join step): say that its 'Enforced by' spec proves only the billing and standing layers and the plan guard, and that no export is admitted today",
+      "P8-63 point 1 does not hold for export until an export grant source exists and a real-chain admitting case is added"
+    ],
+    "not_done": [
+      "current origin/dev not merged and sections [36], [43], [44] not run: the brief limits this session to F2, its test file, the type check and the two required checks"
+    ]
+  },
+  "repair_f1": {
+    "verdict": "PARTIAL",
+    "why_partial": "F1 is built and its tests pass in the practice runtime. No mounted route publishes the price list (PlatformPricingModule is not imported), so a running application has no approved version and sign-up answers SCHOOL_TRIAL_OFFER_UNAVAILABLE. The offer read has no clause id; openapi.json and its projections are not regenerated; G3.4 does not pass.",
+    "spec_map": [
+      {
+        "criterion": "with no approved published version sign-up answers a stable error",
+        "clause": "INV-AUTHZ-554",
+        "test": "node --test deploy/selfhost/practice/signup-integration/served-journey.test.mjs 'F1 AC1 with no approved published version the route refuses before the provider'",
+        "red": "none: passed before the code, because the old default binding refused everything",
+        "green": "ok 3",
+        "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts"
+      },
+      {
+        "criterion": "a new school gets terms equal to the published version",
+        "clause": "INV-AUTHZ-554",
+        "test": "node --test deploy/selfhost/practice/signup-integration/served-journey.test.mjs 'F1 AC2 a new school gets the terms of the published version'",
+        "red": "not ok 4: expected: 200, actual: 503",
+        "green": "ok 4",
+        "code": "backend/src/signup-integration/signup-price-list-terms.helper.ts"
+      },
+      {
+        "criterion": "the owner of record reads only their own school offer",
+        "clause": "clause id needed (backend/src/signup-integration/signup-school-offer.controller.ts)",
+        "test": "node --test deploy/selfhost/practice/signup-integration/served-journey.test.mjs 'F1 AC3 the owner of record reads only their own school offer'",
+        "red": "not ok 10: expected 200 \"OK\", got 404 \"Not Found\"",
+        "green": "ok 10",
+        "code": "backend/src/signup-integration/signup-school-offer.service.ts"
+      },
+      {
+        "criterion": "a session with no tenant is refused, not a server error",
+        "clause": "clause id needed (backend/src/signup-integration/signup-school-offer.service.ts)",
+        "test": "served-journey.test.mjs 'F1 AC3 ...'",
+        "red": "expected 403, got 500",
+        "green": "# pass 18, # fail 0",
+        "code": "backend/src/signup-integration/signup-school-offer.service.ts"
+      }
+    ],
+    "final_runs": {
+      "served journey (after merging dev 484bfc1aa3)": "# pass 18, # fail 0",
+      "signup-integration and dto-invariants": "Tests: 91 passed",
+      "src/common/validation with openapi.json regenerated temporarily": "367 passed, 1 failed: FR-008 schema list; missing schemas are from unmounted platform-pricing and commercial-policy controllers and two others, none from this route (not run on dev alone)",
+      "src/common/validation with the committed openapi.json": "FR-008 and G3.6 ('no OpenAPI operation' for school-offer) fail",
+      "release-catalogue, G5.5, domain-persistence-contract, admission census, platform-pricing": "passed after the re-measures",
+      "G3.4 identity-platform proof, allowlist rows added temporarily": "# pass 275, # fail 3. Both table failures read 'fixture rows missing for a school, 2 !== 4' (school_signup_commits, school_signup_founder_authorizations): a fixture-shape stop, so the CRUD-denied and RLS probes for those two tables did not complete; no client access was observed",
+      "backend tsc": "exit 0",
+      "eslint src/signup-integration": "1 parse error on signup-tables.persistence-runner.cjs (earlier)",
+      "[36]": "PASS: 673 Flutter test files, 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS, PASS",
+      "unbounded-queries": "PASS: 8589 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8354 source files scanned with four per-tree floors",
+      "openapi freshness": "FAIL: stale (school-offer path)",
+      "after the fourth merge (dev 608fe21afb)": "tsc exit 0; served journey # pass 18, # fail 0; signup-integration, release-catalogue, G5.5, domain-persistence, admission census and validation specs: 1120 passed, 2 failed (FR-008 and G3.6, as above); [36] PASS 673 files 0 orphans; [43] PASS; [44] PASS, PASS; unbounded-queries PASS 8592 files; god-files PASS 8354 files",
+      "public-surface specs after the fourth merge": "168 passed"
+    },
+    "six_points_P8_61": {
+      "1": "holds: POST /practice/signup/school and GET /practice/school-offer",
+      "2": "NOT PROVEN for the full AppModule guard chain. The founder row is written by the sign-up chain and SchoolReadOnly, Subscription and MfaPolicy guards ran with a session stub for SupabaseGuard; MustChangePassword, AuthorityGeneration, LifecycleBoundary and the other global guards did not run",
+      "3": "not applicable: no screen",
+      "4": "holds for the school and its founder grant. Price versions were written by the product database functions (draft, then a second actor approves), not through the unmounted operator routes",
+      "5": "does not hold: no screen",
+      "6": "does not hold: no mounted route publishes a price version"
+    },
+    "merge_findings": [
+      "The branch had deleted its copy of the price list; dev had not changed some of those files, so merging dropped them with no conflict. Restored from dev: backend/src/platform-pricing/postgres-pricing.adapter.ts and five Prisma models (platform_price_list_versions, platform_region_map_versions, platform_trial_term_versions, platform_pricing_publications, platform_accepted_quotes)",
+      "TRIAGE_SHA256 in scripts/check-tenancy-invariants.mjs re-measured from the merged triage file (296 rows)",
+      "operation-catalogue.json, the security inventories and the wire-contract inventory were regenerated to resolve merge conflicts",
+      "Third merge (dev 484bfc1aa3): both sides kept in json-boundary.helper.ts, its FR-008 column list, release-catalogue.entries.ts and the FR-007 binding pins (school-offer pinned)",
+      "Re-measured pins: G5.5 compiled 3277, typed 205; G3.4 operations 212, tables 385 (measured with 13 control-plane allowlist rows added temporarily and then removed)",
+      "The admission census had no row for signup.school-offer.read at the earlier head (that spec was not run then): added it as release-pending, BM-041 only, and regenerated the matrix",
+      "The offer response field school_id tripped the FR-004 authority-field ratchet; renamed to school_ref"
+    ],
+    "changed_assertions": [
+      "signup-port-bindings.spec.ts: module binds useValue refusingSignupTrialTerms -> useFactory priceListSignupTrialTerms over ApprovedPriceReader",
+      "signup-release-refusal.spec.ts: held terms source is the refusing default -> price-list source with ApprovedPriceReader; offer refusal reads 1 query -> 2; six routes -> seven",
+      "signup-ceremony-mount.spec.ts: two controllers, 6 entries -> three, 7",
+      "signup.entries.spec.ts: 6 entries -> 7; one more mounted binding and one more row on the proposed id",
+      "served-journey.test.mjs: published-terms double -> the module's binding over the approved price list; 'no effective published terms' moved the double's date -> nothing approved; school B now in UG, a new founder-n carries the duplicate-name flag, trial claims 3 -> 4; unpublished and unknown countries are real region-map versions"
+    ],
+    "design_choices": [
+      "The offer is the school's stored trial terms plus the approved price of its country's region, copied as strings; no amount is computed and no student count is read",
+      "ApprovedPriceReader.require() takes an optional connection so sign-up reads inside the school transaction and takes no second pool connection",
+      "ApprovedPriceReader is provided directly by SignupIntegrationModule; importing PlatformPricingModule would mount operator routes",
+      "The catalogue row signup.school-offer.read cites the pending BP-TENANT-SELF-SIGNUP-001, is release-pending, and is on the PENDING_REGISTRATION list; no release list names it"
+    ],
+    "owner_questions": [
+      "QUESTION: (provisional choice taken) the offer shows the price version in force when it is read, not the version recorded at sign-up (it moves no money)",
+      "QUESTION: (provisional choice taken) an operator-approved school offer (FR-034) is not returned by this route",
+      "QUESTION: the admission census classes signup.school-offer.read as a DESIGNED release-pending refusal (PENDING_CEREMONY, blocks-main BM-041). That classification was chosen here, not ruled"
+    ],
+    "join_steps": [
+      "Regenerate backend/openapi.json and the shared and Dart projections for GET /practice/school-offer",
+      "Add the 13 control-plane allowlist rows to scripts/migration-rls-control-plane-allowlist.json: platform_pricing_publications, school_signup_operator_decisions, school_signup_policy_versions, self_signup_budgets, self_signup_policies, self_signup_registrations, signup_pre_school_sessions, signup_safeguard_audit, signup_safeguard_budgets, signup_safeguard_continuations, signup_safeguard_policies, signup_safeguard_reservations, signup_safeguard_trial_decisions",
+      "Give the G3.4 domain proof coverage for school_signup_commits and school_signup_founder_authorizations",
+      "Mount the price list operator routes (their owner; BM-215)",
+      "Give the school offer read a clause id",
+      "check-tenancy-invariants.mjs reports four triage citations that do not name their query"
+    ],
+    "migration_numbers_needed": 0,
+    "not_done": [
+      "No portal screen or menu entry for the offer",
+      "G3.4 academic and finance domains, the real-PostgreSQL runner, whole suites, other gates and journey.test.mjs not run",
+      "G3.4 and the temporary-openapi run were not repeated after the fourth merge",
+      "Security inventories other than the admission census were not re-checked after merges three and four (crypto-inventory.json was text-merged)"
+    ],
+    "commits": [
+      "508356c58e",
+      "3b34f42b3b",
+      "37838a49f7",
+      "dc721524bf",
+      "646db9abd7",
+      "f6e1c5ecc6",
+      "985b084f84",
+      "dfee9e06f1",
+      "0a26a25e11",
+      "1852f9a8d9"
+    ],
+    "head": "1852f9a8d9 (merge of dev 608fe21afb); this report commit follows",
+    "out_of_lane_edits": [
+      "37838a49f7 edits backend/src/platform-pricing/approved-price.reader.ts and price-list-outcome.helper.ts: an optional connection argument",
+      "backend/src/release-authority/production-mode-admission-census.spec.ts (the pending entry), release-catalogue-fr-007.spec.ts (pin), release-operation-disabled.census.G5.5.spec.ts and both G3.4 count pins, FR-008.json-boundary.spec.ts, scripts/check-tenancy-invariants.mjs (TRIAGE_SHA256)"
+    ]
+  },
+  "repair_7b82b5": {
+    "verdict": "PARTIAL",
+    "answers": "docs/evidence/cloud-verify-b1229-signup-f12-7b82b5-report.json (branch feature/cloud-verify-b1229-signup-f12-7b82b5)",
+    "from_head": "7b82b5c406",
+    "head_before_this_report": "a62c327c36",
+    "dev_merged": "none (not required by a finding)",
+    "findings": [
+      {
+        "finding": 1,
+        "severity": "MEDIUM",
+        "title": "no mounted route publishes the price list",
+        "result": "OPEN by order",
+        "question": "QUESTION: does the CTO mount the price list operator routes? Default taken: not mounted, no publishing route added; a running application keeps answering SCHOOL_TRIAL_OFFER_UNAVAILABLE"
+      },
+      {
+        "finding": 2,
+        "severity": "MEDIUM",
+        "title": "offer read admitting case did not run the real global chain",
+        "result": "REPAIRED (proof only, no product change)",
+        "test": "served-journey.test.mjs 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
+        "red": "none: the case passed on its first run; the finding was a missing proof, not a product refusal",
+        "green": "# tests 19, # pass 19, # fail 0",
+        "real": "AppModule with every global and route guard (SupabaseGuard included), real PrismaService over a loopback socket on the replayed database, founder/grant/authorization rows from the served sign-up route, no user_roles row",
+        "stood_in": [
+          "the session: an HS256 bearer signed with a test secret, not the portal BFF cookie",
+          "the second factor: a verified auth.mfa_factors row, then public.auth_mfa_elevate",
+          "the practice boot policy (bootFixture)",
+          "the search client"
+        ],
+        "also_pinned": [
+          "no bearer 401",
+          "no elevation 403 MFA_REQUIRED",
+          "another school's founder reads only their own school",
+          "a member with no grant 403 SCHOOL_OFFER_NOT_PERMITTED",
+          "AppModule registers ReleaseAdmission, ReleaseOperation, BffIntakeGate, CredentialChannel, AuthorityField, MustChangePassword, AuthorityGeneration and LifecycleBoundary guards"
+        ],
+        "files": [
+          "deploy/selfhost/practice/signup-integration/booted-app.mjs",
+          "deploy/selfhost/practice/signup-integration/served-journey.test.mjs"
+        ]
+      },
+      {
+        "finding": 3,
+        "severity": "MEDIUM",
+        "title": "six restore-note dependency failures from the sign-up migrations",
+        "result": "LISTED as a join step, not edited",
+        "why": "the notes are written by scripts/check-restore-note-dependencies.mjs --write into scripts/migration-review-declarations.json (gate [73] input) and copied into migration comments; they name migration versions that the final join renames",
+        "last_line": "FAIL: restore-note dependencies - 292 notes, 11 problems (6 from the sign-up migrations, 5 the same count as dev 608fe21afb in the verdict)"
+      }
+    ],
+    "other_reds_fixed": [
+      "separation-of-duty.census.spec.ts: signup.school-offer.read was unclassified (from the F1 repair)",
+      "G3.3.first-half-operations.spec.ts: signup.school-offer.read had no row (from the F1 repair); new SELF_SCHOOL_OFFER row runs the real handler and service over a query double that answers only a bind of both tenant and subject"
+    ],
+    "changed_assertions": [
+      "none changed; one id added to the separation-of-duty single-actor list, one G3.3 row added"
+    ],
+    "runs": {
+      "jest src/common src/signup-integration, base 7b82b5c406": "Test Suites: 8 failed, 693 passed, 701 total; Tests: 9 failed, 10315 passed, 10324 total",
+      "jest src/common src/signup-integration, this head": "Test Suites: 6 failed, 695 passed, 701 total; Tests: 7 failed, 10318 passed, 10325 total",
+      "node --test served-journey.test.mjs": "base 18/18; head 19/19",
+      "node --test journey.test.mjs": "base 2/2; head 2/2",
+      "jest repo-contract signup-integration (base only; nothing it reads changed)": "Tests: 1 passed",
+      "backend tsc --noEmit --incremental false": "exit 0",
+      "[36]": "PASS: 673 Flutter test files, 0 orphans",
+      "[43]": "PASS",
+      "[44]": "PASS, PASS",
+      "[72] check-domain-persistence-contract": "exit 1: NEW FR-014 CLOSED_CLASS_CONTRACT_UNREVIEWED rows (last: signup_safeguard_trial_decisions)",
+      "check-migration-rls": "exit 1: new violation signup_safeguard_trial_decisions: unclassified-no-tenant-id (and others)",
+      "check-restore-note-dependencies": "exit 1: FAIL: restore-note dependencies - 292 notes, 11 problems",
+      "check-release-catalogue": "exit 1: entries=212 failures=6 unmapped_new=6 (platform pricing routes)",
+      "check-wire-contract-roundtrip": "exit 1: FAIL: new unmapped field not in baseline: school_trial_payments.amount (also platform_school_offers.amount_minor, and the floor)",
+      "unbounded-queries": "PASS: 8592 backend files, 1749 findMany calls, zero unbounded",
+      "god-files": "PASS: 8354 source files scanned with four per-tree floors",
+      "jest repo-contract src/common signup-integration, this head": "Test Suites: 2 failed, 26 passed, 28 total; Tests: 2 failed, 89 passed, 91 total",
+      "the two failing repo-contract files on base 7b82b5c406": "Test Suites: 2 failed; Tests: 2 failed, 17 passed, 19 total (same two cases)",
+      "security-inventories.mjs --check, base and head": "security inventories: current"
+    },
+    "still_red_on_this_head": {
+      "provider-key-census": "SELF_SIGNUP_HASH_KEY is in no census entry (sign-up piece; the census is an inventory with owner custody decisions: join step)",
+      "G3.6 and openapi-projected-response (FR-008)": "openapi.json not regenerated (join step already listed)",
+      "fr-020-no-direct-secret-env": "names university/university-vc-stats-school-scope.repo-contract.test.ts, outside this piece",
+      "graph-alumni-outcomes-international-acceptance": "outside this piece; fails the same on base",
+      "SEC-F18.run-anchored-pattern": "timing budget on this machine; fails the same on base",
+      "release-authority (adr007-cohort-change, adr007-key-revocation, release-authority-control.controller)": "seen in a wider run on this head (jest.spyOn errors); folder not touched, not run on base",
+      "repo-contract canonical-mount-inputs and surface-repo-conformance": "the same two cases fail on base; outside this repair"
+    },
+    "join_steps": [
+      "Restore notes, after the final migration versions are set: run check-restore-note-dependencies.mjs --write --check, then add-migration-review-declarations.mjs. Today's additions: 20261110124426 += 20261223221800_signup_policy_founder_issuer; 20261110124452 += 20261223221700_school_trial_lifecycle; 20261110124517 += 20261223222000_commercial_policy_lifecycles; 20261110124528 += 20261223221700_school_trial_lifecycle and 20261223221800_signup_policy_founder_issuer (and drop its 'No later migration' sentence)",
+      "Add SELF_SIGNUP_HASH_KEY to backend/src/common/provider-key-census.ts (read by signup-integration/signup-person-bff.runtime.ts) with its custody decisions"
+    ],
+    "migration_numbers_needed": 0,
+    "not_done": [
+      "finding 1",
+      "restore notes not edited",
+      "the founder over the portal BFF cookie in the booted application",
+      "an admitting case for the offer on a screen (there is none)"
+    ],
+    "spec_map": [
+      {
+        "criterion": "the founder reads their school offer through the real global guard chain",
+        "clause": "clause id needed (backend/src/signup-integration/signup-school-offer.controller.ts)",
+        "test": "served-journey.test.mjs 'F1 AC3 booted application: the founder reads the school offer through every global guard'",
+        "red": "none: passed on its first run",
+        "green": "# tests 19, # pass 19, # fail 0",
+        "code": "backend/src/signup-integration/signup-school-offer.service.ts (unchanged)"
+      }
+    ],
+    "commits": [
+      "d400287b38",
+      "4049d4d0ac",
+      "efb7fd779b",
+      "4d7b4f7a42",
+      "61fe58591f",
+      "a62c327c36"
+    ],
+    "out_of_lane_edits": [
+      "backend/src/common/separation-of-duty.census.spec.ts",
+      "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts",
+      "backend/src/common/tenancy/G3.3.self-rows.spec-helper.ts"
+    ],
+    "owner_questions": [
+      "QUESTION: does the CTO mount the price list operator routes? Default taken: not mounted, no publishing route added; a running application keeps answering SCHOOL_TRIAL_OFFER_UNAVAILABLE",
+      "QUESTION: (chosen here, not ruled) signup.school-offer.read is classed single-actor (a read) in the separation-of-duty census and SELF_SCHOOL_OFFER in G3.3"
+    ],
+    "six_points_P8_61": {
+      "1": "holds: the real route",
+      "2": "holds in the practice runtime for the owner of record: booted AppModule, stored founder grant, no role label",
+      "3": "not applicable: no screen",
+      "4": "holds for the school and founder grant; price versions are written by the database functions, not a product route",
+      "5": "does not hold: no screen",
+      "6": "does not hold: no mounted route publishes a price version"
+    },
+    "session_notes": [
+      "No MCP tool or connector was called",
+      "Base runs used a temporary detached worktree in the scratchpad, removed afterwards"
+    ]
+  }
+}

@@ -106,9 +106,10 @@
 - **FR-029** (BP-SAAS-CATALOG-001): A newly effective version MUST apply only to a billing period that starts at or after its effective time. The public price read, the quote and the acceptance MUST use only approved versions (FR-031) already in force at the transaction time: an unapproved, draft or not yet effective version is never returned, quoted or accepted, and with none the read refuses with SAAS.OFFER.UNAVAILABLE and no default price. A quote accepted earlier keeps its stored amount; nothing stored is rewritten or re-priced. Acceptance MUST recompute the quote from server-derived country, active-student count and billing window, refuse a quote that differs from it or a window that does not end after it starts, and keep one immutable accepted quote per tenant, school and period: an exact replay returns it, and a replay with a different quote, window end or actor is refused.
 - **FR-030** (BP-SAAS-CATALOG-001): Every read and write of an accepted quote MUST predicate both the tenant and the school, and a write MUST first prove that the school belongs to the tenant; another tenant or a sibling school reads nothing and writes nothing. School scope comes from the authority decision, never from the requested id. Browser roles have no table or function access to pricing data, and the backend role changes it only through the publication and acceptance functions.
 - **FR-031** (BP-SAAS-CATALOG-001): A price-list, region-map or trial-terms version MUST be entered by drafting and then approving it; a draft is not a version, approval publishes it through the publication of FR-025, and only a version carrying an approval fact is approved. The lifecycle is served by validated, documented routes (draft, approve, keyset-paginated list of at most 100, read in force); each write carries an idempotency key and is applied once: an exact replay returns the first result and a reused key with another request or actor is refused. An approved version is never edited, only superseded. An approved version that has not yet taken effect is superseded by approving a correction with an earlier effective time; only a draft made after that approval may do so, and the approver MUST name every scheduled version the approval replaces: an approval that would replace a version the approver did not name, or that names a version it would not replace, is refused with SAAS.OFFER.APPROVAL_CONFLICT, changes nothing and states which versions it would replace. The list marks the replaced version superseded. In a release-restricted runtime every one of these routes MUST be refused until the release catalogue admits it.
-- **FR-032** (BP-SAAS-CATALOG-001): Drafting and approving MUST require a live platform-operator grant read from the grant store on every request, never a role label, and the approver MUST differ from the drafter at both the service and the database. The default authority refuses; the write routes require current multi-factor proof.
+- **FR-032** (BP-SAAS-CATALOG-001): Drafting and approving MUST require a live platform-operator grant read from the grant store on every request, never a role label, and the approver MUST differ from the drafter at both the service and the database. The default authority refuses; the write routes require current multi-factor proof. The live grant MUST itself hold the capability of the operation among its stored operations: `saas.catalog.manage` for drafting, listing and reading in force, `saas.catalog.approve` for approving; an operator grant without it is refused with that capability named. No product writer issues either capability yet, so no grant a product route writes is admitted (PROVISIONAL, ledger BM-244: the owner names the writer). The six routes are served by the application and each is catalogued, disabled, under its own requirement id that is pending registration (ledger BM-242), so a release-restricted runtime refuses each.
 - **FR-033** (BP-SAAS-ACTIVATE-001): Billing MUST read only the approved versions in force at the transaction time. A draft, a publication without an approval fact, a newer version not yet in force, or a superseded version never counts; among the approved versions whose effective time has passed, the latest approved one is in force; with none in force the dependent operation is refused with a stable code and no default price, amounts exact with their currency.
 - **FR-034** (BP-SAAS-ACTIVATE-001): An offer for a school MUST be drafted by one operator and approved by a different one from the approved versions in force: price, currency, country, billing period and active-student count are server-derived, and the count is every student of the offered school (the leaf organisation of that school profile, ADR-006) with a current enrolment (`enrolled` or the legacy `active`), so a sibling school's learners are never billed to it, an archived sibling included (PROVISIONAL: a learner held on any other organisation is counted for no school); tax code and rate, validity, entitlement end, entitlements and terms reference are stated by the drafter and never defaulted. It is refused when no approved versions are in force, when the school's tenant has more than one live school, when the tenant's currency differs from the price currency or when its country is unmapped; approval is refused when the priced versions are no longer the approved versions in force, when the school is no longer live or is no longer the tenant's only live school, when the tenant's currency or country has changed, or when the draft row differs from what was priced and stated. A price-list offer MUST NOT leave draft by any other path, the catalogue approval (FR-008) included. Activation reads it as any approved offer.
+  - PROVISIONAL (operator routes): until the owner decides, the release catalogue cites BP-SAAS-CATALOG-001 (list C) for all six price-list and school-offer routes, the two offer routes included, so no release profile enables them before a signed manifest admits them. An offer's `entitlements` is bounded in shape only: a flat object of boolean, number or string values.
 
 ### Global acceptance contract (register cells, `BP-GLOBAL-AC-001`..`013`)
 
@@ -1075,3 +1076,41 @@ Guiding question: if this spec is followed strictly, does it produce the PRODUCT
    - Nothing here may be reported FIXED-NOT-LIVE without a named owner action; the owner-action items are listed in Release Status and in Dependencies, Risks & Open Questions.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## J136: cancellation policies, two-person publication (PROVISIONAL)
+
+PROVISIONAL (CTO ruling on J136; the owner confirms before main). Parent rows:
+BP-TENANT-CANCEL-001, INV-AUTHZ-564, INV-AUTHZ-565. The release rows cite the
+pending id BP-TENANT-CANCEL-POLICY-001 (criterion BP-TENANT-CANCEL-POLICY-AC-001),
+which is on no release list.
+
+- A policy is drafted by a live platform operator whose grant holds
+  `saas.catalog.manage` and published by a different person whose live operator
+  grant holds `saas.catalog.approve`. Reading tenants and drafts needs either.
+  A school user, a person without the operation and a support session are refused.
+- The operator chooses the tenant from a server list. A draft names it in the
+  path and the server resolves the stored tenant; publication takes the tenant
+  from the stored draft. No body or query field names a tenant.
+- Every term is a typed column: notice, appeal and reactivation periods in days,
+  retained paths, the source reference, the reason and the window. No term is
+  defaulted and no legal wording is supplied by the product: the operator types
+  it, and its review is a launch check.
+- The draft and publication tables hold cancellation policies only and every row
+  names a tenant. The subscription family (J201) has no store or route here.
+- The portal page has a route that no role label opens. It has no menu entry:
+  the backend does not yet publish an operation id for it, so no one reaches it.
+
+| Criterion | What must hold | Test |
+|-----------|----------------|------|
+| AC1 | Draft, publish and both reads over the real routes and guard chain; drafter-as-approver, no operation, school user and support session refused | `backend/src/commercial-policies/commercial-policy.route.spec.ts` |
+| AC2 | Typed columns, NOT NULL tenant, append-only, two-person CHECK; terms published exactly as drafted | `backend/src/commercial-policies/commercial-policy.spec.ts` |
+| AC3 | One DISABLED catalogue row per route, on no release list, refused in a release runtime | `backend/src/release-catalogue/fragments/commercial-policy.entries.spec.ts` |
+| AC4 | On the page the tenant and draft are chosen from lists, a failed read is distinct from empty, and the drafter is offered no publish control | `apps/portal/src/pages/platform/cancellation-policies/CancellationPoliciesPage.test.tsx` |
+
+Existing specs changed with this section: `commercial-policy.spec.ts`,
+`signup-release-refusal.spec.ts`, `signup.entries.spec.ts`,
+`signup-json-extensions.spec.ts`, `release-catalogue-fr-007.spec.ts`,
+`release-list-cites-registered-rows.repo-contract.test.ts`,
+`FR-008.json-boundary.spec.ts`, `separation-of-duty.census.spec.ts`,
+`G3.3.first-half-operations.spec.ts` (rows proven by the new
+`G3.3.commercial-policy-rows.spec-helper.ts`).

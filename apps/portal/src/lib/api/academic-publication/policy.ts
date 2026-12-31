@@ -22,6 +22,11 @@ export interface PublicationPolicy extends PublicationPolicyBody {
 // Round-2 read is deliberately hand-written until its generated operation/type exists.
 export interface CurrentPublicationPolicy { policy: PublicationPolicy | null }
 
+/** PPS-4: the draft waiting for a signature, and whether this account drafted it. */
+export interface PendingPublicationPolicy {
+  draft: (PublicationPolicy & { drafted_by: string | null; drafted_by_you: boolean }) | null;
+}
+
 const relativePath = (path: string) => path.replace(/^\/api\/v1/, '');
 const operations = API_OPERATIONS;
 
@@ -29,6 +34,10 @@ export function newIntentId(): string { return crypto.randomUUID(); }
 
 export async function fetchCurrentPublicationPolicy(): Promise<CurrentPublicationPolicy> {
   const { data } = await backendApi.get<CurrentPublicationPolicy>('/academic-publication/policy/current');
+  return data;
+}
+export async function fetchPendingPublicationPolicy(): Promise<PendingPublicationPolicy> {
+  const { data } = await backendApi.get<PendingPublicationPolicy>('/academic-publication/policy/drafts/pending');
   return data;
 }
 export async function fetchPublicationPolicyTemplate(): Promise<PublicationPolicyBody> {

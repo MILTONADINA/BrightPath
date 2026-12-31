@@ -149,7 +149,11 @@ describe('price list services (FR-031..FR-034)', () => {
 
   it('bounds the page at 100, defaults it to 25 and binds the cursor', async () => {
     const { list, sent } = setup({ items: [], next_cursor: null });
-    await list.list('a', { kind: 'price_list', limit: 5000 });
+    expect(await list.list('a', { kind: 'price_list', limit: 5000 })).toEqual({
+      items: [],
+      next_cursor: null,
+      pagination: 'LIVE_KEYSET',
+    });
     await list.list('a', { kind: 'price_list', cursor: 'row-9' });
     expect(sent.map((s) => s.values)).toEqual([
       ['price_list', null, 100],

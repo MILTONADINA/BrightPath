@@ -10,6 +10,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { EntitlementsService } from './entitlements.service';
+import { SCHOOL_DATA_EXPORT_KEY } from '../school-standing/school-standing.decorator';
 
 export const REQUIRED_ENTITLEMENT_KEY = 'required_entitlement';
 
@@ -32,6 +33,10 @@ export class FeatureEntitlementGuard implements CanActivate {
       [context.getHandler(), context.getClass()],
     );
     if (!featureKey) return true;
+    // INV-AUTHZ-558: no plan gates a school taking its own data out. Read from
+    // the handler only, so a controller class can never be exempted.
+    if (Reflect.getMetadata(SCHOOL_DATA_EXPORT_KEY, context.getHandler()))
+      return true;
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
     // Both values are attached from the authenticated principal by the guards

@@ -1,0 +1,48 @@
+{
+  "verdict": "DONE",
+  "head": "6c69aac1fcdc4d2d89b359fe3c98c5cd4a7a6b88",
+  "base": "feature/q-integration-7-20261229 714f011b3f (not yet merged to dev)",
+  "in": [
+    {
+      "piece": "attendance effective mark a57347f537",
+      "merge": "1820c2ab58"
+    },
+    {
+      "piece": "attendance correction 44f81e3f34",
+      "merge": "2cf86efffd"
+    },
+    {
+      "piece": "round observation no effect 56d3136b23",
+      "merge": "bb683e52c7"
+    }
+  ],
+  "out": [],
+  "hand_lines": [
+    "backend/src/attendance/attendance-session-read.helper.ts:64 and :67 keyset callerCursorArgs (base) kept with requireAppliedSchema + selectMarks (piece)",
+    "backend/src/attendance/attendance-sessions.service.spec.ts:35 base mock shape (staffedAt, :61) kept; the piece's attendance_entries.findMany mock added",
+    "backend/src/release-catalogue/release-catalogue.entries.ts:932 and :7077 base file plus the piece's correction block and spread",
+    "backend/src/sync/sync-conflict-read.service.ts:55-66 base narrow select (id, updated_at) kept; the piece's readSyncRegister call there not taken: only id and version leave that row, content comes from the caller's normal read; the normal read applies the effective mark (backend/src/attendance/attendance-record-read.helper.ts:172)",
+    "backend/src/sync/sync-conflict-read.service.spec.ts:180 base expectation kept to match; the piece's unused latestCorrection import removed",
+    "backend/src/sync/sync-operation-base.helper.ts:5-6 both imports kept",
+    "backend/src/attendance/attendance-entry-transaction.helper.ts:54-62 exact requested-pairs lookup with corrections (effective-mark fix) kept over correction fix1's registers x students cap; both bound the same defect",
+    "backend/src/sync/sync-upsert.runners.ts:22-23 both imports kept",
+    "features/feature-31-record-boundaries.md:164 correction fix1 rule 10 renumbered 15 (base-side piece already holds rules 10-14)",
+    "backend/operation-catalogue.json: conflict resolved by regeneration"
+  ],
+  "migrations": {
+    "count": 1,
+    "order": [
+      "supabase/migrations/20261223120000_attendance_register_corrections.sql"
+    ],
+    "note": "name and bytes unchanged; the CTO renumbers at merge. The lane also adds supabase/migrations/tests/attendance_entry_corrections.test.mjs (a test, not a migration)."
+  },
+  "generators": "per piece: openapi export, operation catalogue, shared TS projection, both Dart SDKs (pieces 1 and 2; piece 3 left openapi.json unchanged), portal capability ids, portal and flutter release calls, wire contract, security inventories, R2 traceability, restore-note lists (pieces 1 and 2), reachability, census pins (moved on piece 1). Backend tsc exit 0 after each piece and on the untouched base. G3.4 pins written after the third merge in their own commit (missed in piece 1's merge commit).",
+  "join_steps": [
+    "backend/src/common/surface-repo-conformance.baseline.json projectionTreeDigests.dart was NOT re-pinned: the Dart tree changed and that digest has no writer script",
+    "scripts/check-portal-release-calls.mjs --write exits 1 (findings=5127, findings are retained by the writer); not compared with the base",
+    "possible join-made red, not run: correction fix1's large-batch test and its doubles were written against the registers x students (in/in) lookup; the joined code uses the effective-mark fix's OR-of-pairs lookup with the corrections include"
+  ],
+  "not_done": [
+    "no tests, gate sections or checks were run, per the brief (census --check and the restore-note --check ran only as part of their writers)"
+  ]
+}

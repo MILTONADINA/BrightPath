@@ -9,39 +9,23 @@ import {
 } from '../../common/active-release-profile';
 import type { InstitutionSchoolLevel } from '../../common/full-platform-coverage-census.catalogue';
 import { assertInstitutionLevelAdmitted } from '../institution-level-admission.helper';
-import { organizationRecordScopeWhere } from '../../common/organization-scope.helper';
+import {
+  type ActorOrganizationScope,
+  organizationRecordScopeWhere,
+} from '../../common/organization-scope.helper';
 import {
   homeworkSchoolWhere,
+  INSTITUTION_STAFF_ROLES,
   learnerListScopeWhere,
   staffSchoolScope,
 } from './institution-learner-scope.helper';
-
-/** University-application statuses that count as "awaiting a decision". */
-const PENDING_APPLICATION_STATUSES = [
-  'pending',
-  'preparing',
-  'drafting',
-  'submitted',
-  'under_review',
-  'waitlisted',
-];
-
-export interface JuniorSecondaryStats {
-  activePathways: number;
-  clubCount: number;
-}
-export interface PrePrimaryStats {
-  totalMilestoneRecords: number;
-  todayReports: number;
-}
-export interface PrimaryStats {
-  activeHomework: number;
-  activePrefects: number;
-}
-export interface SecondaryStats {
-  pendingApplications: number;
-  activeCombinations: number;
-}
+import {
+  type JuniorSecondaryStats,
+  PENDING_APPLICATION_STATUSES,
+  type PrePrimaryStats,
+  type PrimaryStats,
+  type SecondaryStats,
+} from './institution-stats.types';
 
 /**
  * Institution dashboard aggregates (tenant-scoped). Every method resolves the
@@ -72,8 +56,18 @@ export class InstitutionStatsService {
     );
   }
 
-  private schools(tenantId: string, userId: string) {
-    return staffSchoolScope(this.prisma, tenantId, userId);
+  private schools(
+    tenantId: string,
+    userId: string,
+    granted?: ActorOrganizationScope,
+  ) {
+    return staffSchoolScope(
+      this.prisma,
+      tenantId,
+      userId,
+      INSTITUTION_STAFF_ROLES,
+      granted,
+    );
   }
 
   private async tenant(userId: string): Promise<string | null> {
@@ -85,18 +79,31 @@ export class InstitutionStatsService {
   }
 
   /** SEC-F8-SIB: learner-linked counters cover only the caller's schools. */
-  private learners(tenantId: string, userId: string) {
-    return learnerListScopeWhere(this.prisma, tenantId, userId);
+  private learners(
+    tenantId: string,
+    userId: string,
+    granted?: ActorOrganizationScope,
+  ) {
+    return learnerListScopeWhere(
+      this.prisma,
+      tenantId,
+      userId,
+      INSTITUTION_STAFF_ROLES,
+      granted,
+    );
   }
 
-  async juniorSecondaryStats(userId: string): Promise<JuniorSecondaryStats> {
+  async juniorSecondaryStats(
+    userId: string,
+    granted?: ActorOrganizationScope,
+  ): Promise<JuniorSecondaryStats> {
     this.admit('JUNIOR_SECONDARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { activePathways: 0, clubCount: 0 };
     const [activePathways, clubCount] = await Promise.all([
       this.prisma.student_pathway_selections.count({
         where: {
-          ...(await this.learners(tenantId, userId)),
+          ...(await this.learners(tenantId, userId, granted)),
           status: 'approved',
         },
       }),
@@ -104,14 +111,19 @@ export class InstitutionStatsService {
         where: {
           tenant_id: tenantId,
           is_active: true,
-          ...organizationRecordScopeWhere(await this.schools(tenantId, userId)),
+          ...organizationRecordScopeWhere(
+            await this.schools(tenantId, userId, granted),
+          ),
         },
       }),
     ]);
     return { activePathways, clubCount };
   }
 
-  async prePrimaryStats(userId: string): Promise<PrePrimaryStats> {
+  async prePrimaryStats(
+    userId: string,
+    granted?: ActorOrganizationScope,
+  ): Promise<PrePrimaryStats> {
     this.admit('PRE_PRIMARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { totalMilestoneRecords: 0, todayReports: 0 };
@@ -122,7 +134,7 @@ export class InstitutionStatsService {
     const start = new Date(`${todayLocal}T00:00:00.000Z`);
     const end = new Date(start);
     end.setUTCDate(end.getUTCDate() + 1);
-    const scope = await this.learners(tenantId, userId);
+    const scope = await this.learners(tenantId, userId, granted);
     const [totalMilestoneRecords, todayReports] = await Promise.all([
       this.prisma.child_milestone_progress.count({ where: scope }),
       this.prisma.daily_activity_reports.count({
@@ -132,7 +144,10 @@ export class InstitutionStatsService {
     return { totalMilestoneRecords, todayReports };
   }
 
-  async primaryStats(userId: string): Promise<PrimaryStats> {
+  async primaryStats(
+    userId: string,
+    granted?: ActorOrganizationScope,
+  ): Promise<PrimaryStats> {
     this.admit('PRIMARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { activeHomework: 0, activePrefects: 0 };
@@ -140,25 +155,31 @@ export class InstitutionStatsService {
       this.prisma.lms_assignments.count({
         where: {
           tenant_id: tenantId,
-          ...homeworkSchoolWhere(await this.schools(tenantId, userId)),
+          ...homeworkSchoolWhere(await this.schools(tenantId, userId, granted)),
           OR: [{ due_date: null }, { due_date: { gte: new Date() } }],
         },
       }),
       this.prisma.prefect_board.count({
-        where: { ...(await this.learners(tenantId, userId)), is_active: true },
+        where: {
+          ...(await this.learners(tenantId, userId, granted)),
+          is_active: true,
+        },
       }),
     ]);
     return { activeHomework, activePrefects };
   }
 
-  async secondaryStats(userId: string): Promise<SecondaryStats> {
+  async secondaryStats(
+    userId: string,
+    granted?: ActorOrganizationScope,
+  ): Promise<SecondaryStats> {
     this.admit('SECONDARY');
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { pendingApplications: 0, activeCombinations: 0 };
     const [pendingApplications, activeCombinations] = await Promise.all([
       this.prisma.university_applications.count({
         where: {
-          ...(await this.learners(tenantId, userId)),
+          ...(await this.learners(tenantId, userId, granted)),
           status: { in: PENDING_APPLICATION_STATUSES },
         },
       }),
@@ -166,7 +187,9 @@ export class InstitutionStatsService {
         where: {
           tenant_id: tenantId,
           is_active: true,
-          ...organizationRecordScopeWhere(await this.schools(tenantId, userId)),
+          ...organizationRecordScopeWhere(
+            await this.schools(tenantId, userId, granted),
+          ),
         },
       }),
     ]);

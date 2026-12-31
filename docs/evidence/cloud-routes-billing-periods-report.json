@@ -1,0 +1,213 @@
+{
+  "brief": "docs/evidence/cloud-tasks/lead-build-routes-billing-periods.md",
+  "branch": "feature/cloud-routes-billing-periods-20261222",
+  "base": "feature/cloud-billing-periods-r2-provisional-fix1-20261222 at 6362bb13da329b8c4854db6296328b84f4583e95",
+  "verdict": "PARTIAL",
+  "summary": "One read route exists and passes its route test: a platform operator with a live PLATFORM grant reads one school's stored billing periods. Nothing writes those periods yet, so in real wiring the list is empty. None of J108 or J111 to J114 is CONNECTED. No portal screen. No write, bill, charge or price.",
+  "built": {
+    "route": "GET /platform/tenants/{tenantId}/schools/{schoolId}/billing-periods",
+    "clause": "features/feature-93-workflow-account-release-recovery.md, section 'Billing periods: operator read' (BPR-1 to BPR-5, PROVISIONAL)",
+    "module": "backend/src/platform-billing/platform-billing.module.ts, mounted in backend/src/app.module.ts",
+    "admits": "The stored grant written by bootstrapFirstPlatformOperator (local CLI ceremony). A role label alone is refused.",
+    "limits": [
+      "In real wiring this route returns only an empty list (or 404). No product route writes platform_billing_periods: the only insert is backend/src/platform-billing/billing-period.store.ts:173, and BillingPeriodService is constructed only by specs, spec helpers and test runners. The periods the route test reads were produced by that service on spec-helper ports.",
+      "Served in explicit development or test runtimes only. In a release or Vercel runtime, ReleaseOperationGuard (backend/src/common/guards/release-operation.guard.ts:100-105) refuses it because it is not a compiled catalogue entry. That includes a Vercel dev deployment.",
+      "The route test replaces the database with an in-memory fake, so no SQL ran against PGlite or Postgres for this route.",
+      "The route test mounts the billing module, not AppModule, so the global guards (including MfaPolicyGuard) did not run. By reading the code, the bootstrap operator is tenant-less (INV-AUTHZ-174) and so passes SubscriptionGuard and LifecycleBoundaryGuard. The full application was not booted."
+    ]
+  },
+  "the_bar_for_the_operator_read": {
+    "a_real_route": "MET in a module test: the real controller, service, SupabaseGuard, SupabaseStrategy and PlatformOperatorGrantGuard. AppModule was not booted.",
+    "b_stored_holder": "MET in that module test for the bootstrapped operator. A role label without a grant and a revoked grant are refused.",
+    "c_capability_ids": "Not applicable: no screen asks for a capability id.",
+    "d_product_routes": "OPEN. The first operator's grant is written by a local CLI ceremony and not by an HTTP route (backend/src/auth/role-grants/platform-operator-bootstrap.helper.ts:23-30, by design). A product route, POST /access/role-grants/platform (backend/src/auth/role-grants/role-grants.controller.ts:103), lets a live operator grant a second one. The route test used only the CLI chain."
+  },
+  "items": {
+    "J108": {
+      "subject": "plan_instances lifecycle",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "No product route writes plan_instances. It is only read: backend/src/auth-calendar-billing/auth-calendar-billing.service.ts:156, backend/src/finance/finance-subscriptions.service.ts:163, backend/src/owner/owner-invoice.helper.ts:208 and :362, backend/src/owner/owner-usage.service.ts:43, and the read-only table browser at backend/src/exams-messages/admin-tables.service.ts:76.",
+        "No clause under features/ or docs/architecture/specs names the table.",
+        "The roadmap entry is not in the repository."
+      ]
+    },
+    "J111": {
+      "subject": "plan_feature_catalog lifecycle",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "Read only: backend/src/billing/billing-catalog.service.ts:16. No writer route.",
+        "No clause under features/ or docs/architecture/specs names the table, and the roadmap entry is not in the repository."
+      ]
+    },
+    "J112": {
+      "subject": "plan_parameter_catalog lifecycle",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "Read only: backend/src/billing/billing-catalog.service.ts:25. No writer route.",
+        "No clause under features/ or docs/architecture/specs names the table, and the roadmap entry is not in the repository."
+      ]
+    },
+    "J113": {
+      "subject": "plan_addon_catalog lifecycle",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "Read only: backend/src/billing/billing-catalog.service.ts:34. No writer route.",
+        "No clause under features/ or docs/architecture/specs names the table, and the roadmap entry is not in the repository."
+      ]
+    },
+    "J114": {
+      "subject": "plan_pricing_rules lifecycle",
+      "status": "NOT CONNECTED",
+      "missing": [
+        "Read only: backend/src/billing/billing-catalog.service.ts:43. No writer route.",
+        "No clause under features/ or docs/architecture/specs names the table, and the roadmap entry is not in the repository."
+      ]
+    }
+  },
+  "missing_bindings": [
+    {
+      "module": "platform-billing",
+      "token": "BillingScopePort",
+      "file": "backend/src/platform-billing/billing-period.ports.ts:12",
+      "note": "Only UnconfiguredBillingDependencies (line 63) implements it, and it refuses everyone."
+    },
+    {
+      "module": "platform-billing",
+      "token": "ActiveStudentCountPort",
+      "file": "backend/src/platform-billing/billing-period.ports.ts:16",
+      "note": "No real source."
+    },
+    {
+      "module": "platform-billing",
+      "token": "BillingPricePort",
+      "file": "backend/src/platform-billing/billing-period.ports.ts:20",
+      "note": "No published price list on this base."
+    },
+    {
+      "module": "platform-billing",
+      "token": "BillingPaymentPort",
+      "file": "backend/src/platform-billing/billing-period.ports.ts:49",
+      "note": "No verified payment source."
+    },
+    {
+      "module": "platform-billing",
+      "token": "BillingStandingPort",
+      "file": "backend/src/platform-billing/billing-period.ports.ts:56",
+      "note": "No real source."
+    },
+    {
+      "module": "platform-billing",
+      "token": "billing_term_calendars publisher",
+      "file": "supabase/migrations/20261222194000_platform_billing_period_snapshots.sql:14",
+      "note": "The table is created empty and no route publishes a term calendar."
+    },
+    {
+      "module": "access",
+      "token": "school-side billing reader capability",
+      "file": "OWNER-GRANT-001 PROVISIONAL table",
+      "note": "Every saas.* row is platform operator only, so no school user can hold a billing read."
+    },
+    {
+      "module": "access",
+      "token": "shared capability grant reader",
+      "file": "origin/feature/shared-capability-grant-reader-20261223",
+      "note": "Not an ancestor of this base. Not merged, per the rules."
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "BPR-AC1",
+      "clause": "BPR-1, BPR-3, BPR-4",
+      "test": "backend/src/platform-billing/platform-billing-periods.route.spec.ts:214",
+      "red": "Expected: 200 Received: 404",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/platform-billing/billing-period-read.service.ts, billing-period-view.helper.ts"
+    },
+    {
+      "criterion": "BPR-AC2",
+      "clause": "BPR-1",
+      "test": "backend/src/platform-billing/platform-billing-periods.route.spec.ts:254",
+      "red": "Expected: 401 Received: 404",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/platform-billing/platform-billing-periods.controller.ts:36"
+    },
+    {
+      "criterion": "BPR-AC3",
+      "clause": "BPR-2",
+      "test": "backend/src/platform-billing/platform-billing-periods.route.spec.ts:270",
+      "red": "Expected: 200 Received: 404",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/platform-billing/billing-period-read.service.ts"
+    },
+    {
+      "criterion": "BPR-AC4",
+      "clause": "BPR-3",
+      "test": "backend/src/platform-billing/platform-billing-periods.route.spec.ts:284",
+      "red": "Expected: 200 Received: 404",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/platform-billing/billing-period-view.helper.ts"
+    },
+    {
+      "criterion": "BPR-AC5",
+      "clause": "BPR-5",
+      "test": "backend/src/platform-billing/platform-billing-periods.route.spec.ts:312",
+      "red": "Expected: 200 Received: 404",
+      "green": "Tests: 5 passed, 5 total",
+      "code": "backend/src/platform-billing/dto/billing-period-read.dto.ts"
+    }
+  ],
+  "checks": {
+    "spec_test": "Tests:       5 passed, 5 total",
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0, no output",
+    "unbounded_queries": "PASS: 8288 backend files, 1696 findMany calls, zero unbounded",
+    "god_files": "PASS: 8233 source files scanned with four per-tree floors",
+    "not_run": "No other test, sweep, lint, gate section, Docker or browser run, per the owner order in the rules."
+  },
+  "changed_assertions": [],
+  "commits": [
+    "78419820 Spec the operator read of stored billing periods (BPR-1 to BPR-5, provisional)",
+    "3fde128e Add the billing periods module and the operator read route, with its route test",
+    "ee6ca012 Mount the platform billing module (backend/src/app.module.ts, outside the lane)",
+    "plus the commit that adds this report"
+  ],
+  "owner_questions": [
+    {
+      "question": "Who on the school side may read billing periods? features/feature-93-workflow-account-release-recovery.md:188 says a school administrator views billing state, but no capability names that read.",
+      "default_taken": "Nobody. Not built."
+    },
+    {
+      "question": "Who publishes country term calendars into billing_term_calendars?",
+      "default_taken": "Nobody. No publisher route was built."
+    },
+    {
+      "question": "May the platform operator read one school's billing periods (BPR-1 to BPR-5)?",
+      "default_taken": "Yes, read only, marked PROVISIONAL in feature 93. This DEPARTS from the rule that the safest default admits nobody. Feature 93 line 188 gives the operator subscription actions but does not expressly grant this read. The reason for the departure: the brief asks for a route a stored holder can use, and the read moves no money and writes nothing. To admit nobody, remove PlatformBillingModule from backend/src/app.module.ts."
+    },
+    {
+      "question": "Do the legacy plan_* tables still need lifecycles, or do the period model and the published price list replace them?",
+      "default_taken": "No writer was built, so no price or plan can be set."
+    }
+  ],
+  "design_choices": [
+    "Read only. Every billing write depends on a port with no real source, and a default price was forbidden.",
+    "PlatformOperatorGrantGuard without RolesGuard. RolesGuard reads user_roles labels, and no product path writes one for the bootstrap operator.",
+    "The writing BillingPeriodService is not provided in the module, so no route can reach it.",
+    "An unreadable stored period fails the whole read instead of showing a zero or a blank amount."
+  ],
+  "owner_must_add": [
+    "Regenerate backend/openapi.json (one new route and its DTOs).",
+    "Then regenerate the operation catalogue (node scripts/generate-operation-catalogue.mjs) and the shared and Dart projections.",
+    "Add an entry for 'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods' in backend/src/release-catalogue/release-catalogue.entries.ts. The route stays refused in release runtimes until then.",
+    "Run the route censuses over the new controller, at least backend/src/common/validation/controller-response-schema-invariant.spec.ts and backend/src/common/validation/G3.6.release-route-validation-census.spec.ts. None was run here, so either may need an update."
+  ],
+  "not_done": [
+    "J108, J111, J112, J113, J114 legacy table lifecycles.",
+    "A portal screen. The portal may call only operations published in backend/openapi.json, which this branch must not regenerate.",
+    "A school-side billing read.",
+    "Any billing write: opening a period, a trial quote, a verified payment, standing changes."
+  ],
+  "found_outside_this_piece": [
+    "Routes guarded by RolesGuard with @Roles(PLATFORM_ADMIN) refuse the bootstrap operator, who has no user_roles row (backend/src/domain-persistence/tenant-provisioning-operator.guard.ts:25-29 says no product path writes one). This includes the saas catalogue routes in backend/src/tenancy-lifecycle/commercial-offer.controller.ts. Found by reading; not tested and not changed."
+  ]
+}

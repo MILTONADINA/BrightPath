@@ -115,6 +115,42 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     check:
       'role-grant-revoke.helper.ts authorize (grant read with this tenant predicate; an administrator must equal the JWT tenant, else operator only)',
   },
+  'communication/audiences/dto/comm-audience.dto.ts::DraftCommAudienceDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40: school of the session tenant) + requireCommAuthor (line 54: communication.dispatch at exactly this school) (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/audiences/dto/comm-audience.dto.ts::PublishCommAudienceDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + comm-approver.port.ts requireNamedCommApprover (line 51: named approver at exactly this school); the draft is read at session tenant + this school (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/audiences/dto/comm-audience.dto.ts::CommAudienceListQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40), then the named approver or requireCommAuthor (line 54) at exactly this school; every read is predicated on tenant + school (tested: comm-audience.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::DraftCommQuietHoursDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + requireCommAuthor (line 54: communication.dispatch at exactly this school) (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::SignCommQuietHoursDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40) + comm-approver.port.ts requireNamedCommApprover (line 51: named approver at exactly this school); the draft is read at session tenant + this school (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
+  'communication/quiet-hours-policy/dto/comm-quiet-hours-policy.dto.ts::CommQuietHoursListQueryDto.organization_id':
+    {
+      declarationClass: 'SCHOOL_LEAF_SELECTOR',
+      check:
+        'communication/audiences/comm-lifecycle.helper.ts requireCommSchool (line 40), then the named approver or requireCommAuthor (line 54) at exactly this school; every read is predicated on tenant + school (tested: comm-quiet-hours-policy.service.spec.ts FR-004)',
+    },
   'auth/dto/role-context.dto.ts::CreateRoleContextDto.role': {
     declarationClass: 'ADMIN_GRANT_TARGET',
     check:
@@ -425,7 +461,7 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, then per-leaf capability grants)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability, then per-leaf capability grants)',
     },
   'alumni/dto/alumni-job-moderation-queue.dto.ts::AlumniJobModerationPageQueryDto.organization_id':
     {
@@ -461,13 +497,13 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability)',
     },
   'alumni/dto/alumni-service-contribution.dto.ts::AlumniServiceContributionIntentDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope)',
+        'alumni/alumni-onboarding-events-contribution.helper.ts resolveStaffActor (scopeCoversOrganization over the RolesGuard-authorized scope, role rows or the schools holding the @AdmitsSchoolGrant capability)',
     },
   // Wiring wave a2, the participation definition school selector.
   // Ledger BM-158; review merge-receipts/verifier-wave-a2-list-entries.json;
@@ -1077,19 +1113,19 @@ export const AUTHORITY_FIELD_DECLARATION_EXCEPTIONS: Readonly<
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'common/capabilities/institution-model-authority.capabilities.ts assertLeafAuthority (non-group same-tenant leaf + exact-leaf role grant + current assignment where gated); organization-staff-assignments.service.ts list, organization-communication-compositions.service.ts audience',
+        'common/capabilities/institution-model-authority.capabilities.ts assertLeafAuthority (non-group same-tenant leaf + named school grant at the exact leaf + current assignment where gated); organization-staff-assignments.service.ts list, organization-communication-compositions.service.ts audience',
     },
   'organization/dto/organization-authority.dto.ts::InstitutionModelLeafScopedDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'common/capabilities/institution-model-authority.capabilities.ts assertLeafAuthority (non-group same-tenant leaf + exact-leaf role grant + current assignment where gated); every organization staff-assignment, composition and merchant-binding write',
+        'common/capabilities/institution-model-authority.capabilities.ts assertLeafAuthority (non-group same-tenant leaf + named school grant at the exact leaf + current assignment where gated); every organization staff-assignment, composition and merchant-binding write',
     },
   'organization/dto/organization-authority.dto.ts::InstitutionModelOptionalLeafPageQueryDto.organization_id':
     {
       declarationClass: 'SCHOOL_LEAF_SELECTOR',
       check:
-        'common/capabilities/institution-model-authority.capabilities.ts authorizedLeafIds (the leaf only narrows the leaves the caller holds an exact grant on; merchant-bindings list, network-reports report)',
+        'common/capabilities/institution-model-authority.capabilities.ts authorizedLeafIds (the leaf only narrows the leaves the caller holds a named grant on; merchant-bindings list, network-reports report)',
     },
   'platform/dto/review-transfer-request.dto.ts::ReviewTransferRequestDto.tenant_id':
     {

@@ -1,4 +1,5 @@
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
+import { latestCorrection } from '../attendance/attendance-effective-mark.helper';
 
 const CAPTURED_DAY = new Date('2026-02-10T00:00:00.000Z');
 
@@ -107,7 +108,12 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
         tenant_id: 'tenant-1',
         organization_id: 'org-1',
       },
-      select: { id: true, student_id: true },
+      select: {
+        id: true,
+        student_id: true,
+        status: true,
+        attendance_entry_corrections: latestCorrection('tenant-1'),
+      },
     });
   });
 

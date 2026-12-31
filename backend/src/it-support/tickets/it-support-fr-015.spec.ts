@@ -38,7 +38,7 @@ async function seed(f: FakeIctPrisma, title = 'Laptop will not boot') {
   );
 }
 
-describe('FR-015 scoped ticket lifecycle', () => {
+describe('feature 20 BP-ICT-SUPPORT-TICKET-001 FR-015 scoped ticket lifecycle', () => {
   it.each([
     ['Please reset my password', 'IDENTITY_RECOVERY_REQUEST'],
     ['Can you log in as the bursar and fix it', 'IMPERSONATION_REQUEST'],

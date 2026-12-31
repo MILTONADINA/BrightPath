@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { refuseDerivedSection } from './enrollment-derived-section.guard';
 
 /**
  * Bulk-path mirror of assertSectionHasCapacity (enrollment-capacity-guard):
@@ -33,13 +34,14 @@ export async function assertSectionsHaveCapacity(
       tenant_id: tenantId,
       is_active: true,
     },
-    select: { id: true, capacity: true },
+    select: { id: true, capacity: true, source_cohort_key: true },
     take: additions.size,
   });
   if (sections.length !== additions.size) {
     throw new NotFoundException('Target class section not found');
   }
   for (const section of sections) {
+    refuseDerivedSection(section.source_cohort_key);
     if (section.capacity == null) continue; // null capacity = unlimited
     const active = await tx.student_enrollments.count({
       where: {

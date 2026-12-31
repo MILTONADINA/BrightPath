@@ -32,6 +32,7 @@ describe('AttendanceSessionsService', () => {
         create: jest.fn(),
       },
       attendance_entries: {
+        findMany: jest.fn().mockResolvedValue([]),
         groupBy: jest.fn(),
       },
       class_sections: {

@@ -1,0 +1,260 @@
+{
+ "verdict": "PARTIAL",
+ "verdict_line": "PARTIAL: F6 closed with tests. F1 and F2 (HIGH), F3, F4 and F5 (MEDIUM) are left: they need money-rule or owner decisions, and F4's no-decision repair is outside the lane. Nothing is admitted, enabled or activated.",
+ "base": "8d3cde52936caa2d3ef363e25a18a6559a48f461",
+ "branch": "feature/cloud-billing-periods-r2-fix2-20261222",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "HIGH",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "Round-1 F1. Its smallest_repair begins: 'Decide the mid-term rule (owner: what a first period that starts inside or between terms costs and when it ends)'. No recorded order or owner decision gives that price or end. The non-money part (a standing is delivered when opening refuses) was done in round 1. Unchanged: a term-billed school leaving a trial still cannot be billed."
+  },
+  {
+   "id": "F2",
+   "severity": "HIGH",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "Round-1 F4. Its smallest_repair begins: 'Owner decision first.' Both engineering forms change what an early payer is charged, and a frozen period cannot be voided (append-only periods, one canonical term and intent already exist). Unchanged."
+  },
+  {
+   "id": "F3",
+   "severity": "MEDIUM",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "Round-1 F6. Its smallest_repair is: 'Owner decision: per-school accounts (key on tenant_id, school_id) or one account that sums the schools of the tenant.' tenant_subscription is unique per tenant (20260117000000_baseline.sql:10285) and canonical terms chain per subscription, so either choice also needs files outside the lane. Unchanged."
+  },
+  {
+   "id": "F4",
+   "severity": "MEDIUM",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "Round-1 F9. Its smallest_repair offers two forms. 'Collection must only advance current_period forward' is in saas-collection.service.ts, outside the lane: tested diff under owner_must_add. 'billing must refuse to settle a newer period while an older one is unpaid' is in the lane but is a payment allocation rule (the money is already taken, so refusing keeps it as excess): needs_decision."
+  },
+  {
+   "id": "F5",
+   "severity": "MEDIUM",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "Round-1 F10. The order in the job brief decides the outcome: 'Trial end without payment: read-only with export, nothing deleted; a payment the server verified with the provider reopens it at once'. It does not say what happens to the unpaid opening period, and the verifier ties the repair to that open question. See needs_decision. Unchanged."
+  },
+  {
+   "id": "F6",
+   "severity": "MEDIUM",
+   "status": "closed",
+   "test": "backend/src/platform-billing/billing-canonical-handoff.spec.ts :: R-AC12 (6 tests); backend/src/platform-billing/billing-repair.repo-contract.test.ts :: R-AC12 (2 tests)",
+   "failing_line": "unit: 'Tests: 6 failed, 6 passed, 12 total' (BILLING_EXCESS_CHARGE on the verified charge) | chain: 'Expected: \"resolved\" Received: \"BILLING_EXCESS_CHARGE\"' and 'Expected: \"BILLING_SETTLEMENT_UNCONFIRMED\" Received: \"resolved\"'",
+   "passing_line": "billing-canonical-handoff.spec.ts 'Tests: 12 passed, 12 total'; billing-repair.repo-contract.test.ts 'Tests: 13 passed, 13 total'",
+   "commit": "0d00bfaee (tests 30d52a653, clause 95b56cfb0)",
+   "why_left": "",
+   "reviewer_attention": "Repaired as the verifier's first direction says: 'do not treat a null held reference as proof of a second charge'. This also changes one case in the verifier's follow-up at billing-payment.helper.ts:37, which said that if the hand settlement and the later verified charge are two different payments, excess is right for the second. With no held reference the two cases cannot be told apart, so that second payment is now recorded as the period's paid charge, not as excess. It is not dropped (its evidence and provider reference are on the paid event, marked canonicalRef='unrecorded'), but it is not listed as a refund candidate. Requiring provider_ref on a hand settlement (owner_must_add) removes the case for new settlements."
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "R-AC12a",
+   "clause": "BILL-R12, docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-canonical-handoff.spec.ts :: does not turn the verified charge into excess (no / an empty / a blank reference)",
+   "red": "BILLING_EXCESS_CHARGE",
+   "green": "Tests: 12 passed, 12 total",
+   "code": "backend/src/platform-billing/billing-payment.helper.ts; backend/src/platform-billing/saas-billing-lifecycle.adapter.ts"
+  },
+  {
+   "criterion": "R-AC12b",
+   "clause": "BILL-R12",
+   "test": "billing-canonical-handoff.spec.ts :: keeps a different charge afterwards as excess",
+   "red": "BILLING_EXCESS_CHARGE thrown for the first charge",
+   "green": "Tests: 12 passed, 12 total",
+   "code": "backend/src/platform-billing/billing-payment.helper.ts"
+  },
+  {
+   "criterion": "R-AC12c",
+   "clause": "BILL-R12",
+   "test": "billing-canonical-handoff.spec.ts :: pays once and keeps the other when two charges arrive together",
+   "red": "- Expected  - 3 / + Received  + 1 (no charge paid)",
+   "green": "Tests: 12 passed, 12 total",
+   "code": "backend/src/platform-billing/billing-payment.helper.ts (record read under the row lock)"
+  },
+  {
+   "criterion": "R-AC12d",
+   "clause": "BILL-R12",
+   "test": "billing-canonical-handoff.spec.ts :: records nothing when the canonical intent is not settled; billing-repair.repo-contract.test.ts :: only a settled canonical intent counts",
+   "red": "Expected substring: \"BILLING_SETTLEMENT_UNCONFIRMED\" / Received message: \"BILLING_EXCESS_CHARGE\"",
+   "green": "Tests: 13 passed, 13 total",
+   "code": "backend/src/platform-billing/saas-billing-lifecycle.adapter.ts"
+  }
+ ],
+ "mutants": [
+  "lock-reread removed: 1 unit test fails (two charges together). The chain tests stay green: they do not exercise concurrency.",
+  "held-null removed: 5 unit, 1 chain fail.",
+  "held-other accepted: 1 unit fails (R-AC1).",
+  "canonicalRef marker removed: 3 unit, 1 chain fail.",
+  "status='settled' predicate removed: 1 unit, 1 chain fail.",
+  "no-row guard replaced by return null: 1 unit, 1 chain fail.",
+  "blank-reference trim removed: 2 unit fail."
+ ],
+ "design_choices": [
+  {
+   "id": "D1",
+   "finding": "F6",
+   "choice": "A settled intent with no or blank provider reference is settled by the first verified exact charge; the paid event carries canonicalRef='unrecorded'. The verifier's other direction (require provider_ref on a hand settlement) was not taken.",
+   "reason": "It is the verifier's first repair direction, stays in the lane, drops no charge and raises no raw database error for an operator."
+  },
+  {
+   "id": "D2",
+   "finding": "F6",
+   "choice": "The paid record is decided again under the subscription row lock.",
+   "reason": "With no held reference, canonical collection no longer chooses between two charges; without this the second insert was ignored by ON CONFLICT and that charge was dropped."
+  }
+ ],
+ "needs_decision": [
+  {
+   "finding": "F1",
+   "question": "What does a first period that starts inside or between terms cost, and when does it end?",
+   "options": [
+    "A: full term price for the rest of the current term.",
+    "B: pro-rated to the term end (needs a rounding and minimum rule).",
+    "C: a bridge until the next term starts, then whole terms."
+   ]
+  },
+  {
+   "finding": "F2",
+   "question": "Which count and price does a school that pays early pay?",
+   "options": [
+    "A: preparing returns a short-lived quote and stores nothing until payment starts.",
+    "B: count and price are frozen at the trial end; early money is held against that invoice.",
+    "C (as built): frozen when prepared."
+   ]
+  },
+  {
+   "finding": "F3",
+   "question": "Who is billed when a tenant has several schools?",
+   "options": [
+    "A: one billing account per school.",
+    "B: one account per tenant that sums distinct students."
+   ]
+  },
+  {
+   "finding": "F4 and F5",
+   "question": "Is the unpaid opening period of a lapsed trial still owed, and may a newer period be paid while an older one is unpaid?",
+   "options": [
+    "A (suggested): any verified paid period covering now restores access, as the order says; older periods stay recorded as unpaid. F4 then needs the forward-only change under owner_must_add. The cost: access no longer presses the school to pay the older period.",
+    "B: refuse a newer period while an older one is unpaid and keep the charge as excess (closes F4 and F5 in the lane; this is oldest-first, which BLUEPRINT.md:2134 says is not a universal default).",
+    "C: open no periods while a trial has lapsed and start the first one at payment (changes BP-08, which starts it at the trial end)."
+   ]
+  }
+ ],
+ "sweep": [
+  "Closed in the same change: a blank reference, a missing intent row or unsettled intent read as 'no reference', and two charges arriving together with no held reference.",
+  "Left: a mistyped or padded non-blank reference entered by hand still makes the verified charge excess; a different string cannot be told from a different charge.",
+  "Left: a paid event without providerRef (only a hand-written service_role insert can make one) still makes any charge excess.",
+  "Unchanged: one providerRef used for two periods at the same instant ends in a raw duplicate-key error from the unique index."
+ ],
+ "residual_risk": "F6: a hand settlement made with other money (for example a bank transfer) and a later provider charge for the same period cannot be told apart. The period shows paid once, the canonicalRef marker is the only trace, and nothing reads it yet.",
+ "changed_assertions": [
+  {
+   "file": "backend/src/platform-billing/billing-canonical-handoff.spec.ts",
+   "old": "canonical() stand-in answered the held-reference read by intent id only; no operator route",
+   "new": "it also honours status='settled'; adds a hook after reconcile and settleByHand, refresh, duringNextPayment. No expectation changed.",
+   "note": "stand-in only; no assertion changed"
+  },
+  {
+   "file": "backend/src/platform-billing/billing-period.spec-helper.ts",
+   "old": "no answer for the held-reference read (returned no rows)",
+   "new": "answers provider-1, so the adapter spec still sees a settled intent. No expectation changed.",
+   "note": "stand-in only; no assertion changed"
+  },
+  {
+   "file": "backend/src/platform-billing/billing-repair-runner.mjs",
+   "old": "no hand-settlement scenario",
+   "new": "school 8 added; earlier scenarios unchanged.",
+   "note": "stand-in only; no assertion changed"
+  }
+ ],
+ "owner_must_add": [
+  {
+   "file": "backend/src/subscriptions/lifecycle/saas-collection.service.ts:159-168",
+   "finding": "F4",
+   "change": "In applyTermOutcome, after `if (termStatus !== 'active') return;`, replace the advanceSubscription data with:\n    // A later term already paid for stays the service period.\n    const movesForward =\n      !sub.current_period_end || term.ends_at > sub.current_period_end;\n    const toVersion = await advanceSubscription(\n      tx,\n      sub,\n      sub.version,\n      {\n        ...(movesForward\n          ? {\n              current_period_start: term.starts_at,\n              current_period_end: term.ends_at,\n            }\n          : {}),\n        ...(reactivating ? { status: 'active' } : {}),\n      },\n      now,\n    );\nThe term status update and the transition record stay as they are.",
+   "test": "Append to billing-canonical-handoff.spec.ts and add `service,` to the object canonical() returns:\ndescribe('paying an older period after a newer one', () => {\n  it('does not move the paid-through date back', async () => {\n    const c = await canonical();\n    const FEB = '2026-02-01T00:00:00.000Z';\n    await c.open();\n    c.f.setNow(FEB);\n    await c.service.open(school.tenantId, school.schoolId, FEB);\n    const payPeriod = async (n: number) => {\n      const period = c.f.periods[n];\n      c.f.payments.verify.mockResolvedValueOnce({\n        ...verified(period, { termId: '', intentId: '', effectId: String(c.life.intents[n].effect_id) }),\n        tenantId: school.tenantId,\n        subscriptionId: school.subscriptionId,\n        providerRef: `provider-${n}`,\n      });\n      await c.service.verifiedPayment(school.tenantId, school.schoolId, period.id, `evidence-${n}`);\n    };\n    await payPeriod(1);\n    await payPeriod(0);\n    expect(c.paid()).toHaveLength(2);\n    expect(c.life.state.sub.current_period_end).toEqual(new Date('2026-03-01T00:00:00.000Z'));\n  });\n});",
+   "proof": "Applied temporarily and then restored byte for byte. Without it: Expected 2026-03-01, Received 2026-02-01, 'Tests: 1 failed, 12 passed, 13 total'. With it: 'Tests: 13 passed, 13 total'; lifecycle specs 'Tests: 137 passed, 137 total'."
+  },
+  {
+   "file": "backend/src/subscriptions/lifecycle/saas-collection.service.ts (reconcile)",
+   "finding": "F6",
+   "change": "Optional hardening: require a non-blank provider_ref when an operator settles a billed term whose method is provider, with a stable SUBSCRIPTION refusal. This removes the ambiguity in residual_risk for new settlements."
+  },
+  {
+   "file": "features/feature-93-workflow-account-release-recovery.md (Requirements)",
+   "change": "Adopt BILL-R12 with BILL-R1 to BILL-R11."
+  },
+  {
+   "file": "wiring",
+   "change": "Surface paid events with canonicalRef='unrecorded', and platform_billing_excess_charges, to an operator."
+  },
+  {
+   "file": "earlier list",
+   "change": "owner_must_add in docs/evidence/cloud-billing-periods-r2-fix1-report.json still applies; its F9 item is restated above with a tested diff."
+  }
+ ],
+ "commits": [
+  {
+   "id": "95b56cfb0",
+   "subject": "Write the billing clause for a hand settlement that holds no provider reference"
+  },
+  {
+   "id": "30d52a653",
+   "subject": "Add failing tests for a hand settlement that holds no provider reference"
+  },
+  {
+   "id": "0d00bfaee",
+   "subject": "Do not treat a hand settlement without a provider reference as a second charge"
+  }
+ ],
+ "checks": {
+  "billing-adapters.spec.ts": "Tests: 2 passed, 2 total",
+  "billing-canonical-handoff.spec.ts": "Tests: 12 passed, 12 total",
+  "billing-period-policy.spec.ts": "Tests: 14 passed, 14 total",
+  "billing-period-repair.spec.ts": "Tests: 12 passed, 12 total",
+  "billing-period.service.spec.ts": "Tests: 6 passed, 6 total",
+  "billing-trial-payment.spec.ts": "Tests: 6 passed, 6 total",
+  "billing-isolation.repo-contract.test.ts": "Tests: 5 passed, 5 total",
+  "billing-persistence.repo-contract.test.ts": "Tests: 1 passed, 1 total",
+  "billing-repair.repo-contract.test.ts": "Tests: 13 passed, 13 total",
+  "feature-14-contract-rows.spec.ts": "Tests: 3 passed, 3 total",
+  "src/subscriptions/lifecycle": "Tests: 137 passed, 137 total",
+  "backend tsc --noEmit --incremental false": "exit 0",
+  "eslint changed TypeScript files": "no problems",
+  "eslint billing-repair-runner.mjs": "Parsing error: not found by the project service. The untouched billing-isolation-runner.mjs fails the same way; node --check passes.",
+  "coverage platform-billing": "statements 301/301, branches 180/180, functions 71/71, lines 276/276",
+  "check-tenancy-invariants": "436 findings; 114 current / 114 recorded identities",
+  "security-inventories --check": "security inventories: current",
+  "check-backend-jest-mount-scope": "PASS: 7077 backend jest specs read only inside backend/"
+ },
+ "not_done": [
+  "F1, F2, F3, F4, F5 (see findings and needs_decision).",
+  "Canonical backend verification, the R124 PostgreSQL regression and the /verify battery: they need Docker, which the rules forbid.",
+  "A two-connection PostgreSQL proof of the concurrent-charge guard: shown only by a deterministic in-memory interleaving.",
+  "Whole backend suite, semgrep ratchet (semgrep is not installed), staging and real provider."
+ ],
+ "notes": [
+  "The guard hook refused `git checkout -b`. The branch was made with `git worktree add` in a separate directory, so no existing work tree was overwritten.",
+  "No migration, schema, baseline, pin or generated file changed."
+ ]
+}

@@ -210,8 +210,9 @@ import {
     // Feature 47 FR-007: the approver question goes to the school-named grant.
     {
       provide: ALUMNI_POLICY_PORTS,
-      inject: [NamedApproverService],
-      useFactory: alumniPolicyPorts,
+      inject: [NamedApproverService, PrismaService],
+      useFactory: (named: NamedApproverService, prisma: PrismaService) =>
+        alumniPolicyPorts(named, prisma),
     },
     {
       provide: ALUMNI_POLICY_AUDIT,

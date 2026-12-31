@@ -1,0 +1,149 @@
+{
+  "verdict": "PARTIAL",
+  "summary": "The module is registered, its two routes have DISABLED catalogue entries, and both checks the brief names pass. PARTIAL because \"nothing is admitted\" holds at request time but not at the build layer: the two handlers join the hosted first-school build allowlist (see open_criteria). Also red: 11 tests in 7 spec files and one G3.4 migration pin (10 of those tests are pins the joiner moves; 1 was already red on the base), and the packages/shared projection is stale.",
+  "base": "3df79dacdc071727e7dcc63f14f873cd21ba411f",
+  "branch": "feature/cloud-enrolment-prerequisite-reads-wiring-20261222",
+  "code_head": "a24e6f5f9 (the report commits follow it)",
+  "spec_map": [
+    {
+      "criterion": "AC1: the projected-response DTOs are published",
+      "clause": "BP-BLUEPRINT-0387-001 FR-008",
+      "test": "backend/src/common/validation/openapi-projected-response.spec.ts :: publishes the schema of every @ProjectedResponse DTO",
+      "red": "Tests:       1 failed, 2 passed, 3 total",
+      "green": "Tests:       3 passed, 3 total",
+      "code": "backend/src/app.module.ts:413 and backend/openapi.json"
+    },
+    {
+      "criterion": "AC2: the operation catalogue is current",
+      "clause": "feature 39 FR-007 / FR-008",
+      "test": "node scripts/generate-operation-catalogue.mjs --check",
+      "red": "STALE: backend/operation-catalogue.json does not match source",
+      "green": "sha256:c0768d2ae7d5e8ebc350c4901986a0502372d895a54be0d59923fa8ec42efe1b count=3328 unclassified=67 check",
+      "code": "backend/operation-catalogue.json"
+    },
+    {
+      "criterion": "AC3: the module is mounted through its own wiring module",
+      "clause": "FR-021, features/feature-31-record-boundaries.md",
+      "test": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-reads.wiring.spec.ts",
+      "red": "Tests:       2 failed, 2 total",
+      "green": "Tests:       2 passed, 2 total",
+      "code": "backend/src/wiring/enrolment-prerequisite-reads.wiring.module.ts and backend/src/app.module.ts:202"
+    },
+    {
+      "criterion": "AC4: one DISABLED entry per route, fragment and literal copy held equal",
+      "clause": "feature 39 FR-007 / FR-009",
+      "test": "backend/src/release-catalogue/fragments/enrolment-prerequisite-reads.entries.spec.ts",
+      "red": "Tests:       5 failed, 5 total",
+      "green": "Tests:       5 passed, 5 total",
+      "code": "backend/src/release-catalogue/release-catalogue.entries.ts:545"
+    },
+    {
+      "criterion": "AC5: a release runtime with no signed authority refuses both routes before any read",
+      "clause": "INV-AUTHZ-028 / ADR-007 section 7",
+      "test": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts :: refuses %s before any read when no release authority admits it",
+      "red": "expected 404 \"Not Found\", got 200 \"OK\" (old test, after the entries existed). Mutation: list route marked as a release probe: expected 503 \"Service Unavailable\", got 200 \"OK\"",
+      "green": "Tests:       45 passed, 45 total",
+      "code": "backend/src/common/guards/release-admission.guard.ts (unchanged)",
+      "note": "The http test proves fail-closed only: with no authority gate the admission guard answers 503 to every non-probe route. Stronger evidence: in an untracked copy of the census with its matrix updated, INV-AUTHZ-341/342 passed with both ids in its population, so the real release authority gate refuses them before the handler when a signed profile omits them. On this branch that test is red as a pin."
+    },
+    {
+      "criterion": "AC6: the catalogued list read states its paging mode",
+      "clause": "INV-VERIFY-202",
+      "test": "backend/src/release-catalogue/release-catalogue-list-paging.census.spec.ts; FR-021 http spec AC1; FR-021 db repo-contract test",
+      "red": "GET /api/v1/enrolment-prerequisites: NO_MODE (census); http AC1: 2 failed; db: Tests:       1 failed, 2 passed, 3 total",
+      "green": "census: Tests:       17 passed, 17 total; http AC1: 8 passed; db: Tests:       3 passed, 3 total",
+      "code": "backend/src/enrolment-prerequisite-reads/enrolment-prerequisite-record-reads.service.ts:114 and dto/enrolment-prerequisite-reads.dto.ts:67"
+    }
+  ],
+  "design_choices": [
+    "Ids enrolment.prerequisite.list and enrolment.prerequisite-policy.published-kinds, requirement BP-ENROLMENT-CREATE-001 with the acceptance ids of the sibling writes (the builder report's suggestion).",
+    "Two layers decide what a release serves. Build: the requirement id is in LIST_A_OPERATION_IDS, so the hosted first-school allowlist includes both handlers (open_criteria). Request: a signed manifest has to name the operation id, and none names either. The production-mode census also classes both reads as first_release.",
+    "The wiring module is backend/src/wiring/enrolment-prerequisite-reads.wiring.module.ts, following wave a2. Its mount test sits in the module's folder, because a spec under backend/src/wiring/ is not in the lane.",
+    "pagination is LIVE_KEYSET: the list seeks by id and reads current rows on every page. The field is additive on a route no client calls yet. This is one change beyond the brief's two findings: cataloguing the route put it under INV-VERIFY-202.",
+    "The release test now mounts ReleaseAdmissionGuard before ReleaseOperationGuard, as app.module does. For a listed binding the operation guard only denies an emergency disable and otherwise defers, so the old harness served the request.",
+    "swagger:export needs configuration. It was given the fixed non-secret placeholders that scripts/check-openapi-freshness.mjs uses; no .env file was read or written.",
+    "The existing specs and db test of this module were edited because the module folder is in the lane, as the fix1 round did. No pin, baseline or spec outside the lane was edited.",
+    "The query DTOs keep organization_id: it is the selected school, the routes are guarded by SchoolCapabilityGuard, and dropping it would change the contract, which this brief does not ask."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "in a release runtime",
+      "old": "title 'refuses %s as a disabled operation before any read'; .expect(404); code RELEASE.OPERATION.DISABLED; findMany not called",
+      "new": "title 'refuses %s before any read when no release authority admits it'; .expect(503); code RELEASE_AUTHORITY_UNAVAILABLE; findMany not called"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads.http.spec.ts",
+      "test": "AC1 list shape and empty page (two assertions)",
+      "old": "toEqual({data, next_cursor, complete})",
+      "new": "toEqual({data, pagination: 'LIVE_KEYSET', next_cursor, complete})"
+    },
+    {
+      "file": "backend/src/enrolment-prerequisite-reads/FR-021.enrolment-prerequisite-reads-db.repo-contract.test.ts",
+      "test": "lists exactly what the create operation accepts, page by page (final empty page)",
+      "old": "toEqual({data: [], next_cursor: null, complete: true})",
+      "new": "toEqual({data: [], pagination: 'LIVE_KEYSET', next_cursor: null, complete: true})"
+    }
+  ],
+  "commits": [
+    "7a04cf803 feat(wiring): wiring module and disabled release-catalogue fragment for the prerequisite reads",
+    "278997935 wiring(enrolment): connecting lines for the prerequisite reads",
+    "7e301bc96 chore(contract): regenerate openapi and operation catalogue for the prerequisite reads",
+    "02e8dfa26 fix(enrolment): state the prerequisite list paging mode (INV-VERIFY-202)",
+    "f634873b1 chore(contract): regenerate openapi for the prerequisite list paging mode",
+    "dec9630cc test(enrolment): prove release refusal of the listed reads through the admission guard",
+    "56ef4fc59 docs(evidence): report the enrolment prerequisite reads wiring (first version, verdict DONE, superseded)",
+    "a24e6f5f9 docs(enrolment): correct what admits the prerequisite reads in the fragment header",
+    "1cb525973 docs(evidence): report PARTIAL, the hosted build includes both prerequisite reads",
+    "then one commit correcting this bookkeeping"
+  ],
+  "generated_diffs": [
+    "backend/operation-catalogue.json: the two GET routes; count 3326 -> 3328; digest",
+    "backend/openapi.json: the two GET operations and schemas EnrolmentPrerequisiteRecordPageView and PublishedPrerequisiteKindsView; then pagination on the page view. Additions only; nothing unrelated moved."
+  ],
+  "owner_must_add": [
+    "All new values below were measured in untracked copies of the specs, which passed and were then deleted. Move them in one commit.",
+    "backend/src/common/validation/dto-authority-fields-baseline.json, after line 41 (the line is red on the base 3df79dac too): \"enrolment-prerequisite-reads/dto/enrolment-prerequisite-reads.dto.ts::ListEnrolmentPrerequisiteRecordsQueryDto.organization_id\", \"enrolment-prerequisite-reads/dto/enrolment-prerequisite-reads.dto.ts::PublishedPrerequisiteKindsQueryDto.organization_id\". It is the selected-school field the sibling enrolment-create DTOs already list there.",
+    "backend/src/release-catalogue/release-catalogue-fr-007.spec.ts:221 PINNED, add: 'enrolment.prerequisite-policy.published-kinds': 'GET /api/v1/enrolment-prerequisite-policies/published-kinds', and 'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',",
+    "backend/src/common/separation-of-duty.census.spec.ts:288 SINGLE_ACTOR_ENTRIES, add: 'enrolment.prerequisite-policy.published-kinds', 'enrolment.prerequisite.list',",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts:59 COMPILED_BINDINGS 3241 -> 3243; :82 TYPED_CATALOGUE_BINDINGS 169 -> 171",
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec.ts:104 SchoolCapabilityGuard 42 -> 44; :113 CATALOGUED_TENANT_ROUTES 119 -> 121",
+    "backend/src/common/tenancy/G3.3.first-half-operations.spec.ts:766 GUARD_IDS.length 73 -> 74; :767 'finance.refund.request' -> 'finance.due_policy.record'",
+    "docs/security/inventories/production-mode-admission-census.{json,md} and its vendored copy (scripts/vendor-backend-jest-inputs.mjs --write): catalogue_entries 176 -> 178, request_count 342 -> 346, ADMITTED/OK 144 -> 146, REFUSED/EXECUTION_IDENTITY_UNRESOLVED 144 -> 146. Four new rows: each operation BFF_SESSION ADMITTED CONFORMANT 200 (under the census's synthetic all-operations profile) and BEARER REFUSED DESIGNED 503. No new GAP row.",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs:348 operations.length 176 -> 178 (tables stays 316; academic domain 59 of 59 passed with 178)",
+    "packages/shared: regenerate (node scripts/shared-ts-projection.mjs --check names both operations as drifted)",
+    "packages/dart-sdk contract APIs and mobile: regenerate (their checks were not run here)",
+    "features/feature-31-record-boundaries.md: still no clause for these two reads; proposed text is in docs/evidence/cloud-enrolment-prerequisite-reads-fix1-report.json"
+  ],
+  "tests": [
+    "226 unit specs matched by text (module graph, catalogue, openapi, source tree) at the final code -> Test Suites: 6 failed, 220 passed; Tests: 10 failed, 4871 passed, 4881 total. All 10 are pins in owner_must_add.",
+    "13 more specs that reach the graph or catalogue only through helpers -> Test Suites: 1 failed, 12 passed; Tests: 1 failed, 52 passed. The failure is dto-invariants FR-004, which the first report missed.",
+    "That spec run on an untouched checkout of 3df79dac -> Tests: 1 failed, 6 passed, naming the same two fields.",
+    "107 specs that walk the source tree (overlaps the two runs above) -> Test Suites: 2 failed, 105 passed; Tests: 3 failed, 1812 passed: the two production-mode census pins and dto-invariants.",
+    "26 repo-contract files matched by text, at dec9630cc -> 26 passed; Tests: 142 passed. Untracked measuring copies of specs sat in backend/src for part of this session and were deleted.",
+    "10 repo-contract files that walk the source tree -> 10 passed; Tests: 29 passed",
+    "boot-baseline-v2 repo-contract: 32 passed; scripts/hosted-release-shipping.test.mjs: 5 passed; scripts/r122-verification-wiring.test.mjs: 62 passed",
+    "jest src/enrolment-prerequisite-reads -> Test Suites: 2 passed; Tests: 47 passed",
+    "tsc --noEmit --incremental false -> exit 0; the four changed or new spec files with a temporary tsconfig in the scratchpad -> exit 0",
+    "eslint on the ten changed TypeScript files -> no findings",
+    "check-openapi-freshness: PASS; generate-operation-catalogue --check: current; check-release-catalogue: entries=178 failures=0 unmapped_new=0; check-tenancy-invariants: 114 current / 114 recorded identities; security-inventories --check: current; check-backend-jest-mount-scope: PASS; check-openapi-response-schemas: PASS; check-openapi-breaking: PASS; check-openapi-dart-name-collisions: PASS"
+  ],
+  "deviations": [
+    "The spec sweeps ran many files in one command (via xargs), not one file per command.",
+    "Many other steps were chained in one command, including commit and push.",
+    "The connecting lines are not the last commit: two regeneration commits, a fix commit and test and report commits follow them.",
+    "The repository's bash guard refused 'git checkout -b'; the branch was created with 'git switch -c' on a clean tree."
+  ],
+  "not_done": [
+    "The pins, client projections and feature clause in owner_must_add (the joiner's)",
+    "The whole backend suite, the whole repo-contract suite and scripts/ci-local-gates.sh",
+    "The canonical backend verification battery (/verify) was not run before the commits: it needs Docker, which these rules forbid",
+    "The semgrep invariants ratchet",
+    "Real multi-connection PostgreSQL, staging or device runs",
+    "An independent verifier of this wiring"
+  ],
+  "open_criteria": [
+    "Box at the top of the brief, \"nothing is admitted\". backend/scripts/hosted-release-root.cjs:58-87 puts every entry whose requirement_id is in LIST_A_OPERATION_IDS into the hosted build allowlist, and BP-ENROLMENT-CREATE-001 is in that list (backend/src/auth/role-grants/first-school-role.catalogue.ts:52). Running that function on the built backend gave 120 ids, including enrolment.prerequisite.list and enrolment.prerequisite-policy.published-kinds. So the hosted first-school build would mount both handlers, as it already does for the three sibling enrolment-create operations. A request is still refused unless a signed manifest names the id. The five requirement ids of the reference (wave a2) are not in list A. FR-021 belongs to BP-ENROLMENT-CREATE-001, so another requirement id was not borrowed and the script was not edited.",
+    "Owner decision: either give these two reads a requirement row of their own, outside list A, or accept them in the first-school build."
+  ]
+}

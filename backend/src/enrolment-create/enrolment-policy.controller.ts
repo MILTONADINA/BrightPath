@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Param,
   ParseUUIDPipe,
   Post,
@@ -13,6 +14,7 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -22,6 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   SchoolCapability,
   SchoolCapabilityGuard,
+  type SchoolCapabilityRequest,
 } from '../auth/role-grants/school-capability.guard';
 import { ENROLMENT_CREATE_CAPABILITY } from './enrolment-grant-scope.helper';
 import { requireActorId } from '../common/require-actor-id';
@@ -29,7 +32,11 @@ import { requireTenantId } from '../common/require-tenant-id';
 import { EnrolmentPolicyService } from './enrolment-policy.service';
 import { CreateEnrolmentPolicyDraftDto } from './dto/create-enrolment-policy-draft.dto';
 import { PublishEnrolmentPolicyDto } from './dto/publish-enrolment-policy.dto';
-import { EnrolmentPolicyVersionView } from './dto/enrolment-response.dto';
+import {
+  EnrolmentPolicyVersionView,
+  PublishedEnrolmentPolicyView,
+} from './dto/enrolment-response.dto';
+import { guardedSchools } from './enrolment-guarded-schools.helper';
 
 /**
  * School-administrator operations for the enrolment-prerequisite policy
@@ -47,6 +54,27 @@ import { EnrolmentPolicyVersionView } from './dto/enrolment-response.dto';
 @SchoolCapability(ENROLMENT_CREATE_CAPABILITY)
 export class EnrolmentPolicyController {
   constructor(private readonly service: EnrolmentPolicyService) {}
+
+  @Get('published')
+  @ApiOperation({
+    summary: "Read the school's current published prerequisite policy",
+  })
+  @ApiOkResponse({
+    type: PublishedEnrolmentPolicyView,
+    description: 'The published version, or a null policy when there is none.',
+  })
+  @ApiConflictResponse({
+    description:
+      'Coded refusal: ENROLMENT_SCHOOL_NOT_SINGLE when the grants name several schools.',
+  })
+  published(
+    @Req() req: AuthenticatedRequest & SchoolCapabilityRequest,
+  ) {
+    return this.service.published(
+      requireTenantId(req.user?.tenant_id),
+      guardedSchools(req.organizationScope),
+    );
+  }
 
   @Post()
   @ApiOperation({

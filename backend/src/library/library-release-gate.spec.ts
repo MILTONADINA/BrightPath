@@ -185,7 +185,7 @@ describe('FR-005 library routes absent without a released profile row', () => {
       await app?.close();
     });
 
-    it('BP-RELEASE-AC-001 FR-005 an installed route, an ADMIN role label and a client enable flag never reach the service on any gated controller', async () => {
+    it('feature 23 BP-RELEASE-AC-001 FR-005 an installed route, an ADMIN role label and a client enable flag never reach the service on any gated controller', async () => {
       const res = await request(app.getHttpServer())
         .post('/library/return/11111111-1111-4111-8111-111111111111')
         .set('Authorization', 'Bearer not-a-real-token')

@@ -1,0 +1,172 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "Items 1, 3, 4 and 5 are closed. Item 2: every product and migration cause is fixed, but gates [62] and [72] stay red until the join steps below are decided and applied.",
+  "base": "7549ba43527b6bcda084f441e8030b2a3bb4dc69",
+  "branch": "feature/cloud-billing-periods-r2-provisional-fix1-20261222",
+  "code_head": "9cf57839",
+  "closed": [
+    {
+      "item": "1 (PBR-3, HIGH money): a second school of a tenant is billed on its own period",
+      "test": "backend/src/platform-billing/billing-canonical-handoff.spec.ts 'PBR-3: each school of a tenant is billed on its own period' (5 tests, real renewal and collection services); billing-isolation.repo-contract.test.ts 'bills a second school of the tenant on its own period (PBR-3)' (all migrations on PGlite, real chain SQL)",
+      "red": "4 tests: BILLING_SCHOOL_SUBSCRIPTION_CONFLICT; 'does not hand one school the term another took with the same number': Received promise resolved instead of rejected (converged: true); Tests: 5 failed, 13 passed, 18 total",
+      "green": "Tests: 18 passed, 18 total (handoff); Tests: 6 passed, 6 total (isolation; written after the code)",
+      "code": [
+        "supabase/migrations/20261223140000_platform_billing_school_chains.sql",
+        "backend/src/subscriptions/lifecycle/saas-renewal-chain.helper.ts",
+        "backend/src/subscriptions/lifecycle/saas-renewal.service.ts",
+        "backend/src/platform-billing/billing-period.store.ts",
+        "backend/src/platform-billing/billing-payment.helper.ts",
+        "backend/src/platform-billing/saas-billing-lifecycle.adapter.ts"
+      ],
+      "commit": "1d2926b9 (outside lane), 1f3d3a0c"
+    },
+    {
+      "item": "3 (HIGH): the two new tables have Prisma models",
+      "test": "node scripts/check-new-table.mjs --base d366ff9a, check S5",
+      "red": "FAIL  S5 Prisma model (platform_billing_quotes and platform_billing_quote_charges)",
+      "green": "PASS  S5 Prisma model (both tables)",
+      "code": "backend/prisma/schema.prisma",
+      "commit": "e747bf55 (outside lane)"
+    },
+    {
+      "item": "4 (PBR-5, HIGH money): the trial lapse exemption is used once",
+      "test": "billing-provisional-rules.spec.ts 'ends the lapse once: a period skipped afterwards still stops access'",
+      "red": "Expected: \"read_only\"  Received: \"full\"; Tests: 1 failed, 20 passed, 21 total",
+      "green": "Tests: 21 passed, 21 total",
+      "code": "backend/src/platform-billing/billing-payment.helper.ts endsTrialLapse",
+      "commit": "8394b01f"
+    },
+    {
+      "item": "5 (PBR-4, money): a cancellation never moves the paid-until date back",
+      "test": "backend/src/subscriptions/lifecycle/saas-cancellation.paid-until.spec.ts 'records the requested time and leaves the paid-until date'",
+      "red": "Expected: \"2027-02-28T00:00:00.000Z\"  Received: \"2027-02-10T00:00:00.000Z\"; Tests: 1 failed, 1 total",
+      "green": "Tests: 1 passed, 1 total",
+      "code": "backend/src/subscriptions/lifecycle/saas-cancellation.service.ts",
+      "commit": "bceccf8a (outside lane)"
+    }
+  ],
+  "not_closed": [
+    {
+      "item": "2 (HIGH): gates [62] and [72]",
+      "fixed": "20261222194000 is now static (same triggers, RLS, revokes and grants; added explicit browser deny policies, a restore note and a CONTROL_PLANE class header for billing_term_calendars). It is not on dev and nothing pins it. Commit 6a947994.",
+      "red_before": "[62] new violation billing_term_calendars, platform_billing_accounts, _periods, _period_events, _standing_revisions: no-rls ; [73] DYNAMIC_DDL, RLS_DISABLED, POLICY_MISSING, RESTORE_PATH_MISSING",
+      "after": "[73] PASS: migration review - 962 reviewed tables, 0 baselined findings ; [62] one line left: new violation billing_term_calendars: unclassified-no-tenant-id ; [72] six NEW lines left, all in join_steps",
+      "why_open": "What is left needs a pinned allowlist, a contract registry, an independent review or a shrink-only baseline."
+    }
+  ],
+  "join_steps": [
+    {
+      "gate": "[62]",
+      "file": "scripts/migration-rls-control-plane-allowlist.json",
+      "text": "Insert in entries, after bff_session_principals and before control_plane_audit_facts: {\"table\":\"billing_term_calendars\",\"class\":\"PLATFORM_CONTROL_PLANE\",\"reason\":\"Published country billing term boundaries read by every school of that country (20261222194000, seeded empty); no tenant_id because a calendar belongs to a country; RLS on with a deny-direct policy, anon/authenticated revoked, service_role SELECT/INSERT only, append-only; read in backend/src/platform-billing/billing-period.store.ts with the country derived server-side.\"}"
+    },
+    {
+      "gate": "[62]",
+      "file": "scripts/check-migration-rls.mjs",
+      "text": "export const ALLOWLIST_SIZE = 124; export const ALLOWLIST_SHA256 = '6ab07e57b2350c95f26ec87a9742a11e44a7b48a3f98a9605962cfb5b9cf873c'; (computed from this base's 123 entries plus the entry above; recompute if the list has moved)"
+    },
+    {
+      "gate": "[72] FR-008",
+      "file": "backend/src/common/domain-persistence-contract/json-boundary.helper.ts, append to JSON_EXTENSION_REGISTRY",
+      "text": "{ column: 'platform_billing_periods.snapshot', schemaVersion: 1, keys: ['scope','price','learners','startsAt','endsAt','calendarVersion','amountMinor','proration','invoiceNumber','practiceOnly','termNo'], queriedKeys: [], validator: 'supabase/migrations/20261222194000_platform_billing_period_snapshots.sql', indexName: 'platform_billing_periods_scope_start', migrationCases: 'backend/src/platform-billing/billing-persistence.repo-contract.test.ts' }, { column: 'platform_billing_quotes.snapshot', schemaVersion: 1, keys: ['scope','price','learners','startsAt','endsAt','calendarVersion','amountMinor','proration'], queriedKeys: [], validator: 'supabase/migrations/20261223093000_platform_billing_provisional_rules.sql', indexName: 'platform_billing_quotes_scope', migrationCases: 'backend/src/platform-billing/billing-provisional.repo-contract.test.ts' },",
+      "note": "The reviewer should confirm that those two tests count as schema-version migration cases. The periods table also has a unique expression index on snapshot->>'invoiceNumber'."
+    },
+    {
+      "gate": "[72] FR-008",
+      "file": "same registry: platform_billing_period_events.payload",
+      "text": "No line that would pass truthfully yet: providerRef is queried (the unique paid-reference index of 20261222221000 and the new cross-school check), so it needs a typed column first, or a recorded exception."
+    },
+    {
+      "gate": "[72] FR-014",
+      "file": "backend/src/common/domain-persistence-contract/scope-class.helper.ts, a reviewed contract entry (by someone who is not the author)",
+      "text": "{ table: 'billing_term_calendars', scopeClass: 'CONTROL_PLANE', contract: '<reviewed contract path: no spec section for calendar publication exists yet>', reviewedBy: '<independent reviewer>', reviewedOn: '<date>' }"
+    },
+    {
+      "gate": "[72] FR-006",
+      "file": "scripts/domain-persistence-contract-baseline.json (shrink-only, so this needs an owner decision)",
+      "text": "\"FR-006|platform_billing_quote_charges.unique(provider_ref)|NAMESPACE_WITHOUT_TENANT\", \"FR-006|platform_billing_quote_charges.unique(provider_ref)|PROVIDER_REFERENCE_NOT_SCOPED_TO_MERCHANT_ACCOUNT\""
+    }
+  ],
+  "owner_questions": [
+    {
+      "question": "PBR-5: may the lapse exemption be used more than once?",
+      "default_taken": "No. Only the first payment that ends a school's lapse drops older debts."
+    },
+    {
+      "question": "With several schools, what does the tenant's single paid-until date mean? It drives tenant-level entitlement and past-due, so one school's payment can carry it past another school's unpaid period.",
+      "default_taken": "Unchanged forward-only rule: the furthest end of any settled term. Each school's own billing standing still turns read_only when it does not pay."
+    },
+    {
+      "question": "Cancellation with an earlier effective time: access now runs to the paid-until date, and the requested instant is only recorded. Is that intended?",
+      "default_taken": "Yes, per the brief: paid time is never taken away."
+    },
+    {
+      "question": "[72] FR-006: the one-charge-one-quote index is global and has no merchant account (the practice runtime has none). Baseline it, leave the unique out of the Prisma model as platform_billing_excess_charges does, or add merchant_account_id when a provider is admitted?",
+      "default_taken": "Kept the global index and declared it in the model, so the gate reports it rather than not seeing it."
+    }
+  ],
+  "design_choices": [
+    "PBR-3: a term's school is read from its billing period (subscription_terms.intent_id = platform_billing_periods.id). No canonical table gains a column and no row is rewritten.",
+    "SaasRenewalService.renew takes an optional schoolId that only school billing passes; the public controller does not.",
+    "The school is part of the renewal digest, so two schools never converge on one term. A school term created before this change and not yet linked would conflict on replay; nothing is admitted, so no such row exists in a deployment.",
+    "A charge already held by another school of the tenant is refused BILLING_PROVIDER_REF_REUSED before canonical collection runs.",
+    "platform_billing_accounts primary key is now (subscription_id, school_id); the period uniqueness and no-overlap constraints include school_id. All three are wider than before."
+  ],
+  "changed_assertions": [
+    {
+      "file": "backend/src/platform-billing/billing-period.service.spec.ts",
+      "old": "setBoundSchool('sibling') is refused BILLING_SCHOOL_SUBSCRIPTION_CONFLICT",
+      "new": "setBoundSubscription('another-subscription') is refused with the same code"
+    },
+    {
+      "file": "backend/src/platform-billing/billing-isolation.repo-contract.test.ts",
+      "old": "refusals.sibling = 'BILLING_SCHOOL_SUBSCRIPTION_CONFLICT'",
+      "new": "the sibling school opens and pays its own period (new PBR-3 test)"
+    },
+    {
+      "file": "backend/src/platform-billing/billing-adapters.spec.ts",
+      "old": "renew called with (subscriptionId, dto, actor)",
+      "new": "renew called with (subscriptionId, dto, actor, scope.schoolId)"
+    },
+    {
+      "file": "backend/src/subscriptions/lifecycle/saas-cancellation.service.cov.spec.ts",
+      "old": "advanceSubscription data contains current_period_end: new Date(EFFECTIVE)",
+      "new": "advanceSubscription data has no current_period_end"
+    }
+  ],
+  "outside_lane": [
+    "backend/src/subscriptions/lifecycle/ (cancellation, renewal, new chain helper and specs)",
+    "backend/prisma/schema.prisma"
+  ],
+  "commits": [
+    "8394b01f Apply the trial lapse exemption once",
+    "bceccf8a Keep the paid-until date when a cancellation takes effect earlier",
+    "1d2926b9 Let canonical renewal judge a term on one school's own chain",
+    "1f3d3a0c Bill each school of a tenant on its own period",
+    "e747bf55 Add Prisma models for billing quotes and quote charges",
+    "6a947994 Write the billing period migration's RLS, grants and triggers statically",
+    "9cf57839 Narrow the second-school clause and cover a cancellation with no paid-until date"
+  ],
+  "other_tests_run": [
+    "billing-period.service.spec.ts: Tests: 6 passed; billing-adapters.spec.ts: Tests: 2 passed; billing-period-repair.spec.ts: Tests: 12 passed",
+    "repo-contract: persistence 1 passed (739 migrations replayed; 0 failures), provisional 6 passed, repair 13 passed, isolation 6 passed",
+    "saas-cancellation.service.cov 6 passed, saas-cancellation.us-93-6 5 passed, saas-renewal.us-93-4 7 passed, saas-collection.paid-until 1 passed",
+    "billing-trial-payment.spec.ts 6 passed; graph-workflow-account-release-recovery-acceptance.spec.ts 6 passed",
+    "saas-cancellation.paid-until.spec.ts now 2 passed: the added no-paid-until case pins unchanged behaviour, so it had no red"
+  ],
+  "checks": {
+    "type_check": "pnpm --filter backend exec tsc --noEmit --incremental false: exit 0",
+    "unbounded_queries": "PASS: 8283 backend files, 1694 findMany calls, zero unbounded",
+    "god_files": "PASS: 8231 source files scanned with four per-tree floors"
+  },
+  "owner_must_add": [],
+  "not_done": [
+    "The join steps are neither applied nor run.",
+    "Read from the code, not run: the one-charge-two-schools check happens before canonical collection. Two schools applying the same charge at the same instant can both settle their intents; the unique paid-reference index only stops the second paid record.",
+    "Docker: gate [60] real replay and drift diff, PostgreSQL suites, canonical backend verification.",
+    "No concurrency proof on real PostgreSQL for two schools renewing at once. A lost race is refused SUBSCRIPTION.TERM_EXISTS or a stale version and links on the next tick (read from the code, not run).",
+    "The chain query runs on PGlite in the isolation test; the handoff tests answer it from an in-memory stand-in.",
+    "No lint, whole suites or coverage (owner order). Routes are unchanged, so no OpenAPI or catalogue regeneration.",
+    "The verifier's other findings are left to the merge ledger."
+  ]
+}

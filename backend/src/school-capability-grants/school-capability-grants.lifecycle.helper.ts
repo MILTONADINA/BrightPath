@@ -29,6 +29,7 @@ import { createPrismaGrantStore } from '../auth/principal-grant.store';
 import type { PrismaService } from '../prisma/prisma.service';
 import {
   assertGrantee,
+  bindStepUp,
   capabilityIssuer,
   capabilityStore,
   conflict,
@@ -36,7 +37,10 @@ import {
   issuerAuthority,
   refuseGrant,
 } from './school-capability-grants.authority.helper';
-import { isSchoolCapability } from '../auth/role-grants/school-capability.catalogue';
+import {
+  RETIRED_SCHOOL_CAPABILITIES,
+  isSchoolCapability,
+} from '../auth/role-grants/school-capability.catalogue';
 
 export interface CapabilityGrantInput {
   organizationId: string;
@@ -47,6 +51,8 @@ export interface CapabilityGrantInput {
   effectiveFrom?: Date;
   effectiveTo: Date;
   reason: string;
+  /** The browser session whose step-up admitted this write. */
+  sessionId: string;
 }
 
 export interface CapabilityWithdrawalInput {
@@ -54,7 +60,11 @@ export interface CapabilityWithdrawalInput {
   grantId: string;
   intentId: string;
   reason: string;
+  sessionId: string;
 }
+
+/** The longest a named grant runs (FR-081). */
+const MAX_WINDOW_MS = 366 * 86_400_000;
 
 const canonicalActor = (actor: PrincipalActor): PrincipalActor => ({
   ...actor,
@@ -83,6 +93,7 @@ async function audit(
   grant: { id: string; organization_id: string | null; operations: string[] },
   action: 'issued' | 'revoked',
   reason: string,
+  stepUp: string,
 ): Promise<void> {
   await tx.audit_logs.create({
     data: {
@@ -93,7 +104,7 @@ async function audit(
       resource_type: 'access_grant',
       resource_id: grant.id,
       status: 'success',
-      changes: { reason, operations: grant.operations },
+      changes: { reason, operations: grant.operations, step_up: stepUp },
     },
   });
 }
@@ -121,11 +132,18 @@ export async function grantCapability(
     tenantId: actor.tenantId,
     ...input,
     intentId: null,
+    sessionId: null,
   });
   return prisma.$transaction(async (tx) => {
-    const { adminGrantIds, at } = await capabilityIssuer(
+    const { adminGrantIds, at, appointmentEnd } = await capabilityIssuer(
       tx,
       actor,
+      input.organizationId,
+    );
+    const stepUp = await bindStepUp(
+      tx,
+      actor,
+      input.sessionId,
       input.organizationId,
     );
     await assertGrantee(tx, actor, input.organizationId, input.personId, at);
@@ -144,6 +162,12 @@ export async function grantCapability(
       conflict('CAPABILITY_GRANT_BACKDATE_REFUSED');
     const effectiveFrom = input.effectiveFrom ?? at;
     if (input.effectiveTo <= effectiveFrom)
+      conflict('CAPABILITY_GRANT_WINDOW_INVALID');
+    // Instants, not days: the appointment's own end is the latest admitted.
+    if (
+      input.effectiveTo.getTime() - effectiveFrom.getTime() > MAX_WINDOW_MS ||
+      (appointmentEnd && input.effectiveTo > appointmentEnd)
+    )
       conflict('CAPABILITY_GRANT_WINDOW_INVALID');
     // FR-084: one live or scheduled grant of a capability per person and school.
     const held = await nominations(tx, {
@@ -176,6 +200,7 @@ export async function grantCapability(
       input.organizationId,
       input.capability,
       adminGrantIds,
+      appointmentEnd,
     );
     const { grant } = await issueGrantIn(
       { delegableSet: () => Promise.resolve(authority) },
@@ -194,12 +219,13 @@ export async function grantCapability(
       digest,
       at,
     );
-    await audit(tx, actor, grant, 'issued', input.reason);
+    await audit(tx, actor, grant, 'issued', input.reason, stepUp);
     return grant;
   });
 }
 
-/** The capability grant of this school by id; anything else is not found. */
+/** The capability grant of this school by id, a retired id's included, so that
+ * it can be withdrawn (FR-089); anything else is not found. */
 async function target(
   tx: Prisma.TransactionClient,
   tenantId: string,
@@ -218,7 +244,10 @@ async function target(
   if (
     !row ||
     row.operations.length !== 1 ||
-    !isSchoolCapability(row.operations[0])
+    !(
+      isSchoolCapability(row.operations[0]) ||
+      RETIRED_SCHOOL_CAPABILITIES.includes(row.operations[0])
+    )
   )
     refuseGrant('CAPABILITY_GRANT_NOT_FOUND');
   return schoolGrant(row);
@@ -243,9 +272,16 @@ export async function withdrawCapability(
     tenantId: actor.tenantId,
     ...input,
     intentId: null,
+    sessionId: null,
   });
   return prisma.$transaction(async (tx) => {
     const { at } = await capabilityIssuer(tx, actor, input.organizationId);
+    const stepUp = await bindStepUp(
+      tx,
+      actor,
+      input.sessionId,
+      input.organizationId,
+    );
     const grant = await target(
       tx,
       actor.tenantId,
@@ -294,7 +330,7 @@ export async function withdrawCapability(
       request_digest: digest,
       reason: input.reason,
     });
-    await audit(tx, actor, grant, 'revoked', input.reason);
+    await audit(tx, actor, grant, 'revoked', input.reason, stepUp);
     return grant;
   });
 }

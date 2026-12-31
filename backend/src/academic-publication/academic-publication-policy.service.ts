@@ -2,9 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { DomainException, ErrorCode } from '../common/errors';
 import { PrismaService } from '../prisma/prisma.service';
-import { appendAuditFact } from '../audit/integrity/audit-fact-writer.helper';
-import { userMutationFact } from '../audit/integrity/user-mutation-fact.helper';
 import type { AcademicPolicyActor } from './academic-publication-policy-actor.helper';
+import { auditPolicy as audit } from './academic-publication-policy-audit.helper';
+import {
+  assertSecondPerson,
+  findPendingDraft,
+} from './academic-publication-policy-second-person.helper';
+import { runPolicyIntentOnce } from './academic-publication-policy-intent.helper';
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 
 type Db = Prisma.TransactionClient;
@@ -34,37 +38,6 @@ function conflict(): DomainException {
   );
 }
 
-async function audit(
-  db: Db,
-  actor: AcademicPolicyActor,
-  id: string,
-  action: string,
-) {
-  await db.audit_logs.create({
-    data: {
-      tenant_id: actor.tenantId,
-      school_id: actor.organizationId,
-      user_id: actor.actorId,
-      action,
-      resource_type: 'AcademicPublicationPolicy',
-      resource_id: id,
-      changes: { policy_id: id },
-      status: 'success',
-    },
-  });
-  // The chained fact, in the same transaction (feature 15 FR-003).
-  await appendAuditFact(
-    db,
-    userMutationFact({
-      tenantId: actor.tenantId,
-      organizationId: actor.organizationId,
-      operation: action,
-      actorId: actor.actorId,
-      targetRef: `academic_publication_policies:${id}`,
-    }),
-  );
-}
-
 @Injectable()
 export class AcademicPublicationPolicyService {
   constructor(private readonly prisma: PrismaService) {}
@@ -83,6 +56,11 @@ export class AcademicPublicationPolicyService {
     return { policy };
   }
 
+  /** PPS-4: the draft awaiting a second person's signature, or null. */
+  pendingDraft(actor: AcademicPolicyActor) {
+    return findPendingDraft(this.prisma, actor);
+  }
+
   /** D3/LB-07: prefill only. Never persists or signs a school policy. */
   template() {
     return {
@@ -99,9 +77,10 @@ export class AcademicPublicationPolicyService {
   async draft(
     actor: AcademicPolicyActor,
     values: AcademicPublicationPolicyDraftDto,
+    intentId: string,
   ) {
     assertV1(values);
-    return this.transaction(async (tx) => {
+    const effect = async (tx: Db) => {
       const latest = await tx.academic_publication_policies.findFirst({
         where: scope(actor),
         orderBy: { version: 'desc' },
@@ -123,11 +102,12 @@ export class AcademicPublicationPolicyService {
       });
       await audit(tx, actor, row.id, 'academic.policy.draft');
       return row;
-    });
+    };
+    return this.once(actor, 'academic.policy.draft', intentId, values, effect);
   }
 
-  async sign(actor: AcademicPolicyActor, id: string) {
-    return this.transaction(async (tx) => {
+  async sign(actor: AcademicPolicyActor, id: string, intentId: string) {
+    const effect = async (tx: Db) => {
       const row = await tx.academic_publication_policies.findFirst({
         where: { ...scope(actor), id },
       });
@@ -137,6 +117,7 @@ export class AcademicPublicationPolicyService {
           'Policy draft not found',
         );
       if (row.signed_at || row.superseded_at) throw conflict();
+      await assertSecondPerson(tx, actor, id);
       assertV1(row);
       // Serializable predicate reads fence concurrent signs, including the
       // first policy (where there is no existing current row to lock).
@@ -165,21 +146,26 @@ export class AcademicPublicationPolicyService {
       if (updated.count !== 1) throw conflict();
       await audit(tx, actor, id, 'academic.policy.sign');
       return { ...row, signed_at: now, signed_by: actor.actorId };
-    });
+    };
+    return this.once(actor, 'academic.policy.sign', intentId, { id }, effect);
   }
 
-  private async transaction<T>(effect: (tx: Db) => Promise<T>): Promise<T> {
-    try {
-      return await this.prisma.$transaction(effect, {
-        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        (error.code === 'P2002' || error.code === 'P2034')
-      )
-        throw conflict();
-      throw error;
-    }
+  /** PPS-5: the effect is recorded with the caller's intent and replayed. */
+  private once<T extends { id: string }>(
+    actor: AcademicPolicyActor,
+    operation: 'academic.policy.draft' | 'academic.policy.sign',
+    intentId: string,
+    payload: unknown,
+    effect: (tx: Db) => Promise<T>,
+  ) {
+    return runPolicyIntentOnce(
+      this.prisma,
+      actor,
+      operation,
+      intentId,
+      payload,
+      effect,
+      conflict,
+    );
   }
 }

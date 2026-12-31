@@ -1,0 +1,38 @@
+# PRACTICE STACK ONLY. Self sign-up (INV-AUTHZ-561). Never deploy this file, never point it at a real host.
+#
+# Use it last, on top of docker-compose.yml and docker-compose.practice-release.yml (which supplies the signed
+# practice root and passes BRIGHTPATH_RELEASE_PRACTICE_STACK through). Sign-up is admitted only outside the
+# release-restricted mode, so this file sets NODE_ENV back to development. Then seed once:
+#
+#   psql "$PRACTICE_DATABASE_URL" -v ON_ERROR_STOP=1 -f practice/signup-safeguard-policy.sql
+#
+# NOT YET BOOTED. It names the sign-up settings only. Still to settle on a real stack: a development boot needs
+# a reachable search service (docker-compose.staging.yml starts one; this file does not), the release overlay's
+# RELEASE_BUILD_ALLOWLIST_JSON still removes every catalogued handler it does not name, and the confirmation
+# code is held in the backend process with no way for an operator to read it.
+#
+# Every value written here is public. Each secret is a required placeholder that the operator supplies from a
+# private env file outside the tree; nothing here holds one.
+
+services:
+  backend:
+    environment:
+      NODE_ENV: development
+      BRIGHTPATH_RELEASE_PRACTICE_STACK:
+      SELF_SIGNUP_ENABLED: "true"
+      SELF_SIGNUP_HASH_KEY: ${SELF_SIGNUP_HASH_KEY:?32 or more random bytes, base64url}
+      SELF_SIGNUP_POLICY_VERSION: practice-v1
+      SIGNUP_SAFEGUARD_POLICY_VERSION: practice-signup-safeguard-v1
+      BFF_WEB_SESSION_ENABLED: "true"
+      BFF_PORTAL_ORIGIN: ${PRACTICE_PORTAL_ORIGIN:?the https origin of the practice portal}
+      # The founder signs in and enrols a second factor (INV-AUTHZ-562). Without the subject
+      # reference key every sign-in answers 503; without ceremonies the MFA routes answer 404.
+      BFF_CEREMONIES_ENABLED: "true"
+      BFF_SUBJECT_REFERENCE_KEY: ${BFF_SUBJECT_REFERENCE_KEY:?32 random bytes, base64url}
+      AUTH_CEREMONY_HASH_KEY: ${AUTH_CEREMONY_HASH_KEY:?32 random bytes, base64url}
+      BFF_SESSION_ACTIVE_KEY_ID: practice
+      BFF_SESSION_KEYS: practice
+      BFF_IDLE_TIMEOUT_SECONDS: "600"
+      BFF_ABSOLUTE_TIMEOUT_SECONDS: "3600"
+      BFF_HANDLE_KEY_PRACTICE: ${BFF_HANDLE_KEY_PRACTICE:?32 random bytes, base64url}
+      BFF_ENCRYPTION_KEY_PRACTICE: ${BFF_ENCRYPTION_KEY_PRACTICE:?32 random bytes, base64url}

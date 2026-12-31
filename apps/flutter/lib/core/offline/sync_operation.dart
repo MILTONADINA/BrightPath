@@ -4,6 +4,7 @@ import 'conflict_resolution_codec.dart';
 export 'conflict_resolution.dart'
     show ConflictResolution, ConflictState, ServerVersion;
 
+part 'sync_operation_base_query.dart';
 part 'sync_operation_codec.dart';
 
 /// Offline sync queue — queues operations when offline, processes when connected

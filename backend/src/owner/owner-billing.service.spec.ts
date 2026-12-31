@@ -569,7 +569,12 @@ describe('OwnerBillingService', () => {
       );
       expect(prisma.plan_instances.findFirst).toHaveBeenCalledWith({
         where: { id: 'pi-1', tenant_id: T },
-        select: { id: true, billing_cycle: true, plan_definition_id: true },
+        select: {
+          id: true,
+          billing_cycle: true,
+          plan_definition_id: true,
+          status: true,
+        },
       });
       expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
     });

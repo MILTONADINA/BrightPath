@@ -1,0 +1,257 @@
+{
+ "verdict": "PARTIAL",
+ "brief": "docs/evidence/cloud-tasks/lead-b1229-repair-billing.md",
+ "branch": "feature/cloud-b1229-billing",
+ "merged": [
+  "origin/dev at 76dd5762a5 (plain merge, no conflicts)"
+ ],
+ "stopped_early": {
+  "refusal": "PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: rm -rf outside temp/build dirs needs a human",
+  "what_ran": "One compound command that began by removing a scratch copy directory (rm -rf edge, inside the session scratchpad) before copying supabase/functions there to run the edge handler test. The whole command was refused; it was not retried or respelled.",
+  "effect": "New feature work stopped there, as the RESTART rules require. Only the checks a push needs, one stale assertion and this report followed."
+ },
+ "items": {
+  "P8 67": {
+   "1_real_route": "does not hold",
+   "2_stored_holder": "does not hold",
+   "3_capability_ids": "does not hold",
+   "4_product_written_record": "does not hold",
+   "5_way_in": "does not hold",
+   "6_record_producible": "does not hold",
+   "status": "SPEC ONLY (BOR-1, BOR-2). The enrolment-store count adapter was not built."
+  },
+  "P8 68": {
+   "1_real_route": "does not hold",
+   "2_stored_holder": "does not hold",
+   "3_capability_ids": "does not hold",
+   "4_product_written_record": "does not hold",
+   "5_way_in": "does not hold",
+   "6_record_producible": "does not hold",
+   "status": "SPEC ROWS BOR-3 to BOR-6 written over existing feature 93 behaviour. No real route or bound standing port; no new test."
+  },
+  "J108": {
+   "1_real_route": "holds in a module test (AppModule not booted)",
+   "2_stored_holder": "holds: bootstrapped operator grant, real guards, no user_roles row",
+   "3_capability_ids": "does not hold: no screen",
+   "4_product_written_record": "open: the first operator grant is written by a local CLI ceremony",
+   "5_way_in": "does not hold: no screen; openapi.json not regenerated",
+   "6_record_producible": "open: needs an active plan_definitions row; its product writer was not checked",
+   "status": "PARTIAL, PROVISIONAL. Draft and cancel only (PLC-4). The edge invoice function does not yet refuse them: see join_steps"
+  },
+  "J111": {
+   "1_real_route": "holds in a module test (AppModule not booted)",
+   "2_stored_holder": "holds: bootstrapped operator grant, real guards, no user_roles row",
+   "3_capability_ids": "does not hold: no screen",
+   "4_product_written_record": "open: the first operator grant is written by a local CLI ceremony",
+   "5_way_in": "does not hold: no screen; openapi.json not regenerated",
+   "6_record_producible": "holds: the operator creates the entry through the route",
+   "status": "PARTIAL, PROVISIONAL. Routes built (PLC-1, PLC-2, PLC-3, PLC-5); no screen"
+  },
+  "J112": {
+   "1_real_route": "holds in a module test (AppModule not booted)",
+   "2_stored_holder": "holds: bootstrapped operator grant, real guards, no user_roles row",
+   "3_capability_ids": "does not hold: no screen",
+   "4_product_written_record": "open: the first operator grant is written by a local CLI ceremony",
+   "5_way_in": "does not hold: no screen; openapi.json not regenerated",
+   "6_record_producible": "holds: the operator creates the entry through the route",
+   "status": "PARTIAL, PROVISIONAL. Routes built (PLC-1, PLC-2, PLC-3, PLC-5); no screen"
+  },
+  "J113": {
+   "1_real_route": "holds in a module test (AppModule not booted)",
+   "2_stored_holder": "holds: bootstrapped operator grant, real guards, no user_roles row",
+   "3_capability_ids": "does not hold: no screen",
+   "4_product_written_record": "open: the first operator grant is written by a local CLI ceremony",
+   "5_way_in": "does not hold: no screen; openapi.json not regenerated",
+   "6_record_producible": "holds: the operator creates the entry through the route",
+   "status": "PARTIAL, PROVISIONAL. Routes built (PLC-1, PLC-2, PLC-3, PLC-5); no screen"
+  },
+  "J114": {
+   "1_real_route": "holds in a module test (AppModule not booted)",
+   "2_stored_holder": "holds: bootstrapped operator grant, real guards, no user_roles row",
+   "3_capability_ids": "does not hold: no screen",
+   "4_product_written_record": "open: the first operator grant is written by a local CLI ceremony",
+   "5_way_in": "does not hold: no screen; openapi.json not regenerated",
+   "6_record_producible": "holds: the operator creates the entry through the route",
+   "status": "PARTIAL, PROVISIONAL. Routes built (PLC-1, PLC-2, PLC-3, PLC-5); no screen"
+  }
+ },
+ "spec_map": [
+  {
+   "criterion": "another tenant's calendar never prices a term",
+   "clause": "PBR-6",
+   "test": "backend/src/platform-billing/billing-provisional.repo-contract.test.ts 'PBR-6: another tenant\\'s calendar never prices a term'",
+   "red": "Tests: 3 failed, 4 passed, 7 total (the foreign calendar priced the term: termDays 116, expected 91)",
+   "green": "Tests: 7 passed, 7 total",
+   "code": "backend/src/platform-billing/billing-period.store.ts calendar, termContaining"
+  },
+  {
+   "criterion": "PLC-AC1 to PLC-AC4",
+   "clause": "PLC-1, PLC-2, PLC-3, PLC-5",
+   "test": "backend/src/plan-catalogue/plan-catalogue.route.spec.ts",
+   "red": "Expected: 201 Received: 404 (empty module)",
+   "green": "Tests: 18 passed, 18 total (both plan files)",
+   "code": "backend/src/plan-catalogue/plan-catalogue.service.ts"
+  },
+  {
+   "criterion": "PLC-AC5",
+   "clause": "PLC-1, PLC-4, PLC-5",
+   "test": "backend/src/plan-catalogue/plan-instances.route.spec.ts",
+   "red": "Expected: 201 Received: 404",
+   "green": "Tests: 18 passed, 18 total (both plan files)",
+   "code": "backend/src/plan-catalogue/plan-instance.service.ts"
+  },
+  {
+   "criterion": "PLC-AC6",
+   "clause": "PLC-4",
+   "test": "backend/src/plan-catalogue/plan-instances.route.spec.ts 'neither a draft nor a cancelled instance can be invoiced'",
+   "red": "Expected substring: PLAN_INSTANCE_NOT_INVOICEABLE; received: Plan instance not found (red for the missing route, not for the guard itself)",
+   "green": "Tests: 18 passed, 18 total (both plan files)",
+   "code": "backend/src/owner/owner-invoice.helper.ts runGenerateInvoice"
+  }
+ ],
+ "mutation_proofs": [
+  {
+   "guard": "refused renewal freezes nothing",
+   "removed": "assertRenewable in billing-quote.helper.ts",
+   "red": "1 failed (freezes nothing when canonical renewal refuses)",
+   "restored": "passed again"
+  },
+  {
+   "guard": "new price version makes a new quote",
+   "removed": "f.price.version from offered()",
+   "red": "1 failed (makes a new quote for a new price version)",
+   "restored": "passed again"
+  },
+  {
+   "guard": "no quote once another first period exists",
+   "removed": "BILLING_PERIOD_NOT_NEXT in quoteTrial",
+   "red": "1 failed (quotes nothing once a period)",
+   "restored": "passed again"
+  },
+  {
+   "guard": "no exemption after a paid opening period",
+   "removed": "the opening-period check in endsTrialLapse",
+   "red": "1 failed (school that paid its opening period)",
+   "restored": "passed again"
+  },
+  {
+   "guard": "no exemption without a trial",
+   "removed": "the trialEndsAt check in endsTrialLapse",
+   "red": "1 failed (school that had no trial)",
+   "restored": "passed again"
+  },
+  {
+   "guard": "another country's calendar never prices",
+   "removed": "the country predicate in termContaining",
+   "red": "3 failed, 4 passed",
+   "restored": "passed again"
+  },
+  {
+   "guard": "an unpublished calendar never prices",
+   "removed": "the published_at predicate in termContaining",
+   "red": "3 failed, 4 passed",
+   "restored": "passed again"
+  },
+  {
+   "guard": "quote charges refuse TRUNCATE",
+   "removed": "the truncate trigger in the provisional rules migration",
+   "red": "1 failed (immutable, scoped and closed to browsers)",
+   "restored": "passed again"
+  }
+ ],
+ "migrations": [
+  "20261223225500_platform_billing_period_snapshots (was 215400)",
+  "20261223225600_platform_billing_period_repairs (was 215500)",
+  "20261223225700_platform_billing_provisional_rules (was 215600)",
+  "20261223225800_platform_billing_school_chains (was 215700)",
+  "20261223225900_platform_billing_calendar_tenant (new)"
+ ],
+ "changed_assertions": [
+  {
+   "file": "backend/src/platform-billing/billing-period.service.spec.ts",
+   "old": "calendar read values ['KE', firstStartsAt, now]",
+   "new": "[tenantId, 'KE', firstStartsAt, now]"
+  },
+  {
+   "file": "backend/src/platform-billing/billing-period.spec-helper.ts",
+   "old": "fake term read takes the instant from values[1]",
+   "new": "values[2]"
+  },
+  {
+   "file": "backend/src/owner/owner-billing.service.spec.ts",
+   "old": "plan instance select {id, billing_cycle, plan_definition_id}",
+   "new": "also status"
+  },
+  {
+   "file": "backend/src/owner/owner-billing.controller.spec.ts",
+   "old": "plan instance select {id, billing_cycle, plan_definition_id}",
+   "new": "also status"
+  },
+  {
+   "file": "backend/src/platform-billing/billing-*-runner.mjs",
+   "old": "calendar fixtures with no tenant",
+   "new": "each names its tenant"
+  }
+ ],
+ "checks": {
+  "tests": "src/platform-billing, src/plan-catalogue, src/owner/owner-billing: 165 of 166 passed, the one failure being the stale calendar-values assertion; after its update billing-period.service.spec.ts: 6 passed. Repo-contract: provisional 7, isolation 6, persistence 1, repair 13 passed",
+  "type_check": "backend tsc --noEmit --incremental false: exit 0",
+  "[36]": "PASS: 671 Flutter test files — 0 orphans (exit 0)",
+  "[43]": "PASS",
+  "[44]": "PASS (both commands)",
+  "unbounded_queries": "PASS: 8441 backend files, 1748 findMany calls, zero unbounded",
+  "god_files": "PASS: 8308 source files scanned with four per-tree floors",
+  "[62]": "PASS: migration RLS lint — 1491 public tables, 126 control-plane exemptions, 0 baselined violations (allowlist untouched)",
+  "migration_order": "check-migration-order: PASS (5 added, base newest 20261223225400)",
+  "edge_test": "NOT RUN: deno.land TLS failed for Deno (UnknownIssuer), then the refusal above"
+ },
+ "questions": [
+  "QUESTION: billing_term_calendars is now one calendar per TENANT, not one published calendar per country. Every tenant needs its own published rows. Is that the intent? Default taken: follow the CTO ruling (PBR-6).",
+  "QUESTION: who is an 'active' student and on which day? Default written (BOR-1): learner active and enrolment enrolled, dates compared as UTC calendar date; status has no history.",
+  "QUESTION: is a learner who leaves mid-period refunded? Default: no (BOR-2).",
+  "QUESTION: which reminder days apply after a failed payment? Current behaviour: one in-app reminder when the period falls due, no email (BOR-3).",
+  "QUESTION: when do the 14 days start? Current behaviour: the start of the unpaid period (BOR-3).",
+  "QUESTION: how does a minimum apply to a part period? Current behaviour: the minimum is pro-rated with a part term (PBR-1).",
+  "QUESTION: the 30-day trial and one trial per school and owner email have no source in the billing code bound here (BillingScopePort is unbound). Who builds it?",
+  "QUESTION: who creates plan catalogue entries and plan instances, by what ceremony? Default: a platform operator with a live grant; entries inactive, instances draft.",
+  "QUESTION: the owner's flat all-modules price list may make the plan_* catalogues legacy. Keep them? Default: built, inactive until an operator activates.",
+  "QUESTION: may a plan instance be activated or an active one cancelled? Both are money and entitlement rules. Default: neither.",
+  "QUESTION: plan catalogue changes are global and audit_logs requires a tenant, so they are only in the service log. Is a control-plane audit fact needed? Default: log only.",
+  "Earlier questions in b1229-billing-report.json stay open."
+ ],
+ "design_choices": [
+  "The browser-deny policy on billing_term_calendars is replaced by a tenant SELECT policy; browser roles still hold no grant.",
+  "Activation of a pricing rule takes an advisory lock and refuses a second active rule of its type, because the plan builder reads the first.",
+  "The verb 'retire' sets is_active=false; a retired entry can be activated again, as the tables have no third state.",
+  "No release catalogue rows were added: they would make the generated operation catalogue stale. See join_steps."
+ ],
+ "join_steps": [
+  "BEFORE any runtime serves plan instances: in supabase/functions/generate-subscription-invoice/index.ts add status to the plan_instances select (line 466) and, after the cross-tenant guard, answer 409 with no write when status is draft or cancelled; add the two handler_test.ts cases. Until then that function can invoice a draft or cancelled instance.",
+  "Regenerate backend/openapi.json (billing-periods read, 7 plan-catalogue operations, 3 plan-instance operations), then the operation catalogue and the shared and Dart projections.",
+  "Add release catalogue entries under pending requirement ids (on no release list, with PENDING_REGISTRATION rows) for: GET billing-periods; POST /api/v1/platform/plan-catalogue/{features,parameters,addons,pricing-rules}; GET /api/v1/platform/plan-catalogue/:kind; POST .../:kind/:id/activate and /retire; GET and POST /api/v1/platform/tenants/:tenantId/plan-instances; POST .../:id/cancel.",
+  "Run the route censuses over the new controllers; not run here.",
+  "Apply the [72] join step of cloud-billing-periods-r2-provisional-fix1-report.json with the new migration versions; [72] and [73] not rerun."
+ ],
+ "commits": [
+  "856a0b056c Merge remote-tracking branch 'origin/dev' into feature/cloud-b1229-billing",
+  "ea3fabe516 Make billing term calendars tenant scoped and move the billing migrations after dev's newest",
+  "4b87f9b8ec Price a term only from the school's own tenant calendar (PBR-6)",
+  "daa56f1b53 Spec the billing count, failed-payment and plan lifecycle rows (provisional)",
+  "501540274d Add plan catalogue and plan instance lifecycles (inactive and draft only); refuse to invoice draft or cancelled instances",
+  "plus the commit that adds this report"
+ ],
+ "incidents": [
+  "Running Deno added a 'workspaces' key to the root package.json; it was removed by hand before any commit."
+ ],
+ "owner_must_add": [
+  "see join_steps"
+ ],
+ "not_done": [
+  "P8 67 count adapter and its test (BOR-AC1); no reader exists.",
+  "The edge invoice guard for draft and cancelled plan instances.",
+  "Screens, menu entries and capability ids for every item; billing write routes.",
+  "plan_instances activation; editing or deleting catalogue entries.",
+  "Open from earlier: the PBR-3 one-charge-one-school check is not atomic with canonical collection.",
+  "No Docker, whole suites, lint or coverage (owner order)."
+ ]
+}

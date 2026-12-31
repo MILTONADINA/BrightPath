@@ -24,6 +24,7 @@ export class StoredCommCapabilityGrants implements CommCapabilityGrantSource {
       request.actorId,
       new Date(),
       this.prisma,
+      request.secondFactorVerified === true,
     );
   }
 }

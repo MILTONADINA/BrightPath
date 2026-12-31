@@ -116,7 +116,11 @@ export class SaasCancellationService {
           status: 'cancelled',
           cancel_at_period_end: true,
           cancelled_at: now,
-          current_period_end: effectiveAt,
+          // PBR-4: paid time is never taken away. A later time than an existing
+          // end is refused above, so this is written only where there is none.
+          ...(sub.current_period_end
+            ? {}
+            : { current_period_end: effectiveAt }),
         },
         now,
       );

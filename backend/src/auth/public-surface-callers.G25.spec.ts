@@ -29,10 +29,11 @@ import { RecoveryCeremonyController } from './web-ceremonies/recovery-ceremony.c
 import { RecoveryController } from '../auth-ceremonies/recovery.controller';
 import { NativeSessionController } from './native-session.controller';
 import { AuthUsernameController } from './auth-username.controller';
+import { SignupPersonBffController } from '../signup-integration/signup-person-bff.controller';
 
 /**
- * Preflight G2.5 (checklist line 64, "no tenant effects"): the remaining 29
- * public routes of public-surface-allowlist.G25.spec.ts (20 IDENTITY_CEREMONY,
+ * Preflight G2.5 (checklist line 64, "no tenant effects"): the remaining 33
+ * public routes of public-surface-allowlist.G25.spec.ts (24 IDENTITY_CEREMONY,
  * 9 MACHINE_CALLBACK). These cannot be shown free of every effect (a provider
  * settlement writes tenant money by design), so the proof is at the boundary
  * that decides WHO may choose a tenant:
@@ -113,6 +114,10 @@ const TARGETS: ReadonlyArray<readonly [label: string, ...Target]> = [
     AuthUsernameController,
     'resolveUsername',
   ],
+  ['GET /practice/signup/resume', SignupPersonBffController, 'resume'],
+  ['POST /practice/signup/bootstrap', SignupPersonBffController, 'bootstrap'],
+  ['POST /practice/signup/confirm', SignupPersonBffController, 'confirm'],
+  ['POST /practice/signup/register', SignupPersonBffController, 'register'],
   [
     'POST /integrations/video/webhooks/:accountRef',
     LmsVideoWebhookController,
@@ -240,7 +245,7 @@ function guardNames(
 }
 
 describe('G2.5 ceremony and machine public routes: who may name a tenant', () => {
-  it('the 29 targets are exactly the IDENTITY_CEREMONY and MACHINE_CALLBACK rows of the pinned allow-list', () => {
+  it('the 33 targets are exactly the IDENTITY_CEREMONY and MACHINE_CALLBACK rows of the pinned allow-list', () => {
     const pinned = readFileSync(
       join(__dirname, 'public-surface-allowlist.G25.spec.ts'),
       'utf8',
@@ -250,7 +255,7 @@ describe('G2.5 ceremony and machine public routes: who may name a tenant', () =>
         /\[\s*'((?:GET|POST) [^']+)',\s*'(IDENTITY_CEREMONY|MACHINE_CALLBACK)'/g,
       ),
     ].map((m) => m[1]);
-    expect(TARGETS).toHaveLength(29);
+    expect(TARGETS).toHaveLength(33);
     expect(TARGETS.map(([label]) => label).sort()).toEqual([...rows].sort());
   });
 

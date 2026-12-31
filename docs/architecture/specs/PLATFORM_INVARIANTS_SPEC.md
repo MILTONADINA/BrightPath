@@ -2149,6 +2149,38 @@ with `backend/src/finance/FR-005.legacy-prompt-admission.spec.ts` and
 M-Pesa and the three contained MoMo HTTP seams (account/environment drift,
 immutable dispatch snapshots, exact typed 409 stale authority, and retries).
 
+### INV-MONEY-072 — One provider payment reference MUST open one school on the whole platform
+
+**Applies to:** `school_trial_payments` and the verified-payment path of the self sign-up trial
+(BP-SAAS-TRIAL-001)
+
+**Normative:** A provider payment reference of one merchant account MUST be applied to at most one
+school on the whole platform, also when two schools present it at the same moment. The receipt key
+carries the tenant and the merchant account; a constraint over (provider, merchant account, reference)
+holds across tenants; a school that presents a held reference MUST get `TRIAL_PAYMENT_CLAIMED` with no
+receipt, subscription or tenant state written for it. The same reference text of another merchant
+account is another payment.
+
+The stored reference MUST be the provider's own reference as the payments owner bound it, never the
+school's payment id; evidence without one MUST verify nothing, and so MUST an accepted billing window
+whose quote, amount or currency differs from the reserved payment. A repeat MUST be answered
+`replayed` only when the school's one stored receipt has the same effect id, quote, provider, merchant
+account and reference; any other hit on those keys is a second payment and MUST get
+`TRIAL_PAYMENT_RECONCILIATION_REQUIRED` with nothing written.
+
+**Falsified by:** a receipt whose reference is the school's payment id; a second payment of a paid
+quote answered `replayed`; two receipts for one (provider, merchant account, reference); a refused school whose
+subscription row or status changed; a second attempt that does not wait on the first uncommitted
+receipt and applies too.
+
+**Why:** A uniqueness key that begins with the tenant lets the same money open two schools, and a
+read-then-insert check does not see another transaction's uncommitted receipt.
+
+**Enforced by:** `scripts/signup-trial-payment-concurrency.test.mjs` (two connections on a real
+PostgreSQL), `backend/src/signup-integration/signup-tables.repo-contract.test.ts`,
+`backend/src/signup-integration/signup-port-bindings.spec.ts` and
+`backend/src/tenancy-lifecycle/trial-lifecycle-storage.spec.ts`.
+
 ---
 
 ## INV-TIME — calendar days, instants, timezones
@@ -5664,6 +5696,278 @@ query inside each acceptance transaction and reject unconfirmed or mismatching
 addresses even when the token claim matches. Claim hints remain permitted only
 as pre-filters; the transaction's confirmed-address check is authoritative.
 
+### INV-AUTHZ-553 — Self sign-up MUST refuse a school the same founder or owner email already opened
+
+**Applies to:** backend self sign-up school creation (practice runtime candidate, BP-SAAS-TRIAL-001)
+
+**Normative:** A school creation whose normalized name and country equal a school already opened by
+the same founder subject or the same verified owner email MUST be refused with
+`SCHOOL_SIGNUP_DUPLICATE_SCHOOL` and MUST leave no tenant, school, grant or trial. A different founder
+who submits the same normalized name and country MUST NOT be refused for the name: the school opens
+with the duplicate-review flag set. An unexpired operator decision recorded by another person for
+that founder, verified email and idempotency key MUST override the refusal, once, including the
+one-trial-per-owner-email limit for that school. The applicant has no path that writes a decision.
+
+**Falsified by:** the same founder or email opening the same named school twice without a recorded
+decision; a different founder refused for the name or opened without the flag; an override that fails
+on the trial limit, or one decision opening two schools.
+
+**Why:** A repeated submission would create a second tenant and a second free trial for one school.
+
+**Enforced by:** `backend/src/school-signup/school-signup.spec.ts` and
+`deploy/selfhost/practice/signup-integration/served-journey.test.mjs`.
+
+### INV-AUTHZ-554 — A self sign-up trial offer MUST be issued by the published terms, never by a person per school
+
+**Applies to:** backend self sign-up trial opening (practice runtime candidate, BP-SAAS-TRIAL-001)
+
+**Normative:** The trial offer MUST be issued inside the school-creation transaction, only from the
+trial terms version, price list version and country region mapping that are published and effective
+at that instant. Its author MUST be the effective sign-up policy version and its approver the
+publication record of the trial terms version, so the two differ by construction. It MUST be
+unpriced, addressed to that tenant only, in the tenant country and currency, with the published trial
+length, conversion `none`, no entitlement end and no entitlement. Because an unpriced offer states no
+tax, its tax code is `UNSPECIFIED` with a stored rate of zero. Where nothing effective is published
+for the country, or the length is outside the offer's 1 to 366 days, the school route MUST refuse with
+`SCHOOL_TRIAL_OFFER_UNAVAILABLE`, before the account password reaches the identity provider, and MUST
+create nothing. The paid-school grace of 14 days and the trial reminder points of 7, 3 and 1 days are
+the owner direction of 2026-12-22; no renewal reminder point is set.
+
+**Falsified by:** a school opening with no published terms; an offer whose author equals its approver,
+is a person chosen per school, carries a price or an entitlement, or is left behind by a rolled-back
+creation.
+
+**Why:** Nobody approves their own offer, and no operator step may stand between sign-up and a school.
+
+**Enforced by:** `deploy/selfhost/practice/signup-integration/served-journey.test.mjs`.
+
+### INV-AUTHZ-555 — A school past its trial MUST be read-only at the global request boundary
+
+**Applies to:** every authenticated NestJS request of a tenant holding a self sign-up trial record
+
+**Normative:** A global guard MUST take one standing snapshot per request from durable records, with
+tenant and school taken only from the authenticated principal, and MUST reuse no snapshot across
+requests. When the snapshot does not allow writing, or the request reaches the instant the snapshot
+expires, every non-safe method MUST be refused with `SUBSCRIPTION.INACTIVE`, except public routes,
+the account's own session, factor and password ceremonies, and routes explicitly marked allowed while
+read-only (export requests and retrievals, and a future verified-payment reopening). Safe methods and
+those exports MUST keep working for a live tenant, the subscription guard MUST NOT refuse them for
+the absence of a paid subscription, and nothing is deleted. A tenant without a trial record, and a
+runtime that does not admit the practice sign-up, MUST behave exactly as before; the one change for
+them is INV-AUTHZ-558, which takes the plan entitlement off the marked data exports for every school.
+The standing read
+returns only the caller's own school state, days left and trial end.
+
+**Falsified by:** a write route succeeding at or after the trial end; a read or export refused after
+it; guard and snapshot disagreeing within one request; a caller reading another school's standing; an
+existing tenant's behaviour changing.
+
+**Why:** A trial that stops nothing is free access, and a trial that blocks reads holds the school's data.
+
+**Enforced by:** `backend/src/school-standing/school-standing.spec.ts`.
+
+### INV-AUTHZ-556 — A rolled-back self sign-up school creation MUST leave no provider session
+
+**Applies to:** backend self sign-up password step
+
+**Normative:** When any step after the identity provider issued a session for the school creation
+fails, the backend MUST revoke that session at the provider before answering, and MUST delete the
+identity's provider sessions in the database when the provider revocation fails. The refusal returned
+to the caller MUST be the original one. No credential is stored or returned.
+
+**Falsified by:** a provider token still accepted after a refused or rolled-back school creation.
+
+**Why:** A session nobody holds custody of cannot be ended by its owner.
+
+**Enforced by:** `backend/src/signup-integration/signup-school-handoff.spec.ts`.
+
+### INV-AUTHZ-557 — No step of self sign-up MUST wait for a school approver unless it declares an approver family
+
+**Applies to:** the joined sign-up parts: registration, school creation, safeguards, trial, price list,
+platform payment, sign-up integration and school standing
+
+**Normative:** No operation in those parts carries a school approver family, so a one-person school
+completes each of them alone. The only reference to the school-named approver grant in those parts MUST
+be the approval boundary and its module binding, and nothing MUST call the boundary. An operation that
+comes to need an approval MUST first name its approver family in the owning requirement, then call the
+boundary, refuse a one-person school on that step only with `SCHOOL_APPROVER_REQUIRED`, show the
+invite-and-name prompt, and change this clause in the same commit.
+
+**Falsified by:** a joined part consulting an approver grant or naming an approver family without that
+change.
+
+**Why:** An invented approval step would stop a one-person school for no requirement.
+
+**Enforced by:** `backend/src/signup-integration/signup-approver-census.spec.ts`.
+
+### INV-AUTHZ-558 — A school MUST NOT be refused its own data export for a plan or subscription reason
+
+**Applies to:** the file, JSON, cohort and record export routes the portal offers a school administrator
+
+**Normative:** A school takes its own data out in every standing: in its trial, paid and read-only. A
+plan entitlement MUST NOT be consulted for a handler marked as a school data export (the marker goes
+on a handler, never a controller class). For a tenant whose self sign-up trial record allows reading,
+such a route MUST NOT be refused with `SUBSCRIPTION.INACTIVE`. A restricted or suspended trial tenant
+gets no subscription exemption, and an unmarked route keeps its plan entitlement. The exemption removes
+no other check: authentication, roles, export capability, purpose, recipient, lifecycle, release
+admission and every tenant and school predicate apply unchanged, and a refusal by one of those keeps
+its own code. Cancelling and revoking an export, restoring, erasing, paying out and issuing documents
+stay writes and stay refused. The queued bulk report-card delivery is closed for every school
+(OWNER-EXPORT-001, `report-export-policy.helper.ts`); this requirement does not open its route or job
+gate, and opening it MUST settle this exemption there in the same change.
+
+**Falsified by:** a marked export refused with an entitlement code in any standing, or with a
+subscription code while the trial record allows reading; an unmarked route losing its entitlement; an
+export returning another tenant's or school's data; a cancel, revoke or restore succeeding after the
+trial end.
+
+**Why:** The data is the school's; a plan or an unpaid bill must not hold it, and the exemption grants
+nothing else.
+
+**Enforced by:** `backend/src/export/export-read-only-standing.spec.ts`.
+
+### INV-AUTHZ-559 — Every write that no signed-in user makes MUST carry a decision for a read-only school
+
+**Applies to:** every public non-safe route, every machine-credential route of any method, and every
+non-safe route the standing guard exempts as a session, factor or password ceremony
+
+**Normative:** Each such route MUST appear in exactly one closed list: stopped for a read-only school,
+with the test that proves it; kept running under INV-AUTHZ-563, with its reason; or unable to change a
+school's records, with the reason. No route may be left undecided. A provider attendance check-in and a
+video participation callback for a read-only school MUST be refused with `SUBSCRIPTION.INACTIVE` after
+the provider is authenticated and before any write, with tenant taken only from the authenticated
+provider account. Where the practice sign-up is admitted and the tenant holds a trial record, the queued
+job gate MUST follow that standing: open while the school may write (in its trial, paid or in grace) and
+closed once it is read-only, whatever status a lapsed subscription row still shows. Every other tenant
+and runtime keeps the subscription rule. The report export queue is closed for every school
+(OWNER-EXPORT-001).
+
+**Falsified by:** a new such route that the census does not name; a listed stop that writes or sends; a
+route listed as unable to change school records that changes one.
+
+**Why:** The global boundary sees a tenant only on a signed-in request, so these routes pass it.
+
+**Enforced by:** `backend/src/school-standing/read-only-write-census.spec.ts`.
+
+### INV-AUTHZ-560 — In the booted application a read-only write is refused by standing, after authentication intake and before permission
+
+**Applies to:** the complete application module and its global guard chain
+
+**Normative:** A write with no credential MUST be answered by authentication (401), never by the
+standing. A write by a verified principal of a read-only school MUST be refused with the standing
+refusal (402 `SUBSCRIPTION.INACTIVE` naming the school read-only) even where that principal would also
+lack the route's permission. The provider receivers of INV-AUTHZ-559 MUST receive the same standing
+object the global guard uses.
+
+**Falsified by:** a 403 or a generic subscription message for that write; a 402 for an anonymous
+request; a receiver booted without the standing.
+
+**Why:** Each guard passing alone does not prove the order the application composes them in.
+
+**Enforced by:** `backend/src/school-standing/read-only-app-module.spec.ts`.
+
+### INV-AUTHZ-561 — The practice sign-up runtime MUST be complete from tracked configuration and seed, and refuse without its policy
+
+**Applies to:** `deploy/selfhost/practice` settings and seed for self sign-up
+
+**Normative:** A tracked practice overlay MUST name every setting the sign-up runtime reads, carry no
+secret value (each secret is a required placeholder), and run outside the release-restricted mode.
+A tracked practice seed MUST publish one safeguard policy, as data, of exactly the version the overlay
+names. While no policy of that version is published, registration MUST refuse with
+`SIGNUP_POLICY_UNAVAILABLE`. The limits are synthetic practice values and admit nothing elsewhere.
+
+**Falsified by:** a setting the runtime needs that the overlay omits; a literal secret; a version in
+the overlay that the seed does not publish; a registration accepted with no published policy.
+
+**Why:** A runtime that only a test can configure cannot be run.
+
+**Enforced by:** `deploy/selfhost/practice/signup-integration/served-journey.test.mjs`.
+
+### INV-AUTHZ-562 — A founder MUST be led through second-factor enrolment, never past it
+
+**Applies to:** the self sign-up founder's first use of the school they opened
+
+**Normative:** The founder holds a school-administrator role, so every route that is not part of the
+account's own ceremonies, the standing read included, MUST answer 403 `MFA_REQUIRED` until the current
+session holds a provider-verified second factor. The sign-up screen MUST tell the founder to sign in
+and set up two-step sign-in and MUST link to the sign-in page, whose step for a principal with no
+verified factor is enrolment. No route is exempted from the MFA rule for sign-up.
+
+**Falsified by:** a founder reading standing or writing before the factor; a sign-up screen that ends
+without the way to sign in and enrol; a new MFA exemption added for this path.
+
+**Why:** A new school's first administrator is the highest-value account in it.
+
+**Enforced by:** `deploy/selfhost/practice/signup-integration/served-journey.test.mjs` and
+`apps/portal/src/pages/signup/PracticeFounderEnrolment.test.tsx`.
+
+### INV-AUTHZ-563 — A read-only school keeps its records of fact and platform duties, and sends and creates nothing new
+
+**Applies to:** every write or send that no signed-in user makes, and invitation acceptance
+
+**Normative:** For a school whose trial record does not allow writing:
+(a) a callback that records a payment or settlement already made MUST always be recorded;
+(b) a file-scan result and a provider's report about an effect already sent MUST be accepted;
+(c) retention, security, expiry, cleanup and reconciliation jobs MUST keep running, MUST NOT read the
+school standing, and this requirement adds no deletion to any of them;
+(d) outbound notices of the school to applicants, parents, learners and staff MUST be held: the queued
+row is not selected, not changed and not failed, so another school's work is not delayed and nothing is
+lost. The platform's billing and standing notices are not held;
+(e) scheduled creation of new school work (stock advisories) MUST skip the school;
+(f) accepting an invitation MUST stay possible, because no invitation can be issued after the school
+becomes read-only; issuing one is a write and is refused.
+A runtime that does not admit the practice sign-up, and a tenant with no trial record, MUST behave as
+before. The set of code that consults the standing outside the standing and sign-up folders is closed.
+
+**Falsified by:** a payment callback or scan result refused for standing; a purge, cleanup or
+reconciliation path reading the standing; a held notice sent, failed or deleted; another school's notice
+held; an invitation issued by a read-only school.
+
+**Why:** Read-only protects the school's records and money already moved; it only stops new activity.
+
+**Enforced by:** `backend/src/school-standing/read-only-write-census.spec.ts` and
+`backend/src/school-standing/read-only-notices.spec.ts`.
+
+### INV-AUTHZ-564 — A commercial policy MUST be drafted by one person and published by another, as new records
+
+**Applies to:** `tenant_cancellation_policies` (BP-TENANT-CANCEL-001) and `subscription_policies`
+(O-93-1), both platform control-plane data
+
+**Normative:** A version is drafted by a person holding the module capability and published by a
+different platform operator, through a port whose default binding refuses both. Drafts and
+publications are append-only; publishing inserts a new canonical version and rewrites nothing. Every
+period, window, rule and right is a value the drafter enters: none is seeded or defaulted. A version
+MUST NOT be in force before it is published. Every read and write carries the tenant predicate (the
+platform default is the explicit NULL scope, never a wildcard), a replayed write is applied once and a
+reused intent with other content is refused. A release runtime refuses every route until the catalogue
+admits it. Existing rows are neither rewritten nor imported. These are platform policies, so no
+school approver is involved and the one-person-school prompt does not apply.
+
+**Falsified by:** a drafter publishing their own draft; a published or drafted row updated or deleted; a
+term with a default; one tenant's draft read, listed, published or counted for another; a route serving
+in a release runtime; a write accepted while the authority port is unbound.
+
+**Why:** These terms decide when a school loses service; no single person, and no code, may invent them.
+
+**Enforced by:** `backend/src/commercial-policies/commercial-policy.spec.ts` and
+`backend/src/commercial-policies/commercial-policy-chain-proof.mjs`.
+
+### INV-AUTHZ-565 — A commercial policy reader MUST take only the version in force at the transaction time
+
+**Applies to:** the tenant cancellation schedule and the SaaS subscription lifecycle policy read
+
+**Normative:** A reader MUST ignore drafts, versions not yet effective and versions outside their
+window. The cancellation version in force is the highest approved version effective at that time: a
+request naming an older one is refused, so a published version supersedes. A tenant's own effective subscription version MUST win over the platform default however many
+newer defaults exist. With no version in force the reader behaves as with no policy: cancellation is
+refused with `TENANT.CANCELLATION.POLICY_UNAVAILABLE` and the lifecycle has no policy.
+
+**Falsified by:** a draft or a future version used; a newer default hiding a tenant's version.
+
+**Why:** A term that was not yet in force, or another scope's term, is not the school's term.
+
+**Enforced by:** `backend/src/commercial-policies/commercial-policy-readers.spec.ts`.
+
 ### INV-AUTHZ-358 — Nobody MUST appoint themselves to a role that grants authority
 
 **Applies to:** backend.
@@ -5715,18 +6019,23 @@ admitted; a row whose requirement is registered MUST be removed; the list MUST b
 which the ledger row carries, not a test.
 
 No admission step reads the register: a signed manifest that names an operation admits it whatever it
-cites, pending ones included. That is why this is checked where the list and the catalogue are
-written and why a pending row blocks main.
+cites. That is why this is checked where the list and the catalogue are written and why a pending row
+blocks main. The five sign-up ceremony routes carry `ReleasePendingRegistration`: a release-restricted
+runtime MUST answer each with the disabled 404 before any release authority is consulted, whatever a
+manifest names (supervisor ruling 2026-12-23, owner confirms before main).
 
 **Falsified by:** a list A id that is no register row or is not on list A; a catalogue entry citing an
 unregistered id and not on the pending list; an entry a root can enable citing an unlisted or disabled
-row; a pending operation served without admission in a release-restricted runtime.
+row; a pending operation served without admission in a release-restricted runtime; a sign-up ceremony
+route answering anything but the disabled 404 there.
 
 **Why:** A requirement nobody registered and listed has had no review, and the release builders select
 operations from hand-written lists and dependencies, not from the register.
 
 **Enforced by:**
-`backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`.
+`backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts`;
+`backend/src/release-authority/production-mode-admission-census.spec.ts` and
+`backend/src/signup-integration/signup-release-refusal.spec.ts` (the ceremony's disabled answer).
 
 ## INV-CONTRACT — agreement between two surfaces
 

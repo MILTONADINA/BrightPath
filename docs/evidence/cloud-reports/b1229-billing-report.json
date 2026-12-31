@@ -1,0 +1,224 @@
+{
+ "verdict": "PARTIAL",
+ "brief": "docs/evidence/cloud-tasks/lead-b1229-billing.md",
+ "branch": "feature/cloud-b1229-billing",
+ "base": "feature/cloud-billing-periods-r2-provisional-fix1-20261222 at 6362bb13da",
+ "merged": [
+  "origin/feature/cloud-routes-billing-periods-20261222 at 2c3fa441ee (fast-forward)",
+  "origin/dev at 663dc5a435 (plain merge, no conflicts)"
+ ],
+ "items": {
+  "P8 67": {
+   "status": "NOT JUDGED: the roadmap entry is not in the repository, so no point can be claimed"
+  },
+  "P8 68": {
+   "status": "NOT JUDGED: the roadmap entry is not in the repository, so no point can be claimed"
+  },
+  "J108": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "NOT CONNECTED. No writer route. The job is VERIFY_BEFORE_BUILD with an owner decision required before code (docs/evidence/unbuilt-product-audit-20261221/jobs.json), and needs a catalogue entry, which this brief may not add."
+  },
+  "J111": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "NOT CONNECTED. No writer route. The job is VERIFY_BEFORE_BUILD with an owner decision required before code (docs/evidence/unbuilt-product-audit-20261221/jobs.json), and needs a catalogue entry, which this brief may not add."
+  },
+  "J112": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "NOT CONNECTED. No writer route. The job is VERIFY_BEFORE_BUILD with an owner decision required before code (docs/evidence/unbuilt-product-audit-20261221/jobs.json), and needs a catalogue entry, which this brief may not add."
+  },
+  "J113": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "NOT CONNECTED. No writer route. The job is VERIFY_BEFORE_BUILD with an owner decision required before code (docs/evidence/unbuilt-product-audit-20261221/jobs.json), and needs a catalogue entry, which this brief may not add."
+  },
+  "J114": {
+   "a_real_route": false,
+   "b_stored_holder": false,
+   "c_capability_ids": false,
+   "d_product_routes": false,
+   "e_way_in": false,
+   "f_record_producible": false,
+   "status": "NOT CONNECTED. No writer route. The job is VERIFY_BEFORE_BUILD with an owner decision required before code (docs/evidence/unbuilt-product-audit-20261221/jobs.json), and needs a catalogue entry, which this brief may not add."
+  },
+  "operator read of billing periods (the one built route)": {
+   "a_real_route": "holds in a module test (platform-billing-periods.route.spec.ts); AppModule not booted",
+   "b_stored_holder": "holds in that test for the bootstrapped operator grant, real guards",
+   "c_capability_ids": "not applicable: no screen",
+   "d_product_routes": "open: the first operator grant is written by a local CLI ceremony",
+   "e_way_in": "open: no screen; the portal may call only published operations and backend/openapi.json is not to be regenerated here",
+   "f_record_producible": "open: no product route writes a billing period, so the real list is empty"
+  }
+ },
+ "spec_map": [
+  {
+   "criterion": "refused renewal freezes nothing and keeps the charge",
+   "clause": "PBR-2",
+   "test": "backend/src/platform-billing/billing-provisional-rules.spec.ts 'freezes nothing when canonical renewal refuses, and keeps the charge'",
+   "red": "none: the guard already existed, so the test passed on first run; no revert or mutant check was run (owner order)",
+   "green": "Tests: 26 passed, 26 total",
+   "code": "backend/src/platform-billing/billing-quote.helper.ts applyQuotePayment"
+  },
+  {
+   "criterion": "a price version change makes a new quote",
+   "clause": "PBR-2",
+   "test": "backend/src/platform-billing/billing-provisional-rules.spec.ts 'makes a new quote for a new price version at the same amount'",
+   "red": "none: the guard already existed, so the test passed on first run; no revert or mutant check was run (owner order)",
+   "green": "Tests: 26 passed, 26 total",
+   "code": "billing-quote.helper.ts offered"
+  },
+  {
+   "criterion": "no quote once another first period exists",
+   "clause": "PBR-2",
+   "test": "backend/src/platform-billing/billing-provisional-rules.spec.ts 'quotes nothing once a period that does not start at the trial end exists'",
+   "red": "none: the guard already existed, so the test passed on first run; no revert or mutant check was run (owner order)",
+   "green": "Tests: 26 passed, 26 total",
+   "code": "billing-quote.helper.ts quoteTrial"
+  },
+  {
+   "criterion": "no exemption after a paid opening period",
+   "clause": "PBR-5",
+   "test": "backend/src/platform-billing/billing-provisional-rules.spec.ts 'gives no exemption to a school that paid its opening period'",
+   "red": "none: the guard already existed, so the test passed on first run; no revert or mutant check was run (owner order)",
+   "green": "Tests: 26 passed, 26 total",
+   "code": "billing-payment.helper.ts endsTrialLapse"
+  },
+  {
+   "criterion": "no exemption without a trial",
+   "clause": "PBR-5",
+   "test": "backend/src/platform-billing/billing-provisional-rules.spec.ts 'gives no exemption to a school that had no trial'",
+   "red": "none: the guard already existed, so the test passed on first run; no revert or mutant check was run (owner order)",
+   "green": "Tests: 26 passed, 26 total",
+   "code": "billing-payment.helper.ts endsTrialLapse"
+  },
+  {
+   "criterion": "another country's and unpublished calendars never price a term",
+   "clause": "PBR-1",
+   "test": "billing-provisional.repo-contract.test.ts (two added calendar rows, existing amount and proration assertions)",
+   "red": "none: the guard already existed, so the test passed on first run; no revert or mutant check was run (owner order)",
+   "green": "Tests: 6 passed, 6 total",
+   "code": "billing-period.store.ts termContaining"
+  },
+  {
+   "criterion": "quote charges refuse TRUNCATE",
+   "clause": "PBR-2",
+   "test": "billing-provisional.repo-contract.test.ts 'quotes and their charges are immutable, scoped and closed to browsers'",
+   "red": "none: the guard already existed, so the test passed on first run; no revert or mutant check was run (owner order)",
+   "green": "Tests: 6 passed, 6 total",
+   "code": "supabase/migrations/20261223215600_platform_billing_provisional_rules.sql"
+  }
+ ],
+ "earlier_spec_maps": [
+  "docs/evidence/cloud-billing-provisional-rules-report.json",
+  "docs/evidence/cloud-billing-periods-r2-provisional-fix1-report.json",
+  "docs/evidence/cloud-routes-billing-periods-report.json"
+ ],
+ "spec_tests_on_merged_head": {
+  "billing-period.service": "6 passed",
+  "billing-period-policy": "14 passed",
+  "billing-adapters": "2 passed",
+  "billing-period-repair": "12 passed",
+  "billing-canonical-handoff": "18 passed",
+  "billing-provisional-rules": "26 passed (21 before the added tests)",
+  "billing-trial-payment": "6 passed",
+  "platform-billing-periods.route": "5 passed",
+  "repo-contract isolation": "6 passed",
+  "repo-contract persistence": "1 passed",
+  "repo-contract provisional": "6 passed",
+  "repo-contract repair": "13 passed",
+  "saas-cancellation.paid-until": "2 passed",
+  "saas-cancellation.service.cov": "6 passed",
+  "saas-collection.paid-until": "1 passed",
+  "saas-cancellation.us-93-6": "5 passed",
+  "saas-renewal.us-93-4": "7 passed",
+  "note": "Only billing-provisional-rules and repo-contract provisional were rerun after the test additions; isolation, persistence and repair ran before them and after the migration rename."
+ },
+ "checks": {
+  "type_check": "backend tsc --noEmit --incremental false: exit 0",
+  "[36]": "PASS: 671 Flutter test files — 0 orphans (portal orphan check exit 0)",
+  "[43]": "PASS",
+  "[44]": "PASS (both commands)",
+  "unbounded_queries": "PASS: 8376 backend files, 1721 findMany calls, zero unbounded",
+  "god_files": "PASS: 8295 source files scanned with four per-tree floors",
+  "migration_order": "check-migration-order: PASS (746 migrations at HEAD, 4 added)",
+  "[62] lint": "FAIL: new violation billing_term_calendars: unclassified-no-tenant-id (join step)"
+ },
+ "migrations": [
+  "20261223215400_platform_billing_period_snapshots (was 20261222194000)",
+  "20261223215500_platform_billing_period_repairs (was 20261222221000)",
+  "20261223215600_platform_billing_provisional_rules (was 20261223093000)",
+  "20261223215700_platform_billing_school_chains (was 20261223140000)"
+ ],
+ "changed_assertions": [
+  {
+   "file": "backend/src/platform-billing/billing-provisional.repo-contract.test.ts",
+   "old": "immutable refusals toHaveLength(4)",
+   "new": "toHaveLength(5): TRUNCATE of quote charges added"
+  }
+ ],
+ "earlier_changed_assertions": "listed in docs/evidence/cloud-billing-periods-r2-provisional-fix1-report.json",
+ "join_steps": [
+  "Apply the [62] and [72] join steps of docs/evidence/cloud-billing-periods-r2-provisional-fix1-report.json. Read the old migration versions there as the new ones above (the FR-008 validator paths change). Recompute ALLOWLIST_SIZE and ALLOWLIST_SHA256 against current dev. [72] and [73] were not rerun here.",
+  "Regenerate backend/openapi.json for the billing-periods read, then the operation catalogue and the shared and Dart projections.",
+  "Add 'GET /api/v1/platform/tenants/:tenantId/schools/:schoolId/billing-periods' to backend/src/release-catalogue/release-catalogue.entries.ts under a pending requirement id (refused in release runtimes until then).",
+  "Run the route censuses over the new controller (controller-response-schema-invariant.spec.ts, G3.6.release-route-validation-census.spec.ts); not run here."
+ ],
+ "missing_bindings": "as listed in docs/evidence/cloud-routes-billing-periods-report.json: BillingScopePort, ActiveStudentCountPort, BillingPricePort, BillingPaymentPort, BillingStandingPort, a term calendar publisher and a school-side billing capability",
+ "owner_questions": [
+  {
+   "question": "Are PBR-1 to PBR-5 decided? An update in lead-build-billing-provisional-rules.md says the CTO decided them; the newer b1229 brief still calls them provisional.",
+   "default_taken": "Left marked PROVISIONAL in feature 93; no wording changed."
+  },
+  {
+   "question": "May an unpaid quote be paid at its old figures without expiry?",
+   "default_taken": "Unchanged: it does not expire."
+  },
+  {
+   "question": "Should a superseded calendar version still price a term when the newest version does not contain the trial end?",
+   "default_taken": "Unchanged."
+  },
+  {
+   "question": "Which namespace makes a provider charge reference unique (tenant, or merchant account)? It decides how the open item below is closed.",
+   "default_taken": "No new claim table or index added."
+  },
+  "The questions of the fix1 and routes reports stay open with their defaults (one-time lapse exemption, tenant-wide paid-until date, cancellation date, operator read, school-side reader, calendar publisher, legacy plan_* tables)."
+ ],
+ "design_choices": [
+  "Billing migrations renumbered after dev's newest version; they are not on dev, so no applied row changes.",
+  "No billing write route, price, calendar publisher or screen was added: each needs an unbound port, a generated contract or an owner decision."
+ ],
+ "commits": [
+  "ad89ad5130 Merge origin/dev",
+  "9b69726b91 Move the billing migrations after dev's newest version",
+  "448bb4cee9 Cover the billing guards no test held",
+  "plus the commit that adds this report"
+ ],
+ "owner_must_add": [
+  "see join_steps"
+ ],
+ "not_done": [
+  "J108, J111, J112, J113, J114 lifecycles; P8 67 and P8 68 not mappable from the repository.",
+  "Billing writes and any portal screen.",
+  "Open (from the fix1 report, read from code, not run): the PBR-3 one-charge-one-school check in backend/src/platform-billing/billing-payment.helper.ts is not atomic with canonical collection. To close before a payment provider is bound.",
+  "Each single tenant or school predicate in billing-quote.store.ts cannot be shown by its own test (verifier finding, low).",
+  "Docker: gate [60] replay and drift, PostgreSQL suites, canonical backend verification. No whole suites, lint or coverage (owner order)."
+ ]
+}

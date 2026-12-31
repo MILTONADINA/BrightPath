@@ -175,6 +175,9 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      // Reviewed (feature 38 FR-015.b): TransportHandoverAuthorities calls only
+      // /transport/handover-authorities routes, each @AdmitsSchoolGrant of this named grant.
+      ['/transport/handover-authorities', 'transport.handover_authority.manage'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

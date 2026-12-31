@@ -73,7 +73,7 @@ const DEPARTMENT = '4abcdef0-0000-4000-8000-00000000000a';
 const OWN_STAFF = '50000000-0000-4000-8000-000000000001';
 const SIBLING_STAFF = '50000000-0000-4000-8000-000000000002';
 
-/** AS-SC9: the binding opens these routes; nothing of a sibling school. */
+/** AS-SC14: the binding opens these routes; nothing of a sibling school. */
 describe('FR-073 department routes stay inside the granted school', () => {
   let app: INestApplication;
   let world: GrantWorld;

@@ -364,6 +364,13 @@ Decided by the CTO under the owner's delegation of 2026-12-23 (owner-decisions r
 - **D29-NOPAYEE-003.** A linked version keeps a member already frozen in its predecessor without re-reading the staff record (a leave or transfer does not erase frozen history); a member new to the version is checked as in D29-NOPAYEE-002.
 - **D29-NOPAYEE-004.** A payroll bank file identifies each person by staff id only: its columns are `staff_id,currency,net_amount` (the cohort-export payroll bank file has the same three). Amounts stay exact decimal text, hostile cells stay neutralised, and the bytes stay sealed at rest.
 
+#### J167 release rows of the staff-id bank file (PENDING REGISTRATION BP-PAYROLL-STAFF-EXPORT-001)
+
+No payee-account writer is built: D29-NOPAYEE-001 stands. What J167 adds is the release classification of the two bank-file operations that already exist.
+
+- **AC-J167-8.** `POST` and `GET /api/v1/payroll/runs/:runId/bank-exports[...]` each have exactly one valid release catalogue row (`payroll.bank_export.generate`, `payroll.bank_export.retrieve`) citing the pending id `BP-PAYROLL-STAFF-EXPORT-001` (criterion `BP-PAYROLL-STAFF-EXPORT-AC-001`), on no release list, admitted by no profile.
+- **AC-J167-9.** In a release-restricted runtime both routes answer `RELEASE.OPERATION.DISABLED` before any payroll code runs. Outside it, the release rows refuse nothing and a caller with no stored `payroll.export` grant is refused by the capability guard with `payroll.capability_required`.
+
 Acceptance criteria (each with its test):
 
 | Id | Criterion | Test |

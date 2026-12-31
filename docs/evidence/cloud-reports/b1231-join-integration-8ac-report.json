@@ -1,0 +1,167 @@
+{
+ "verdict": "PARTIAL",
+ "head": "9ceb54a596",
+ "head_note": "last code commit; only report commits follow it (the first report commit, 8dd4edd3d6, precedes it)",
+ "base": "origin/feature/q-join-ready-20261230 1f5c7cc3608d3608803f0f1824cf346242ce78d5 (origin/dev is now 7901315941; not merged, per brief)",
+ "in": [
+  {
+   "step": 1,
+   "source": "a0fdbb71c0",
+   "piece": "integration 8z",
+   "merge": "c6bf34598a"
+  },
+  {
+   "step": 2,
+   "source": "931cc62ce8",
+   "piece": "integration 8x, pricing mount",
+   "merge": "ab281c905b"
+  },
+  {
+   "step": 3,
+   "source": "c7ce4ef7a5",
+   "piece": "integration 8d: sign-up and billing (its duplicate price list mount is in out)",
+   "merge": "16a076ccc4"
+  },
+  {
+   "step": 4,
+   "source": "d74d8e5afa",
+   "piece": "integration 8aa",
+   "merge": "ba485bb60e"
+  },
+  {
+   "step": 5,
+   "source": "c5588a3387",
+   "piece": "portal TVET (8y is not on origin)",
+   "merge": "62e6f14a85"
+  },
+  {
+   "step": 6,
+   "source": "e04344b571",
+   "piece": "J167; no build-menu-j167 branch on origin",
+   "merge": "1068071e77",
+   "join_steps": {
+    "1": "done: two lines removed from backend/release-catalogue-unmapped.baseline",
+    "2": "NOT done: the admission census writer stops on 'UNCLASSIFIED REFUSAL platform.pricing.school_offer.approve BFF_SESSION EXECUTION_IDENTITY_UNRESOLVED'; inventories left as they were",
+    "3": "PARTLY done: PayrollCapabilityGuard added to deciderOf and pins written; the two payroll ids have no G3.3.first-half-operations row (no prover exists for that guard and NOT_PROVEN is closed)",
+    "4": "done: two ids added to release-catalogue-fr-007.spec.ts"
+   },
+   "fix_commit": "f871ed6fbb"
+  },
+  {
+   "step": 7,
+   "source": "e5bf7a6185",
+   "piece": "J102 handover screen",
+   "merge": "6ad389e6cf"
+  },
+  {
+   "step": 8,
+   "source": "163dc950c7",
+   "piece": "research grants J011-J014",
+   "merge": "3d62463bd7"
+  },
+  {
+   "step": 9,
+   "source": "b2a56934ba",
+   "piece": "J172 menu",
+   "merge": "f3388f77cf"
+  },
+  {
+   "step": 9,
+   "source": "0d791b46df",
+   "piece": "J009/J010 menus and enrol set-up",
+   "merge": "4b6137b350"
+  }
+ ],
+ "out": [
+  {
+   "piece": "8d price list binding (a408fcc537): its six catalogue rows, pending-list, census and G3.3 pricing lines",
+   "reason": "a second build of the six routes 8x already mounts; one row per binding, and its rows cite list-A BP-SAAS-CATALOG-001 (BM-242). 8x's rows are kept. 8d's service connection parameter and stricter draft DTO checks are in."
+  },
+  {
+   "piece": "build-menu-security-ops f5a7d88b19",
+   "reason": "not in this brief (appears as a LANE 2 EXTRA line in lane-table-entries.txt); it needs nine new migration numbers and none are given here"
+  },
+  {
+   "piece": "sign-up billing dunning 5ea25b8dda, payroll bdaeaf37e1, research writers 4befc0bc7e, owner rows 36fe8f0f0c, cohort link",
+   "reason": "stay out per brief; the four named commits are not contained in the head"
+  }
+ ],
+ "left_in_the_tree_that_expects_the_binding_not_taken": [
+  "backend/src/release-catalogue/fragments/platform-pricing.entries.ts and .spec.ts carry 8d's ids (platform.pricing.version.in_force, BP-SAAS-CATALOG-001); expect the fragment spec red (not run)",
+  "backend/src/platform-pricing/platform-pricing.app.repo-contract.test.ts and platform-pricing.pglite-server.mjs arrived with 8d (not run)"
+ ],
+ "hand_lines": [
+  "Line numbers are those at the time of each merge; later merges shift them.",
+  "step1 backend/src/auth/role-grants/school-capability.catalogue.ts:294-326 base compose/dispatch (62:113) kept, 8z's other institution-model ids added with their '62:388' citation (that line is not the grant clause in the joined feature 62)",
+  "step2 backend/src/app.module.ts:216-218,443-445 both",
+  "step2 release-list-cites-registered-rows.repo-contract.test.ts:341-432 both",
+  "step2 scripts/run-preflight-g3-4-postgres.mjs:160 and supabase/migrations/tests/preflight-g3-4.helper.mjs:353 this side (pins)",
+  "step3 backend/src/app.module.ts:216-220 both; duplicate PlatformPricingModule import and array entry removed",
+  "step3 release-catalogue.entries.ts: base file kept, 8d's sign-up block (from line 1183) and its spread added; 8d's pricing rows not taken",
+  "step3 separation-of-duty.census.spec.ts:362-382,413-425,635-687 both minus 8d's pricing ids and its unused PRICING_PROOF",
+  "step3 G3.3.first-half-operations.spec.ts:155-158,218-220,533-540 base file kept, sign-up imports, provers and rows added",
+  "step3 platform-pricing: module, school-offer.dto, price-list.service, price-list.types, G3.3.pricing-rows helper from this side; price-list.dto.ts three ValidateIf conditions from 8d; price-list.service.spec.ts one 8d assertion",
+  "step3 price-list.controller.spec.ts both sides' tests kept (8d's release-restricted case and draft cases beside 8x's)",
+  "step3 scripts/check-migration-rls.mjs:80-91 both comments; scripts/masterpiece/reachable_files.json:11290-11305 both",
+  "step3 G3.3.catalogue-scope-census.spec-helper.ts:44 duplicate RolesGuard import removed (join-made type error)",
+  "step3 billing_term_calendars: reason replaced with the verbatim lane-table text in migration-rls-control-plane-allowlist.json; BILLING_TERM_CALENDAR_CONTRACTS added in scope-class.helper.ts",
+  "step5 G3.3.catalogue-scope-census.spec-helper.ts:64-66,177-185 both; release-catalogue.entries.ts:7350-7578 both; release-list-cites test:325-459 both",
+  "step6 release-catalogue.entries.ts:8272-8273,8550-9009 both (one closing brace added); release-list-cites test:347-476 both",
+  "step7 release-list-cites test:347-485 both",
+  "step8 separation-of-duty.census.spec.ts:251-324,643-700 both; release-catalogue-fr-007.spec.ts:490-560 both; release-list-cites test:325-521 both; release-catalogue.entries.ts:1356-1447,8379 research block and spread added",
+  "step8 features/feature-77-research-supervision.md:162-163 this side's FR-025..FR-028 kept, incoming FR-026 and FR-027 added: FR-026 and FR-027 now each name TWO different clauses (clause id needed); incoming older thesis FR-025 text not taken",
+  "step9 navOperationBindings.ts:153-158 then 153-163 both; nav-bound-screens.ts:64-66 both; G3.3.first-half-operations.spec.ts:264-267 both",
+  "step9 school-capability.catalogue.ts:224-225 employment.capture.configure from J172 (43:853, replaces 43:45)",
+  "step9 release-catalogue.entries.ts:1448-1504,1506 capture-setting block and spread added; error-contract.registry.ts:485-486 both",
+  "step9 release-list-cites test:342-436 incoming rows added without its repeat of the two enrolment prerequisite rows"
+ ],
+ "migrations": {
+  "added_by_this_lane": 16,
+  "renamed_by_this_lane": 0,
+  "counted_against": "base 1f5c7cc360; 16 also against origin/dev 7901315941",
+  "order": [
+   "20261229205100..205900 (nine sign-up and commercial policy)",
+   "20261229210000 sign-up grants",
+   "20261229210200..210500 (four billing)",
+   "20261229235400 comm audience",
+   "20261229235500 comm quiet hours"
+  ]
+ },
+ "writers_run": [
+  "backend/openapi.json",
+  "operation catalogue",
+  "shared TS projection",
+  "census-pins.mjs (compiledBindings 3422, typedCatalogueBindings 336, cataloguedTenantRoutes 219, PayrollCapabilityGuard 2, SchoolGrantDoor 11, TvetCompetencyReadGuard 3; named, no separate review of the moves)",
+  "per-id traceability",
+  "portal release calls (exit 1 on findings, inventory written)",
+  "security inventories",
+  "wire-contract inventory",
+  "reachability",
+  "ALLOWLIST_SIZE 133 and its digest"
+ ],
+ "writers_not_completed": [
+  "G3.4 census pins: 'unclassified platform_pricing_publications'",
+  "production-mode admission census (above)",
+  "Dart SDKs: not regenerated, per brief; barrels kept from this side, so 8d's new models are not exported"
+ ],
+ "openapi_export": "the freshness script's build fails with \"Cannot find name 'jest'\" (src/auth/role-grants/guardian-routes.census.ts, on the base, imports a spec helper); exported from a scratch copy that also excludes that file; no repository script changed",
+ "checks": {
+  "backend_tsc": "exit 0",
+  "portal_typecheck": "0 errors, PASS",
+  "domain_persistence": "exit 1: 589 findings, 554 recorded debt; 35 NEW, 15 on tables already on origin/dev (platform pricing), 20 on tables not on origin/dev",
+  "migration_rls": "exit 1: 1 dynamic EXECUTE (platform_pricing) and 18 unclassified-no-tenant-id tables; the allowlist pin passes",
+  "other": "one admission census jest run as its writer (1 failed, 8 passed). check-tenancy-invariants was also run while looking at its pin and reports stale blind-spot triage citations (not compared with the base). No other tests, sections or subgates."
+ },
+ "persistence_findings_on_tables_not_on_dev": [
+  "FR-006 platform_billing_quote_charges.unique(provider_ref): no tenant_id; not scoped to merchant account",
+  "FR-008 platform_billing_period_events.payload, platform_billing_periods.snapshot, platform_billing_quotes.snapshot",
+  "FR-014 commercial_policy_drafts, commercial_policy_publications, school_signup_operator_decisions, school_signup_policy_versions, self_signup_budgets, self_signup_policies, self_signup_registrations, signup_pre_school_sessions, signup_safeguard_audit, signup_safeguard_budgets, signup_safeguard_continuations, signup_safeguard_policies, signup_safeguard_registrations, signup_safeguard_reservations, signup_safeguard_trial_decisions"
+ ],
+ "rls_new_violations_on_tables_not_on_dev": "school_signup_operator_decisions, school_signup_policy_versions, self_signup_budgets, self_signup_policies, self_signup_registrations, signup_pre_school_sessions, signup_safeguard_audit, signup_safeguard_budgets, signup_safeguard_continuations, signup_safeguard_policies, signup_safeguard_reservations, signup_safeguard_trial_decisions; no class entry added",
+ "not_done": [
+  "J167 join steps 2 and part of 3",
+  "G3.4 pins",
+  "admission matrix (J172 capture_setting rows stay red as the lane file describes)",
+  "no commit-time or later verification by tests"
+ ]
+}

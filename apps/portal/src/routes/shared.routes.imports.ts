@@ -54,6 +54,9 @@ export const AdvancedScheduling = lazyWithRetry(() => import("@/pages/scheduling
 export const AnnouncementsPage = lazyWithRetry(() => import("@/pages/communication/AnnouncementsPage"), "AnnouncementsPage");
 export const SMSBroadcast = lazyWithRetry(() => import("@/pages/communication/SMSBroadcast"), "SMSBroadcast");
 export const AnnouncementVersionsPage = lazyWithRetry(() => import("@/pages/communication/versions/AnnouncementVersionsPage"), "AnnouncementVersionsPage");
+export const SchoolAudiencesPage = lazyWithRetry(() => import("@/pages/communication/school-lifecycle/SchoolAudiencesPage"), "SchoolAudiencesPage");
+export const RecipientLinksPage = lazyWithRetry(() => import("@/pages/communication/school-lifecycle/RecipientLinksPage"), "RecipientLinksPage");
+export const SchoolQuietHoursPage = lazyWithRetry(() => import("@/pages/communication/school-lifecycle/SchoolQuietHoursPage"), "SchoolQuietHoursPage");
 
 // Messaging
 export const InboxMessages = lazyWithRetry(() => import("@/pages/messaging/InboxMessages"), "InboxMessages");
@@ -129,6 +132,7 @@ export const CalendarEventsManager = lazyWithRetry(() => import("@/pages/calenda
 export const TransportDashboard = lazyWithRetry(() => import("@/pages/transport/TransportDashboard"), "TransportDashboard");
 export const TransportFleet = lazyWithRetry(() => import("@/pages/transport/TransportFleet"), "TransportFleet");
 export const TransportRouteManagement = lazyWithRetry(() => import("@/pages/transport/TransportRouteManagement"), "TransportRouteManagement");
+export const TransportHandoverAuthorities = lazyWithRetry(() => import("@/pages/transport/TransportHandoverAuthorities"), "TransportHandoverAuthorities");
 export const TransportCustodyOversight = lazyWithRetry(() => import("@/pages/transport/TransportCustodyOversight"), "TransportCustodyOversight");
 
 // Health

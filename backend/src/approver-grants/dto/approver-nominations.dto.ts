@@ -118,6 +118,13 @@ export class ApproverNominationDto {
   @ApiProperty({ format: 'uuid' })
   person_id!: string;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "The named person's display name in this tenant",
+  })
+  person_name!: string | null;
+
   @ApiProperty({ format: 'uuid' })
   named_by!: string;
 
@@ -147,6 +154,13 @@ export class ApproverNominationPageDto {
       'Paging mode (API_DESIGN_SPEC §1): each page reflects current authorized state; no snapshot completeness claim',
   })
   pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({
+    enum: APPROVER_FAMILIES,
+    isArray: true,
+    description: 'Every family a school can name an approver for',
+  })
+  families!: ApproverFamily[];
 
   @ApiProperty({ type: () => [ApproverNominationDto], maxItems: 100 })
   items!: ApproverNominationDto[];

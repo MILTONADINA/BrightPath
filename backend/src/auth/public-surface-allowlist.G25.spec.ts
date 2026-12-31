@@ -29,6 +29,7 @@ type EffectClass =
   | 'ANONYMOUS_TELEMETRY' // no persistence without a verified tenant (proven)
   | 'IDENTITY_CEREMONY' // acts on the caller's own credential/session
   | 'TOKEN_BOUND' // server-issued secret / content address; no tenant write (proven)
+  | 'OWN_SCHOOL_PROVISIONING' // creates the caller's own new school
   | 'MACHINE_CALLBACK'; // authority is a machine credential or signature
 
 const PROVEN_NO_TENANT_EFFECT: readonly EffectClass[] = [
@@ -126,6 +127,18 @@ const PUBLIC_SURFACE: readonly Entry[] = [
     'MACHINE_CALLBACK',
     'FinanceCollectionOperationContractGuard',
   ],
+  // Practice sign-up (public-surface-practice-signup.G25.spec.ts). Sign-up has
+  // no account yet, so no session guard can apply.
+  // Reads the stage of the caller's own custody cookie, nothing else.
+  ['GET /practice/signup/resume', 'IDENTITY_CEREMONY', ''],
+  // Issues that custody; refuses a caller who already holds one.
+  ['POST /practice/signup/bootstrap', 'IDENTITY_CEREMONY', ''],
+  // Checks the server-held challenge of the caller's own registration.
+  ['POST /practice/signup/confirm', 'IDENTITY_CEREMONY', ''],
+  // Registers the person who holds the custody cookie.
+  ['POST /practice/signup/register', 'IDENTITY_CEREMONY', ''],
+  // Opens the confirmed person's own new school; the body names no tenant.
+  ['POST /practice/signup/school', 'OWN_SCHOOL_PROVISIONING', ''],
 ];
 
 const SRC = join(__dirname, '..');
@@ -263,6 +276,9 @@ describe('G2.5 public/pre-auth surface is a closed, pinned allow-list', () => {
       'auth/supabase.guard.ts',
       'common/guards/subscription.guard.ts',
       'common/interceptors/client-version.interceptor.ts',
+      // A public route has no signed-in tenant to judge; every write among them
+      // is decided in the closed lists of INV-AUTHZ-559.
+      'school-standing/school-read-only.guard.ts',
       'tenancy-lifecycle/authority-generation.guard.ts',
       'tenancy-lifecycle/lifecycle-boundary.guard.ts',
     ]);
@@ -277,6 +293,8 @@ describe('G2.5 public/pre-auth surface is a closed, pinned allow-list', () => {
     const unproven = PUBLIC_SURFACE.filter(
       ([, cls]) => !PROVEN_NO_TENANT_EFFECT.includes(cls),
     ).length;
-    expect(unproven).toBe(29);
+    // 29 before the five practice sign-up routes joined; none of the five is
+    // claimed tenant-effect free here (school creates a tenant).
+    expect(unproven).toBe(34);
   });
 });

@@ -1,0 +1,157 @@
+{
+  "verdict": "PARTIAL",
+  "out_of_lane_first": [
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs:361: RED CAUSED BY THIS BRANCH. census.tables.length is 318, pinned 316, measured again on the final code. Left to the pin owner by ruling; then run all three preflight_g3_4_*.test.mjs.",
+    "OUT-OF-LANE backend/src/common/student-list-scope.helper.ts and backend/src/guardians/guardians-teacher-relationship.helper.ts: the ruling named student-taught-by-staff.helper.ts; its predicate became async, so these two callers await it (the by-id caller also passes the learner id)"
+  ],
+  "ruling_applied": "CTO 2026-12-22 20:55: a legacy row is read while the learner's membership cohort has no published link; a fee run that cannot place a learner records a refused item. This replaces the first round's behaviour",
+  "lanes_extended_by_ruling": [
+    "backend/src/enrollments/enrollment-write-scope.guard.ts",
+    "backend/src/common/student-taught-by-staff.helper.ts",
+    "backend/src/common/student-list-scope.helper.ts and backend/src/guardians/guardians-teacher-relationship.helper.ts: the two callers of the teaching predicate, changed only to await the membership-aware form"
+  ],
+  "items": {
+    "link_and_end_fact": "FULLY CODED as a service and database rules; no route or DTO drafts or publishes a link",
+    "read_helper": "FULLY CODED. listCurrentEnrolments has no production caller: readers use loadMembershipFacts and membershipRoster",
+    "withdrawal": "MOVED, HTTP route included",
+    "attendance": "MOVED",
+    "grades": "MOVED",
+    "fees": "MOVED",
+    "student_list": "MOVED, teacher scope included"
+  },
+  "spec_map": [
+    {
+      "criterion": "AC1",
+      "clause": "FR-013, FR-014 (features/feature-96-workflow-identity-enrolment.md)",
+      "test": "cohort-section-link.repo-contract.test.ts",
+      "red": "before code: Cannot find module './section-link-approvers.port'. Rule removed: second-person check -> 'violates check constraint cohort_section_link_second_person' instead of the service code; approver check -> 'Received promise resolved instead of rejected'; CHECK removed -> drafter published; immutability trigger -> expected /section_link_immutable/; target school predicate -> draft resolved (after the test was sharpened to a same-year sibling class); ends trigger -> reason_text 'edited' resolved",
+      "green": "8 passed",
+      "note": "removing the REVOKE from the ends migration survives: privileges are already revoked earlier in the chain",
+      "code": "20261223015000, 20261223015001, cohort-section-link.service.ts, section-link-approvers.port.ts"
+    },
+    {
+      "criterion": "AC2",
+      "clause": "FR-015",
+      "test": "current-enrolments.repo-contract.test.ts; unlinked-cohort.repo-contract.test.ts :: AC2 (before and after the link)",
+      "red": "ruling, before code: helper returned [] for the learner with a legacy row and an unlinked membership (5 failed of 10 across the journeys). First round: Cannot find module; memberships, legacy rows, unplaced and supersession mutants each failed",
+      "green": "9 passed; 11 passed",
+      "code": "membership-facts.helper.ts (supersededYears), current-enrolments.helper.ts"
+    },
+    {
+      "criterion": "AC3",
+      "clause": "FR-015",
+      "test": "current-enrolments.repo-contract.test.ts :: AC3 the memberships query carries the school predicate / tenant predicate",
+      "red": "tenant predicate removed -> 'carries the tenant predicate' got 4 rows, expected []. School predicate removed -> 'carries the school predicate' got other schools' membership ids (and the tenant test failed too)",
+      "green": "9 passed",
+      "note": "the observation is what the database hands the helper: later queries re-scope, so the helper's output alone does not change. The downstream predicates are covered by the census in membership-facts.helper.spec.ts, not removed one by one on real data",
+      "code": "membership-facts.helper.ts"
+    },
+    {
+      "criterion": "AC4",
+      "clause": "FR-014, FR-016",
+      "test": "withdrawal.repo-contract.test.ts; withdrawal-route.repo-contract.test.ts; withdrawal-guard.spec.ts; unlinked-cohort :: AC4",
+      "red": "service: DomainException: Enrollment not found. Route: Expected 200, Received 404",
+      "green": "5 passed; 3 passed; 2 passed",
+      "code": "enrolment-exit-{scope,write}.helper.ts, membership-exit.helper.ts, enrollment-write-scope.guard.ts (withdraw handler only)"
+    },
+    {
+      "criterion": "AC5",
+      "clause": "FR-016",
+      "test": "attendance-roster, grade-roster, unlinked-cohort :: AC5",
+      "red": "member missing from the roster; unlinked: legacy roster [] instead of the learner",
+      "green": "passed",
+      "code": "attendance and grade helpers, membership-facts.helper.ts"
+    },
+    {
+      "criterion": "AC6",
+      "clause": "FR-016",
+      "test": "fee-run.repo-contract.test.ts; unlinked-cohort :: AC6",
+      "red": "members missing and ended learner billed; unlinked: fee run had 0 lines, expected 2",
+      "green": "passed",
+      "note": "the refusal line uses the existing reason stale_enrollment (the allowed list has no 'unplaced' value; adding one changes a CHECK, a DTO and the OpenAPI projection). A grade-specific run lists every unplaced learner of the year, because an unplaced membership has no grade",
+      "code": "finance-obligation-{capture,issue}.helper.ts, fee-roster.helper.ts"
+    },
+    {
+      "criterion": "AC7",
+      "clause": "FR-016",
+      "test": "student-list.repo-contract.test.ts; unlinked-cohort :: AC7",
+      "red": "member shows [] for class; unlinked: [] instead of the legacy entry",
+      "green": "passed",
+      "code": "students-list-page.helper.ts, student-list.helper.ts"
+    },
+    {
+      "criterion": "AC8",
+      "clause": "FR-016",
+      "test": "no-stored-row-moved.repo-contract.test.ts",
+      "red": "a planted student_enrollments.updateMany changed updated_at and failed the read-back",
+      "green": "2 passed",
+      "code": "behavioural test only"
+    },
+    {
+      "criterion": "AC9 (teacher relationship, added by the ruling)",
+      "clause": "FR-016",
+      "test": "teacher-relationship.repo-contract.test.ts; readers.membership.spec.ts :: AC9",
+      "red": "member: Expected true, Received false; moved learner: Expected false, Received true; list differed by one learner",
+      "green": "3 passed",
+      "code": "student-taught-by-staff.helper.ts"
+    }
+  ],
+  "round_3_withdrawn_refusal_reason": {
+    "criterion": "AC10",
+    "clause": "FR-016 (features/feature-96-workflow-identity-enrolment.md)",
+    "tests": "fee-run.repo-contract.test.ts; readers.membership.spec.ts :: AC10; apps/portal/.../obligation-refusals.test.ts",
+    "red": "database: the ended learner missing from the run and a both-stores learner withdrawn before issue read stale_enrollment (3 failed); portal: expected the new sentence, received 'Not issued.'",
+    "green": "fee-run 3 passed; portal 1 passed",
+    "changes": "migration 20261223015002 widens the refusal_reason CHECK (drop and add constraint, no row written); DTO list; OpenAPI and generated clients; portal type and sentence",
+    "note": "the OpenAPI export also refreshed one 'complete' description that was already stale on the base and is not from this work (same for one generated Dart file)",
+    "gates": "tsc exit 0; [36] orphan tests PASS; [43] applied schema PASS; [44] behavioural and cross-surface PASS after replacing the source-reading stored-row census with a database test (it had been failing since the first round, which never ran the gate); tenancy, semgrep, migration review PASS",
+    "ac8_replacement": "no-stored-row-moved.repo-contract.test.ts reads both stores back after the three migrations run again and after the journeys; a planted updateMany on student_enrollments failed it"
+  },
+  "typed_doubles": "git grep -E 'as never|as any|as unknown as|as \\(keyof' -- backend/src/enrolment-read: no match. prismaDouble() is a Proxy over a never-connected PrismaService; a member name the client lacks fails tsc, method shapes and rows are not type-checked",
+  "existing_specs": "git diff --diff-filter=M --name-only 7a0113f30a -- 'backend/src/**/*.spec.ts': empty",
+  "final_proof": {
+    "touched_modules": "enrolment-read, enrollments, attendance, academic-publication, finance-collection, students, enrolment-create, common, guardians: Test Suites: 1163 passed; Tests: 13436 passed, 13436 total",
+    "coverage_changed_files": "98.87 statements, 93.85 branches, 100 functions, 99.49 lines. New uncovered lines at that run: enrollment-write-scope.guard.ts 164-171, covered by withdrawal-guard.spec.ts added afterwards (2 passed). finance-obligation-issue.helper.ts:226 is unchanged code",
+    "database_tests": "jest -c jest.repo-contract.config.js src/enrolment-read: Test Suites: 11 passed; Tests: 56 passed, 56 total. The first run after the ruling failed 10 first-round tests that expected the old behaviour; their expectations were updated and a membership-only learner added to each to keep the cannot-be-placed case",
+    "tsc": "npx tsc --noEmit --incremental false: exit 0",
+    "last_edits": "after the touched-modules run: fee query moved into the helper, teacher by-id scoped to one learner, typed double. Then database tests 56 passed, 16 suites / 195 unit tests of the affected folders passed; lines of the guard, fee-roster and both teacher helpers 100 percent covered",
+    "checkers": "tenancy, semgrep ratchet 0/0, security inventories, jest mount scope: pass"
+  },
+  "migrations": ["20261223015000_cohort_section_link_versions.sql", "20261223015001_enrolment_membership_ends.sql", "20261223015002_obligation_refusal_withdrawn_membership.sql"],
+  "ports": ["SectionLinkApprovers.isNamedApprover(schoolId, 'cohort_section_link', personId); default RefusingSectionLinkApprovers, bound in enrolment-create.module.ts"],
+  "readers_still_on_old_store_for_slice_2": [
+    "enrollments/enrollments-lists.service.ts (GET /enrollments and the /admin/enrollments screens)",
+    "every other reader in docs/evidence/portal-enrolment-store-decision.md: report cards, analytics, assessments, assignments, communication, exams, GDPR, LMS, parents, teacher pages, timetable, university, edge functions",
+    "capacity counts still count an ended membership as a seat"
+  ],
+  "picks_for_the_owner": [
+    "DECIDED 2026-12-23: a withdrawn membership wins over a legacy row that still says enrolled; the bed and transport cascade stands and the fee run now records withdrawn_membership_old_row_enrolled.",
+    "Supersession is per learner and academic year, not per learner.",
+    "An ended membership still hides the legacy row of its year unless another open membership of that year is unplaced; a same-year re-enrolment through the legacy path stays hidden.",
+    "No re-enrolment into the same cohort version after withdrawal (unique index on status='active').",
+    "A term fee run bills a membership that began by the legacy terms.end_date.",
+    "A member placed in two different sections of one year is refused as stale_enrollment.",
+    "Past attendance dates use the link published today.",
+    "Withdrawing a membership leaves any legacy row 'enrolled' for the slice-2 readers.",
+    "Refusal reason for an unplaced learner (never withdrawn) still reads stale_enrollment."
+  ],
+  "client_impact": "GET /students can return a membership id with term_id null inside student_enrollments[]. Portal actions on that id and Flutter grade_section_resolver.dart were not checked.",
+  "what_the_wiring_owner_must_add": [
+    "preflight-g3-4.helper.mjs census.tables 316 -> 318",
+    "routes, DTOs and catalogue entries to draft and publish a section link",
+    "the real approver binding for SectionLinkApprovers (bld-approver-grants-1222)",
+    "no app.module change needed"
+  ],
+  "commits": "git log 7a0113f30a..HEAD (not pushed). Only the head is meant to be merged; some earlier commits fail tsc or the tenancy gate, and the student-list commit was made while its eslint run was red",
+  "other_changes_to_disclose": [
+    "WITHDRAWAL_TX_MODELS gained enrolment_membership_ends, enrolment_memberships, academic_calendar_versions, cohort_section_link_versions, class_sections",
+    "test support: enrolment-read/testing/chain-pglite.server.mjs runs the whole chain in PGlite for real PrismaService tests"
+  ],
+  "not_done": [
+    "link draft/publish routes, approver binding, census pin (not this job's by ruling)",
+    "real-PostgreSQL regression: merge path",
+    "base-versus-branch coverage comparison",
+    "student list snapshotVersion does not change when only a membership changes",
+    "check-new-table reports CHECKLIST STALE for four gate scripts this branch does not change (not verified on the base)"
+  ]
+}

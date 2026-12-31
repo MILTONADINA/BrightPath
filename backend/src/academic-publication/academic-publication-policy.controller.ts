@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Headers,
   Param,
   ParseUUIDPipe,
   Post,
@@ -12,6 +13,7 @@ import {
   ApiBearerAuth,
   ApiConflictResponse,
   ApiForbiddenResponse,
+  ApiHeader,
   ApiNotFoundResponse,
   ApiOperation,
   ApiTags,
@@ -27,10 +29,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ACADEMIC_PUBLICATION_THROTTLES } from './academic-publication-access';
 import type { AcademicPublicationRequest } from './academic-publication-actor.helper';
 import { admitAcademicPolicy } from './academic-publication-policy-actor.helper';
+import {
+  policyIntentId,
+  type RequestHeaders,
+} from './academic-publication-policy-intent.helper';
 import { AcademicPublicationPolicyService } from './academic-publication-policy.service';
 import { AcademicPublicationPolicyDraftDto } from './dto/academic-publication-policy.dto';
 import {
   AcademicPublicationPolicyCurrentDto,
+  AcademicPublicationPolicyPendingDto,
   AcademicPublicationPolicyResponseDto,
   AcademicPublicationPolicyTemplateDto,
 } from './dto/academic-publication-policy-response.dto';
@@ -75,19 +82,34 @@ export class AcademicPublicationPolicyController {
     return this.policies.template();
   }
 
+  @Get('drafts/pending')
+  @ApiOperation({
+    summary:
+      'Read the unsigned draft awaiting a second signer, or explicit null',
+  })
+  @ProjectedResponse(AcademicPublicationPolicyPendingDto)
+  async pending(@Req() req: AcademicPublicationRequest) {
+    return this.policies.pendingDraft(
+      await admitAcademicPolicy(this.prisma, req),
+    );
+  }
+
   @Post('drafts')
   @ApiOperation({
     summary:
       'Record an unsigned school assessment policy version (BP-ASSESSMENT-POLICY-001)',
   })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ProjectedResponse(AcademicPublicationPolicyResponseDto, { created: true })
   async draft(
     @Req() req: AcademicPublicationRequest,
     @Body() dto: AcademicPublicationPolicyDraftDto,
+    @Headers() headers: RequestHeaders,
   ) {
     return this.policies.draft(
       await admitAcademicPolicy(this.prisma, req),
       dto,
+      policyIntentId(headers),
     );
   }
 
@@ -96,6 +118,7 @@ export class AcademicPublicationPolicyController {
     summary:
       'Sign school policy and atomically supersede prior signed version (BP-ASSESSMENT-POLICY-001)',
   })
+  @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ProjectedResponse(AcademicPublicationPolicyResponseDto, { created: true })
   @ApiNotFoundResponse({
     description: 'ACADEMIC.POLICY.NOT_FOUND (unknown or other school)',
@@ -103,7 +126,12 @@ export class AcademicPublicationPolicyController {
   async sign(
     @Req() req: AcademicPublicationRequest,
     @Param('id', ParseUUIDPipe) id: string,
+    @Headers() headers: RequestHeaders,
   ) {
-    return this.policies.sign(await admitAcademicPolicy(this.prisma, req), id);
+    return this.policies.sign(
+      await admitAcademicPolicy(this.prisma, req),
+      id,
+      policyIntentId(headers),
+    );
   }
 }

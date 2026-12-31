@@ -238,6 +238,17 @@
   - Acceptance `FR-022-AC-002`: on the routed `/grades/manager`, a session admitting BP-GRADE-PUBLISH-001 opens "Awaiting publication", chooses a row, confirms the audience and publishes that version with no text entry and no history read; the row then leaves the list.
   - Acceptance `FR-022-AC-003`: a failed or paused read shows "Could not load. Try again." with a retry and never the empty state; a release that does not offer the read shows "This is not available in your school's release."; without the operation admitted there is no section and no read.
 
+### Publication policy: the drafter never signs (BP-ASSESSMENT-POLICY-001, audit J004, PROVISIONAL b1229)
+
+The school's publication policy (LB-07 Option A) takes two people. These clauses narrow the policy routes under `/academic-publication/policy`; they grant no new authority.
+
+- **PPS-1** (drafter recorded): every new draft MUST record the principal who drafted it, in the same transaction. The record is the `academic.policy.draft` row of `academic_publication_intents` (tenant, school, actor, draft id). No stored row is rewritten.
+- **PPS-2** (second person): signing MUST be refused `403 ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN` when the signer is the recorded drafter. The signer MUST hold the same school capability (`BP-ASSESSMENT-POLICY-001`, same leaf school) the route already requires; a role name or rank grants nothing. A school with one holder cannot sign until a second holder is named.
+- **PPS-3** (unrecorded drafter): signing a draft with no recorded drafter MUST be refused `409 ACADEMIC.POLICY.DRAFTER_UNRECORDED`; it is drafted again.
+- **PPS-4** (review before signing): `GET /academic-publication/policy/drafts/pending` returns `{ draft }`: the highest-version unsigned, unsuperseded draft of the actor's own tenant and school that is newer than the signed version, with its recorded drafter and whether the reader is that drafter; otherwise `{ draft: null }`. A caller without the capability is refused and another school's or tenant's draft is never returned.
+- **PPS-5** (durable intent): draft and sign MUST require a UUID `Idempotency-Key` (`400 IDEMPOTENCY_KEY_REQUIRED` otherwise), recorded durably per tenant, school, operation and actor. The same key with the same request returns the original result without a second effect; with a different request it is refused `409 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST`.
+- **PPS-6** (release): the pending read cites the pending id `BP-ASSESSMENT-POLICY-PENDING-001` (ledger BM-242), is DISABLED, is on no release list, and a release runtime refuses it.
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

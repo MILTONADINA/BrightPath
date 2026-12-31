@@ -105,6 +105,68 @@
 - **FR-013** (`BP-SAAS-REACTIVATE-001`): Reactivation MUST re-evaluate eligibility at request time and refuse, with an itemized blocker list and no state change, when: the prior profile is stale; any indeterminate effect is outstanding; legal/provider evidence is expired; quota (students, staff, storage) is exceeded under the new terms; or retained artifacts/data are incompatible with the target release.
 - **FR-014** (`BP-SAAS-REACTIVATE-001`): A successful reactivation MUST run under newly approved terms as a new term/version and MUST append, never rewrite, the subscription, financial and audit history; it is idempotent by `intent_id`.
 
+### Billing periods: provisional money rules
+
+These five rules refine `BP-SAAS-RENEW-001` for school billing periods. They are provisional defaults: they admit, enable and activate nothing, and the owner may change any of them. Money is integer minor units or exact decimal, never float.
+
+- **PBR-1** (FR-008, FR-011). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. A term-billed school whose trial ends inside a term of its country's published calendar MUST be billed for the rest of that term, pro rata by days. The period starts at the trial end and ends at the term end. **Days:** a day is 24 hours counted back from the term end, and a part day counts as a whole day; `term days` covers the whole term and `billed days` covers the trial end to the term end. **Amount and rounding:** the whole-term amount (the higher of rate times learners and the minimum, so the minimum is pro-rated too) is multiplied by billed days, divided by term days and rounded to the nearest minor unit, a half going up. The period records the term start, both day counts and the whole-term amount, and the database refuses a pro-rated amount that does not follow from them. A trial that ends on a term start is billed the whole term. A trial that ends in no published term, and a school with no trial whose first period starts inside a term, stay refused `BILLING_TERM_CALENDAR_UNPUBLISHED`: this rule does not cover them.
+- **PBR-2** (FR-008). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. Preparing an early payment locks the learner count and price only when it is paid. Preparing MUST return a quote and MUST NOT create a period, invoice number, term or collection intent. A quote confers no access, and when no verified payment arrives the period is priced at the learner count and price in force when it is opened. A verified charge for a quote MUST be recorded before anything else is done with it; the period is then frozen with the quoted count and price. A charge that no longer matches the open period is kept as an excess charge and refused, never dropped. If canonical renewal refuses the term, nothing is frozen and the charge stays recorded against the quote.
+- **PBR-3** (FR-007). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. Each school of a tenant is billed on its own period, under the tenant's one subscription: its own periods, invoices, term chain, collection intents and standing. One school's payment never pays another school's period and never changes another school's billing standing, and one provider charge MUST NOT pay for two schools (`BILLING_PROVIDER_REF_REUSED`). Term numbers stay unique for each subscription. A school's next term MUST be contiguous with its own chain: the latest term that renews no other school's billing period, so a term that renews no billing period (such as an operator's) belongs to every chain. Two schools' requests for one term number MUST NOT converge on one term. The subscription's status and cancellation stay tenant-wide, and its paid-until date is the furthest end that any settled term reaches (PBR-4).
+- **PBR-4** (FR-008, FR-014). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. The paid-until date never moves back. Settling a term that ends on or before the subscription's current paid-until date MUST record the settlement and the transition and MUST leave the current period dates as they are. A cancellation with an earlier effective time (FR-011) MUST record that time and MUST leave the current period dates as they are; only a subscription with no paid-until date takes the effective time as one.
+- **PBR-5** (FR-010). `PROVISIONAL: awaiting the owner (supervisor ruling 2026-12-23)`. A lapsed trial school that pays the current period regains access at once. Access returns with that payment, and a later missed renewal has the ordinary grace. Older unpaid periods stay recorded and unpaid; they no longer stop access. Paying only a period that has already ended does not count. **Once:** only the first payment that ends a school's lapse does this. A period left unpaid after that payment stops access like any missed renewal, even when a later period is paid.
+
+### Billing: learner count and failed payment (roadmap P8 67, P8 68)
+
+The orders quoted here were given by the supervising session on 2026-12-22 and are treated as the owner's. Each row is `PROVISIONAL: awaiting the owner`: where the quoted words do not settle a rule, the row states the default taken, which admits nobody and can be changed later. None of these rows enables billing.
+
+- **BOR-1** (P8 67; "BILLING: count active students from the enrolment store."). `PROVISIONAL: awaiting the owner`. The billed count MUST be read from the enrolment store: the distinct learners of that tenant and school who at the cutoff hold an enrolment dated on or before it and not completed by it. **Default for "active":** the learner record is not deleted and its status is `active`; the enrolment is not deleted and its status is `enrolled`; dates are compared with the cutoff's UTC calendar date. Status is read as it is now, because the store keeps no status history. A failed read is an error, never a count of zero. **Open:** no reader implements this yet, so no period can be counted.
+- **BOR-2** (P8 67; "Added students are charged from the next period."). `PROVISIONAL: awaiting the owner`. A period's count is taken for its start and frozen with it: a learner added later MUST NOT change that period's amount and is counted by the next period. **Default:** a learner who leaves during a period is not refunded.
+- **BOR-3** (P8 68; "Failed payment: reminders, 14 days of full access, then read-only with export."). `PROVISIONAL: awaiting the owner`. A paid school that misses a renewal keeps full access for 14 days, then is read-only and may still export. **Defaults:** the 14 days run from the start of the unpaid period; a reminder is recorded in-app when the period falls due and no email is sent.
+- **BOR-4** (P8 68; "Never delete data for non-payment."). `PROVISIONAL: awaiting the owner`. No billing path MAY delete or archive school data because a payment is missing or failed.
+- **BOR-5** (P8 68; "Payments are idempotent, reconciled and audited."). `PROVISIONAL: awaiting the owner`. One provider charge pays at most once, only server-verified evidence pays, the canonical collection is reconciled, and each payment is recorded in append-only billing history.
+- **BOR-6** (trial; "Every new school gets a 30-day free trial." "the school goes read-only with export, and no data is deleted. Paying reopens it at once, on server-verified payment only."). `PROVISIONAL: awaiting the owner`. A trial that ends unpaid gives no 14 days: the school is read-only with export until a verified payment (PBR-5).
+
+### Plan catalogue and plan instance lifecycles (J108, J111 to J114)
+
+`PROVISIONAL: awaiting the owner`. The unbuilt-product audit requires an owner decision on who creates these records and by what ceremony; these rows take the safest default. The routes admit, enable and activate nothing in a release-restricted runtime.
+
+- **PLC-1** (`INV-AUTHZ-044`). Only a live platform-operator grant in the grant store admits a write or an operator list. A role label alone MUST NOT.
+- **PLC-2** (J111 feature, J112 parameter, J113 add-on, J114 pricing rule). An entry is created **inactive**, so creating it offers no price to anyone. The caller names the entry's `id`: a repeat with the same content answers the stored entry, and the same `id` or key with other content is refused. Activate and deactivate are the only changes: an entry's key and price are never edited and no entry is deleted. At most one pricing rule of a `rule_type` is active.
+- **PLC-3**. A price is an exact decimal string with at most two places, never a floating-point number. Parameter tiers MUST NOT overlap.
+- **PLC-4** (J108). A plan instance is created only as `draft`, for an existing tenant and an active plan definition, with the same `id` replay rule. It confers no entitlement, has no billing date and MUST NOT be invoiced. The only change is `draft` to `cancelled`, and a cancelled instance MUST NOT be invoiced. No route activates an instance. **Open:** the backend invoice generator refuses them; the `generate-subscription-invoice` edge function does not yet.
+- **PLC-5**. Operator lists are keyset-paginated by `id`: 25 by default, at most 100.
+
+Acceptance criteria:
+
+| Criterion | Behaviour | Clause | Test |
+|---|---|---|---|
+| PLC-AC1 | a grant-only operator creates each of the four entry kinds, inactive, and it is offered only after activation | PLC-1, PLC-2 | `backend/src/plan-catalogue/plan-catalogue.route.spec.ts` |
+| PLC-AC2 | no token, a role label without a grant and a revoked grant are refused and write nothing | PLC-1 | same |
+| PLC-AC3 | a replay answers the stored entry; other content under the same id or key, and a second active rule of one type, are refused | PLC-2 | same |
+| PLC-AC4 | a numeric price, three decimal places and overlapping tiers are refused | PLC-3 | same |
+| PLC-AC5 | a draft instance is stored, replayed, listed and cancelled; it is refused for an unknown tenant or inactive definition | PLC-4, PLC-5 | `backend/src/plan-catalogue/plan-instances.route.spec.ts` |
+| PLC-AC6 | neither a draft nor a cancelled instance can be invoiced | PLC-4 | same |
+
+### Billing periods: operator read
+
+`PROVISIONAL: awaiting the owner (cloud builder default 2026-12-23)`. These clauses refine `BP-SAAS-RENEW-001` with the one read of stored billing periods. They admit, enable and activate nothing, and the route stays outside every release profile.
+
+- **BPR-1** (FR-007; `INV-AUTHZ-044`). A platform operator who holds a live platform-operator grant in the grant store MAY read one school's stored billing periods at `GET /platform/tenants/{tenantId}/schools/{schoolId}/billing-periods`. The grant alone admits: a role label MUST NOT admit and MUST NOT be required. Without a live grant the request is refused before any billing row is read. No school-side reader is admitted, because no capability names one. The route writes nothing, bills nothing and computes no price.
+- **BPR-2** (FR-006). Every read MUST predicate both the tenant and the school. A school that is not a school of that tenant is not found. The stored periods of a deactivated or archived school stay readable.
+- **BPR-3** (FR-011, exact money; `INV-TRUTH-001`). An amount, rate or minimum is the stored integer number of minor units, sent as a decimal string with its currency; nothing is recomputed, rounded or defaulted. A stored period that lacks its amount, currency, rate, minimum, learner count or invoice number MUST fail the read. A school with no periods answers an empty list; a failed read is an error, never an empty list.
+- **BPR-4** (FR-008). A period is reported paid only when its own recorded `paid` event exists.
+- **BPR-5**. Periods are listed by start, ascending, keyset-paginated: 25 by default, at most 100. A larger limit or a malformed cursor is refused.
+
+Acceptance criteria (test `backend/src/platform-billing/platform-billing-periods.route.spec.ts`):
+
+| Criterion | Behaviour | Clause |
+|---|---|---|
+| BPR-AC1 | an operator whose grant the bootstrap ceremony wrote reads the periods the billing service stored, amounts exact, paid only where recorded | BPR-1, BPR-3, BPR-4 |
+| BPR-AC2 | no token, a role label without a grant, and a revoked operator grant are refused with no billing row read | BPR-1 |
+| BPR-AC3 | another tenant's school is not found and a sibling school's periods are not listed; a deactivated school's history stays readable | BPR-2 |
+| BPR-AC4 | no periods is an empty list; an unreadable stored period or a failed read is an error | BPR-3 |
+| BPR-AC5 | default 25, at most 100, keyset cursor; a larger limit or malformed cursor is refused | BPR-5 |
+
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
 Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_REGISTER.csv` columns `BP_GLOBAL_AC_001..013`. Under BP-GLOBAL-AC-013 and PRODUCT_SPEC section 6 an `APPLIES` cell is discharged by this spec's FRs, Gherkin scenarios and Definition of Done (security/isolation in Data Ownership & Isolation and Security, Privacy & Offline; accessibility in UX Content; offline in Security, Privacy & Offline; operations in Observability & Operations; release in Release Status), and a `PENDING` cell is an open owner/reviewer disposition that blocks approval and activation of the row; it is never read as satisfied.

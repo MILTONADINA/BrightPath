@@ -6,6 +6,7 @@ import {
   type GateDecision,
   type GateFacts,
 } from '../common/graph-workflow-files-offline-jobs-policy-helper';
+import type { SchoolStanding } from '../school-standing/school-standing.service';
 import { operationPolicyFor, type JobProvider } from './job-operation-policy';
 import { QUEUE_NAMES } from './queue.constants';
 import {
@@ -108,8 +109,18 @@ async function entitlementOpen(
   prisma: PrismaService,
   tenantId: string | null,
   now: Date,
+  standing?: SchoolStanding,
 ): Promise<boolean> {
   if (!tenantId) return true;
+  // INV-AUTHZ-559: a self sign-up school's jobs follow its standing. Null for
+  // every other tenant and where practice sign-up is not admitted.
+  const access = standing?.active()
+    ? await standing.snapshot({}, tenantId)
+    : null;
+  if (access)
+    return (
+      access.mayWrite && standing!.clock.now().getTime() < access.validUntilMs
+    );
   const sub = await prisma.tenant_subscription.findUnique({
     where: { tenant_id: tenantId },
     select: { status: true, current_period_end: true },
@@ -128,12 +139,18 @@ export async function gatherGateFacts(
   prisma: PrismaService,
   job: GateJob,
   now: Date = new Date(),
+  standing?: SchoolStanding,
 ): Promise<GateFacts> {
   const policy = operationPolicyFor(job.queue);
   return {
     profileAdmitted: isProfileAdmitted(job.queue),
     authorityCurrent: await authorityCurrent(prisma, job),
-    entitlementOpen: await entitlementOpen(prisma, job.tenant_id, now),
+    entitlementOpen: await entitlementOpen(
+      prisma,
+      job.tenant_id,
+      now,
+      standing,
+    ),
     providerAdmitted: policy ? isProviderAdmitted(policy.provider) : false,
   };
 }
@@ -146,8 +163,11 @@ export async function gatherGateFacts(
 export async function recheckGateOrBlock(
   prisma: PrismaService,
   job: LeasedJob,
+  standing?: SchoolStanding,
 ): Promise<GateDecision> {
-  const decision = decideGate(await gatherGateFacts(prisma, job));
+  const decision = decideGate(
+    await gatherGateFacts(prisma, job, new Date(), standing),
+  );
   if (decision.open) return decision;
   await fencedJobUpdate(
     prisma,

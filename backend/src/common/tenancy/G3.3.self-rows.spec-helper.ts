@@ -17,6 +17,14 @@ import {
   UX_OPERATION_GRANTS,
   UX_RELEASE_CATALOGUE,
 } from '../../ux-journeys/release-catalogue.port';
+import { SchoolStandingController } from '../../school-standing/school-standing.controller';
+import {
+  SCHOOL_STANDING,
+  SchoolStanding,
+} from '../../school-standing/school-standing.service';
+import { SignupSchoolOfferController } from '../../signup-integration/signup-school-offer.controller';
+import { SignupSchoolOfferService } from '../../signup-integration/signup-school-offer.service';
+import { account } from '../../tenancy-lifecycle/trial-lifecycle.spec-helper';
 import { table } from '../../auth/role-grants/role-grants.spec-helper';
 import {
   ADMIN_A,
@@ -33,8 +41,10 @@ import {
   grantWorld,
   IMPERSONATED,
   NAMES_SIBLING,
+  outcome,
   requireHandler,
   same,
+  SESSION_ID,
   sessionRequest,
   type Extra,
   type Prover,
@@ -165,6 +175,137 @@ export const proveSelfRoles: Prover = async (route) => {
   } finally {
     await db.close();
   }
+};
+
+/**
+ * GET school standing: the real handler and standing read the trial record of
+ * the session's own tenant. The double answers a statement only when it binds
+ * that tenant, so a read without the predicate returns nothing.
+ */
+export const proveSelfSchoolStanding: Prover = async (route) => {
+  requireHandler(route, SchoolStandingController, 'read');
+  const guard = await sessionGuard(route);
+  const record = { ...account(), tenantId: TENANT_A, schoolId: LEAF_A1 };
+  const standing = new SchoolStanding(
+    {
+      $queryRaw: ((statement: { text: string; values: unknown[] }) => {
+        if (!statement.values.includes(TENANT_A)) return Promise.resolve([]);
+        return Promise.resolve(
+          statement.text.includes('SELECT school_id')
+            ? [{ school_id: LEAF_A1 }]
+            : [record],
+        );
+      }) as never,
+    },
+    { assertPractice: () => undefined },
+    { now: () => record.startsAt },
+  );
+  const controller = await fromModule(SchoolStandingController, {}, [
+    { provide: SCHOOL_STANDING, useValue: standing },
+  ]);
+  const read = async (extra: Extra = {}) => {
+    let state = '';
+    return outcome(
+      async () => {
+        const request = sessionRequest(route, extra);
+        state = (await controller.read(request as never)).state;
+      },
+      () => `state=${state}`,
+    );
+  };
+  const actual: Record<string, string> = { positive: await read() };
+  for (const [name, extra] of Object.entries(NAMES_SIBLING))
+    actual[name] = await read(extra);
+  actual.impersonated = await read(IMPERSONATED);
+  actual.otherTenantsOwnRead = await read({
+    user: { sub: ADMIN_A, tenant_id: TENANT_B, sessionId: SESSION_ID },
+  });
+  return {
+    actual: { ...guard.actual, ...actual },
+    expected: {
+      ...guard.expected,
+      positive: 'state=trial',
+      ...same(Object.keys(NAMES_SIBLING), 'state=trial'),
+      // The session guard refuses an impersonated request before the handler.
+      impersonated: 'state=trial',
+      otherTenantsOwnRead: '404',
+    },
+  };
+};
+
+/**
+ * GET school offer: the real handler and service read the founder
+ * authorization of the session's own tenant and subject. The double answers
+ * only a statement that binds both.
+ */
+export const proveSelfSchoolOffer: Prover = async (route) => {
+  requireHandler(route, SignupSchoolOfferController, 'read');
+  const guard = await sessionGuard(route);
+  const offers = new SignupSchoolOfferService(
+    {
+      $queryRaw: (statement: { values: unknown[] }) =>
+        Promise.resolve(
+          [TENANT_A, PRINCIPAL_A1].every((v) => statement.values.includes(v))
+            ? [
+                {
+                  school_id: LEAF_A1,
+                  country_code: 'KE',
+                  trial_days: 30,
+                  terms_ref: 'terms',
+                },
+              ]
+            : [],
+        ),
+    } as never,
+    {
+      require: () =>
+        Promise.resolve({
+          region_map: { id: 'map', countries: { KE: 'KENYA' } },
+          price_list: { id: 'list', prices: { KENYA: {} } },
+        }),
+    } as never,
+  );
+  const standing = new SchoolStanding(
+    { $queryRaw: (() => Promise.resolve([])) as never },
+    { assertPractice: () => undefined },
+  );
+  const controller = await fromModule(SignupSchoolOfferController, {}, [
+    { provide: SCHOOL_STANDING, useValue: standing },
+    { provide: SignupSchoolOfferService, useValue: offers },
+  ]);
+  const read = async (extra: Extra = {}) => {
+    let school = '';
+    return outcome(
+      async () => {
+        const request = sessionRequest(route, extra);
+        school = (await controller.read(request as never)).school_ref;
+      },
+      () => `school=${school}`,
+    );
+  };
+  const own = `school=${LEAF_A1}`;
+  const actual: Record<string, string> = { positive: await read() };
+  for (const [name, extra] of Object.entries(NAMES_SIBLING))
+    actual[name] = await read(extra);
+  actual.impersonated = await read(IMPERSONATED);
+  for (const [name, sub, tenant] of [
+    ['otherTenant', PRINCIPAL_A1, TENANT_B],
+    ['notTheOwner', ADMIN_A, TENANT_A],
+  ])
+    actual[name] = await read({
+      user: { sub, tenant_id: tenant, sessionId: SESSION_ID },
+    });
+  return {
+    actual: { ...guard.actual, ...actual },
+    expected: {
+      ...guard.expected,
+      positive: own,
+      ...same(Object.keys(NAMES_SIBLING), own),
+      impersonated: '403',
+      otherTenant: '403',
+      notTheOwner: '403',
+    },
+  };
 };
 
 /** GET password status: the handler reads the session's own profile only. */

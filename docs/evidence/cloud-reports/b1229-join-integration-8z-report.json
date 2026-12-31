@@ -1,0 +1,21 @@
+{
+  "verdict": "DONE",
+  "head": "9e7a628fc676db80805625c838b6fe1d06978d61",
+  "base": "2fd083dc0f282415b50e27fd6de765c7166f6dfd",
+  "merged_dev_last": "a562202298d64c720f3c3cdf8a2f9e08c699e1fa",
+  "in": [
+    "bfa95ade19 (institution organisation authorities)"
+  ],
+  "out": [],
+  "hand_lines": [
+    "backend/src/auth/role-grants/school-capability.catalogue.ts:240-283 kept both sides' rows: the ten institution-model.* rows of the piece, then dev's four institution.*.read rows"
+  ],
+  "conflicts_left": [],
+  "migrations_added": 0,
+  "generators": "operation catalogue, shared TypeScript projection, portal capability ids run; only packages/shared/src/api/generated/operations.ts changed, adding dev's enrolment and research catalogue operations that dev's committed copy did not have; census pins --check PASS; wire-contract and portal release-call writers run with no diff (the release-call writer reports CURRENT and exits 1 on its findings); Dart client not regenerated",
+  "openapi": "backend build and export with placeholder settings left backend/openapi.json unchanged. scripts/check-openapi-freshness.mjs itself fails to build its export (jest globals in backend/src/common/testing/app-module-routes.spec-helper.ts, imported by backend/src/auth/role-grants/guardian-routes.census.ts; neither file is changed by this lane)",
+  "type_checks": "backend tsc exit 0 on the joined head; portal typecheck PASS, 0 errors",
+  "persistence_bar": "check-domain-persistence-contract exit 1 (15 NEW findings) and check-migration-rls exit 1 (6 new violations), all on platform_* pricing, offer and quote tables that come from origin/dev; this lane adds no migration and no table, so none was changed or registered",
+  "not_run": "tests, gate sections, unbounded-queries and god-files (brief: nothing else runs)",
+  "carried_from_piece": "docs/evidence/cloud-reports/b1229-institution-org-authorities-report.json is PARTIAL: no portal way-in, no grant issued through the school grant route in a test; its owner_questions and join_steps stay open"
+}

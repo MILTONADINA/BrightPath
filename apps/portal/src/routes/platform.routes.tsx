@@ -26,6 +26,7 @@ const DatabaseBrowser = lazyWithRetry(() => import("@/pages/platform/DatabaseBro
 const TenantDetailPage = lazyWithRetry(() => import("@/pages/platform/TenantDetailPage"), "TenantDetailPage");
 const PlatformTenantRestriction = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/PlatformTenantRestrictionPage"), "PlatformTenantRestriction");
 const PlatformTenantLifecycle = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/PlatformTenantLifecyclePage"), "PlatformTenantLifecycle");
+const CancellationPolicies = lazyWithRetry(() => import("@/pages/platform/cancellation-policies/CancellationPoliciesPage"), "CancellationPolicies");
 const CommercialOffers = lazyWithRetry(() => import("@/pages/tenancy-lifecycle/platform/CommercialOffersPage"), "CommercialOffers");
 const ApiKeysManagement = lazyWithRetry(() => import("@/pages/platform/ApiKeysManagement"), "ApiKeysManagement");
 const BackupRestoreConsole = lazyWithRetry(() => import("@/pages/platform/BackupRestoreConsole"), "BackupRestoreConsole");
@@ -106,6 +107,7 @@ export const platformRoutes: RouteObject[] = [
   // never shadows this screen (an earlier same-shape route wins in React Router).
   rbacRoute("/platform-admin/tenants/:id/lifecycle", PlatformTenantLifecycle),
   rbacRoute("/platform-admin/commercial-offers", CommercialOffers),
+  rbacRoute("/platform-admin/cancellation-policies", CancellationPolicies),
   rbacRoute("/platform-admin/subscriptions", Subscriptions),
   rbacRoute("/platform-admin/transfers", Transfers),
   rbacRoute("/platform-admin/presets", Presets),

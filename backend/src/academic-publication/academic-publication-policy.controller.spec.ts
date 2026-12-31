@@ -39,6 +39,9 @@ function setup(
   };
 }
 
+const KEY = '00000000-0000-4000-8000-000000000009';
+const HEADERS = { 'idempotency-key': KEY };
+
 describe('AcademicPublicationPolicyController', () => {
   beforeEach(() => {
     jest.mocked(admitAcademicPolicy).mockReset();
@@ -67,17 +70,19 @@ describe('AcademicPublicationPolicyController', () => {
       { moderation_required: false },
     );
 
-    await expect(t.ctl.draft(t.req, dto)).resolves.toEqual({ id: 'draft-9' });
-    expect(t.policies.draft).toHaveBeenCalledWith(ACTOR, dto);
+    await expect(t.ctl.draft(t.req, dto, HEADERS)).resolves.toEqual({
+      id: 'draft-9',
+    });
+    expect(t.policies.draft).toHaveBeenCalledWith(ACTOR, dto, KEY);
   });
 
   it('signs the named draft for the admitted school actor', async () => {
     const t = setup({ sign: { id: 'signed-1' } });
 
-    await expect(t.ctl.sign(t.req, SCHOOL_POLICY)).resolves.toEqual({
+    await expect(t.ctl.sign(t.req, SCHOOL_POLICY, HEADERS)).resolves.toEqual({
       id: 'signed-1',
     });
-    expect(t.policies.sign).toHaveBeenCalledWith(ACTOR, SCHOOL_POLICY);
+    expect(t.policies.sign).toHaveBeenCalledWith(ACTOR, SCHOOL_POLICY, KEY);
   });
 
   it('refuses every policy operation before the service when admission is denied', async () => {
@@ -91,8 +96,10 @@ describe('AcademicPublicationPolicyController', () => {
 
     await expect(t.ctl.template(t.req)).rejects.toBe(denied);
     await expect(t.ctl.current(t.req)).rejects.toBe(denied);
-    await expect(t.ctl.draft(t.req, dto)).rejects.toBe(denied);
-    await expect(t.ctl.sign(t.req, SCHOOL_POLICY)).rejects.toBe(denied);
+    await expect(t.ctl.draft(t.req, dto, HEADERS)).rejects.toBe(denied);
+    await expect(t.ctl.sign(t.req, SCHOOL_POLICY, HEADERS)).rejects.toBe(
+      denied,
+    );
     expect(t.policies.template).not.toHaveBeenCalled();
     expect(t.policies.current).not.toHaveBeenCalled();
     expect(t.policies.draft).not.toHaveBeenCalled();

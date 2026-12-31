@@ -85,7 +85,9 @@ const account = (name: string) => ({
 const OPERATOR = account('operator');
 const INVITEE = account('administrator');
 const MEMBER = account('member');
-const ACCOUNTS = [INVITEE, MEMBER];
+/** PPS-2: a second administrator of the same school, who signs. */
+const SECOND = account('second-administrator');
+const ACCOUNTS = [INVITEE, MEMBER, SECOND];
 
 const env = () => ({
   NODE_ENV: 'test',
@@ -518,6 +520,66 @@ describe('P1 58: publication policy screen over the whole application', () => {
       .policy;
   };
 
+  /** Invitation, acceptance and two-step sign-in, all through the product. */
+  async function admitAdministrator(
+    who: (typeof ACCOUNTS)[number],
+  ): Promise<Browser> {
+    // The product helper the operator route calls (the route itself is proven
+    // in identity-invitation-accept.route.b1229.spec.ts). The operator's second
+    // factor is session state, not authority.
+    const links: string[] = [];
+    await issuePlatformAdministratorInvitation(
+      {
+        prisma: db.prisma,
+        ports: {
+          ...roleGrantInvitationPorts(db.prisma),
+          deliver: (a) => {
+            links.push(a.token);
+            return Promise.resolve('sent' as const);
+          },
+        },
+      },
+      { principalId: OPERATOR.id, impersonated: false, aal2: true },
+      TENANT,
+      {
+        intent_id: randomUUID(),
+        leaf_school_id: SCHOOL,
+        contact_email: who.email,
+      },
+    );
+
+    const session = browser(server);
+    expect((await session.login(who)).status).toBe(200);
+    expect(await capabilitiesOf(session)).not.toContain(POLICY);
+    const accepted = await session.post('identity/invitations/accept', {
+      token: links[0],
+      intent_id: randomUUID(),
+    });
+    expect(accepted.status).toBe(200);
+
+    expect(await grantsOf(who.id)).toEqual([
+      { role: 'school_administrator', organization_id: SCHOOL },
+    ]);
+    // The school requires two-step sign-in of its administrator: enrol and
+    // verify an authenticator over the product's own routes.
+    const enrolled = await session.post('auth/web-session/mfa/enroll', {
+      intent_id: randomUUID(),
+    });
+    expect(enrolled.status).toBe(200);
+    const { factor_ref, otpauth_uri } = data<{
+      factor_ref: string;
+      otpauth_uri: string;
+    }>(enrolled);
+    const seed = new URL(otpauth_uri).searchParams.get('secret')!;
+    const verified = await session.post('auth/web-session/mfa/verify', {
+      factor_ref,
+      code: totp(seed),
+    });
+    expect(verified.status).toBe(200);
+    expect(await capabilitiesOf(session)).toContain(POLICY);
+    return session;
+  }
+
   let administrator: Browser;
   let member: Browser;
   let draftId: string;
@@ -543,59 +605,7 @@ describe('P1 58: publication policy screen over the whole application', () => {
       }),
     ).resolves.toMatchObject({ ok: true });
     expect(await grantsOf(INVITEE.id)).toEqual([]);
-    // The product helper the operator route calls (the route itself is proven
-    // in identity-invitation-accept.route.b1229.spec.ts). The operator's second
-    // factor is session state, not authority.
-    const links: string[] = [];
-    await issuePlatformAdministratorInvitation(
-      {
-        prisma: db.prisma,
-        ports: {
-          ...roleGrantInvitationPorts(db.prisma),
-          deliver: (a) => {
-            links.push(a.token);
-            return Promise.resolve('sent' as const);
-          },
-        },
-      },
-      { principalId: OPERATOR.id, impersonated: false, aal2: true },
-      TENANT,
-      {
-        intent_id: randomUUID(),
-        leaf_school_id: SCHOOL,
-        contact_email: INVITEE.email,
-      },
-    );
-
-    administrator = browser(server);
-    expect((await administrator.login(INVITEE)).status).toBe(200);
-    expect(await capabilitiesOf(administrator)).not.toContain(POLICY);
-    const accepted = await administrator.post('identity/invitations/accept', {
-      token: links[0],
-      intent_id: randomUUID(),
-    });
-    expect(accepted.status).toBe(200);
-
-    expect(await grantsOf(INVITEE.id)).toEqual([
-      { role: 'school_administrator', organization_id: SCHOOL },
-    ]);
-    // The school requires two-step sign-in of its administrator: enrol and
-    // verify an authenticator over the product's own routes.
-    const enrolled = await administrator.post('auth/web-session/mfa/enroll', {
-      intent_id: randomUUID(),
-    });
-    expect(enrolled.status).toBe(200);
-    const { factor_ref, otpauth_uri } = data<{
-      factor_ref: string;
-      otpauth_uri: string;
-    }>(enrolled);
-    const seed = new URL(otpauth_uri).searchParams.get('secret')!;
-    const verified = await administrator.post('auth/web-session/mfa/verify', {
-      factor_ref,
-      code: totp(seed),
-    });
-    expect(verified.status).toBe(200);
-    expect(await capabilitiesOf(administrator)).toContain(POLICY);
+    administrator = await admitAdministrator(INVITEE);
     expect(await schoolsOf(administrator)).toEqual([SCHOOL]);
   });
 
@@ -660,8 +670,38 @@ describe('P1 58: publication policy screen over the whole application', () => {
     expect(await rows()).toEqual(before);
   });
 
-  it("BP-ASSESSMENT-POLICY-001: the administrator signs the server's draft id and it becomes current", async () => {
-    const signed = await administrator.post(
+  const pending = async (who: Browser) => {
+    const response = await who.get(`${DECLARED}/drafts/pending`);
+    expect(response.status).toBe(200);
+    return data<{ draft: { id: string; drafted_by_you: boolean } | null }>(
+      response,
+    ).draft;
+  };
+
+  it('PPS-2: the drafter is refused their own signature and nothing changes', async () => {
+    expect(await pending(administrator)).toMatchObject({
+      id: draftId,
+      drafted_by_you: true,
+    });
+    const refused = await administrator.post(
+      `${DECLARED}/drafts/${draftId}/sign`,
+      {},
+      { 'Idempotency-Key': randomUUID() },
+    );
+    expect(answer(refused)).toEqual({
+      status: 403,
+      code: 'ACADEMIC.POLICY.SELF_SIGN_FORBIDDEN',
+    });
+    expect(await current(administrator)).toBeNull();
+  });
+
+  it("BP-ASSESSMENT-POLICY-001: a second administrator opens the waiting draft, signs the server's draft id and it becomes current", async () => {
+    const second = await admitAdministrator(SECOND);
+    expect(await pending(second)).toMatchObject({
+      id: draftId,
+      drafted_by_you: false,
+    });
+    const signed = await second.post(
       `${DECLARED}/drafts/${draftId}/sign`,
       {},
       { 'Idempotency-Key': randomUUID() },
@@ -669,13 +709,14 @@ describe('P1 58: publication policy screen over the whole application', () => {
     expect(signed.status).toBe(201);
     expect(data(signed)).toMatchObject({
       id: draftId,
-      signed_by: INVITEE.id,
+      signed_by: SECOND.id,
       superseded_at: null,
     });
     expect(data<{ signed_at: string | null }>(signed).signed_at).not.toBeNull();
     expect(await current(administrator)).toMatchObject({
       id: draftId,
-      signed_by: INVITEE.id,
+      signed_by: SECOND.id,
     });
+    expect(await pending(second)).toBeNull();
   });
 });

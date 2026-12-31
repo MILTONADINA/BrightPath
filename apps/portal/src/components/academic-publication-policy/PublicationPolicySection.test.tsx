@@ -17,8 +17,14 @@ const post = transport.post;
 function answered(status: number, code = 'SERVER.UNAVAILABLE') {
   return { response: { status, data: { error: { code, message: 'Server refused request' } } } };
 }
-function mount(policy: PublicationPolicy | null = null) {
-  get.mockImplementation(async (url: string) => ({ data: url.endsWith('/template') ? { template: true, ...body } : { policy } }));
+const waiting = { ...draft, drafted_by: 'admin-2', drafted_by_you: false };
+type Waiting = typeof waiting | null;
+function mount(policy: PublicationPolicy | null = null, pending: Waiting = null, pendingFails = () => false) {
+  get.mockImplementation(async (url: string) => {
+    if (url.endsWith('/drafts/pending') && pendingFails()) throw answered(503);
+    return { data: url.endsWith('/template') ? { template: true, ...body }
+      : url.endsWith('/drafts/pending') ? { draft: pending } : { policy } };
+  });
   const cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   return render(<QueryClientProvider client={cache}><PublicationPolicySection organizationId="school-1" /></QueryClientProvider>);
 }
@@ -27,13 +33,8 @@ async function loadTemplate() {
   fireEvent.click(screen.getByRole('button', { name: 'Load template as prefill' }));
   await screen.findByRole('button', { name: 'Save publication policy draft' });
 }
-async function saveDraft() {
-  await loadTemplate();
-  fireEvent.click(screen.getByRole('button', { name: 'Save publication policy draft' }));
-  await screen.findByRole('button', { name: 'Review and sign draft version 17' });
-}
 async function confirmSign() {
-  fireEvent.click(screen.getByRole('button', { name: 'Review and sign draft version 17' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Review and sign draft version 17' }));
   const dialog = await screen.findByRole('dialog');
   fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm signature' }));
 }
@@ -58,59 +59,77 @@ describe('publication policy receipts', () => {
     expect(screen.getByText(/"bulk_grade_draft_enabled": false/)).toBeInTheDocument();
   });
 
-  it('draft then sign sends the server id in order only after deliberate confirmation and receipt', async () => {
-    let resolveSign: (value: { data: PublicationPolicy }) => void = () => { throw new Error('not initialized'); };
-    post.mockResolvedValueOnce({ data: draft }).mockImplementationOnce(() => new Promise((resolve) => { resolveSign = resolve; }));
+  it('PPS-2 the drafter saves a draft and is offered no signature', async () => {
     mount();
     await loadTemplate();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Allow bulk grade drafts' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save publication policy draft' }));
-    await screen.findByRole('button', { name: 'Review and sign draft version 17' });
-    expect(post).toHaveBeenCalledTimes(1);
-    expect(post.mock.calls[0]).toEqual(['/academic-publication/policy/drafts', { ...body, bulk_grade_draft_enabled: true },
-      { headers: { 'Idempotency-Key': expect.any(String) } }]);
-    fireEvent.click(screen.getByRole('button', { name: 'Review and sign draft version 17' }));
-    expect(post).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(/Another holder of the policy capability must sign it/)).toBeInTheDocument();
+    expect(post.mock.calls).toEqual([['/academic-publication/policy/drafts', { ...body, bulk_grade_draft_enabled: true },
+      { headers: { 'Idempotency-Key': expect.any(String) } }]]);
+    expect(screen.queryByRole('button', { name: /Review and sign draft/ })).not.toBeInTheDocument();
+  });
+
+  it('PPS-4 the drafter who returns is told another holder must sign', async () => {
+    mount(null, { ...waiting, drafted_by_you: true });
+    expect(await screen.findByText(/You drafted version 17/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Review and sign draft/ })).not.toBeInTheDocument();
+  });
+
+  it('PPS-4 a second holder opens the waiting draft and signs it only after confirmation and receipt', async () => {
+    let resolveSign: (value: { data: PublicationPolicy }) => void = () => { throw new Error('not initialized'); };
+    post.mockImplementationOnce(() => new Promise((resolve) => { resolveSign = resolve; }));
+    mount(null, waiting);
+    fireEvent.click(await screen.findByRole('button', { name: 'Review and sign draft version 17' }));
+    expect(get).toHaveBeenCalledWith('/academic-publication/policy/drafts/pending');
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).not.toHaveBeenCalled();
     await confirmSign();
-    await waitFor(() => expect(post).toHaveBeenCalledTimes(2));
-    expect(post.mock.calls[1]).toEqual(['/academic-publication/policy/drafts/draft-17/sign', {},
+    await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+    expect(post.mock.calls[0]).toEqual(['/academic-publication/policy/drafts/draft-17/sign', {},
       { headers: { 'Idempotency-Key': expect.any(String) } }]);
-    expect(post.mock.calls[1][2]).not.toEqual(post.mock.calls[0][2]);
     expect(screen.queryByText(/Current signed publication policy:/)).not.toBeInTheDocument();
     await act(async () => resolveSign({ data: signed }));
     expect(await screen.findByText('Publication policy version 17 signed.')).toBeInTheDocument();
     expect(screen.getByText(/Current signed publication policy:/)).toHaveTextContent('admin-1');
+    expect(screen.queryByRole('button', { name: /Review and sign draft/ })).not.toBeInTheDocument();
+  });
+
+  it('a failed waiting-draft read is shown as failed with a retry, never as none waiting', async () => {
+    let failing = true;
+    mount(null, waiting, () => failing);
+    expect(await screen.findByText('Could not load. Try again.')).toBeInTheDocument();
+    failing = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: 'Review and sign draft version 17' })).toBeInTheDocument();
   });
 
   it('a stale refused sign shows its code and remains unsigned without a repeat', async () => {
-    post.mockResolvedValueOnce({ data: draft }).mockRejectedValueOnce(answered(409, 'ACADEMIC.POLICY.CONFLICT'));
-    mount(); await saveDraft(); await confirmSign();
+    post.mockRejectedValueOnce(answered(409, 'ACADEMIC.POLICY.CONFLICT'));
+    mount(null, waiting); await confirmSign();
     expect(await screen.findByText(/Refused: ACADEMIC.POLICY.CONFLICT/)).toHaveTextContent('draft is stale');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByRole('button', { name: 'Review and sign draft version 17' })).toBeDisabled();
     expect(screen.getByText(/No signed policy: grade entry is disabled/)).toBeInTheDocument();
     expect(screen.queryByText(/Current signed publication policy:/)).not.toBeInTheDocument();
-    expect(post).toHaveBeenCalledTimes(2);
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   for (const action of ['draft', 'sign'] as const) {
     it.each([
       ['5xx', answered(503)], ['408', answered(408)], ['lost answer', new Error('Network Error')],
     ])(`${action} %s is indeterminate and freezes the attempt, never reports signed or retries`, async (_label, error) => {
-      if (action === 'sign') post.mockResolvedValueOnce({ data: draft }).mockRejectedValueOnce(error);
-      else post.mockRejectedValueOnce(error);
-      mount();
-      if (action === 'sign') { await saveDraft(); await confirmSign(); }
+      post.mockRejectedValueOnce(error);
+      mount(null, action === 'sign' ? waiting : null);
+      if (action === 'sign') { await confirmSign(); }
       else { await loadTemplate(); fireEvent.click(screen.getByRole('button', { name: 'Save publication policy draft' })); }
       await screen.findByText(/Outcome indeterminate:/);
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       const references = screen.getByText(/Unresolved attempt:/).textContent;
       const calls = post.mock.calls.length;
       expect(screen.queryByText(/Current signed publication policy:/)).not.toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'Allow bulk grade drafts' })).toBeDisabled();
+      if (action === 'draft') expect(screen.getByRole('checkbox', { name: 'Allow bulk grade drafts' })).toBeDisabled();
       fireEvent.click(screen.getByRole('button', { name: 'Reload signed policy' }));
       await waitFor(() => expect(get.mock.calls.length).toBeGreaterThan(2));
       expect(screen.getByText(/Unresolved attempt:/).textContent).toBe(references);
@@ -120,7 +139,7 @@ describe('publication policy receipts', () => {
   }
 
   it('does not treat an unsigned sign response as a signature receipt', async () => {
-    mount(); await saveDraft(); await confirmSign();
+    mount(null, waiting); await confirmSign();
     await screen.findByText(/Outcome indeterminate:/);
     expect(screen.queryByText(/Current signed publication policy:/)).not.toBeInTheDocument();
   });

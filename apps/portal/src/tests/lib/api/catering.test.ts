@@ -178,6 +178,12 @@ describe('api/catering', () => {
     expect(result[0]).toEqual({ type: 'Vegetarian', count: 7 });
   });
 
+  // FR-014 DL-5: a failed read is never an empty diet view.
+  it('fetchDietaryRequirements rejects when the read fails', async () => {
+    mockGet.mockRejectedValue(new Error('read failed'));
+    await expect(fetchDietaryRequirements()).rejects.toThrow('read failed');
+  });
+
   it('fetchDietaryRequirements returns empty array when data is falsy', async () => {
     mockGet.mockResolvedValue({ data: null });
     const result = await fetchDietaryRequirements();

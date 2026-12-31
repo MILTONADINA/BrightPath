@@ -1,0 +1,30 @@
+{
+  "verdict": "PARTIAL",
+  "head": "d2d9d3a50b (code head; the commit carrying this report sits on top of it)",
+  "base": "origin/dev at 69af72fa8f. feature/q-integration-7-20261229 is not on origin; 714f011b3f is already in dev, as is 1fafd7060c.",
+  "in": [
+    {
+      "piece": "campus services (8f43238f8b)",
+      "merge": "d2d9d3a50b",
+      "regenerated": "operation catalogue, census pins, shared projection, Dart contract SDK (mobile SDK unchanged); openapi.json matched a fresh export",
+      "tsc": "backend tsc --noEmit: no diagnostics",
+      "migrations_added": 0
+    }
+  ],
+  "out": [
+    {
+      "piece": "wave f route tests (8c7acd7d7e)",
+      "reason": "Two different tables named public.school_record_publications: 20261223002500_nb_platform_ops_governed_records.sql (this piece) and 20261229202800_nb_staffing_school_records.sql (dev). Prisma validate fails on the duplicate model, tsc fails, and the migrations cannot both replay. Fixing it means renaming a table, which is a repair."
+    },
+    {
+      "piece": "procurement approver binding (9dbe709f13)",
+      "reason": "Dev reverted finance governance and procurement (e5cd19f4f0, ba233bbd84: unregistered money JSON, gate 72). A merge conflicts as modify/delete on four product files and does not bring back the unchanged governance controller, store helpers or migrations 20261223204000 and 20261223205000. Restoring them is a repair."
+    }
+  ],
+  "hand_lines": [
+    "backend/src/common/tenancy/G3.3.catalogue-scope-census.pins.json: kept both deciderCounts keys (SchoolCapabilityGuard 43 from dev, SchoolGrantDoor 3 from campus); counts then confirmed by scripts/census-pins.mjs",
+    "backend/src/common/guards/release-operation-disabled.census.G5.5.pins.json: conflict cleared to dev's side, then rewritten by scripts/census-pins.mjs (3295, 226)"
+  ],
+  "tests_run": "none (brief rule 1)",
+  "toolchain_note": "Installed in this container only: Dart 3.14.0, rsync, and the generator 7.20.0 jar from the Google Maven Central mirror (sha1 checked) after repo1.maven.org answered 429."
+}

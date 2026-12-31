@@ -77,8 +77,17 @@ const BASELINE_FILE = 'scripts/migration-rls-baseline.json';
 // no tenant_id, deny-direct, service_role SELECT/INSERT only, update, delete and truncate refused by triggers).
 // Approval: supervisor ruling 2026-12-23, owner confirms before main (ledger BM-024, BM-166); review
 // merge-receipts/verifier-integration-2-d1ca5a48ad.json, both entries SAFE; with wiring wave a2 -> 128.
-export const ALLOWLIST_SIZE = 128;
-export const ALLOWLIST_SHA256 = '061226695ee6153ca5cca59b9c1cd031c46200e9d5e49c430c41b47b2899c6d2';
+// 2026-12-30 wave b: +4 PLATFORM_CONTROL_PLANE security_profile_version_{drafts,publications} and
+// redirect_allowlist_version_{drafts,publications} (20261229225300, 20261229225400; feature 33 FR-031, FR-032);
+// review merge-receipts/review-wave-b-tables-0f70f800a9.md -> 132.
+// 2026-12-29 b1229 billing (ledger BM-189): +1 PLATFORM_CONTROL_PLANE entry billing_term_calendars
+// (20261229210200_platform_billing_period_snapshots.sql; a calendar belongs to a country, no tenant data; class judged
+// SAFE in docs/evidence/cloud-verify-b1229-calendar-table-report.json on feature/cloud-verify-b1229-calendar-table;
+// supervisor ruling 2026-12-23, owner confirms before main) -> 127.
+// Join 8d: size and digest recomputed from the merged allowlist file.
+// Join 8ac: size and digest as the check computes them (132 from dev plus billing_term_calendars).
+export const ALLOWLIST_SIZE = 133;
+export const ALLOWLIST_SHA256 = 'c897bf5d99087598837fbd72c7f12726bf211fceb4c83934e67da47059d38bb1';
 const MIN_MIGRATIONS = 150;
 const MIN_PUBLIC_TABLES = 300;
 // The baseline may only shrink: lower this when entries are fixed, never raise.

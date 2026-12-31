@@ -44,6 +44,9 @@ export function matches(row: Row, where: Where | undefined): boolean {
     const c = cond as Record<string, unknown>;
     if ('in' in c && !(c.in as unknown[]).includes(value)) return false;
     if ('not' in c && value === c.not) return false;
+    // A Postgres array column: `has` is membership, as Prisma applies it.
+    if ('has' in c && !(Array.isArray(value) && value.includes(c.has)))
+      return false;
     if ('lte' in c && !(value instanceof Date && value <= (c.lte as Date)))
       return false;
     // `gt` is a time bound (Date) or the keyset cursor of a paged grant read

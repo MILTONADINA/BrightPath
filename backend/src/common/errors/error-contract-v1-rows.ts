@@ -235,6 +235,8 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.ACADEMIC_TERM_IN_USE, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_TERM_LABEL_TOO_LONG, 'fail_safe'),
     v1(ErrorCode.ACADEMIC_POLICY_NOT_SIGNED, 'fail_safe'),
+    v1(ErrorCode.ACADEMIC_POLICY_SELF_SIGN_FORBIDDEN, 'fail_safe'),
+    v1(ErrorCode.ACADEMIC_POLICY_DRAFTER_UNRECORDED, 'fail_safe'),
     v1(ErrorCode.ACCESS_AUTHORITY_DENIED, 'fail_safe'),
     v1(ErrorCode.ACCESS_GRANT_CEILING_EXCEEDED, 'fail_safe'),
     v1(ErrorCode.ACCESS_GRANT_DUPLICATE, 'fail_safe'),

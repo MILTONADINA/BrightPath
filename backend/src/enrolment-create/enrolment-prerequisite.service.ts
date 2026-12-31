@@ -1,15 +1,18 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
-import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 import { enrolmentGrantScope } from './enrolment-grant-scope.helper';
+import {
+  prerequisiteDigest,
+  writePrerequisiteRecord,
+} from './enrolment-prerequisite-write.helper';
 import {
   assertLearnerAtSchool,
   intentReused,
   loadPublishedPolicy,
+  prerequisiteKindNotConfigured,
   prerequisiteNotConfigured,
 } from './enrolment-create-helper';
 import { CreateEnrolmentPrerequisiteDto } from './dto/create-enrolment-prerequisite.dto';
@@ -74,53 +77,18 @@ export class EnrolmentPrerequisiteService {
           dto.learner_id,
         );
 
-        try {
-          const row = await tx.enrolment_prerequisite_records.create({
-            data: {
-              tenant_id: tenantId,
-              organization_id: dto.organization_id,
-              learner_id: dto.learner_id,
-              prerequisite_kind: dto.prerequisite_kind,
-              authorized_by: actorId,
-              intent_id: dto.intent_id,
-              request_digest: digest,
-            },
-          });
-          await this.audit.logAwait(
-            {
-              tenantId,
-              userId: actorId,
-              action: 'CREATE',
-              resourceType: 'EnrolmentPrerequisiteRecord',
-              resourceId: row.id,
-              schoolId: dto.organization_id,
-              changes: { prerequisite_kind: dto.prerequisite_kind },
-            },
-            { tx },
-          );
-          return recordView(row);
-        } catch (error) {
-          throw mapPrerequisiteWriteError(error);
-        }
+        return recordView(
+          await writePrerequisiteRecord(
+            tx,
+            (params) => this.audit.logAwait(params, { tx }),
+            tenantId,
+            actorId,
+            dto,
+          ),
+        );
       },
     );
   }
-}
-
-function prerequisiteKindNotConfigured() {
-  return new ConflictException({
-    code: 'ENROLMENT_PREREQUISITE_KIND_NOT_CONFIGURED',
-    message:
-      'The prerequisite kind is not one the school published policy names',
-  });
-}
-
-function prerequisiteDigest(dto: CreateEnrolmentPrerequisiteDto) {
-  return idempotencyFingerprint('enrolment-prerequisite-authorize', {
-    organization_id: dto.organization_id,
-    learner_id: dto.learner_id,
-    prerequisite_kind: dto.prerequisite_kind,
-  });
 }
 
 function recordView(row: {
@@ -139,15 +107,4 @@ function recordView(row: {
     authorized_at: row.authorized_at.toISOString(),
     consumed: row.consumed_at !== null,
   };
-}
-
-/** A unique violation here is a concurrent authorization with the same intent. */
-function mapPrerequisiteWriteError(error: unknown): unknown {
-  if (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    error.code === 'P2002'
-  ) {
-    return intentReused();
-  }
-  return error;
 }

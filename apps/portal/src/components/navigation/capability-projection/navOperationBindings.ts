@@ -158,6 +158,17 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // Feature 38 FR-015.b: the page calls only /transport/handover-authorities
+  // routes, each @AdmitsSchoolGrant of this named grant. Appended last.
+  '/transport/handover-authorities': 'transport.handover_authority.manage',
+  // J172: CaptureSettingsManagePage calls only /staff/capture-settings, admitted
+  // by this named school grant (work-leave-capture-settings.controller.ts).
+  '/hr/work-leave/capture-settings': 'employment.capture.configure',
+  // Feature 09 (J009, J010): the draft and list routes admit this stored school
+  // grant (requireCommAuthor, communication/audiences/comm-lifecycle.helper.ts).
+  // The school-named approver's way in is in NAV_ALSO_ADMITS.
+  '/communication/audiences': 'communication.dispatch',
+  '/communication/quiet-hours': 'communication.dispatch',
 });
 
 /**
@@ -168,6 +179,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
+  '/communication/audiences': 'BP-COMMS-AUDIENCE-PUBLISH-001',
+  '/communication/quiet-hours': 'BP-COMMS-QUIET-HOURS-SIGN-001',
 });
 
 /** Does `admitted` open `route`, whose binding is `bound`? */

@@ -4,6 +4,7 @@ import {
   INestApplication,
   Logger,
   RequestMethod,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { GUARDS_METADATA, METHOD_METADATA } from '@nestjs/common/constants';
 import { Reflector } from '@nestjs/core';
@@ -15,16 +16,21 @@ import { MFA_PROOF_MODE_KEY } from '../auth/mfa-proof.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
 import { routeContext } from '../common/testing/app-module-routes.spec-helper';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import { RESPONSE_DTO_KEY } from '../common/validation/response-projection';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
-import type { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
-import type { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
-import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
+import {
+  buildGateIndex,
+  decideCatalogueGate,
+} from '../release-catalogue/release-catalogue-gate.helper';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
+import type { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
+import { ReleaseCatalogueGateService } from '../release-catalogue/release-catalogue-gate.service';
+import type { ReleaseCatalogueAdmissionService } from '../release-catalogue/release-catalogue-admission.service';
 import { PriceListController } from './price-list.controller';
 import { PriceListService } from './price-list.service';
 import { SchoolOfferController } from './school-offer.controller';
@@ -265,6 +271,26 @@ describe('price list routes (FR-031, FR-032)', () => {
   });
 
   it.each([
+    ['a region outside the three', { countries: { KE: 'MARS' } }],
+    ['a country code that is not two capitals', { countries: { ke: 'KENYA' } }],
+    ['a nested country value', { countries: { KE: [] } }],
+    ['prices that are not a price list', { prices: { KENYA: [] } }],
+    ['trial terms that are not terms', { terms: { length_days: [] } }],
+  ])('refuses a region map draft with %s', async (_name, change) => {
+    await http()
+      .post('/platform/pricing/versions')
+      .send({
+        kind: 'region_map',
+        effective_at: priceDraft.effective_at,
+        intent_id: 'i-6',
+        countries: { KE: 'KENYA' },
+        ...change,
+      })
+      .expect(400);
+    expect(lists.draft).not.toHaveBeenCalled();
+  });
+
+  it.each([
     ['a price sent by the caller', { price_amount: '1.00' }],
     ['no tax code', { tax_code: undefined }],
     ['a tax rate of one', { tax_rate: '1' }],
@@ -348,6 +374,7 @@ describe('price list routes (FR-031, FR-032)', () => {
     ['a tax code over 50 characters', { tax_code: 'T'.repeat(51) }],
     ['a terms reference under 3 characters', { terms_ref: 'ab' }],
     ['entitlements that are not an object', { entitlements: 'all' }],
+    ['a nested entitlement value', { entitlements: { grades: { x: [] } } }],
   ])('refuses an offer draft with %s', async (_name, change) => {
     await http()
       .post(`/platform/pricing/schools/${ID}/offers`)
@@ -432,7 +459,7 @@ describe('price list routes (FR-031, FR-032)', () => {
   });
 
   it.each(ROUTES.map((r) => [r[2], r[3], r[0], r[1]] as const))(
-    'a release-restricted runtime refuses %s %s until it is catalogued',
+    'a release-restricted runtime refuses %s %s while no manifest admits it',
     async (method, path, controller, name) => {
       const warn = jest
         .spyOn(Logger.prototype, 'warn')
@@ -459,24 +486,65 @@ describe('price list routes (FR-031, FR-032)', () => {
             controller,
             handler: handlerOf(controller, name),
           });
-        const caught: unknown = await guardOver(RELEASE_CATALOGUE_ENTRIES)
+        // Without a row for the binding the catalogue gate itself refuses it.
+        const without = RELEASE_CATALOGUE_ENTRIES.filter(
+          (e) => e.binding !== binding,
+        );
+        expect(without.length).toBe(RELEASE_CATALOGUE_ENTRIES.length - 1);
+        const caught: unknown = await guardOver(without)
           .canActivate(context())
           .catch((e: unknown) => e);
         expect(caught).toBeInstanceOf(DomainException);
         expect((caught as DomainException).code).toBe(
           ErrorCode.RELEASE_OPERATION_DISABLED,
         );
-        // Control: a typed entry for exactly this binding is what admits it,
-        // so the binding listed for the catalogue owner is the served one.
-        const typed = RELEASE_CATALOGUE_ENTRIES.find(
-          (e) => e.deny_only !== true && e.operation_class !== 'GENERIC_SYNC',
-        );
+        // With its row the gate only defers; the release admission decides,
+        // and with no admitted manifest it refuses.
         await expect(
-          guardOver([{ ...typed!, binding }]).canActivate(context()),
+          guardOver(RELEASE_CATALOGUE_ENTRIES).canActivate(context()),
         ).resolves.toBe(true);
+        expect(() =>
+          new ReleaseAdmissionGuard(new Reflector()).canActivate(context()),
+        ).toThrow(ServiceUnavailableException);
       } finally {
         process.env.NODE_ENV = env;
         warn.mockRestore();
+      }
+    },
+  );
+
+  it.each(ROUTES.map((r) => [r[2], r[3], r[0], r[1]] as const))(
+    'a release-restricted runtime refuses %s %s: its row is admitted by nothing',
+    (method, path, controller, name) => {
+      const binding = `${method} /api/v1${path}`;
+      const rows = RELEASE_CATALOGUE_ENTRIES.filter(
+        (entry) => entry.binding === binding,
+      );
+      expect(rows.map((row) => row.operation_class)).toEqual(['BUSINESS_HTTP']);
+      expect(
+        decideCatalogueGate({
+          binding,
+          index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
+          admitted: new Set(),
+        }),
+      ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
+      const production = jest.replaceProperty(
+        process.env,
+        'NODE_ENV',
+        'production',
+      );
+      try {
+        expect(() =>
+          new ReleaseAdmissionGuard(new Reflector()).canActivate(
+            routeContext({
+              binding,
+              controller,
+              handler: handlerOf(controller, name),
+            }),
+          ),
+        ).toThrow(ServiceUnavailableException);
+      } finally {
+        production.restore();
       }
     },
   );

@@ -1023,7 +1023,6 @@ GET /api/v1/payroll/payslips/:payslipId
 GET /api/v1/payroll/runs
 GET /api/v1/payroll/runs/:runId
 GET /api/v1/payroll/runs/:runId/aggregates
-GET /api/v1/payroll/runs/:runId/bank-exports/:exportId
 GET /api/v1/payroll/runs/:runId/employees/:employeeId/payslip
 GET /api/v1/payroll/runs/:runId/payment-summary
 GET /api/v1/payroll/runs/:runId/recovery/instructions
@@ -2526,7 +2525,6 @@ POST /api/v1/payments/stripe/refund
 POST /api/v1/payroll/payment-reconciliations
 POST /api/v1/payroll/runs
 POST /api/v1/payroll/runs/:runId/approvals
-POST /api/v1/payroll/runs/:runId/bank-exports
 POST /api/v1/payroll/runs/:runId/calculations
 POST /api/v1/payroll/runs/:runId/corrections
 POST /api/v1/payroll/runs/:runId/corrections/:correctionId/approval

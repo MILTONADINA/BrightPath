@@ -11,6 +11,7 @@
  * one first-release entry's class in memory; no catalogue source is edited.
  */
 import { mkdtempSync } from '../../test/temp-root';
+import { SentryService } from '../common/monitoring/sentry.service';
 import {
   chmodSync,
   readFileSync,
@@ -32,6 +33,7 @@ import {
 import { APP_GUARD, APP_INTERCEPTOR, Reflector } from '@nestjs/core';
 import { BffResponseFenceInterceptor } from './release-response-scope.interceptor';
 import { Test } from '@nestjs/testing';
+import { PATH_METADATA } from '@nestjs/common/constants';
 import { of } from 'rxjs';
 import request = require('supertest');
 import type { Request } from 'express';
@@ -47,6 +49,7 @@ import {
   isReleaseRestrictedRuntime,
 } from '../common/guards/release-admission.guard';
 import { ReleaseOperationGuard } from '../common/guards/release-operation.guard';
+import { SentryService } from '../common/monitoring/sentry.service';
 import { RELEASE_AUTHORITY_PROBE_KEY } from '../common/decorators/release-authority-probe.decorator';
 import type { CatalogueEntry } from '../common/release-operation-catalogue.helper';
 import {
@@ -55,6 +58,7 @@ import {
 } from '../common/testing/app-module-routes.spec-helper';
 import { discoverReleaseControllers } from '../release-catalogue/adr007-release-inventory.helper';
 import { handlerBindings } from '../release-catalogue/release-catalogue-binding.helper';
+import { reachableIds } from '../release-catalogue/release-catalogue-excluded-family.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReleaseDisableStateService } from '../release-control/release-disable-state.service';
 import { RELEASE_CATALOGUE_ENTRIES } from '../release-catalogue/release-catalogue.entries';
@@ -510,6 +514,26 @@ function firstRelease(entry: CatalogueEntry): boolean {
     ].includes(entry.catalogue_operation_id)
   );
 }
+/**
+ * DESIGNED refusals (supervisor ruling 2026-12-23, owner confirms before main):
+ * each sign-up ceremony operation is refused in a release-restricted runtime
+ * while its register row is pending. Blocks-main BM-041 (no register row) and
+ * BM-049 (no ADR-007 pre-principal admission yet). Named one by one; never a
+ * prefix or a class, and never a member of GAP_OPERATIONS.
+ */
+const PENDING_CEREMONY: ReadonlyMap<string, string> = new Map([
+  ['signup.intent.bootstrap', 'would create one anonymous sign-up custody'],
+  ['signup.intent.resume', "would read the caller's own sign-up stage"],
+  ['signup.person.register', 'would register one person with a password'],
+  ['signup.person.confirm', "would confirm that person's mailbox"],
+  [
+    'signup.school.open',
+    'would open one school with a trial and the founder grant',
+  ],
+  ['signup.school-offer.read', "would read the owner's own school offer"],
+]);
+const PENDING_SITE =
+  'backend/src/common/guards/release-admission.guard.ts (ReleasePendingRegistration)';
 const GAP_OPERATIONS = new Set([
   'meta.version_policy.check',
   'public.lead.contact_submit',
@@ -557,6 +581,23 @@ function classify(
         `UNCLASSIFIED REFUSAL ${entry.catalogue_operation_id} ${channel} ${reason}`,
       );
     return { classification: 'DESIGNED' as const, ...added.bearerRefusal };
+  }
+  const pending = PENDING_CEREMONY.get(entry.catalogue_operation_id);
+  if (pending !== undefined) {
+    if (reason !== 'RELEASE.OPERATION.DISABLED')
+      throw new Error(
+        `UNCLASSIFIED REFUSAL ${entry.catalogue_operation_id} ${channel} ${reason}`,
+      );
+    return {
+      classification: 'DESIGNED' as const,
+      // The offer read has a principal, so only its missing register row holds it.
+      citation: `docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md INV-AUTHZ-566 (${pending}); ${
+        entry.catalogue_operation_id === 'signup.school-offer.read'
+          ? 'blocks-main BM-041'
+          : 'blocks-main BM-041 and BM-049; supervisor ruling 2026-12-23, owner confirms before main'
+      }`,
+      refusal_site: PENDING_SITE,
+    };
   }
   if (entry.deny_only === true)
     return {
@@ -691,6 +732,21 @@ function profilesWithout(omitted: ReadonlySet<string>): SelectableManifest[] {
     ),
   ];
 }
+/** What a release can sign today: list A, the release TCB, their dependencies. */
+function notSignableToday(): ReadonlySet<string> {
+  const signable = reachableIds(RELEASE_CATALOGUE_ENTRIES, {
+    requirementIds: new Set([
+      ...firstReleaseRequirements,
+      'BP-RELEASE-TCB-001',
+    ]),
+    operationIds: new Set(),
+  });
+  return new Set(
+    RELEASE_CATALOGUE_ENTRIES.map((e) => e.catalogue_operation_id).filter(
+      (id) => !signable.has(id),
+    ),
+  );
+}
 function isProbe(route: CompiledRoute): boolean {
   return (
     reflector.getAllAndOverride<boolean>(RELEASE_AUTHORITY_PROBE_KEY, [
@@ -705,6 +761,7 @@ function expected(
 ): CensusRow['expected'] {
   return channel === 'BEARER' ||
     entry.deny_only === true ||
+    PENDING_CEREMONY.has(entry.catalogue_operation_id) ||
     entry.operation_class === 'SCHEDULED_JOB' ||
     entry.operation_class === 'GENERIC_SYNC'
     ? 'REFUSED'
@@ -851,9 +908,16 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
           .filter((route) => route.controller === controller)
           .map((route) => (route.binding.match(/:/g) ?? []).length),
       );
+    // Among equals the longer fixed path goes first: sync/retained-reports has
+    // its own parameter route, yet must register before POST sync/:table.
+    const fixedDepth = (controller: CompiledRoute['controller']) =>
+      String(reflector.get(PATH_METADATA, controller)).split('/').length;
     const controllers = [
       ...new Set(routes.map((route) => route.controller)),
-    ].sort((a, b) => specificity(a) - specificity(b));
+    ].sort(
+      (a, b) =>
+        specificity(a) - specificity(b) || fixedDepth(b) - fixedDepth(a),
+    );
     const bootLogs = jest.spyOn(Logger.prototype, 'log');
     const builder = Test.createTestingModule({
       imports: [ReleaseAuthorityModule],
@@ -874,13 +938,23 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
           useValue: RELEASE_CATALOGUE_ENTRIES,
         },
         { provide: ReleaseCatalogueAdmissionService, useValue: {} },
+        // Controller filters that report 5xx (boarding) take this from DI; the
+        // auto-mock is `{}`, which turns a 503 refusal into a 500.
+        {
+          provide: SentryService,
+          useValue: { captureException: () => undefined },
+        },
         {
           provide: ReleaseDisableStateService,
           useValue: { isDisabledFresh: async () => false },
         },
       ],
     })
-      .useMocker(() => ({}))
+      // A boarding route's filter reports a 5xx refusal; without this member
+      // the census would read its 503 as a 500.
+      .useMocker((token) =>
+        token === SentryService ? { captureException: () => undefined } : {},
+      )
       .overrideProvider(PrismaService)
       .useValue(fakePrisma)
       .overrideProvider(ReleaseAuthorityStore)
@@ -1068,6 +1142,38 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
     expect(covered.length).toBeGreaterThan(0);
   }, 180_000);
 
+  it.each([...PENDING_CEREMONY.keys()])(
+    'INV-AUTHZ-566 %s answers the disabled 404 before any release authority, never a 503',
+    async (id) => {
+      if (!app) throw new Error('Nest application did not initialize');
+      const entry = entries.find((e) => e.catalogue_operation_id === id);
+      if (!entry) throw new Error(`${id}: not catalogued`);
+      const ingress = jest.spyOn(
+        app.get(ReleaseAuthorityGate),
+        'admitRestricted',
+      ); // call-through
+      const saved = manifests;
+      const omitted = notSignableToday();
+      expect(omitted.has(id)).toBe(true);
+      manifests = profilesWithout(omitted);
+      try {
+        current = { entry, channel: 'NONE', principal: 'NONE' };
+        reached = false;
+        const response = await censusRequest(app, entry, 'NONE');
+        expect([
+          response.status,
+          response.body.code,
+          reached,
+          ingress.mock.calls.length,
+        ]).toEqual([404, 'RELEASE.OPERATION.DISABLED', false, 0]);
+      } finally {
+        manifests = saved;
+        ingress.mockRestore();
+      }
+    },
+    60_000,
+  );
+
   it('executes every catalogue entry/channel and matches the classified committed matrix', async () => {
     if (!app) throw new Error('Nest application did not initialize');
     const gate = app.get(ReleaseAuthorityGate);
@@ -1093,7 +1199,12 @@ describe('INV-AUTHZ-167 production-mode admission census', () => {
         ]);
         expect(seenChannel).toBe(channel === 'NONE' ? null : channel);
         const observed = reached ? 'ADMITTED' : 'REFUSED';
-        const responseCode: unknown = response.body.code;
+        // The boarding envelope, and a route with its own filter, nest the code under `error`.
+        const body = response.body as {
+          code?: unknown;
+          error?: { code?: unknown };
+        };
+        const responseCode = body.code ?? body.error?.code;
         const code = typeof responseCode === 'string' ? responseCode : null;
         const reason =
           observed === 'ADMITTED'

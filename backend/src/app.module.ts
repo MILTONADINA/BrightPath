@@ -15,6 +15,7 @@ import { PrincipalCapabilitiesModule } from './auth/principal-capabilities.modul
 import { RoleGrantsModule } from './auth/role-grants/role-grants.module';
 import { ApproverGrantsHttpModule } from './approver-grants/approver-grants-http.module';
 import { SchoolCapabilityGrantsModule } from './school-capability-grants/school-capability-grants.module';
+import { SchoolCapabilityReadsModule } from './school-capability-grants/school-capability-reads.module';
 import { UsersModule } from './users/users.module';
 import { AcademicModule } from './academic/academic.module';
 import { FinanceModule } from './finance/finance.module';
@@ -98,6 +99,7 @@ import { RecruitmentModule } from './recruitment/recruitment.module';
 import { AlumniOutcomesModule } from './alumni-outcomes/alumni-outcomes.module';
 import { TertiaryModule } from './tertiary/tertiary.module';
 import { BoardingModule } from './boarding/boarding.module';
+import { BoardingDietLimitsModule } from './boarding/boarding-diet-limits.module';
 import { DisciplinaryModule } from './disciplinary/disciplinary.module';
 import { WaveMWiringModule } from './wiring/wave-m.wiring.module';
 import { TvetModule } from './tvet/tvet.module';
@@ -118,6 +120,7 @@ import { DepartmentsModule } from './departments/departments.module';
 import { AssignmentsModule } from './assignments/assignments.module';
 import { ExamsModule } from './exams/exams.module';
 import { UniversityModule } from './university/university.module';
+import { ResearchCatalogueModule } from './university/research-catalogue/research-catalogue.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LabModule } from './lab/lab.module';
 import { SettingsModule } from './settings/settings.module';
@@ -155,7 +158,10 @@ import { ReportProjectionModule } from './reports/report-projection.module';
 import { WinstonLoggerModule } from './common/logger/winston.config';
 import { SubscriptionModule } from './subscriptions/subscription.module';
 import { SaasLifecycleModule } from './subscriptions/lifecycle/saas-lifecycle.module';
+import { PlatformBillingModule } from './platform-billing/platform-billing.module';
+import { PlanCatalogueModule } from './plan-catalogue/plan-catalogue.module';
 import { SubscriptionGuard } from './common/guards/subscription.guard';
+import { SchoolReadOnlyGuard } from './school-standing/school-read-only.guard';
 import { AppThrottlerGuard } from './common/guards/app-throttler.guard';
 import { EnumerationSignalInterceptor } from './common/security-signals/enumeration-signal.interceptor';
 import { LoginBudgetGuard } from './common/session-custody/login-budget.guard';
@@ -195,6 +201,8 @@ import { AutomationWorkflowsModule } from './communication/automation-workflows.
 import { MiscModule } from './misc/misc.module';
 import { ImportModule } from './import/import.module';
 import { AcademicPublicationModule } from './academic-publication/academic-publication.module';
+import { CommAudienceModule } from './communication/audiences/comm-audience.module';
+import { CommQuietHoursPolicyModule } from './communication/quiet-hours-policy/comm-quiet-hours-policy.module';
 import { DomainPersistenceModule } from './domain-persistence/domain-persistence.module';
 import { ReleaseActivationModule } from './release-activation/release-activation.module';
 import { ReleaseAuthorityModule } from './release-authority/release-authority.module';
@@ -207,7 +215,14 @@ import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
+import { BoardingAssignmentsModule } from './boarding/boarding-assignments.module';
+import { HrStaffAssignmentsModule } from './staff/hr-staff-assignments.module';
+import { SignupIntegrationModule } from './signup-integration/signup-integration.module';
+import { CommercialPolicyModule } from './commercial-policies/commercial-policy.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
+import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
+import { WaveBWiringModule } from './wiring/wave-b.wiring.module';
+import { PlatformPricingModule } from './platform-pricing/platform-pricing.module';
 
 @Module({
   imports: [
@@ -243,10 +258,13 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     NotificationModule,
     CalendarModule,
     AuthModule,
+    SignupIntegrationModule,
+    CommercialPolicyModule,
     PrincipalCapabilitiesModule,
     RoleGrantsModule,
     ApproverGrantsHttpModule,
     SchoolCapabilityGrantsModule,
+    SchoolCapabilityReadsModule,
     UsersModule,
     AcademicModule,
     FinanceModule,
@@ -316,6 +334,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     RecruitmentModule,
     TertiaryModule,
     BoardingModule,
+    BoardingDietLimitsModule,
     DisciplinaryModule,
     WaveMWiringModule,
     TvetModule,
@@ -334,6 +353,7 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     AssignmentsModule,
     ExamsModule,
     UniversityModule,
+    ResearchCatalogueModule,
     LearnerMembershipModule,
     WaveNWiringModule,
     UniversityStructureVersionsModule,
@@ -370,6 +390,8 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     EntitlementsModule,
     TenancyLifecycleModule,
     PlatformTenantLifecycleModule,
+    // FR-031/FR-034: price list and school offers, operator only; DISABLED in
+    // the release catalogue until a signed manifest admits them.
     LmsModule,
     LmsOfflineExperienceModule,
     OfflineModule,
@@ -400,6 +422,8 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     SecurityOpsModule,
     ContentModule,
     BillingModule,
+    PlatformBillingModule,
+    PlanCatalogueModule,
     UniversityExamsModule,
     TertiaryAttendanceModule,
     ExamTimetableSlotsModule,
@@ -410,6 +434,9 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     AutomationWorkflowsModule,
     ImportModule,
     AcademicPublicationModule,
+    // Feature 09 (J009, J010): listing is not enabling.
+    CommAudienceModule,
+    CommQuietHoursPolicyModule,
     DomainPersistenceModule,
     // Feature 15: release activation state machine + versioned announcements.
     ReleaseActivationModule,
@@ -426,7 +453,12 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     ApiReplayModule,
     PrivacyRightsModule,
     WaveA1WiringModule,
+    BoardingAssignmentsModule,
+    HrStaffAssignmentsModule,
     WaveA2WiringModule,
+    EnrolmentPrerequisiteReadsWiringModule,
+    WaveBWiringModule,
+    PlatformPricingModule,
   ],
   controllers: [AppController],
   providers: [
@@ -489,6 +521,9 @@ import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
     { provide: APP_GUARD, useClass: AuthorityFieldGuard },
     // Global subscription enforcement guard (SG-3)
     // Runs after auth guards; skipped for @Public() and @SkipSubscription() routes
+    // INV-AUTHZ-555: a school past its practice trial is read-only. Must stay
+    // ahead of SubscriptionGuard, which it informs for trial schools.
+    { provide: APP_GUARD, useClass: SchoolReadOnlyGuard },
     { provide: APP_GUARD, useClass: SubscriptionGuard },
     // Global forced-password-change enforcement (server-side). 403s a flagged
     // user (profiles.must_change_password) on every route except @Public() and

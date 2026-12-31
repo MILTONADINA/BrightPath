@@ -1,0 +1,17 @@
+{
+  "id": "brightpath-price-list",
+  "version": 1,
+  "status": "practice-candidate",
+  "quantityBasis": "active-student",
+  "paymentTiming": "prepaid",
+  "moduleCoverage": "all",
+  "setupFee": "none",
+  "sms": { "charging": "at-cost", "trialAllowance": null },
+  "trial": { "days": 30, "paymentDetailsRequired": false },
+  "tax": { "rate": null },
+  "regions": [
+    { "id": "kenya", "label": "Kenya", "currency": "KES", "perStudent": "100", "minimum": "7500", "period": "term" },
+    { "id": "rest-of-africa", "label": "Rest of Africa", "currency": "USD", "perStudent": "0.80", "minimum": "60", "period": "term" },
+    { "id": "rest-of-world", "label": "Everywhere else", "currency": "USD", "perStudent": "2", "minimum": "100", "period": "month" }
+  ]
+}

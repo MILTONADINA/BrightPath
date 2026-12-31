@@ -1,18 +1,19 @@
 {
   "verdict": "PARTIAL",
-  "head": "066c63ac00",
+  "head": "c23f958a01",
   "head_note": "code head; this report is the next commit",
-  "base": "ad77499c94 merged with origin/dev 7901315941 and 813493518a (MENU-READY). origin/dev moved to e2c85bb443 during the session and was not merged (verdict first).",
+  "base": "ad77499c94 merged with origin/dev 7901315941 and 813493518a (MENU-READY). origin/dev moved to e2c85bb443 during the session and was not merged (verdict first). Comparisons below are against a clean worktree of 7901315941.",
   "items": {
     "merge": "done. Two conflicts in release-catalogue kept both sides; a duplicated ENROLMENT_PREREQUISITE_READ block (entries.ts) and duplicated institution-model.communication.compose/dispatch entries (school-capability.catalogue.ts, a compile error) were removed; generated files rewritten with their writers.",
     "ruling_1_evidence_reads": "done for the six reads: alumni.outcome_evidence.read through RolesGuard's grant door (alumni-metric-values-, -geography-, -journey-evidence.controller.ts GET handlers); no role label admits a read; own school only; support session refused. MISSING: the named approver's read of drafts (no draft read route exists). Submit and publish keep their previous role gate (not named by the ruling).",
-    "ruling_2_restricted_funds": "NOT BUILT: update and close taking effect only after a named approver needs stored pending changes (migration). Routes unchanged (finance/restricted-funds.controller.ts:58-110, restricted-funds.service.ts). Only their decider and paging mode were added.",
+    "ruling_2_restricted_funds": "NOT BUILT: update and close must take effect only after a named approver; model restricted_funds (backend/prisma/schema.prisma) and migration 20261229213400 hold status, approved_by and closed_by only, with no column for a proposed change or close and its proposer, so this needs a migration. Also not built: read by the named approver. Current routes: finance/restricted-funds.controller.ts. Decider added is truthful today: alumni/alumni-oec.providers.ts:22-26 binds StoredAlumniOecGrantResolver (the controller resolves the actor). The list now writes audit through the PolicyAuditWriter port and no longer imports AuditService (INV-VERIFY-202 green).",
     "ruling_3_alumnus_feedback": "done: unchanged, keeps refusing; one line in feature 48 (FB-1).",
-    "ruling_4_retention_exceptions": "NOT BUILT: an exception record with reason, scope, end date, drafter and approver needs a table (migration). The two capability ids were not added (they would grant nothing). tenancy-lifecycle.module.ts:114 and :118 sources stay deny-all.",
+    "ruling_4_retention_exceptions": "NOT BUILT: an exception needs reason, scope, required end date, drafter and a different approver; no record holds these (an access_grants row carries a grant, not a two-person exception with a reason), so it needs a table. Capability ids not added (they would grant nothing). tenancy-lifecycle.module.ts:114 and :118 stay deny-all.",
     "ruling_5_deciders_catalogue_openapi": "done: all 13 routes have a G3.3 decider (G3.3 census 10/10, G5.5 6/6, pins written by census-pins.mjs); their catalogue rows already existed; backend/openapi.json and the TypeScript projection regenerated. Dart clients NOT regenerated (no dart here).",
     "quiet_hours_openapi": "done: openapi publishes the quiet-hours routes the portal calls.",
     "org_network_menus": "done: three menu entries bound to their read grants. MISSING: release catalogue rows for the routes those screens call (/organization/network/reports, /organization/staff-assignments, /organization/merchant-bindings and their writes; portal networkAuthorityApi.ts:95-127; no entry in release-catalogue.entries.ts).",
-    "j173_named_approver_way_in": "NOT BUILT: no capability or approver duty is emitted for quiet hours."
+    "j173_named_approver_way_in": "NOT BUILT: auth/role-grants/pending-route-admissions.ts APPROVER_DUTY_FAMILIES holds only cohort_section_link, so no approve duty is emitted for alumni.quiet_hours. Adding the family needs its own pending id.",
+    "merge_defects_fixed": "Eight institution-model capability ids from b1229 had no label or group (FR-095 red); labelled. TERTIARY_OFFERING_CREATE is second-factor on dev, so the branch's tertiary door test now steps up for it. AlumniPoliciesPage asked the projection through a local helper the id census could not read; now projectionAdmits."
   },
   "before_done_checklist": {
     "evidence_reads": {
@@ -33,10 +34,10 @@
     }
   },
   "tests": {
-    "evidence-read-grant.route.spec.ts": "red: 12 failed, 54 passed; green: 66 passed",
+    "evidence-read-grant.route.spec.ts": "red: 12 failed, 54 passed; green: 72 passed, then including six POST refusals for a read-grant holder (added after the code, so no red)",
     "BM-242.networkScreens.test.ts": "red: 3 failed; green: 3 passed",
-    "backend_folders": "alumni alumni-outcomes auth common finance organization institution release-catalogue release-authority university approver-grants ux-journeys school-capability-grants tenancy-lifecycle. Base (merge commit): Tests 56 failed, 35325 passed, 35381 total. Head: 51 failed, 35397 passed, 35448 total. One failure name is new on head: INV-VERIFY-202 (see not_done).",
-    "portal_folders": "head 528 passed / 528; base 519 passed / 519",
+    "backend_folders": "alumni alumni-outcomes auth common finance organization institution release-catalogue release-authority university approver-grants ux-journeys school-capability-grants tenancy-lifecycle. dev 7901315941: 40 failed, 35159 passed, 35199 total. Head: 40 failed, 35415 passed, 35455 total; the only failure name not on dev was INV-AUTHZ-167, then fixed by its writer and rerun: 3 passed. After the last edits: src/finance and the list paging census 6842 passed, 1 failed (FR-001 feature-19, red on dev).",
+    "portal_folders": "head 538 passed, 1 failed of 539; dev 523 passed, 1 failed of 524. The one failure is on both: capability-id census, pages/academic/enrolment-memberships/useListAdmission.ts not listed.",
     "shared": "25 passed / 25",
     "backend_tsc": "exit 0",
     "portal_typecheck": "0 errors, PASS"
@@ -47,12 +48,13 @@
     "44": "PASS",
     "unbounded-queries": "PASS: 8977 backend files, 1884 findMany calls, zero unbounded",
     "god-files": "PASS: 8479 source files scanned with four per-tree floors",
-    "gate_72_persistence_script": "new violations platform_region_map_versions, platform_trial_term_versions (platform_* tables, not from this session); the gate's selftest and unit tests were not run",
-    "check-migration-rls": "red on platform_* tables, not from this session (not rerun on base today)",
+    "gate_72_persistence_script": "red on platform_* tables only; 0 lines name restricted_fund; the gate's selftest and unit tests were not run",
+    "check-migration-rls": "red on platform_* tables only; 0 lines name restricted_fund",
     "check-restore-note-dependencies": "FAIL: 292 notes, 30 problems (base 30)",
     "operation_catalogue_check": "count=3491, current",
     "wire_contract": "FAIL, the same five lines as base",
-    "check-openapi-freshness": "cannot run: its own build fails on app-module-routes.spec-helper.ts (jest undefined), imported by auth/role-grants/guardian-routes.census.ts; both identical to dev. openapi.json was exported with npm run swagger:export using the gate's environment."
+    "check-openapi-freshness": "cannot run: its own build fails on app-module-routes.spec-helper.ts (jest undefined), imported by auth/role-grants/guardian-routes.census.ts; both identical to dev. openapi.json was exported with npm run swagger:export using the gate's environment.",
+    "census_pins": "PASS: compiledBindings=3400 typedCatalogueBindings=320 cataloguedTenantRoutes=219"
   },
   "changed_assertions": [
     {
@@ -64,13 +66,24 @@
       "file": "backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts and pins",
       "old": "206 routes",
       "new": "219 routes; deciders EvidenceNamedApprover, AlumnusOwnBinding, RestrictedFundStoredGrant added; pins written by their writer"
+    },
+    {
+      "file": "backend/src/university/tertiary-grant-doors.route.spec.ts",
+      "old": "only TERTIARY_WORKLOAD_ASSIGN presents a second factor",
+      "new": "TERTIARY_OFFERING_CREATE does too, as dev's catalogue now requires"
+    },
+    {
+      "file": "docs/security/inventories/production-mode-admission-census.*",
+      "old": "previous matrix",
+      "new": "rewritten by its writer and vendored"
     }
   ],
   "not_done": [
-    "Ruling 2, ruling 4, approver draft reads, J173 way in, network route catalogue rows (see items).",
-    "INV-VERIFY-202: GET /api/v1/finance/restricted-funds is flagged OFFSET_SOURCE backend/src/audit/audit.service.ts because restricted-funds.service.ts imports AuditService; the list itself is keyset by id. It shows now because openapi publishes the route. Join step: a reviewed REVIEWED_OFFSET entry in release-catalogue-list-paging.census.spec.ts, or an audit-writer port; this session changed no exception list.",
+    "Ruling 2, ruling 4, the named approver's draft reads, J173 way in (see items).",
+    "No release catalogue row for the routes the three network screens call. Not blocked; not reached.",
     "Dart clients not regenerated (dart not installed): packages/dart-sdk and packages/dart-sdk/mobile.",
-    "Grant-only holder for the restricted-fund routes: their @Roles door is unchanged."
+    "Grant-only holder for the restricted-fund routes: their @Roles door is unchanged.",
+    "Carried from b1229, untouched: examinations stay deny-all (no school in the port); no door for tertiary course draft or delegate acts, TVET placement or logbook; event feedback grant ports refuse; outcome grant table empty; no restricted-fund or outcome screens; no menu entry for the level reads; no item was named for P5-45; restricted-fund migration still has a provisional name and a restore-note declaration to add."
   ],
   "migration_numbers_needed": {
     "count": 3,
@@ -94,6 +107,6 @@
     "BM-242 | PROVISIONAL | The 13 lifecycle routes each have a named authority decider."
   ],
   "ledger_lines": [
-    "BM-242 b1231: evidence reads moved to a named grant; 13 routes decided; openapi published; network screen menus added. Open: restricted-fund approval flow, retention exceptions, approver draft reads, J173 way in, network route catalogue rows, INV-VERIFY-202 on the fund list, Dart regeneration."
+    "BM-242 b1231: evidence reads moved to a named grant; 13 routes decided; openapi published; network screen menus added; institution-model capabilities labelled. Open: restricted-fund approval flow, retention exceptions, approver draft reads, J173 way in, network route catalogue rows, Dart regeneration."
   ]
 }

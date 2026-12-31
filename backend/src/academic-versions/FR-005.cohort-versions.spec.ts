@@ -8,6 +8,11 @@ import {
   prismaDouble,
 } from './academic-versions-fixture.spec-helper';
 
+// FR-005.b has its own real-database proof; here only the call is in scope.
+jest.mock('./academic-cohort-class-derive.helper', () => ({
+  deriveCohortClass: jest.fn(),
+}));
+
 /**
  * FR-005 (BP-ACADEMIC-COHORT-001, BP-ACADEMIC-COHORT-AC-001, BP-BLUEPRINT-0050-R02):
  * a cohort lives in exactly one published period with a valid level and capacity;

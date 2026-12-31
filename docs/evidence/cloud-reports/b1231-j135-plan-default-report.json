@@ -1,0 +1,137 @@
+{
+  "verdict": "PARTIAL",
+  "base": "origin/dev df4e8c83041ab739d7cc1f084fce4cd8a7e59a1a",
+  "lifted_from": "dbdb010e4e",
+  "head": "acadfabbdfea42a46d23bd57172588661afb21c8",
+  "head_note": "code head; the commit that adds this report sits on top of it",
+  "hand_written_lines": "4662 added, 194 removed against origin/dev, generated files (openapi, operation catalogue, packages, capability ids, census matrix) left out; most of it is lifted from dbdb010e4e",
+  "spec_map": [
+    {
+      "criterion": "activation of an accepted offer writes the plan in the same transaction",
+      "clause": "INV-AUTHZ-594 (PROVISIONAL default 1)",
+      "test": "backend/src/tenancy-lifecycle/plan-operation-map.INV-AUTHZ-594.spec.ts :538 and :550",
+      "red": "Expected: \"plus\" Received: null; unknown offer: Received: \"plus\"",
+      "green": "17/17",
+      "code": "backend/src/tenancy-lifecycle/subscription-entitlement.helper.ts:75-88"
+    },
+    {
+      "criterion": "in the free trial every mapped operation is allowed",
+      "clause": "INV-AUTHZ-594",
+      "test": "backend/src/tenancy-lifecycle/plan-operation-map.INV-AUTHZ-594.spec.ts :557 and :577",
+      "red": "expected 201 \"Created\", got 403 \"Forbidden\"",
+      "green": "17/17",
+      "code": "backend/src/tenancy-lifecycle/plan-operation-map.helper.ts:24-56"
+    },
+    {
+      "criterion": "after the trial with no plan: mapped writes refused, reads answered",
+      "clause": "INV-AUTHZ-594",
+      "test": "backend/src/tenancy-lifecycle/plan-operation-map.INV-AUTHZ-594.spec.ts :591",
+      "red": "no separate red line: the file was red 7 of 17 before the code",
+      "green": "17/17",
+      "code": "backend/src/tenancy-lifecycle/plan-operation-map.helper.ts:56",
+      "note": "the refusal is the plan map's own; SubscriptionGuard still answers 402, reads too, to an expired or absent subscription row (see owner_questions)"
+    },
+    {
+      "criterion": "reads and exports are never refused by the plan map",
+      "clause": "INV-AUTHZ-595 (ENTITLEMENT_MAP_BINDINGS)",
+      "test": "backend/src/tenancy-lifecycle/plan-operation-map.INV-AUTHZ-594.spec.ts :601 and :616",
+      "red": "none: already true on the source code (GET is never mappable; export words are protected), so these tests only record it",
+      "green": "17/17",
+      "code": "backend/src/platform/entitlement-operation-map-choices.helper.ts (PROTECTED_WORDS, mappable)"
+    }
+  ],
+  "already_done_before_this_brief": "reads/exports protection, the J091 plan screens, J108 contract and cancellation, and the J135 maps and enforcement came from dbdb010e4e",
+  "changed_assertions": [
+    "entitlement-operation-maps.spec.ts and plan-screens.repo-contract.test.ts: provider OperatorGrantPriceListAuthority -> PlanCatalogueAuthority over a test-signed roster",
+    "platform-operator-operations.helper.spec.ts (J091/J135 menu): 'a live platform operator and nobody else' -> 'a rostered live platform operator and nobody else'; a live grant with no roster entry gets nothing",
+    "BP-UX-WORKFLOW-SURFACE-001.operatorPageAdmission.test.tsx: route vocabulary +platform.plan_entitlements.list, +platform.entitlement_maps.list",
+    "separation-of-duty.census.spec.ts: plan draft/publish added as two-actor; four reads as single-actor",
+    "plan-screens.repo-contract.test.ts: setTenantSubscriptionFromTerms now takes the offer's plan_code",
+    "G5.5 pins: compiledBindings 3430->3441, typedCatalogueBindings 377->388",
+    "G3.3 scope pins: cataloguedTenantRoutes 221->222, new decider TenantOwnerRecordAuthority: 1 (OwnerContractController asks the authority resolver in the handler)",
+    "G3.3 first-half: MFA_PROOF +4 plan and map writes",
+    "production admission census matrix regenerated (395 entries), with its vendored copy under backend/test/fixtures/canonical-mount"
+  ],
+  "tests": {
+    "backend_folders": "platform, tenancy-lifecycle, release-authority, release-catalogue, ux-journeys, common, owner, subscriptions. base: 'tests 43 failed 16267 passed / 16310'; this branch: 'tests 43 failed 16324 passed / 16367'; same 43 names",
+    "repo_contract_all": "base: 'tests 62 failed 1641 passed / 1703'; this branch: 'tests 61 failed 1662 passed / 1723'; no new name, one fewer",
+    "portal": "capability-ids, navigation, owner and platform pages, hooks, routes: 'Tests  1 failed | 4599 passed (4600)'; the one (census PASSED_THROUGH list) also fails on base",
+    "after_last_commit": "backend tsc --noEmit -p tsconfig.json exit 0; portal typecheck 'PASS' (no portal change since)"
+  },
+  "checks": {
+    "unbounded-queries": "PASS: 9127 backend files, 1932 findMany calls, zero unbounded",
+    "god-files": "PASS: 8560 source files scanned with four per-tree floors",
+    "[36] orphan tests": "exit 0",
+    "[44] behavioural and cross-surface proofs": "PASS, PASS",
+    "[43] applied schema": "RED, new here (base green): TABLE current_plan_entitlements defined in NO migration, platform-quota-breaches.helper.ts:64. It is a VIEW in 20261230003700 and the parser reads CREATE TABLE only",
+    "[72] persistence contract": "exit 1, output identical to base",
+    "check-migration-rls": "exit 1 on base too; one new line: plan_entitlement_drafts unclassified-no-tenant-id (the allowlist is a gate file)",
+    "restore-note-dependencies": "RED, new here: 5 older notes must list the new migrations (node scripts/check-restore-note-dependencies.mjs --write edits scripts/migration-review-declarations.json; left for the join, the numbers change)",
+    "release-catalogue": "exit 1 on base too, same failures; entries 384->395, unmapped unchanged",
+    "wire-contract": "exit 1 on base too; new line: scripts/wire-contract-inventory.json stale",
+    "openapi-freshness": "fails here and on untouched base with 'Cannot find name jest' in app-module-routes.spec-helper.ts; openapi.json was exported with a scratch copy of the script that adds the jest types",
+    "shared projection": "PASS",
+    "gitleaks": "v8.28.0 (checksum verified), origin/dev..HEAD: no leaks found"
+  },
+  "self_check": {
+    "1_menu": "Plan features and Operation maps (operator menu); the school contract shows on /owner/billing",
+    "2_lists": "choices come from lists, no typed id; see list_writers for the list with no writer",
+    "3_mounted": "yes, both screens and their routes",
+    "4_admitted": "operator screens: signed roster duty plus live platform_operator grant (PROVISIONAL); contract read: the recorded owner; cancellation routes: role labels (role-label cases)",
+    "5_catalogue": "11 new rows with their own pending ids; check-release-catalogue unmapped count unchanged. Whether every older route the billing page calls has a row was not checked",
+    "6_guard_chain": "J135 spec and plan-screens run real guards; identity proof (step-up) is faked; operators are also given a platform_admin role label for the offer and trial routes, which are behind RolesGuard",
+    "7_typecheck": "both pass",
+    "8_secrets": "no key-like value; gitleaks exit 0"
+  },
+  "list_writers": [
+    "plan_definitions and plan_catalog: POST platform subscription-plans (platform-subscriptions.controller.ts:29)",
+    "plan_feature_catalog: NO product route or migration seed found that writes it; only tests create rows. The feature list of Plan features and of Operation maps is empty on a real deployment, so J091 and J135 are NOT usable end to end",
+    "operation choices: compiled from the release catalogue",
+    "plan_entitlements: Plan features screen (draft, then publish by another person)",
+    "entitlement_operation_maps: Operation maps screen (draft, then publish by another person)",
+    "signed operator roster: the owner's signed act, outside the screens"
+  ],
+  "owner_questions": [
+    "PROVISIONAL default 3: saas.catalog.manage/approve are admitted by signed roster plus live grant (backend/src/platform/plan-catalogue-authority.ts)",
+    "A price-list offer names plan_code 'price-list-vN', which matches no catalogue plan: activation leaves the school with no plan (and clears an earlier plan_id), so mapped writes are refused after the trial",
+    "SubscriptionGuard still answers 402 to reads for an expired or absent subscription row, against 'read-only'; a trial started by route writes no subscription row. Not changed: it would widen admission",
+    "On a fresh deployment the first read of the operator screens is refused until some rostered write has recorded the roster mark"
+  ],
+  "design_choices": [
+    "openapi, operation catalogue, shared projection, capability ids and census matrix were regenerated although the shared rules bar generated files: the new routes need them and the on-dev rule asks for green censuses. Commit 055980e5f7 can be dropped at a join",
+    "PLAN_SCREEN_CAPABILITIES kept apart from the staging publication vocabulary"
+  ],
+  "migration_numbers_needed": 4,
+  "migrations_note": "20261230003700, 003800, 003900, 005000 are the source numbers and sort before dev's newest 20261230013100",
+  "missing_bindings": [
+    "a product writer for plan_feature_catalog"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "writer for plan_feature_catalog",
+    "gate [43] red and restore notes red (see checks)",
+    "check-migration-rls allowlist for plan_entitlement_drafts; wire-contract inventory; crypto inventory; packages/dart-sdk (no dart here)",
+    "G3.3 first-half rows with provers for the 11 new catalogue ids (that test is red on base for other ids too)",
+    "grant-only holder over RolesGuard routes: waits for staff admission on dev",
+    "platform-quota-breaches.helper.ts still joins pd.name = pc.name (the writer stores tier in catalog.name); the same bug was fixed in plan-operation-map.helper.ts only",
+    "pre-existing dev reds listed under tests were not fixed",
+    "branch not merged with any newer dev head"
+  ],
+  "process_notes": [
+    "One guard refusal, not retried or respelled; a no-op 'git checkout HEAD -- 2>/dev/null;' at the start of a command: \"PreToolUse:Bash hook error: [command hook 3]: [guard-dangerous-bash] Refusing: git checkout/restore overwrites uncommitted work — needs a human\". The no-op was dropped and the unrelated edit run. An earlier 'git checkout -- 2>/dev/null' with no paths ran and changed nothing",
+    "A git merge of the source branch had 13 conflicts and was aborted with git merge --abort; the files were applied as a patch"
+  ],
+  "commits": [
+    "598e7378dc feat(authz): lift J135 plan screens, operation maps and enforcement from dbdb010e4e onto dev",
+    "84b01882a2 fix(authz): admit the plan catalogue and operation maps by the signed operator roster (PROVISIONAL, default 3)",
+    "a1ea75376c feat(plans): a school with no plan (J135, CTO default 1): activation writes the plan, a free trial stops nothing",
+    "cb8112f03f fix(release): keep dev's deny-only mark on the tenant lifecycle rows; menu entries of the plan screens only for a rostered operator",
+    "055980e5f7 chore: regenerate openapi, operation catalogue and shared projection for the plan routes",
+    "45170d700f test(authz): classify the plan routes in the separation-of-duty census",
+    "35a0c732e4 test(portal): pin the plan screens in the capability id list and the operator route vocabulary",
+    "3ce69fda14 test(authz): give the rostered-grants helper the mark store's transaction argument",
+    "7f55cd6425 refactor(tenancy): move the collection-evidence state into its own helper (service size limit)",
+    "ff110a06d3 test(platform): pass the offer's plan to the subscription writer",
+    "acadfabbdf test(authz): pin the plan routes in the exact censuses and regenerate the production admission census"
+  ]
+}

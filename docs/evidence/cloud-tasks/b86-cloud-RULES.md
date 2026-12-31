@@ -1,3 +1,6 @@
+## NO ROUTE TWICE
+After a merge of dev, no route and no catalogue_operation_id may stand twice in release-catalogue.entries.ts and the files it imports; keep dev's row.
+
 ## MIGRATION NUMBERS
 No session picks a migration number itself. It gets them in its brief, or asks for them in its report (`migration_numbers_needed`).
 

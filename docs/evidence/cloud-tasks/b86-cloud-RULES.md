@@ -7,6 +7,9 @@ sign-up, billing-finish, two-school and price-list-binding branches. Use origin/
 If you must take something else from such a branch: apply its content as ordinary new commits with the flagged test value replaced by one built like
 'x'.repeat(40). Before every push of a joined head run `gitleaks git --log-opts=origin/dev..HEAD`; push it only if it exits 0.
 
+## DEV HEAD (CTO 2026-12-31 02:53; wins over older shas)
+`origin/dev` is e2c85bb4437ae2602a137b62fdc034c4d47f95f4. New work starts from it. A running branch merges it once, at its join, not in between.
+
 ## RESTART 2026-12-29 (read first; where anything below or in a brief differs, this section wins)
 
 - Every session is Sonnet 5.6 at MEDIUM effort.

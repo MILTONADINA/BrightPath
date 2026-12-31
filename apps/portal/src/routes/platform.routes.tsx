@@ -82,6 +82,8 @@ const ReleaseOperationsViewer = lazyWithRetry(() => import("@/pages/platform/saa
 // Feature 95 US-95.2: platform-operator (PLATFORM_ADMIN) control-plane schedules
 // page; the backend jobs.schedule.* capability check remains the authority.
 const JobSchedulesPage = lazyWithRetry(() => import("@/pages/platform/job-schedules/JobSchedulesPage"), "JobSchedulesPage");
+// Feature 33 FR-032: the redirect allowlist; the backend checks the live operator grant.
+const RedirectAllowlistPage = lazyWithRetry(() => import("@/pages/platform/redirect-allowlist/RedirectAllowlistPage"), "RedirectAllowlistPage");
 const OperationEvidence = lazyWithRetry(() => import("@/pages/platform/operation-evidence/OperationEvidence"), "OperationEvidence");
 
 export const platformRoutes: RouteObject[] = [
@@ -144,6 +146,7 @@ export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin/profile-claims", ProfileClaimsPanel),
   rbacRoute("/platform-admin/signals", SignalDashboard),
   rbacRoute("/platform-admin/platform-grants", PlatformGrantsPage),
+  rbacRoute("/platform-admin/redirect-allowlist", RedirectAllowlistPage),
   rbacRoute("/platform-admin/release-control", ReleaseControlPage),
   {
     path: "/platform-admin/settings",

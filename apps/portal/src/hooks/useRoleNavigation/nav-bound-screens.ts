@@ -23,6 +23,7 @@ import LayersIcon from "@mui/icons-material/Layers";
 import ListAltIcon from "@mui/icons-material/ListAlt";
 import ManageSearchIcon from "@mui/icons-material/ManageSearch";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
+import AltRouteIcon from '@mui/icons-material/AltRoute';
 import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
@@ -60,6 +61,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Administrator Invitations", href: "/platform-admin/administrator-invitations", icon: ForwardToInboxIcon },
   { label: "Operator Signals", href: "/platform-admin/signals", icon: MonitorHeartIcon },
+  { label: "Redirect Allowlist", href: "/platform-admin/redirect-allowlist", icon: AltRouteIcon },
   // FR-009e: the tenant owner's screens, shown only to the live owner of record.
   { label: "School records", href: "/owner/schools/topology", icon: AccountBalanceIcon },
   { label: "Web address and domain", href: "/owner/settings/domain", icon: DomainIcon },

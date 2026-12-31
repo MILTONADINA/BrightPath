@@ -1,0 +1,74 @@
+import { useState } from 'react';
+import { Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { useIntent, type DraftView, type Surface, type Write } from './redirect-allowlist-api';
+
+interface Props {
+  surface: Surface;
+  busy: boolean;
+  send: (write: Write) => void;
+}
+
+export function DraftForm({ surface, busy, send }: Props) {
+  const [text, setText] = useState('');
+  const [reason, setReason] = useState('');
+  const intent = useIntent();
+  const origins = text.split('\n').map((line) => line.trim()).filter(Boolean);
+  return (
+    <Box component="form" aria-label="New draft" onSubmit={(event) => {
+      event.preventDefault();
+      const body = { surface, origins, reason: reason.trim() };
+      send({ kind: 'draft', body: { intent_id: intent(body), ...body } });
+    }}>
+      <Stack spacing={2}>
+        <Typography variant="h5" component="h2">New draft</Typography>
+        <TextField label="Allowed origins (one per line, the complete list)" multiline minRows={3}
+          value={text} required onChange={(event) => setText(event.target.value)} />
+        <TextField label="Why this list changes" value={reason} required
+          slotProps={{ htmlInput: { maxLength: 500 } }} onChange={(event) => setReason(event.target.value)} />
+        <Box>
+          <Button type="submit" variant="contained" sx={{ minHeight: 48 }}
+            disabled={busy || origins.length === 0 || !reason.trim()}>Save draft</Button>
+        </Box>
+      </Stack>
+    </Box>
+  );
+}
+
+export function PublishForm({ drafts, busy, send }: Omit<Props, 'surface'> & { drafts: DraftView[] }) {
+  const [draftId, setDraftId] = useState('');
+  const [reason, setReason] = useState('');
+  const intent = useIntent();
+  const chosen = drafts.find((draft) => draft.id === draftId);
+  return (
+    <Box component="form" aria-label="Publish a draft" onSubmit={(event) => {
+      event.preventDefault();
+      if (!chosen) return;
+      const body = { reason: reason.trim() };
+      send({ kind: 'publish', draftId: chosen.id, body: { intent_id: intent([chosen.id, body]), ...body } });
+    }}>
+      <Stack spacing={2}>
+        <Typography variant="h5" component="h2">Publish a draft</Typography>
+        <Typography>A different operator from the one who saved the draft must publish it.</Typography>
+        <TextField select label="Draft to publish" value={chosen ? draftId : ''}
+          onChange={(event) => setDraftId(event.target.value)}>
+          {drafts.map((draft) => (
+            <MenuItem key={draft.id} value={draft.id}>
+              {`${draft.reason} (${draft.origins.length} origins, ${new Date(draft.created_at).toLocaleString()})`}
+            </MenuItem>
+          ))}
+        </TextField>
+        {chosen && (
+          <Box component="ul" aria-label="Origins in this draft">
+            {chosen.origins.map((origin) => <li key={origin}>{origin}</li>)}
+          </Box>
+        )}
+        <TextField label="Approval note" value={reason} required
+          slotProps={{ htmlInput: { maxLength: 500 } }} onChange={(event) => setReason(event.target.value)} />
+        <Box>
+          <Button type="submit" variant="contained" sx={{ minHeight: 48 }}
+            disabled={busy || !chosen || !reason.trim()}>Publish</Button>
+        </Box>
+      </Stack>
+    </Box>
+  );
+}

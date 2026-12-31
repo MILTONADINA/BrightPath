@@ -13,7 +13,6 @@ part 'academic_structure_school_assignment_page_dto.g.dart';
 /// AcademicStructureSchoolAssignmentPageDto
 ///
 /// Properties:
-/// * [pagination]
 /// * [items]
 /// * [hasMore]
 /// * [nextCursor]
@@ -22,10 +21,6 @@ abstract class AcademicStructureSchoolAssignmentPageDto
     implements
         Built<AcademicStructureSchoolAssignmentPageDto,
             AcademicStructureSchoolAssignmentPageDtoBuilder> {
-  @BuiltValueField(wireName: r'pagination')
-  AcademicStructureSchoolAssignmentPageDtoPaginationEnum get pagination;
-  // enum paginationEnum {  LIVE_KEYSET,  };
-
   @BuiltValueField(wireName: r'items')
   BuiltList<AcademicStructureSchoolAssignmentDto> get items;
 
@@ -65,12 +60,6 @@ class _$AcademicStructureSchoolAssignmentPageDtoSerializer
     AcademicStructureSchoolAssignmentPageDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'pagination';
-    yield serializers.serialize(
-      object.pagination,
-      specifiedType: const FullType(
-          AcademicStructureSchoolAssignmentPageDtoPaginationEnum),
-    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -114,14 +103,6 @@ class _$AcademicStructureSchoolAssignmentPageDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'pagination':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(
-                AcademicStructureSchoolAssignmentPageDtoPaginationEnum),
-          ) as AcademicStructureSchoolAssignmentPageDtoPaginationEnum;
-          result.pagination = valueDes;
-          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -172,25 +153,4 @@ class _$AcademicStructureSchoolAssignmentPageDtoSerializer
     );
     return result.build();
   }
-}
-
-class AcademicStructureSchoolAssignmentPageDtoPaginationEnum extends EnumClass {
-  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
-  static const AcademicStructureSchoolAssignmentPageDtoPaginationEnum
-      LIVE_KEYSET =
-      _$academicStructureSchoolAssignmentPageDtoPaginationEnum_LIVE_KEYSET;
-
-  static Serializer<AcademicStructureSchoolAssignmentPageDtoPaginationEnum>
-      get serializer =>
-          _$academicStructureSchoolAssignmentPageDtoPaginationEnumSerializer;
-
-  const AcademicStructureSchoolAssignmentPageDtoPaginationEnum._(String name)
-      : super(name);
-
-  static BuiltSet<AcademicStructureSchoolAssignmentPageDtoPaginationEnum>
-      get values =>
-          _$academicStructureSchoolAssignmentPageDtoPaginationEnumValues;
-  static AcademicStructureSchoolAssignmentPageDtoPaginationEnum valueOf(
-          String name) =>
-      _$academicStructureSchoolAssignmentPageDtoPaginationEnumValueOf(name);
 }

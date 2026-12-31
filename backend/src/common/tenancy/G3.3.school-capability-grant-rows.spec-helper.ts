@@ -12,7 +12,9 @@ import {
   world,
 } from '../../approver-grants/approver-grants.spec-helper';
 import { ApproverPathSchoolGuard } from '../../approver-grants/approver-path-school.guard';
+import * as intake from '../../auth/bff-request-intake.guard';
 import { SupabaseGuard } from '../../auth/supabase.guard';
+import { WEB_CEREMONIES_RUNTIME } from '../../auth/web-ceremonies/web-ceremonies.token';
 import { SchoolCapabilityGrantsController } from '../../school-capability-grants/school-capability-grants.controller';
 import { SchoolCapabilityGrantsService } from '../../school-capability-grants/school-capability-grants.service';
 import { ErrorCode } from '../errors/error-codes';
@@ -61,14 +63,19 @@ export const proveSchoolCapabilityGrant: Prover = async (route) => {
     Object.assign(w.db.access_grants, {
       findFirstOrThrow: w.db.access_grants.findFirst,
     });
+    // The web session's role-grant step-up, not yet used elsewhere. Asked
+    // under any other id, the provider's included, it is not there.
+    const webSession = randomUUID();
     Object.assign(w.db, {
-      session_reauth_proofs: {
-        findFirst: () =>
-          Promise.resolve({
-            authenticated_at: new Date(),
-            method: 'password',
-          }),
+      session_elevations: {
+        findFirst: ({ where }: { where: { session_id?: string } }) =>
+          Promise.resolve(
+            where.session_id === webSession ? { id: 'step-up' } : null,
+          ),
       },
+    });
+    Object.assign(w.db.audit_logs, {
+      findFirst: () => Promise.resolve(null),
     });
     const adminGrant = w.db.access_grants.rows[0];
     // The grantee is staff of the named school, so at another school only the
@@ -101,15 +108,39 @@ export const proveSchoolCapabilityGrant: Prover = async (route) => {
       grants: w.db.access_grants.rows.length,
       revocations: w.db.access_grant_revocations.rows.length,
     };
+    const tenant = attempt.tenant ?? TENANT;
     const controller = await fromModule(
       SchoolCapabilityGrantsController,
       w.db,
-      [SchoolCapabilityGrantsService],
+      [
+        SchoolCapabilityGrantsService,
+        {
+          provide: WEB_CEREMONIES_RUNTIME,
+          useValue: {
+            context: {
+              policy: { sessionHandle: () => 'handle' },
+              store: {
+                load: () =>
+                  Promise.resolve({
+                    binding: {
+                      userId: ADMIN,
+                      tenantId: tenant,
+                      sessionId: webSession,
+                      generation: 1,
+                    },
+                  }),
+              },
+              crypto: { digestHandle: () => 'digest' },
+            },
+          },
+        },
+      ],
     );
     const req = {
       user: {
         sub: ADMIN,
-        tenant_id: attempt.tenant ?? TENANT,
+        userId: ADMIN,
+        tenant_id: tenant,
         sessionId: randomUUID(),
         ...(attempt.impersonated ? { actorSub: OTHER } : {}),
       },
@@ -134,9 +165,13 @@ export const proveSchoolCapabilityGrant: Prover = async (route) => {
             String(held?.id),
             { intent_id: randomUUID(), reason: 'Appointment ended' },
           ];
+    // A browser session, restored after the call: other rows prove Bearer.
+    const browser = jest
+      .spyOn(intake, 'hasValidatedBffPrincipal')
+      .mockReturnValue(true);
     const answer = await outcome(() =>
       Reflect.apply(route.handler, controller, args),
-    );
+    ).finally(() => browser.mockRestore());
     const effects =
       w.db.access_grants.rows.length -
       before.grants +

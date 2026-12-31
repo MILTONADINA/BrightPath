@@ -11,6 +11,7 @@ part 'markable_attendance_classes_meta_dto.g.dart';
 /// MarkableAttendanceClassesMetaDto
 ///
 /// Properties:
+/// * [page]
 /// * [limit]
 /// * [hasMore]
 /// * [nextCursor] - Cursor of the next page; null when no more pages exist.
@@ -19,6 +20,9 @@ abstract class MarkableAttendanceClassesMetaDto
     implements
         Built<MarkableAttendanceClassesMetaDto,
             MarkableAttendanceClassesMetaDtoBuilder> {
+  @BuiltValueField(wireName: r'page')
+  num get page;
+
   @BuiltValueField(wireName: r'limit')
   num get limit;
 
@@ -59,6 +63,11 @@ class _$MarkableAttendanceClassesMetaDtoSerializer
     MarkableAttendanceClassesMetaDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'page';
+    yield serializers.serialize(
+      object.page,
+      specifiedType: const FullType(num),
+    );
     yield r'limit';
     yield serializers.serialize(
       object.limit,
@@ -101,6 +110,13 @@ class _$MarkableAttendanceClassesMetaDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'page':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.page = valueDes;
+          break;
         case r'limit':
           final valueDes = serializers.deserialize(
             value,

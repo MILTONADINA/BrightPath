@@ -16,7 +16,6 @@ import 'package:brightpath_api/src/model/academic_assessment_policy_controller_l
 import 'package:brightpath_api/src/model/academic_assessment_policy_controller_publish201_response.dart';
 import 'package:brightpath_api/src/model/academic_assessment_read_controller_list200_response.dart';
 import 'package:brightpath_api/src/model/academic_assessment_read_controller_preview200_response.dart';
-import 'package:brightpath_api/src/model/academic_assessment_read_controller_versions200_response.dart';
 import 'package:brightpath_api/src/model/academic_structure_controller_change201_response.dart';
 import 'package:brightpath_api/src/model/academic_structure_controller_define201_response.dart';
 import 'package:brightpath_api/src/model/change_assessment_dto.dart';
@@ -984,9 +983,9 @@ class AcademicStructureApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AcademicAssessmentReadControllerVersions200Response] as data
+  /// Returns a [Future] containing a [Response] with a [AcademicAssessmentReadControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AcademicAssessmentReadControllerVersions200Response>>
+  Future<Response<AcademicAssessmentReadControllerList200Response>>
       academicAssessmentReadControllerVersions({
     required String id,
     num? limit = 25,
@@ -1038,7 +1037,7 @@ class AcademicStructureApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AcademicAssessmentReadControllerVersions200Response? _responseData;
+    AcademicAssessmentReadControllerList200Response? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1047,8 +1046,8 @@ class AcademicStructureApi {
           : _serializers.deserialize(
               rawResponse,
               specifiedType: const FullType(
-                  AcademicAssessmentReadControllerVersions200Response),
-            ) as AcademicAssessmentReadControllerVersions200Response;
+                  AcademicAssessmentReadControllerList200Response),
+            ) as AcademicAssessmentReadControllerList200Response;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1059,7 +1058,7 @@ class AcademicStructureApi {
       );
     }
 
-    return Response<AcademicAssessmentReadControllerVersions200Response>(
+    return Response<AcademicAssessmentReadControllerList200Response>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:brightpath_api/src/model/employment_assignment_ending_view.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -16,6 +17,7 @@ part 'employment_assignment_view.g.dart';
 /// * [targetId]
 /// * [effectiveFrom] - Calendar date column, serialized as midnight UTC
 /// * [effectiveTo] - Calendar date column, serialized as midnight UTC
+/// * [ending] - Present once an ending is recorded; it may be in the future. Absent means open.
 @BuiltValue()
 abstract class EmploymentAssignmentView
     implements
@@ -36,6 +38,10 @@ abstract class EmploymentAssignmentView
   /// Calendar date column, serialized as midnight UTC
   @BuiltValueField(wireName: r'effective_to')
   DateTime? get effectiveTo;
+
+  /// Present once an ending is recorded; it may be in the future. Absent means open.
+  @BuiltValueField(wireName: r'ending')
+  EmploymentAssignmentEndingView? get ending;
 
   EmploymentAssignmentView._();
 
@@ -96,6 +102,13 @@ class _$EmploymentAssignmentViewSerializer
             object.effectiveTo,
             specifiedType: const FullType.nullable(DateTime),
           );
+    if (object.ending != null) {
+      yield r'ending';
+      yield serializers.serialize(
+        object.ending,
+        specifiedType: const FullType(EmploymentAssignmentEndingView),
+      );
+    }
   }
 
   @override
@@ -157,6 +170,13 @@ class _$EmploymentAssignmentViewSerializer
           ) as DateTime?;
           if (valueDes == null) continue;
           result.effectiveTo = valueDes;
+          break;
+        case r'ending':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(EmploymentAssignmentEndingView),
+          ) as EmploymentAssignmentEndingView;
+          result.ending.replace(valueDes);
           break;
         default:
           unhandled.add(key);

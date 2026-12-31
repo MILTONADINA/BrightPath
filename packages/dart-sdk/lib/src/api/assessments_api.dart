@@ -9,7 +9,6 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
-import 'package:brightpath_api/src/model/assessments_read_controller_find_all200_response.dart';
 import 'package:brightpath_api/src/model/assessments_read_controller_get_statistics200_response.dart';
 import 'package:brightpath_api/src/model/create_assessment_dto.dart';
 import 'package:brightpath_api/src/model/update_assessment_dto.dart';
@@ -316,8 +315,8 @@ class AssessmentsApi {
   /// * [subjectId]
   /// * [status]
   /// * [type]
-  /// * [after]
   /// * [limit]
+  /// * [after]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -325,17 +324,16 @@ class AssessmentsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [AssessmentsReadControllerFindAll200Response] as data
+  /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<AssessmentsReadControllerFindAll200Response>>
-      assessmentsReadControllerFindAll({
+  Future<Response<void>> assessmentsReadControllerFindAll({
     required String classId,
     required String termId,
     required String subjectId,
     required String status,
     required String type,
+    required num limit,
     required String after,
-    int? limit = 100,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -372,9 +370,7 @@ class AssessmentsApi {
       r'status':
           encodeQueryParameter(_serializers, status, const FullType(String)),
       r'type': encodeQueryParameter(_serializers, type, const FullType(String)),
-      if (limit != null)
-        r'limit':
-            encodeQueryParameter(_serializers, limit, const FullType(int)),
+      r'limit': encodeQueryParameter(_serializers, limit, const FullType(num)),
       r'after':
           encodeQueryParameter(_serializers, after, const FullType(String)),
     };
@@ -388,37 +384,7 @@ class AssessmentsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    AssessmentsReadControllerFindAll200Response? _responseData;
-
-    try {
-      final rawResponse = _response.data;
-      _responseData = rawResponse == null
-          ? null
-          : _serializers.deserialize(
-              rawResponse,
-              specifiedType:
-                  const FullType(AssessmentsReadControllerFindAll200Response),
-            ) as AssessmentsReadControllerFindAll200Response;
-    } catch (error, stackTrace) {
-      throw DioException(
-        requestOptions: _response.requestOptions,
-        response: _response,
-        type: DioExceptionType.unknown,
-        error: error,
-        stackTrace: stackTrace,
-      );
-    }
-
-    return Response<AssessmentsReadControllerFindAll200Response>(
-      data: _responseData,
-      headers: _response.headers,
-      isRedirect: _response.isRedirect,
-      requestOptions: _response.requestOptions,
-      redirects: _response.redirects,
-      statusCode: _response.statusCode,
-      statusMessage: _response.statusMessage,
-      extra: _response.extra,
-    );
+    return _response;
   }
 
   /// Get grades for an assessment

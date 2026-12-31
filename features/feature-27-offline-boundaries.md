@@ -68,6 +68,7 @@
 - **FR-009** (BP-PWA-OFFLINE-BOUNDARY-001): PWA offline support MUST be supplemental and partitioned by approved journey: each admitted journey declares its own IndexedDB stores, projection and intent types, retention and purge rules, and no store is shared across journeys.
 - **FR-010** (BP-PWA-OFFLINE-BOUNDARY-001): Cache and replay inventories MUST contain only resources and intents belonging to an admitted journey; unrelated routes, private signed file URLs and generic writes MUST never be cached or replayed.
 - **FR-011** (BP-PWA-OFFLINE-BOUNDARY-001): PWA mode MUST be a profile switch that can be turned off; with it off no service worker registers, an already installed worker is unregistered within one visit and all stores are purged.
+- **FR-012** (BP-NATIVE-OFFLINE-BOUNDARY-001, BP-PWA-OFFLINE-BOUNDARY-001): While no approved retention rule and lawful basis exist for a surface-boundary row, publishing one MUST refuse with `RELEASE.OPERATION.DISABLED` (reason `COUNSEL_POLICY_REQUIRED`) before any database access; no caller-supplied retention or lawful-basis value can bypass the refusal, and existing profile-bounded reads are unchanged. The publication route (`POST /offline/boundaries`) takes no value and answers this refusal.
 
 ### Global acceptance applicability (BP-GLOBAL-AC-013, generated from the register)
 
@@ -580,3 +581,7 @@ Detection: `authenticated_cacheable_response_total` and `service_worker_registra
 - Engineering lead: install the candidate catalogue rebind on `feature/catalogue-rebind-2026-10-09`, effective only once installed with graph package 1d, which declares D4/D5 `CANONICAL-MULTISURFACE-V1` with the portal/marketing/Flutter test files inside their own write paths.
 
 **Observation window (cross-spec convention).** For `FIRST_SCHOOL_PORTAL_V1` the controlled-release observation window is 28 days from S3 (the first qualifying teaching day under LB-06-F13, planning 2027-01-11) to S3+28, with paper dual-running and the solo on-call of OWNER-OPS-001-ONCALL; for a row that profile does not enable, PRODUCTION-COMPLETE means the server denial proof stays healthy through that window. A later profile names its own window in its approved profile (planning default 28 days). Platform RPO/RTO follow the OWNER-OPS-001-TARGETS evidence gate (README cross-spec conventions).
+
+## PROVISIONAL 2026-12-29: offline boundary writer (J166)
+
+- **FR-012** (PROVISIONAL): A platform operator holding a live grant, with second factor, MAY add a `surface_offline_boundary` row, list rows (100 at most) and end an open row once; a changed rule is a new row. The compiled release profile still bounds every read.

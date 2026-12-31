@@ -14,7 +14,7 @@ part 'markable_attendance_classes_response_dto.g.dart';
 /// MarkableAttendanceClassesResponseDto
 ///
 /// Properties:
-/// * [pagination]
+/// * [success]
 /// * [data]
 /// * [meta]
 @BuiltValue()
@@ -22,9 +22,8 @@ abstract class MarkableAttendanceClassesResponseDto
     implements
         Built<MarkableAttendanceClassesResponseDto,
             MarkableAttendanceClassesResponseDtoBuilder> {
-  @BuiltValueField(wireName: r'pagination')
-  MarkableAttendanceClassesResponseDtoPaginationEnum get pagination;
-  // enum paginationEnum {  LIVE_KEYSET,  };
+  @BuiltValueField(wireName: r'success')
+  bool get success;
 
   @BuiltValueField(wireName: r'data')
   BuiltList<MarkableAttendanceClassDto> get data;
@@ -62,11 +61,10 @@ class _$MarkableAttendanceClassesResponseDtoSerializer
     MarkableAttendanceClassesResponseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'pagination';
+    yield r'success';
     yield serializers.serialize(
-      object.pagination,
-      specifiedType:
-          const FullType(MarkableAttendanceClassesResponseDtoPaginationEnum),
+      object.success,
+      specifiedType: const FullType(bool),
     );
     yield r'data';
     yield serializers.serialize(
@@ -104,13 +102,12 @@ class _$MarkableAttendanceClassesResponseDtoSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'pagination':
+        case r'success':
           final valueDes = serializers.deserialize(
             value,
-            specifiedType: const FullType(
-                MarkableAttendanceClassesResponseDtoPaginationEnum),
-          ) as MarkableAttendanceClassesResponseDtoPaginationEnum;
-          result.pagination = valueDes;
+            specifiedType: const FullType(bool),
+          ) as bool;
+          result.success = valueDes;
           break;
         case r'data':
           final valueDes = serializers.deserialize(
@@ -154,23 +151,4 @@ class _$MarkableAttendanceClassesResponseDtoSerializer
     );
     return result.build();
   }
-}
-
-class MarkableAttendanceClassesResponseDtoPaginationEnum extends EnumClass {
-  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
-  static const MarkableAttendanceClassesResponseDtoPaginationEnum LIVE_KEYSET =
-      _$markableAttendanceClassesResponseDtoPaginationEnum_LIVE_KEYSET;
-
-  static Serializer<MarkableAttendanceClassesResponseDtoPaginationEnum>
-      get serializer =>
-          _$markableAttendanceClassesResponseDtoPaginationEnumSerializer;
-
-  const MarkableAttendanceClassesResponseDtoPaginationEnum._(String name)
-      : super(name);
-
-  static BuiltSet<MarkableAttendanceClassesResponseDtoPaginationEnum>
-      get values => _$markableAttendanceClassesResponseDtoPaginationEnumValues;
-  static MarkableAttendanceClassesResponseDtoPaginationEnum valueOf(
-          String name) =>
-      _$markableAttendanceClassesResponseDtoPaginationEnumValueOf(name);
 }

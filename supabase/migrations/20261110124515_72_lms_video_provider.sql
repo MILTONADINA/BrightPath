@@ -31,7 +31,8 @@
 --   lms_recordings, lms_recording_authorizations, lms_participation_evidence, lms_join_grants,
 --   lms_provider_sessions, lms_lessons, lms_video_provider_profiles.
 --   Revert first the later migrations that mention these objects
---   (20261118180090_lms_provenance_72_lms_video_provider).
+--   (20261230031024_governed_catalogue_sources, 20261230031023_governed_catalogue_publications,
+--   20261118180090_lms_provenance_72_lms_video_provider).
 --   Rows written to these tables since apply are lost by the removal, so export them first if they
 --   must be kept.
 -- End of review declarations.

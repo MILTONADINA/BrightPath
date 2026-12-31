@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 493,
+    "fields": 497,
     "decimal": 201,
-    "date": 292,
+    "date": 296,
     "mappedFields": 45,
     "mappings": 50,
-    "unmapped": 448,
-    "handlersWithResponseDto": 1036
+    "unmapped": 452,
+    "handlersWithResponseDto": 1048
   },
   "mapped": [
     {
@@ -1555,6 +1555,34 @@
       "field": "valid_until",
       "kind": "Date",
       "serializer": "backend/src/security/security-onprem.service.ts:66"
+    },
+    {
+      "model": "governed_catalogue_sources",
+      "table": "governed_catalogue_sources",
+      "field": "schema_effective_from",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "governed_catalogue_sources",
+      "table": "governed_catalogue_sources",
+      "field": "schema_effective_to",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "governed_school_catalogue_sources",
+      "table": "governed_school_catalogue_sources",
+      "field": "mapping_effective_from",
+      "kind": "Date",
+      "serializer": "NONE"
+    },
+    {
+      "model": "governed_school_catalogue_sources",
+      "table": "governed_school_catalogue_sources",
+      "field": "mapping_effective_to",
+      "kind": "Date",
+      "serializer": "NONE"
     },
     {
       "model": "grade_revisions",

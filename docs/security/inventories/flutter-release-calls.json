@@ -1857,6 +1857,16 @@
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
     },
     {
+      "handler": "SubscriptionPolicyController.draft",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SubscriptionPolicyController.publish",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "PlatformAdministratorInvitationsController.issue",
       "purpose": "PLATFORM_ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"

@@ -11,7 +11,8 @@
 -- Restore path: forward recovery. Removing the new objects is not a full restore, because this file
 --   also changes objects that existed before it.
 --   Revert first, newest first, the later migrations that depend on these objects
---   (20261230030900_subscription_plan_instances,
+--   (20261230031022_split_platform_default_subscription_policy_drafts,
+--   20261230030900_subscription_plan_instances,
 --   20261230003400_policy_and_provider_decision_drafts).
 --   Reversal is a new migration that runs these steps in this order, so that each object goes only
 --   after everything that depends on it.

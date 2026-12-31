@@ -11,7 +11,10 @@ import { SKIP_SUBSCRIPTION_KEY } from '../decorators/skip-subscription.decorator
 import { IS_PUBLIC_KEY } from '../../auth/public.decorator';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CacheService } from '../../cache/cache.service';
-import { isAdmittedByStanding } from '../../school-standing/school-standing.decorator';
+import {
+  isAdmittedByStanding,
+  SCHOOL_DATA_EXPORT_KEY,
+} from '../../school-standing/school-standing.decorator';
 import { resolveAuthenticatedTenantId } from './subscription-tenant-resolver';
 import { ErrorCode } from '../errors/error-codes';
 
@@ -40,6 +43,8 @@ interface CachedSubscriptionStatus {
  * - `past_due` → allow only while a verified paid-period end is within grace
  * - `expired` / `cancelled` / `suspended` / missing → 402 Payment Required
  * - `@Public()` or `@SkipSubscription()` routes are always allowed
+ * - a cancelled school is never asked to pay to take its data out
+ *   (`@SchoolDataExport`, INV-AUTHZ-558)
  *
  * Caching:
  * - In-process CacheService (60 s TTL); falls back to in-memory Map.
@@ -155,6 +160,8 @@ export class SubscriptionGuard implements CanActivate {
       return true;
     }
 
+    if (await this.isCancelledSchoolExport(context, tenantId)) return true;
+
     this.logger.warn(
       `Subscription denied for tenant ${tenantId}: status="${status}"`,
     );
@@ -171,6 +178,23 @@ export class SubscriptionGuard implements CanActivate {
       },
       HttpStatus.PAYMENT_REQUIRED,
     );
+  }
+
+  private async isCancelledSchoolExport(
+    context: ExecutionContext,
+    tenantId: string,
+  ): Promise<boolean> {
+    if (
+      this.reflector.getAllAndOverride<boolean>(SCHOOL_DATA_EXPORT_KEY, [
+        context.getHandler(),
+      ]) !== true
+    )
+      return false;
+    const cancellation = await this.prisma.tenant_cancellations.findFirst({
+      where: { tenant_id: tenantId, state: 'scheduled' },
+      select: { id: true },
+    });
+    return cancellation !== null;
   }
 
   /**

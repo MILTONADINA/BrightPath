@@ -68,7 +68,11 @@ export class TenantCancellationService {
       );
       if (replay) return replay;
 
-      await assertSubscriptionCancellable(tx, tenantId, dto.subscription_id);
+      const paidThrough = await assertSubscriptionCancellable(
+        tx,
+        tenantId,
+        dto.subscription_id,
+      );
       const open = await tx.tenant_cancellations.findFirst({
         where: { tenant_id: tenantId, state: 'scheduled' },
         select: { id: true, state: true },
@@ -87,6 +91,7 @@ export class TenantCancellationService {
         dto.policy_version,
         requested.getTime() < now.getTime() ? now : requested,
         now,
+        paidThrough,
       );
       const created = await tx.tenant_cancellations.create({
         data: {

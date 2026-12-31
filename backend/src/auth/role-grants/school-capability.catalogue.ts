@@ -576,6 +576,45 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'webhook.revoke': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.rotate': { spec: '76:18', mfa: 'REQUIRED' },
   'webhook.verify': { spec: '76:18', mfa: 'REQUIRED' },
+  'finance.mandate.create': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.mandate.revoke': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.operation.read': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.operation.reconcile': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.payout.approve': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.payout.create': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.prompt.send': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'finance.tokenize.start': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'export.administrative_report.request': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.administrative_report.read': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'export.administrative_report.cancel': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'export.administrative_report.revoke': { spec: '30:FR-087', mfa: 'REQUIRED' },
+  'export.administrative_report.retrieve': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.request': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.read': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.cancel': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.revoke': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
+  'export.data_subject_portability.retrieve': {
+    spec: '30:FR-087',
+    mfa: 'REQUIRED',
+  },
 });
 
 /** Never held by one person at one school, in either order (FR-084). */
@@ -619,6 +658,7 @@ export const SCHOOL_CAPABILITY_PAIRS: ReadonlyArray<readonly [string, string]> =
     ['recognition.definition.approve', 'recognition.definition.author'],
     ['timetable.draft', 'timetable.publish'],
     ['transcript.issue', 'transcript.prepare'],
+    ['finance.payout.approve', 'finance.payout.create'],
   ]);
 
 export type SchoolCapability = string;

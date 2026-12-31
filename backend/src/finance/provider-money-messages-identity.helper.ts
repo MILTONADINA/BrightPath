@@ -8,7 +8,8 @@ import {
 } from '../common/organization-scope.helper';
 import {
   type ProviderOperationCapability,
-  type ProviderOperationGrantTable,
+  type ProviderOperationGrants,
+  isStoredGrants,
   rolesHoldCapability,
 } from '../common/capabilities/provider-money-messages-identity.capabilities';
 import {
@@ -29,6 +30,8 @@ export interface ProviderOperationActor {
   userId: string;
   roleRows: readonly ActorRoleRow[];
   scope: ActorOrganizationScope;
+  /** True only when this request's session proved a second factor. */
+  secondFactorVerified?: boolean;
 }
 
 /** Normalized, server-side form of a create request. */
@@ -57,20 +60,33 @@ export const CAPABILITY_FOR: Readonly<
 };
 
 /**
- * Fail closed unless the caller's rows EFFECTIVE in that school hold the exact
- * capability. A role row for another school contributes nothing.
+ * Fail closed unless the caller holds the exact capability in that school. The
+ * bound source reads stored grants; a role row for another school contributes
+ * nothing to the scope.
  */
-export function assertCapabilityInSchool(
+export async function assertCapabilityInSchool(
   actor: ProviderOperationActor,
-  grants: ProviderOperationGrantTable,
+  grants: ProviderOperationGrants,
   capability: ProviderOperationCapability,
   organizationId: string,
-): void {
+): Promise<void> {
   if (!scopeCoversOrganization(actor.scope, organizationId)) {
     throw financeForbidden('Your role is not scoped to that school');
   }
-  const roles = rolesEffectiveInOrganization(actor.roleRows, organizationId);
-  if (!rolesHoldCapability(grants, roles, capability)) {
+  const held = isStoredGrants(grants)
+    ? await grants.holds({
+        tenantId: actor.tenantId,
+        userId: actor.userId,
+        organizationId,
+        capability,
+        secondFactorVerified: actor.secondFactorVerified === true,
+      })
+    : rolesHoldCapability(
+        grants,
+        rolesEffectiveInOrganization(actor.roleRows, organizationId),
+        capability,
+      );
+  if (!held) {
     throw financeForbidden(`Capability ${capability} is not granted`);
   }
 }

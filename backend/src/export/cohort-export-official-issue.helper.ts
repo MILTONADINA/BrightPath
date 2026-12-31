@@ -13,7 +13,7 @@ import {
 import { exportAuditRow } from './cohort-export-mapping.helper';
 import type {
   CohortExportArtifactStore,
-  CohortExportGrantTable,
+  CohortExportGrantSource,
   CohortExportIssuer,
   CohortExportPolicy,
   CohortExportSources,
@@ -46,7 +46,7 @@ export interface OfficialIssueDeps {
   policy: CohortExportPolicy;
   sources: CohortExportSources;
   store: CohortExportArtifactStore;
-  grants: CohortExportGrantTable;
+  grants: CohortExportGrantSource;
   issuer: CohortExportIssuer;
   now?: () => Date;
 }

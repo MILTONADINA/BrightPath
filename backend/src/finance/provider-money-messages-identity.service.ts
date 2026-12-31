@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
   PROVIDER_OPERATION_GRANTS,
-  type ProviderOperationGrantTable,
+  type ProviderOperationGrants,
 } from '../common/capabilities/provider-money-messages-identity.capabilities';
 import type { SeparatedOperation } from '../common/graph-provider-money-messages-identity-policy-helper';
 import {
@@ -37,8 +37,8 @@ import type {
 /**
  * Feature 75: mandate, payout, prompt and tokenization are each admitted as
  * their own exact operation. No live provider is bound (FR-010); the release
- * admission guard keeps every route unreachable in deployed runtimes and the
- * empty grant table (OWNER-GRANT-001) denies every caller until granted.
+ * admission guard keeps every route unreachable in deployed runtimes and only
+ * a stored school grant admits a caller.
  */
 @Injectable()
 export class ProviderMoneyMessagesIdentityService {
@@ -48,7 +48,7 @@ export class ProviderMoneyMessagesIdentityService {
     @Inject(PROVIDER_OPERATION_ADAPTER)
     private readonly adapter: ProviderOperationAdapter,
     @Inject(PROVIDER_OPERATION_GRANTS)
-    private readonly grants: ProviderOperationGrantTable,
+    private readonly grants: ProviderOperationGrants,
     @Optional()
     @Inject(PROVIDER_ENTITLEMENT_PORTS)
     private readonly entitlements?: ProviderEntitlementPorts,
@@ -117,7 +117,7 @@ export class ProviderMoneyMessagesIdentityService {
       >
     >,
   ): Promise<ProviderOperationView> {
-    assertCapabilityInSchool(
+    await assertCapabilityInSchool(
       actor,
       this.grants,
       CAPABILITY_FOR[operation],

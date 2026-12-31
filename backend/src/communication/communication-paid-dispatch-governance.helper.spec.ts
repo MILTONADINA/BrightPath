@@ -1,3 +1,4 @@
+import * as whatsApp from './whatsapp/whatsapp-dispatch.adapter';
 import { WHATSAPP_DISPATCH_DISABLED } from './whatsapp/whatsapp-dispatch.adapter';
 import {
   BadRequestException,
@@ -738,6 +739,23 @@ describe('claimCommunicationDispatch (INV-AUTHZ-020)', () => {
     expect(rawStatements).toHaveLength(1);
     expect(tx.communication_recipients.findMany).not.toHaveBeenCalled();
     expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('P5-36: refuses WhatsApp even if the bound adapter were to resolve', async () => {
+    const { prisma, tx } = harness({ channel: 'whatsapp' });
+    const spy = jest
+      .spyOn(whatsApp, 'whatsAppDispatchAdapterFor')
+      .mockReturnValue({
+        dispatch: () => Promise.resolve({ providerMessageId: 'x' }),
+      });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toMatchObject({
+      response: { code: WHATSAPP_DISPATCH_DISABLED },
+    });
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+    spy.mockRestore();
   });
 
   it.each(['email', 'in_app'])(

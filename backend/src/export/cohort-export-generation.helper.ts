@@ -1,3 +1,5 @@
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 import type { export_jobs } from '@prisma/client';
 import {
   cohortExportCapability,
@@ -13,23 +15,45 @@ import type {
   CohortExportPurpose,
   CohortTruncationEvidence,
 } from './api-cohort-export.helper';
+import { isStoredExportGrants } from './cohort-export-ports';
 import { exportAuditRow } from './cohort-export-mapping.helper';
-import type { CohortExportGrantTable } from './cohort-export-ports';
+import type { CohortExportGrantSource } from './cohort-export-ports';
 import type { CohortSnapshot } from './cohort-export-snapshot.helper';
 
 /**
  * BPB-API-COHORT-EXPORT FR-006/FR-014 generation helpers. Re-authorization always reads
- * the CURRENT role rows for the one leaf; a role in a sibling school contributes nothing.
+ * the CURRENT stored grants for the one leaf; a grant at a sibling school contributes
+ * nothing.
  */
 export async function currentlyHoldsCapability(
   prisma: UserRoleScopeReader,
-  grants: CohortExportGrantTable,
+  grants: CohortExportGrantSource,
   tenantId: string,
   userId: string,
   organizationId: string,
   purpose: CohortExportPurpose,
   action: 'REQUEST' | 'RETRIEVE',
+  secondFactorVerified = false,
 ): Promise<boolean> {
+  if (isStoredExportGrants(grants)) {
+    try {
+      return await grants.holds({
+        tenantId,
+        organizationId,
+        userId,
+        capability: cohortExportCapability(purpose, action),
+        secondFactorVerified,
+      });
+    } catch (error) {
+      // PROVISIONAL: a background act has no session, so it fails closed.
+      if (
+        error instanceof DomainException &&
+        error.code === ErrorCode.SECURITY_STEP_UP_REQUIRED
+      )
+        return false;
+      throw error;
+    }
+  }
   const rows = await resolveActorRoleRows(prisma, tenantId, userId);
   const roles = rolesEffectiveInOrganization(rows, organizationId);
   return holdsCohortExportCapability(

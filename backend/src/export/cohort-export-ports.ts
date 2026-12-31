@@ -133,11 +133,40 @@ export interface CohortExportSource {
 
 export type CohortExportSources = ReadonlyArray<CohortExportSource>;
 
-/** Capability grant table (OWNER-GRANT-001 undecided: empty by default). */
+/** The export grant source (feature 30 FR-072, OWNER-GRANT-001 PROVISIONAL). */
 export const COHORT_EXPORT_GRANT_TABLE = Symbol('COHORT_EXPORT_GRANT_TABLE');
 export type CohortExportGrantTable = Readonly<
   Record<string, readonly string[]>
 >;
+
+/** One person, one capability; `secondFactorVerified` is this session's proof. */
+export interface CohortExportGrantQuestion {
+  tenantId: string;
+  userId: string;
+  capability: string;
+  secondFactorVerified: boolean;
+}
+
+/** Stored named school grants. A missing second factor throws step-up. */
+export interface CohortExportStoredGrants {
+  holds(
+    question: CohortExportGrantQuestion & { organizationId: string },
+  ): Promise<boolean>;
+  schoolsHolding(question: CohortExportGrantQuestion): Promise<string[]>;
+}
+
+/**
+ * The module binds only the stored source. A role table is still understood so
+ * that the policy specs written against it stay as they are.
+ */
+export type CohortExportGrantSource =
+  CohortExportGrantTable | CohortExportStoredGrants;
+
+export function isStoredExportGrants(
+  source: CohortExportGrantSource,
+): source is CohortExportStoredGrants {
+  return typeof (source as CohortExportStoredGrants).holds === 'function';
+}
 
 /** The authenticated caller as the export services see it. */
 export interface CohortExportActor {
@@ -145,6 +174,8 @@ export interface CohortExportActor {
   actorId: string;
   roles: readonly string[];
   scope: ActorOrganizationScope;
+  /** Set only when this session proved a second factor. */
+  secondFactorVerified?: boolean;
 }
 
 /** A source refuses a cohort above its member ceiling rather than silently truncating it. */

@@ -10,7 +10,7 @@ import {
 import {
   COHORT_EXPORT_GRANT_TABLE,
   type CohortExportActor,
-  type CohortExportGrantTable,
+  type CohortExportGrantSource,
 } from './cohort-export-ports';
 import {
   COHORT_EXPORT_JOB_SELECT,
@@ -34,7 +34,7 @@ export class CohortExportLifecycleService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(COHORT_EXPORT_GRANT_TABLE)
-    private readonly grants: CohortExportGrantTable,
+    private readonly grants: CohortExportGrantSource,
   ) {}
 
   async cancel(
@@ -89,7 +89,7 @@ export class CohortExportLifecycleService {
     action: 'CANCEL' | 'REVOKE',
   ) {
     const job = await this.prisma.export_jobs.findFirst({
-      where: cohortExportVisibleWhere(
+      where: await cohortExportVisibleWhere(
         actor,
         this.grants,
         { id: exportId, requester_id: actor.actorId },

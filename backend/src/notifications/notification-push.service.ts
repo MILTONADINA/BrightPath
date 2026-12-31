@@ -5,6 +5,11 @@ import { DevicePlatform } from './dto/device-token.dto';
 import * as admin from 'firebase-admin';
 import { minimumWakeData } from '../common/custody/push-wake-hint.helper';
 import { NotificationPushAdmission } from './notification-push-admission.helper';
+import {
+  channelPracticeOn,
+  PRACTICE_ONLY_NOT_SENT,
+  PUSH_PRACTICE_SETTING,
+} from '../communication/channel-practice.helper';
 
 export interface Notification {
   id: string;
@@ -82,9 +87,16 @@ export class NotificationPushService implements OnModuleInit {
   // reconcile(), never a false 'sent'/sent_at. Transport failures still reject.
   async sendPushNotification(
     notification: Notification,
-  ): Promise<void | 'PUSH_NOT_CONFIGURED' | 'PUSH_NOT_ADMITTED'> {
+  ): Promise<
+    | void
+    | 'PUSH_NOT_CONFIGURED'
+    | 'PUSH_NOT_ADMITTED'
+    | typeof PRACTICE_ONLY_NOT_SENT
+  > {
     if (!this.fcmEnabled) {
-      return 'PUSH_NOT_CONFIGURED';
+      return channelPracticeOn(process.env, PUSH_PRACTICE_SETTING)
+        ? PRACTICE_ONLY_NOT_SENT
+        : 'PUSH_NOT_CONFIGURED';
     }
     // Same exact-channel, tenant/school decision source as SMS. Credentials
     // configure a transport; they never confer admission or sibling fallback.

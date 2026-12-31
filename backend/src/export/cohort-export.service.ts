@@ -2,10 +2,6 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  assertCohortExportCapability,
-  cohortExportCapability,
-} from '../common/capabilities/api-cohort-export.capabilities';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import { catalogueOperationIdFor } from './api-cohort-export.helper';
 import {
@@ -13,7 +9,7 @@ import {
   COHORT_EXPORT_POLICY,
   isCustodyBound,
   type CohortExportActor,
-  type CohortExportGrantTable,
+  type CohortExportGrantSource,
   type CohortExportPolicy,
 } from './cohort-export-ports';
 import {
@@ -25,7 +21,10 @@ import {
   toCohortExportJobDto,
 } from './cohort-export-mapping.helper';
 import { clampPageSize, cohortScopeDigest } from './cohort-totals.helper';
-import { cohortExportVisibleWhere } from './cohort-export-scope.helper';
+import {
+  assertExportCapabilityAt,
+  cohortExportVisibleWhere,
+} from './cohort-export-scope.helper';
 import type {
   CohortExportJobDto,
   CohortExportListDto,
@@ -44,17 +43,19 @@ export class CohortExportService {
     private readonly prisma: PrismaService,
     @Inject(COHORT_EXPORT_POLICY) private readonly policy: CohortExportPolicy,
     @Inject(COHORT_EXPORT_GRANT_TABLE)
-    private readonly grants: CohortExportGrantTable,
+    private readonly grants: CohortExportGrantSource,
   ) {}
 
   async request(
     actor: CohortExportActor,
     dto: CohortExportRequestDto,
   ): Promise<CohortExportJobDto> {
-    assertCohortExportCapability(
-      actor.roles,
-      cohortExportCapability(dto.purpose, 'REQUEST'),
+    await assertExportCapabilityAt(
+      actor,
       this.grants,
+      dto.organization_id,
+      dto.purpose,
+      'REQUEST',
     );
     if (!scopeCoversOrganization(actor.scope, dto.organization_id)) {
       throw exportNotFound();
@@ -139,7 +140,9 @@ export class CohortExportService {
     exportId: string,
   ): Promise<CohortExportJobDto> {
     const row = await this.prisma.export_jobs.findFirst({
-      where: cohortExportVisibleWhere(actor, this.grants, { id: exportId }),
+      where: await cohortExportVisibleWhere(actor, this.grants, {
+        id: exportId,
+      }),
       select: COHORT_EXPORT_JOB_SELECT,
     });
     if (!row) throw exportNotFound();
@@ -154,7 +157,7 @@ export class CohortExportService {
   ): Promise<CohortExportListDto> {
     const take = clampPageSize(limit);
     const rows = await this.prisma.export_jobs.findMany({
-      where: cohortExportVisibleWhere(
+      where: await cohortExportVisibleWhere(
         actor,
         this.grants,
         cursor ? { id: { lt: cursor } } : {},

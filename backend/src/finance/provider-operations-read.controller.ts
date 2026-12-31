@@ -23,6 +23,7 @@ import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import { ProviderOperationsReadService } from './provider-operations-read.service';
 import {
@@ -54,6 +55,7 @@ export class ProviderOperationsReadController {
 
   @Get('operations')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.operation.read')
   @ApiOperation({
     summary: 'List provider operations of one school (keyset, at most 100)',
   })
@@ -67,6 +69,7 @@ export class ProviderOperationsReadController {
 
   @Get('operations/:id')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.operation.read')
   @ApiOperation({
     summary: 'State and reconciliation status of one provider operation',
   })
@@ -78,6 +81,7 @@ export class ProviderOperationsReadController {
 
   @Post('operations/:id/reconcile')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.operation.reconcile')
   @Throttle({ long: { limit: 30, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Reconcile an unknown outcome by provider query (never resends)',
@@ -93,6 +97,7 @@ export class ProviderOperationsReadController {
 
   @Post('payouts/:id/approve')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.payout.approve')
   @Throttle({ long: { limit: 10, ttl: 3_600_000 } })
   @ApiOperation({
     summary:

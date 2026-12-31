@@ -5,6 +5,8 @@
  * answers. No role label is read and none is created.
  */
 import { SetMetadata, type Logger } from '@nestjs/common';
+import { DomainException } from '../../common/errors/domain.exception';
+import { ErrorCode } from '../../common/errors/error-codes';
 import { requestGrantPrincipalId } from '../../common/request-identity';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { RoleScopedRequest } from '../roles.guard';
@@ -22,6 +24,13 @@ const HOLDER_ROW = 'school_capability_holder';
 export const AdmitsSchoolGrant = (capability: string) =>
   SetMetadata(SCHOOL_GRANT_DOOR_KEY, capability);
 
+/** A route whose exact capability is known only from its row or body. */
+export const SCHOOL_GRANT_ANY_DOOR_KEY = 'schoolGrantDoorAnyCapability';
+
+/** Any one of these opens the door; the handler still decides the exact one. */
+export const AdmitsAnySchoolGrant = (capabilities: readonly string[]) =>
+  SetMetadata(SCHOOL_GRANT_ANY_DOOR_KEY, capabilities);
+
 /** True only when the grant door, not a role row, admitted the request. */
 export function isAdmittedBySchoolGrant(request: RoleScopedRequest): boolean {
   const rows = request.authorizedRoleRows ?? [];
@@ -38,23 +47,39 @@ export async function admitBySchoolGrant(
   request: RoleScopedRequest,
   input: {
     tenantId: string;
-    capability: string;
+    capability: string | readonly string[];
     secondFactorVerified: boolean;
     relationshipAuthorizedParams: readonly string[];
   },
   logger: Pick<Logger, 'warn'>,
 ): Promise<boolean> {
-  const { tenantId, capability } = input;
+  const { tenantId } = input;
   const principalId = requestGrantPrincipalId(request);
   assertNoSuppliedTenantMismatch(request, tenantId, principalId, logger);
-  const schools = await schoolsHolding(
-    tenantId,
-    principalId,
-    capability,
-    new Date(),
-    prisma,
-    input.secondFactorVerified,
-  );
+  const held = new Set<string>();
+  let stepUp: DomainException | undefined;
+  for (const capability of [input.capability].flat()) {
+    try {
+      const found = await schoolsHolding(
+        tenantId,
+        principalId,
+        capability,
+        new Date(),
+        prisma,
+        input.secondFactorVerified,
+      );
+      found.forEach((school) => held.add(school));
+    } catch (error) {
+      if (
+        !(error instanceof DomainException) ||
+        error.code !== ErrorCode.SECURITY_STEP_UP_REQUIRED
+      )
+        throw error;
+      stepUp = error;
+    }
+  }
+  const schools = [...held];
+  if (schools.length === 0 && stepUp) throw stepUp;
   if (schools.length === 0) return false;
   await assertNamedSchoolsGranted(
     prisma,

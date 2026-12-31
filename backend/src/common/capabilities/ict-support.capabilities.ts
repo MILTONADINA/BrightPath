@@ -348,6 +348,8 @@ export interface IctGrantSource {
   listGrants(
     tenantId: string,
     actorId: string,
+    /** Proved by this request's session, never by a client value. */
+    secondFactorVerified?: boolean,
   ): Promise<readonly IctGrantRow[]>;
 }
 

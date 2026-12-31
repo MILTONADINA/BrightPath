@@ -1,7 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import type { ProviderOperationGrantTable } from '../common/capabilities/provider-money-messages-identity.capabilities';
+import type { ProviderOperationGrants } from '../common/capabilities/provider-money-messages-identity.capabilities';
 import {
   type ProviderOperationActor,
   type ProviderOperationView,
@@ -26,7 +26,7 @@ import { financeForbidden } from './finance-refusal';
  */
 export async function approveProviderPayout(
   prisma: PrismaService,
-  grants: ProviderOperationGrantTable,
+  grants: ProviderOperationGrants,
   deps: () => DispatchDeps,
   actor: ProviderOperationActor,
   id: string,
@@ -41,7 +41,7 @@ export async function approveProviderPayout(
       'Operation not found',
     );
   }
-  assertCapabilityInSchool(
+  await assertCapabilityInSchool(
     actor,
     grants,
     'finance.payout.approve',

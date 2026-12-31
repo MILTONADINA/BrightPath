@@ -53,6 +53,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { admitOnRoleRefusal } from './role-grants/route-admission.helper';
 import {
   admitBySchoolGrant,
+  SCHOOL_GRANT_ANY_DOOR_KEY,
   SCHOOL_GRANT_DOOR_KEY,
 } from './role-grants/school-grant-door.helper';
 
@@ -138,10 +139,16 @@ export class RolesGuard implements CanActivate {
       return await this.admitByRole(context);
     } catch (error) {
       // FR-072c: only a route that declares a capability has a second door.
-      const capability = this.reflector.getAllAndOverride<string>(
-        SCHOOL_GRANT_DOOR_KEY,
-        [context.getHandler(), context.getClass()],
-      );
+      const targets = [context.getHandler(), context.getClass()];
+      const capability =
+        this.reflector.getAllAndOverride<string>(
+          SCHOOL_GRANT_DOOR_KEY,
+          targets,
+        ) ??
+        this.reflector.getAllAndOverride<string[]>(
+          SCHOOL_GRANT_ANY_DOOR_KEY,
+          targets,
+        );
       if (!capability || !(error instanceof ForbiddenException)) throw error;
       if (await this.admitByGrant(context, capability)) return true;
       throw error;
@@ -150,7 +157,7 @@ export class RolesGuard implements CanActivate {
 
   private async admitByGrant(
     context: ExecutionContext,
-    capability: string,
+    capability: string | readonly string[],
   ): Promise<boolean> {
     const request = context.switchToHttp().getRequest<RoleScopedRequest>();
     const userId = request.user?.sub ?? request.user?.userId;

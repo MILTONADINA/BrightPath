@@ -30,8 +30,10 @@ import { Throttle } from '@nestjs/throttler';
 import type { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { ICT_REQUIREMENT_ROW } from '../../common/capabilities/ict-support.capabilities';
-import { requireActorId } from '../../common/require-actor-id';
-import { requireTenantId } from '../../common/require-tenant-id';
+import {
+  requestGrantPrincipalId,
+  requestTenantId,
+} from '../../common/request-identity';
 import * as dtos from './dto/ict-devices.dto';
 import { ictIdempotencyKeyRequired } from './ict-devices-errors';
 import {
@@ -46,9 +48,10 @@ const WRITE_THROTTLE = { long: { limit: 30, ttl: 60_000 } };
 
 function actorOf(req: AuthenticatedRequest): IctActor {
   // Tenant and actor come only from the verified session, never from a body.
+  // An impersonated session is refused before any grant read.
   return {
-    tenantId: requireTenantId(req.user?.tenant_id),
-    actorId: requireActorId(req.user?.sub),
+    tenantId: requestTenantId(req),
+    actorId: requestGrantPrincipalId(req),
   };
 }
 

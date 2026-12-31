@@ -13,6 +13,7 @@ import { Throttle } from '@nestjs/throttler';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
 import { ProviderMoneyMessagesIdentityService } from './provider-money-messages-identity.service';
 import {
   PROVIDER_OPERATION_ROUTE_ROLES,
@@ -53,6 +54,7 @@ export class ProviderMoneyMessagesIdentityController {
 
   @Post('mandates')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.mandate.create')
   @Throttle(MONEY_OUT_LIMIT)
   @ApiOperation({
     summary:
@@ -68,6 +70,7 @@ export class ProviderMoneyMessagesIdentityController {
 
   @Post('payouts')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.payout.create')
   @Throttle(MONEY_OUT_LIMIT)
   @ApiOperation({
     summary:
@@ -83,6 +86,7 @@ export class ProviderMoneyMessagesIdentityController {
 
   @Post('payment-prompts')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.prompt.send')
   @Throttle(PROMPT_LIMIT)
   @ApiOperation({
     summary: 'Send a mobile payment prompt (its own admitted PROMPT operation)',
@@ -97,6 +101,7 @@ export class ProviderMoneyMessagesIdentityController {
 
   @Post('tokenization/sessions')
   @Roles(...PROVIDER_OPERATION_ROUTE_ROLES)
+  @AdmitsSchoolGrant('finance.tokenize.start')
   @Throttle(MONEY_OUT_LIMIT)
   @ApiOperation({
     summary:

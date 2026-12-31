@@ -45,7 +45,7 @@ import {
   UnavailableCohortExportIssuer,
   type CohortExportSource,
 } from './cohort-export-ports';
-import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.capabilities';
+import { StoredCohortExportGrants } from './cohort-export-stored-grants';
 
 @Module({
   imports: [SupabaseModule, EntitlementsModule],
@@ -53,8 +53,8 @@ import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.c
     DataExportService,
     ExportFormatsService,
     // Feature 52 durable exports. Every binding below refuses by default: no purpose has
-    // decided limits/retention (LB-08, LB-33), no role holds a capability
-    // (OWNER-GRANT-001), no artifact store, issuer key, payroll snapshot store or
+    // decided limits/retention (LB-08, LB-33), a capability is held only by a
+    // stored school grant (OWNER-GRANT-001 PROVISIONAL), no artifact store, issuer key, payroll snapshot store or
     // attendance suppression rule is configured.
     CohortExportService,
     CohortExportLifecycleService,
@@ -65,7 +65,10 @@ import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.c
     CohortExportPayslipSource,
     CohortExportAttendanceSource,
     { provide: COHORT_EXPORT_POLICY, useValue: UNDECIDED_COHORT_EXPORT_POLICY },
-    { provide: COHORT_EXPORT_GRANT_TABLE, useValue: COHORT_EXPORT_GRANTS },
+    {
+      provide: COHORT_EXPORT_GRANT_TABLE,
+      useClass: StoredCohortExportGrants,
+    },
     {
       provide: COHORT_EXPORT_ARTIFACT_STORE,
       useClass: UnavailableCohortExportArtifactStore,

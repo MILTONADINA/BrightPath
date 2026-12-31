@@ -14,7 +14,7 @@ import {
   CohortTooLargeError,
   isCustodyBound,
   type CohortExportArtifactStore,
-  type CohortExportGrantTable,
+  type CohortExportGrantSource,
   type CohortExportPolicy,
   type CohortExportSource,
   type CohortExportSources,
@@ -55,7 +55,7 @@ export class CohortExportGenerationService {
     @Inject(COHORT_EXPORT_ARTIFACT_STORE)
     private readonly store: CohortExportArtifactStore,
     @Inject(COHORT_EXPORT_GRANT_TABLE)
-    private readonly grants: CohortExportGrantTable,
+    private readonly grants: CohortExportGrantSource,
   ) {}
 
   async runOnce(

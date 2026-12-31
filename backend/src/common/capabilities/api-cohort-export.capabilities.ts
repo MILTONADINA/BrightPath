@@ -8,9 +8,9 @@ import type { CohortExportPurpose } from '../../export/api-cohort-export.helper'
  * action, so a data-subject export, an administrative report, a regulator handover and
  * support evidence are separately grantable (FR-005).
  *
- * Grants are DENY-BY-DEFAULT: which roles hold which export capability is owner
- * decision OWNER-GRANT-001 (undecided), so the grant table is empty and every call is
- * refused. Role rank never grants a capability (INV-AUTHZ-001).
+ * Routes decide by stored named school grants (feature 30 FR-072); no role holds one
+ * by default and role rank never grants a capability (INV-AUTHZ-001). The role table
+ * below is empty and bound by no module.
  */
 
 export type CohortExportAction =
@@ -23,14 +23,30 @@ export function cohortExportCapability(
   return `export.${purpose.toLowerCase()}.${action.toLowerCase()}`;
 }
 
-/** The outer route gate: only these roles even reach the capability check. */
+/**
+ * The purposes a school grant can name (PROVISIONAL, OWNER-GRANT-001): the two
+ * school-internal ones. Regulator handover and support evidence have no holder.
+ */
+const GRANTABLE_PURPOSES: readonly CohortExportPurpose[] = [
+  'ADMINISTRATIVE_REPORT',
+  'DATA_SUBJECT_PORTABILITY',
+];
+
+/** The school-grant ids that open the grant door of one route action. */
+export function cohortExportDoorCapabilities(
+  action: CohortExportAction,
+): string[] {
+  return GRANTABLE_PURPOSES.map((p) => cohortExportCapability(p, action));
+}
+
+/** The outer route gate: a role passes it; anyone else needs a school grant. */
 export const COHORT_EXPORT_ROUTE_ROLES = [
   UserRole.ADMIN,
   UserRole.PRINCIPAL,
   UserRole.REGISTRAR,
 ] as const;
 
-/** OWNER-GRANT-001 undecided: no role holds any export capability yet. */
+/** No role holds any export capability. */
 export const COHORT_EXPORT_GRANTS: Readonly<
   Record<string, readonly AppRole[]>
 > = {};

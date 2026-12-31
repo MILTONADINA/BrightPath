@@ -1,12 +1,10 @@
 import { Module } from '@nestjs/common';
-import {
-  DENY_ALL_ICT_GRANT_SOURCE,
-  ICT_GRANT_SOURCE,
-} from '../../common/capabilities/ict-support.capabilities';
+import { ICT_GRANT_SOURCE } from '../../common/capabilities/ict-support.capabilities';
 import { IctAdminCapabilityGuard } from './ict-admin-capability.guard';
 import { IctReleaseAuthorityGuard } from './ict-release-authority.guard';
 import { IctServicesController } from './ict-services.controller';
 import { IctServicesService } from './ict-services.service';
+import { StoredIctAdminGrantSource } from '../stored-ict-module-grant-sources';
 import { familyControllersInBuild } from '../../common/department-family-release.helper';
 
 /**
@@ -21,9 +19,8 @@ export const ICT_SERVICES_CONTROLLERS = familyControllersInBuild(
 
 /**
  * Feature 20 US-20.4 / FR-013. PrismaService and AuditService come from their
- * @Global modules. ICT_GRANT_SOURCE is bound to the deny-all source
- * (OWNER-GRANT-001 undecided), so every route refuses by default; Feature 21
- * replaces the binding.
+ * @Global modules. ICT_GRANT_SOURCE reads stored named school grants (feature
+ * 30 FR-073); the release guard still answers every route disabled.
  */
 @Module({
   controllers: [...ICT_SERVICES_CONTROLLERS],
@@ -31,7 +28,7 @@ export const ICT_SERVICES_CONTROLLERS = familyControllersInBuild(
     IctServicesService,
     IctAdminCapabilityGuard,
     IctReleaseAuthorityGuard,
-    { provide: ICT_GRANT_SOURCE, useValue: DENY_ALL_ICT_GRANT_SOURCE },
+    { provide: ICT_GRANT_SOURCE, useClass: StoredIctAdminGrantSource },
   ],
   exports: [IctServicesService],
 })

@@ -10,7 +10,7 @@ import {
   COHORT_EXPORT_POLICY,
   COHORT_EXPORT_SOURCES,
   type CohortExportArtifactStore,
-  type CohortExportGrantTable,
+  type CohortExportGrantSource,
   type CohortExportIssuer,
   type CohortExportPolicy,
   type CohortExportSources,
@@ -47,7 +47,7 @@ export class CohortExportCronController {
     @Inject(COHORT_EXPORT_ARTIFACT_STORE)
     private readonly store: CohortExportArtifactStore,
     @Inject(COHORT_EXPORT_GRANT_TABLE)
-    private readonly grants: CohortExportGrantTable,
+    private readonly grants: CohortExportGrantSource,
     @Inject(COHORT_EXPORT_ISSUER) private readonly issuer: CohortExportIssuer,
   ) {}
 

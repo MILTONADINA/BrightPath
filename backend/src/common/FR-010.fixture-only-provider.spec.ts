@@ -261,12 +261,12 @@ describe('FR-010 (BP-BLUEPRINT-0450-PROMPT-001, BP-BLUEPRINT-0450-TOKENIZE-001) 
     const providers = Reflect.getMetadata(
       'providers',
       ProviderMoneyMessagesIdentityModule,
-    ) as Array<{ provide?: unknown; useClass?: unknown }>;
+    ) as Array<{ provide?: unknown; useFactory?: () => unknown }>;
     const binding = providers.find(
       (p) => typeof p === 'object' && p.provide === PROVIDER_OPERATION_ADAPTER,
     );
-    expect(binding).toBeDefined();
-    expect(binding?.useClass).toBe(NoLiveProviderAdapter);
+    // Without the practice setting the factory gives the no-live adapter.
+    expect(binding?.useFactory?.()).toBeInstanceOf(NoLiveProviderAdapter);
   });
 
   it('FR-010 a full run of each operation through the default adapter sends nothing and causes no money effect', async () => {

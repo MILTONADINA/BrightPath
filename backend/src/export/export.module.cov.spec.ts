@@ -15,7 +15,7 @@ import {
   UnavailableCohortExportArtifactStore,
   UnavailableCohortExportIssuer,
 } from './cohort-export-ports';
-import { COHORT_EXPORT_GRANTS } from '../common/capabilities/api-cohort-export.capabilities';
+import { StoredCohortExportGrants } from './cohort-export-stored-grants';
 
 const providers: any[] = Reflect.getMetadata('providers', ExportModule);
 const find = (token: unknown) =>
@@ -44,7 +44,9 @@ describe('ExportModule wiring', () => {
     expect(find(COHORT_EXPORT_POLICY).useValue).toBe(
       UNDECIDED_COHORT_EXPORT_POLICY,
     );
-    expect(find(COHORT_EXPORT_GRANT_TABLE).useValue).toBe(COHORT_EXPORT_GRANTS);
+    expect(find(COHORT_EXPORT_GRANT_TABLE).useClass).toBe(
+      StoredCohortExportGrants,
+    );
     expect(find(COHORT_EXPORT_ARTIFACT_STORE).useClass).toBe(
       UnavailableCohortExportArtifactStore,
     );

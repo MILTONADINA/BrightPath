@@ -8,7 +8,7 @@ import { EmailService } from '../communication/email/email.service';
 import { ReportCardsService } from '../academic/report-cards/report-cards.service';
 import { SendReportCardDto } from './dto/send-report-card.dto';
 import { escapeHtml } from '../common/escape-html';
-import type { AppRole } from '../auth/app-roles';
+import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import {
   assertReportCardRecipient,
   assertReportCardStudentAccess,
@@ -16,6 +16,12 @@ import {
 import { reserveReportCardEmail } from './report-card-email-reservation.helper';
 import { assertLearnerGradesPublished } from '../academic-publication/learner-grade-publication.helper';
 import { reportCardCoveredGrades } from './learner-grade-notification-coverage.helper';
+
+/** The one school the send grant was checked at, and how the caller got in. */
+export interface ReportCardSendAuthority {
+  schoolId: string | undefined;
+  byNamedGrant: boolean;
+}
 
 export interface SendReportCardResult {
   success: boolean;
@@ -52,11 +58,22 @@ export class ReportCardEmailService {
     userId: string,
     dto: SendReportCardDto,
     roles: AppRole[],
+    authority?: ReportCardSendAuthority,
   ): Promise<SendReportCardResult> {
     const tenantId = await this.resolveTenant(userId);
+    // No school was decided: nothing to scope the learner to, so refuse.
+    if (authority && !authority.schoolId) {
+      throw new NotFoundException('Student not found');
+    }
 
     const student = await this.prisma.students.findFirst({
-      where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: dto.studentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        // A grant at one school never sends another school's report card.
+        ...(authority?.schoolId ? { organization_id: authority.schoolId } : {}),
+      },
       select: {
         id: true,
         first_name: true,
@@ -72,12 +89,14 @@ export class ReportCardEmailService {
       student,
       dto.recipientEmail,
     );
+    // FR-024: capability plus current relationship. A caller admitted by the
+    // named grant gets no role-wide reach: the teaching assignment is required.
     await assertReportCardStudentAccess(
       this.prisma,
       tenantId,
       student.id,
       userId,
-      roles,
+      authority?.byNamedGrant ? [APP_ROLES.TEACHER] : roles,
     );
 
     const term = await this.prisma.terms.findFirst({

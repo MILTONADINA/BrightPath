@@ -44,7 +44,7 @@ export function liveRoster() {
       if (!recorded) return;
       const verified = verifyOperatorRoster(current.current(), new Date());
       if (!verified) throw new Error('test roster does not verify');
-      await mark.raise(verified);
+      await mark.raise(verified, {} as never);
     },
   };
 }

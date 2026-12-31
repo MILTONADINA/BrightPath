@@ -32,7 +32,7 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'platform.commercial_policy.cancellation.tenants_read': [
     'saas.catalog.manage',
     'saas.catalog.approve',
-  ],
+  ] as const,
   'profile.claims.tenant_read': 'profile.claims.read',
   'profile.claims.check': 'profile.claims.check',
   'profile.budget.record': 'profile.budget.record',

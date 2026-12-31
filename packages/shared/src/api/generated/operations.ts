@@ -10920,6 +10920,56 @@ export const API_OPERATIONS = {
     path: '/api/v1/payroll/runs',
     tags: ['Payroll'],
   },
+  PlanCatalogueController_addon: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/addons',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueController_feature: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/features',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueController_parameter: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/parameters',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueController_pricingRule: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/pricing-rules',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueStateController_activate: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/{kind}/{id}/activate',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueStateController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/plan-catalogue/{kind}',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanCatalogueStateController_retire: {
+    method: 'POST',
+    path: '/api/v1/platform/plan-catalogue/{kind}/{id}/retire',
+    tags: ['Platform Plan Catalogue'],
+  },
+  PlanInstanceController_cancel: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/plan-instances/{id}/cancel',
+    tags: ['Platform Plan Instances'],
+  },
+  PlanInstanceController_create: {
+    method: 'POST',
+    path: '/api/v1/platform/tenants/{tenantId}/plan-instances',
+    tags: ['Platform Plan Instances'],
+  },
+  PlanInstanceController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/plan-instances',
+    tags: ['Platform Plan Instances'],
+  },
   PlanTemplatesController_create: {
     method: 'POST',
     path: '/api/v1/plan-templates',
@@ -10984,6 +11034,11 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/platform/tenants/{tenantId}/administrator-invitations',
     tags: ['Identity'],
+  },
+  PlatformBillingPeriodsController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/tenants/{tenantId}/schools/{schoolId}/billing-periods',
+    tags: ['Platform Billing'],
   },
   PlatformBulkController_rolloutFeature: {
     method: 'POST',
@@ -11284,6 +11339,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/preprimary/students/{studentId}/daily-report/send',
     tags: ['Institution'],
+  },
+  PriceListController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions/{draftId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_inForce: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions/in-force',
+    tags: ['Platform Pricing'],
+  },
+  PriceListController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/pricing/versions',
+    tags: ['Platform Pricing'],
   },
   PrincipalAccessController_check: {
     method: 'POST',
@@ -12632,10 +12707,25 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/school-topology',
     tags: ['Organization'],
   },
+  SchoolOfferController_approve: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/school-offers/{offerId}/approve',
+    tags: ['Platform Pricing'],
+  },
+  SchoolOfferController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/pricing/schools/{schoolId}/offers',
+    tags: ['Platform Pricing'],
+  },
   SchoolRenameController_rename: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/name-versions',
     tags: ['Organization'],
+  },
+  SchoolStandingController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-standing',
+    tags: ['Practice signup'],
   },
   SearchController_getStats: {
     method: 'GET',
@@ -13221,6 +13311,36 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/signup-intents/send-resume',
     tags: ['Auth'],
+  },
+  SignupPersonBffController_bootstrap: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/bootstrap',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_confirm: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/confirm',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_register: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/register',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_resume: {
+    method: 'GET',
+    path: '/api/v1/practice/signup/resume',
+    tags: ['Practice signup'],
+  },
+  SignupPersonBffController_school: {
+    method: 'POST',
+    path: '/api/v1/practice/signup/school',
+    tags: ['Practice signup'],
+  },
+  SignupSchoolOfferController_read: {
+    method: 'GET',
+    path: '/api/v1/practice/school-offer',
+    tags: ['Practice signup'],
   },
   SlugClaimController_confirm: {
     method: 'POST',

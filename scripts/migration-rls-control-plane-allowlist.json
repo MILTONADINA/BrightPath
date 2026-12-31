@@ -89,6 +89,11 @@
       "reason": "Web-session BFF per-user epoch counter keyed by user_id (ADR-005); service-role only."
     },
     {
+      "table": "billing_term_calendars",
+      "class": "PLATFORM_CONTROL_PLANE",
+      "reason": "Published country billing term boundaries keyed by country, version and start (20261229210200, seeded empty); no tenant_id because a calendar belongs to a country; RLS on with a deny-direct policy, anon/authenticated revoked, service_role SELECT/INSERT only, append-only; read only by backend/src/platform-billing/billing-period.store.ts; no publisher and no mounted caller yet, so the source of the country (BillingScopePort.resolve) is not implemented; no publication authority is admitted. Ledger BM-189. Review: merge-receipts/verifier-billing-term-calendars.json. supervisor ruling 2026-12-23, owner confirms before main."
+    },
+    {
       "table": "control_plane_audit_facts",
       "class": "PLATFORM_CONTROL_PLANE",
       "reason": "Feature 08 append-only audit facts for platform control-plane actions (action, resource, outcome, actor); tenant audit stays in audit_logs; service_role only, deny-direct."

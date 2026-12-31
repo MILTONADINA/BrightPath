@@ -200,6 +200,12 @@ describe('Auth sign-in page', () => {
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   });
 
+  it('offers practice sign-up for a new school in a non-release build (P8-59)', () => {
+    renderAuth();
+    fireEvent.click(screen.getByRole('button', { name: 'Practice sign-up for a new school' }));
+    expect(st.navigate).toHaveBeenCalledWith('/practice/signup');
+  });
+
   it('the invitation button navigates to /accept-invitation', () => {
     renderAuth();
     fireEvent.click(screen.getByRole('button', { name: 'Have an invitation? Activate your account' }));

@@ -1,0 +1,83 @@
+/** Operator price list routes (feature 36 FR-031/FR-032). Amounts stay text. */
+import { backendApi } from '@/lib/api/backend-api-client';
+
+export const PRICE_LIST_PATH = '/platform-admin/price-list';
+/**
+ * Presentation gate only (PROVISIONAL): an operator id GET /me/capabilities
+ * emits. The backend admits each call by the live platform-operator grant.
+ */
+export const PRICE_LIST_ENTRY_OPERATION = 'BP-SAAS-ACTIVATE-001';
+
+export const KINDS = [
+  { value: 'price_list', label: 'Price list' },
+  { value: 'region_map', label: 'Country regions' },
+  { value: 'trial_terms', label: 'Trial terms' },
+] as const;
+export type Kind = (typeof KINDS)[number]['value'];
+export const REGIONS = ['KENYA', 'AFRICA', 'WORLD'] as const;
+
+export interface PriceVersion {
+  id: string;
+  kind: Kind;
+  state: 'draft' | 'approved' | 'superseded' | 'unapproved';
+  effective_at: string;
+  payload: Record<string, unknown>;
+  drafted_at: string;
+  approved_at: string | null;
+  version_id: string | null;
+}
+interface Page { items: PriceVersion[]; next_cursor: string | null }
+
+const PAGE_LIMIT = 100;
+const MAX_PAGES = 20;
+
+/** Every version of a kind: an approval must name exactly what it replaces. */
+export async function readVersions(kind: Kind): Promise<PriceVersion[]> {
+  const items: PriceVersion[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const params: Record<string, string | number> = { kind, limit: PAGE_LIMIT };
+    if (cursor) params.cursor = cursor;
+    const { data } = await backendApi.get<Page>('/platform/pricing/versions', { params });
+    items.push(...data.items);
+    cursor = data.next_cursor;
+    if (!cursor) return items;
+  }
+  throw new Error('Too many price versions to show');
+}
+
+export type DraftBody = { kind: Kind; effective_at: string; intent_id: string } & Record<string, unknown>;
+
+export async function draftVersion(body: DraftBody): Promise<void> {
+  await backendApi.post('/platform/pricing/versions', body);
+}
+
+export async function approveVersion(draftId: string, intentId: string, supersedes: string[]): Promise<void> {
+  await backendApi.post(`/platform/pricing/versions/${encodeURIComponent(draftId)}/approve`, {
+    intent_id: intentId, supersedes_version_ids: supersedes,
+  });
+}
+
+/** What the server cancels on approval: approved versions scheduled later. */
+export function replacedBy(draft: PriceVersion, all: PriceVersion[]): string[] {
+  const from = Date.parse(draft.effective_at);
+  return all.flatMap((item) =>
+    item.state === 'approved' && item.version_id && Date.parse(item.effective_at) > from
+      ? [item.version_id] : []);
+}
+
+const REFUSALS: Readonly<Record<string, string>> = {
+  same_person: 'A different operator must approve this draft.',
+  already_approved: 'This draft is already approved.',
+  effective_in_past: 'The start time must be in the future.',
+  effective_not_later: 'Another version makes this start time unusable. Make a new draft.',
+  supersedes_not_stated: 'The scheduled versions changed. Close this and open it again.',
+  invalid_payload: 'The values are not valid.',
+  intent_conflict: 'This request was already used. Close this and try again.',
+};
+
+export function refusalMessage(error: unknown): string {
+  const reason = (error as { response?: { data?: { error?: { details?: { reason?: unknown } } } } })
+    ?.response?.data?.error?.details?.reason;
+  return (typeof reason === 'string' && REFUSALS[reason]) || 'The request did not complete. Try again.';
+}

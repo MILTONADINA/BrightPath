@@ -11,13 +11,13 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 230,
+  "catalogue_entry_count": 243,
   "counts": {
     "OK": 90,
-    "UNCATALOGUED": 4445,
+    "UNCATALOGUED": 4446,
     "NOT-ENABLED": 654
   },
-  "failures": 5099,
+  "failures": 5100,
   "screens": [
     {
       "route": "/teacher/home",
@@ -45253,7 +45253,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
@@ -45276,7 +45276,7 @@
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<T>({",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
@@ -45298,7 +45298,7 @@
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<T>({",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
@@ -45374,7 +45374,7 @@
       "source_path": "/auth/web-session/mfa/factors",
       "expression": "webSessionRequest<unknown>({ method: 'GET', path: '/auth/web-session/mfa/factors', csrf: null })",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
@@ -45397,7 +45397,7 @@
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "webSessionRequest<{ factor_ref: string; otpauth_uri: string }>({",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
@@ -45420,7 +45420,7 @@
       "source_path": "/auth/web-session/mfa/challenge",
       "expression": "webSessionRequest<{ status: string }>({",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
@@ -45443,7 +45443,7 @@
       "source_path": "/auth/web-session/mfa/verify",
       "expression": "webSessionRequest<{ status: string; sessions_revoked: boolean; csrfToken?: string }>({",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/auth-ceremonies/mfa/mfa-transport.ts:84",
@@ -45691,7 +45691,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -45714,7 +45714,7 @@
       "source_path": "/auth/web-session/mfa/enroll",
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -45737,7 +45737,7 @@
       "source_path": "/auth/web-session/mfa/replace",
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -45760,7 +45760,7 @@
       "source_path": "/auth/web-session/mfa/verify",
       "expression": "bffRequest(fetcher, { method: 'POST', path, body, csrf: true })",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -45783,7 +45783,7 @@
       "source_path": "/auth/web-session/elevate",
       "expression": "bffRequest(fetcher, {",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -45806,7 +45806,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -45853,7 +45853,7 @@
       "source_path": "/auth/web-session/status",
       "expression": "bffRequest(fetcher, { method: 'GET', path: '/status' })",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:28",
+        "apps/portal/src/routes/public.routes.tsx:29",
         "apps/portal/src/pages/auth/MfaCeremonyPage.tsx:25",
         "apps/portal/src/components/auth-ceremonies/mfa/SignInMfaStep.tsx:67",
         "apps/portal/src/components/web-session/MfaCeremonyPanel.tsx:56",
@@ -46227,7 +46227,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:25",
+        "apps/portal/src/routes/public.routes.tsx:26",
         "apps/portal/src/pages/ResetPassword.tsx:35",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:178"
@@ -46248,7 +46248,7 @@
       "source_path": "/auth/web-session{*}",
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:25",
+        "apps/portal/src/routes/public.routes.tsx:26",
         "apps/portal/src/pages/ResetPassword.tsx:35",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205"
       ],
@@ -46268,7 +46268,7 @@
       "source_path": "/auth/web-session{*}",
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:25",
+        "apps/portal/src/routes/public.routes.tsx:26",
         "apps/portal/src/pages/ResetPassword.tsx:35",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205"
       ],
@@ -46662,7 +46662,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:26",
+        "apps/portal/src/routes/public.routes.tsx:27",
         "apps/portal/src/pages/SetupAccount.tsx:16",
         "apps/portal/src/components/web-session/LinkCompletionForm.tsx:49",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205",
@@ -46684,7 +46684,7 @@
       "source_path": "/auth/web-session{*}",
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:26",
+        "apps/portal/src/routes/public.routes.tsx:27",
         "apps/portal/src/pages/SetupAccount.tsx:16",
         "apps/portal/src/components/web-session/LinkCompletionForm.tsx:49",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205"
@@ -46705,7 +46705,7 @@
       "source_path": "/auth/web-session{*}",
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:26",
+        "apps/portal/src/routes/public.routes.tsx:27",
         "apps/portal/src/pages/SetupAccount.tsx:16",
         "apps/portal/src/components/web-session/LinkCompletionForm.tsx:49",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205"
@@ -86022,6 +86022,27 @@
     {
       "screen": "TenantProvisioningStatus",
       "route": "/platform-admin/tenants/provisioning",
+      "operation": "PlanInstanceController_list",
+      "binding": "GET /api/v1/platform/tenants/:tenantId/plan-instances",
+      "catalogue_id": null,
+      "requirement_id": null,
+      "enabled_in_profile": false,
+      "verdict": "UNCATALOGUED",
+      "location": "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:150",
+      "column": 26,
+      "source_path": "/platform/tenants/provision/{*}",
+      "expression": "backendApi.get<ProvisionResultView>(",
+      "import_chain": [
+        "apps/portal/src/routes/platform.routes.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPage.tsx:14",
+        "apps/portal/src/pages/platform/tenant-lifecycle/ProvisioningStatusPanel.tsx:57",
+        "apps/portal/src/lib/api/platform-tenant-lifecycle.ts:149"
+      ],
+      "allowlist_reason": null
+    },
+    {
+      "screen": "TenantProvisioningStatus",
+      "route": "/platform-admin/tenants/provisioning",
       "operation": "PlatformSubscriptionsController_getTenantSubscription",
       "binding": "GET /api/v1/platform/tenants/:tenantId/subscription",
       "catalogue_id": null,
@@ -100003,7 +100024,7 @@
       "source_path": "{*}",
       "expression": "globalThis.fetch(input, init)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:25",
+        "apps/portal/src/routes/public.routes.tsx:26",
         "apps/portal/src/pages/ResetPassword.tsx:35",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:178"
@@ -100024,7 +100045,7 @@
       "source_path": "/auth/web-session{*}",
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:25",
+        "apps/portal/src/routes/public.routes.tsx:26",
         "apps/portal/src/pages/ResetPassword.tsx:35",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205"
       ],
@@ -100044,7 +100065,7 @@
       "source_path": "/auth/web-session{*}",
       "expression": "bffRequest(fetcher, request)",
       "import_chain": [
-        "apps/portal/src/routes/public.routes.tsx:25",
+        "apps/portal/src/routes/public.routes.tsx:26",
         "apps/portal/src/pages/ResetPassword.tsx:35",
         "apps/portal/src/lib/web-session/bff-ceremonies-client.ts:205"
       ],

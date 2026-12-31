@@ -70,6 +70,9 @@ const ROLE_GRANT_PROOFS = [
   'src/auth/role-grants/capped-grant-read-none-decisions.spec.ts',
   'src/auth/role-grants/role-catalogue.LB-06-F04-F06.spec.ts',
 ] as const;
+// FR-031/FR-034: the database refuses the drafter's own approval (409).
+const PRICING_PROOF =
+  'src/platform-pricing/platform-pricing.app.repo-contract.test.ts';
 const APPROVER_PROOF = 'src/approver-grants/approver-grants.spec.ts';
 const CAPABILITY_PROOF =
   'src/school-capability-grants/school-capability-grants.repo-contract.test.ts';
@@ -264,6 +267,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   // Feature 30 FR-082: nobody grants to, or withdraws from, themselves.
   { id: 'access.school_capability.issue', proofs: [CAPABILITY_PROOF] },
   { id: 'access.school_capability.withdraw', proofs: [CAPABILITY_PROOF] },
+  { id: 'platform.pricing.version.draft', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.version.approve', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.school_offer.draft', proofs: [PRICING_PROOF] },
+  { id: 'platform.pricing.school_offer.approve', proofs: [PRICING_PROOF] },
 ];
 
 /** Open rules and policy-dependent principal separation. Printed, not failed. */
@@ -290,6 +297,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.cost_owner_approval.list',
   'alumni.cost_owner_approval.revoke',
   'alumni.wire_prerequisite.list',
+  'platform.pricing.version.list',
+  'platform.pricing.version.in_force',
   // Amendment 6: these ten exact machine triggers involve no human requesting actor.
   'scheduler.jobs.drain',
   'scheduler.payments.cleanup',
@@ -423,6 +432,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'enrolment.prerequisite-policy.draft',
   'enrolment.prerequisite-policy.publish',
   'enrolment.prerequisite.authorize',
+  // Reads the caller's own school standing; changes nothing.
+  'signup.school-standing.read',
+  // Reads the owner of record's own school offer; changes nothing.
+  'signup.school-offer.read',
   'enrolment.membership.create',
   'enrolment.existing_batch.validate',
   'enrolment.existing_batch.commit',
@@ -483,6 +496,28 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'learner.certificate_record.version.draft',
   'learner.team_membership_record.version.draft',
   'learner.record.version.list',
+  // Self sign-up.
+  // Tenant bootstrap (CTO ruling, the supervisor may overrule): a new school
+  // has no second person. Proven by the BOOTSTRAP cases of
+  // deploy/selfhost/practice/signup-integration/served-journey.test.mjs:
+  // (1) the founder grant only for the tenant and school of this transaction;
+  // (2) role and scope fixed by the sign-up policy version, no request field;
+  // (3) no request field sets an offer value (commercial_offers_second_person
+  //     keeps author and approver apart); country only selects published terms,
+  //     with no default and no later change by a sign-up route; grace 14 days
+  //     and reminders 7, 3, 1 are the constants SIGNUP_TRIAL_GRACE_DAYS and
+  //     SIGNUP_TRIAL_REMINDER_DAYS in
+  //     signup-integration/signup-published-trial-offer.helper.ts;
+  // (4) no second grant or trial for one identity without a recorded decision;
+  // (5) the entry is disabled and on no release list (signup.entries.spec.ts).
+  'signup.school.open',
+  // Creates empty custody for one new sign-up; no person or school exists.
+  'signup.intent.bootstrap',
+  // Reads the stage of the caller's own sign-up; changes nothing.
+  'signup.intent.resume',
+  // A person registers and confirms only their own identity.
+  'signup.person.register',
+  'signup.person.confirm',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

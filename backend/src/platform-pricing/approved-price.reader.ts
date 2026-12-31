@@ -4,7 +4,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { PrismaService } from '../prisma/prisma.service';
 import type { PublicPrices } from './platform-pricing.types';
-import { pricingDocument } from './price-list-outcome.helper';
+import {
+  pricingDocument,
+  type PricingConnection,
+} from './price-list-outcome.helper';
 import type { ApprovedPrices, PriceListInForce } from './price-list.types';
 
 /**
@@ -15,9 +18,12 @@ import type { ApprovedPrices, PriceListInForce } from './price-list.types';
 export class ApprovedPriceReader {
   constructor(private readonly prisma: PrismaService) {}
 
-  async find(): Promise<PriceListInForce> {
+  /** `connection` lets a caller read inside its own transaction. */
+  async find(
+    connection: PricingConnection = this.prisma,
+  ): Promise<PriceListInForce> {
     const found = await pricingDocument<PublicPrices>(
-      this.prisma,
+      connection,
       Prisma.sql`SELECT public.platform_price_in_force() AS document`,
     );
     const { price_list, region_map, trial_terms } = found;
@@ -28,8 +34,10 @@ export class ApprovedPriceReader {
   }
 
   /** Refuses with a stable code; never a default price. */
-  async require(): Promise<ApprovedPrices> {
-    const found = await this.find();
+  async require(
+    connection: PricingConnection = this.prisma,
+  ): Promise<ApprovedPrices> {
+    const found = await this.find(connection);
     if (found.status === 'available') {
       const { price_list, region_map, trial_terms } = found;
       return { price_list, region_map, trial_terms };

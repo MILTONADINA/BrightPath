@@ -1,0 +1,612 @@
+{
+ "verdict": "PARTIAL",
+ "verdict_line": "PARTIAL: F2, F3, F5, F7, F8, F11-F14 closed. F1 and F4 (HIGH), F6, F9, F10 (MEDIUM) are left: they need money-rule or owner decisions, or (F9) a file outside the lane. Do not join this to a batch as money code until F1 and F4 are decided. Nothing is admitted, enabled or activated.",
+ "base": "f98ec0c86af743c2e4696f0d2d66fc90ba5f4982",
+ "branch": "feature/cloud-billing-periods-r2-fix1-20261222",
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "HIGH",
+   "status": "left",
+   "test": "billing-period-repair.spec.ts :: delivers a standing after a trial (standing part only)",
+   "failing_line": "Error: expect(received).toMatchObject(expected) | Matcher error: received value must be a non-null object | Received has value: null",
+   "passing_line": "passed: R-AC7: access after a paid period delivers a standing after a trial even when the term calendar is unpublished",
+   "commit": "0e1cbf40",
+   "why_left": "The billing rule for a first period that starts inside or between terms is a money rule (needs_decision F1). Repaired only the non-money part: tick now delivers a standing (read_only) even when opening refuses. A Kenyan or African school leaving a trial still cannot be billed."
+  },
+  {
+   "id": "F2",
+   "severity": "HIGH",
+   "status": "closed",
+   "test": "billing-canonical-handoff.spec.ts :: R-AC1 (2 tests); billing-repair.repo-contract.test.ts :: R-AC1",
+   "failing_line": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "passing_line": "passed: R-AC1: a second verified charge for one period is recorded as an excess charge and refused; the first one converges",
+   "commit": "0e1cbf40",
+   "why_left": ""
+  },
+  {
+   "id": "F3",
+   "severity": "HIGH",
+   "status": "closed",
+   "test": "billing-repair.repo-contract.test.ts :: R-AC2",
+   "failing_line": "Error: expect(received).toContain(expected) // indexOf | Expected substring: \"BILLING_INTENT_NOT_FAILABLE\" | Received string:    \"resolved\"",
+   "passing_line": "passed: billing repairs on the complete migration chain R-AC2: a declined attempt cannot close a billing intent, and the later payment settles",
+   "commit": "0e1cbf40",
+   "why_left": "Closed by refusing status=failed on a billed term intent (design_choices D1). Through the canonical operator reconcile route this now surfaces as a raw database error, not a stable refusal: see owner_must_add."
+  },
+  {
+   "id": "F4",
+   "severity": "HIGH",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "Which count and price an early payer pays is a money rule (needs_decision F4). Unchanged."
+  },
+  {
+   "id": "F5",
+   "severity": "HIGH",
+   "status": "closed",
+   "test": "billing-canonical-handoff.spec.ts :: R-AC3, R-AC4; billing-period-repair.spec.ts :: R-AC5; billing-repair.repo-contract.test.ts :: R-AC3",
+   "failing_line": "Error: expect(received).rejects.toThrow(expected) | Expected substring: \"BILLING_RENEWAL_STATE_NOT_RENEWABLE\" | Received message:   \"The subscription transition is not permitted.\" | 71 |",
+   "passing_line": "passed: R-AC3: a term that canonical renewal would refuse is not frozen or numbered (cancelled at period end)",
+   "commit": "0e1cbf40",
+   "why_left": "Residual: if another canonical term covers the SAME window after the freeze (or the subscription stops being renewable between freeze and link), the frozen period stays unlinked: not dunned, retried by tick, and it blocks later periods (BILLING_PREVIOUS_RENEWAL_PENDING). Voiding a frozen period needs a new event kind and an owner rule (not_done)."
+  },
+  {
+   "id": "F6",
+   "severity": "MEDIUM",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "Per-school accounts or one account per tenant is an owner decision that changes stored keys (needs_decision F6)."
+  },
+  {
+   "id": "F7",
+   "severity": "MEDIUM",
+   "status": "closed",
+   "test": "billing-repair.repo-contract.test.ts :: R-AC6 (deactivated, archived)",
+   "failing_line": "Error: expect(received).toMatchObject(expected) | - Expected  - 2 | + Received  + 2 | Object {",
+   "passing_line": "passed: billing repairs on the complete migration chain R-AC6: a verified payment is recorded for a deactivated school",
+   "commit": "0e1cbf40",
+   "why_left": ""
+  },
+  {
+   "id": "F8",
+   "severity": "MEDIUM",
+   "status": "closed",
+   "test": "billing-period-repair.spec.ts :: R-AC7",
+   "failing_line": "Error: expect(received).toMatchObject(expected) | - Expected  - 1 | + Received  + 1 | Object {",
+   "passing_line": "passed: R-AC7: access after a paid period keeps 14 days when the next period cannot be frozen, none after a cancellation",
+   "commit": "0e1cbf40",
+   "why_left": ""
+  },
+  {
+   "id": "F9",
+   "severity": "MEDIUM",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "The repair is either a change outside the lane (owner_must_add: forward-only current period in saas-collection.service.ts) or an oldest-first payment allocation rule (needs_decision F9). Unchanged."
+  },
+  {
+   "id": "F10",
+   "severity": "MEDIUM",
+   "status": "left",
+   "test": "",
+   "failing_line": "",
+   "passing_line": "",
+   "commit": "",
+   "why_left": "Whether the unpaid opening period of a lapsed trial is still owed is a money rule (needs_decision F10). Unchanged."
+  },
+  {
+   "id": "F11",
+   "severity": "MEDIUM",
+   "status": "closed",
+   "test": "billing-period-repair.spec.ts :: R-AC8; billing-repair.repo-contract.test.ts :: R-AC8 (red by removing each guard, see mutants)",
+   "failing_line": "for-update: Error: expect(received).toBe(expected) // Object.is equality | Expected: true | Received: false || school-type: Error: expect(received).toBe(expected) // Object.is equality | Expected: \"BILLING_SCHOOL_NOT_FOUND\" | Received || school-active: Error: expect(received).toMatchObject(expected) | - Expected  - 2 | + Received  + 2 | Object { || school-archived: Error: expect(received).toMatchObject(expected) | - Expected  - 2 | + Received  + 2 | Object { || price-cadence: Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: || price-tax-status: Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: || price-tax-rate: Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: || calendar-published-at: Error: expect(received).toBe(expected) // Object.is equality | Expected: \"BILLING_TERM_CALENDAR_UNPUBLISHED\" | || due-started-filter: Error: expect(received).toHaveLength(expected) | Expected length: 0 | Received length: 1 | Received array:  [{ || invoice-empty: Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: || lock-before-linked: Error: expect(received).toContain(expected) // indexOf | Expected substring: \"FROM public.tenant_subscription\" || lock-before-paid: Error: expect(received).toContain(expected) // indexOf | Expected substring: \"FROM public.tenant_subscription\"",
+   "passing_line": "passed: R-AC8: guards row-locks the subscription in the transaction of every event it writes",
+   "commit": "600d3b83",
+   "why_left": "FOR UPDATE is pinned by a statement-level test in the suite; the two-connection proof on real PostgreSQL 16 was a one-off probe (real_postgres), not committed because the canonical runner has no PostgreSQL."
+  },
+  {
+   "id": "F12",
+   "severity": "LOW",
+   "status": "closed",
+   "test": "billing-repair.repo-contract.test.ts :: R-AC9 (2 tests)",
+   "failing_line": "Error: expect(received).toContain(expected) // indexOf | Expected substring: \"exclusion constraint\" | Received string:    \"resolved\" || Error: expect(received).toContain(expected) // indexOf | Expected substring: \"BILLING_REVISION_NOT_ADVANCING\" | Received string:    \"resolved\"",
+   "passing_line": "passed: billing repairs on the complete migration chain R-AC9: direct SQL cannot add overlapping or unmeasured periods",
+   "commit": "0e1cbf40, b6cecfac",
+   "why_left": "Overlap, JSON null or non-number values and revision reset are refused. A hand-written paid event by service_role is still accepted: service_role is also the writer of real paid events, so separating them needs a new writer role."
+  },
+  {
+   "id": "F13",
+   "severity": "LOW",
+   "status": "closed",
+   "test": "billing-period-repair.spec.ts :: R-AC10",
+   "failing_line": "Error: expect(received).toBe(expected) // Object.is equality | Expected: \"2026-03-31T00:00:00.000Z\" | Received: \"2026-03-28T00:00:00.000Z\"",
+   "passing_line": "passed: R-AC10: monthly anchor returns to the anchor day after a short month",
+   "commit": "0e1cbf40",
+   "why_left": ""
+  },
+  {
+   "id": "F14",
+   "severity": "LOW",
+   "status": "closed",
+   "test": "billing-period-repair.spec.ts :: R-AC11; billing-repair.repo-contract.test.ts :: R-AC11",
+   "failing_line": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "passing_line": "passed: R-AC11: one provider reference cannot mark a second period paid",
+   "commit": "0e1cbf40",
+   "why_left": ""
+  }
+ ],
+ "spec_map": [
+  {
+   "criterion": "R-AC1",
+   "clause": "BILL-R1 (FR-007/008), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-canonical-handoff.spec.ts; billing-repair.repo-contract.test.ts",
+   "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "green": "passed: R-AC1: a second verified charge for one period is judged by the canonical intent when the paid record was lost",
+   "code": "backend/src/platform-billing/billing-payment.helper.ts:23; backend/src/platform-billing/saas-billing-lifecycle.adapter.ts:89; supabase/migrations/20261222221000_platform_billing_period_repairs.sql:12"
+  },
+  {
+   "criterion": "R-AC2",
+   "clause": "BILL-R2 (FR-007/012), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-repair.repo-contract.test.ts",
+   "red": "Error: expect(received).toContain(expected) // indexOf | Expected substring: \"BILLING_INTENT_NOT_FAILABLE\" | Received string:    \"resolved\"",
+   "green": "passed: billing repairs on the complete migration chain R-AC2: a declined attempt cannot close a billing intent, and the later payment settles",
+   "code": "supabase/migrations/20261222221000_platform_billing_period_repairs.sql:67"
+  },
+  {
+   "criterion": "R-AC3",
+   "clause": "BILL-R3 (FR-007/008), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-canonical-handoff.spec.ts; billing-repair.repo-contract.test.ts",
+   "red": "Error: expect(received).rejects.toThrow(expected) | Expected substring: \"BILLING_RENEWAL_STATE_NOT_RENEWABLE\" | Received message:   \"The subscription transition is not permitted.\" | 71 |",
+   "green": "passed: R-AC3: a term that canonical renewal would refuse is not frozen or numbered (trialing)",
+   "code": "backend/src/platform-billing/billing-period-freeze.helper.ts:61-70"
+  },
+  {
+   "criterion": "R-AC4",
+   "clause": "BILL-R4 (FR-007), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-canonical-handoff.spec.ts",
+   "red": "DomainException: This term already exists.",
+   "green": "passed: R-AC4: another term takes the number after the freeze still links the frozen period, with the next canonical number",
+   "code": "backend/src/platform-billing/saas-billing-lifecycle.adapter.ts:30-40"
+  },
+  {
+   "criterion": "R-AC5",
+   "clause": "BILL-R5 (FR-009), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-period-repair.spec.ts",
+   "red": "Error: expect(received).toHaveLength(expected) | Expected length: 0 | Received length: 1 | Received array:  [{\"kind\": \"reminder_due\", \"payload\": {\"channel\": \"in_app\", \"dueAt\": \"2026-01-01T00:00:00.000Z\", \"email\": \"disabled\"}, \"period_id\": \"55555555-5555-4555-8555-000000000001\", \"revision\": 2}]",
+   "green": "passed: R-AC5: a period whose renewal was never linked is never dunned, and the scheduler entry retries the link",
+   "code": "backend/src/platform-billing/billing-standing.helper.ts:22; backend/src/platform-billing/billing-period.service.ts:164"
+  },
+  {
+   "criterion": "R-AC6",
+   "clause": "BILL-R6 (FR-010), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-repair.repo-contract.test.ts",
+   "red": "Error: expect(received).toMatchObject(expected) | - Expected  - 2 | + Received  + 2 | Object {",
+   "green": "passed: billing repairs on the complete migration chain R-AC6: a verified payment is recorded for a archived school",
+   "code": "backend/src/platform-billing/billing-period.store.ts:17-25"
+  },
+  {
+   "criterion": "R-AC7",
+   "clause": "BILL-R7 (order 2026-12-22; FR-011), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-period-repair.spec.ts",
+   "red": "Error: expect(received).toMatchObject(expected) | - Expected  - 1 | + Received  + 1 | Object {",
+   "green": "passed: R-AC7: access after a paid period keeps 14 days when the next period cannot be frozen, none after a cancellation",
+   "code": "backend/src/platform-billing/billing-standing.helper.ts:44-48; backend/src/platform-billing/billing-period.service.ts:166"
+  },
+  {
+   "criterion": "R-AC8",
+   "clause": "BILL-R8, docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-period-repair.spec.ts; billing-repair.repo-contract.test.ts",
+   "red": "guard removed (mutants): Error: expect(received).toBe(expected) // Object.is equality | Expected: true | Received: false",
+   "green": "passed: R-AC8: guards row-locks the subscription in the transaction of every event it writes",
+   "code": "guards as built"
+  },
+  {
+   "criterion": "R-AC9",
+   "clause": "BILL-R9 (FR-007), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-repair.repo-contract.test.ts",
+   "red": "Error: expect(received).toContain(expected) // indexOf | Expected substring: \"BILLING_REVISION_NOT_ADVANCING\" | Received string:    \"resolved\"",
+   "green": "passed: billing repairs on the complete migration chain R-AC9: a standing revision only advances",
+   "code": "supabase/migrations/20261222221000_platform_billing_period_repairs.sql:42-66"
+  },
+  {
+   "criterion": "R-AC10",
+   "clause": "BILL-R10 (order 2026-12-22), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-period-repair.spec.ts",
+   "red": "Error: expect(received).toBe(expected) // Object.is equality | Expected: \"2026-03-31T00:00:00.000Z\" | Received: \"2026-03-28T00:00:00.000Z\"",
+   "green": "passed: R-AC10: monthly anchor returns to the anchor day after a short month",
+   "code": "backend/src/platform-billing/billing-period-policy.helper.ts:52; backend/src/platform-billing/billing-period-freeze.helper.ts:57-59"
+  },
+  {
+   "criterion": "R-AC11",
+   "clause": "BILL-R11 (FR-008), docs/evidence/platform-billing-periods-20261222.md",
+   "test": "billing-period-repair.spec.ts; billing-repair.repo-contract.test.ts",
+   "red": "Error: expect(received).rejects.toThrow() | Received promise resolved instead of rejected | Resolved to value: undefined",
+   "green": "passed: R-AC11: one provider reference cannot mark a second period paid",
+   "code": "backend/src/platform-billing/billing-payment.helper.ts:32; supabase/migrations/20261222221000_platform_billing_period_repairs.sql:37"
+  }
+ ],
+ "criteria_from_verifier": {
+  "AC1": "PARTIAL unchanged: second school is F6; distinct-student counting has no implementation behind the port.",
+  "AC2": "F12 closed (except the forged paid event); F4 open.",
+  "AC3": "F2 and F3 closed; F1 open for term-billed countries. No consumer applies the read_only standing (wiring, unchanged).",
+  "AC7": "Every guard listed in F11 now has a failing-without-it test."
+ },
+ "needs_decision": [
+  {
+   "finding": "F1",
+   "question": "What does a first period that starts inside or between terms cost, and when does it end? This also decides how calendars with holidays between terms chain, since a term calendar is still matched on the exact start.",
+   "options": [
+    "A: charge the full term price for the rest of the current term (simple; a late joiner overpays).",
+    "B: pro-rate by days to the term end (fair; needs a rounding rule and a minimum rule).",
+    "C: free or monthly bridge until the next term starts, then bill whole terms (no proration; revenue starts later)."
+   ]
+  },
+  {
+   "finding": "F4",
+   "question": "Which count and price does a school that pays early pay?",
+   "options": [
+    "A: preparing returns a quote with a short lifetime and stores nothing until payment starts.",
+    "B: count and price are frozen at the trial end; early money is held against that invoice (top-up or credit needed).",
+    "C (as built): frozen when prepared; measured loss up to USD 3,900 on the verifier probe."
+   ]
+  },
+  {
+   "finding": "F6",
+   "question": "Who is billed when a tenant has several schools?",
+   "options": [
+    "A: one billing account per school (key on tenant_id, school_id; tenant_subscription model must allow it).",
+    "B: one account per tenant that sums distinct students across its schools."
+   ]
+  },
+  {
+   "finding": "F9",
+   "question": "May a newer period be paid while an older one is unpaid?",
+   "options": [
+    "A: yes, and canonical collection only moves current_period forward (owner_must_add, no money-rule change).",
+    "B: no, billing settles oldest first and keeps any other charge as excess."
+   ]
+  },
+  {
+   "finding": "F10",
+   "question": "Is the unpaid opening period of a lapsed trial still owed when a later period is paid?",
+   "options": [
+    "A: yes, the school stays read-only until it is paid (refuse or credit the later charge).",
+    "B: no, any paid period covering now restores access and the lapsed period is written off by a recorded event."
+   ]
+  }
+ ],
+ "design_choices": [
+  {
+   "id": "D1",
+   "finding": "F3",
+   "choice": "A billed term intent cannot be closed failed (database trigger).",
+   "reason": "FR-007 keeps exactly one reconcilable collection intent per term, and UNIQUE(term_id) already forbids a second one.",
+   "alternative": "Append a new collection intent after a failed attempt: needs a canonical service and constraint change."
+  },
+  {
+   "id": "D2",
+   "finding": "F2",
+   "choice": "Excess charges are their own append-only table with its own id and one record per (tenant_id, school_id, period_id, provider_ref). No refund is made or promised (BP-PAYMENT-REFUND-001 stays disabled); nothing reads the table yet."
+  },
+  {
+   "id": "D3",
+   "finding": "F5",
+   "choice": "The freeze calls the canonical evaluateRenewalRequest and refuses BILLING_RENEWAL_<code>. snapshot.termNo is the number expected at the freeze; the term itself takes the number current at renewal."
+  },
+  {
+   "id": "D4",
+   "finding": "F8",
+   "choice": "No grace after a cancellation (cancel_at_period_end or status cancelled): FR-011 ends future service at the effective instant."
+  },
+  {
+   "id": "D5",
+   "finding": "F13",
+   "choice": "Anchor day is that of the first period. Price is unchanged; only period end dates after a short month differ."
+  }
+ ],
+ "changed_assertions": [
+  {
+   "file": "backend/src/platform-billing/billing-period.service.spec.ts",
+   "test": "gives fourteen days full access ...",
+   "old": "validUntil: p.snapshot.endsAt",
+   "new": "validUntil: '2026-02-15T00:00:00.000Z'",
+   "why": "F8"
+  },
+  {
+   "file": "backend/src/platform-billing/billing-period.service.spec.ts",
+   "test": "recovers lost renewal and standing responses ...",
+   "old": "standing 'read_only' at the paid end",
+   "new": "standing 'full' at the paid end, 'read_only' 14 days later",
+   "why": "F8"
+  },
+  {
+   "file": "backend/src/platform-billing/billing-trial-payment.spec.ts",
+   "test": "opens the first paid period at the trial end ...",
+   "old": "validUntil: FIRST_END",
+   "new": "validUntil: FIRST_GRACE_END (FIRST_END + 14 days)",
+   "why": "F8"
+  },
+  {
+   "file": "backend/src/platform-billing/billing-trial-payment.spec.ts",
+   "test": "replaying the payment during and after the trial ...",
+   "old": "validUntil: FIRST_END",
+   "new": "validUntil: FIRST_GRACE_END",
+   "why": "F8"
+  },
+  {
+   "file": "backend/src/platform-billing/billing-persistence-runner.mjs; billing-isolation-runner.mjs; billing-period.spec-helper.ts",
+   "test": "stand-ins",
+   "old": "canonical collection stubs did not keep provider_ref (isolation stub wrote nothing)",
+   "new": "stubs keep provider_ref as SaasCollectionService does; the fixture answers the new statements",
+   "why": "F2; no assertion changed"
+  }
+ ],
+ "sweep": [
+  "F12 siblings: JSON null count source, evidence reference, price version, region version and region were also accepted; refused and tested in b6cecfac.",
+  "F7 siblings: the lock before renewal_linked and the standing delivered after a payment also required an operating school; both now check ownership only.",
+  "F8 siblings: tick also never retried an unlinked renewal; it does now."
+ ],
+ "owner_must_add": [
+  {
+   "file": "backend/src/subscriptions/lifecycle/saas-collection.service.ts:148-170 (applyTermOutcome)",
+   "change": "F9: advance the subscription period only when term.ends_at is later than sub.current_period_end (compare before advanceSubscription; keep the term status update and the transition record)."
+  },
+  {
+   "file": "backend/src/subscriptions/lifecycle/saas-collection.service.ts (reconcile)",
+   "change": "F3: refuse outcome 'failed' for a billed term with a stable SUBSCRIPTION refusal before the database trigger raises; payment wiring must never send failed for a billing period intent."
+  },
+  {
+   "file": "features/feature-93-workflow-account-release-recovery.md (Requirements)",
+   "change": "Adopt clauses BILL-R1 to BILL-R11 from docs/evidence/platform-billing-periods-20261222.md."
+  },
+  {
+   "file": "supabase/migrations/20261110124436_93_saas_lifecycle_contracts.sql (restore note)",
+   "change": "check-restore-note-dependencies wants this note to name 20261222194000 (already failing on the base) and now 20261222221000. Existing migrations are not edited here."
+  },
+  {
+   "file": "review declarations and restore notes",
+   "change": "check-migration-rls and check-migration-review fail on the base for 20261222194000 tables; 20261222221000 adds no line to either. Owner job regenerates, as the original brief says."
+  },
+  {
+   "file": "supabase/migrations/20261222221000_platform_billing_period_repairs.sql (platform_billing_excess_charges_once, platform_billing_paid_provider_ref)",
+   "change": "FR-006 wants merchant_account_id in every provider-reference key. The practice runtime has no merchant account, so neither index has one. Both are SQL-only, and check-domain-persistence-contract reads Prisma uniques only, so that gate does not see them. Admitting a real provider must add the column to both. An earlier form of the excess key was declared in Prisma and broke feature-14-contract-rows.spec.ts; fixed in 6fedd32f."
+  },
+  {
+   "file": "review declarations for the round-1 tables",
+   "change": "check-new-table fails (37 lines) across the six billing tables: scope class header, JSON extension registration and related gates. For platform_billing_excess_charges S1-S7 pass; its FAIL lines are whole-repository gates already failing from 20261222194000."
+  },
+  {
+   "file": "wiring (BillingScopePort, BillingPaymentPort)",
+   "change": "The scope port must still resolve a deactivated or archived school for payment recording. providerRef must be unique per charge and bound to one periodId. Something must surface platform_billing_excess_charges to an operator."
+  }
+ ],
+ "commits": [
+  {
+   "id": "b6c9900e",
+   "subject": "Write the billing repair clauses and criteria before the code"
+  },
+  {
+   "id": "600d3b83",
+   "subject": "Add failing tests for the billing verification findings"
+  },
+  {
+   "id": "0e1cbf40",
+   "subject": "Repair billing payment capture, renewal admission, grace and database guards"
+  },
+  {
+   "id": "b6cecfac",
+   "subject": "Refuse JSON null count provenance and price versions in a billing snapshot"
+  },
+  {
+   "id": "6fedd32f",
+   "subject": "Key excess charges by their own id and scope the once-per-charge index by tenant and school"
+  }
+ ],
+ "mutants": [
+  {
+   "mutant": "for-update",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC8: guards row-locks the subscription in the transaction of every event it writes"
+  },
+  {
+   "mutant": "school-type",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "failed_tests": 1,
+   "first_failure": "billing repairs on the complete migration chain R-AC8: only an organisation of type school, and only a published calendar"
+  },
+  {
+   "mutant": "school-active",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "failed_tests": 1,
+   "first_failure": "billing repairs on the complete migration chain R-AC8: a deactivated school gets no period or scheduler standing"
+  },
+  {
+   "mutant": "school-archived",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "failed_tests": 1,
+   "first_failure": "billing repairs on the complete migration chain R-AC8: a archived school gets no period or scheduler standing"
+  },
+  {
+   "mutant": "price-cadence",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC8: guards refuses a price with a cadence that is neither term nor month"
+  },
+  {
+   "mutant": "price-tax-status",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC8: guards refuses a price with a decided tax status"
+  },
+  {
+   "mutant": "price-tax-rate",
+   "file": "backend/src/platform-billing/billing-period-policy.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC8: guards refuses a price with a tax rate"
+  },
+  {
+   "mutant": "calendar-published-at",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "failed_tests": 1,
+   "first_failure": "billing repairs on the complete migration chain R-AC8: only an organisation of type school, and only a published calendar"
+  },
+  {
+   "mutant": "due-started-filter",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC8: guards does not remind for a prepared period that has not started"
+  },
+  {
+   "mutant": "invoice-empty",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC8: guards refuses an empty invoice number"
+  },
+  {
+   "mutant": "lock-before-linked",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC8: guards row-locks the subscription in the transaction of every event it writes"
+  },
+  {
+   "mutant": "lock-before-paid",
+   "file": "backend/src/platform-billing/billing-payment.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC8: guards row-locks the subscription in the transaction of every event it writes"
+  },
+  {
+   "mutant": "lock-ownership-only",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "failed_tests": 2,
+   "first_failure": "billing repairs on the complete migration chain R-AC6: a verified payment is recorded for a deactivated school"
+  },
+  {
+   "mutant": "term-number-at-renewal",
+   "file": "backend/src/platform-billing/saas-billing-lifecycle.adapter.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC4: another term takes the number after the freeze still links the frozen period, with the next canonical number"
+  },
+  {
+   "mutant": "grace-ends-at-cancel",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC7: access after a paid period keeps 14 days when the next period cannot be frozen, none after a cancellation"
+  },
+  {
+   "mutant": "grace-after-paid",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "failed_tests": 2,
+   "first_failure": "R-AC5: a period whose renewal was never linked is never dunned, and the scheduler entry retries the link"
+  },
+  {
+   "mutant": "never-dun-unlinked",
+   "file": "backend/src/platform-billing/billing-standing.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC5: a period whose renewal was never linked is never dunned, and the scheduler entry retries the link"
+  },
+  {
+   "mutant": "tick-finally",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC7: access after a paid period delivers a standing after a trial even when the term calendar is unpublished"
+  },
+  {
+   "mutant": "tick-relink",
+   "file": "backend/src/platform-billing/billing-period.service.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC5: a period whose renewal was never linked is never dunned, and the scheduler entry retries the link"
+  },
+  {
+   "mutant": "ref-reuse",
+   "file": "backend/src/platform-billing/billing-payment.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC11: one provider reference cannot mark a second period paid"
+  },
+  {
+   "mutant": "paid-other-ref",
+   "file": "backend/src/platform-billing/billing-payment.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC11: one provider reference cannot mark a second period paid"
+  },
+  {
+   "mutant": "canonical-holder",
+   "file": "backend/src/platform-billing/billing-payment.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC1: a second verified charge for one period is judged by the canonical intent when the paid record was lost"
+  },
+  {
+   "mutant": "renewal-refusal",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "failed_tests": 4,
+   "first_failure": "R-AC3: a term that canonical renewal would refuse is not frozen or numbered (trialing)"
+  },
+  {
+   "mutant": "anchor-day",
+   "file": "backend/src/platform-billing/billing-period-freeze.helper.ts",
+   "failed_tests": 1,
+   "first_failure": "R-AC10: monthly anchor returns to the anchor day after a short month"
+  },
+  {
+   "mutant": "excess-redelivery",
+   "file": "backend/src/platform-billing/billing-period.store.ts",
+   "failed_tests": 1,
+   "first_failure": "billing repairs on the complete migration chain R-AC1: a second charge is kept as an immutable excess record"
+  }
+ ],
+ "real_postgres": {
+  "server": "16.16, disposable local cluster, stopped afterwards",
+  "chain": "737 migrations replayed, 0 failures (rerun at the final head)",
+  "with_lock": "two concurrent opens returned one period id; periods stored 1; second lock not acquired while the first was held, acquired after release",
+  "without_for_update": "one open failed with duplicate key on platform_billing_periods_subscription_id_starts_at_key; second lock acquired while the first was held"
+ },
+ "checks": {
+  "billing tests": "9 suites, 63 tests passed (base: 6 suites, 34 tests)",
+  "coverage platform-billing": "statements 294/294, branches 170/170, functions 70/70, lines 270/270 (base 238/238, 135/135, 53/53, 223/223)",
+  "canonical lifecycle specs": "24 suites, 137 tests passed",
+  "backend tsc --noEmit": "exit 0",
+  "eslint platform-billing": "exit 0",
+  "tenancy invariants": "114 current / 114 recorded identities",
+  "security inventories": "current",
+  "backend jest mount scope": "PASS",
+  "prisma validate": "valid",
+  "models against replayed chain": "0 mismatches",
+  "check-grant-before-rls": "PASS",
+  "check-migration-order": "PASS",
+  "check-new-table": "FAIL (37), see owner_must_add",
+  "domain persistence contract": "3 findings above the baseline, all on round-1 tables; none from this branch",
+  "whole backend unit suite": "7115/7128 suites and 75262 tests passed, 19 failed (run at 6fedd32f). The 13 failing files, rerun on the branch and on base f98ec0c86a, fail the same 19 tests on both and none on one side only. One of them, progression-batch-run-ceiling.spec.ts, ran out of worker memory in the full run and passed both reruns. None is a billing spec."
+ },
+ "failing_on_base": [
+  "src/auth/role-grants/role-grant-rebinding.spec.ts",
+  "src/common/SEC-F18.run-anchored-pattern.spec.ts",
+  "src/common/surface-repo-conformance.repo-contract.test.ts",
+  "src/finance.controller.spec.ts",
+  "src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts",
+  "src/notifications/push-channel-admission.NOT_PROVEN.spec.ts",
+  "src/release-authority/boot-baseline-v2.repo-contract.test.ts",
+  "src/release-authority/native-bearer.http.spec.ts",
+  "src/release-authority/production-mode-admission-census.spec.ts",
+  "src/release-catalogue/release-catalogue-list-paging.census.spec.ts",
+  "src/release-catalogue/release-catalogue-rows-views.spec.ts",
+  "src/tenancy-lifecycle/v1-effect-fence.G2-6.spec.ts"
+ ],
+ "not_done": [
+  "F1, F4, F6, F9, F10 (see needs_decision and owner_must_add).",
+  "Voiding a frozen period that canonical renewal can never accept (residual of F5).",
+  "A payment settled by an operator directly in canonical collection is not seen by billing, so that period stays unpaid in billing (not in the findings; wiring).",
+  "R124 finance PostgreSQL regression (needs Docker) and the canonical backend verification with whole-backend coverage.",
+  "semgrep ratchet: semgrep is not installed here.",
+  "No independent second review: the reviewer tool was rate limited."
+ ]
+}

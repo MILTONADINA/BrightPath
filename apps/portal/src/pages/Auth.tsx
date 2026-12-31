@@ -278,6 +278,12 @@ function Auth() {
         >
           Have an invitation? Activate your account
         </Button>
+        {/* Mounted with the route in development builds only (public.routes.tsx). */}
+        {import.meta.env.DEV && (
+          <Button variant="text" fullWidth onClick={() => safeNavigate('/practice/signup')} sx={{ minHeight: 48, textTransform: 'none' }}>
+            Practice sign-up for a new school
+          </Button>
+        )}
       </Box>
 
       {/* Footer help text + resume link (extracted to keep this file ≤300) */}

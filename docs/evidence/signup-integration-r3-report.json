@@ -1,0 +1,270 @@
+{
+ "verdict": "PARTIAL",
+ "commits": [
+  "dffd1bf045 feat(signup): issue the first administrator grant from the published policy version",
+  "a64e092bd7 feat(signup): add pre-school custody, practice person routes and port bridges",
+  "c4e75ab793 feat(portal): add the practice person signup screen",
+  "95a1718c67 test(signup): join the served person handoff in the practice journey and register tests",
+  "46a9351afd feat(signup): refuse a repeated school by name code and prompt the lone founder for an approver",
+  "be2b2e6521 feat(signup): add the school opening route with a refusing default trial offer binding",
+  "b2685a328e test(signup): prove custody separation, concurrent isolation, duplicate refusal and the trial boundary",
+  "1aae1244e7 feat(portal): let a confirmed person open a school from the practice signup screen",
+  "14a2296c19 fix(signup): bound the school opening reply and leave the school id to the session",
+  "8b8afa39e6 test(signup): update the founder persistence proof for the duplicate refusal and provenance table",
+  "743d2ca008 chore(security): regenerate the egress and crypto inventories",
+  "7b66a891b0 fix(portal): send practice signup requests through the shared session transport only",
+  "73ef39d872 test(signup): cover the refusing module defaults and the school opening composition",
+  "da145f837a docs(signup): record the round 3 integration evidence",
+  "417b3f6873 fix(signup): carry refusal codes as error codes and open the school over HTTP in the journey",
+  "f7a817f9a0 test(signup): cover the repeat submission lookup",
+  "(plus the commit holding this report)"
+ ],
+ "merged": [],
+ "ports_bound": [
+  "SignupFounderIssuerPort -> PolicySignupFounderIssuer (inside the school transaction)",
+  "SignupTrialPort -> schoolSignupTrial -> TrialLifecycleService (composed only when an offer authority is bound)",
+  "TrialOpeningPort.verifiedOwner -> signupVerifiedOwner (tenant + school predicates)",
+  "pre-school custody, CSRF, resume, register, confirm, school opening routes under /practice/signup (practice-verified runtime only)",
+  "SignupApprovalBoundary -> NamedApproverService (provided and exported; no caller yet)"
+ ],
+ "ports_still_refusing": [
+  "SIGNUP_TRIAL_OFFERS (TrialOpeningPort.policy): null in SignupIntegrationModule; POST /practice/signup/school answers 503 SCHOOL_TRIAL_OFFER_UNAVAILABLE before the password reaches the provider",
+  "ServerVerifiedSchoolPaymentPort: UnconfiguredSchoolPayment at opening; SignupVerifiedPayment bridge has unit tests but is installed nowhere",
+  "PricingAuthorityPort: not bound"
+ ],
+ "questions_for_cto": [
+  "Who approves the per-tenant trial commercial offer at self sign-up? commercial_offers needs authored_by and approved_by to differ (commercial_offers_second_person), and the four authority decisions cover only the founder grant. Option to decide: the published price-list and trial-terms versions issue the offer the way the sign-up policy version issues the grant. I built nothing that invents an author or approver. Until this is answered NO school can open in the served practice runtime.",
+  "SCHOOL_SIGNUP_DUPLICATE_SCHOOL is a rule I added for AC5: it covers only the same founder or owner email with the same name and country (an operator decision overrides it). Another founder using the same name still opens with the review flag, as the published policy says. No spec clause exists for the new refusal: features/ is outside my lane."
+ ],
+ "spec_map": [
+  {
+   "criterion": "AC1 (PARTIAL: see not_done)",
+   "clause": "features/feature-42-web-native-credentials.md FR-006..FR-008 (BP-SESSION-CREATE-001)",
+   "test": "backend/src/signup-integration/signup-person-bff.http.spec.ts :: adds the school and replaces pre-school custody with the school session, returning no credential; apps/portal/src/pages/signup/PracticePersonSignupPage.test.tsx :: opens the school and shows the server trial end; deploy/selfhost/practice/signup-integration/journey.test.mjs",
+   "red": "before code: '\u25cf served pre-school BFF transport > adds the school and replaces pre-school custody with the school session, returning no credential' (Tests: 5 failed, 17 passed); portal '\u00d7 opens the school and shows the server trial end' (5 failed | 8 passed)",
+   "green": "journey: SIGNUP_HTTP_SCHOOL register_confirm_school=served schools=2 (register, confirm and add school over HTTP with the real handoff; provider exchange, token validation and the TRIAL OFFER are test doubles); portal Tests 49 passed",
+   "code": "backend/src/signup-integration/signup-person-bff.controller.ts"
+  },
+  {
+   "criterion": "AC2",
+   "clause": "BP-SESSION-CREATE-001 (ADR-005) features/feature-36-tenancy-lifecycle.md",
+   "test": "deploy/selfhost/practice/signup-integration/journey.test.mjs :: joined signup, persisted atomic school trial, simulator readback, expiry and isolated reopening",
+   "red": "mutation (NOT EXISTS removed): 'error: duplicate key value violates unique constraint \"access_grants_tenant_intent_key\"' expected /SCHOOL_SIGNUP_POLICY_ISSUER_REFUSED/ (second issue inside the creating transaction)",
+   "green": "SIGNUP_HTTP_SCHOOL ... second_grant=refused; SIGNUP_POLICY_ISSUER grants=2 policy_version=1 mfa=required existing_school=refused",
+   "code": "backend/src/school-signup/school-signup-policy-issuer.helper.ts"
+  },
+  {
+   "criterion": "AC3",
+   "clause": "features/feature-42-web-native-credentials.md FR-006..FR-008 (BP-SESSION-CREATE-001)",
+   "test": "deploy/selfhost/practice/signup-integration/journey.test.mjs :: joined signup, persisted atomic school trial, simulator readback, expiry and isolated reopening",
+   "red": "mutation (handoff does not consume custody): 'Missing expected rejection' expected /SIGNUP_CUSTODY_UNAVAILABLE/",
+   "green": "SIGNUP_CUSTODY_SEPARATION school_store=refuses_pre_school pre_school_store=refuses_school",
+   "code": "backend/src/signup-integration/signup-pre-school.store.ts"
+  },
+  {
+   "criterion": "AC4",
+   "clause": "BP-SAAS-TRIAL-001 features/feature-36-tenancy-lifecycle.md",
+   "test": "deploy/selfhost/practice/signup-integration/journey.test.mjs :: joined signup, persisted atomic school trial, simulator readback, expiry and isolated reopening",
+   "red": "mutation (school predicate removed): actual { subjectId: ..., emailIdentity: 'founder-a@example.test' } expected null",
+   "green": "SIGNUP_CONCURRENT_ISOLATION schools=2 cross_tenant_owner=refused foreign_grants=0 (caveat: the two requests overlap but the PGlite test database has one connection, so this is NOT a true database concurrency proof)",
+   "code": "backend/src/signup-integration/signup-trial-opening.helper.ts"
+  },
+  {
+   "criterion": "AC5",
+   "clause": "BP-SAAS-TRIAL-001 features/feature-36-tenancy-lifecycle.md",
+   "test": "backend/src/school-signup/school-signup.spec.ts :: refuses the same school submitted again by the same founder or owner email with its own code; backend/src/auth/self-signup/signup.service.spec.ts :: charges registration and resend from the same budget...",
+   "red": "duplicate, before code: 'Received promise resolved instead of rejected'; second school for one email, mutation (email quota raised): 'enforces verified-email quota across distinct subjects: Received promise resolved instead of rejected'; rate limit, mutation (throw removed): 'Tests: 1 failed, 34 skipped'",
+   "green": "Tests: 47 passed; rate limit 'Tests: 34 skipped, 1 passed'. Codes: SCHOOL_SIGNUP_DUPLICATE_SCHOOL, SCHOOL_SIGNUP_OPERATOR_DECISION_REQUIRED (second school/trial), SELF_SIGNUP_TRY_LATER",
+   "code": "backend/src/school-signup/school-signup.service.ts"
+  },
+  {
+   "criterion": "AC6 (PARTIAL: see not_done)",
+   "clause": "BP-SAAS-TRIAL-001 features/feature-36-tenancy-lifecycle.md",
+   "test": "deploy/selfhost/practice/signup-integration/journey.test.mjs :: joined signup, persisted atomic school trial, simulator readback, expiry and isolated reopening",
+   "red": "mutation (end instant still active): actual 'trial' expected 'read_only'; same-request mutation (validUntilMs +2ms): 'Missing expected rejection' expected /School is read-only/",
+   "green": "SIGNUP_TRIAL_BOUNDARY minus_1ms=trial end=read_only plus_1ms=read_only guard=snapshot deleted=0",
+   "code": "backend/src/tenancy-lifecycle/trial-lifecycle-access.helper.ts"
+  },
+  {
+   "criterion": "AC7",
+   "clause": "features/feature-42-web-native-credentials.md FR-006..FR-008 (BP-SESSION-CREATE-001)",
+   "test": "backend/src/signup-integration/signup-person-bff.http.spec.ts :: every route is uncatalogued and refused in a release runtime before its own authority",
+   "red": "mutation (guard admits unmapped): '\u25cf served pre-school BFF transport > every route is uncatalogued and refused in a release runtime...' Tests: 1 failed",
+   "green": "http spec passes; release-operation-disabled.census.G5.5: the list of uncatalogued bindings answering anything other than 404 is empty (the test then fails only on the pinned binding count)",
+   "code": "backend/src/signup-integration/signup-person-bff.controller.ts"
+  },
+  {
+   "criterion": "AC8 (PARTIAL: see not_done)",
+   "clause": "BP-SAAS-ACTIVATE-001 line of the brief SPEC; approver rule A2 features/feature-36-tenancy-lifecycle.md",
+   "test": "backend/src/signup-integration/signup-port-bindings.spec.ts :: binds exact school/family/person and prompts only for the missing approver at an approval step",
+   "red": "before code: '\u25cf delivered approver and verified-payment port bridges > binds exact school/family/person...' - Expected - 1 + Received + 1 (lone founder got SCHOOL_SELF_APPROVAL_REFUSED)",
+   "green": "Tests: 47 passed",
+   "code": "backend/src/signup-integration/signup-approval-boundary.helper.ts"
+  }
+ ],
+ "tests": [
+  {
+   "command": "cd backend && npx jest src/signup-integration src/school-signup src/auth/self-signup",
+   "result": "Tests: 164 passed (before two tests added later: signup-integration 28 and school-signup 44+ passed in the coverage runs)"
+  },
+  {
+   "command": "node --test --test-concurrency=1 deploy/selfhost/practice/signup-integration/journey.test.mjs",
+   "result": "SIGNUP_JOIN_CHAIN migrations=747 failures=0; pass 2, fail 0"
+  },
+  {
+   "command": "cd apps/portal && pnpm exec vitest run --no-coverage src/lib/api/self-signup src/pages/signup",
+   "result": "Tests 49 passed (49)"
+  },
+  {
+   "command": "cd backend && npx tsc --noEmit --incremental false",
+   "result": "exit 0, no output"
+  },
+  {
+   "command": "node --test supabase/migrations/tests/preflight_g3_4_*.test.mjs",
+   "result": "pass 319, fail 0"
+  },
+  {
+   "command": "node scripts/check-release-catalogue.mjs",
+   "result": "entries=176 failures=0 unmapped_new=0 -- NOT a pass for the new routes: it reads the stale backend/operation-catalogue.json, which does not list them"
+  },
+  {
+   "command": "node scripts/check-tenancy-invariants.mjs (after --selftest OK)",
+   "result": "114 current / 114 recorded identities"
+  },
+  {
+   "command": "node scripts/security-inventories.mjs --check",
+   "result": "security inventories: current"
+  },
+  {
+   "command": "node scripts/check-spec-traceability.mjs",
+   "result": "PASS"
+  },
+  {
+   "command": "node scripts/check-backend-jest-mount-scope.mjs; node --test scripts/script-tests-registered.test.mjs",
+   "result": "PASS; pass 15 fail 0"
+  },
+  {
+   "command": "cd backend && npx jest -c jest.repo-contract.config.js",
+   "result": "2 failed, 515 passed; the founder persistence one was mine and is fixed (rerun: 1 passed); surface-repo-conformance FR-011 also fails on base 869309a099 (inherited)"
+  },
+  {
+   "command": "cd backend && npx jest src/domain-persistence src/school-signup --coverage (self store helper)",
+   "result": "Tests: 314 passed; 47/47 statements"
+  },
+  {
+   "command": "cd backend && npx jest src/common/errors src/common/filters src/common/exceptions",
+   "result": "Tests: 165 passed"
+  },
+  {
+   "command": "node --test (22 scripts/*.test.mjs files naming ci-local-gates.sh, run-round excluded)",
+   "result": "pass 414, fail 2: k14-reconciliation-freshness CHECK DRIFT; none of the files that tool reads is changed by this branch"
+  },
+  {
+   "command": "python3 scripts/test_brightpath_semgrep_rules.py; scripts/masterpiece/test_convergence_decision.py",
+   "result": "PASS; OK (23 tests)"
+  },
+  {
+   "command": "node --test --test-concurrency=1 scripts/masterpiece/run-round.test.mjs",
+   "result": "pass 54, fail 0"
+  },
+  {
+   "command": "PYTHONPATH=$PWD python3 scripts/masterpiece/test_loop_learning.py",
+   "result": "Ran 27 tests; OK (without PYTHONPATH: 4 errors, No module named 'scripts')"
+  }
+ ],
+ "coverage": {
+  "signup-integration": "new module: statements 287/287, functions 42/42, branches 129/145",
+  "school-signup": "non-test files fully covered; the only uncovered statements are in school-signup.persistence.repo-contract.test.ts itself",
+  "domain-persistence/tenant-provisioning-self-store.helper.ts": "47/47 statements",
+  "base": "school-signup 100% statements (round 1 evidence); auth/self-signup/signup.service.ts change is covered by its existing budget test, module coverage not re-measured"
+ },
+ "red_left_by_this_branch": [
+  "release-operation-disabled.census.G5.5 (3 tests): compiled bindings 3241 -> 3246, pins not moved (pin owner)",
+  "public-surface-allowlist.G25 (2 tests): add POST /practice/signup/{bootstrap,register,confirm,school} and GET /practice/signup/resume (suite also red on base for auth/self-signup)",
+  "G3.2.secret-authority-census: classify signup-integration/signup-person-bff.dto.ts#password (suite also red on base for signup-intent-person.dto.ts)",
+  "generate-operation-catalogue --check: STALE (also STALE on base)"
+ ],
+ "inherited_red": "Same suites fail on a git archive of 869309a099: G2.5, G3.2, role-grant-rebinding (OWNER-GRANT-001), feature-14 rows, openapi-projected-response FR-008, native-bearer.http (4), production-mode-admission-census (2), v1-effect-fence.G2-6, INV-VERIFY-202 paging mode, catalogue row 41, surface-repo-conformance FR-011. ESLint root: scripts/lib/node-test-count.mjs:64 (file not changed here).",
+ "catalogue_entries_needed": [
+  "GET /api/v1/practice/signup/resume",
+  "POST /api/v1/practice/signup/bootstrap",
+  "POST /api/v1/practice/signup/register",
+  "POST /api/v1/practice/signup/confirm",
+  "POST /api/v1/practice/signup/school",
+  "(round 1, still) POST /api/v1/auth/self-signup/{register,resend,confirm} exist in source but are not mounted in AppModule"
+ ],
+ "regeneration_needed": [
+  "swagger:export, shared TypeScript projection, Dart contract APIs, mobile Dart SDK",
+  "operation catalogue",
+  "census pins and public/secret allow-lists listed in red_left_by_this_branch",
+  "error-code registry entries for SCHOOL_TRIAL_OFFER_UNAVAILABLE, SCHOOL_SIGNUP_DUPLICATE_SCHOOL, SIGNUP_CUSTODY_*, SCHOOL_APPROVER_REQUIRED"
+ ],
+ "not_done": [
+  {
+   "what": "A school actually opening in the served practice runtime (AC1, AC6)",
+   "why": "no authority for the per-tenant trial offer; see questions_for_cto. The served register and confirm steps work; school opening is proved with a test offer authority by calling the handoff directly, and the HTTP route with a stubbed handoff. No single test drives register -> confirm -> school over HTTP with the real handoff."
+  },
+  {
+   "what": "Read-only guard and per-request snapshot installed in the global request path; standing route; retained export/download",
+   "why": "not built. AC6 is proved only on TrialLifecycleAccess, the adapter meant for both. No school can open yet."
+  },
+  {
+   "what": "An approval-dependent step calling SignupApprovalBoundary (AC8)",
+   "why": "the sign-up path has no step that needs approval; the boundary is unit tested against a fake decision function, not the real NamedApproverService."
+  },
+  {
+   "what": "Pricing/quote and payment routes; portal SelfSignupPage binding to backend paths",
+   "why": "not built; round 1's screen still has no backend paths. The new school form is on the practice person page."
+  },
+  {
+   "what": "/practice/signup portal route outside the Vite dev server",
+   "why": "mounted only under import.meta.env.DEV; a production build of the practice portal will not have it. Release-screen admission is not mine to change."
+  },
+  {
+   "what": "bash scripts/run-r124-finance-postgres-regression.sh",
+   "why": "needs Docker, which this job forbids. The full 747-migration chain was replayed in PGlite only."
+  },
+  {
+   "what": "Browser accessibility/visual check, eslint on the .cjs runner (not in the TS project)",
+   "why": "not run"
+  },
+  {
+   "what": "signup-safeguards (budgets, resume and continuation, reaper, second-trial decision) in a module",
+   "why": "still registered nowhere; not reached this round"
+  },
+  {
+   "what": "scripts/masterpiece/test_control_plane.py",
+   "why": "did not finish within 1500 s (exit 124), after an earlier attempt cut at 400 s; no result claimed. It names ci-local-gates.sh, which this branch changes by four test file lines."
+  }
+ ],
+ "changes_to_existing_assertions": [
+  "school-signup.spec.ts and school-signup.persistence-runner.cjs: an identical resubmission now expects SCHOOL_SIGNUP_DUPLICATE_SCHOOL (AC5); the quota code is still asserted with a differently named school",
+  "school-signup.persistence-runner.cjs: school_signup_ RLS table count 4 -> 5 (new table, RLS on)",
+  "signup-port-bindings.spec.ts: the approver-name check now precedes the self-approval check"
+ ],
+ "out_of_lane": [
+  "docs/security/inventories/** regenerated with the canonical generator (pre-answered)",
+  "round 2's migrations renamed from 20261222210000/210001 to 20261222136000/136001 to sit inside lane 2026122213*",
+  "features/feature-36-tenancy-lifecycle.md: needs a clause for SCHOOL_SIGNUP_DUPLICATE_SCHOOL",
+  "census pins and allow-lists in red_left_by_this_branch"
+ ],
+ "follow_ups": [
+  "A lost reply after school opening requires normal sign-in; the consumed pre-school session cannot be resumed",
+  "If the school transaction rolls back after the password exchange, the provider session obtained for it is not revoked",
+  "Publishing later price-list versions under platform step-up was not examined",
+  "Migrations 136000/136001 sort before 171000 and 191000: a database already migrated past those must apply them out of order",
+  "UNCONFIRMED: both custodies use the __Host-bp_session cookie; bff-web-session.response.ts clears it on a refused refresh, so a portal session probe on reload may drop pre-school custody mid-signup",
+  "SELF_SIGNUP_CONFIRMATION_PENDING and other person refusals still travel as message only, not as error codes (O-53-4)",
+  "adr007-cohort-change failed in one wide jest run and passed when run alone; not investigated further"
+ ],
+ "LESSONS": [
+  "added DTOs tripped four bounds/authority inventories | bounded and removed schoolId | no per-DTO check in the module's own tests | run dto-invariants, fr-001 and feature-79 specs after any DTO change | red on the unbounded DTO, green after",
+  "new client default 'fetchImpl = fetch' added an UNLISTED egress site | removed the default | security-inventories --write accepts unlisted files | proposed: fail --check on a new unlisted file (scripts/security-inventories.mjs, not in my lane) | inventory count 2 -> 3 -> 2",
+  "a boundary mutant on validUntilMs survived | mutated trialStateAt instead | the mode decision lives in tenant-trial.service.ts, not the trial helper | none added | second mutant killed",
+  "refusal codes were sent as messages, so the wire code was the status fallback | send {code,message} and key the portal on error.code | unit specs ran without the global filter | new http spec runs HttpExceptionFilter over the three school refusals | red then 164 passed",
+  "the persistence repo-contract proof broke on the new refusal and the new RLS table | updated the two assertions | src/school-signup unit runs do not include *.repo-contract.test.ts | run jest.repo-contract.config.js after a service or migration change | 1 failed then 1 passed",
+  "the portal sent X-Idempotency-Key while the route reads Idempotency-Key | passed idempotencyHeader | webSessionHeaders defaults to the other name | client wire test asserts the exact header | red null, then green",
+  "adr007-cohort-change failed once in a wide run, passed alone | none | unknown | none added | not reproduced",
+  "a python test run as a script failed with No module named scripts | rerun with PYTHONPATH=$PWD | the test imports a repo package and does not set its own path | none added: the file is outside my lane (scripts/masterpiece/test_loop_learning.py) | 4 errors, then OK"
+ ]
+}

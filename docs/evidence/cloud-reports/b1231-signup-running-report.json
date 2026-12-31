@@ -1,0 +1,214 @@
+{
+  "verdict": "PARTIAL",
+  "why_partial": "The buildable missing pieces are built for practice and development. No item holds all six points: release admission and real mail need the owner or a hosted service, and there is no operator screen for the price list.",
+  "base": "feature/q-integration-8d-20261229 @ c7ce4ef7a5 (dev not merged)",
+  "head": "code head 2634a88f91; this report is a later documents-only commit",
+  "reused": [
+    {
+      "commit": "483913c910",
+      "from": "origin/feature/cloud-b1229-b2-signup-journey",
+      "taken": "portal files only: School Plan page, route, menu entry, sign-in way in"
+    },
+    {
+      "commit": "f217801179",
+      "taken": "not taken: the scheduled job covers abandoned sign-ups"
+    },
+    {
+      "commit": "b45362be89 (BM-262)",
+      "taken": "not taken: not in this brief, and it honours a trial in release-restricted runtimes"
+    }
+  ],
+  "items": [
+    {
+      "item": "P8-59",
+      "done": [
+        "sign-in page offers practice sign-up where the page is mounted (apps/portal/src/pages/Auth.tsx)",
+        "practice mailbox already refuses outside practice (backend/src/auth/self-signup/signup-practice-mailbox.helper.ts)"
+      ],
+      "missing": [
+        "page is mounted in development builds only (apps/portal/src/routes/public.routes.tsx:58); a release build closes every screen not in apps/portal/src/release/enabled-screens.ts, which needs the release profile",
+        "real email delivery"
+      ]
+    },
+    {
+      "item": "P8-60",
+      "done": [
+        "deploy/selfhost/practice/signup-trial-terms.sql: PROVISIONAL practice default, applied by hand",
+        "operator draft and approve routes were already mounted on the base (backend/src/app.module.ts:377)"
+      ],
+      "missing": [
+        "operator screen to publish the price list (none found in apps/portal)",
+        "one test that composes publication over HTTP with sign-up: publication over real routes and sign-up over published versions are proven separately"
+      ]
+    },
+    {
+      "item": "P8-61",
+      "done": [
+        "School Plan screen and menu entry for the founder (apps/portal/src/pages/signup/SchoolOfferPage.tsx)",
+        "sign-up success screen says where the trial and price are (apps/portal/src/pages/signup/PracticePersonSignupPage.tsx)",
+        "support session refused, pinned in served-journey.test.mjs"
+      ],
+      "missing": [
+        "price before the school exists",
+        "School Plan in a release build"
+      ]
+    },
+    {
+      "item": "P8-63",
+      "done": [
+        "standing banner on the portal layout, development builds (import.meta.env.DEV) (apps/portal/src/components/onboarding/SchoolStandingBanner.tsx)"
+      ],
+      "missing": [
+        "export for the founder (no export grant source, OWNER-EXPORT-001)",
+        "pay and reopen (no bound provider); apps/portal/src/components/onboarding/TrialStandingBanner.tsx stays unmounted because its pay, quote and export paths are not published"
+      ]
+    },
+    {
+      "item": "P8-64",
+      "done": [
+        "reaper runs every 15 minutes in an admitted practice runtime (backend/src/signup-integration/signup-reaper.schedule.ts)"
+      ],
+      "missing": [
+        "automated-client challenge beyond the budgets"
+      ]
+    },
+    {
+      "item": "P8-65",
+      "done": [],
+      "missing": [
+        "many-connection concurrency run (PGlite holds one backend; no Docker). Not in the brief's missing list, nothing built"
+      ]
+    }
+  ],
+  "spec_map": [
+    {
+      "criterion": "practice seed publishes the trial terms",
+      "clause": "INV-AUTHZ-561",
+      "test": "deploy/selfhost/practice/signup-integration/trial-terms-seed.test.mjs",
+      "red": "expected: 30 (empty seed file)",
+      "green": "# pass 1, # fail 0",
+      "code": "deploy/selfhost/practice/signup-trial-terms.sql"
+    },
+    {
+      "criterion": "sign-in offers practice sign-up",
+      "clause": "INV-AUTHZ-561",
+      "test": "apps/portal/src/tests/pages/Auth.test.tsx 'offers practice sign-up for a new school in a non-release build (P8-59)'",
+      "red": "failed with the Auth.tsx block removed",
+      "green": "passed",
+      "code": "apps/portal/src/pages/Auth.tsx"
+    },
+    {
+      "criterion": "founder reaches School Plan from the menu; no grant, no entry; failed read is not empty",
+      "clause": "clause id needed (apps/portal/src/pages/signup/SchoolOfferPage.tsx)",
+      "test": "apps/portal/src/pages/signup/SchoolOfferPage.test.tsx",
+      "red": "5 failed, 1 passed",
+      "green": "6 passed",
+      "code": "apps/portal/src/pages/signup/SchoolOfferPage.tsx"
+    },
+    {
+      "criterion": "success screen names School Plan",
+      "clause": "clause id needed (apps/portal/src/pages/signup/PracticePersonSignupPage.tsx)",
+      "test": "PracticeFounderEnrolment.test.tsx",
+      "red": "1 failed",
+      "green": "passed",
+      "code": "apps/portal/src/pages/signup/PracticePersonSignupPage.tsx"
+    },
+    {
+      "criterion": "standing banner",
+      "clause": "INV-AUTHZ-555",
+      "test": "apps/portal/src/components/onboarding/SchoolStandingBanner.test.tsx",
+      "red": "8 failed",
+      "green": "8 passed",
+      "code": "apps/portal/src/components/onboarding/SchoolStandingBanner.tsx"
+    },
+    {
+      "criterion": "scheduled expiry",
+      "clause": "clause id needed (backend/src/signup-integration/signup-reaper.schedule.ts)",
+      "test": "backend/src/signup-integration/signup-reaper.schedule.spec.ts",
+      "red": "3 failed, 1 passed (the null-runtime case passed against the empty stub)",
+      "green": "4 passed",
+      "code": "backend/src/signup-integration/signup-reaper.schedule.ts"
+    },
+    {
+      "criterion": "support session refused on the offer read",
+      "clause": "INV-AUTHZ-351",
+      "test": "served-journey.test.mjs F1 AC3",
+      "red": "none: pins existing behaviour",
+      "green": "# pass 19, # fail 0",
+      "code": "backend/src/common/request-identity.ts"
+    }
+  ],
+  "six_points": {
+    "P8-59": "1 holds; 2 holds (practice); 3 n/a; 4 holds; 5 development builds (import.meta.env.DEV) only; 6 does not hold (no code delivery to a person)",
+    "P8-60": "1 holds; 2 holds (practice, after the seed or operator publication); 3 n/a; 4 founder grant holds, seed publication is not a product route; 5 development builds (import.meta.env.DEV) only; 6 routes only, no operator screen",
+    "P8-61": "1 holds; 2 holds (practice); 3 not proven: the stored grant holds BP-INVITATION-ISSUE-001, but /me/capabilities answered AUTHORITY_UNAVAILABLE in the booted harness; 4 holds; 5 not proven end to end, development builds only (the menu test stands in for /me/capabilities); 6 as P8-60",
+    "P8-63": "banner: 1 holds; 2 standing read admits any signed-in member of the school, with no stored grant (existing backend behaviour); 3 n/a; 5 development builds (import.meta.env.DEV) only; export half not proven",
+    "P8-64": "1 n/a (no route); 2 n/a; 5 n/a; 6 holds in practice"
+  },
+  "design_choices": [
+    "No new release catalogue row was added: school-offer has a pending row; the standing read's existing row is listed under not_done",
+    "No new pre-school price route: it would admit a new holder",
+    "The menu entry is gated on BP-INVITATION-ISSUE-001, which the founder's grant holds; another holder sees 'There is no sign-up offer for your account.'",
+    "The banner is compiled into development builds only; a release runtime refuses the read"
+  ],
+  "changed_assertions": [
+    "FR-010.prototypeModulesAbsent.test.ts: the reviewed bindings list gains ['/school-plan','BP-INVITATION-ISSUE-001']",
+    "FR-010.everyBoundScreenEntry.test.tsx: NOT_IN_RELEASE_BUILD gains '/school-plan'",
+    "PracticeFounderEnrolment.test.tsx: one expectation added",
+    "served-journey.test.mjs: one support-session refusal added to F1 AC3"
+  ],
+  "migration_numbers_needed": 0,
+  "owner_questions": [
+    "PROVISIONAL: the practice seed republishes the unapproved version 1 values as two synthetic actors. Is that an acceptable dev/test default?",
+    "PROVISIONAL: should the price show on the sign-up screen before the school exists? It needs a new pre-school read",
+    "PROVISIONAL: should the practice portal be a build mode of its own? Today only development and test builds mount the sign-up screens",
+    "PROVISIONAL: School Plan is gated on BP-INVITATION-ISSUE-001; a capability of its own needs a catalogue change",
+    "PROVISIONAL: the reaper is an in-process unref'd 15 minute timer that exists only with the practice runtime. It runs outside the scheduler catalogue and its emergency stop. No invariant or semgrep rule forbidding it was found. Should it be a catalogued cron job?",
+    "QUESTION: does a real practice stack answer /me/capabilities with AUTHORITY_UNAVAILABLE? If so the School Plan entry never shows there"
+  ],
+  "join_steps": [
+    "Add /school-plan to docs/architecture/ROUTE_CLASSIFICATION.md",
+    "Give clause ids to the school offer read, the school plan screen and the reaper schedule",
+    "Register the new specs and trial-terms-seed.test.mjs in the gate lists",
+    "Regenerate the reachable manifest if it lists routes (/school-plan is new)"
+  ],
+  "runs": {
+    "portal nav, sign-up, layout, routes and lib/api folders": "67 files, 408 tests passed; layout, onboarding and sign-up set 19 files, 114 passed",
+    "portal typecheck": "0 errors (baseline 0); PASS",
+    "backend signup-integration, school-standing, signup-safeguards, school-signup, platform-pricing": "24 suites, 348 tests passed",
+    "repo-contract of those folders": "3 suites, 10 tests passed",
+    "backend tsc --noEmit": "exit 0",
+    "node served-journey": "# pass 19, # fail 0",
+    "node journey + trial-terms-seed": "# pass 3, # fail 0",
+    "check-portal-release-calls": "inventory CURRENT; exit 1 with findings=5101 (not compared with the base)",
+    "security-inventories --check": "current",
+    "check-wire-contract-roundtrip": "FAIL on the same school_trial_payments.amount and platform_school_offers.amount_minor lines the b1229 repair report records; no money column or response field added here",
+    "vitest related (RoleBasedLayout, identity.routes, navOperationBindings)": "204 files, 1590 tests passed",
+    "scheduler census, scheduled CLI composition, cron route census": "3, 3 and 4 tests passed",
+    "release mail": "backend/src/signup-integration/signup-release-refusal.spec.ts refuses every sign-up route in a release runtime (ran in the signup-integration folder)",
+    "checks": [
+      "unbounded-queries PASS: 8812 backend files, 1805 findMany calls, zero unbounded",
+      "god-files PASS: 8390 source files scanned with four per-tree floors"
+    ]
+  },
+  "not_done": [
+    "sign-up page outside development builds (import.meta.env.DEV): apps/portal/src/routes/public.routes.tsx:58; the brief's first gap; needs apps/portal/src/release/enabled-screens.ts and a release profile",
+    "release admission of any sign-up screen or route (release profile; no agent edits it)",
+    "whole backend and portal suites, gate sections, Docker",
+    "items listed under 'missing'",
+    "standing read catalogue row: backend/src/release-catalogue/release-catalogue.entries.ts:941-946 cites BP-SAAS-TRIAL-001 (list C), not a pending id of its own on PENDING_REGISTRATION; the brief's DONE test fails for P8-63. Re-citing it needs the operation catalogue regenerated",
+    "GET /me/capabilities does not show the founder BP-INVITATION-ISSUE-001 in the booted practice harness: it answers release_state AUTHORITY_UNAVAILABLE with no items (the harness stands in the release boot policy). P8-61 points 3 and 5 are NOT proven end to end",
+    "portal-release-calls findings count not compared with the base",
+    "new tests are in no gate list (scripts/ci-local-gates.sh [21], [28], practice floors)"
+  ],
+  "commits": [
+    "2634a88f91 test(signup): pin the founder's stored invitation grant and the impersonation refusal",
+    "5d62e913ce docs(signup): b1231 report; pin the support-session refusal on the school offer",
+    "811ef8297c feat(signup): expire abandoned sign-ups on a schedule in the practice runtime (P8-64)",
+    "607e597368 feat(signup): standing banner on the portal layout in non-release builds (P8-63, INV-AUTHZ-555)",
+    "8338b236e5 feat(signup): School Plan screen and menu entry, practice sign-up way in (P8-59, P8-61; reuses 483913c910)",
+    "cc9a7a0dec feat(signup): practice seed publishes the trial terms sign-up reads (PROVISIONAL, INV-AUTHZ-561)",
+    "e7b91a61a3 docs(signup): spec rows for the b1231 sign-up running items"
+  ],
+  "owner_must_add": []
+}

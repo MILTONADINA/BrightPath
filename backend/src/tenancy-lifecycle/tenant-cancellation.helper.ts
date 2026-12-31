@@ -65,17 +65,22 @@ export async function scheduleFromPolicy(
   requestedEffectiveAt: Date,
   now: Date,
 ): Promise<CancellationSchedule> {
+  const inForce = {
+    tenant_id: tenantId,
+    state: 'approved',
+    valid_from: { lte: now },
+    OR: [{ valid_to: null }, { valid_to: { gt: now } }],
+  };
   const policy = await tx.tenant_cancellation_policies.findFirst({
-    where: {
-      tenant_id: tenantId,
-      version: policyVersion,
-      state: 'approved',
-      valid_from: { lte: now },
-      OR: [{ valid_to: null }, { valid_to: { gt: now } }],
-    },
+    where: { ...inForce, version: policyVersion },
+  });
+  // INV-AUTHZ-565: a later version in force supersedes the one named.
+  const later = await tx.tenant_cancellation_policies.findFirst({
+    where: { ...inForce, version: { gt: policyVersion } },
+    select: { id: true },
   });
   const retained = policy?.retained_paths ?? [];
-  if (!policy || !retained.every(isRetainedPath)) {
+  if (!policy || later || !retained.every(isRetainedPath)) {
     throw new DomainException(
       ErrorCode.TENANT_CANCELLATION_POLICY_UNAVAILABLE,
       'No approved cancellation policy is available for this tenant',

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import renderPricingOffer from '../../components/pricing/PricingOffer';
 import { Box, Typography, Button, Container, Grid, Card, CardContent, Chip, List, ListItem, ListItemIcon, ListItemText } from '@mui/material';
 
 export const metadata: Metadata = {
@@ -40,6 +41,9 @@ const faqs = [
 ];
 
 export default function PricingPage() {
+  const offer = renderPricingOffer();
+  if (offer) return offer;
+
   return (
     <Box>
       {/* Hero — white */}

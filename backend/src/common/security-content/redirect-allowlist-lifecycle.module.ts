@@ -1,19 +1,16 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../prisma/prisma.module';
-import {
-  PLATFORM_OPERATORS,
-  REFUSING_PLATFORM_OPERATORS,
-} from './governed-record.helper';
+import { PLATFORM_OPERATOR_PORT_PROVIDER } from '../../release-authority/platform-operator-identity.guard';
+import { RedirectAllowlistLifecycleController } from './redirect-allowlist-lifecycle.controller';
 import { RedirectAllowlistLifecycleService } from './redirect-allowlist-lifecycle.service';
 
-/**
- * Feature 33 FR-032. The platform operator port refuses until bound. No route:
- * it ships with an execution identity and a live operator grant check.
- */
+/** Feature 33 FR-032. The platform operator port is the rostered operator
+ * of feature 30 FR-101. */
 @Module({
   imports: [PrismaModule],
+  controllers: [RedirectAllowlistLifecycleController],
   providers: [
-    { provide: PLATFORM_OPERATORS, useValue: REFUSING_PLATFORM_OPERATORS },
+    PLATFORM_OPERATOR_PORT_PROVIDER,
     RedirectAllowlistLifecycleService,
   ],
 })

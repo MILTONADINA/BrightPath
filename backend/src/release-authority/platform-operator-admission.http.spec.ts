@@ -29,6 +29,10 @@ import {
   STAFF,
 } from '../auth/role-grants/role-grants.spec-helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RedirectAllowlistLifecycleController } from '../common/security-content/redirect-allowlist-lifecycle.controller';
+import { RedirectAllowlistLifecycleService } from '../common/security-content/redirect-allowlist-lifecycle.service';
+import { SecurityProfileLifecycleController } from '../common/session-custody/security-profile-lifecycle.controller';
+import { SecurityProfileLifecycleService } from '../common/session-custody/security-profile-lifecycle.service';
 import { ReleaseAdmissionGuard } from '../common/guards/release-admission.guard';
 import { asPrisma } from '../common/testing/prisma-double.spec-helper';
 import { ProviderContractSourcesController } from '../integrations/provider-contract-sources.controller';
@@ -100,9 +104,21 @@ const ROUTES = [
   ['get', 'platform/provider-contracts/sources/ref-1/versions/1'],
   ['post', 'platform/provider-contracts/sources/ref-1/versions/1/decisions'],
   ['post', 'platform/provider-contracts/sources/ref-1/versions/1/publications'],
+  ['post', 'platform/security-profiles/drafts'],
+  ['post', `platform/security-profiles/drafts/${ID}/publish`],
+  ['get', 'platform/security-profiles/drafts'],
+  ['get', 'platform/security-profiles/versions'],
+  ['get', 'platform/security-profiles/in-force'],
+  ['post', 'platform/redirect-allowlist/drafts'],
+  ['post', `platform/redirect-allowlist/drafts/${ID}/publish`],
+  ['get', 'platform/redirect-allowlist/drafts'],
+  ['get', 'platform/redirect-allowlist/versions'],
+  ['get', 'platform/redirect-allowlist/in-force'],
 ] as const;
 
 const CONTROLLERS = [
+  SecurityProfileLifecycleController,
+  RedirectAllowlistLifecycleController,
   PriceListController,
   SchoolOfferController,
   LocalePolicyVariantLifecycleController,
@@ -214,7 +230,9 @@ const session: CanActivate = {
   async canActivate(context: ExecutionContext) {
     await bff.intake.canActivate(context);
     const req = context.switchToHttp().getRequest<{ user: object }>();
-    Object.assign(req.user, { actorSub: undefined }, user, { userId: user.sub });
+    Object.assign(req.user, { actorSub: undefined }, user, {
+      userId: user.sub,
+    });
     attachSnapshot(req, {
       subjectId: user.sub,
       ...school,
@@ -262,6 +280,8 @@ beforeAll(async () => {
     providers: [
       ...roles,
       PlatformOperatorActs,
+      { provide: SecurityProfileLifecycleService, useFactory: anyMethod },
+      { provide: RedirectAllowlistLifecycleService, useFactory: anyMethod },
       { provide: PrismaService, useValue: prisma },
       { provide: PriceListService, useFactory: anyMethod },
       { provide: SchoolOfferService, useFactory: anyMethod },
@@ -351,7 +371,8 @@ describe('AS-B1231-AC1 a rostered operator reaches the handler', () => {
 describe('AS-B1231-AC2 refused without a roster or a listed operation', () => {
   it.each(ROUTES)('%s %s with no roster', async (method, path) => {
     delete process.env[VARIABLE];
-    await expect(call(method, path)).resolves.toBe(REFUSED);
+    // A route guard may answer first (403); either way no handler runs.
+    expect([403, REFUSED]).toContain(await call(method, path));
     expect(handled).not.toHaveBeenCalled();
   });
 

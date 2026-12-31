@@ -26,6 +26,18 @@ const POLICIES = '/api/v1/platform/subscription-policies';
 const SOURCES = '/api/v1/platform/provider-contracts/sources';
 const VERSION = `${SOURCES}/:sourceRef/versions/:sourceVersion`;
 
+/** The five lifecycle operations of one feature 33 security configuration. */
+function configuration(id: string, path: string): Record<string, string> {
+  const base = `/api/v1/platform/${path}`;
+  return {
+    [`${id}.draft.create`]: `POST ${base}/drafts`,
+    [`${id}.publish`]: `POST ${base}/drafts/:draftId/publish`,
+    [`${id}.draft.read`]: `GET ${base}/drafts`,
+    [`${id}.version.read`]: `GET ${base}/versions`,
+    [`${id}.in_force.read`]: `GET ${base}/in-force`,
+  };
+}
+
 const BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   'platform.pricing.version.list': `GET ${PRICING}/versions`,
   'platform.pricing.version.in_force_read': `GET ${PRICING}/versions/in-force`,
@@ -45,6 +57,8 @@ const BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   'platform.provider_contract.source.read': `GET ${VERSION}`,
   'platform.provider_contract.source.decide': `POST ${VERSION}/decisions`,
   'platform.provider_contract.source.publish': `POST ${VERSION}/publications`,
+  ...configuration('platform.security_profile', 'security-profiles'),
+  ...configuration('platform.redirect_allowlist', 'redirect-allowlist'),
 });
 
 export function platformOperatorEntry(entry: CatalogueEntry): boolean {

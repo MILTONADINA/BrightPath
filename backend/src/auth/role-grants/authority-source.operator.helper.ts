@@ -99,6 +99,7 @@ export async function rosteredOperator(
   );
   const named = verified?.entries.find((e) => e.person_id === q.personId);
   for (const capability of named?.capabilities ?? []) {
+    if (typeof capability !== 'string') continue;
     if (!(await operatorRefusal(ports, { ...q, capability }))) return true;
   }
   return false;

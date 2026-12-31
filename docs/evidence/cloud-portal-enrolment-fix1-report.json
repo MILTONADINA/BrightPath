@@ -1,0 +1,664 @@
+{
+  "verdict": "PARTIAL",
+  "verdict_line": "F1 to F6 are addressed and tested, but the head is NOT joinable: it is red on its own gates, [84] because of this piece.",
+  "red": {
+    "school_filter_before_code": "Tests:       6 failed, 1 passed, 7 total",
+    "portal_before_code": "Tests  2 failed | 4 passed (6)",
+    "gate_36_before": "FAIL: 1 portal test file(s) reference no product code and read no repository artifact",
+    "gate_99_before": "docs/security/inventories/crypto-inventory.json is stale",
+    "receipt_census_before": "Tests  2 failed | 9 passed (11): useEnrolmentWrite.ts not censused, writes.ts an unnamed intent-less writer"
+  },
+  "green": {
+    "school_filter": "Tests:       7 passed, 7 total",
+    "portal_enrolment": "Test Files 4 passed, Tests  68 passed (68) before the receipt suite",
+    "enrolled_here_repo_contract": "Tests:       7 passed, 7 total",
+    "student_specs": "Test Suites: 64 passed, 64 total; Tests: 563 passed, 563 total",
+    "portal_suite": "29792 passed across the three shards of gate [21]; marketing 62 contract + 33 E2E",
+    "receipt_census": "Tests  107 passed (107) across the census, receipt and enrolment suites",
+    "registered": "generate-operation-catalogue.mjs --check PASS; OpenAPI freshness PASS"
+  },
+  "learner_enrolled_here": {
+    "attendance_roster": "seen only when the cohort version has a published section link",
+    "grade_roster": "seen only when linked",
+    "fee_obligations": "linked: billed once; unlinked: a recorded refused item (stale_enrollment)",
+    "student_list": "listed either way; the class shows only when linked",
+    "withdrawal": "both cases, by membership id",
+    "in_production_today": "no route drafts or publishes a section link and the default approver refuses, so every learner enrolled here is unlinked. The screen is not routed; do not route it for a fee-charging school before links can be published."
+  },
+  "gates_on_head": "red: [6] owner-signature tools need /usr/bin/ssh-keygen and the operator proof needs initdb; neither is here. Same four FAIL lines on helper head 616c58c53f, [9] one portal type error, apps/portal/src/pages/finance/collection/obligation-refusals.test.ts(12,3) TS2353 payer_ref. The file arrives with helper head 616c58c53f, [17] no Docker daemon, G3.4 census 318 !== 316, FR-014 leaf scope and two restore-note cases. Same FAIL lines and counts on helper head, [30] gitleaks is not installed and two workflow-guard proofs fail. Same three FAIL lines on helper head (semgrep on PATH for both runs), [32] 7 browser cases, the signed-out redirects and two sign-up pages: the same 7 fail on a clean install of origin/dev 5e4c37e812, [41] detector contract, reconciliation tool and K14 cases. Same on helper head and on origin/dev, [48] reachable manifest is missing 9 paths, all of them files of helper head, which shows the same 9, [70] under Node 22 the check suite reports TAP and the gate reads 0/0 (the repo pins Node 20). 310/310 pass with the spec reporter; the two other steps of the section pass under TAP, [71] public-JWKS and provider-edge proofs need the Docker daemon. Same two proofs fail on helper head, [73] migration review mutation proof 38/39 (case 36). Same on helper head, [81] Trivy is not installed, so the scan did not run. Same on helper head, [84] CAUSED BY THIS PIECE: 581/582, only the reviewed Dart tree digest (see owner_must_add). The same test file is 18/18 on helper head, [93] enrolment_membership_ends.ended_on is unmapped and the wire-contract inventory is stale. Same on helper head, [98] needs the Docker daemon (docker compose)",
+  "gates_on_head_green": "1, 2, 3, 4, 5, 5a, 7, 7b, 7c, 8, 10, 11, 13, 14, 15a, 16, 18, 19, 19b, 20, 21, 22, 23, 24, 25, 26, 27, 28b, 29, 31, 33, 34, 34b, 36, 37, 38, 39, 58, 42, 43, 44, 45, 45a, 46, 47, 49, 50, 51, 52, 53, 54, 55, 56, 57, 59, 62, 63, 64, 35, 65, 66, 69, 67, 68, 72, 74, 82, 83, 75, 76, 77, 78, 79, 80, 85, 87, 88, 86, 89, 90, 91, 92, 94, 95, 96, 97, 99",
+  "gates_not_run": {
+    "12": "Deno edge-function suite; no edge function changed by this piece; deno absent",
+    "28": "canonical Docker receipt; no Docker",
+    "40": "Flutter; no Flutter file changed; flutter absent",
+    "60": "migration rebuild; this piece adds no migration"
+  },
+  "gate_sections": {
+    "1": {
+      "result": "PASS",
+      "last_line": "PASS (1330 files)"
+    },
+    "2": {
+      "result": "PASS",
+      "last_line": "PASS: 8244 source files scanned with four per-tree floors"
+    },
+    "3": {
+      "result": "PASS",
+      "last_line": "PASS (5016 files)"
+    },
+    "4": {
+      "result": "PASS",
+      "last_line": "PASS: 802 source files scanned with the Flutter floor"
+    },
+    "5": {
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "5a": {
+      "result": "PASS",
+      "last_line": "capped-result completeness ratchet: PASS (0 frozen finding(s), 0 resolved fingerprint(s))"
+    },
+    "6": {
+      "result": "FAIL",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    "7": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "7b": {
+      "result": "PASS",
+      "last_line": "PASS: GHSA-qwww-vcr4-c8h2 applicability guard found no React Router RSC APIs or runtime dependencies (8472 source files scanned)"
+    },
+    "7c": {
+      "result": "PASS",
+      "last_line": "PASS: exact override maps/locks, all active direct imports, and 9 representative consumer smokes"
+    },
+    "8": {
+      "result": "PASS",
+      "last_line": "REMAINING: apps/portal/src/tests/webhooks/stripe-webhook.test.ts: 1 references; lines 124"
+    },
+    "9": {
+      "result": "FAIL",
+      "last_line": "Fix the new errors. This ratchet only permits downward baseline updates."
+    },
+    "10": {
+      "result": "PASS",
+      "last_line": "PASS (15471 backend, 8428 portal, 797 flutter, 605 edge files scanned)"
+    },
+    "11": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "13": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "14": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "15a": {
+      "result": "PASS",
+      "last_line": "PASS: scripts/deploy zero-warning lint"
+    },
+    "16": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "17": {
+      "result": "FAIL",
+      "last_line": "PASS (5/5, floor 5)"
+    },
+    "18": {
+      "result": "PASS",
+      "last_line": "PASS (5/5, floor 5)"
+    },
+    "19": {
+      "result": "PASS",
+      "last_line": "PASS (3/3, floor 3)"
+    },
+    "19b": {
+      "result": "PASS",
+      "last_line": "PASS (9/9, floor 9)"
+    },
+    "20": {
+      "result": "PASS",
+      "last_line": "PASS (27/27, floor 27)"
+    },
+    "21": {
+      "result": "PASS",
+      "last_line": "PASS: marketing \u2014 62 contract + 33 E2E tests",
+      "note": "run in parts: portal shards 9763 + 9990 + 10039 = 29792 passed, none failed; then the PWA and marketing part, exit 0"
+    },
+    "22": {
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "23": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "24": {
+      "result": "PASS",
+      "last_line": "PASS (14/14, floor 14)"
+    },
+    "25": {
+      "result": "PASS",
+      "last_line": "PASS (4/4, floor 4)"
+    },
+    "26": {
+      "result": "PASS",
+      "last_line": "PASS: backend/openapi.json exactly matches a fresh deterministic export"
+    },
+    "27": {
+      "result": "PASS",
+      "last_line": "PASS: generated Dart SDK contract routing \u2014 7 tests"
+    },
+    "28b": {
+      "result": "PASS",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    "29": {
+      "result": "PASS",
+      "last_line": "PASS (9/9, floor 9)"
+    },
+    "30": {
+      "result": "FAIL",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "31": {
+      "result": "PASS",
+      "last_line": "PASS: vendored baseline carries the canonical public contract (395 tables, 4927 columns, 1036 foreign keys, 0 enums)."
+    },
+    "32": {
+      "result": "FAIL",
+      "last_line": "FAIL: portal E2E report: expected-pass total is 70"
+    },
+    "33": {
+      "result": "PASS",
+      "last_line": "PASS (18/18 guard tests; 3394 test files clean)"
+    },
+    "34": {
+      "result": "PASS",
+      "last_line": "(87 detector selftest cases green)"
+    },
+    "34b": {
+      "result": "PASS",
+      "last_line": "PASS (improved \u2014 tighten with: sh scripts/portal-vacuous-test-ratchet.sh --update)"
+    },
+    "36": {
+      "result": "PASS",
+      "last_line": "PASS: 627 Flutter test files \u2014 0 orphans"
+    },
+    "37": {
+      "result": "PASS",
+      "last_line": "PASS: 25072 source files \u2014 every role-rank call site is declared (16 allowed, all others use capabilities)"
+    },
+    "38": {
+      "result": "PASS",
+      "last_line": "Ran all test suites within paths \"src/finance/ledger-settled-invoice.SEC-045-046.http.spec.ts\", \"src/finance/invoice-ledger-projection.SEC-045-046.pglite.spec.ts\"."
+    },
+    "39": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "58": {
+      "result": "PASS",
+      "last_line": "PASS: Flutter uses platform TLS only (797 Dart files plus Android/iOS policy inputs)"
+    },
+    "41": {
+      "result": "FAIL",
+      "last_line": "PASS: checklist, classification, inventory, dated record and the V1 completion record agree; 58 row bindings, 84 cited paths and 8 fact anchors verified"
+    },
+    "42": {
+      "result": "PASS",
+      "last_line": "PASS: 94 DTO->column bounds across 1193 DTO files, 4080 bounded decorators, and 1305 Prisma models"
+    },
+    "43": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "44": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "45": {
+      "result": "PASS",
+      "last_line": "OK: 0 unchecked (baseline 0)"
+    },
+    "45a": {
+      "result": "PASS",
+      "last_line": "INV-CONC-005 independent zero-population witness: PASS"
+    },
+    "46": {
+      "result": "PASS",
+      "last_line": "PASS: 2224 whole request-object bindings across 1096 controllers use validated DTO classes"
+    },
+    "47": {
+      "result": "PASS",
+      "last_line": "PASS: 3095 Prisma date/money native types match 474 applied tables"
+    },
+    "48": {
+      "result": "FAIL",
+      "last_line": "PASS: control-plane proofs (115 tests, floor 114)"
+    },
+    "49": {
+      "result": "PASS",
+      "last_line": "PASS: 2767 web TSX files; 61 grandfathered Tailwind initializers did not grow"
+    },
+    "50": {
+      "result": "PASS",
+      "last_line": "cross-surface async-test wait ratchet: PASS (0 frozen finding(s), 0 resolved identity/identities)"
+    },
+    "51": {
+      "result": "PASS",
+      "last_line": "OK: unbounded=0 trim=0 (baseline matched)"
+    },
+    "52": {
+      "result": "PASS",
+      "last_line": "PASS: 0 supabase_tables / 0 supabase_columns / 0 prisma_include_columns (at baseline)"
+    },
+    "53": {
+      "result": "PASS",
+      "last_line": "OK: 0 advertised-but-rejected query keys (baseline 0)"
+    },
+    "54": {
+      "result": "PASS",
+      "last_line": "OK: 0 unvalidated binding(s) (baseline 0)"
+    },
+    "55": {
+      "result": "PASS",
+      "last_line": "PASS: 14601 executable sources contain no direct schema/privilege execution bypass"
+    },
+    "56": {
+      "result": "PASS",
+      "last_line": "PASS: 3205 operations / 3157 success responses; 1360 schema omissions (exact baseline sealed)"
+    },
+    "57": {
+      "result": "PASS",
+      "last_line": "PASS: 31 maintenance/proposal paths are registered and shrink-only"
+    },
+    "59": {
+      "result": "PASS",
+      "last_line": "PASS"
+    },
+    "62": {
+      "result": "PASS",
+      "last_line": "PASS: migration RLS lint \u2014 1467 public tables in 738 migrations, 123 control-plane exemptions, 0 baselined violations"
+    },
+    "63": {
+      "result": "PASS",
+      "last_line": "PASS (18/18, floor 18)"
+    },
+    "64": {
+      "result": "PASS",
+      "last_line": "PASS (11/11, floor 11)"
+    },
+    "35": {
+      "result": "PASS",
+      "last_line": "PASS: all 109 gates parsed and 541 active gate sources scanned (427 JS, 46 Python, 33 shell, 28 workflows, 12 hooks); every tree walk has a non-empty per-root floor"
+    },
+    "65": {
+      "result": "PASS",
+      "last_line": "PASS: governance bootstrap source, unfiltered job, and required context"
+    },
+    "66": {
+      "result": "PASS",
+      "last_line": "PASS (27/27, floor 27)"
+    },
+    "69": {
+      "result": "PASS",
+      "last_line": "check-migration-order: PASS (738 migrations at HEAD, 3 added vs merge base, base newest 20261222091000)"
+    },
+    "67": {
+      "result": "PASS",
+      "last_line": "PASS (17 tests, floor 17)"
+    },
+    "68": {
+      "result": "PASS",
+      "last_line": "PASS: no third-party source text in 1521 tracked Markdown files (floor 200); no reference names in tracked text or paths"
+    },
+    "70": {
+      "result": "FAIL",
+      "last_line": "PASS (3/3, floor 3)"
+    },
+    "71": {
+      "result": "FAIL",
+      "last_line": "regression: 38 passed, 19 failed"
+    },
+    "72": {
+      "result": "PASS",
+      "last_line": "domain persistence contract: 554 findings (FR-001=21, FR-006=5, FR-008=302, FR-014=226); 554 recorded debt"
+    },
+    "73": {
+      "result": "FAIL",
+      "last_line": "PASS (21/21, floor 21)"
+    },
+    "74": {
+      "result": "PASS",
+      "last_line": "PASS (12/12, floor 12)"
+    },
+    "82": {
+      "result": "PASS",
+      "last_line": "PASS evidence-records.cli"
+    },
+    "83": {
+      "result": "PASS",
+      "last_line": "PASS (2/2, floor 2)"
+    },
+    "84": {
+      "result": "FAIL",
+      "last_line": "PASS: 7084 backend jest specs read only inside backend/ (INV-VERIFY-097)"
+    },
+    "75": {
+      "result": "PASS",
+      "last_line": "public-secret-prefix: PASS files=8492 names=55"
+    },
+    "76": {
+      "result": "PASS",
+      "last_line": "secret-canary-scan: PASS marketing files=343 canaries=17"
+    },
+    "77": {
+      "result": "PASS",
+      "last_line": "supply-chain-exceptions: PASS exceptions=0 evidence=1"
+    },
+    "78": {
+      "result": "PASS",
+      "last_line": "override-consistency: PASS overrides=126"
+    },
+    "79": {
+      "result": "PASS",
+      "last_line": "sbom: PASS marketing components=117 lockfile_closure=115..120 sha256=97484f3bdecf36ea9cc3fe00d7c910291bd86cac505fa73fd98537ed343d835e"
+    },
+    "80": {
+      "result": "PASS",
+      "last_line": "PASS (7/7, floor 7)"
+    },
+    "81": {
+      "result": "FAIL",
+      "last_line": "FAIL: trivy is not installed; the container/IaC scan did not run (install Trivy 0.77.0)."
+    },
+    "85": {
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-010 \u2014 491 gate sources, 152 directory walkers; no absent-root fallback turns missing evidence into a pass"
+    },
+    "87": {
+      "result": "PASS",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    "88": {
+      "result": "PASS",
+      "last_line": "PASS: 738 migrations replayed; 1474 public tables, 1933 policies, 0 tables end with an authenticated write privilege, 0 gated by tenant identity alone (0 baselined, ceiling pinned)"
+    },
+    "86": {
+      "result": "PASS",
+      "last_line": "PASS: INV-VERIFY-001 \u2014 107 gates, 191 checker invocations, 82 mutation proofs run before the checkers they certify, no masked status"
+    },
+    "89": {
+      "result": "PASS",
+      "last_line": "PASS: 32 known guard(s) without admission evidence (baseline, shrink-only); no new guard lacks an admission proof."
+    },
+    "90": {
+      "result": "PASS",
+      "last_line": "PASS: no suite mocks its own subject and no invoke double branches on the request payload."
+    },
+    "91": {
+      "result": "PASS",
+      "last_line": "Ran all test suites within paths \"src/finance/finance-user-organization.SEC-115.http.spec.ts\", \"src/feature-flags/feature-flags-overrides.SEC-116.http.spec.ts\"."
+    },
+    "92": {
+      "result": "PASS",
+      "last_line": "PASS (1/1, floor 1)"
+    },
+    "93": {
+      "result": "FAIL",
+      "last_line": "PASS: wire-contract round-trip jest (6/6, floor 5)"
+    },
+    "94": {
+      "result": "PASS",
+      "last_line": "mutation score: allowlist 5 files, sha256 ab7d807bcc403f2c6cc2c6af836096d086fcd6c7d95093b639b20111d5a2387a, baseline intact"
+    },
+    "95": {
+      "result": "PASS",
+      "last_line": "PASS (8/8, floor 8)"
+    },
+    "96": {
+      "result": "PASS",
+      "last_line": "PASS (15/15, floor 15)"
+    },
+    "97": {
+      "result": "PASS",
+      "last_line": "PASS: repository root layout (70 tracked entries, all reviewed KEEP)"
+    },
+    "98": {
+      "result": "FAIL",
+      "last_line": "# duration_ms 326.224663"
+    },
+    "99": {
+      "result": "PASS",
+      "last_line": "security inventories: current"
+    }
+  },
+  "gates_run_before_the_last_three_commits": "[6], [17], [27], [30], [73], [98]",
+  "red_on_base_too": "[84] is this piece. Reproduced on a base: [32] on origin/dev; [41] on origin/dev and the helper head; [6], [17], [30], [48], [71], [73], [81], [93] on the helper head; the [9] file arrives with the helper head. Not reproduced on a base: [70] (Node version) and [98] (no Docker).",
+  "dev_reds": "none of [51], [68], [89] is red on origin/dev 5e4c37e812 itself: all three pass there. origin/dev has since moved to c2d77b06, where they were not run",
+  "dev_moved": "a trial merge of origin/dev c2d77b06 conflicts in docs/security/inventories/crypto-inventory.json only; regenerate it with node scripts/security-inventories.mjs --write and re-run the gates after joining.",
+  "lane": [
+    "apps/portal/src/lib/api/enrolment-memberships/reads.ts",
+    "apps/portal/src/lib/api/enrolment-memberships/writes.ts",
+    "apps/portal/src/pages/academic/enrolment-memberships/LearnerField.tsx",
+    "apps/portal/src/pages/academic/enrolment-memberships/MembershipPanel.tsx",
+    "apps/portal/src/pages/academic/enrolment-memberships/PrerequisitePanel.tsx",
+    "apps/portal/src/pages/academic/enrolment-memberships/useEnrolmentWrite.ts",
+    "apps/portal/src/tests/enrolment-memberships/lists-and-handoff.test.tsx",
+    "apps/portal/src/tests/enrolment-memberships/membership.test.tsx",
+    "apps/portal/src/tests/enrolment-memberships/published-paths.test.ts",
+    "apps/portal/src/tests/pages/academic/g52-enrolment-receipt.test.tsx",
+    "apps/portal/src/tests/receipts/receipt-census.json",
+    "backend/openapi.json",
+    "backend/src/common/student-list-scope.helper.ts",
+    "backend/src/enrolment-read/enrolled-here.repo-contract.test.ts",
+    "backend/src/students/dto/list-students-query.dto.ts",
+    "backend/src/students/students-core.service.ts",
+    "backend/src/students/students-list-school.INV-TENANCY-003.spec.ts",
+    "backend/src/students/students.controller.ts",
+    "backend/src/students/students.service.ts",
+    "docs/security/inventories/crypto-inventory.json",
+    "features/feature-96-workflow-identity-enrolment.md",
+    "packages/dart-sdk/lib/src/api/students_api.dart",
+    "docs/evidence/cloud-portal-enrolment-fix1-report.json"
+  ],
+  "commits": [
+    "91cdc0edbfade52c61a39c2c3da80d196901ea70 Merge remote-tracking branch 'origin/dev' into feature/cloud-portal-enrolment-fix1-20261222",
+    "83799c765425c6345a171e87861a18fa441bd93f Merge remote-tracking branch 'origin/feature/enrolment-read-helper-s1-20261222' into feature/cloud-portal-enrolment-fix1-20261222",
+    "9cf06db4b8cfe4052a584f9e957a919d7d9d3202 docs(spec): learner list school filter and portal enrolment form behaviour (INV-TENANCY-003)",
+    "468564a01132e884132ba19507c3d9d1ab081c50 feat(students): list one named school, checked against what the caller reads (INV-TENANCY-003)",
+    "d98b49b4fba459e9761c0da6dfcf045e0985b183 fix(portal): enrolment learner list is the current school's, and a handed-over record is kept",
+    "7f4864563678c0c88ebebd421038bcf2162c8c91 test(enrolment): a learner enrolled through the portal operations on the five read paths",
+    "db617062416fd8c885d4dab3a611b4121605fb3f chore(contracts): regenerate OpenAPI and the Dart student list for organization_id",
+    "3fe5fef8bafdde74f546c6d20954925899e49328 chore(security): record the enrolment intent id in the crypto inventory (INV-SEC-230)",
+    "03c9d21add6178fd20826057a60daa26b44d2f6a docs(spec): enrolment writes are censused receipt units (INV-VERIFY-191, INV-VERIFY-217)",
+    "4c74b6e66e0c8c160670e4e6ac5d70179b86ec02 fix(portal): give the enrolment writes a G5.2 receipt suite and send them where their intent is minted",
+    "e6e85251573aa29e30777d1676dea86b5096ef1a chore(security): move the recorded line of the enrolment intent id (INV-SEC-230)",
+    "227126a0007224e8664bd6a031a5ed505564a20a docs(evidence): portal enrolment repair report",
+    "and the commit that adds this report"
+  ],
+  "waits_on": [
+    "section-link draft and publish routes and a named approver (Feature 96 FR-013), before a learner enrolled here reaches a roster",
+    "helper head 616c58c53f: its own reds [9], [17], [48], [73], [93]",
+    "the reviewed Dart tree digest re-pin (owner_must_add)"
+  ],
+  "spec_map": [
+    {
+      "criterion": "F3 the learner list is the current school's",
+      "clause": "INV-TENANCY-003",
+      "test": "backend/src/students/students-list-school.INV-TENANCY-003.spec.ts :: a tenant-wide reader naming school A is not listed school B learners",
+      "red": "Tests:       6 failed, 1 passed, 7 total",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/common/student-list-scope.helper.ts:160"
+    },
+    {
+      "criterion": "F3 the named school is checked against what the caller reads",
+      "clause": "INV-TENANCY-003",
+      "test": "backend/src/students/students-list-school.INV-TENANCY-003.spec.ts :: a school outside what the caller reads is refused and nothing is read",
+      "red": "Tests:       6 failed, 1 passed, 7 total",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/students/students-core.service.ts:65"
+    },
+    {
+      "criterion": "F3 naming a school never widens",
+      "clause": "INV-TENANCY-003",
+      "test": "backend/src/students/students-list-school.INV-TENANCY-003.spec.ts :: naming a school never widens a teacher past the learners they teach",
+      "red": "Tests:       6 failed, 1 passed, 7 total",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/common/student-list-scope.helper.ts:177"
+    },
+    {
+      "criterion": "F3 the portal asks for the current school",
+      "clause": "INV-TENANCY-003",
+      "test": "apps/portal/src/tests/enrolment-memberships/lists-and-handoff.test.tsx :: BP-ENROLMENT-CREATE-001 asks GET /students for the current school only, searched or not",
+      "red": "Tests  2 failed | 4 passed (6)",
+      "green": "Tests  68 passed (68)",
+      "code": "apps/portal/src/lib/api/enrolment-memberships/reads.ts:37"
+    },
+    {
+      "criterion": "F6 a record handed over while the enrolment is pending is kept",
+      "clause": "Feature 96 FR-014 portal screen behaviour",
+      "test": "apps/portal/src/tests/enrolment-memberships/lists-and-handoff.test.tsx :: BP-ENROLMENT-CREATE-001 keeps the new record and its learner when the earlier enrolment succeeds",
+      "red": "Tests  2 failed | 4 passed (6)",
+      "green": "Tests  68 passed (68)",
+      "code": "apps/portal/src/pages/academic/enrolment-memberships/MembershipPanel.tsx:54"
+    },
+    {
+      "criterion": "F5 published classes only",
+      "clause": "Feature 96 FR-013 portal screen behaviour",
+      "test": "apps/portal/src/tests/enrolment-memberships/lists-and-handoff.test.tsx :: BP-ENROLMENT-CREATE-001 offers published class versions only",
+      "red": "passed before this piece (behaviour existed); mutant without the status filter: 1 failed",
+      "green": "Tests  68 passed (68)",
+      "code": "apps/portal/src/lib/api/enrolment-memberships/reads.ts:58"
+    },
+    {
+      "criterion": "F5 the class cursor is followed",
+      "clause": "Feature 96 FR-013 portal screen behaviour",
+      "test": "apps/portal/src/tests/enrolment-memberships/lists-and-handoff.test.tsx :: BP-ENROLMENT-CREATE-001 follows the class cursor to the last page",
+      "red": "passed before this piece; mutant without cursor paging: 2 failed",
+      "green": "Tests  68 passed (68)",
+      "code": "apps/portal/src/lib/api/enrolment-memberships/reads.ts:61"
+    },
+    {
+      "criterion": "F5 a cut-short learner list says so",
+      "clause": "INV-TRUTH-001",
+      "test": "apps/portal/src/tests/enrolment-memberships/lists-and-handoff.test.tsx :: BP-ENROLMENT-CREATE-001 says so when the learner list is cut short",
+      "red": "passed before this piece; mutant without the learner more flag: 1 failed",
+      "green": "Tests  68 passed (68)",
+      "code": "apps/portal/src/lib/api/enrolment-memberships/reads.ts"
+    },
+    {
+      "criterion": "F1 the path test drives product code (gate 36)",
+      "clause": "gate [36]",
+      "test": "apps/portal/src/tests/enrolment-memberships/published-paths.test.ts :: sends each request on its published method and path",
+      "red": "FAIL: 1 portal test file(s) reference no product code and read no repository artifact",
+      "green": "PASS: 3394 portal test files \u2014 0 orphans",
+      "code": "apps/portal/src/tests/enrolment-memberships/published-paths.test.ts:14"
+    },
+    {
+      "criterion": "F2 the crypto inventory records the intent id (gate 99)",
+      "clause": "INV-SEC-230",
+      "test": "gate [99]",
+      "red": "docs/security/inventories/crypto-inventory.json is stale: run node scripts/security-inventories.mjs --write",
+      "green": "security inventories: current",
+      "code": "docs/security/inventories/crypto-inventory.json"
+    },
+    {
+      "criterion": "the enrolment writes are censused and receipt-proven (not in the brief; found by the full portal run)",
+      "clause": "INV-VERIFY-191, INV-VERIFY-217",
+      "test": "apps/portal/src/tests/receipts/g52-receipt-census.test.ts (2 tests) and apps/portal/src/tests/pages/academic/g52-enrolment-receipt.test.tsx",
+      "red": "Tests  2 failed | 9 passed (11)",
+      "green": "census, receipt and enrolment suites: Tests  107 passed (107); mutants: new intent on every error 12 failed, refusal keeps the intent 2 failed",
+      "code": "apps/portal/src/pages/academic/enrolment-memberships/useEnrolmentWrite.ts:19"
+    },
+    {
+      "criterion": "F4 attendance roster",
+      "clause": "Feature 96 FR-015, FR-016",
+      "test": "backend/src/enrolment-read/enrolled-here.repo-contract.test.ts :: attendance: the linked learner is on the roster, the unlinked one is not",
+      "red": "no product code of this piece; mutant (readers ignore the membership store): 5 of the 7 tests fail",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/enrolment-read/membership-store.ts"
+    },
+    {
+      "criterion": "F4 grade roster",
+      "clause": "Feature 96 FR-015, FR-016",
+      "test": "backend/src/enrolment-read/enrolled-here.repo-contract.test.ts :: grades: the linked learner is on the roster, the unlinked one is not",
+      "red": "no product code of this piece; mutant (readers ignore the membership store): 5 of the 7 tests fail",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/enrolment-read/membership-store.ts"
+    },
+    {
+      "criterion": "F4 fee obligations",
+      "clause": "Feature 96 FR-015, FR-016",
+      "test": "backend/src/enrolment-read/enrolled-here.repo-contract.test.ts :: fee obligations: the linked learner is billed once, the unlinked one is a recorded refusal",
+      "red": "no product code of this piece; mutant (readers ignore the membership store): 5 of the 7 tests fail",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/enrolment-read/membership-store.ts"
+    },
+    {
+      "criterion": "F4 student list",
+      "clause": "Feature 96 FR-015, FR-016",
+      "test": "backend/src/enrolment-read/enrolled-here.repo-contract.test.ts :: student list: both are listed, only the linked learner shows the class",
+      "red": "no product code of this piece; mutant (readers ignore the membership store): 5 of the 7 tests fail",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/enrolment-read/membership-store.ts"
+    },
+    {
+      "criterion": "F4 withdrawal",
+      "clause": "Feature 96 FR-015, FR-016",
+      "test": "backend/src/enrolment-read/enrolled-here.repo-contract.test.ts :: withdrawal: either membership is withdrawn by its id, and leaves the roster",
+      "red": "no product code of this piece; mutant (readers ignore the membership store): 5 of the 7 tests fail",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/enrolment-read/membership-store.ts"
+    },
+    {
+      "criterion": "the piece writes nothing beside the one store",
+      "clause": "Feature 96 FR-015, FR-016",
+      "test": "backend/src/enrolment-read/enrolled-here.repo-contract.test.ts :: writes a membership and no legacy enrolment row",
+      "red": "no product code of this piece; mutant (readers ignore the membership store): 5 of the 7 tests fail",
+      "green": "Tests:       7 passed, 7 total",
+      "code": "backend/src/enrolment-read/membership-store.ts"
+    }
+  ],
+  "changed_assertions": [
+    "apps/portal/src/tests/enrolment-memberships/membership.test.tsx :: searches learners through the published list with the typed term: { page: 1, limit: 100, search: 'Amina' } -> { page: 1, limit: 100, organization_id: SCHOOL, search: 'Amina' }"
+  ],
+  "found_outside_the_brief": [
+    "INV-VERIFY-217 was red on the portal enrolment branch itself: the screen minted an intent with no census entry and no G5.2 suite. The portal test run inside gate [21] showed it (2 failed of 29,774); no [21] result was in the judged state the brief lists."
+  ],
+  "design_choices": [
+    "The two enrolment POSTs moved into useEnrolmentWrite, where the intent is minted, so writes.ts needs no entry on the intent-less writer debt list; the census entry names a real suite, and neither the residue ceiling nor the legacy-gap list changed.",
+    "A school the caller may not read is refused with 403, not answered with an empty list (INV-TRUTH-001; assertScopeCoversOrganization).",
+    "The parameter is organization_id, the name the enrolment DTOs use; it is ANDed onto the caller scope and never replaces it.",
+    "A tenant-wide reader naming an unknown school gets an empty list: the tenant predicate still holds.",
+    "A record authorized while an enrolment is pending keeps its learner too; class and start date are cleared.",
+    "The generated Dart client is regenerated with the DTO change although the rules list packages/** as not to change: a stale client would redden [27]. To undo, drop packages/dart-sdk/lib/src/api/students_api.dart from the contracts commit.",
+    "The Dart digest baseline is not edited: the rules and the brief forbid a baseline change by this piece."
+  ],
+  "owner_must_add": [
+    "backend/src/common/surface-repo-conformance.baseline.json, projectionTreeDigests.dart: sha256:5e5f0a71ea07dc6309c34624c1621d586bf412fd4a628fde7aa6331ed835f713 -> sha256:e0c5d2e3e7e542b77e711a29c28a5c05a73e17924290d42a9aec6106937c316b. Reviewed change: one optional organizationId query parameter on the students list in packages/dart-sdk/lib/src/api/students_api.dart, from the optional uuid organization_id on GET /students in backend/openapi.json (precedent docs/evidence/b85-dart-tree-digest-20261222.md).",
+    "apps/portal/src/pages/finance/collection/obligation-refusals.test.ts line 12: delete `payer_ref: null,` (tried: typecheck exits 0; not committed).",
+    "supabase/migrations/tests/preflight-g3-4.helper.mjs line 361: the census 316 -> 318, after review (helper piece).",
+    "node scripts/check-wire-contract-roundtrip.mjs --write and its floor, for enrolment_membership_ends.ended_on (helper piece).",
+    "python3 scripts/masterpiece/reachability.py --write once the helper files land (9 paths)."
+  ],
+  "not_done": [
+    "[84] stays red until the Dart digest is re-pinned.",
+    "Section-link routes and approver binding: not part of this brief.",
+    "The list error copy \"The list of learners could not be read\" differs from \"Could not load. Try again.\" (older text, not a finding).",
+    "The GET /enrollments screen still reads the legacy store (helper slice 2); the student list may return membership ids with term_id null."
+  ],
+  "environment": [
+    "A background job here is stopped after two hours, so [21] ran in parts (see gate_sections).",
+    "Node 22.24.0 where the repo pins Node 20.",
+    "Semgrep 1.172.0 and Dart 3.14.0 were installed in the session scratch directory, outside the repository.",
+    "The repo Playwright wants Chromium revision 1248 and the image has 1243: the 1248 names were linked to 1243 in /opt/pw-browsers for the browser gates. Nothing was downloaded."
+  ]
+}

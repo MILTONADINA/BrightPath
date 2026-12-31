@@ -184,6 +184,12 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveCommLifecycle } from './G3.3.comm-lifecycle-rows.spec-helper';
+import {
+  proveGradeLevelCreate,
+  proveSafetyAssignmentList,
+} from './G3.3.conduct-and-level-rows.spec-helper';
+import { proveResearchStaffRecord } from './G3.3.research-staff-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -244,6 +250,10 @@ const PROVERS = {
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   PAYROLL_SHIPPED_ADMITS_NOBODY: provePayrollShippedRefusal,
+  COMM_LIFECYCLE: proveCommLifecycle,
+  SAFETY_ASSIGNMENT_LIST: proveSafetyAssignmentList,
+  GRADE_LEVEL_SCHOOL_GRANT: proveGradeLevelCreate,
+  RESEARCH_STAFF_SHIPPED_ADMITS_NOBODY: proveResearchStaffRecord,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -260,6 +270,33 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // Feature 09: the stored dispatch grant drafts; the school-named approver
+  // publishes or signs, never their own draft; the lists admit either.
+  COMM_LIFECYCLE: [
+    'communication.audience.draft',
+    'communication.audience.publish',
+    'communication.audience.drafts.list',
+    'communication.audience.draft.members.list',
+    'communication.audience.versions.list',
+    'communication.audience.candidates.list',
+    'communication.quiet_hours.draft',
+    'communication.quiet_hours.sign',
+    'communication.quiet_hours.drafts.list',
+    'communication.quiet_hours.versions.list',
+  ],
+  // Feature 60 FR-023.
+  SAFETY_ASSIGNMENT_LIST: ['conduct.safety_assignment.list'],
+  // Feature 30 FR-095: only the grant is proven here, not the role door.
+  GRADE_LEVEL_SCHOOL_GRANT: ['academic.grade_level.create'],
+  // Feature 77 FR-033 / FR-034: the capability is unlisted, so nobody is
+  // admitted as shipped.
+  RESEARCH_STAFF_SHIPPED_ADMITS_NOBODY: [
+    'university.research_qualifications.record',
+    'university.research_qualifications.end',
+    'university.research_qualifications.list',
+    'university.research_conflicts.record',
+    'university.research_conflicts.list',
+  ],
   // Feature 29 AC-J167-8: payroll is switched off; the shipped source refuses.
   PAYROLL_SHIPPED_ADMITS_NOBODY: [
     'payroll.bank_export.generate',
@@ -380,6 +417,10 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'identity.recovery_link.issue',
     'learner.onboard.create',
     'publication.policy.current.read',
+    'publication.policy.template.read',
+    'publication.policy.pending.read',
+    'publication.policy.draft.create',
+    'publication.policy.sign',
     'academic.year.create',
     'academic.year.choices_read',
     'academic.assignment.staff_choices_read',

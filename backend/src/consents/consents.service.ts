@@ -113,6 +113,7 @@ export class ConsentsService {
     type: string,
     tenantId: string,
     actorUserId: string,
+    grantedSchools?: readonly string[],
   ): Promise<Array<{ user_id: string; opted_in: boolean }>> {
     this.requireTenant(tenantId);
     try {
@@ -122,6 +123,7 @@ export class ConsentsService {
         tenantId,
         userIds,
         type,
+        grantedSchools,
       );
 
       const consentedUserIds = new Set(consents.map((c) => c.user_id));

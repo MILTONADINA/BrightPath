@@ -27,6 +27,11 @@ import {
   BatchCheckConsentsDto,
 } from './dto/consents.dto';
 import { requireTenantId } from '../common/require-tenant-id';
+import {
+  AdmitsSchoolGrant,
+  isAdmittedBySchoolGrant,
+} from '../auth/role-grants/school-grant-door.helper';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -111,9 +116,11 @@ export class ConsentsController {
   // SG-29/BDB-13: read-style POST (payload-carrying query) — 200, not 201.
   @HttpCode(HttpStatus.OK)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  // FR-020: a stored grant admits after the labels refuse (second factor).
+  @AdmitsSchoolGrant('privacy.consent.batch_check')
   @ApiOperation({ summary: 'Batch check consents for multiple users' })
   async batchCheckConsents(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: AuthenticatedRequest & RoleScopedRequest,
     @Body() data: BatchCheckConsentsDto,
   ) {
     return this.consentsService.batchCheckConsents(
@@ -121,6 +128,9 @@ export class ConsentsController {
       data.type,
       requireTenantId(req.user.tenant_id),
       req.user.sub,
+      isAdmittedBySchoolGrant(req)
+        ? req.organizationScope?.organizationIds
+        : undefined,
     );
   }
 }

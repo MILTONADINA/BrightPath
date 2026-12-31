@@ -371,6 +371,7 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'placement.result.publish': { spec: '92:68', mfa: 'REQUIRED' },
   'placement.supervisor.assign': { spec: '92:18', mfa: 'NONE' },
   'privacy.case.read': { spec: '24:38', mfa: 'REQUIRED' },
+  'privacy.consent.batch_check': { spec: '83:FR-020', mfa: 'REQUIRED' },
   'privacy.erasure.approve': { spec: '24:173', mfa: 'REQUIRED' },
   'privacy.erasure.execute': { spec: '24:173', mfa: 'REQUIRED' },
   'privacy.hold.write': { spec: '24:38', mfa: 'REQUIRED' },

@@ -23,7 +23,14 @@ export async function findScopedActiveConsentUserIds(
   tenantId: string,
   userIds: string[],
   consentType: string,
+  grantedSchools?: readonly string[],
 ): Promise<Array<{ user_id: string }>> {
+  // FR-020: the schools a stored grant names, as the guard read them.
+  if (grantedSchools) {
+    return readConsents(prisma, tenantId, userIds, consentType, [
+      ...grantedSchools,
+    ]);
+  }
   const acceptedRows = (
     await resolveActorRoleRows(prisma, tenantId, actorUserId)
   ).filter((row) => {
@@ -37,17 +44,34 @@ export async function findScopedActiveConsentUserIds(
   }
 
   const scope = scopeFromRoleRows(acceptedRows);
-  const organizationFilter = scope.tenantWide
-    ? Prisma.empty
-    : Prisma.sql`
+  return readConsents(
+    prisma,
+    tenantId,
+    userIds,
+    consentType,
+    scope.tenantWide ? null : scope.organizationIds,
+  );
+}
+
+/** `schools` null is tenant-wide; an empty list matches nobody. */
+function readConsents(
+  prisma: PrismaService,
+  tenantId: string,
+  userIds: string[],
+  consentType: string,
+  schools: string[] | null,
+): Promise<Array<{ user_id: string }>> {
+  const organizationFilter =
+    schools === null
+      ? Prisma.empty
+      : Prisma.sql`
         AND EXISTS (
           SELECT 1 FROM public.user_roles AS target_membership
           WHERE target_membership.user_id = consent.user_id
             AND target_membership.tenant_id = ${tenantId}::uuid
-            AND target_membership.organization_id = ANY(${scope.organizationIds}::uuid[])
+            AND target_membership.organization_id = ANY(${schools}::uuid[])
         )
       `;
-
   return prisma.$queryRaw<Array<{ user_id: string }>>(Prisma.sql`
     SELECT consent.user_id FROM public.data_processing_consents AS consent
     WHERE consent.user_id = ANY(${userIds}::uuid[])

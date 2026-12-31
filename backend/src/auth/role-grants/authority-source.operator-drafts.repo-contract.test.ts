@@ -46,6 +46,7 @@ import type {
   CohortProfilesLocaleAdmissionDto,
   CohortProfilesLocaleChecksDto,
 } from '../../cohort-profiles/dto/cohort-profiles-evidence.dto';
+import { operatorGrantTables } from './authority-source.operator-grant.spec-helper';
 import { rosterFixture } from './authority-source.spec-helper';
 import { AuthoritySourceResolver } from './authority-source.resolver';
 import { ManifestTransitionAuthority } from './manifest-transition-authority';
@@ -89,13 +90,18 @@ async function world(client: PrismaService) {
     rawEntries: [entry(DRAFTER), entry(SECOND), entry(THIRD)],
   }).current();
   const profile = { status: 'active', archived_at: null };
+  const stored = operatorGrantTables(() => [DRAFTER, SECOND, THIRD]); // FR-094
   // Owner and nomination ports keep their refusing defaults.
   const resolver = await built(
     AuthoritySourceResolver,
     {
       provide: PrismaService,
       useValue: {
-        profiles: { findFirst: () => Promise.resolve(profile) },
+        ...stored,
+        profiles: {
+          ...stored.profiles,
+          findFirst: () => Promise.resolve(profile),
+        },
       },
     },
     {

@@ -1,5 +1,4 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { callerCursorArgs } from '../../common/keyset-pagination.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   COMM_CAPABILITY_GRANTS,
@@ -11,7 +10,6 @@ import {
   type CommSchoolApprovers,
 } from './comm-approver.port';
 import { COMM_AUDIENCE_DRAFT_NOT_FOUND } from './comm-audience-publish.service';
-import { COMM_PAGE_DEFAULT, keysetPage } from './comm-keyset';
 import {
   audienceView,
   supersededAudienceIds,
@@ -22,6 +20,7 @@ import {
   type CommLifecycleActor,
 } from './comm-lifecycle.helper';
 import { commError } from './comm-lifecycle-errors';
+import { afterCursor, commPage } from './comm-keyset.helper';
 import type {
   CommAudienceDraftPageDto,
   CommAudienceListQueryDto,
@@ -57,7 +56,8 @@ export class CommAudienceReadService {
     }
     return {
       where: { tenant_id: actor.tenantId, organization_id: organizationId },
-      limit: query.limit ?? COMM_PAGE_DEFAULT,
+      limit: query.limit ?? 25,
+      cursor: query.cursor,
     };
   }
 
@@ -65,33 +65,36 @@ export class CommAudienceReadService {
     actor: CommLifecycleActor,
     query: CommAudienceListQueryDto,
   ): Promise<CommAudienceDraftPageDto> {
-    const { where, limit } = await this.scope(actor, query);
-    const rows = await this.prisma.comm_audience_drafts.findMany({
-      where,
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...callerCursorArgs(query.after),
-      take: limit + 1,
-    });
-    return keysetPage(rows, limit, (row) => row.id);
+    const { where, limit, cursor } = await this.scope(actor, query);
+    const [items, total] = await Promise.all([
+      this.prisma.comm_audience_drafts.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        ...afterCursor(cursor),
+        take: limit + 1,
+      }),
+      this.prisma.comm_audience_drafts.count({ where }),
+    ]);
+    return commPage(items, total, limit, (row) => row.id);
   }
 
   async listPublished(
     actor: CommLifecycleActor,
     query: CommAudienceListQueryDto,
   ): Promise<CommAudiencePageDto> {
-    const { where, limit } = await this.scope(actor, query);
-    const rows = await this.prisma.comm_dispatch_audiences.findMany({
-      where: { ...where, published_by: { not: null } },
-      orderBy: [{ version: 'desc' }, { id: 'desc' }],
-      ...callerCursorArgs(query.after),
-      take: limit + 1,
-    });
-    const page = keysetPage(rows, limit, (row) => row.id);
-    const superseded = await supersededAudienceIds(
-      this.prisma,
-      where,
-      page.items,
-    );
+    const { where, limit, cursor } = await this.scope(actor, query);
+    const published = { ...where, published_by: { not: null } };
+    const [rows, total] = await Promise.all([
+      this.prisma.comm_dispatch_audiences.findMany({
+        where: published,
+        orderBy: [{ version: 'desc' }, { id: 'desc' }],
+        ...afterCursor(cursor),
+        take: limit + 1,
+      }),
+      this.prisma.comm_dispatch_audiences.count({ where: published }),
+    ]);
+    const superseded = await supersededAudienceIds(this.prisma, where, rows);
+    const page = commPage(rows, total, limit, (row) => row.id);
     return {
       ...page,
       items: page.items.map((row) => audienceView(row, superseded)),
@@ -103,25 +106,32 @@ export class CommAudienceReadService {
     draftId: string,
     query: CommAudienceListQueryDto,
   ): Promise<CommAudienceMemberPageDto> {
-    const { where, limit } = await this.scope(actor, query);
+    const { where, limit, cursor } = await this.scope(actor, query);
     const draft = await this.prisma.comm_audience_drafts.findFirst({
       where: { id: draftId, ...where },
       select: { id: true },
     });
     if (!draft)
       throw new NotFoundException(commError(COMM_AUDIENCE_DRAFT_NOT_FOUND));
-    const rows = await this.prisma.comm_audience_draft_members.findMany({
-      where: {
-        ...where,
-        draft_id: draft.id,
-        ...(query.after
-          ? { recipient_relationship_id: { gt: query.after } }
-          : {}),
-      },
-      select: { recipient_relationship_id: true },
-      orderBy: { recipient_relationship_id: 'asc' },
-      take: limit + 1,
-    });
-    return keysetPage(rows, limit, (row) => row.recipient_relationship_id);
+    const members = { ...where, draft_id: draft.id };
+    const [items, total] = await Promise.all([
+      this.prisma.comm_audience_draft_members.findMany({
+        // The member id is unique in one draft, so it is the whole key.
+        where: {
+          ...members,
+          ...(cursor ? { recipient_relationship_id: { gt: cursor } } : {}),
+        },
+        select: { recipient_relationship_id: true },
+        orderBy: { recipient_relationship_id: 'asc' },
+        take: limit + 1,
+      }),
+      this.prisma.comm_audience_draft_members.count({ where: members }),
+    ]);
+    return commPage(
+      items,
+      total,
+      limit,
+      (row) => row.recipient_relationship_id,
+    );
   }
 }

@@ -1,12 +1,29 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsDateString,
-  IsObject,
   IsString,
   Length,
   Matches,
+  ValidateBy,
 } from 'class-validator';
 import { PRICING_INTENT_PATTERN } from './price-list.dto';
+
+/** Each entitlement is one named switch, limit or label: nothing nested. */
+const IsFlatEntitlements = () =>
+  ValidateBy({
+    name: 'isFlatEntitlements',
+    validator: {
+      validate: (value: unknown) =>
+        typeof value === 'object' &&
+        value !== null &&
+        !Array.isArray(value) &&
+        Object.values(value).every((item) =>
+          ['boolean', 'number', 'string'].includes(typeof item),
+        ),
+      defaultMessage: () =>
+        'entitlements must be an object of booleans, numbers or text',
+    },
+  });
 
 /** FR-034: terms the drafter states. No price, currency or count is accepted. */
 export class SchoolOfferDraftDto {
@@ -32,7 +49,7 @@ export class SchoolOfferDraftDto {
   tax_rate!: string;
 
   @ApiProperty({ type: Object })
-  @IsObject()
+  @IsFlatEntitlements()
   entitlements!: Record<string, unknown>;
 
   @ApiProperty()

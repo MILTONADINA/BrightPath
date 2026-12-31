@@ -1,7 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { callerCursorArgs } from '../../common/keyset-pagination.helper';
 import { PrismaService } from '../../prisma/prisma.service';
-import { COMM_PAGE_DEFAULT, keysetPage } from '../audiences/comm-keyset';
 import {
   COMM_SCHOOL_APPROVERS,
   isNamedCommApprover,
@@ -17,6 +15,7 @@ import {
   type CommCapabilityGrantSource,
 } from '../outbox/comm-capability-grants';
 import { quietHoursPolicyViews } from './comm-quiet-hours-view.helper';
+import { afterCursor, commPage } from '../audiences/comm-keyset.helper';
 import type {
   CommQuietHoursDraftPageDto,
   CommQuietHoursListQueryDto,
@@ -51,7 +50,8 @@ export class CommQuietHoursReadService {
     }
     return {
       where: { tenant_id: actor.tenantId, organization_id: organizationId },
-      limit: query.limit ?? COMM_PAGE_DEFAULT,
+      limit: query.limit ?? 25,
+      cursor: query.cursor,
     };
   }
 
@@ -59,28 +59,34 @@ export class CommQuietHoursReadService {
     actor: CommLifecycleActor,
     query: CommQuietHoursListQueryDto,
   ): Promise<CommQuietHoursDraftPageDto> {
-    const { where, limit } = await this.scope(actor, query);
-    const rows = await this.prisma.comm_quiet_hours_policy_drafts.findMany({
-      where,
-      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-      ...callerCursorArgs(query.after),
-      take: limit + 1,
-    });
-    return keysetPage(rows, limit, (row) => row.id);
+    const { where, limit, cursor } = await this.scope(actor, query);
+    const [items, total] = await Promise.all([
+      this.prisma.comm_quiet_hours_policy_drafts.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        ...afterCursor(cursor),
+        take: limit + 1,
+      }),
+      this.prisma.comm_quiet_hours_policy_drafts.count({ where }),
+    ]);
+    return commPage(items, total, limit, (row) => row.id);
   }
 
   async listSigned(
     actor: CommLifecycleActor,
     query: CommQuietHoursListQueryDto,
   ): Promise<CommQuietHoursPolicyPageDto> {
-    const { where, limit } = await this.scope(actor, query);
-    const rows = await this.prisma.comm_quiet_hours_policies.findMany({
-      where,
-      orderBy: [{ version: 'desc' }, { id: 'desc' }],
-      ...callerCursorArgs(query.after),
-      take: limit + 1,
-    });
-    const page = keysetPage(rows, limit, (row) => row.id);
+    const { where, limit, cursor } = await this.scope(actor, query);
+    const [rows, total] = await Promise.all([
+      this.prisma.comm_quiet_hours_policies.findMany({
+        where,
+        orderBy: [{ version: 'desc' }, { id: 'desc' }],
+        ...afterCursor(cursor),
+        take: limit + 1,
+      }),
+      this.prisma.comm_quiet_hours_policies.count({ where }),
+    ]);
+    const page = commPage(rows, total, limit, (row) => row.id);
     const items = await quietHoursPolicyViews(
       this.prisma,
       page.items,

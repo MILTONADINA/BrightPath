@@ -14,12 +14,17 @@ part 'release_manifest_page_view.g.dart';
 /// ReleaseManifestPageView
 ///
 /// Properties:
+/// * [pagination]
 /// * [items]
 /// * [nextCursor]
 /// * [verificationFailures]
 @BuiltValue()
 abstract class ReleaseManifestPageView
     implements Built<ReleaseManifestPageView, ReleaseManifestPageViewBuilder> {
+  @BuiltValueField(wireName: r'pagination')
+  ReleaseManifestPageViewPaginationEnum get pagination;
+  // enum paginationEnum {  LIVE_KEYSET,  };
+
   @BuiltValueField(wireName: r'items')
   BuiltList<ReleaseManifestListItemView> get items;
 
@@ -59,6 +64,11 @@ class _$ReleaseManifestPageViewSerializer
     ReleaseManifestPageView object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'pagination';
+    yield serializers.serialize(
+      object.pagination,
+      specifiedType: const FullType(ReleaseManifestPageViewPaginationEnum),
+    );
     yield r'items';
     yield serializers.serialize(
       object.items,
@@ -103,6 +113,14 @@ class _$ReleaseManifestPageViewSerializer
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'pagination':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType:
+                const FullType(ReleaseManifestPageViewPaginationEnum),
+          ) as ReleaseManifestPageViewPaginationEnum;
+          result.pagination = valueDes;
+          break;
         case r'items':
           final valueDes = serializers.deserialize(
             value,
@@ -154,4 +172,20 @@ class _$ReleaseManifestPageViewSerializer
     );
     return result.build();
   }
+}
+
+class ReleaseManifestPageViewPaginationEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'LIVE_KEYSET')
+  static const ReleaseManifestPageViewPaginationEnum LIVE_KEYSET =
+      _$releaseManifestPageViewPaginationEnum_LIVE_KEYSET;
+
+  static Serializer<ReleaseManifestPageViewPaginationEnum> get serializer =>
+      _$releaseManifestPageViewPaginationEnumSerializer;
+
+  const ReleaseManifestPageViewPaginationEnum._(String name) : super(name);
+
+  static BuiltSet<ReleaseManifestPageViewPaginationEnum> get values =>
+      _$releaseManifestPageViewPaginationEnumValues;
+  static ReleaseManifestPageViewPaginationEnum valueOf(String name) =>
+      _$releaseManifestPageViewPaginationEnumValueOf(name);
 }

@@ -53,13 +53,17 @@ class _ClassApi extends ApiClient {
       );
     }
     final data = path == '/attendance/markable-classes'
-        ? {
-            'data': [
-              {'id': 'class-1'},
-            ],
-            'meta': {'hasMore': false},
+        ? <String, dynamic>{
+            'success': true,
+            'data': <String, dynamic>{
+              'pagination': 'LIVE_KEYSET',
+              'data': [
+                {'id': 'class-1'},
+              ],
+              'meta': {'hasMore': false, 'nextCursor': null},
+            },
           }
-        : {
+        : <String, dynamic>{
             'data': [
               {
                 'id': 'class-1',

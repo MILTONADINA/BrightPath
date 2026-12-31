@@ -4,22 +4,16 @@
  * every other id. A stand-in that admits more than the server hides screens
  * nobody can reach.
  */
-import { SCHOOL_CAPABILITIES } from '../../../../../backend/src/auth/role-grants/school-capability.catalogue';
 import generated from './capability-ids.generated.json';
+
+export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.capability_ids);
 
 /**
  * FR-009a: the named school grants no role and no other source holds. A
  * non-restricted stack answers one to its holder only, and a release runtime
- * answers none. Read from the backend catalogue, so a retired id leaves at once.
+ * answers none.
  */
-export const NAMED_ONLY_CAPABILITY_IDS: ReadonlySet<string> = new Set(
-  Object.keys(SCHOOL_CAPABILITIES).filter((id) => !generated.capability_ids.includes(id)),
-);
-
-export const EMITTABLE_CAPABILITY_IDS: ReadonlySet<string> = new Set([
-  ...generated.capability_ids,
-  ...NAMED_ONLY_CAPABILITY_IDS,
-]);
+export const NAMED_ONLY_CAPABILITY_IDS: ReadonlySet<string> = new Set(generated.staging.school_grant_holder);
 
 /** The admitted set the server could answer for these grants. */
 export function emittable(ids: Iterable<string>): Set<string> {

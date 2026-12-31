@@ -282,6 +282,7 @@ export const FIRST_SCHOOL_PORTAL_V1_ERROR_ROWS: readonly ErrorRegistryEntry[] =
     v1(ErrorCode.ENROLMENT_BATCH_CONTENTION, 'fail_safe'),
     v1(ErrorCode.ENROLMENT_BATCH_DUPLICATE_LEARNER_NUMBER, 'fail_safe'),
     v1(ErrorCode.ENROLMENT_BATCH_ENROLMENT_EXISTS, 'fail_safe'),
+    v1(ErrorCode.ENROLMENT_BATCH_ENROLMENT_WITHDRAWN, 'fail_safe'),
     v1(ErrorCode.ENROLMENT_BATCH_FIELDS_REQUIRED, 'fail_safe'),
     v1(ErrorCode.ENROLMENT_BATCH_ITEM_REJECTED, 'fail_safe'),
     v1(ErrorCode.ENROLMENT_BATCH_LEARNER_CONFLICT, 'fail_safe'),

@@ -20,6 +20,7 @@ vi.mock('@/contexts/AuthContext', () => ({
     profile: { id: 'person-1', tenant_id: state.tenant, school_id: null },
     roles: state.roles,
     grantSchools: state.tenant ? ['00000000-0000-4000-8000-000000000002'] : [],
+    getCurrentOrganizationId: () => (state.tenant ? '00000000-0000-4000-8000-000000000002' : null),
     isLoading: false,
     hasRole: (role: string) => state.roles.some((held) => held.role === role),
     hasAnyRole: () => false,
@@ -39,6 +40,11 @@ vi.mock('@/hooks/useEntitlements', () => ({ useEntitlements: () => ({ hasFeature
 vi.mock('@/lib/auth/securityAuditLogger', () => ({ logUnauthorizedAccess: vi.fn(async () => undefined) }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: { get: state.get, post: vi.fn() } }));
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: state.get, post: vi.fn() } }));
+vi.mock(import('@/lib/api/backend-api-client'), async importOriginal => {
+  const client = await importOriginal();
+  vi.spyOn(client.backendApi, 'get').mockImplementation(state.get);
+  return client;
+});
 
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { RBACRoute } from '@/components/RBACRoute';
@@ -48,6 +54,8 @@ import CohortVersionsPage from '@/pages/academic/versions/CohortVersionsPage';
 import AdministratorInvitationPage from '@/pages/identity/AdministratorInvitationPage';
 import IdentityInvitationsPage from '@/pages/identity/IdentityInvitationsPage';
 import ProvisioningStatusPage from '@/pages/platform/tenant-lifecycle/ProvisioningStatusPage';
+import OperatorEvidence from '@/pages/platform/cohort-profiles/OperatorEvidence';
+import { platformRoutes } from '@/routes/platform.routes';
 import { EMITTABLE_CAPABILITY_IDS, emittable, stagingFor } from '@/tests/support/capability-stand-in';
 import { __resetProjectionStoreForTests } from '@/components/navigation/capability-projection/capabilityProjectionStore';
 
@@ -80,6 +88,16 @@ const COHORTS: Entry = {
   id: 'BP-ACADEMIC-COHORT-001', heading: 'Classes and cohorts', page: () => <CohortVersionsPage />,
 };
 const ENTRIES = [INVITE_ADMINISTRATOR, PROVISIONING, STAFF_INVITATIONS, COHORTS];
+// operator claims and signals
+const evidenceEntries: Entry[] = [
+  ['tenant-claims', 'Tenant claims', 'profile.claims.tenant_read'],
+  ['check-claims', 'Check claims', 'profile.claims.check'],
+  ['record-budget', 'Record budget', 'profile.budget.record'],
+  ['submit-locale', 'Submit locale', 'profile.locale.evidence_submit'],
+  ['admit-locale', 'Admit locale', 'profile.locale.admit'],
+  ['draft-inventory', 'Draft inventory', 'ops.signal_inventory.draft'],
+  ['approve-inventory', 'Approve inventory', 'ops.signal_inventory.approve'],
+].map(([path, label, id]) => ({ href: '/platform-admin/' + path, label, id, heading: label, page: () => <OperatorEvidence /> }));
 
 /** The grants the two bootstrap-created people hold (first-school-role.catalogue.ts). */
 /** What the staging projection answers a bootstrap operator. */
@@ -119,7 +137,7 @@ function open(start: string) {
           <Route element={<ProtectedRoute />}>
             <Route element={<Shell />}>
               <Route path={start} element={<RBACRoute path={start}><p>start page</p></RBACRoute>} />
-              {ENTRIES.map((entry) => (
+              {[...ENTRIES, ...evidenceEntries].map((entry) => (
                 <Route key={entry.href} path={entry.href}
                   element={<RBACRoute path={entry.href}>{entry.page()}</RBACRoute>} />
               ))}
@@ -151,6 +169,23 @@ beforeEach(() => {
 });
 
 describe('FR-010.a a bootstrap-provisioned operator, with no role label', () => {
+  it('AC1 follows each operator evidence link with a stored grant and no role label', async () => {
+    serves(OPERATOR_GRANTS);
+    open('/platform-admin/signals');
+    for (const entry of evidenceEntries) {
+      expect(platformRoutes.filter(route => route.path === entry.href)).toHaveLength(1);
+      await follow(entry);
+    }
+  }, 15000);
+
+  it('AC1 a role label cannot replace a stored operator grant', async () => {
+    state.roles = [{ role: 'platform_admin' }];
+    serves([PROVISIONING.id]);
+    menu();
+    await screen.findByRole('link', { name: PROVISIONING.label });
+    for (const entry of evidenceEntries) expect(link(entry)).not.toBeInTheDocument();
+  });
+
   it('follows the menu to administrator invitations and to tenant provisioning', async () => {
     serves(OPERATOR_GRANTS);
     open('/platform-admin/signals');

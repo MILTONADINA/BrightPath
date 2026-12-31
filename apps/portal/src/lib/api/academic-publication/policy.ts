@@ -19,7 +19,6 @@ export interface PublicationPolicy extends PublicationPolicyBody {
   signed_by: string | null;
   superseded_at: string | null;
 }
-// Round-2 read is deliberately hand-written until its generated operation/type exists.
 export interface CurrentPublicationPolicy { policy: PublicationPolicy | null }
 
 /** PPS-4: the draft waiting for a signature, and whether this account drafted it. */
@@ -33,7 +32,9 @@ const operations = API_OPERATIONS;
 export function newIntentId(): string { return crypto.randomUUID(); }
 
 export async function fetchCurrentPublicationPolicy(): Promise<CurrentPublicationPolicy> {
-  const { data } = await backendApi.get<CurrentPublicationPolicy>('/academic-publication/policy/current');
+  const { data } = await backendApi.get<CurrentPublicationPolicy>(
+    relativePath(operations.AcademicPublicationPolicyController_current.path),
+  );
   return data;
 }
 export async function fetchPendingPublicationPolicy(): Promise<PendingPublicationPolicy> {

@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import { authorizeExistingRecord } from './enrolment-batch-existing-record.helper';
 import {
   createEnrolmentInTransaction,
+  lockMembershipYear,
   mapConcurrentWriteError,
 } from '../../enrolment-create/enrolment-create-transaction.helper';
 import { loadPublishedPolicy } from '../../enrolment-create/enrolment-create-helper';
@@ -100,6 +101,8 @@ export async function commitEnrolmentBatchItem(
       throw new NotFoundException({
         code: 'ENROLMENT_BATCH_LEARNER_NOT_FOUND',
       });
+    // FR-023: the learner-year lock comes before the cohort capacity lock.
+    await lockCohortYearOfLearner(tx, ctx, item.student_id);
     const observed = await enrolmentCapacitySnapshot(tx, ctx);
     snapshot = observed
       ? { capacity: observed.capacity, active: observed.active }
@@ -160,6 +163,29 @@ export async function commitEnrolmentBatchItem(
         : 'ENROLMENT_BATCH_ITEM_REFUSED';
     throw new EnrolmentBatchItemRefusal(code, policyVersion, snapshot);
   }
+}
+
+/** An unreadable cohort takes no lock; the membership create then refuses it. */
+async function lockCohortYearOfLearner(
+  tx: Prisma.TransactionClient,
+  ctx: EnrolmentBatchContext,
+  learnerId: string,
+): Promise<void> {
+  const cohort = await tx.academic_cohort_versions.findFirst({
+    where: {
+      id: ctx.cohortVersionId,
+      tenant_id: ctx.tenantId,
+      organization_id: ctx.organizationId,
+    },
+    select: { calendar_version_id: true },
+  });
+  if (!cohort) return;
+  await lockMembershipYear(tx, {
+    tenantId: ctx.tenantId,
+    organizationId: ctx.organizationId,
+    learnerId,
+    calendarVersionId: cohort.calendar_version_id,
+  });
 }
 
 export function enrolmentBatchFailure(error: unknown) {

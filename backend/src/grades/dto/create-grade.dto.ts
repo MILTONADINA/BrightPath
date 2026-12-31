@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   BadRequestException,
@@ -28,22 +29,27 @@ export class CreateGradeDto {
   tenant_id!: string;
 
   @ApiProperty({ description: 'Student ID', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   student_id!: string;
 
   @ApiProperty({ description: 'Subject ID', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   subject_id!: string;
 
   @ApiProperty({ description: 'Assessment ID', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   assessment_id!: string;
 
   @ApiProperty({ description: 'Class ID', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   class_id!: string;
 
   @ApiProperty({ description: 'Term ID', format: 'uuid' })
+  @CanonicalUuid()
   @IsUUID()
   term_id!: string;
 

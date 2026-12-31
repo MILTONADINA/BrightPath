@@ -1,6 +1,16 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { lockLearnerYears } from '../enrolment-read/learner-year-lock.helper';
+import {
+  learnersHeldByMembership,
+  learnersWithdrawnInYear,
+} from '../enrolment-read/current-enrolments.helper';
+import {
+  hasMembershipStore,
+  type MembershipReader,
+} from '../enrolment-read/membership-store';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { assertYearNotHeld, heldRowIds } from './enrollment-held-year.helper';
 import type { PromotionResult } from './enrollment-promotion-partition';
 
 /**
@@ -30,7 +40,8 @@ import type { PromotionResult } from './enrollment-promotion-partition';
  * RLS, so the explicit `tenant_id` here is the only isolation.
  */
 
-type ActiveYearClient = Pick<Prisma.TransactionClient, 'student_enrollments'>;
+type ActiveYearClient = Pick<Prisma.TransactionClient, 'student_enrollments'> &
+  MembershipReader;
 
 /**
  * The student's live enrolment for this academic year, in ANY section, or null.
@@ -38,13 +49,15 @@ type ActiveYearClient = Pick<Prisma.TransactionClient, 'student_enrollments'>;
  * Pass a transaction client to make the read authoritative against concurrent
  * writers; the plain PrismaService overload is the sequential guard.
  */
-export function findActiveYearEnrollment(
+export async function findActiveYearEnrollment(
   client: ActiveYearClient | PrismaService,
   tenantId: string,
   studentId: string,
   academicYearId: string,
   status: string | string[] = ENROLLED_STATUSES,
 ) {
+  // FR-020: a held learner-year takes no stored row, enrolled or withdrawn.
+  await assertYearNotHeld(client, tenantId, studentId, academicYearId);
   return client.student_enrollments.findFirst({
     where: {
       deleted_at: null,
@@ -89,22 +102,73 @@ export async function listStudentsActiveInYear(
     select: { student_id: true },
     distinct: ['student_id'],
   });
-  return new Set(rows.map((row) => row.student_id));
+  const held = await learnersHeldByMembership(
+    tx,
+    tenantId,
+    academicYearId,
+    uniqueIds,
+  );
+  return new Set([...rows.map((row) => row.student_id), ...held]);
 }
 
 /** The per-item error a promotion reports for a student already active in the target year. */
 export const ALREADY_ACTIVE_IN_YEAR_ERROR =
   'Student already has an active enrollment for this academic year';
 
+/** The per-item error for a learner whose enrolment of that year was withdrawn. */
+export const WITHDRAWN_IN_YEAR_ERROR =
+  'Student has a withdrawn enrollment for that academic year';
+
 /** The per-item outcome of a candidate left enrolled because its student is already active elsewhere that year. */
 export function alreadyActiveResults(
-  blocked: { id: string }[],
+  blocked: { id: string; withdrawn?: boolean }[],
 ): PromotionResult[] {
   return blocked.map((e) => ({
     enrollmentId: e.id,
     success: false,
-    error: ALREADY_ACTIVE_IN_YEAR_ERROR,
+    error: e.withdrawn ? WITHDRAWN_IN_YEAR_ERROR : ALREADY_ACTIVE_IN_YEAR_ERROR,
   }));
+}
+
+/** The learners of those rows whose own academic year is held or withdrawn. */
+async function learnersOfHeldRows(
+  tx: ActiveYearClient,
+  tenantId: string,
+  rowIds: string[],
+  targetYearId: string,
+): Promise<{ held: string[]; withdrawn: string[] }> {
+  if (!hasMembershipStore(tx)) return { held: [], withdrawn: [] };
+  const rows = await tx.student_enrollments.findMany({
+    where: { id: { in: rowIds }, tenant_id: tenantId, deleted_at: null },
+    select: { id: true, student_id: true, academic_year_id: true },
+    take: rowIds.length,
+  });
+  // FR-023: source and target years, in one sorted pass, before any claim.
+  await lockLearnerYears(
+    tx,
+    tenantId,
+    rows.flatMap((r) => [
+      { learnerId: r.student_id, academicYearId: r.academic_year_id },
+      { learnerId: r.student_id, academicYearId: targetYearId },
+    ]),
+  );
+  const heldRows = await heldRowIds(tx, tenantId, rows);
+  const withdrawn: string[] = [];
+  for (const year of new Set(rows.map((r) => r.academic_year_id))) {
+    const ofYear = rows.filter((r) => r.academic_year_id === year);
+    withdrawn.push(
+      ...(await learnersWithdrawnInYear(
+        tx,
+        tenantId,
+        year,
+        ofYear.map((r) => r.student_id),
+      )),
+    );
+  }
+  return {
+    held: rows.filter((r) => heldRows.has(r.id)).map((r) => r.student_id),
+    withdrawn,
+  };
 }
 
 /**
@@ -124,8 +188,16 @@ export async function partitionAlreadyActiveInYear<
   tenantId: string,
   target: { academicYearId: string; toClassSectionId: string },
   candidates: T[],
-): Promise<{ free: T[]; blocked: T[] }> {
+): Promise<{ free: T[]; blocked: (T & { withdrawn?: boolean })[] }> {
   if (candidates.length === 0) return { free: [], blocked: [] };
+  // FR-021: an old row of a held source year is not completed or promoted.
+  // Read first: it takes the learner-year locks the other reads decide under.
+  const source = await learnersOfHeldRows(
+    tx,
+    tenantId,
+    candidates.map((c) => c.id),
+    target.academicYearId,
+  );
   const candidateIds = new Set(candidates.map((c) => c.id));
   const rows = await tx.student_enrollments.findMany({
     where: {
@@ -142,11 +214,33 @@ export async function partitionAlreadyActiveInYear<
     // could drop the one live row that blocks the student.
     select: { id: true, student_id: true },
   });
-  const active = new Set(
-    rows.filter((r) => !candidateIds.has(r.id)).map((r) => r.student_id),
+  const held = await learnersHeldByMembership(
+    tx,
+    tenantId,
+    target.academicYearId,
+    candidates.map((c) => c.student_id),
   );
+  const withdrawn = new Set([
+    ...source.withdrawn,
+    ...(await learnersWithdrawnInYear(
+      tx,
+      tenantId,
+      target.academicYearId,
+      candidates.map((c) => c.student_id),
+    )),
+  ]);
+  const active = new Set([
+    ...rows.filter((r) => !candidateIds.has(r.id)).map((r) => r.student_id),
+    ...held,
+    ...source.held,
+  ]);
   return {
     free: candidates.filter((c) => !active.has(c.student_id)),
-    blocked: candidates.filter((c) => active.has(c.student_id)),
+    blocked: candidates
+      .filter((c) => active.has(c.student_id))
+      // A withdrawn learner is not "already enrolled": say which it is.
+      .map((c) =>
+        withdrawn.has(c.student_id) ? { ...c, withdrawn: true } : c,
+      ),
   };
 }

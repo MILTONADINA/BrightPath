@@ -240,7 +240,7 @@ describe('AC6 audience persistence on the replayed migration chain', () => {
     ]);
     await expect(
       reads.listDrafts(actor(approver), { organization_id: otherSchool }),
-    ).resolves.toMatchObject({ items: [], has_more: false });
+    ).resolves.toMatchObject({ total: 0 });
     await expect(
       prisma.audit_logs.count({
         where: { tenant_id: tenant, resource_type: 'comm_audience' },
@@ -349,7 +349,7 @@ describe('AC6 audience persistence on the replayed migration chain', () => {
     ]);
     await expect(
       reads.listDrafts(actor(drafter), { organization_id: school }),
-    ).resolves.toMatchObject({ has_more: false, items: [{}, {}] });
+    ).resolves.toMatchObject({ total: 2 });
   });
 
   it('refuses every edit of a policy and a self, draftless, altered or stale signature', async () => {

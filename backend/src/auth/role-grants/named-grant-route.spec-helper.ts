@@ -23,7 +23,7 @@ export const SIBLING = '20000000-0000-4000-8000-000000000002';
 export const PERSON = '30000000-0000-4000-8000-000000000001';
 const ADMIN = '30000000-0000-4000-8000-000000000002';
 
-const PAST = new Date('2020-01-01T00:00:00Z');
+export const PAST = new Date('2020-01-01T00:00:00Z');
 
 const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
   in: (value, bound) => (bound as unknown[]).includes(value),

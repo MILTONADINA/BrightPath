@@ -12,6 +12,9 @@ function redirectAllowlistEntries(): CatalogueEntry[] {
   // On no release list, so a release-restricted runtime refuses every route.
   const shared = {
     operation_class: 'BUSINESS_HTTP',
+    // Refused in release-restricted runtimes until an owner-signed release
+    // profile names the operation (CTO default 19, 2026-12-31).
+    deny_only: true,
     artifact_member: 'backend',
     client_versions: [],
     requirement_id: 'BP-REDIRECT-ALLOWLIST-PUBLISH-001',

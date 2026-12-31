@@ -39,6 +39,7 @@ describe('the redirect allowlist catalogue rows (PENDING REGISTRATION)', () => {
     expect(rows).toEqual(REDIRECT_ALLOWLIST_CATALOGUE_ENTRIES);
     for (const row of rows) {
       expect(row.requirement_id).toBe('BP-REDIRECT-ALLOWLIST-PUBLISH-001');
+      expect(row.deny_only).toBe(true);
       expect([
         ...validateCatalogueEntry(row),
         ...authenticationClassEntryFindings(row),
@@ -47,7 +48,8 @@ describe('the redirect allowlist catalogue rows (PENDING REGISTRATION)', () => {
         decideCatalogueGate({
           binding: row.binding,
           index: buildGateIndex(RELEASE_CATALOGUE_ENTRIES),
-          admitted: new Set(),
+          // Deny-only: refused even if a profile named the operation.
+          admitted: new Set([row.catalogue_operation_id]),
         }),
       ).toMatchObject({ allow: false, code: 'RELEASE.OPERATION.DISABLED' });
     }

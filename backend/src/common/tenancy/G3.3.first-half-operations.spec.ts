@@ -175,6 +175,7 @@ import {
   proveTvetReview,
 } from './G3.3.tvet-rows.spec-helper';
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
+import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
@@ -250,6 +251,7 @@ const PROVERS = {
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
   ADMISSIONS_POLICY: proveAdmissionsPolicy,
   TENANT_OWNER_LIFECYCLE: proveTenantOwnerLifecycle,
+  OWNER_CONTRACT: proveOwnerContractRead,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -561,6 +563,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'organization.staff.transfer',
     'organization.staff.transfer_candidates_read',
   ],
+  // Feature 36 J108 (G3.3.owner-contract-rows.spec-helper.ts).
+  OWNER_CONTRACT: ['owner.billing.contract_read'],
   SCHOOL_CAPABILITY_GRANT: [
     'access.school_capability.issue',
     'access.school_capability.withdraw',
@@ -591,6 +595,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.pricing.version.approve',
     'platform.pricing.school_offer.draft',
     'platform.pricing.school_offer.approve',
+    'platform.plan_entitlements.list',
+    'platform.plan_entitlements.choices',
+    'platform.plan_entitlements.read',
+    'platform.plan_entitlements.draft',
+    'platform.plan_entitlements.publish',
   ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
@@ -738,6 +747,8 @@ const STEP_UP: readonly string[] = [
 
 /** Routes that declare @RequireMfaProof; the global MfaPolicyGuard enforces it. */
 const MFA_PROOF: readonly string[] = [
+  'platform.plan_entitlements.draft',
+  'platform.plan_entitlements.publish',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',

@@ -179,6 +179,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'platform.pricing.school_offer.approve',
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
+  {
+    id: 'platform.plan_entitlements.publish',
+    proofs: ['src/platform/plan-entitlement.service.spec.ts'],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -607,9 +611,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.archive',
   'academic.subject.in_force',
   // Feature 24 LG-6 and LG-7: effect-free reads, no second actor.
-  'academic.level_structure.list',
   'academic.level_structure.read',
-  'academic.subject.list',
   'academic.subject.read',
   'academic.locale_policy.read',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
@@ -739,6 +741,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // Plan features: one operator drafts or reads; publishing is above.
+  'platform.plan_entitlements.list',
+  'platform.plan_entitlements.choices',
+  'platform.plan_entitlements.read',
+  'platform.plan_entitlements.draft',
+  // The owner's read of the own contract.
+  'owner.billing.contract_read',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

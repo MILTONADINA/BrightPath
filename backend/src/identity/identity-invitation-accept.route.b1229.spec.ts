@@ -846,13 +846,18 @@ describe('b1229 invitation acceptance over the real routes and guard chain', () 
     expect(refusal(await issueGrant(teacher, siblingProject))).toEqual(notHeld);
     expect((await issueGrant(secondAdmin)).status).toBe(403);
     expect((await revokeGrant(secondAdmin, id)).status).toBe(403);
-    // A support session presents its impersonation token (INV-AUTHZ-351).
+    // A support session presents its impersonation token (INV-AUTHZ-351). The
+    // guard chain answers its generic 401; the same bearer without the header
+    // revokes below, so the header alone is what was refused.
     const impersonated = await request(server())
       .post(`/api/v1/university/research/${project}/grants/${id}/revoke`)
       .set('Authorization', bearer(teacher))
       .set('X-Impersonation-Token', randomUUID())
       .send({ intent_id: randomUUID() });
-    expect(impersonated.status).toBe(401);
+    expect(refusal(impersonated)).toEqual([
+      401,
+      'AUTH.SESSION.REQUIRED',
+    ]);
     expect(grants.rows).toHaveLength(1);
     expect(grants.rows[0]).toMatchObject({ active: true });
 

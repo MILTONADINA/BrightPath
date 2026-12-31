@@ -80,6 +80,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
   { label: "Work-Order Types", href: "/security/work-order-types", icon: ListAltIcon },
   { label: "Site Safety", href: "/security/site-safety", icon: FactCheckIcon },
+  { label: "Entry Procedures", href: "/security/entry-procedures", icon: ListAltIcon },
+  { label: "Round Assignments", href: "/security/round-appointments", icon: ListAltIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

@@ -1,7 +1,7 @@
 /**
  * Feature 33 AC-J132-2: the school's published work-order type versions.
- * Publishing stays refused: FR-017 needs a second person's draft, which has no
- * record yet.
+ * Drafting and publishing (FR-017, two people) have routes but no screen: the
+ * published API document does not list them yet.
  */
 import { Alert, Paper, Stack, Typography } from '@mui/material';
 import { useWorkOrderTypes } from '@/hooks/useSecurityFacilities';
@@ -24,8 +24,8 @@ export default function SecurityWorkOrderTypes() {
       errors={[list.error]}
     >
       <Alert severity="info" role="note" sx={{ my: 2 }} data-testid="publishing-unavailable">
-        Publishing a work-order type is not available. It needs a draft by another person, and
-        drafts cannot be saved yet.
+        Drafting and publishing a work-order type are not on this screen yet. One person drafts it
+        and another publishes it.
       </Alert>
       {list.isLoading ? (
         <SecurityOpsLoading label="Loading work-order types" />

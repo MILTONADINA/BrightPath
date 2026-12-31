@@ -105,6 +105,16 @@ const REFUSAL_COPY: Record<string, string> = {
   SECURITY_LIFECYCLE_SECOND_PERSON_REQUIRED:
     'You recorded the stop on this work. A second appointed person must release it.',
   SECURITY_LIFECYCLE_STALE_OR_REUSED: 'A newer decision exists. Check the history and try again.',
+  'SECURITY.VERSION.APPROVER_REQUIRED':
+    'Only a person the school named for this record may publish it. Ask a school administrator to name one.',
+  'SECURITY.VERSION.SELF_APPROVAL':
+    'You drafted this version, so another named person must publish it.',
+  'SECURITY.VERSION.STALE': 'A newer version was published after this draft. Draft it again.',
+  'SECURITY.VERSION.ALREADY_PUBLISHED': 'This draft has already been published.',
+  SECURITY_ROUND_APPROVER_NOT_NAMED:
+    'No one is named for round assignments. Ask a school administrator to name a person.',
+  SECURITY_ROUND_APPROVER_REQUIRED:
+    'Only a person the school named for round assignments can do this.',
   'SECURITY.VISITOR.PROCEDURE_UNCONFIGURED':
     'Your school has no entry procedure configured, so nothing is collected. Ask an administrator to configure it, and follow the manual entry procedure meanwhile.',
   [SECURITY_VISITOR_IDENTITY_REQUIRED]:

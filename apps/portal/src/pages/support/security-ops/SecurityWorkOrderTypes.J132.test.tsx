@@ -37,7 +37,7 @@ describe('J132 work-order types screen', () => {
     expect(await screen.findByText('electrical, version 2')).toBeInTheDocument();
     expect(screen.getByText('Completion evidence: photo, sign_off')).toBeInTheDocument();
     expect(screen.getByTestId('publishing-unavailable')).toHaveTextContent(
-      'Publishing a work-order type is not available. It needs a draft by another person'
+      'Drafting and publishing a work-order type are not on this screen yet.'
     );
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(mockGet.mock.calls[0][0]).toBe('/security-ops/work-order-types');

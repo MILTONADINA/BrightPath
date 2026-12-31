@@ -200,6 +200,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // bound to stored named school grants; reads only.
       ['/security/work-order-types', 'facility.workorder.manage'],
       ['/security/site-safety', 'facility.workorder.manage'],
+      // Feature 33 AC-J129-1 / AC-J130-2: the entry-procedure and round-assignment screens.
+      ['/security/entry-procedures', 'security.visitor.record'],
+      ['/security/round-appointments', 'security.round.record'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

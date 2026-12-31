@@ -180,6 +180,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // school capability its reads need. Appended last: no grant home moves.
   '/security/work-order-types': 'facility.workorder.manage',
   '/security/site-safety': 'facility.workorder.manage',
+  '/security/entry-procedures': 'security.visitor.record',
+  '/security/round-appointments': 'security.round.record',
 });
 
 /**

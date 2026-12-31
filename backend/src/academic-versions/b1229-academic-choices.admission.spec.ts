@@ -60,6 +60,10 @@ const member = (n: number, over: Row = {}): Row => ({
   tenant_id: TENANT_A,
   organization_id: SCHOOL_A,
   deleted_at: null,
+  employment_status: 'active',
+  termination_date: null,
+  resignation_date: null,
+  contract_end_date: null,
   staff_number: `S-${n}`,
   national_id: 'never-returned',
   users: { first_name: 'Amina', last_name: `Otieno ${n}` },
@@ -92,6 +96,10 @@ describe('B1229 academic choice lists on a school grant', () => {
     academic_years: { findMany: table(YEARS) },
     academic_calendar_versions: { findMany: table(CALENDARS) },
     staff: { findMany: table(STAFF_ROWS) },
+    // The school date the staff list judges ended employment on.
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
   };
   const prisma = new PrismaService();
 

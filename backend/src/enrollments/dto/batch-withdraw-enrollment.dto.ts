@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import {
   IsArray,
   IsString,
@@ -19,6 +20,7 @@ export class BatchWithdrawEnrollmentDto {
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMaxSize(100)
+  @CanonicalUuid()
   @IsUUID('4', { each: true })
   enrollmentIds!: string[];
 

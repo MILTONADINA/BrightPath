@@ -193,15 +193,12 @@ export async function enrollStudentInProgram(
  * Register student for course
  */
 export async function registerStudentForCourse(
-  studentId: string,
-  courseOfferingId: string,
-  enrollmentId: string
+  _studentId: string,
+  _courseOfferingId: string,
+  _enrollmentId: string
 ): Promise<StudentCourseRegistration> {
-  const { data } = await backendApi.post<StudentCourseRegistration>(
-    '/university/course-registrations',
-    { studentId, courseOfferingId, enrollmentId }
-  );
-  return data;
+  // Three legacy identifiers cannot establish the governed snapshot/intent.
+  throw new Error('Legacy course registration is not available. Registration requires the governed programme and period workflow.');
 }
 
 /**
@@ -221,30 +218,19 @@ export async function fetchStudentCourseRegistrations(
  * Update course grade
  */
 export async function updateCourseGrade(
-  registrationId: string,
-  input: { marks: number; grade: string; grade_points: number }
+  _registrationId: string,
+  _input: { marks: number; grade: string; grade_points: number }
 ): Promise<StudentCourseRegistration> {
-  const { data } = await backendApi.patch<StudentCourseRegistration>(
-    `/university/course-registrations/${registrationId}/grade`,
-    input
-  );
-  return data;
+  throw new Error('Course grade entry on a registration is not available. No published operation accepts it.');
 }
 
 /**
  * Generate transcript
  */
-export async function generateTranscript(enrollmentId: string) {
-  // University transcript generation is a documented product deferral — no
-  // backend route yet. Degrade to an empty transcript rather than a load error.
-  try {
-    const { data } = await backendApi.get<{
-      courses: StudentCourseRegistration[];
-      totalCredits: number;
-      gpa: number;
-    }>(`/university/transcripts/${enrollmentId}`);
-    return data;
-  } catch {
-    return { courses: [], totalCredits: 0, gpa: 0 };
-  }
+export async function generateTranscript(_enrollmentId: string): Promise<{
+  courses: StudentCourseRegistration[];
+  totalCredits: number;
+  gpa: number;
+}> {
+  throw new Error('University transcripts are not available through this legacy workflow. No approved transcript projection is bound.');
 }

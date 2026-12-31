@@ -48,8 +48,8 @@ describe("FR-003 department-family navigation in the release build", () => {
     expect(navigationEntryInBuild("/library", "production", new Set(["BP-DEPT-LIBRARY-001"]))).toBe(true);
     expect(navigationEntryInBuild("/students", "production")).toBe(true);
     expect(navigationEntryInBuild("toString", "production")).toBe(true);
-    // A named-grant family page is bound for test builds only: the release
-    // route and navigation filters must drop every bound family path.
+    // A named-grant family page (feature 38 FR-015.b) is bound for test builds only:
+    // the release route filter must drop every bound family path.
     const bound = Object.keys(NAV_OPERATION_BINDINGS).filter((href) => FAMILY_SHAPED.test(href));
     expect(bound.filter((href) => portalRouteInBuild(href, "production"))).toEqual([]);
     expect(bound.filter((href) => navigationEntryInBuild(href, "production"))).toEqual([]);

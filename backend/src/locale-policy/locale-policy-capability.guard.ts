@@ -25,16 +25,15 @@ import type { LocalePolicyRequest } from './locale-policy-request';
  */
 const LEVEL = 'BP-ACADEMIC-LEVEL-001';
 const SUBJECT = 'BP-ACADEMIC-SUBJECT-001';
-const ROLE_HELD: Partial<
-  Record<LocalePolicyOperationId, { role: RoleCapability; handler?: string }>
-> = {
-  LOCALE_LEVEL_STRUCTURE_CREATE: { role: LEVEL },
-  LOCALE_LEVEL_STRUCTURE_SUPERSEDE: { role: LEVEL },
-  LOCALE_LEVEL_STRUCTURE_READ: { role: LEVEL, handler: 'inForce' },
-  LOCALE_SUBJECT_CREATE: { role: SUBJECT },
-  LOCALE_SUBJECT_SUPERSEDE: { role: SUBJECT },
-  LOCALE_SUBJECT_ARCHIVE: { role: SUBJECT },
-  LOCALE_SUBJECT_READ: { role: SUBJECT, handler: 'inForce' },
+const ROLE_HELD: Partial<Record<LocalePolicyOperationId, RoleCapability>> = {
+  LOCALE_LEVEL_STRUCTURE_CREATE: LEVEL,
+  LOCALE_LEVEL_STRUCTURE_SUPERSEDE: LEVEL,
+  LOCALE_LEVEL_STRUCTURE_READ: LEVEL,
+  LOCALE_SUBJECT_CREATE: SUBJECT,
+  LOCALE_SUBJECT_SUPERSEDE: SUBJECT,
+  LOCALE_SUBJECT_ARCHIVE: SUBJECT,
+  LOCALE_SUBJECT_READ: SUBJECT,
+  LOCALE_POLICY_READ: LEVEL,
 };
 
 /**
@@ -63,11 +62,7 @@ export class LocalePolicyCapabilityGuard implements CanActivate {
     // LG-4: the real person; an impersonated request is refused before any read.
     const actorId = requestGrantPrincipalId(req);
     const needed = id ? localePolicyOperation(id).capability : null;
-    const act = id ? ROLE_HELD[id] : undefined;
-    const roleHeld =
-      act && (!act.handler || act.handler === context.getHandler().name)
-        ? act.role
-        : undefined;
+    const roleHeld = id ? ROLE_HELD[id] : undefined;
     let schools: string[] = [];
     if (needed)
       schools = roleHeld

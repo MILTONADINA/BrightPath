@@ -32,11 +32,13 @@ export function prerequisiteNotAuthorized() {
   });
 }
 
-export function duplicateActiveEnrolment() {
+export function duplicateActiveEnrolment(scope: 'cohort' | 'year' = 'cohort') {
   return new ConflictException({
     code: 'ENROLMENT_DUPLICATE_ACTIVE',
     message:
-      'The learner already has an active enrolment in this cohort version',
+      scope === 'year'
+        ? 'The learner already has an active enrolment for this academic year'
+        : 'The learner already has an active enrolment in this cohort version',
   });
 }
 

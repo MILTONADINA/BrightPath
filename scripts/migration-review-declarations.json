@@ -645,7 +645,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table conduct_purpose_grants, then the function conduct_purpose_grants_append_only().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229211100_conduct_named_approver_event_guard, 20261229211000_conduct_grant_withdrawal_and_transitions, 20261126235000_scoped_access_path_indexes).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -737,7 +737,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table conduct_safety_assignments.",
-        "Revert first the later migrations that mention these objects (20261110124313_conduct_retention).",
+        "Revert first the later migrations that mention these objects (20261229211100_conduct_named_approver_event_guard, 20261229211000_conduct_grant_withdrawal_and_transitions, 20261110124313_conduct_retention).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -746,7 +746,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables conduct_appeal_decisions, conduct_appeals, conduct_policy_versions, then the function conduct_appeal_records_append_only().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes, 20261110124600_60_conduct_investigation_policy_version, 20261110124325_conduct_policy_allowed_outcomes, 20261110124313_conduct_retention, 20261110124300_conduct_appeal_restorations, 20261110124157_conduct_investigations, 20261110124147_conduct_conflict_checks, 20261110124132_conduct_allegation_decisions).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229211000_conduct_grant_withdrawal_and_transitions, 20261126235000_scoped_access_path_indexes, 20261110124600_60_conduct_investigation_policy_version, 20261110124325_conduct_policy_allowed_outcomes, 20261110124313_conduct_retention, 20261110124300_conduct_appeal_restorations, 20261110124157_conduct_investigations, 20261110124147_conduct_conflict_checks, 20261110124132_conduct_allegation_decisions).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -1044,7 +1044,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the table comm_recipient_relationships.",
-        "Revert first the later migrations that mention these objects (20261209100200_comm_dispatch_reference_contract, 20261209100100_comm_dispatch_messages, 20261110124326_comm_outbox).",
+        "Revert first the later migrations that mention these objects (20261230013000_comm_audience_lifecycle, 20261209100200_comm_dispatch_reference_contract, 20261209100100_comm_dispatch_messages, 20261110124326_comm_outbox).",
         "Rows written to this table since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -1102,7 +1102,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables admission_evidence_requests, admission_policy_versions, admission_applications.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261118200100_close_browser_tenant_policies, 20261110124603_03_admission_evidence_items, 20261110124518_01_admission_offer_responses_withdrawals, 20261110124341_admission_leads, 20261110124310_admission_appeals, 20261110124243_admission_corrections, 20261110124232_admission_offers, 20261110124226_admission_decisions, 20261110124220_admission_reviews).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229210900_admission_publication_authorship_purpose_set, 20261229210800_admission_publication_authorship, 20261229210700_admission_publication_provenance, 20261229210600_admission_policy_publication, 20261118200100_close_browser_tenant_policies, 20261110124603_03_admission_evidence_items, 20261110124518_01_admission_offer_responses_withdrawals, 20261110124341_admission_leads, 20261110124310_admission_appeals, 20261110124243_admission_corrections, 20261110124232_admission_offers, 20261110124226_admission_decisions, 20261110124220_admission_reviews).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -1360,7 +1360,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261118200100_close_browser_tenant_policies, 20261110124518_01_admission_offer_responses_withdrawals).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229210900_admission_publication_authorship_purpose_set, 20261229210800_admission_publication_authorship, 20261229210700_admission_publication_provenance, 20261229210600_admission_policy_publication, 20261118200100_close_browser_tenant_policies, 20261110124518_01_admission_offer_responses_withdrawals).",
         "Before the reversal (after 20261110124518_01_admission_offer_responses_withdrawals is reverted): the earlier admission_offers_offer_state_check allows only ISSUED and SUPERSEDED, so offer rows written since apply in state EXPIRED make it fail. Export those offers with their expired_at while the column still exists. Offers are retained (admission_offers_guard refuses delete) and rewriting an expired offer as issued or superseded would misstate it, so while any exists keep the widened check or re-add the earlier one NOT VALID.",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove constraint admission_offers_expired_at_check from admission_offers (its drop here only makes the statement re-runnable), put back the earlier definition of constraint admission_offers_offer_state_check on admission_offers (generated from the column check in 20261110124232_admission_offers), put back the body of admission_offers_guard() from 20261110124232_admission_offers, remove column admission_offers.expired_at (its values are lost).",
@@ -1633,7 +1633,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261118200100_close_browser_tenant_policies, 20261110124518_01_admission_offer_responses_withdrawals).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229210800_admission_publication_authorship, 20261229210700_admission_publication_provenance, 20261229210600_admission_policy_publication, 20261118200100_close_browser_tenant_policies, 20261110124518_01_admission_offer_responses_withdrawals).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "It removes the tables admission_capacity_reservations, admission_capacity_versions, then the functions admission_capacity_versions_guard(), admission_capacity_reservations_guard().",
         "Last, once those tables are gone, it undoes the remaining changes to earlier objects: remove constraint admission_offers_scope_id_key from admission_offers.",
@@ -2127,7 +2127,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables control_plane_audit_facts, cohort_members, manifest_transitions, release_manifests, operational_signal_drops, operational_signal_events, signal_inventories, locale_admissions, performance_budgets, profile_cells, then the function cohort_profiles_append_only_guard().",
-        "Revert first the later migrations that mention these objects (20261110124503_08_signal_event_expiry, 20261118160000_op_rls_close_classification, 20261127020000_gate73_history_no_truncate_guards).",
+        "Revert first the later migrations that mention these objects (20261110124503_08_signal_event_expiry, 20261118160000_op_rls_close_classification, 20261127020000_gate73_history_no_truncate_guards, 20261230012800_08_profile_cell_lifecycle, 20261230012900_08_cohort_membership_lifecycle).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2136,7 +2136,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables operation_evidence_links, abuse_budget_counters, provider_callback_reconciliations, provider_callback_receipts, provider_callback_accounts, provider_operation_contracts.",
-        "Revert first the later migrations that mention these objects (20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification).",
+        "Revert first the later migrations that mention these objects (20261229224800_published_evidence_links_append_only, 20261229224600_security_audit_append_only_lifecycles, 20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261118160000_op_rls_close_classification).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2163,7 +2163,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables payouts, mandates, payment_methods_tokens, operation_effect_transitions, operation_effects, operation_intents, provider_operation_decisions, then the function operation_effect_transitions_append_only().",
-        "Revert first the later migrations that mention these objects (20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261110124557_75_provider_operation_reservations).",
+        "Revert first the later migrations that mention these objects (20261230003400_policy_and_provider_decision_drafts, 20261127010100_gate73_guarded_history_payouts_provider_callbacks, 20261126235000_scoped_access_path_indexes, 20261110124557_75_provider_operation_reservations).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2234,7 +2234,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables access_exit_work_items, access_exit_fences, access_custom_roles, access_duty_conflicts, access_grant_deliveries, access_grant_events, access_grants, then the function access_grant_events_append_only().",
-        "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation, 20261223121000_school_named_approver_grants, 20261223215300_30_access_write_fences).",
+        "Revert first the later migrations that mention these objects (20261117200000_30_first_school_role_grants, 20261118120000_30_platform_grant_revocations, 20261118130000_30_grant_store_truncate_guard, 20261126235000_scoped_access_path_indexes, 20261208020000_profile_tenant_lifecycle_guard, 20261209110100_30_access_grants_release_owner_role, 20261209110300_30_release_owner_grant_revocation, 20261223121000_school_named_approver_grants, 20261223215300_30_access_write_fences, 20261229210600_admission_policy_publication, 20261229211000_conduct_grant_withdrawal_and_transitions, 20261229211100_conduct_named_approver_event_guard).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2261,7 +2261,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables client_claims, security_exceptions, release_evidence, secret_inventory, key_rotation_requests, encryption_key_versions, then the function bp_release_evidence_append_only_guard().",
-        "No later migration mentions these objects.",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230012700_release_evidence_lifecycle).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2336,7 +2336,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "No later migration mentions these objects.",
+        "Revert first, newest first, the later migrations that depend on these objects (20261230003400_policy_and_provider_decision_drafts).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove column tenant_subscription.version (its values are lost).",
         "Then it removes the tables subscription_transitions, subscription_reactivations, subscription_cancellations, subscription_policies, collection_intents, subscription_terms, then the function bp_subscription_append_only_guard().",
@@ -2350,7 +2350,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229225200_security_retention_policy_lifecycle, 20261229225100_security_entry_procedure_lifecycle, 20261229224700_security_lifecycle_history_append_only, 20261229224600_security_audit_append_only_lifecycles, 20261126235000_scoped_access_path_indexes).",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove index idx_security_incidents_tenant_org, remove column security_incidents.organization_id (its values are lost), remove column security_incidents.retention_class (its values are lost), remove column security_incidents.legal_hold (its values are lost).",
         "Then it removes the tables facility_work_order_safety_decisions, facility_work_order_events, facility_work_orders, facility_work_order_types, security_retention_policies, security_incident_evidence_versions, security_incident_actors, security_round_observations, security_round_assignments, security_visitor_entry_events, security_visitor_entries, security_entry_procedures.",
@@ -2464,7 +2464,7 @@
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
         "Besides the new tables security_profile_versions and custody_evidence_receipts and the function bpa_session_custody_reject_change(), it revokes every client privilege on the columns users.password_hash and users.two_factor_secret and sets a quarantine description for both columns.",
-        "Revert first the later migrations that mention these objects (20261127020000_gate73_history_no_truncate_guards, 20261110124536_34_session_custody_audit_events).",
+        "Revert first the later migrations that mention these objects (20261229225300_security_profile_version_lifecycle, 20261127020000_gate73_history_no_truncate_guards, 20261110124536_34_session_custody_audit_events).",
         "Reversal is a new migration that removes, in this order, the tables custody_evidence_receipts, security_profile_versions, then the function bpa_session_custody_reject_change().",
         "The column revokes are a protection and are not reversed (this file says rollback never re-grants them). The two column descriptions may be cleared, which is metadata only.",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
@@ -2673,7 +2673,7 @@
       "classification": "non-additive",
       "lines": [
         "Restore path: forward recovery. Removing the new objects is not a full restore, because this file also changes objects that existed before it.",
-        "Revert first the later migrations that mention these objects (20261110124551_09_comm_moderation_enforcement_evidence_expiry, 20261120140000_09_moderation_outcome_named_versions).",
+        "Revert first the later migrations that mention these objects (20261110124551_09_comm_moderation_enforcement_evidence_expiry, 20261120140000_09_moderation_outcome_named_versions, 20261230013100_comm_quiet_hours_policy_lifecycle).",
         "Before the reversal: comm_moderation_steps is append-only (trigger comm_moderation_steps_no_update from 20261110124349), and rows written since apply with kind RESTRICTION or RESTORATION make the restore of comm_moderation_steps_kind_check (TRIAGE, DECISION, APPEAL, OUTCOME) fail and may not be deleted or rewritten: while any exists, keep the widened check or re-add the earlier one NOT VALID so those rows stay.",
         "Reversal is a new migration that runs these steps in this order, so that each object goes only after everything that depends on it.",
         "First it undoes the changes to earlier objects: remove constraint comm_outbox_attempt_check from comm_outbox (its drop here only makes the statement re-runnable), remove constraint comm_outbox_delivery_state_check from comm_outbox (its drop here only makes the statement re-runnable), remove constraint comm_outbox_cost_check from comm_outbox (its drop here only makes the statement re-runnable), remove constraint comm_outbox_provider_check from comm_outbox (its drop here only makes the statement re-runnable), put back the earlier definition of constraint comm_moderation_steps_kind_check on comm_moderation_steps (generated from the column check in 20261110124349_comm_moderation_steps), remove index comm_outbox_provider_reference_key, remove index comm_outbox_dispatch_idx, remove index comm_outbox_indeterminate_idx, remove column comm_outbox.provider (its values are lost), remove column comm_outbox.provider_account_ref (its values are lost), remove column comm_outbox.attempt (its values are lost), remove column comm_outbox.not_before (its values are lost), remove column comm_outbox.delivery_state (its values are lost), remove column comm_outbox.status_resolved_at (its values are lost), remove column comm_outbox.cost_minor (its values are lost), remove column comm_outbox.cost_currency (its values are lost).",
@@ -2730,7 +2730,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables attendance_exports, report_card_issue_deliveries, report_card_issues, internal_transfers, statement_receipt_deliveries, statement_receipts, finance_writeoff_approvals, finance_writeoffs, message_recipient_operations, message_audience_snapshots, then the functions message_audience_snapshot_guard(), message_recipient_operation_guard(), bp_finance_record_append_only_guard(), internal_transfer_guard(), internal_transfer_no_delete(), bp_record_boundary_append_only_guard().",
-        "Revert first, newest first, the later migrations that depend on these objects (20261126235000_scoped_access_path_indexes).",
+        "Revert first, newest first, the later migrations that depend on these objects (20261229225000_report_card_delivery_policy_drafts, 20261229224900_report_card_delivery_policy_versions, 20261126235000_scoped_access_path_indexes).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },
@@ -2748,7 +2748,7 @@
       "lines": [
         "Restore path: additive. Every object in this file is new and nothing that existed before it is altered.",
         "Reversal is a new migration that removes, in this order, the tables provider_settlements, provider_evidence, provider_intents, ledger_allocations, ledger_adjustments, collection_settlements, finance_due_policies, finance_obligation_batch_items, finance_obligation_batches, finance_fee_items, then the functions finance_fee_items_guard_update(), finance_obligation_batches_guard(), finance_obligation_batch_items_guard_update(), finance_due_policies_guard_update(), ledger_allocations_append_only(), ledger_adjustments_guard_transition(), collection_settlements_guard_transition(), ledger_assert_headroom(), provider_settlements_require_conclusive_evidence(), provider_facts_append_only().",
-        "Revert first the later migrations that mention these objects (20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
+        "Revert first the later migrations that mention these objects (20261229220000_obligation_refusal_withdrawn_membership, 20261206234500_aid_obligation_headroom, 20261127020000_gate73_history_no_truncate_guards, 20261125171500_fr029_ledger_refund_destination).",
         "Rows written to these tables since apply are lost by the removal, so export them first if they must be kept."
       ]
     },

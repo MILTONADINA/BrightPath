@@ -160,13 +160,42 @@ describe('FR-010 prototype modules stay absent', () => {
       // Review: merge-receipts/verifier-portal-finance-approvals-843446f789.json.
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/reports', 'BP-STATEMENT-VIEW-001'],
+      // Reviewed (feature 03 FR-022, feature 62 SR-012, feature 63 FR-022): the
+      // three record screens call only their record routes and the record
+      // choices; no role admits, each route asks the grant or nomination.
+      ['/records/learners', 'activity.result.record'],
+      ['/records/staff', 'department.manage'],
+      ['/records/participation-indicators', 'analytics.participation_definition.version_list'],
       // Reviewed FR-009e (CTO ruling 2026-12-23): the tenant owner's screens.
       // SchoolTopologySettingsPage reads /organization/school-topology and calls the
-      // school routes; TenantClaimsPage calls the slug and domain claim routes. Each
-      // asserts its owner capability with the TENANT_LIFECYCLE step-up. The ids are
+      // school routes; TenantClaimsPage calls the slug and domain claim routes. The
+      // school routes assert their owner capability with the TENANT_LIFECYCLE step-up;
+      // the claim routes assert the grant (assertGranted). The ids are
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Reviewed (feature 33 AC-MENU-IR): SecurityIncidentReview lists through
+      // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
+      ['/security/incidents', 'security.incident.review'],
+      // Reviewed J041-J043 (tenant owner menu). DomainPage calls only the
+      // /platform/tenants/:tenantId/domain-claims routes, which assert the
+      // tenant.domain.claim grant (domain-claim.controller.ts).
+      ['/owner/settings/custom-domain', 'tenant.domain.claim'],
+      // ServiceHistoryPage reads GET /platform/tenants/:tenantId/lifecycle, which
+      // asserts the tenant.lifecycle.read grant (lifecycle-timeline.controller.ts).
+      ['/owner/settings/lifecycle', 'tenant.lifecycle.read'],
+      // CancelServicePage reads the organization and subscription, then posts POST
+      // /platform/tenants/:tenantId/cancellations, which asserts tenant.cancel with
+      // the TENANT_LIFECYCLE step-up (tenant-cancellation.controller.ts).
+      ['/owner/settings/cancellation', 'tenant.cancel'],
+      // operator claims and signals: J023–J027 exact operator routes, not school grants.
+      ['/platform-admin/tenant-claims', 'profile.claims.tenant_read'],
+      ['/platform-admin/check-claims', 'profile.claims.check'],
+      ['/platform-admin/record-budget', 'profile.budget.record'],
+      ['/platform-admin/submit-locale', 'profile.locale.evidence_submit'],
+      ['/platform-admin/admit-locale', 'profile.locale.admit'],
+      ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
+      ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
       // Feature 33 AC-J132-2 / AC-J133-2, PROVISIONAL: the facilities screens,
       // bound to stored named school grants; reads only.
       ['/security/work-order-types', 'facility.workorder.manage'],

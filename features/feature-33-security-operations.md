@@ -655,3 +655,9 @@ No appointment source for FR-016 is named by this feature, so both writes stay r
 - **AC-J133-1**: a holder of a stored `facility.workorder.manage` or `facility.workorder.complete` grant lists the school's work orders and reads one order's safety history; the same refusals as AC-J132-1 apply and an order of another school is not found. Recording by a holder who is not appointed is refused and writes nothing.
 - **AC-J133-2**: the portal screen `/security/site-safety` picks an order from a list, shows its decision history and, once the history is read, records "stop use" or "release for use" against the newest decision; the server decides who may, and its refusal is shown; its menu entry is shown to a holder of either grant only.
 - **AC-J133-3**: listing work orders is catalogued under the pending requirement `BP-FACILITY-WORKORDER-LIST-READ-001` (criterion `BP-FACILITY-WORKORDER-LIST-READ-AC-001`), on no release list, and is refused in a release-restricted runtime (ledger BM-242).
+
+**Menu entry for the incident review (J129 second person; PROVISIONAL).**
+
+- **AC-MENU-IR** "Incident Review" (`/security/incidents`) is offered to a
+  holder of the stored `security.incident.review` grant and can be opened; a
+  person without it is offered no entry, and a release build offers none.

@@ -78,6 +78,9 @@ function condition(value: unknown, cond: unknown): boolean {
     if (op === 'in') return Array.isArray(operand) && operand.includes(value);
     if (op === 'equals')
       return JSON.stringify(value) === JSON.stringify(operand);
+    // A to-one relation filter: a row that carries no such relation matches none.
+    if (op === 'is')
+      return value != null && matches(record(value), record(operand));
     if (op === 'has') return Array.isArray(value) && value.includes(operand);
     if (op === 'not')
       return operand === null ? value != null : !condition(value, operand);
@@ -231,10 +234,16 @@ export class ConductAuthorityDb {
           get: (_obj, p) => {
             // The database clock the named-approver check reads after its lock.
             if (p === '$queryRaw')
-              return () =>
-                Promise.resolve([
-                  { epoch_ms: Date.now(), isolation: this.isolation },
-                ]);
+              return (query?: readonly string[] | Prisma.Sql) =>
+                // The published duty rules (feature 82): this world has none.
+                Promise.resolve(
+                  (query && 'sql' in query
+                    ? query.sql
+                    : query?.join('')
+                  )?.includes('access_duty_')
+                    ? []
+                    : [{ epoch_ms: Date.now(), isolation: this.isolation }],
+                );
             if (p === '$executeRaw')
               return (query: Prisma.Sql) => {
                 this.sqlCalls.push(query);

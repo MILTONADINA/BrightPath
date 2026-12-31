@@ -5,6 +5,7 @@ import { AttendanceCommitReadController } from '../attendance/attendance-commit-
 import { AttendanceConfiguredCommitController } from '../attendance/attendance-configured-commit.controller';
 import { AttendanceConfiguredSessionController } from '../attendance/attendance-configured-session.controller';
 import { AttendanceCorrectionController } from '../attendance/attendance-correction.controller';
+import { AttendanceMarkableClassesController } from '../attendance/attendance-markable-classes.controller';
 import { AttendancePolicyController } from '../attendance/attendance-policy.controller';
 import { RecordBoundariesAttendanceProjectionsController } from '../record-boundaries/attendance-projections/attendance-projections.controller';
 import {
@@ -31,14 +32,17 @@ import {
  * two reads. Under the delegated decision of 2026-12-11 (delegated, NOT
  * owner-signed; docs/audit/DELEGATED_CATALOGUE_DECISIONS_20261211.md) row 27
  * also owns the committed-register read and row 28 owns the three
- * configured-session reads. Row 25 (capture) has no entry: capture is part of
- * the row 26 commit. The two record-boundaries projection reads stay out.
+ * configured-session reads. Row 26 also owns the list of classes the caller
+ * may commit for (feature 31 FR-047). Row 25 (capture) has no entry: capture is
+ * part of the row 26 commit. The two record-boundaries projection reads stay
+ * out.
  */
 
 const sessions = AttendanceConfiguredSessionController.prototype;
 const commits = AttendanceConfiguredCommitController.prototype;
 const corrections = AttendanceCorrectionController.prototype;
 const commitRead = AttendanceCommitReadController.prototype;
+const markable = AttendanceMarkableClassesController.prototype;
 const policies = AttendancePolicyController.prototype;
 const projections = RecordBoundariesAttendanceProjectionsController.prototype;
 
@@ -52,6 +56,10 @@ const CONTROLLERS: readonly DiscoveredController[] = [
     handlers: [commits.commit],
   },
   { metatype: AttendanceCorrectionController, handlers: [corrections.correct] },
+  {
+    metatype: AttendanceMarkableClassesController,
+    handlers: [markable.findMarkableClasses],
+  },
   {
     metatype: AttendanceCommitReadController,
     handlers: [commitRead.committed],
@@ -107,6 +115,18 @@ const ROWS = [
     controller: AttendanceConfiguredCommitController,
     handler: commits.commit,
     effect: 'write',
+  },
+  // The class list behind the row 26 commit (feature 31 FR-047). Ledger BM-128;
+  // review merge-receipts/verifier-class-list-b1381a0371.json; supervisor
+  // ruling 2026-12-23, owner confirms before main.
+  {
+    row: 26,
+    requirement: 'BP-ATTENDANCE-MARKABLE-CLASS-LIST-001',
+    id: 'attendance.class.markable_list',
+    binding: 'GET /api/v1/attendance/markable-classes',
+    controller: AttendanceMarkableClassesController,
+    handler: markable.findMarkableClasses,
+    effect: 'read',
   },
   {
     row: 27,

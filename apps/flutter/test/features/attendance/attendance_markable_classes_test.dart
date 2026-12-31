@@ -2,6 +2,7 @@ import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/auth_service.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/core/database/database_provider.dart';
+import 'package:brightpath/core/offline/attendance_class_scope.dart';
 import 'package:brightpath/features/attendance/screens/attendance_list_screen.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -60,24 +61,59 @@ class _ScopedClassApi extends ApiClient {
           'data': _tenantClasses,
           'meta': {'hasMore': false},
         },
-      '/attendance/markable-classes' => malformedAuthorityFeed
-          ? {
-              'data': [
-                for (final id in markableIds) {'id': id},
-              ],
-            }
-          : {
-              'data': [
-                for (final id in markableIds) {'id': id},
-              ],
-              'meta': {'hasMore': false},
-            },
+      // The wire is the interceptor envelope around one LIVE_KEYSET page.
+      '/attendance/markable-classes' => {
+          'success': true,
+          'data': {
+            'pagination': 'LIVE_KEYSET',
+            'data': [
+              for (final id in markableIds) {'id': id},
+            ],
+            if (!malformedAuthorityFeed)
+              'meta': {'hasMore': false, 'nextCursor': null},
+          },
+        },
       _ => throw StateError('unexpected path $path'),
     };
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
       data: data as T,
+    );
+  }
+}
+
+/// Two keyset pages of the authority feed.
+class _TwoPageFeed extends ApiClient {
+  _TwoPageFeed({required this.secondCursor})
+      : super(storage: FakeSecureStorage());
+
+  final String? secondCursor;
+  final queries = <Map<String, dynamic>?>[];
+
+  @override
+  Future<Response<T>> get<T>(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    queries.add(queryParameters);
+    final first = queries.length == 1;
+    return Response<T>(
+      requestOptions: RequestOptions(path: path),
+      statusCode: 200,
+      data: <String, dynamic>{
+        'success': true,
+        'data': <String, dynamic>{
+          'pagination': 'LIVE_KEYSET',
+          'data': [
+            {'id': first ? 'class-1' : 'class-2'},
+          ],
+          'meta': {
+            'hasMore': first,
+            'nextCursor': first ? secondCursor : null,
+          },
+        },
+      } as T,
     );
   }
 }
@@ -173,6 +209,29 @@ void main() {
     expect(
       api.requestedPaths,
       ['/classes', '/attendance/markable-classes'],
+    );
+  });
+
+  test(
+      'BP-ATTENDANCE-COMMIT-001 FR-047: follows the cursor and sends no page number',
+      () async {
+    final api = _TwoPageFeed(secondCursor: 'c1.next');
+
+    final ids = await markableAttendanceClassIds(api);
+
+    expect(ids, {'class-1', 'class-2'});
+    expect(api.queries, [
+      {'limit': 100},
+      {'limit': 100, 'cursor': 'c1.next'},
+    ]);
+  });
+
+  test(
+      'BP-ATTENDANCE-COMMIT-001 FR-047: more pages without a cursor grants nothing',
+      () async {
+    expect(
+      await markableAttendanceClassIds(_TwoPageFeed(secondCursor: null)),
+      isNull,
     );
   });
 

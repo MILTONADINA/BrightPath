@@ -1,3 +1,4 @@
+import { CanonicalUuid } from '../../common/validation/canonical-uuid';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsUUID, Max, Min } from 'class-validator';
 
@@ -14,6 +15,7 @@ export class BlockUserDto {
     description: 'The user to block (the caller is the blocker)',
     format: 'uuid',
   })
+  @CanonicalUuid()
   @IsUUID()
   blockee_id!: string;
 }

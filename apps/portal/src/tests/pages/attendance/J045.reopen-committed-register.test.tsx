@@ -48,6 +48,8 @@ describe('reopened committed register', () => {
       );
     render(<ReopenedRegister sessionId={SESSION} />);
     const versions = await screen.findAllByTestId('committed-mark-version');
+    expect(screen.getByText('Learner 1 (88888888)')).toBeInTheDocument();
+    expect(screen.getByText('Learner 2 (99999999)')).toBeInTheDocument();
     expect(versions.map((v) => v.textContent)).toEqual([
       expect.stringContaining('version 2'),
       expect.stringContaining('version 1'),

@@ -40,5 +40,10 @@ export function ReopenedRegister({ sessionId }: { sessionId: string }) {
       <Alert severity="info">The committed register could not be opened for correction.</Alert>
     );
   }
-  return <AttendanceCommittedMarks rows={loaded.rows} />;
+  const { rows } = loaded;
+  const labelOf = (row: unknown) => {
+    const learnerId = (row as { learner_id: string }).learner_id;
+    return `Learner ${rows.indexOf(row) + 1} (${learnerId.slice(0, 8)})`;
+  };
+  return <AttendanceCommittedMarks rows={rows} learnerLabelOf={labelOf} />;
 }

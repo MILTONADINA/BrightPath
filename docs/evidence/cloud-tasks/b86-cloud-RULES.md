@@ -1,3 +1,6 @@
+## MIGRATION NUMBERS
+No session picks a migration number itself. It gets them in its brief, or asks for them in its report (`migration_numbers_needed`).
+
 # Rules for every b86 cloud builder
 
 ## DEV'S MIGRATIONS ARE UNTOUCHABLE (CTO 2026-12-31 03:50; wins over every brief)

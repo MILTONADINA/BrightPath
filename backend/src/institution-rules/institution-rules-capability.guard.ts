@@ -8,6 +8,7 @@ import {
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { NamedApproverService } from '../approver-grants/named-approver.service';
 import type {
   InstitutionRulesCapability,
   InstitutionRulesCapabilityGrant,
@@ -16,6 +17,8 @@ import type {
 import { INSTITUTION_RULES_CAPABILITY_GRANTS } from '../common/capabilities/institution-model-rules.capabilities';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { PrismaService } from '../prisma/prisma.service';
+import { ACADEMIC_PROGRAMME_APPROVER_FAMILY } from './academic-programme.ports';
 import type { InstitutionRulesRequest } from './institution-rules-scope.helper';
 
 export const INSTITUTION_RULES_CAPABILITY_KEY = 'institution-rules:capability';
@@ -24,6 +27,12 @@ export const INSTITUTION_RULES_CAPABILITY_KEY = 'institution-rules:capability';
 export const RequireInstitutionRulesCapability = (
   capability: InstitutionRulesCapability,
 ) => SetMetadata(INSTITUTION_RULES_CAPABILITY_KEY, capability);
+
+export const PROGRAMME_APPROVER_READ_KEY = 'institution-rules:approver-read';
+
+/** Feature 41 FR-009f: this read also admits the named programme approver. */
+export const AdmitsProgrammeApprover = () =>
+  SetMetadata(PROGRAMME_APPROVER_READ_KEY, true);
 
 /**
  * Feature 62 FR-006/007/008: authorize by an explicit capability at the
@@ -43,6 +52,8 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
     @Optional()
     @Inject(INSTITUTION_RULES_CAPABILITY_GRANTS)
     private readonly grants?: InstitutionRulesCapabilityGrantSource,
+    @Optional()
+    private readonly prisma?: PrismaService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -66,6 +77,7 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
       request.institutionRulesScope = { tenantId, organizationIds };
       return true;
     }
+    if (await this.admitNamedApprover(context, request)) return true;
     const label = required ?? 'undeclared';
     this.logger.warn(`Institution rules capability denied: ${label}`);
     throw new DomainException(
@@ -73,6 +85,51 @@ export class InstitutionRulesCapabilityGuard implements CanActivate {
       'An institution-rules capability grant is required for this operation',
       { capability: label },
     );
+  }
+
+  /**
+   * Only a handler that says so, only the school its query names, and only the
+   * person that school named; a support session is refused by the check itself.
+   */
+  private async admitNamedApprover(
+    context: ExecutionContext,
+    request: InstitutionRulesRequest & {
+      query?: { organization_id?: unknown };
+    },
+  ): Promise<boolean> {
+    const tenantId = request.user?.tenant_id;
+    const actorId = request.user?.sub;
+    const organizationId = request.query?.organization_id;
+    if (
+      !this.reflector.get<boolean | undefined>(
+        PROGRAMME_APPROVER_READ_KEY,
+        context.getHandler(),
+      ) ||
+      !this.prisma ||
+      !tenantId ||
+      !actorId ||
+      typeof organizationId !== 'string'
+    )
+      return false;
+    try {
+      const named = await new NamedApproverService(this.prisma, {
+        user: request.user,
+      }).isNamedApprover(
+        organizationId,
+        ACADEMIC_PROGRAMME_APPROVER_FAMILY,
+        actorId,
+      );
+      if (named)
+        request.institutionRulesScope = {
+          tenantId,
+          organizationIds: [organizationId],
+        };
+      return named;
+    } catch {
+      // A check that cannot answer admits nobody: the capability refusal stands.
+      this.logger.warn('Programme approver check could not be read');
+      return false;
+    }
   }
 }
 

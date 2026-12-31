@@ -430,6 +430,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // Feature 36 first-school reads: they write nothing and name no second actor.
   'platform.tenant.activation_subject_read',
   'identity.platform_grant.candidate_list',
+  // Feature 27 FR-016, PROVISIONAL: one operator publishes; no second-person step.
+  'platform.offline_boundary.list',
+  'platform.offline_boundary.options.read',
+  'platform.offline_boundary.publish',
+  'platform.offline_boundary.withdraw',
   'platform.tenant.subscription_activate',
   // Feature 30 FR-052: a read; it writes nothing and names no second actor.
   'profile.claims.tenant_read',
@@ -616,6 +621,19 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.existing_member.candidates.read',
   'employment.existing_member.hire',
+  // Enrolment reads: the text says no record changes. Provisional.
+  'enrolment.prerequisite.list',
+  'enrolment.prerequisite-policy.read',
+  'enrolment.prerequisite-policy.published-kinds',
+  'enrolment.membership.list',
+  // The text names who may act (a grant with a second factor, or the one
+  // school-named approver) and no second person. Provisional.
+  'transport.handover_authority.issue',
+  'transport.handover_authority.list',
+  'transport.handover_authority.revoke',
+  'university.research_catalogue.activation_list',
+  'university.research_catalogue.activate',
+  'university.research_catalogue.revoke',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

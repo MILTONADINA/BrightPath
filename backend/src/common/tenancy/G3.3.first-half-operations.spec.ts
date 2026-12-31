@@ -154,6 +154,7 @@ import {
 } from './G3.3.self-rows.spec-helper';
 import {
   proveActivationSubject,
+  proveOfflineBoundary,
   proveOperatorCandidates,
 } from './G3.3.first-school-read-rows.spec-helper';
 import { proveStepUp } from './G3.3.step-up-rows.spec-helper';
@@ -180,6 +181,7 @@ import {
   proveReportCardDelivery,
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
+import { proveResearchCatalogue } from './G3.3.research-catalogue-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -205,6 +207,7 @@ const PROVERS = {
   OPS_SIGNAL: proveOpsSignal,
   ACTIVATION_SUBJECT: proveActivationSubject,
   OPERATOR_CANDIDATES: proveOperatorCandidates,
+  OFFLINE_BOUNDARY_ADMIN: proveOfflineBoundary,
   OPERATOR_DRAFT: proveOperatorDraft,
   OPERATOR_CLAIMS_READ: proveOperatorClaimsRead,
   OFFLINE_RECOVERY: proveOfflineRecovery,
@@ -234,6 +237,7 @@ const PROVERS = {
   REPORT_CARD_DELIVERY: proveReportCardDelivery,
   BOUNDARY_PUBLICATION_REFUSAL: proveBoundaryPublicationRefusal,
   RETAINED_REPORT_REFUSAL: proveRetainedReportRefusal,
+  RESEARCH_CATALOGUE_ADMITS_NOBODY: proveResearchCatalogue,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -370,6 +374,11 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'enrolment.prerequisite-policy.publish',
     'enrolment.prerequisite.authorize',
     'enrolment.membership.create',
+    // The enrolment reads beside those writes (feature 31 FR-021, FR-042).
+    'enrolment.prerequisite.list',
+    'enrolment.prerequisite-policy.read',
+    'enrolment.prerequisite-policy.published-kinds',
+    'enrolment.membership.list',
     'enrolment.cohort_section_link.draft',
     'enrolment.cohort_section_link.section_options',
     'progression.enrolment.withdraw',
@@ -504,6 +513,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   // Feature 36 first-school rulings 2 and 3 (ledger BM-242).
   ACTIVATION_SUBJECT: ['platform.tenant.activation_subject_read'],
   OPERATOR_CANDIDATES: ['identity.platform_grant.candidate_list'],
+  OFFLINE_BOUNDARY_ADMIN: [
+    'platform.offline_boundary.list',
+    'platform.offline_boundary.options.read',
+    'platform.offline_boundary.publish',
+    'platform.offline_boundary.withdraw',
+  ],
   OPERATOR_DRAFT: ['profile.locale.evidence_submit', 'release.manifest.draft'],
   OPERATOR_CLAIMS_READ: ['profile.claims.tenant_read'],
   OFFLINE_RECOVERY: [
@@ -560,6 +575,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'alumni.cost_owner_approval.revoke',
     'alumni.cost_owner_approval.approve',
     'alumni.cost_owner_approval.list',
+  ],
+  // The shipped module binds no school-named approver (feature 77 FR-025).
+  RESEARCH_CATALOGUE_ADMITS_NOBODY: [
+    'university.research_catalogue.activation_list',
+    'university.research_catalogue.activate',
+    'university.research_catalogue.revoke',
   ],
   WIRE_PREREQUISITE_ADMITS_NOBODY: [
     'alumni.wire_prerequisite.list',
@@ -635,6 +656,10 @@ const MFA_PROOF: readonly string[] = [
   'identity.platform_administrator.invitation_issue',
   'platform.tenant.activation_subject_read',
   'identity.platform_grant.candidate_list',
+  'platform.offline_boundary.list',
+  'platform.offline_boundary.options.read',
+  'platform.offline_boundary.publish',
+  'platform.offline_boundary.withdraw',
 ];
 
 /** The only ids NOT_PROVEN may hold. Entries leave; none is ever added. */

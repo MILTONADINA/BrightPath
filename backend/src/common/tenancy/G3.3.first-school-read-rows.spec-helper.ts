@@ -12,6 +12,8 @@ import {
   platformAuthorityWorld,
   SCHOOL_TENANT,
 } from '../../auth/platform-operator-authority.world.spec-helper';
+import { OfflineBoundaryAdminController } from '../../offline/offline-boundary-admin.controller';
+import { OfflineBoundaryAdminService } from '../../offline/offline-boundary-admin.service';
 import { PlatformOperatorGrantGuard } from '../../platform/platform-operator-grant.guard';
 import { TenantActivationSubjectController } from '../../tenancy-lifecycle/tenant-activation-subject.controller';
 import {
@@ -109,5 +111,36 @@ export const proveOperatorCandidates: Prover = (route) => {
       prisma,
     );
     return controller.candidates(req as never, {});
+  });
+};
+
+/** Feature 27 FR-016: the four published-offline-version routes (J166). */
+export const proveOfflineBoundary: Prover = (route) => {
+  const handler = route.handler.name as
+    'list' | 'options' | 'publish' | 'withdraw';
+  requireHandler(route, OfflineBoundaryAdminController, handler);
+  return decideRows(route, async (prisma, req) => {
+    // The service holds no authority: the guard and the principal read decide.
+    const served = () => Promise.resolve({});
+    const controller = await fromModule(
+      OfflineBoundaryAdminController,
+      prisma,
+      [
+        {
+          provide: OfflineBoundaryAdminService,
+          useValue: {
+            list: served,
+            options: served,
+            publish: served,
+            withdraw: served,
+          },
+        },
+      ],
+    );
+    if (handler === 'list') return controller.list({}, req as never);
+    if (handler === 'options') return controller.options(req as never);
+    if (handler === 'publish')
+      return controller.publish({} as never, req as never);
+    return controller.withdraw('version-1', req as never);
   });
 };

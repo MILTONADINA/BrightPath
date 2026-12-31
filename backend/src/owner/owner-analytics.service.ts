@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import {
+  correctedMarkShifts,
+  effectiveCount,
+} from '../attendance/attendance-effective-mark.helper';
 import { endOfDayExclusive } from '../common/date-query.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import { sameCurrencyWhere } from '../finance/reconciliation-currency';
@@ -39,25 +43,18 @@ export class OwnerAnalyticsService {
     // the per-student present/absent/late status lives on attendance_entries.status.
     // Count entries scoped by the related record's attendance date so the owner
     // dashboard reflects the real present rate over the window.
-    const [totalEntries, presentEntries] = await Promise.all([
+    const marked = {
+      tenant_id: tenantId,
+      attendance_records: { is: { date: { gte: startDate, lte: endDate } } },
+    };
+    const [totalEntries, storedPresent, shifts] = await Promise.all([
+      this.prisma.attendance_entries.count({ where: marked }),
       this.prisma.attendance_entries.count({
-        where: {
-          tenant_id: tenantId,
-          attendance_records: {
-            is: { date: { gte: startDate, lte: endDate } },
-          },
-        },
+        where: { ...marked, status: 'present' },
       }),
-      this.prisma.attendance_entries.count({
-        where: {
-          tenant_id: tenantId,
-          status: 'present',
-          attendance_records: {
-            is: { date: { gte: startDate, lte: endDate } },
-          },
-        },
-      }),
+      correctedMarkShifts(this.prisma, tenantId, marked),
     ]);
+    const presentEntries = effectiveCount(storedPresent, shifts, 'present');
 
     const attendanceRate =
       totalEntries > 0 ? (presentEntries / totalEntries) * 100 : 0;

@@ -4,11 +4,13 @@ import { SCHOOL_WIDE_STUDENT_READ_ROLES } from '../auth/role-sets';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { requireRequestUserId } from './guards/request-user-id';
-import { taughtByStaff } from './student-taught-by-staff.helper';
+import { taughtByStaffWithMembers } from './student-taught-by-staff.helper';
+import type { MembershipReader } from '../enrolment-read/membership-store';
 import { TEACHER_BOUND_ROLES } from './guards/student-read-relationship';
 import {
   type ActorOrganizationScope,
   type ActorRoleRow,
+  assertScopeCoversOrganization,
   requiredOrganizationRecordScopeWhere,
   scopeCoversOrganization,
   scopeFromRoleRows,
@@ -95,7 +97,7 @@ function isSchoolWide(row: ActorRoleRow): boolean {
  * (e.g. the name search).
  */
 export async function studentListScopeWhere(
-  prisma: Pick<PrismaService, 'staff'>,
+  prisma: Pick<PrismaService, 'staff'> & MembershipReader,
   tenantId: string,
   reader: StudentListReader,
 ): Promise<Prisma.studentsWhereInput> {
@@ -136,8 +138,41 @@ export async function studentListScopeWhere(
   });
   for (const staff of staffRows) {
     if (scopeCoversOrganization(teacherScope, staff.organization_id)) {
-      clauses.push(taughtByStaff(tenantId, staff.id, staff.organization_id));
+      clauses.push(
+        await taughtByStaffWithMembers(
+          prisma,
+          tenantId,
+          staff.id,
+          staff.organization_id,
+        ),
+      );
     }
   }
   return { AND: [{ OR: clauses }] };
+}
+
+/**
+ * INV-TENANCY-003: narrow a list scope to the one school a caller names. The
+ * name is never trusted by itself: it must be a school of the reader's own
+ * school-wide or teacher rows, or of the grant that admitted them. It is ANDed
+ * onto the scope, so it can only narrow what `studentListScopeWhere` allows.
+ */
+export function narrowToNamedSchool(
+  reader: StudentListCaller,
+  scope: Prisma.studentsWhereInput,
+  schoolId: string,
+): Prisma.studentsWhereInput {
+  const rows = reader.authorizedRoleRows ?? [];
+  assertScopeCoversOrganization(
+    rows.length > 0
+      ? scopeFromRoleRows(
+          rows.filter((row) => isSchoolWide(row) || isTeacherBound(row)),
+        )
+      : {
+          tenantWide: false,
+          organizationIds: [...(reader.grantedSchoolIds ?? [])],
+        },
+    schoolId,
+  );
+  return { AND: [scope, { organization_id: schoolId }] };
 }

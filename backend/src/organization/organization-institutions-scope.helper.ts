@@ -40,7 +40,7 @@ export function setupActorOf(req: {
 
 function secondFactorProven(req: { user?: { sub?: string | null } }): boolean {
   try {
-    const snapshot = requireRequestSnapshot(req as never);
+    const snapshot = requireRequestSnapshot(req);
     return (
       snapshot.subjectId === req.user?.sub &&
       snapshot.mfa.sessionProven === true

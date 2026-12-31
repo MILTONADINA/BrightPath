@@ -53,9 +53,9 @@ import { SubjectAssignmentController } from '../../hod/subject-assignments/subje
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 
-const COUNTRY_PROFILE_SCHOOL_READS: readonly unknown[] = [
-  CountryProfilesController.prototype.getSelection,
-  CountryProfilesController.prototype.validateContact,
+const COUNTRY_PROFILE_SCHOOL_READS: readonly string[] = [
+  'getSelection',
+  'validateContact',
 ];
 
 /** The G3.3 census measurer, shared by the spec and scripts/census-pins.mjs. */
@@ -277,7 +277,10 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'ReportCardDeliveryRolesGuard';
   if (guards.includes(StoredSchoolCapabilityGuard))
     return 'StoredSchoolCapabilityGuard';
-  if (COUNTRY_PROFILE_SCHOOL_READS.includes(r.handler))
+  if (
+    r.controller === CountryProfilesController &&
+    COUNTRY_PROFILE_SCHOOL_READS.includes(r.handler.name)
+  )
     return 'CountryProfileSchoolResolution';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }

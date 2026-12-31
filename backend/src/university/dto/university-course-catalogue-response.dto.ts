@@ -39,17 +39,19 @@ export class CourseCatalogueCountsView {
 }
 
 export class CourseCatalogueCoursePage {
-  @ApiProperty({ type: [CourseCatalogueCourseView] })
+  @ApiProperty({ type: [CourseCatalogueCourseView], maxItems: 100 })
   items!: CourseCatalogueCourseView[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
   @ApiProperty({ type: CourseCatalogueCountsView })
   counts!: CourseCatalogueCountsView;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: string;
 }
 
 export class CourseCatalogueDraftPage {
-  @ApiProperty({ type: [CourseCatalogueDraftView] })
+  @ApiProperty({ type: [CourseCatalogueDraftView], maxItems: 100 })
   items!: CourseCatalogueDraftView[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: string;
 }
 
 export class CourseCatalogueDepartmentView {
@@ -59,9 +61,10 @@ export class CourseCatalogueDepartmentView {
 }
 
 export class CourseCatalogueDepartmentPage {
-  @ApiProperty({ type: [CourseCatalogueDepartmentView] })
+  @ApiProperty({ type: [CourseCatalogueDepartmentView], maxItems: 100 })
   items!: CourseCatalogueDepartmentView[];
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: string;
 }
 
 export class CourseCatalogueRetiredView {

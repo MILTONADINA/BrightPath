@@ -5,6 +5,10 @@ import {
   type QualificationFamily,
   type QualificationScope,
 } from './qualification-contract';
+import {
+  publishedRuleVersion,
+  publishedSources,
+} from './qualification-evidence.helper';
 import { requireProgramme } from './qualification-scope.helper';
 
 /** The person behind a subject id, so an id cannot conceal self-approval. */
@@ -46,29 +50,32 @@ export async function familyColumns(
   if (family === 'achievement') {
     const { source_kind, source_id, source_version, passed, grade_state } = dto;
     const corrected = dto.transfer_corrected ?? false;
-    if (
-      !source_kind ||
-      !source_id ||
-      !source_version ||
-      passed === undefined ||
-      !grade_state
-    )
+    if (!source_kind || !source_id || passed === undefined || !grade_state)
       refuse('QUALIFICATION_ACHIEVEMENT_PROVENANCE_REQUIRED');
     if (dto.state === 'accepted' && (grade_state !== 'published' || corrected))
+      refuse('QUALIFICATION_ACHIEVEMENT_NOT_CURRENT');
+    if (source_kind !== 'published_result')
+      refuse('QUALIFICATION_ACHIEVEMENT_PROVENANCE_REQUIRED');
+    const source = (await publishedSources(tx, scope, dto.subject_id)).find(
+      (item) => item.id === source_id,
+    );
+    if (
+      !source ||
+      (source_version != null && source.version !== source_version)
+    )
       refuse('QUALIFICATION_ACHIEVEMENT_NOT_CURRENT');
     return {
       source_kind,
       source_id,
-      source_version,
+      source_version: source.version,
       passed,
       transfer_corrected: corrected,
       grade_state,
     };
   }
   if (family === 'prerequisite_waiver') {
-    const { rule_version, evidence_id } = dto;
-    if (!rule_version || !evidence_id)
-      refuse('QUALIFICATION_WAIVER_EVIDENCE_REQUIRED');
+    const { evidence_id } = dto;
+    if (!evidence_id) refuse('QUALIFICATION_WAIVER_EVIDENCE_REQUIRED');
     const now = new Date();
     const evidence = await tx.university_qualification_facts.findFirst({
       where: {
@@ -78,6 +85,7 @@ export async function familyColumns(
         programme_id: dto.programme_id,
         subject_id: dto.subject_id,
         state: 'accepted',
+        effective_from: { lte: now },
         effective_to: { gt: now },
       },
     });
@@ -94,6 +102,9 @@ export async function familyColumns(
       select: { id: true },
     });
     if (newer) refuse('QUALIFICATION_WAIVER_EVIDENCE_STALE');
+    const rule_version = await publishedRuleVersion(tx, scope, dto.criterion);
+    if (dto.rule_version != null && dto.rule_version !== rule_version)
+      refuse('QUALIFICATION_RULE_NOT_PUBLISHED');
     return { rule_version, evidence_id };
   }
   return {};
@@ -123,6 +134,7 @@ export async function admissionBasis(
   family: QualificationFamily,
   dto: QualificationFactDto,
   now: Date,
+  actorId: string,
 ) {
   await requireProgramme(tx, scope, dto.programme_id);
   const subject_person_id = await subjectPerson(
@@ -131,6 +143,8 @@ export async function admissionBasis(
     family,
     dto.subject_id,
   );
+  if (subject_person_id === actorId)
+    refuse('QUALIFICATION_SELF_APPROVAL_REFUSED');
   const policy = await tx.university_qualification_policies.findFirst({
     where: {
       ...scope,

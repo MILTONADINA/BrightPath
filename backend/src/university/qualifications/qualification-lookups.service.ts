@@ -10,12 +10,16 @@ import {
 } from './qualification-contract';
 import {
   liveProgrammes,
+  requireProgramme,
   qualificationTransaction,
   requireQualificationApprover,
   scopeOf,
   type QualificationActor,
   type QualificationApprovers,
 } from './qualification-scope.helper';
+
+import { subjectPerson } from './qualification-fact-rules.helper';
+import { evidenceChoices } from './qualification-evidence.helper';
 
 export interface Choice {
   id: string;
@@ -63,9 +67,34 @@ export class QualificationLookupsService {
     family: QualificationFamily,
     limit: number,
     cursor?: string,
+    programme?: string,
+    student?: string,
   ) {
     return qualificationTransaction(this.prisma, async (tx) => {
       await requireQualificationApprover(tx, this.approvers, actor, family);
+      if (student || programme) {
+        if (
+          !student ||
+          !programme ||
+          !['achievement', 'prerequisite_waiver'].includes(family)
+        )
+          throw new ForbiddenException({
+            code: 'QUALIFICATION_SUBJECT_NOT_AVAILABLE',
+          });
+        const scope = scopeOf(actor);
+        await requireProgramme(tx, scope, programme);
+        await subjectPerson(tx, scope, family, student);
+        const choices = await evidenceChoices(
+          tx,
+          scope,
+          family,
+          programme,
+          student,
+          cursor,
+        );
+        const { page, next_cursor } = paged(choices, limit);
+        return { pagination: 'LIVE_KEYSET' as const, data: page, next_cursor };
+      }
       const { page, next_cursor } = paged(
         await this.subjectRows(tx, actor, family, limit + 1, cursor),
         limit,
@@ -122,7 +151,9 @@ export class QualificationLookupsService {
     });
     const names = await tx.profiles.findMany({
       where: {
-        tenant_id: actor.tenantId,
+        ...scope,
+        archived_at: null,
+        status: 'active',
         id: { in: rows.map((s) => s.user_id) },
       },
       select: { id: true, full_name: true },

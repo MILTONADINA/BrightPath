@@ -16,6 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
@@ -39,6 +40,7 @@ export class UniversityQualificationPoliciesController {
   constructor(private readonly service: QualificationPoliciesService) {}
 
   @Post(':family/drafts')
+  @UseGuards(RecentReauthGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Draft a qualification code policy' })
   @ApiOkResponse({ type: QualificationPolicyViewDto })
@@ -52,6 +54,7 @@ export class UniversityQualificationPoliciesController {
   }
 
   @Post(':family/publications')
+  @UseGuards(RecentReauthGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Publish a draft written by another person' })
   @ApiOkResponse({ type: QualificationPolicyViewDto })
@@ -100,10 +103,12 @@ export class UniversityQualificationPoliciesController {
     return {
       pagination: 'LIVE_KEYSET' as const,
       ...page,
-      data: rows.map((row) => ({
+      data: rows.map((row, index) => ({
         ...row,
         drafted_by_you: row.actor_id === actor.userId,
         publishable:
+          !query.cursor &&
+          index === 0 &&
           row.actor_id !== actor.userId &&
           row.supersedes_id === page.head_id &&
           row.effective_to > new Date(),

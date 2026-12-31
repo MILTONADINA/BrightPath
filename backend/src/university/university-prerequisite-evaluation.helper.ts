@@ -134,7 +134,7 @@ export async function decidePrerequisites(
             {
               courseCode: latest.course_key,
               achievementVersion: latest.achievement_version,
-              grade: latest.grade_state as 'published' | 'unpublished',
+              grade: latest.grade_state,
               passed: latest.passed,
               transferEquivalency: latest.transfer_equivalency_id
                 ? {

@@ -1,3 +1,4 @@
+import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { backendApi } from '@/lib/api/backendApi';
 import { errorCode } from '@/lib/api/comm-safety';
 
@@ -51,16 +52,30 @@ export interface Fact {
 const get = async <T>(path: string, params?: object): Promise<T> =>
   (await backendApi.get<T>(`${ROOT}/${path}`, { params })).data;
 
-export const programmes = () => get<ChoicePage>('programmes', { limit: 100 });
-export const subjects = (family: FamilyId) => get<ChoicePage>(`${family}/subjects`, { limit: 100 });
+async function allPages<T>(path: string, params: object) {
+  const data: T[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await get<{ data: T[]; next_cursor: string | null }>(path, {
+      ...params, limit: 100, cursor,
+    });
+    data.push(...page.data);
+    cursor = page.next_cursor ?? undefined;
+    if (cursor && seen.has(cursor)) throw new Error('Repeated qualification page');
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return { data };
+}
+
+export const programmes = () => allPages<Choice>('programmes', {});
+export const subjects = (family: FamilyId) => allPages<Choice>(`${family}/subjects`, {});
+export const evidenceChoices = (family: FamilyId, programme_id: string, subject_id: string) =>
+  allPages<Choice>(`${family}/subjects`, { programme_id, subject_id });
 export const drafts = (family: FamilyId, programme_id: string) =>
   get<DraftPage>(`${family}/drafts`, { programme_id });
 export const facts = (family: FamilyId, programme_id: string, subject_id: string) =>
-  get<{ data: Fact[]; next_cursor: string | null }>(`${family}/facts`, {
-    programme_id,
-    subject_id,
-    limit: 100,
-  });
+  allPages<Fact>(`${family}/facts`, { programme_id, subject_id });
 
 /** Null means the server says none is in force; every other failure throws. */
 export const currentPolicy = async (family: FamilyId, programme_id: string) => {
@@ -73,4 +88,4 @@ export const currentPolicy = async (family: FamilyId, programme_id: string) => {
 };
 
 export const send = (family: FamilyId, act: 'drafts' | 'publications' | 'facts', body: object) =>
-  backendApi.post(`${ROOT}/${family}/${act}`, body);
+  withStepUp('SCHOOL_DUTY', () => backendApi.post(`${ROOT}/${family}/${act}`, body));

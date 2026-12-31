@@ -16,6 +16,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import type { RoleScopedRequest } from '../auth/roles.guard';
+import { RecentReauthGuard } from '../auth/recent-reauth.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectResponseOnto } from '../common/validation/response-projection';
 import {
@@ -26,6 +27,7 @@ import {
   QualificationFactViewDto,
   QualificationFamilyParamsDto,
   QualificationPageQueryDto,
+  QualificationSubjectQueryDto,
 } from './dto/university-qualification.dto';
 import { QualificationFactsService } from './qualifications/qualification-facts.service';
 import { QualificationLookupsService } from './qualifications/qualification-lookups.service';
@@ -63,7 +65,7 @@ export class UniversityQualificationFactsController {
   @ProjectResponseOnto(QualificationChoicePageDto)
   subjects(
     @Param() { family }: QualificationFamilyParamsDto,
-    @Query() query: QualificationPageQueryDto,
+    @Query() query: QualificationSubjectQueryDto,
     @Req() req: RoleScopedRequest,
   ) {
     return this.lookups.subjects(
@@ -71,10 +73,13 @@ export class UniversityQualificationFactsController {
       family,
       query.limit ?? 50,
       query.cursor,
+      query.programme_id,
+      query.subject_id,
     );
   }
 
   @Post(':family/facts')
+  @UseGuards(RecentReauthGuard)
   @HttpCode(200)
   @ApiOperation({ summary: 'Accept, reject or revoke one record' })
   @ApiOkResponse({ type: QualificationFactViewDto })

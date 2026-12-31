@@ -23,6 +23,7 @@ vi.mock('@/lib/api/tertiary-staff', async () => {
   return {
     ...actual,
     createProgrammeDraftVersion: vi.fn(),
+    offeredProgrammes: vi.fn().mockResolvedValue([{ id: 'p1', name: 'Science', code: 'SCI' }]),
     createCourseDraftVersion: vi.fn(),
     publishCatalogueClosure: vi.fn(),
   };
@@ -98,11 +99,14 @@ describe('US-88.9 catalogue is authored as immutable versions and published as a
   it('US-88.9 a stale base refuses with a typed, plain-language message and the reference id', async () => {
     vi.mocked(api.createProgrammeDraftVersion).mockRejectedValue(apiError(409, 'STALE_PROGRAMME_BASE'));
     render(<CatalogueAuthoringPage />);
+    await screen.findByRole('option', { name: 'Science (SCI)' });
+    set('academic-programme', 'p1');
     set('programme-key', 'BSC-CS');
     set('programme-components', 'CS101');
     set('programme-effective-from', '2027-01-01');
     fireEvent.submit(screen.getByRole('form', { name: 'Programme draft version' }));
     const alert = await screen.findByTestId('staff-error');
+    expect(vi.mocked(api.createProgrammeDraftVersion).mock.calls[0][0]).toMatchObject({ academic_program_id: 'p1' });
     expect(alert).toHaveTextContent('A newer version of this programme exists');
     expect(alert).toHaveTextContent('req-cat');
   });

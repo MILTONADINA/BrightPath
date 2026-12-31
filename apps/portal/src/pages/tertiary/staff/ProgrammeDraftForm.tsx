@@ -4,9 +4,9 @@
  * regulator or grading scale is defaulted; components are course keys in the
  * same school, authored first, so there is no programme/course cycle.
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Alert, Box, Button, Stack, TextField } from '@mui/material';
-import { createProgrammeDraftVersion, type ProgrammeDraftVersionInput } from '@/lib/api/tertiary-staff';
+import { offeredProgrammes, createProgrammeDraftVersion, type ProgrammeDraftVersionInput } from '@/lib/api/tertiary-staff';
 import { ISO_DATE_PATTERN, KEY_PATTERN, parseKeyList, parseWhole } from './staff-intent';
 import { LiveResult, StaffErrorAlert } from './StaffStates';
 import { useStaffAction } from './useStaffAction';
@@ -24,10 +24,24 @@ interface Props {
   onAuthored: (draft: AuthoredDraft) => void;
 }
 
-const EMPTY = { programme_key: '', base_version: '0', components: '', rule_provenance: '', effective_from: '', effective_to: '' };
+const EMPTY = { academic_program_id: '', programme_key: '', base_version: '0', components: '', rule_provenance: '', effective_from: '', effective_to: '' };
 
 export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props) {
   const [v, setV] = useState(EMPTY);
+  const [choices, setChoices] = useState<Awaited<ReturnType<typeof offeredProgrammes>>>();
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setChoices(undefined);
+    setFailed(false);
+    setV(EMPTY);
+    if (online) void offeredProgrammes(organizationId).then(
+      (items) => { if (active) setChoices(items); },
+      () => { if (active) setFailed(true); }
+    );
+    return () => { active = false; };
+  }, [organizationId, online, attempt]);
   const components = parseKeyList(v.components);
   // Provenance lines are kept as typed: a blank entry is a missing provenance
   // the server refuses, so it is not silently dropped here.
@@ -35,6 +49,7 @@ export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props
   const provenance = provenanceText ? provenanceText.split('\n').map((line) => line.trim()) : [];
   const base = parseWhole(v.base_version);
   const errors = {
+    academic_program_id: !choices?.some((item) => item.id === v.academic_program_id),
     programme_key: !KEY_PATTERN.test(v.programme_key.trim()) || v.programme_key.trim().length > 64,
     base_version: base === undefined,
     components: components.length > 100 || components.some((c) => !KEY_PATTERN.test(c)),
@@ -53,6 +68,7 @@ export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props
     if (!valid || !online || base === undefined) return;
     const input: ProgrammeDraftVersionInput = {
       organization_id: organizationId,
+      academic_program_id: v.academic_program_id,
       programme_key: v.programme_key.trim(),
       base_version: base,
       components,
@@ -72,6 +88,13 @@ export function ProgrammeDraftForm({ organizationId, online, onAuthored }: Props
   return (
     <Box component="form" noValidate onSubmit={(ev) => { void submit(ev); }} aria-label="Programme draft version">
       <Stack spacing={2}>
+        {failed && <Alert severity="error" action={<Button onClick={() => retry(attempt + 1)}>Retry</Button>}>Could not load programmes.</Alert>}
+        <TextField select id="academic-programme" label="Academic programme" value={v.academic_program_id}
+          slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
+          disabled={!choices?.length} onChange={set('academic_program_id')}>
+          <option value="">{!online ? 'Offline' : !choices ? 'Loading programmes' : choices.length ? 'Select programme' : 'No published programme offered'}</option>
+          {choices?.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.code})</option>)}
+        </TextField>
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
           <TextField id="programme-key" label="Programme key" value={v.programme_key} onChange={set('programme_key')}
             error={Boolean(v.programme_key) && errors.programme_key} size="small" fullWidth />

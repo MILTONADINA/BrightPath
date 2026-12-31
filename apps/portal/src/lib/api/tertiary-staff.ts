@@ -101,7 +101,10 @@ export interface SectionAllocationResult {
   policy_version: number;
 }
 
+export { offeredProgrammes } from './offered-programmes';
+
 export interface ProgrammeDraftVersionInput {
+  academic_program_id: string;
   organization_id: string;
   programme_key: string;
   base_version: number;

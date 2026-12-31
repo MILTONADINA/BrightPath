@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:62aba7e554107f42f9255fe633c642fd56387ac800c2f05c5ec040f56cd8b4b1",
-  "count": 3534,
+  "digest": "sha256:8baa9a81ef7b2d2ad274d8dd61cf6b51c7d800fbda6f834fc909b8a106a69313",
+  "count": 3542,
   "unclassified_count": 67,
   "operations": [
     {
@@ -22524,6 +22524,71 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-faculty-versions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/qualifications/:family/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/qualifications/:family/current",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-qualification-policies.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/qualifications/:family/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/qualifications/:family/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-qualification-policies.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/qualifications/:family/facts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/qualifications/:family/facts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-qualification-facts.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/qualifications/:family/subjects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/qualifications/:family/subjects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-qualification-facts.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/qualifications/programmes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/qualifications/programmes",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-qualification-facts.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/lecturer/courses",
@@ -47288,6 +47353,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-faculty-versions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/qualifications/:family/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/qualifications/:family/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-qualification-policies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/qualifications/:family/facts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/qualifications/:family/facts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-qualification-facts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/qualifications/:family/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/qualifications/:family/publications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RecentReauthGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-qualification-policies.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/university/professional-registration/cases",

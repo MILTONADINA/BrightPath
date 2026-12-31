@@ -63,6 +63,7 @@
     "BP-STATEMENT-VIEW-001",
     "BP-TENANT-PROVISION-001",
     "BP-TENANT-RESTRICT-001",
+    "BP-TERTIARY-QUAL-DRAFTLIST-001",
     "CLINICAL_CONTENT_READ",
     "CLINICAL_ENCOUNTER_CREATE",
     "CLINICAL_ENCOUNTER_LIST",
@@ -988,6 +989,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "BP-TERTIARY-QUAL-DRAFTLIST-001",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",
       "learner.record.version.list",
@@ -1483,6 +1485,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "BP-TERTIARY-QUAL-DRAFTLIST-001",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",
       "learner.record.version.list",

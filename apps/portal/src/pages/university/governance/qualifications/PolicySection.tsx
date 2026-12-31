@@ -34,6 +34,7 @@ export function PolicySection({ family, programmeId }: { family: FamilyId; progr
   const queryKey = ['qualification-policy', family, programmeId];
   const state = useQuery({
     queryKey,
+    refetchOnMount: 'always',
     retry: false,
     queryFn: async () => ({
       current: await currentPolicy(family, programmeId),
@@ -82,7 +83,7 @@ export function PolicySection({ family, programmeId }: { family: FamilyId; progr
             <Typography variant="body2">{draft.reason}</Typography>
           </CardContent>
           <CardActions>
-            {draft.publishable ? (
+            {draft.publishable && !state.isFetching ? (
               <Button sx={{ minHeight: 48 }} onClick={() => setAct({ kind: 'publish', draft })}>
                 Publish
               </Button>

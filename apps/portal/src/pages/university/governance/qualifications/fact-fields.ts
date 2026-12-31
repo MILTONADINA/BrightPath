@@ -14,26 +14,16 @@ export function factFields(
   if (family === 'achievement') {
     extra.push(
       {
-        name: 'source_kind',
-        label: 'Source',
+        name: 'source_id',
+        label: 'Published achievement',
         type: 'select',
-        options: options(['published_result', 'transfer', 'equivalency']),
+        options: evidence.map((c) => ({ value: c.id, label: c.label })),
       },
-      { name: 'source_id', label: 'Reference on the source document' },
-      { name: 'source_version', label: 'Source version', type: 'number' },
-      {
-        name: 'grade_state',
-        label: 'Grade state',
-        type: 'select',
-        options: options(['published', 'unpublished']),
-      },
-      { name: 'passed', label: 'Passed', type: 'check' },
-      { name: 'transfer_corrected', label: 'Transfer was corrected', type: 'check' }
+      { name: 'passed', label: 'Passed', type: 'check' }
     );
   }
   if (family === 'prerequisite_waiver') {
     extra.push(
-      { name: 'rule_version', label: 'Prerequisite rule version', type: 'number' },
       {
         name: 'evidence_id',
         label: 'Accepted achievement',
@@ -73,25 +63,14 @@ export function factBody(
   };
   if (family === 'achievement') {
     Object.assign(body, {
-      source_kind: v.source_kind,
+      source_kind: 'published_result',
       source_id: v.source_id,
-      source_version: Number(v.source_version),
-      grade_state: v.grade_state,
+      grade_state: 'published',
       passed: v.passed === 'true',
-      transfer_corrected: v.transfer_corrected === 'true',
     });
   }
   if (family === 'prerequisite_waiver') {
-    Object.assign(body, { rule_version: Number(v.rule_version), evidence_id: v.evidence_id });
+    Object.assign(body, { evidence_id: v.evidence_id });
   }
   return body;
-}
-
-/** The latest record of each code, kept only when it is accepted. */
-export function acceptedEvidence(history: readonly Fact[]): Choice[] {
-  const latest = new Map<string, Fact>();
-  for (const fact of history) if (!latest.has(fact.criterion)) latest.set(fact.criterion, fact);
-  return [...latest.values()]
-    .filter((f) => f.state === 'accepted')
-    .map((f) => ({ id: f.id, label: `${f.criterion} (version ${f.version})` }));
 }

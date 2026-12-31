@@ -32,6 +32,13 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'security.retention_policy': 'security.retention_policy.draft.read',
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
+  // BM-242: one pending screen for four school nominations, non-release only.
+  // merge-receipts/verifier-univ-finish-b6fe755450.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.qualification_verification': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
+  'university.provider_admission': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
+  'university.prior_achievement': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
+  'university.waivers': 'BP-TERTIARY-QUAL-DRAFTLIST-001',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

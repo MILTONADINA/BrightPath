@@ -193,9 +193,11 @@ import {
   proveRetainedReportRefusal,
 } from './G3.3.delivery-wave-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
+import { proveQualification } from './G3.3.qualification-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
+  QUALIFICATION: proveQualification,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -274,6 +276,19 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // BM-242: four school-nominated families share these pending routes.
+  // merge-receipts/verifier-univ-finish-b6fe755450.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  QUALIFICATION: [
+    'university.qualification_policy.draft',
+    'university.qualification_policy.publish',
+    'university.qualification_policy.current.read',
+    'university.qualification_policy.drafts.list',
+    'university.qualification.programmes.list',
+    'university.qualification.subjects.list',
+    'university.qualification_record.record',
+    'university.qualification_record.list',
+  ],
   STUDENTS_LIST_READ: ['students.picker.list'],
   // Feature 38 FR-015: no role; the stored named grant alone admits.
   // Feature 77 FR-025 to FR-028: the school-named approver, in the service.
@@ -383,9 +398,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'release.authority.lookup',
   ],
   PROVISION: ['platform.tenant.provision'],
-  TEACHER_GRANT_READ: [
-    'assessments.assessment.read',
-  ],
+  TEACHER_GRANT_READ: ['assessments.assessment.read'],
   ASSESSMENT_LIST_READ: ['assessments.assessment.list'],
   SCHOOL: [
     'academic.assessment_assignment.list_mine',
@@ -749,6 +762,12 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
 const STEP_UP: readonly string[] = [
+  // BM-242: SCHOOL_DUTY before writes and replay.
+  // merge-receipts/verifier-univ-finish-b6fe755450.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'university.qualification_policy.draft',
+  'university.qualification_policy.publish',
+  'university.qualification_record.record',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',

@@ -12,8 +12,8 @@ import {
   Typography,
 } from '@mui/material';
 import { FieldsDialog } from '@/components/governed/FieldsDialog';
-import { currentPolicy, facts, send, subjects, type FamilyId } from './api';
-import { acceptedEvidence, factBody, factFields } from './fact-fields';
+import { evidenceChoices, currentPolicy, facts, send, subjects, type FamilyId } from './api';
+import { factBody, factFields } from './fact-fields';
 import { LoadProblem } from './LoadProblem';
 
 interface Props {
@@ -40,8 +40,8 @@ export function RecordsSection({ family, personLabel, programmeId }: Props) {
       policy: await currentPolicy(family, programmeId),
       history: (await facts(family, programmeId, subjectId)).data,
       achievements:
-        family === 'prerequisite_waiver'
-          ? (await facts('achievement', programmeId, subjectId)).data
+        family === 'prerequisite_waiver' || family === 'achievement'
+          ? (await evidenceChoices(family, programmeId, subjectId)).data
           : [],
     }),
   });
@@ -59,7 +59,7 @@ export function RecordsSection({ family, personLabel, programmeId }: Props) {
         label={personLabel}
         value={subjectId}
         onChange={(e) => setSubjectId(e.target.value)}
-        helperText={people.data.next_cursor ? 'Only the first 100 are listed.' : undefined}
+        helperText={!people.data.data.length ? 'No eligible people.' : undefined}
       >
         {people.data.data.map((p) => (
           <MenuItem key={p.id} value={p.id}>
@@ -73,7 +73,9 @@ export function RecordsSection({ family, personLabel, programmeId }: Props) {
       )}
       {records.isSuccess && (
         <>
-          {records.data.policy ? (
+          {records.data.policy && (family === 'achievement' || family === 'prerequisite_waiver') && !records.data.achievements.length ? (
+            <Alert severity="info">No current published evidence is available.</Alert>
+          ) : records.data.policy ? (
             <Button variant="contained" sx={{ minHeight: 48 }} onClick={() => setOpen(true)}>
               Record a decision
             </Button>
@@ -103,7 +105,7 @@ export function RecordsSection({ family, personLabel, programmeId }: Props) {
               fields={factFields(
                 family,
                 records.data.policy.codes,
-                acceptedEvidence(records.data.achievements)
+                records.data.achievements
               )}
               onClose={() => setOpen(false)}
               onSubmit={(values, intentId) =>

@@ -11,6 +11,7 @@ import {
   readTenantCourseVersions,
 } from './university-catalogue-reads.helper';
 import { validateProgrammeDraft } from '../academic/tertiary-registration.helper';
+import { requireOfferableProgramme } from '../institution-rules/academic-programme-read.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
 import type { CreateProgrammeDraftVersionDto } from './dto/tertiary-programme-draft.dto';
@@ -31,8 +32,8 @@ export interface ProgrammeDraftWriteResult {
 /**
  * UniversityProgrammeDraftService — FR-019 / BP-TERTIARY-PROGRAMME-VERSION-001.
  * Creates or supersedes one immutable same-leaf programme draft version in one
- * Serializable transaction: replay by intent, school scope, component existence,
- * the pure validation (same-leaf components, rule provenance, ordered interval,
+ * Serializable transaction: school scope, replay by intent, the programme record
+ * (STRUCT-PROG-004), component existence, the pure validation (same-leaf components, rule provenance, ordered interval,
  * stale base) and then the row plus its audit row. Prior versions are never changed.
  */
 @Injectable()
@@ -69,21 +70,7 @@ export class UniversityProgrammeDraftService {
     dto: CreateProgrammeDraftVersionDto,
   ): Promise<ProgrammeDraftWriteResult> {
     const tenantId = context.tenantId;
-    const prior = await tx.tertiary_programme_versions.findFirst({
-      where: { tenant_id: tenantId, intent_id: dto.intent_id },
-    });
-    if (prior) {
-      if (
-        prior.programme_key !== dto.programme_key ||
-        prior.organization_id !== dto.organization_id
-      ) {
-        throw new ConflictException({
-          code: 'INTENT_ID_REUSED',
-          message: 'intent_id was already used for a different programme draft',
-        });
-      }
-      return this.resultOf(prior, 'replayed');
-    }
+    // Before the replay: an answer about a stored version is school-scoped.
     if (
       !scopeCoversOrganization(context.organizationScope, dto.organization_id)
     ) {
@@ -91,6 +78,28 @@ export class UniversityProgrammeDraftService {
         code: 'PROGRAMME_DRAFT_SCHOOL_SCOPE_REFUSED',
         message: 'Your role is not scoped to this school',
       });
+    }
+    const prior = await tx.tertiary_programme_versions.findFirst({
+      where: {
+        tenant_id: tenantId,
+        organization_id: dto.organization_id,
+        intent_id: dto.intent_id,
+      },
+    });
+    if (prior) {
+      if (
+        prior.programme_key !== dto.programme_key ||
+        prior.organization_id !== dto.organization_id ||
+        // A row written before STRUCT-PROG-005 names no programme record.
+        (prior.academic_program_id !== null &&
+          prior.academic_program_id !== dto.academic_program_id.toLowerCase())
+      ) {
+        throw new ConflictException({
+          code: 'INTENT_ID_REUSED',
+          message: 'intent_id was already used for a different programme draft',
+        });
+      }
+      return this.resultOf(prior, 'replayed');
     }
     const school = await tx.organizations.findFirst({
       where: { id: dto.organization_id, tenant_id: tenantId },
@@ -102,6 +111,11 @@ export class UniversityProgrammeDraftService {
         message: 'The school is not defined for this tenant',
       });
     }
+    const programme = await requireOfferableProgramme(tx, {
+      tenantId,
+      organizationId: dto.organization_id,
+      programmeId: dto.academic_program_id,
+    });
 
     const components = [...new Set(dto.components ?? [])];
     const known = components.length
@@ -141,6 +155,7 @@ export class UniversityProgrammeDraftService {
         tenant_id: tenantId,
         organization_id: dto.organization_id,
         programme_key: dto.programme_key,
+        academic_program_id: programme.academic_program_id,
         version: verdict.version,
         components,
         rule_provenance: dto.rule_provenance ?? [],
@@ -160,7 +175,11 @@ export class UniversityProgrammeDraftService {
         resource_type: 'tertiary_programme_version',
         resource_id: row.id,
         school_id: dto.organization_id,
-        changes: { programme_key: dto.programme_key, version: verdict.version },
+        changes: {
+          programme_key: dto.programme_key,
+          academic_program_id: programme.academic_program_id,
+          version: verdict.version,
+        },
         status: 'success',
       },
     });

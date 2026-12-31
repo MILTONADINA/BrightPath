@@ -39,6 +39,10 @@ export class QualificationPageQueryDto {
   limit?: number;
   @ApiPropertyOptional() @IsOptional() @IsUUID() cursor?: string;
 }
+export class QualificationSubjectQueryDto extends QualificationPageQueryDto {
+  @ApiPropertyOptional() @IsOptional() @IsUUID() programme_id?: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() subject_id?: string;
+}
 export class QualificationProgrammeQueryDto {
   @ApiProperty() @IsUUID() programme_id!: string;
 }

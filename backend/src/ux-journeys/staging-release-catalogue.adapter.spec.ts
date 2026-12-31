@@ -66,6 +66,11 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
     );
     // Vocabulary only, grants decide who is answered: the manifest's rows, the
     // pending ids (FR-009d) and the named capabilities (FR-009a).
+    const qualification = 'BP-TERTIARY-QUAL-DRAFTLIST-001';
+    const records = recordScreenVocabulary();
+    expect(records.filter((id) => id === qualification)).toEqual([
+      qualification,
+    ]);
     const published = [
       'BP-ATTENDANCE-POLICY-001',
       // Reason: FR-009d publishes the pending ids here.
@@ -81,9 +86,9 @@ describe('ADR-007 2a / INV-AUTHZ-045 staging capability projection', () => {
       // Reason: the qualification record screen entry (J150-J156) is pending.
       // Ledger BM-242. Review file: docs/evidence/cloud-reports/b1229-b3-tertiary-qualification-rest-report.json
       // supervisor ruling 2026-12-23, owner confirms before main
-      'BP-TERTIARY-QUAL-DRAFTLIST-001',
+      qualification,
       ...Object.keys(SCHOOL_CAPABILITIES),
-      ...recordScreenVocabulary(),
+      ...records.filter((id) => id !== qualification),
       ...TENANT_OWNER_OPERATION_IDS,
     ].sort();
     await expect(catalogue.current('t1')).resolves.toEqual({

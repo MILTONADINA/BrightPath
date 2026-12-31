@@ -32,6 +32,7 @@ interface State {
   seq: number;
 }
 
+const PROGRAMME = 'e0000000-0000-4000-8000-00000000000e';
 const TENANT = 'tenant-1';
 const ACTOR = 'user-1';
 const SCHOOL = 'school-a';
@@ -58,6 +59,19 @@ function matches(row: Row, where: Record<string, unknown>): boolean {
 
 function buildPrisma(state: State) {
   const tx = {
+    academic_programs: {
+      findFirst: ({ where }: { where: Row }) =>
+        where.id === PROGRAMME ? { id: PROGRAMME } : null,
+    },
+    academic_programme_versions: {
+      groupBy: () => [{ programme_id: PROGRAMME, _max: { version_no: 1 } }],
+      findMany: () => [
+        { programme_id: PROGRAMME, version_no: 1, draft_id: 'd' },
+      ],
+    },
+    academic_programme_drafts: {
+      findMany: () => [{ id: 'd', is_offered: true }],
+    },
     organizations: {
       findFirst: ({ where }: { where: Row }) =>
         state.schools.find((s) => matches(s, where)) ?? null,
@@ -149,6 +163,7 @@ async function setup() {
     ({
       intent_id: PROG_V1_INTENT,
       organization_id: SCHOOL,
+      academic_program_id: PROGRAMME,
       programme_key: 'BSC-CS',
       base_version: 0,
       components: ['MTH101', 'PHY201'],
@@ -179,6 +194,7 @@ describe('FR-019 immutable programme draft versions (BP-TERTIARY-PROGRAMME-VERSI
     });
     expect(state.programmes).toHaveLength(1);
     expect(state.programmes[0]).toMatchObject({
+      academic_program_id: PROGRAMME,
       components: ['MTH101', 'PHY201'],
       rule_provenance: ['rule-catalogue-2027-01'],
     });
@@ -349,7 +365,11 @@ describe('FR-019 immutable programme draft versions (BP-TERTIARY-PROGRAMME-VERSI
     });
     const messages = validateSync(dto).map((e) => e.property);
     expect(messages).toEqual(
-      expect.arrayContaining(['programme_key', 'effective_from']),
+      expect.arrayContaining([
+        'programme_key',
+        'effective_from',
+        'academic_program_id',
+      ]),
     );
   });
 });

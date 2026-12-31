@@ -5,238 +5,36 @@
  * say who is signed in and take that request's snapshot. Prisma is an
  * in-memory double. No user_roles row exists.
  */
-import {
-  Logger,
-  ValidationPipe,
-  type ExecutionContext,
-  type INestApplication,
-} from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Logger, type INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { AuditService } from '../audit/audit.service';
-import { requestAuthorizationSnapshot } from '../auth/request-authorization-snapshot.helper';
-import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helper';
-import { SupabaseGuard } from '../auth/supabase.guard';
-import { PrismaModule } from '../prisma/prisma.module';
-import { PrismaService } from '../prisma/prisma.service';
 import { QUALIFICATION_APPROVERS } from './qualifications/qualification-contract';
-import { UniversityModule } from './university.module';
-
-type Row = Record<string, unknown>;
-
-const TENANT = 'a0000000-0000-4000-8000-00000000000a';
-const SCHOOL = 'b0000000-0000-4000-8000-00000000000b';
-const SIBLING = 'c0000000-0000-4000-8000-00000000000c';
-const PERSON = 'd0000000-0000-4000-8000-00000000000d';
-const PROGRAMME = 'e0000000-0000-4000-8000-00000000000e';
-const SIBLING_PROGRAMME = 'f0000000-0000-4000-8000-00000000000f';
-const STUDENT = '10000000-0000-4000-8000-000000000001';
-
-const operators: Record<string, (value: unknown, bound: unknown) => boolean> = {
-  in: (value, bound) => (bound as unknown[]).includes(value),
-  equals: (value, bound) => JSON.stringify(value) === JSON.stringify(bound),
-  has: (value, bound) => (value as unknown[]).includes(bound),
-  isEmpty: (value, bound) => ((value as unknown[]).length === 0) === bound,
-  lte: (value, bound) => (value as Date) <= (bound as Date),
-  gt: (value, bound) => value !== null && (value as Date) > (bound as Date),
-  not: (value, bound) => value !== bound,
-  is: (value, bound) => value !== null && matches(value as Row, bound as Row),
-  hasSome: (value, bound) =>
-    (bound as unknown[]).some((b) => (value as unknown[]).includes(b)),
-};
-
-function matches(row: Row, where: Row = {}): boolean {
-  return Object.entries(where).every(([key, condition]) => {
-    if (condition === undefined) return true;
-    if (key === 'AND')
-      return (condition as Row[]).every((part) => matches(row, part));
-    if (key === 'OR')
-      return (condition as Row[]).some((part) => matches(row, part));
-    if (key === 'NOT') return !matches(row, condition as Row);
-    const value = row[key] ?? null;
-    if (
-      condition === null ||
-      typeof condition !== 'object' ||
-      condition instanceof Date
-    )
-      return value === condition;
-    if (Object.keys(condition).some((k) => !(k in operators)))
-      return value !== null && matches(value as Row, condition as Row);
-    return Object.entries(condition).every(([operator, bound]) => {
-      const holds = operators[operator];
-      if (!holds) throw new Error(`unmodelled operator ${operator}`);
-      return holds(value, bound);
-    });
-  });
-}
-
-const table = (rows: Row[]) => {
-  const found = (query: { where?: Row; take?: number } = {}) =>
-    rows.filter((row) => matches(row, query.where)).slice(0, query.take);
-  return {
-    rows,
-    findMany: jest.fn((query?: { where?: Row; take?: number }) =>
-      Promise.resolve(found(query)),
-    ),
-    findFirst: jest.fn((query?: { where?: Row }) =>
-      Promise.resolve(found(query)[0] ?? null),
-    ),
-  };
-};
-
-const schoolRow = (id: string): Row => ({
-  id,
-  tenant_id: TENANT,
-  type: 'school',
-  is_active: true,
-  archived_at: null,
-  parent_organization_id: null,
-  schools: { tenant_id: TENANT, is_active: true },
-});
-
-let seq = 0;
-const grant = (over: Row): Row => ({
-  id: `grant-${String(++seq).padStart(4, '0')}`,
-  tenant_id: TENANT,
-  organization_id: SCHOOL,
-  scope_kind: 'SCHOOL',
-  principal_id: PERSON,
-  role: null,
-  operations: [],
-  purposes: [],
-  delegable: false,
-  mfa_condition: 'NONE',
-  status: 'ACTIVE',
-  effective_from: new Date(Date.now() - 60_000),
-  effective_to: null,
-  ...over,
-});
-/** A nomination as the approver routes store it: one operation, no role. */
-const nomination = (
-  family: keyof typeof QUALIFICATION_APPROVERS,
-  over: Row = {},
-) =>
-  grant({
-    operations: [`school.named_approver.${QUALIFICATION_APPROVERS[family]}`],
-    ...over,
-  });
-
-const programmeRow = (
-  id: string,
-  school: string,
-  name: string,
-  code: string,
-): Row => ({
-  id,
-  tenant_id: TENANT,
-  is_active: true,
-  name,
-  code,
-  academic_departments: {
-    tenant_id: TENANT,
-    faculties: { tenant_id: TENANT, organization_id: school },
-  },
-});
-
-function world() {
-  const reads = requestSnapshotReads({ tenantId: TENANT });
-  const accessGrants = table([grant({ role: 'teacher' })]);
-  const revocations = table([]);
-  const userRoles = table([]);
-  const prisma = {
-    ...reads,
-    user_roles: userRoles,
-    access_grants: accessGrants,
-    access_grant_revocations: revocations,
-    organizations: table([schoolRow(SCHOOL), schoolRow(SIBLING)]),
-    profiles: {
-      ...reads.profiles,
-      findFirst: jest.fn(() =>
-        Promise.resolve({ status: 'active', archived_at: null }),
-      ),
-      findMany: jest.fn(() => Promise.resolve([])),
-    },
-    access_duty_conflicts: table([]),
-    academic_programs: table([
-      programmeRow(PROGRAMME, SCHOOL, 'Computer Science', 'BSC-CS'),
-      programmeRow(SIBLING_PROGRAMME, SIBLING, 'Nursing', 'BSC-NUR'),
-    ]),
-    staff: table([]),
-    university_qualification_policy_drafts: table([]),
-    university_qualification_facts: table([]),
-    university_qualification_policies: table([]),
-    $executeRaw: jest.fn(() => Promise.resolve(1)),
-    // No duty-conflict rule is published; every other raw read is the clock.
-    $queryRaw: jest.fn((sql: unknown) =>
-      Promise.resolve(
-        JSON.stringify(sql).includes('access_duty_')
-          ? []
-          : ([{ epoch_ms: Date.now(), isolation: 'read committed' }] as Row[]),
-      ),
-    ),
-    $transaction: jest.fn(),
-  };
-  prisma.$transaction.mockImplementation(
-    (run: (tx: unknown) => Promise<unknown>) => run(prisma),
-  );
-  return { prisma, accessGrants, revocations, userRoles };
-}
+import {
+  ROOT,
+  TENANT,
+  SCHOOL,
+  SIBLING,
+  PERSON,
+  PROGRAMME,
+  SIBLING_PROGRAMME,
+  STUDENT,
+  grant,
+  nomination,
+  world,
+  qualificationApp,
+  type Row,
+} from './university-qualification-http.spec-helper';
 
 let app: INestApplication;
 let w: ReturnType<typeof world>;
-let actingFor: { actorSub?: string } = {};
-
 beforeAll(() => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 });
 afterAll(() => jest.restoreAllMocks());
 beforeEach(async () => {
-  actingFor = {};
   w = world();
-  const moduleRef = await Test.createTestingModule({
-    imports: [PrismaModule, UniversityModule],
-  })
-    .useMocker((token) => (token === AuditService ? {} : undefined))
-    .overrideProvider(PrismaService)
-    .useValue(w.prisma)
-    .overrideGuard(SupabaseGuard)
-    .useValue({
-      canActivate: async (context: ExecutionContext) => {
-        const req = context.switchToHttp().getRequest<{ user: object }>();
-        req.user = {
-          sub: PERSON,
-          tenant_id: TENANT,
-          sessionId: 'session-1',
-          ...actingFor,
-        };
-        w.prisma.profiles.findUnique.mockResolvedValue({
-          tenant_id: TENANT,
-          organization_id: SCHOOL,
-          status: 'active',
-          updated_at: new Date(),
-          must_change_password: false,
-        });
-        await requestAuthorizationSnapshot(w.prisma as never, req, {
-          subjectId: PERSON,
-          sessionId: 'session-1',
-        });
-        return true;
-      },
-    })
-    .compile();
-  app = moduleRef.createNestApplication({ logger: false });
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
-  await app.init();
+  app = await qualificationApp(w);
 });
 afterEach(() => app.close());
-
-const ROOT = '/university/governance/qualifications';
 
 describe.each(
   Object.keys(QUALIFICATION_APPROVERS) as Array<
@@ -254,6 +52,187 @@ describe.each(
     expect(response.status).toBe(200);
     expect(response.body.pagination).toBe('LIVE_KEYSET');
     expect(w.userRoles.rows).toHaveLength(0);
+  });
+
+  it.each(['drafts', 'publications', 'facts'])(
+    'refuses missing and expired proof before %s',
+    async (path) => {
+      w.accessGrants.rows.push(nomination(family));
+      const proofs = w.prisma.session_reauth_proofs.rows;
+      const proof = proofs.pop()!;
+      const write = () =>
+        request(app.getHttpServer()).post(`${ROOT}/${family}/${path}`).send({});
+      await write().expect(403);
+      proofs.push({ ...proof, authenticated_at: new Date(0) });
+      await write().expect(403);
+      expect(w.prisma.session_reauth_proofs.findFirst).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('retries the same draft once, separates publication and records one decision', async () => {
+    const { prisma } = w;
+    const scope = { tenant_id: TENANT, organization_id: SCHOOL };
+    const actor = '30000000-0000-4000-8000-000000000003';
+    w.accessGrants.rows.push(
+      nomination(family),
+      grant({ principal_id: actor, role: 'teacher' }),
+      nomination(family, { principal_id: actor }),
+    );
+    const base = { reason: 'review', evidence: ['record'] };
+    const post = (path: string, body: Row) =>
+      request(app.getHttpServer())
+        .post(`${ROOT}/${family}/${path}`)
+        .send({ ...base, ...body });
+    const draft = () =>
+      post('drafts', {
+        intent_id: 'draft-1',
+        programme_id: PROGRAMME,
+        codes: ['A'],
+        effective_from: '2020-01-01T00:00:00Z',
+        effective_to: '2099-01-01T00:00:00Z',
+      });
+    const proofs = prisma.session_reauth_proofs.rows;
+    const proof = proofs.pop()!;
+    await draft().expect(403);
+    expect(prisma.university_qualification_policy_drafts.rows).toHaveLength(0);
+    proofs.push(proof);
+    const first = await draft().expect(200);
+    expect((await draft().expect(200)).body.id).toBe(first.body.id);
+    expect(prisma.university_qualification_policy_drafts.rows).toHaveLength(1);
+    const publish = () =>
+      post('publications', { intent_id: 'publish-1', draft_id: first.body.id });
+    await publish().expect(422);
+    expect(prisma.university_qualification_policies.rows).toHaveLength(0);
+    w.person = actor;
+    await publish().expect(403);
+    proofs.push({ ...proof, user_id: actor });
+    const drafts = prisma.university_qualification_policy_drafts.rows;
+    drafts.unshift({ ...drafts[0], id: STUDENT });
+    await publish().expect(409);
+    drafts.shift();
+    expect(prisma.university_qualification_policies.rows).toHaveLength(0);
+    await publish().expect(200);
+    await publish().expect(200);
+    expect(prisma.university_qualification_policies.rows).toHaveLength(1);
+    prisma.staff.rows.push({
+      ...scope,
+      id: STUDENT,
+      user_id: STUDENT,
+      employment_status: 'active',
+    });
+    prisma.students.rows.push({
+      ...scope,
+      id: STUDENT,
+      profile_id: STUDENT,
+      current_status: 'active',
+    });
+    prisma.learner_record_versions.rows.push({
+      ...scope,
+      id: PERSON,
+      family: 'student-achievement',
+      student_id: STUDENT,
+      record_id: PERSON,
+      record_version: 2,
+      action: 'SET',
+      publication: { ...scope, published_at: new Date(0) },
+      achievement: { ...scope, title: 'Merit' },
+    });
+    prisma.tertiary_catalogue_publications.rows.push({
+      ...scope,
+      manifest: [{ kind: 'course', id: 'B', reviewed: true }],
+      created_at: new Date(),
+    });
+    prisma.tertiary_course_versions.rows.push({
+      ...scope,
+      id: PERSON,
+      course_key: 'B',
+      prerequisites: ['A'],
+      version: 7,
+      created_at: new Date(0),
+    });
+    if (family === 'prerequisite_waiver')
+      prisma.university_qualification_facts.rows.push({
+        ...scope,
+        id: PERSON,
+        family: 'achievement',
+        subject_id: STUDENT,
+        programme_id: PROGRAMME,
+        criterion: 'A',
+        version: 2,
+        state: 'accepted',
+        effective_from: new Date(0),
+        effective_to: new Date('2099-01-01'),
+      });
+    const record = () =>
+      post('facts', {
+        intent_id: 'fact-1',
+        programme_id: PROGRAMME,
+        subject_id: STUDENT,
+        criterion: 'A',
+        state: 'accepted',
+        effective_to: '2098-01-01T00:00:00Z',
+        ...(family === 'achievement'
+          ? {
+              source_kind: 'published_result',
+              source_id: PERSON,
+              passed: true,
+              grade_state: 'published',
+            }
+          : {}),
+        ...(family === 'prerequisite_waiver' ? { evidence_id: PERSON } : {}),
+      });
+    if (family === 'achievement') {
+      const source = prisma.learner_record_versions.rows[0];
+      source.organization_id = SIBLING;
+      await record().expect(422);
+      source.organization_id = SCHOOL;
+    }
+    if (family === 'prerequisite_waiver') {
+      const publication = prisma.tertiary_catalogue_publications.rows[0];
+      publication.organization_id = SIBLING;
+      await record().expect(422);
+      publication.organization_id = SCHOOL;
+    }
+    proofs.pop();
+    await record().expect(403);
+    expect(prisma.audit_logs.rows).toHaveLength(2);
+    proofs.push({ ...proof, user_id: actor });
+    const saved = await record().expect(200);
+    expect((await record().expect(200)).body.id).toBe(saved.body.id);
+    if (family === 'achievement')
+      expect(prisma.university_qualification_facts.rows[0].source_version).toBe(
+        2,
+      );
+    if (family === 'prerequisite_waiver')
+      expect(prisma.university_qualification_facts.rows[0].rule_version).toBe(
+        7,
+      );
+    expect(prisma.audit_logs.rows).toHaveLength(3);
+    proofs.length = 0;
+    await record().expect(403);
+    expect(w.userRoles.rows).toHaveLength(0);
+  });
+
+  it('refuses a different tenant nomination', async () => {
+    w.accessGrants.rows.push(nomination(family, { tenant_id: SIBLING }));
+    await get().expect(403);
+  });
+
+  it('refuses a role label alone', async () => {
+    w.accessGrants.rows.length = 0;
+    w.userRoles.rows.push({
+      user_id: PERSON,
+      tenant_id: TENANT,
+      organization_id: SCHOOL,
+      role: 'admin',
+    });
+    await get().expect(403);
+  });
+
+  it('refuses support even with a nomination', async () => {
+    w.actingFor = { actorSub: SIBLING };
+    w.accessGrants.rows.push(nomination(family));
+    await get().expect(403);
   });
 
   it('refuses a staff member with no nomination', async () => {
@@ -276,6 +255,73 @@ describe.each(
     await get().expect(403);
   });
 });
+
+it('never labels staff from a sibling profile', async () => {
+  w.accessGrants.rows.push(nomination('lecturer_qualification'));
+  w.prisma.staff.rows.push({
+    tenant_id: TENANT,
+    organization_id: SCHOOL,
+    employment_status: 'active',
+    id: STUDENT,
+    user_id: STUDENT,
+    staff_number: 'S1',
+  });
+  w.prisma.profiles.rows.push({
+    tenant_id: TENANT,
+    organization_id: SIBLING,
+    id: STUDENT,
+    full_name: 'Sibling',
+    status: 'active',
+  });
+  const res = await request(app.getHttpServer())
+    .get(`${ROOT}/lecturer_qualification/subjects`)
+    .expect(200);
+  expect(res.body.data).toEqual([{ id: STUDENT, label: 'Unnamed (S1)' }]);
+});
+
+it.each(['achievement', 'prerequisite_waiver'] as const)(
+  'returns minimal %s choices with only that grant',
+  async (family) => {
+    w.accessGrants.rows.push(nomination(family));
+    const scope = { tenant_id: TENANT, organization_id: SCHOOL };
+    w.prisma.students.rows.push({
+      ...scope,
+      id: STUDENT,
+      current_status: 'active',
+      profile_id: STUDENT,
+    });
+    w.prisma.learner_record_versions.rows.push({
+      ...scope,
+      id: PERSON,
+      family: 'student-achievement',
+      student_id: STUDENT,
+      record_id: PERSON,
+      record_version: 2,
+      action: 'SET',
+      publication: { ...scope, published_at: new Date(0) },
+      achievement: { ...scope, title: 'Merit' },
+    });
+    w.prisma.university_qualification_facts.rows.push({
+      ...scope,
+      id: PERSON,
+      family: 'achievement',
+      subject_id: STUDENT,
+      programme_id: PROGRAMME,
+      criterion: 'Merit',
+      version: 2,
+      state: 'accepted',
+      effective_from: new Date(0),
+      effective_to: new Date('2099-01-01'),
+      reason: 'Private',
+    });
+    const res = await request(app.getHttpServer())
+      .get(
+        `${ROOT}/${family}/subjects?subject_id=${STUDENT}&programme_id=${PROGRAMME}`,
+      )
+      .expect(200);
+    expect(res.body.data).toEqual([{ id: PERSON, label: 'Merit (v2)' }]);
+  },
+);
 
 describe('the programme picker', () => {
   const get = () => request(app.getHttpServer()).get(`${ROOT}/programmes`);
@@ -332,7 +378,7 @@ describe('a programme of a sibling school', () => {
 
   it('stays closed to a support session that holds the nomination', async () => {
     w.accessGrants.rows.push(nomination('achievement'));
-    actingFor = { actorSub: '20000000-0000-4000-8000-000000000002' };
+    w.actingFor = { actorSub: '20000000-0000-4000-8000-000000000002' };
     await request(app.getHttpServer()).get(`${ROOT}/programmes`).expect(403);
     await draft(PROGRAMME).expect(403);
   });

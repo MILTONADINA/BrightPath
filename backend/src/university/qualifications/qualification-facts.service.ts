@@ -56,7 +56,7 @@ export class QualificationFactsService {
       const basis =
         dto.state === 'revoked' && prior
           ? carriedFrom(prior)
-          : await admissionBasis(tx, scope, family, dto, now);
+          : await admissionBasis(tx, scope, family, dto, now, actor.userId);
       if (basis.subject_person_id === actor.userId)
         refuse('QUALIFICATION_SELF_APPROVAL_REFUSED');
       const row = await tx.university_qualification_facts.create({

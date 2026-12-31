@@ -36,6 +36,8 @@ export function matches(row: Row, where: Row = {}): boolean {
       if (c.gte !== undefined) return value != null && cmp(value, c.gte) >= 0;
       if (c.lt !== undefined) return value != null && cmp(value, c.lt) < 0;
       if (c.gt !== undefined) return value != null && cmp(value, c.gt) > 0;
+      if (value && typeof value === 'object')
+        return matches(value as Row, cond as Row);
     }
     return value === cond;
   });
@@ -109,19 +111,22 @@ export function buildTertiaryPrisma(tables: Tables, counter = { n: 0 }) {
       return { count: data.length };
     },
     groupBy: ({ by, where }: { by: string[]; where?: Row }) => {
-      const groups = new Map<string, { key: Row; n: number }>();
+      const groups = new Map<string, { key: Row; n: number; max?: number }>();
       for (const r of (tables[name] ?? []).filter((x) => matches(x, where))) {
         const id = JSON.stringify(by.map((k) => r[k]));
         const g = groups.get(id) ?? {
           key: Object.fromEntries(by.map((k) => [k, r[k]])),
           n: 0,
         };
+        if (typeof r.version_no === 'number')
+          g.max = Math.max(g.max ?? 0, r.version_no);
         g.n += 1;
         groups.set(id, g);
       }
       return [...groups.values()].map((g) => ({
         ...g.key,
         _count: { _all: g.n },
+        ...(g.max ? { _max: { version_no: g.max } } : {}),
       }));
     },
     create: ({ data }: { data: Row }) => {

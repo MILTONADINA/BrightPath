@@ -168,14 +168,46 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
-  [UniversityQualificationFactsController, 'programmes', 'QualificationNamedApprover'],
-  [UniversityQualificationFactsController, 'subjects', 'QualificationNamedApprover'],
-  [UniversityQualificationFactsController, 'record', 'QualificationNamedApprover'],
-  [UniversityQualificationFactsController, 'list', 'QualificationNamedApprover'],
-  [UniversityQualificationPoliciesController, 'draft', 'QualificationNamedApprover'],
-  [UniversityQualificationPoliciesController, 'publish', 'QualificationNamedApprover'],
-  [UniversityQualificationPoliciesController, 'current', 'QualificationNamedApprover'],
-  [UniversityQualificationPoliciesController, 'drafts', 'QualificationNamedApprover'],
+  [
+    UniversityQualificationFactsController,
+    'programmes',
+    'QualificationNamedApprover',
+  ],
+  [
+    UniversityQualificationFactsController,
+    'subjects',
+    'QualificationNamedApprover',
+  ],
+  [
+    UniversityQualificationFactsController,
+    'record',
+    'QualificationNamedApprover',
+  ],
+  [
+    UniversityQualificationFactsController,
+    'list',
+    'QualificationNamedApprover',
+  ],
+  [
+    UniversityQualificationPoliciesController,
+    'draft',
+    'QualificationNamedApprover',
+  ],
+  [
+    UniversityQualificationPoliciesController,
+    'publish',
+    'QualificationNamedApprover',
+  ],
+  [
+    UniversityQualificationPoliciesController,
+    'current',
+    'QualificationNamedApprover',
+  ],
+  [
+    UniversityQualificationPoliciesController,
+    'drafts',
+    'QualificationNamedApprover',
+  ],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {

@@ -35,6 +35,14 @@ export class CreateProgrammeDraftVersionDto {
   @IsUUID()
   organization_id!: string;
 
+  @ApiProperty({
+    format: 'uuid',
+    description:
+      'Academic-programmes record this version belongs to: of this school, published, in force and offered',
+  })
+  @IsUUID()
+  academic_program_id!: string;
+
   @ApiProperty({ maxLength: 64, example: 'BSC-CS' })
   @IsString()
   @IsNotEmpty()

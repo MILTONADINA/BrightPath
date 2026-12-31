@@ -167028,6 +167028,22 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "programme_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subject_id",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -343909,6 +343925,11 @@
             "format": "uuid",
             "description": "Leaf school owning the programme"
           },
+          "academic_program_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Academic-programmes record this version belongs to: of this school, published, in force and offered"
+          },
           "programme_key": {
             "type": "string",
             "maxLength": 64,
@@ -343948,6 +343969,7 @@
         "required": [
           "intent_id",
           "organization_id",
+          "academic_program_id",
           "programme_key",
           "base_version",
           "effective_from"

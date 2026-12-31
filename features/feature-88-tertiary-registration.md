@@ -41,6 +41,11 @@
 **Independent test:** Race the last seat while a prerequisite result is corrected; commit only if the snapshot and atomic capacity remain valid. Mutate each predicate separately; each refuses before reservation  
 **Acceptance scenarios:** see ### US-88.3 under Acceptance Criteria
 
+### Qualification records — FR-004, FR-016 and FR-019 (PROVISIONAL)
+
+- AC1: Only the current school nominee may draft, publish another person's draft or decide a record. Require fresh school-duty proof before each write and replay. Refuse support sessions and cross-school labels. A refused intent can be retried without duplicating a decision.
+- AC2: From the menu, page through programmes and subjects. Bind programme versions to an offered school programme. Select published learner achievements for prior achievement and show waiver nominees only the learner’s current accepted evidence choices. Resolve versions on the server; unavailable provenance blocks acceptance.
+
 ### US-88.4: Prerequisites come from immutable catalogue and achievement versions with explainable outcomes
 **As a** learner or advisor  
 **I want to** prerequisite decisions to record the exact rule and evidence and to show a safe unmet-rule or appeal outcome  

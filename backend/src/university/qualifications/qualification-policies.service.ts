@@ -90,14 +90,21 @@ export class QualificationPoliciesService {
       const draft = await tx.university_qualification_policy_drafts.findFirst({
         where: { ...scope, family, id: dto.draft_id },
       });
-      if (!draft) refuse('QUALIFICATION_DRAFT_REQUIRED');
+      if (!draft?.actor_id) refuse('QUALIFICATION_DRAFT_REQUIRED');
       if (draft.actor_id === actor.userId)
         refuse('QUALIFICATION_SELF_APPROVAL_REFUSED');
+      await requireProgramme(tx, scope, draft.programme_id);
       const head = await tx.university_qualification_policies.findFirst({
         where: { ...scope, family, programme_id: draft.programme_id },
         orderBy: { version: 'desc' },
       });
       if (draft.supersedes_id !== (head?.id ?? null)) conflict();
+      const newest = await tx.university_qualification_policy_drafts.findFirst({
+        where: { ...scope, family, programme_id: draft.programme_id },
+        orderBy: [{ created_at: 'desc' }, { id: 'asc' }],
+        select: { id: true },
+      });
+      if (newest?.id !== draft.id) conflict();
       const now = new Date();
       if (draft.effective_to <= now) refuse('QUALIFICATION_WINDOW_INVALID');
       const row = await tx.university_qualification_policies.create({

@@ -52,7 +52,7 @@ describe('university complete reads', () => {
       programme_id: 'ap',
       subject_id: 'st',
       criterion: `C${i}`,
-      version: 1,
+      version: i + 1,
       state: 'accepted',
       passed: true,
       grade_state: 'published',
@@ -62,9 +62,11 @@ describe('university complete reads', () => {
       effective_to: new Date('2099-01-01'),
       created_at: new Date(i),
     }));
+    rows.push({ ...rows[total - 1], id: 'z', version: 1, state: 'revoked' });
     const tx = { university_qualification_facts: pagedModel(rows) } as never;
     const got = await readAchievementEvidence(tx, leaf, 'st', ['C1']);
     expect(got).toHaveLength(total);
+    expect(got[0].achievement_version).toBe(total);
     expect(got[0].course_key).toBe(`C${total - 1}`);
   });
 
@@ -90,8 +92,22 @@ describe('provably bounded university reads pass a take', () => {
   });
 
   it('decidePrerequisites walks waiver records in bounded pages', async () => {
-    const empty = { findMany: jest.fn().mockResolvedValue([]) };
-    const waivers = { findMany: jest.fn().mockResolvedValue([]) };
+    const page = Array.from(
+      { length: UNIVERSITY_READ_BUDGET.pageSize },
+      (_, i) => ({
+        id: `w${i}`,
+        version: 1,
+        state: 'revoked',
+        criterion: 'A',
+      }),
+    );
+    const waivers = {
+      findMany: jest
+        .fn()
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce(page)
+        .mockResolvedValue([]),
+    };
     const { decidePrerequisites } =
       await import('./university-prerequisite-evaluation.helper');
     await decidePrerequisites(
@@ -103,6 +119,23 @@ describe('provably bounded university reads pass a take', () => {
       { prerequisites: ['A', 'B'], version: 1 },
       { client: 1, live: 1 },
     );
-    expect(waivers.findMany.mock.calls[0][0].take).toBeGreaterThan(0);
+    const reads = waivers.findMany.mock.calls
+      .map(([query]) => query)
+      .filter((query) => query.where.family === 'prerequisite_waiver');
+    const first = {
+      where: {
+        ...leaf,
+        family: 'prerequisite_waiver',
+        subject_id: 'st',
+        criterion: { in: ['A', 'B'] },
+      },
+      orderBy: { id: 'asc' },
+      take: UNIVERSITY_READ_BUDGET.pageSize,
+    };
+    expect(reads).toEqual([
+      first,
+      { ...first, cursor: { id: page[page.length - 1].id }, skip: 1 },
+    ]);
+    expect(reads[0].take).toBeGreaterThan(0);
   });
 });

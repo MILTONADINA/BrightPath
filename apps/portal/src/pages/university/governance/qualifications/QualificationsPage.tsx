@@ -52,7 +52,6 @@ export default function QualificationsPage() {
             label="Programme"
             value={programmeId}
             onChange={(e) => setProgrammeId(e.target.value)}
-            helperText={list.data.next_cursor ? 'Only the first 100 are listed.' : undefined}
             sx={{ mb: 2 }}
           >
             {list.data.data.map((p) => (

@@ -62,6 +62,7 @@ export class ConductSafetyAssignmentReadService {
     ) =>
       conductCeremonyMandate(this.prisma, reader, organizationId, family, at);
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: page.map((row) => ({
         ...row,
         user_name: names.get(row.user_id) ?? null,

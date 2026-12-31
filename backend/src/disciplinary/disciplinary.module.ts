@@ -4,6 +4,7 @@ import { DisciplinaryHearingsController } from './disciplinary-hearings.controll
 import { DisciplinarySanctionsController } from './disciplinary-sanctions.controller';
 import { DisciplinaryActionsController } from './disciplinary-actions.controller';
 import { DisciplinaryCounselingController } from './disciplinary-counseling.controller';
+import { ConductSafetyAssignmentReadModule } from './conduct/conduct-safety-assignment-read.module';
 import { ConductIntakeController } from './conduct/conduct-intake.controller';
 import { ConductIntakeService } from './conduct/conduct-intake.service';
 import { ConductAuthorityController } from './conduct/conduct-authority.controller';
@@ -74,7 +75,12 @@ export const DISCIPLINARY_COUNSELING_CONTROLLERS = familyControllersInBuild(
 );
 
 @Module({
-  imports: [PrismaModule, CounselingAuthorityModule, ApproverGrantsModule],
+  imports: [
+    ConductSafetyAssignmentReadModule,
+    PrismaModule,
+    CounselingAuthorityModule,
+    ApproverGrantsModule,
+  ],
   controllers: [
     DisciplinaryController,
     DisciplinaryActionsController,

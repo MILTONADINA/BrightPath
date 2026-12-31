@@ -27,7 +27,10 @@ export class ConductPurposeGrantRowDto {
 }
 
 export class ConductPurposeGrantPageDto {
-  @ApiProperty({ type: [ConductPurposeGrantRowDto] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [ConductPurposeGrantRowDto], maxItems: 100 })
   @Type(() => ConductPurposeGrantRowDto)
   data!: ConductPurposeGrantRowDto[];
 
@@ -45,7 +48,10 @@ export class ConductAuthorityCandidateDto {
 }
 
 export class ConductAuthorityCandidatePageDto {
-  @ApiProperty({ type: [ConductAuthorityCandidateDto] })
+  @ApiProperty({ enum: ['LIVE_KEYSET'] })
+  pagination!: 'LIVE_KEYSET';
+
+  @ApiProperty({ type: [ConductAuthorityCandidateDto], maxItems: 100 })
   @Type(() => ConductAuthorityCandidateDto)
   data!: ConductAuthorityCandidateDto[];
 

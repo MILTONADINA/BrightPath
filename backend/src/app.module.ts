@@ -207,7 +207,6 @@ import { LearnerMembershipModule } from './learner-membership/learner-membership
 import { WaveNWiringModule } from './wiring/wave-n.wiring.module';
 import { ApiReplayModule } from './common/api-replay/api-replay.module';
 import { PrivacyRightsModule } from './privacy-rights/privacy-rights.module';
-import { ConductSafetyAssignmentReadModule } from './disciplinary/conduct/conduct-safety-assignment-read.module';
 import { WaveA1WiringModule } from './wiring/wave-a1.wiring.module';
 import { WaveA2WiringModule } from './wiring/wave-a2.wiring.module';
 import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prerequisite-reads.wiring.module';
@@ -430,7 +429,6 @@ import { EnrolmentPrerequisiteReadsWiringModule } from './wiring/enrolment-prere
     ApiReplayModule,
     PrivacyRightsModule,
     WaveA1WiringModule,
-    ConductSafetyAssignmentReadModule,
     WaveA2WiringModule,
     EnrolmentPrerequisiteReadsWiringModule,
   ],

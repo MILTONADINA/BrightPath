@@ -75,6 +75,7 @@ export class ConductAuthorityReadService {
       page.map((row) => row.principal_id),
     );
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: page.map((row) => ({
         ...row,
         principal_name: names.get(row.principal_id) ?? null,
@@ -144,6 +145,7 @@ export class ConductAuthorityReadService {
         });
     }
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data,
       nextCursor: scanned.length > limit ? page[page.length - 1] : null,
     };

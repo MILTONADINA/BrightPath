@@ -3,6 +3,8 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { feePolicyWriteScopeWhere } from './fee-policy-scope.helper';
 import { lacksFrozenFrequency } from './fee-policy-publish.helper';
+import { withFeeCatalogLock } from './fee-catalog-lock.helper';
+import { requireFeeWriteGrant } from './fee-write-grant.helper';
 
 /** The published version of this draft's policy at this revision, if one is committed and in scope. */
 export async function findFrozenVersion(
@@ -25,6 +27,27 @@ export async function findFrozenVersion(
       revision,
       ...feePolicyWriteScopeWhere(scope),
     },
+  });
+}
+
+/** FR-019.l: the loser of a race is answered only while it may still publish. */
+export function answerFrozenVersion<
+  Version extends { organization_id: string | null },
+>(
+  prisma: PrismaService,
+  tenantId: string,
+  userId: string,
+  frozen: Version,
+): Promise<Version> {
+  return withFeeCatalogLock(prisma, tenantId, async (tx) => {
+    await requireFeeWriteGrant(
+      tx,
+      tenantId,
+      frozen.organization_id,
+      userId,
+      'finance.fee.publish',
+    );
+    return frozen;
   });
 }
 

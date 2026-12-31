@@ -280,7 +280,11 @@ function request(row: Row, extra: Rec = {}): Req {
     tenantId: TENANT_A,
     principalTenantId: TENANT_A,
     leafSchoolId: LEAF_A1,
-    profile: { ...session.profile, tenantId: TENANT_A, organizationId: LEAF_A1 },
+    profile: {
+      ...session.profile,
+      tenantId: TENANT_A,
+      organizationId: LEAF_A1,
+    },
     roleRows: [],
   };
   attachSnapshot(req, snapshot);

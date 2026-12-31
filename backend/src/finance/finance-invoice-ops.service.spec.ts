@@ -4,6 +4,12 @@ import { FinanceInvoiceOpsService } from './finance-invoice-ops.service';
 import { InvoicesService } from './invoices.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { feeGrantRows } from './fee-grant.spec-helper';
+
+jest.mock('../auth/role-grants/session-second-factor', () => ({
+  ...jest.requireActual<object>('../auth/role-grants/session-second-factor'),
+  sessionFactorProven: () => true,
+}));
 
 const U = 'user-1';
 const T = 'tenant-1';
@@ -21,8 +27,11 @@ describe('FinanceInvoiceOpsService', () => {
   let prisma: any;
   let invoices: { create: jest.Mock };
 
+  let frequency: string;
   beforeEach(async () => {
+    frequency = 'annual';
     prisma = {
+      ...feeGrantRows('school-1'),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       tenants: {
         findUnique: jest
@@ -87,6 +96,7 @@ describe('FinanceInvoiceOpsService', () => {
                 return {
                   fee_structure_id: id,
                   name: fee?.name ?? 'Retired fee',
+                  billing_frequency: frequency,
                   amount: new Prisma.Decimal(
                     (fee?.amount as Prisma.Decimal.Value) ?? 1,
                   ).toFixed(2),
@@ -356,6 +366,7 @@ describe('FinanceInvoiceOpsService', () => {
   });
 
   it('persists each logical student obligation once across concurrent bulk replays', async () => {
+    frequency = 'per_term';
     prisma.fee_structures.findMany.mockResolvedValue([
       fee('f1', 'Tuition', 8000),
     ]);
@@ -637,6 +648,7 @@ describe('FinanceInvoiceOpsService', () => {
   });
 
   it('rejects a term or fee outside the selected academic year before writes', async () => {
+    frequency = 'per_term';
     prisma.terms.findFirst.mockResolvedValueOnce(null);
     prisma.fee_structures.findMany.mockResolvedValueOnce([
       fee('f1', 'Tuition', 8000),

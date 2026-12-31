@@ -1,3 +1,4 @@
+import { FinanceCollectionCapabilityService } from '../finance-collection/finance-collection-capability.service';
 import { ExecutionContext, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Prisma } from '@prisma/client';
@@ -158,6 +159,10 @@ export async function invoiceFindingsHarness() {
         inject: [PrismaService],
       },
       FeeStructuresService,
+      {
+        provide: FinanceCollectionCapabilityService,
+        useValue: { organizationsWith: () => Promise.resolve([]) },
+      },
       { provide: LegacySettlementDelegationService, useValue: {} },
     ],
   })

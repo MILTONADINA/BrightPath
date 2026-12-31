@@ -4,7 +4,10 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { withFeeCatalogLock } from './fee-catalog-lock.helper';
+import {
+  FEE_PUBLICATION_TRANSACTION,
+  withFeeCatalogLock,
+} from './fee-catalog-lock.helper';
 import { requireFeeWriteGrant, feePrewrite } from './fee-write-grant.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -27,6 +30,7 @@ import {
 import { assertOneTerm, lockFeeItems } from './fee-policy-items.helper';
 import { resolveDraftLines } from './fee-policy-lines.helper';
 import {
+  answerFrozenVersion,
   findFrozenVersion,
   findRetriedVersion,
 } from './fee-policy-frozen.helper';
@@ -48,18 +52,22 @@ export class FeePolicyPublishService {
     tenantId: string,
   ) {
     try {
-      return await withFeeCatalogLock(this.prisma, tenantId, (tx) =>
-        feePrewrite((writing) =>
-          this.publishInTransaction(
-            tx,
-            userId,
-            id,
-            dto.expected_revision,
-            scope,
-            tenantId,
-            writing,
+      return await withFeeCatalogLock(
+        this.prisma,
+        tenantId,
+        (tx) =>
+          feePrewrite((writing) =>
+            this.publishInTransaction(
+              tx,
+              userId,
+              id,
+              dto.expected_revision,
+              scope,
+              tenantId,
+              writing,
+            ),
           ),
-        ),
+        FEE_PUBLICATION_TRANSACTION,
       );
     } catch (error) {
       if (
@@ -75,16 +83,7 @@ export class FeePolicyPublishService {
           tenantId,
         );
         if (frozen && !lacksFrozenFrequency(frozen.lines)) {
-          return withFeeCatalogLock(this.prisma, tenantId, async (tx) => {
-            await requireFeeWriteGrant(
-              tx,
-              tenantId,
-              frozen.organization_id,
-              userId,
-              'finance.fee.publish',
-            );
-            return frozen;
-          });
+          return answerFrozenVersion(this.prisma, tenantId, userId, frozen);
         }
         throw feePolicyRevisionConflict();
       }

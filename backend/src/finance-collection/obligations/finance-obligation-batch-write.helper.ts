@@ -1,7 +1,11 @@
 import { Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { resolveFeeCalendar } from '../../finance/fee-calendar.helper';
-import { FeeAuthorityLost, feePrewrite, requireFeeWriteGrant } from '../../finance/fee-write-grant.helper';
+import {
+  FeeAuthorityLost,
+  feePrewrite,
+  requireFeeWriteGrant,
+} from '../../finance/fee-write-grant.helper';
 import { lockFinanceTenantWriter } from '../../finance/finance-exact-relation-guard.helper';
 import { withNaturalKeyLock } from '../../common/natural-key-lock.helper';
 import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
@@ -68,110 +72,124 @@ export async function captureBatch(
     prisma,
     'finance-obligation-batches',
     [tenantId],
-    (tx) => feePrewrite(async (writing) => {
-      const replay = await tx.finance_obligation_batches.findFirst({
-        where: {
-          tenant_id: tenantId,
-          intent_id: dto.intent_id,
-          organization_id: { in: scope.organizationIds },
-        },
-      });
-      if (replay) {
-        assertSameIntent(replay.semantic_digest, digest);
-        await requireFeeWriteGrant(tx,tenantId,replay.organization_id,actor.actorId,'finance.invoice.issue',replay.created_by);
-        return replay;
-      }
-      const version = await loadPublishedVersion(
-        tx,
-        tenantId,
-        scope,
-        dto.fee_policy_version_id,
-      );
-      await assertLatestVersion(tx, tenantId, version);
-      const termId = dto.term_id ?? null;
-      await resolveFeeCalendar(tx, {
-        tenantId,
-        organizationId: version.organizationId,
-        academicYearId: version.academicYearId,
-        termId,
-      });
-      assertLinesMatchTerm(version.lines, termId);
-      const dueDate = computeDueDate(
-        issueDate,
-        version.dueRule,
-        version.dueOffset,
-      );
-      const members = await captureCohort(tx, tenantId, version, termId);
-      const linkages = await payers.linkagesFor(
-        tenantId,
-        version.organizationId,
-        members.map((m) => m.student_id),
-      );
-      const batchId = randomUUID();
-      await requireFeeWriteGrant(tx,tenantId,version.organizationId,actor.actorId,'finance.invoice.issue');
-      const now = new Date();
-      writing();
-      const batch = await tx.finance_obligation_batches.create({
-        data: {
-          id: batchId,
-          tenant_id: tenantId,
-          organization_id: version.organizationId,
-          intent_id: dto.intent_id,
-          semantic_digest: digest,
-          fee_policy_version_id: version.id,
-          academic_year_id: version.academicYearId,
-          term_id: termId,
-          currency: version.currency,
-          issue_date: dateOnly(issueDate),
-          due_date: dateOnly(dueDate),
-          cohort_digest: cohortDigest(members),
-          item_count: members.length,
-          status: members.length === 0 ? 'completed' : 'running',
-          completed_at: members.length === 0 ? now : null,
-          created_by: actor.actorId,
-        },
-      });
-      if (members.length > 0) {
-        await tx.finance_obligation_batch_items.createMany({
-          data: members.map((member, index) => {
-            const payer = decidePayer(linkages, member.student_id);
-            return {
-              tenant_id: tenantId,
-              organization_id: version.organizationId,
-              batch_id: batchId,
-              sequence: index + 1,
-              item_intent_id: itemIntentId(batchId, member.student_id),
-              student_id: member.student_id,
-              enrollment_id: member.enrollment_id,
-              payer_ref: payer.payerRef,
-              source_fee_item_ids: itemIdsForGrade(
-                version.lines,
-                member.grade_level_id,
-              ),
-              outcome: payer.refusal ? 'refused' : 'pending',
-              refusal_reason: payer.refusal,
-              decided_at: payer.refusal ? now : null,
-            };
-          }),
+    (tx) =>
+      feePrewrite(async (writing) => {
+        const replay = await tx.finance_obligation_batches.findFirst({
+          where: {
+            tenant_id: tenantId,
+            intent_id: dto.intent_id,
+            organization_id: { in: scope.organizationIds },
+          },
         });
-      }
-      await writeFinanceCollectionAudit(
-        tx,
-        {
+        if (replay) {
+          assertSameIntent(replay.semantic_digest, digest);
+          await requireFeeWriteGrant(
+            tx,
+            tenantId,
+            replay.organization_id,
+            actor.actorId,
+            'finance.invoice.issue',
+            replay.created_by,
+          );
+          return replay;
+        }
+        const version = await loadPublishedVersion(
+          tx,
           tenantId,
-          actorId: actor.actorId,
-          resourceType: 'FinanceObligationBatch',
-          resourceId: batchId,
-          action: 'finance.obligation.batch.started',
-        },
-        {
+          scope,
+          dto.fee_policy_version_id,
+        );
+        await assertLatestVersion(tx, tenantId, version);
+        const termId = dto.term_id ?? null;
+        await resolveFeeCalendar(tx, {
+          tenantId,
           organizationId: version.organizationId,
-          operation: 'finance.obligation.batch.create',
-          intentId: dto.intent_id,
-        },
-      );
-      return batch;
-    }),
+          academicYearId: version.academicYearId,
+          termId,
+        });
+        assertLinesMatchTerm(version.lines, termId);
+        const dueDate = computeDueDate(
+          issueDate,
+          version.dueRule,
+          version.dueOffset,
+        );
+        const members = await captureCohort(tx, tenantId, version, termId);
+        const linkages = await payers.linkagesFor(
+          tenantId,
+          version.organizationId,
+          members.map((m) => m.student_id),
+        );
+        const batchId = randomUUID();
+        await requireFeeWriteGrant(
+          tx,
+          tenantId,
+          version.organizationId,
+          actor.actorId,
+          'finance.invoice.issue',
+        );
+        const now = new Date();
+        writing();
+        const batch = await tx.finance_obligation_batches.create({
+          data: {
+            id: batchId,
+            tenant_id: tenantId,
+            organization_id: version.organizationId,
+            intent_id: dto.intent_id,
+            semantic_digest: digest,
+            fee_policy_version_id: version.id,
+            academic_year_id: version.academicYearId,
+            term_id: termId,
+            currency: version.currency,
+            issue_date: dateOnly(issueDate),
+            due_date: dateOnly(dueDate),
+            cohort_digest: cohortDigest(members),
+            item_count: members.length,
+            status: members.length === 0 ? 'completed' : 'running',
+            completed_at: members.length === 0 ? now : null,
+            created_by: actor.actorId,
+          },
+        });
+        if (members.length > 0) {
+          await tx.finance_obligation_batch_items.createMany({
+            data: members.map((member, index) => {
+              const payer = decidePayer(linkages, member.student_id);
+              return {
+                tenant_id: tenantId,
+                organization_id: version.organizationId,
+                batch_id: batchId,
+                sequence: index + 1,
+                item_intent_id: itemIntentId(batchId, member.student_id),
+                student_id: member.student_id,
+                enrollment_id: member.enrollment_id,
+                payer_ref: payer.payerRef,
+                source_fee_item_ids: itemIdsForGrade(
+                  version.lines,
+                  member.grade_level_id,
+                ),
+                outcome: payer.refusal ? 'refused' : 'pending',
+                refusal_reason: payer.refusal,
+                decided_at: payer.refusal ? now : null,
+              };
+            }),
+          });
+        }
+        await writeFinanceCollectionAudit(
+          tx,
+          {
+            tenantId,
+            actorId: actor.actorId,
+            resourceType: 'FinanceObligationBatch',
+            resourceId: batchId,
+            action: 'finance.obligation.batch.started',
+          },
+          {
+            organizationId: version.organizationId,
+            operation: 'finance.obligation.batch.create',
+            intentId: dto.intent_id,
+          },
+        );
+        return batch;
+      }),
   );
 }
 
@@ -213,10 +231,17 @@ export async function processPendingChunk(
   });
   for (const item of pending) {
     try {
-      await prisma.$transaction(async tx => {
-        await lockFinanceTenantWriter(tx,actor.tenantId);
-        await requireFeeWriteGrant(tx,actor.tenantId,batch.organization_id,actor.actorId,'finance.invoice.issue',batch.created_by);
-        await decideBatchItem(tx,ctx,item.id);
+      await prisma.$transaction(async (tx) => {
+        await lockFinanceTenantWriter(tx, actor.tenantId);
+        await requireFeeWriteGrant(
+          tx,
+          actor.tenantId,
+          batch.organization_id,
+          actor.actorId,
+          'finance.invoice.issue',
+          batch.created_by,
+        );
+        await decideBatchItem(tx, ctx, item.id);
       });
     } catch (error) {
       if (error instanceof FeeAuthorityLost) throw error;
@@ -242,7 +267,14 @@ async function completeIfDone(
   if ((await prisma.finance_obligation_batch_items.count({ where })) > 0)
     return;
   await prisma.$transaction(async (tx) => {
-    await requireFeeWriteGrant(tx,actor.tenantId,batch.organization_id,actor.actorId,'finance.invoice.issue',batch.created_by);
+    await requireFeeWriteGrant(
+      tx,
+      actor.tenantId,
+      batch.organization_id,
+      actor.actorId,
+      'finance.invoice.issue',
+      batch.created_by,
+    );
     const done = await tx.finance_obligation_batches.updateMany({
       where: {
         id: batch.id,

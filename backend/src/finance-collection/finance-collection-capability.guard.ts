@@ -126,8 +126,8 @@ export class FinanceCollectionCapabilityGuard implements CanActivate {
     const tenantId = requireTenantId(req.user?.tenant_id);
     // Grants are never read for an impersonated subject (FR-016): 403.
     const actorId = requestGrantPrincipalId(req);
-    const reader = approval ? this.capability?.organizationsWithApproval : this.capability?.organizationsWith;
-    if (typeof reader !== 'function') {
+    const reader = approval ? 'organizationsWithApproval' : 'organizationsWith';
+    if (typeof this.capability?.[reader] !== 'function') {
       throw financeForbidden('The finance grant reader is unavailable.');
     }
     const schools = anyOf

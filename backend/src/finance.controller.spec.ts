@@ -1,3 +1,4 @@
+import { FinanceCollectionCapabilityService } from './finance-collection/finance-collection-capability.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { FinanceController } from './finance.controller';
@@ -160,6 +161,10 @@ describe('FinanceController', () => {
       ],
       providers: [
         { provide: FeeStructuresService, useValue: mockFeeService },
+        {
+          provide: FinanceCollectionCapabilityService,
+          useValue: { organizationsWith: () => Promise.resolve([]) },
+        },
         { provide: InvoicesService, useValue: mockInvoiceService },
         { provide: PaymentsService, useValue: mockPaymentService },
         { provide: FinanceStudentsService, useValue: mockStudentsService },

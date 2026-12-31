@@ -1,3 +1,5 @@
+import { FinanceCollectionCapabilityService } from '../finance-collection/finance-collection-capability.service';
+import { FeeStructureListGuard } from './fee-structure-list.guard';
 import {
   ExecutionContext,
   INestApplication,
@@ -62,6 +64,10 @@ describe('advertised list filters under the global ValidationPipe', () => {
       providers: [
         { provide: ClassesService, useValue: classesService },
         { provide: FeeStructuresService, useValue: feeStructuresService },
+        {
+          provide: FinanceCollectionCapabilityService,
+          useValue: { organizationsWith: () => Promise.resolve([]) },
+        },
         { provide: RefundsService, useValue: refundsService },
         { provide: LegacyRefundDelegationService, useValue: refundDelegation },
       ],
@@ -69,6 +75,8 @@ describe('advertised list filters under the global ValidationPipe', () => {
       .overrideGuard(SupabaseGuard)
       .useValue(setUser)
       .overrideGuard(RolesGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(FeeStructureListGuard)
       .useValue({ canActivate: () => true })
       .compile();
 

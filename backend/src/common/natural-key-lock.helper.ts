@@ -12,7 +12,10 @@ export function withNaturalKeyLock<T>(
   namespace: string,
   identity: readonly unknown[],
   work: (tx: Prisma.TransactionClient) => Promise<T>,
-  options?: { isolationLevel: Prisma.TransactionIsolationLevel },
+  options?: {
+    isolationLevel: Prisma.TransactionIsolationLevel;
+    timeout?: number;
+  },
 ): Promise<T> {
   const key = `${namespace}:${JSON.stringify(identity)}`;
   const locked = async (tx: Prisma.TransactionClient) => {

@@ -58,28 +58,10 @@ export async function resolveBulkInvoicePreflight(args: {
           userId,
           BULK_INVOICE_ROLES,
         ));
-  const version = await resolveFrozenFeeVersion(prisma, tenantId, scope, {
-    academicYearId: dto.academicYearId,
-    feeIds,
-  });
-  await resolveFeeCalendar(
-    prisma,
-    {
-      tenantId,
-      organizationId: version.organizationId,
-      academicYearId: dto.academicYearId,
-      termId: dto.termId,
-    },
-    feeIds.map((id) => version.frequencies.get(id)),
-  );
-  const [structures, students] = await Promise.all([
+  const [structures, students, version] = await Promise.all([
     prisma.fee_structures.findMany({
       where: {
         id: { in: feeIds },
-        OR: [
-          { organization_id: version.organizationId },
-          { organization_id: null },
-        ],
         tenant_id: tenantId,
         is_active: true,
         deleted_at: null,
@@ -98,13 +80,26 @@ export async function resolveBulkInvoicePreflight(args: {
       where: {
         id: { in: studentIds },
         tenant_id: tenantId,
-        organization_id: version.organizationId,
         deleted_at: null,
       },
       select: { id: true, organization_id: true },
       take: studentIds.length,
     }),
+    resolveFrozenFeeVersion(prisma, tenantId, scope, {
+      academicYearId: dto.academicYearId,
+      feeIds,
+    }),
   ]);
+  await resolveFeeCalendar(
+    prisma,
+    {
+      tenantId,
+      organizationId: version.organizationId,
+      academicYearId: dto.academicYearId,
+      termId: dto.termId,
+    },
+    feeIds.map((id) => version.frequencies.get(id)),
+  );
 
   if (
     structures.length !== feeIds.length ||
@@ -116,6 +111,7 @@ export async function resolveBulkInvoicePreflight(args: {
       'Every selected fee must be active and belong to the academic year',
     );
   }
+  // One answer for a learner who does not exist and one of another school.
   if (
     students.length !== studentIds.length ||
     students.some((s) => s.organization_id !== version.organizationId)
@@ -149,6 +145,14 @@ export async function resolveBulkInvoicePreflight(args: {
       )
     : [];
   assertBulkInvoiceApplicability({ scope, students, structures, enrollments });
+  if (
+    structures.some(
+      ({ organization_id: school }) =>
+        school != null && school !== version.organizationId,
+    )
+  ) {
+    refuseVersion('A selected fee is outside the fee-policy version school');
+  }
   assertVersionCohort(students, enrollments, version);
   return { structures, currency: version.currency, scope, version };
 }

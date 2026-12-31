@@ -8,9 +8,27 @@ export function withFeeCatalogLock<T>(
   prisma: PrismaService,
   tenantId: string,
   work: (tx: Prisma.TransactionClient) => Promise<T>,
+  options?: Parameters<typeof withNaturalKeyLock>[4],
 ): Promise<T> {
-  return withNaturalKeyLock(prisma, 'fee-structure-catalog', [tenantId], work);
+  return withNaturalKeyLock(
+    prisma,
+    'fee-structure-catalog',
+    [tenantId],
+    work,
+    options,
+  );
 }
+
+/**
+ * FR-019.l: publication reads the live grant after waiting for the lock. A
+ * SERIALIZABLE snapshot is fixed before that wait and could still show a grant
+ * that ended meanwhile; the catalogue lock itself keeps publications and
+ * replacement records in one order.
+ */
+export const FEE_PUBLICATION_TRANSACTION = {
+  isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+  timeout: 10_000,
+} as const;
 
 /**
  * features/feature-19 FR-019.e: a write that records what a fee replaces runs

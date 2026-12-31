@@ -1,7 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { lockFinanceTenantWriter } from '../../finance/finance-exact-relation-guard.helper';
-import { TERMINAL_CREDIT_STATUSES } from '../../finance/invoice-status';
 import { ENROLLED_STATUSES } from '../../students/enrollment-status';
 import { writeFinanceCollectionAudit } from '../fee-policy/finance-collection-audit.helper';
 import {

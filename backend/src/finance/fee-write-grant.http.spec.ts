@@ -34,6 +34,7 @@ describe('FR-019.k/l grant-only fee requests', () => {
   let tenant: string;
   let author: string;
   let approved: Date | null;
+  let labels: { role: string; organization_id: string | null }[];
   const read = jest.fn(({ where }) =>
     where.tenant_id === tenant &&
     where.principal_id === ACTOR &&
@@ -124,7 +125,7 @@ describe('FR-019.k/l grant-only fee requests', () => {
           const snapshot = principal();
           const proof = {
             ...snapshot,
-            roleRows: [],
+            roleRows: labels,
             mfa: { ...snapshot.mfa, sessionProven: factor },
           };
           attachSnapshot(req, proof);
@@ -150,6 +151,7 @@ describe('FR-019.k/l grant-only fee requests', () => {
     tenant = TENANT;
     author = other;
     approved = null;
+    labels = [];
   });
   const approve = () =>
     request(app.getHttpServer())
@@ -190,16 +192,26 @@ describe('FR-019.k/l grant-only fee requests', () => {
     expect(read).not.toHaveBeenCalled();
     expect(updateMany).not.toHaveBeenCalled();
   });
-  it('offers the picker only to an issuer, without a label', async () => {
+  it('offers the picker to an issuer without a label or a new proof', async () => {
     const get = () => request(app.getHttpServer()).get(picker);
     role = '';
     await get().expect(403);
     role = 'finance_preparer';
+    factor = false;
     await get().expect(200);
     expect(
       findMany.mock.calls[0][0].where.AND[0].OR[0].organization_id.in,
     ).toEqual([SCHOOL]);
     support = true;
+    await get().expect(403);
+  });
+  it('keeps the fee structures screen for the labels that read it today', async () => {
+    const get = () => request(app.getHttpServer()).get(picker);
+    role = '';
+    factor = false;
+    labels = [{ role: 'admin', organization_id: SCHOOL }];
+    await get().expect(200);
+    labels = [{ role: 'teacher', organization_id: SCHOOL }];
     await get().expect(403);
   });
 });

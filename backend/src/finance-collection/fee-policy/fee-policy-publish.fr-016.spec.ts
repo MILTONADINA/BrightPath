@@ -174,9 +174,13 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
       't1',
     );
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-      isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      // FR-019.l: a grant that ended during the wait for the lock is seen.
+      isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
       timeout: 10_000,
     });
+    expect(tx.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.$queryRaw.mock.invocationCallOrder[0],
+    );
     expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
     expect(version).toMatchObject({
       status: 'published',
@@ -229,9 +233,14 @@ describe('FR-016 fee-policy publish (BP-FEE-POLICY-PUBLISH-001)', () => {
   });
 
   it('a unique-index loss (P2002) returns the version the winner froze', async () => {
-    const frozen = { id: 'v1', status: 'published', revision: 4 };
+    const frozen = {
+      id: 'v1',
+      status: 'published',
+      revision: 4,
+      organization_id: 's1',
+    };
     const { prisma } = prismaMock(frozen);
-    prisma.$transaction.mockRejectedValue(
+    prisma.$transaction.mockRejectedValueOnce(
       new Prisma.PrismaClientKnownRequestError('unique', {
         code: 'P2002',
         clientVersion: 'test',

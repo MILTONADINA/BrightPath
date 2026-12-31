@@ -21,7 +21,7 @@ import {
 import { FeeStructuresService } from './fee-structures.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { BulkInvoiceGrantGuard } from './fee-money.guard';
+import { FeeStructureListGuard } from './fee-structure-list.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
@@ -62,7 +62,8 @@ export class FinanceFeeStructuresController {
 
   @Get('fee-structures')
   @ApiOperation({ summary: 'List all fee structures' })
-  @UseGuards(BulkInvoiceGrantGuard)
+  @UseGuards(FeeStructureListGuard)
+  @Roles(...FEE_PROFILE_ROLES)
   findAllFeeStructures(
     @Request() req: RoleScopedRequest,
     @Query() query: FeeStructuresQueryDto,

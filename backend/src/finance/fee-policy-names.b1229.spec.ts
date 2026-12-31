@@ -41,7 +41,10 @@ describe('B1229-AC6 fee-policy reads name year, grade and school', () => {
     academic_years: { select: { name: true } },
     grade_levels: { select: { name: true, organization_id: true } },
     organizations: {
-      select: { schools: { select: { name: true, tenant_id: true } } },
+      select: {
+        name: true,
+        schools: { select: { name: true, tenant_id: true } },
+      },
     },
   };
 

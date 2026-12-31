@@ -67,7 +67,7 @@ export async function readFeePolicy(
   if (!row) throw new NotFoundException('Fee policy not found');
   const [shown] = await withDraftPreview(prisma, tenantId, [row]);
   const offered = await withTermChoices(prisma, tenantId, shown);
-  const named = await withFeePolicyNames(offered, scope, tenantId);
+  const named = withFeePolicyNames(offered, scope, tenantId);
   const notes = await billingNotes(prisma, tenantId, row);
   return notes.length ? { ...named, billing_notes: notes } : named;
 }

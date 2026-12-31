@@ -62,8 +62,14 @@ export class PostgresPlatformPaymentReads implements PlatformPaymentReads {
            AND j.payment_id=r.payment_id
        ) f
        WHERE r.kind='reserved'
+         -- An applied exit is finished; a return owed stays listed (H-3).
+         AND NOT EXISTS (SELECT 1 FROM public.platform_payment_held_exits a
+           WHERE a.payment_id=r.payment_id AND a.kind='approved' AND a.exit='apply')
          AND ((p.status='pending' AND f.claimed) OR f.contradicted
-           OR (f.released AND f.reported_paid))
+           OR (f.released AND f.reported_paid)
+           OR (p.status='refund_required' AND f.reported_paid)
+           OR EXISTS (SELECT 1 FROM public.platform_payment_held_exits o
+             WHERE o.payment_id=r.payment_id AND o.kind='approved'))
          AND ($1::uuid IS NULL OR (r.recorded_at, r.payment_id) >
            (SELECT k.recorded_at, k.payment_id FROM public.platform_payment_journal k
             WHERE k.payment_id=$1::uuid AND k.kind='reserved'))

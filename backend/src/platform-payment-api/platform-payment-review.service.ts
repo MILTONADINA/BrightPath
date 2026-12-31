@@ -11,7 +11,7 @@ import { operatorActionRequired } from './platform-payment-view.helper';
 
 const DEFAULT_LIMIT = 25;
 
-/** Read only: the resolution of a held payment is a separate operation. */
+/** Read only: exits are the exit service's writes. */
 @Injectable()
 export class PlatformPaymentReviewService {
   constructor(private readonly composition: PlatformPaymentComposition) {}
@@ -33,6 +33,7 @@ export class PlatformPaymentReviewService {
     const found = await reads.attention(after, limit + 1);
     const page = found.slice(0, limit);
     const journals = await reads.journals(page);
+    const held = await this.composition.stores.exits.facts(page);
     const now = this.composition.bound.runtime.now();
     const items = await mappingRefusals(() =>
       Promise.resolve(
@@ -55,6 +56,11 @@ export class PlatformPaymentReviewService {
             released_reason: row.released ?? null,
             claimed_at: row.claimedAt ?? null,
             dispatched_at: row.dispatchedAt ?? null,
+            held: held.get(key.paymentId) ?? {
+              offer: null,
+              exit: null,
+              invoices: [],
+            },
           } as const;
         }),
       ),

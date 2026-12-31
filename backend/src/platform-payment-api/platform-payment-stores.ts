@@ -9,6 +9,7 @@ import {
 import { PostgresPlatformPaymentQuotes } from '../platform-payments/platform-payment-quotes';
 import type { PlatformPaymentStores } from './platform-payment-api.ports';
 import { PostgresPlatformPaymentBills } from './platform-payment-bills';
+import { PostgresPlatformPaymentExits } from './platform-payment-exits';
 import { PostgresPlatformPaymentReads } from './platform-payment-reads';
 
 /**
@@ -61,5 +62,6 @@ export function postgresPlatformPaymentStores(
     receipts: new PostgresMpesaCallbackStore(pool),
     reads: new PostgresPlatformPaymentReads(pool),
     billing: new PostgresPlatformPaymentBills(pool),
+    exits: new PostgresPlatformPaymentExits(pool),
   };
 }

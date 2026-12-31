@@ -59,8 +59,7 @@ export class PostgresPlatformPaymentBills implements PlatformPaymentBilling {
       dueDate: String(row.due_date),
       currency: String(row.currency) as PlatformBill['currency'],
       dueMinor: String(row.due_minor),
-      paymentId:
-        typeof row.payment_id === 'string' ? row.payment_id : null,
+      paymentId: typeof row.payment_id === 'string' ? row.payment_id : null,
     }));
   }
 

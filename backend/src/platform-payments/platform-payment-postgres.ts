@@ -45,6 +45,7 @@ const GUARD_REFUSALS = [
   'PLATFORM_PAYMENT_NOT_PAYABLE',
   'PLATFORM_PAYMENT_REFERENCE_HELD',
   'PLATFORM_PAYMENT_OVER_OUTSTANDING',
+  'PLATFORM_PAYMENT_EXIT_REFUSED',
 ];
 
 export function guardRefusal(error: unknown): string | undefined {

@@ -16,6 +16,7 @@ import {
   LIST_CURSOR_QUERY_DESCRIPTION,
   LIST_CURSOR_RESPONSE_DESCRIPTION,
 } from '../../common/bound-list-cursor.helper';
+import { PlatformHeldFactsDto } from './platform-payment-exit.dto';
 
 export const PLATFORM_PAYMENT_STATUSES = [
   'not_started',
@@ -159,6 +160,7 @@ export class PlatformPaymentReviewItemDto {
   claimed_at!: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   dispatched_at!: string | null;
+  @ApiProperty({ type: PlatformHeldFactsDto }) held!: PlatformHeldFactsDto;
 }
 
 export class PlatformPaymentReviewPageDto {

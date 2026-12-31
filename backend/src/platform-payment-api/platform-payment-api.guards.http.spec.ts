@@ -15,7 +15,11 @@ import {
   table,
 } from '../auth/role-grants/role-grants.spec-helper';
 import { asPrisma } from '../common/testing/in-memory-where';
-import { expected } from '../platform-payments/platform-payment.spec-helper';
+import {
+  expected,
+  runtime,
+} from '../platform-payments/platform-payment.spec-helper';
+import { PlatformPaymentJournalLedger } from '../platform-payments/platform-payment-ledger';
 import { UNBOUND_PLATFORM_PAYMENT_PROVIDERS } from './platform-payment-api.ports';
 import {
   INTENT,
@@ -260,5 +264,39 @@ describe('PPR-AC12 the stored grant lists bills and publishes a quote', () => {
   it('refuses a request that names an amount', async () => {
     const response = await publish(HOLDER).send({ amount_minor: '1' });
     expect(response.status).toBe(400);
+  });
+});
+
+describe('PPR-AC14 the held-exit routes admit a live operator grant only', () => {
+  const DRAFT = `/api/v1/platform/payments/${expected.paymentId}/held-exits`;
+  const EXIT = '/api/v1/platform/payments/held-exits/' + INTENT;
+  const calls = [
+    [DRAFT, { intent_id: INTENT, exit: 'return_owed', reason: 'why' }],
+    [`${EXIT}/approval`, { intent_id: INTENT }],
+    [`${EXIT}/return`, { intent_id: INTENT, provider_return_ref: 're_1' }],
+  ] as const;
+  const post = (who: string, url: string, body: object) =>
+    request(app.getHttpServer())
+      .post(url)
+      .set('x-person', who)
+      .set('Idempotency-Key', INTENT)
+      .send(body);
+
+  it('refuses the label alone and every school person', async () => {
+    stores.touches = [];
+    for (const who of [LABEL_ONLY, HOLDER, OWNER, BURSAR])
+      for (const [url, body] of calls)
+        expect((await post(who, url, body)).status).toBe(403);
+    expect(stores.touches).toEqual([]);
+  });
+
+  it('admits a live operator grant on all three', async () => {
+    await new PlatformPaymentJournalLedger(stores.journal, runtime).reserve(
+      expected,
+      'stripe',
+      'acct_test1',
+    );
+    for (const [url, body] of calls)
+      expect((await post(OPERATOR, url, body)).status).toBe(200);
   });
 });

@@ -13,6 +13,7 @@ import type {
   MpesaCallbackStore,
   MpesaPlatformCallbackHandler,
 } from '../platform-payments/mpesa-platform-callback';
+import type { PlatformPaymentExits } from './platform-payment-exits.ports';
 
 /**
  * The host side of the platform payment path: where its rows live and which
@@ -84,6 +85,7 @@ export interface PlatformPaymentBilling {
 
 export interface PlatformPaymentStores {
   billing: PlatformPaymentBilling;
+  exits: PlatformPaymentExits;
   quotes: PlatformPaymentQuotePort;
   journal: PlatformPaymentJournalPort;
   receipts: MpesaCallbackStore;

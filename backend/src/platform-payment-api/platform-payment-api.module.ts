@@ -10,6 +10,8 @@ import { PlatformPaymentBillController } from './platform-payment-bill.controlle
 import { PlatformPaymentCallbackController } from './platform-payment-callback.controller';
 import { PlatformPaymentCallbackService } from './platform-payment-callback.service';
 import { PlatformPaymentComposition } from './platform-payment-composition';
+import { PlatformPaymentExitController } from './platform-payment-exit.controller';
+import { PlatformPaymentExitService } from './platform-payment-exit.service';
 import { PlatformPaymentEvidence } from './platform-payment-evidence';
 import { PlatformPaymentReviewController } from './platform-payment-review.controller';
 import { PlatformPaymentReviewService } from './platform-payment-review.service';
@@ -30,6 +32,7 @@ import { PlatformPaymentController } from './platform-payment.controller';
     PlatformPaymentBillController,
     PlatformPaymentCallbackController,
     PlatformPaymentController,
+    PlatformPaymentExitController,
     PlatformPaymentReviewController,
   ],
   providers: [
@@ -50,6 +53,7 @@ import { PlatformPaymentController } from './platform-payment.controller';
     PlatformPaymentSchoolService,
     PlatformPaymentCallbackService,
     PlatformPaymentReviewService,
+    PlatformPaymentExitService,
     PlatformPaymentEvidence,
   ],
   exports: [PlatformPaymentEvidence, PLATFORM_PAYMENT_STORES],

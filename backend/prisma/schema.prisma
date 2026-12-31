@@ -30629,3 +30629,23 @@ model school_record_versions {
   @@unique([tenant_id, organization_id, id], map: "school_record_versions_scope_key")
   @@schema("public")
 }
+
+/// Append-only draft, decision and return facts of a held platform payment (feature 93 H-5).
+model platform_payment_held_exits {
+  seq                 BigInt   @id @default(autoincrement())
+  exit_id             String   @db.Uuid
+  tenant_id           String   @db.Uuid
+  school_id           String   @db.Uuid
+  payment_id          String   @db.Uuid
+  kind                String
+  exit                String
+  invoice_id          String?  @db.Uuid
+  actor_id            String   @db.Uuid
+  reason              String?
+  provider_return_ref String?
+  recorded_at         DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([exit_id, kind])
+  @@index([tenant_id, school_id, payment_id, seq], map: "platform_payment_held_exit_scope")
+  @@schema("public")
+}

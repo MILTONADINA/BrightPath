@@ -187,6 +187,43 @@ export class MemoryPlatformStores implements PlatformPaymentStores {
     },
   };
 
+  exits = {
+    facts: (rows: readonly PlatformPaymentAttention[]) =>
+      Promise.resolve(
+        new Map(
+          rows.map((row) => [
+            row.paymentId,
+            { offer: 'return_only' as const, exit: null, invoices: [] },
+          ]),
+        ),
+      ),
+    find: (exitId: string) => {
+      this.touches.push('exits.find');
+      return Promise.resolve({
+        exit_id: exitId,
+        payment_id: expected.paymentId,
+        tenant_id: expected.tenantId,
+        school_id: expected.schoolId,
+        exit: 'return_owed' as const,
+        invoice_id: null,
+        reason: 'why',
+        drafted_by: 'another-operator',
+      });
+    },
+    draft: () => {
+      this.touches.push('exits.draft');
+      return Promise.resolve(INTENT);
+    },
+    approve: () => {
+      this.touches.push('exits.approve');
+      return Promise.resolve();
+    },
+    recordReturn: () => {
+      this.touches.push('exits.recordReturn');
+      return Promise.resolve();
+    },
+  };
+
   billing = {
     bills: (reach: PlatformSchoolReach) => {
       this.touches.push('billing.bills');

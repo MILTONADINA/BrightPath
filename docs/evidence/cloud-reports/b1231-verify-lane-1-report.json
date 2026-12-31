@@ -8,9 +8,9 @@
       "id": "H1",
       "severity": "HIGH",
       "title": "The release-list fence test does not compile on the lane head",
-      "where": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:343 and :615 (a stray '  },' each; first present at merge 4c46dcec90, not at 1ed19dcab0)",
+      "where": "backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts:343 and :615 (a stray '  },' each). The first is already present at merge 5e26ad387a (grade acts); the second arrives at the final join 6230efd824.",
       "evidence": "jest -c jest.repo-contract.config.js on the head: TS1137/TS1128, suite failed to run. Same file on the base: 54 passed, 54 total.",
-      "effect": "INV-AUTHZ-566 (no operation reaches a release list through a list-A citation) is not checked at all on this head. With both braces removed in a temporary copy (deleted afterwards): 81 passed, 1 failed, because enrolment.prerequisite.list and enrolment.prerequisite-policy.published-kinds are listed twice (lines 349/494 and 355/500). No wrong admission was seen in that run.",
+      "effect": "INV-AUTHZ-566 (no operation reaches a release list through a list-A citation) is not checked at all on this head. In a temporary copy (deleted afterwards) with both braces removed: 81 passed, 1 failed, because enrolment.prerequisite.list and enrolment.prerequisite-policy.published-kinds are listed twice (lines 349/494 and 355/500). With the duplicate pair also removed: 80 passed, 80 total.",
       "fix": "Remove the two stray braces and the duplicated pair of pending rows, then run the suite."
     },
     {
@@ -25,7 +25,8 @@
   ],
   "criteria": [
     "Tenant and school boundary: NOT HELD (H2). Own-research-project list is scoped by tenant, own student and school (university-research-own-projects.service.ts); duty-rule school routes take the tenant from the session.",
-    "Permission and sign-in not weaker than the base: no removed guard found in the modified controllers. One documented widening: the published grade read is also admitted to the correct and withdraw duties and now returns learner names (role-grant-module-adapters.ts:70; features/feature-01 FR-023, FR-024, PROVISIONAL). New platform, release-evidence, profile-cell, cohort and account-status writes are bound to refusing ports.",
+    "Permission and sign-in not weaker than dev: NOT HELD in one documented place, otherwise no removed guard found in the modified controllers (compared with join-ready, not file by file with dev). The published grade read is BP-GRADE-PUBLISH-001 only on dev and join-ready; the lane also admits the correct and withdraw duties (role-grant-module-adapters.ts:70-74) and returns learner names (grade-published-read.service.ts, loadLearnerNames). Inside features/feature-01-academic-publication.md FR-023/FR-024 (line 244, 248), PROVISIONAL, but absent from the lane report's questions. New release-evidence (release-evidence.module.ts), profile-cell and cohort (cohort-profiles.module.ts) and account-status (identity-account-status-edges.token.ts) writes are bound to refusing ports.",
+    "Support session refused: HELD where read. comm (comm-lifecycle.helper.ts commLifecycleActor), qualification (university-qualification-actor.helper.ts qualificationActor), subject catalogue (subject-catalogue.guards.ts:75), profile cells and cohort (requestGrantPrincipalId) refuse it. Duty rules refuse its writes only (duty-rules-access.helper.ts assertMayActOnDutyRules), which is what features/feature-82 FR-015 (line 96) requires. No support-session run of my own.",
     "Money: no new charge or payment write found; the price-list publication source stays unbound and catalogue publication has no route (platform.module.ts).",
     "Admitting cases over the real route with stored grants: NOT HELD as evidence. The five admit cases of university-qualification.http.spec.ts answer 500; 12 admissions scenarios of G3.3.first-half-operations.spec.ts answer 500 on POST /access/role-grants. Both stacks end in 'duty rule version is unreadable' (duty-rules-in-force.helper.ts:69). The likely cause is test doubles that answer $queryRaw with other rows; the doubles were not repaired and rerun, so real-route admission stays unproven. The duty-rules PGlite repo-contract suite passes.",
     "Items claimed DONE: none. The lane report says PARTIAL and no item done, which this run agrees with.",
@@ -53,11 +54,63 @@
     "G3.3 first-half rows, STEP_UP and MFA_PROOF lists and separation-of-duty classification are missing for the new operations.",
     "Grant issue and named-approver checks now refuse until 20261229225800_access_duty_rule_versions.sql is applied: apply it before this code is deployed.",
     "GET /attendance/markable-classes no longer accepts 'page'; a client that still sends it is rejected by validation if unknown fields are forbidden (not run).",
-    "scripts/migration-rls-control-plane-allowlist.json gains 7 entries and the pinned size was not raised, so check-migration-rls is red (as the lane report says); the platform entries need owner review."
+    "scripts/migration-rls-control-plane-allowlist.json gains 7 entries and the pinned size was not raised, so check-migration-rls is red (as the lane report says); the platform entries need owner review.",
+    "The lane report's questions should list the FR-023 widening of the published grade read."
   ],
   "not_done": [
     "No two-school or grant-only admit/refuse run of my own.",
     "Gate sections, check-migration-rls, release-catalogue, wire-contract and persistence-contract checks not rerun.",
     "Only spec files changed by the lane were run, not whole folders; no e2e, integration or Flutter tests."
-  ]
+  ],
+  "six_points": {
+    "key": "1 real route or screen test; 2 stored holder admitted in real wiring; 3 screen ids emitted by /me/capabilities; 4 caller's record written by product routes; 5 way in; 6 needed record producible. Y holds, N does not, ? not judged.",
+    "J084": {
+      "1": "N (no screen tests)",
+      "2": "?",
+      "3": "N for participation indicators, ? others",
+      "4": "?",
+      "5": "Y except participation indicators",
+      "6": "?"
+    },
+    "J101": {
+      "1": "Y thesis screen spec passes; own-projects HTTP spec is label-seeded",
+      "2": "? (student path, role-label case)",
+      "3": "N (entry uses no capability id, per lane report)",
+      "4": "?",
+      "5": "Y menu entry",
+      "6": "?"
+    },
+    "J150-J159": {
+      "1": "N (admit cases red)",
+      "2": "N as evidence",
+      "3": "Y in backend code, portal stand-in stale",
+      "4": "?",
+      "5": "? (entry in nav-bound-screens.ts:60; its spec is red)",
+      "6": "?"
+    },
+    "J115_J165_J168": {
+      "1": "?",
+      "2": "? (platform duty rules N: refuse everyone)",
+      "3": "?",
+      "4": "?",
+      "5": "Y menu entries",
+      "6": "?"
+    },
+    "J052_J053_J054_P1-7": {
+      "1": "Y portal route specs pass",
+      "2": "?",
+      "3": "?",
+      "4": "?",
+      "5": "Y",
+      "6": "?"
+    },
+    "J138_J192_base": {
+      "1": "N (no route)",
+      "2": "N",
+      "3": "N",
+      "4": "N",
+      "5": "N",
+      "6": "N"
+    }
+  }
 }

@@ -1915,7 +1915,6 @@ POST /api/v1/calendar/academic-year
 POST /api/v1/calendar/conflicts/check
 POST /api/v1/calendar/events
 POST /api/v1/calendar/events/:eventId/attendees
-POST /api/v1/classes/grade-levels
 POST /api/v1/clinic-visits
 POST /api/v1/clinical/consent-policies
 POST /api/v1/clinical/emergency-actions

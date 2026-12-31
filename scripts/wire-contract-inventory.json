@@ -6,7 +6,7 @@
     "mappedFields": 42,
     "mappings": 45,
     "unmapped": 450,
-    "handlersWithResponseDto": 930
+    "handlersWithResponseDto": 932
   },
   "mapped": [
     {
@@ -930,7 +930,7 @@
       "table": "attendance_records",
       "field": "date",
       "kind": "Date",
-      "serializer": "backend/src/analytics/stats-trends.service.ts:40"
+      "serializer": "backend/src/analytics/stats-trends.service.ts:47"
     },
     {
       "model": "attendance_sessions",
@@ -1539,21 +1539,21 @@
       "table": "grades",
       "field": "marks_obtained",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "max_marks_exact",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grades",
       "table": "grades",
       "field": "percentage",
       "kind": "Decimal",
-      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:101"
+      "serializer": "backend/src/academic/report-cards/report-card-complete-read.helper.ts:107"
     },
     {
       "model": "grading_rubrics",

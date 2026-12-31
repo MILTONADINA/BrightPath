@@ -480,6 +480,7 @@ PROVISIONAL (builder order, 2026-12-31). A rostered operator whose stored grant 
 - **FR-094 (roster and stored grant)**: A PLATFORM_OPERATOR capability passes only when, besides FR-091, the person holds a live stored PLATFORM `platform_operator` grant at the moment of the request (status, window, revocation and profile liveness as the grant reader answers them). It applies to every read and every write, is checked on the server per request and nothing is cached; a support or impersonated session stays refused. Not covered: `ops.signal.read`, which the first-school list admits by the stored grant alone and which therefore does not yet ask for a roster entry.
 
 - **AS-R10-AC1**: On the real routes a rostered operator whose stored grant is revoked, ended, not yet valid or absent is refused with 403 on the tenant claims, cohort and manifest reads and on a write; with a live grant each is admitted; the same operator in an impersonated session is refused.
+- **AS-R10-AC2**: The capability projection answers an operator screen only to a person its route would admit: a roster entry for that capability and a live stored grant. A write screen counts a newer roster a write would record; nothing is recorded by the read. A live grant alone is answered none.
 
 ## Success Criteria
 
@@ -1300,6 +1301,7 @@ These rows are NOT in `features/anchors/BPA-PRINCIPAL-CAPABILITIES.json` and are
 | AS-R9-AC1: a release-restricted runtime refuses the draft route | FR-093 | `JEST-CASE backend/src/common/guards/release-operation-disabled.census.G5.5.spec.ts` (red until its pins file is updated) |
 | AS-R9-AC2: a rostered drafter stores, another operator approves, the drafter is refused | FR-093 | owed on the mounted route; `backend/src/auth/role-grants/authority-source.operator-drafts.repo-contract.test.ts` covers the drafter records |
 | AS-R10-AC1: each read and a write refused without a live stored grant, admitted with it | FR-094 | `JEST-CASE backend/src/cohort-profiles/operator-reads-grant.repo-contract.test.ts` |
+| AS-R10-AC2: a grant without a roster entry is answered no operator screen | FR-094 | `JEST-CASE backend/src/ux-journeys/staging-operator-projection.INV-AUTHZ-045.spec.ts::INV-AUTHZ-045 FR-009b the staging projection for the platform operator FR-094 AS-R10-AC2: a live grant with no roster entry is answered no operator screen` |
 
 ## Agent implementation request
 

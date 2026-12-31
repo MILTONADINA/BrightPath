@@ -196,6 +196,7 @@ import {
   proveReleaseManifest,
   proveSubscriptionPolicy,
 } from './G3.3.operator-release-rows.spec-helper';
+import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 
 const reflector = new Reflector();
 const PROVERS = {
@@ -215,6 +216,7 @@ const PROVERS = {
   PROGRESSION_POLICY: proveProgressionPolicy,
   SCHOOL_RECORD: proveSchoolRecord,
   LEARNER_RECORD: proveLearnerRecord,
+  RECORD_CHOICES: proveRecordChoices,
   ASSIGNMENT_APPROVER: proveAssignmentApprover,
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   SECTION_LINK: proveSectionLink,
@@ -515,6 +517,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.named_approver.issue',
     'access.named_approver.withdraw',
   ],
+  // Feature 62 SR-011, feature 03 FR-020: a drafting grant or nomination.
+  RECORD_CHOICES: ['school.record_choices.read'],
   SCHOOL_RECORD: [
     'staffing.department_membership.version.draft',
     'staffing.department_membership.version.publish',

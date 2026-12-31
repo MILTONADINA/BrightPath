@@ -1,0 +1,90 @@
+{
+  "verdict": "PARTIAL",
+  "brief": "lead-b1231-lane-1-defaults.md, default 8",
+  "branch": "feature/cloud-b1231-lane-1-defaults",
+  "base": "origin/dev b4c62eb8390e361a414a777f61f19a4111fa515c",
+  "head": "f583e79a7c46b9343d9d47327566a2a66b3d62a6 (test commit; this report is the one commit after it)",
+  "hand_written_lines": "276 test lines, plus this report",
+  "items": {
+    "participation_definitions": {
+      "state": "Backend already does default 8 on dev. Added the missing refusals on the real routes. No screen on dev.",
+      "code": [
+        "backend/src/analytics/participation-definition.controller.ts (POST and GET definition-drafts, POST publication, GET definition-versions)",
+        "backend/src/analytics/participation-definition-approver.port.ts:6 (family analytics.participation_definition)",
+        "backend/src/analytics/participation-definition-lifecycle.module.ts (both ports ask NamedApproverService)",
+        "backend/src/release-catalogue/release-catalogue.entries.ts:917-961 (four rows)",
+        "backend/src/common/tenancy/G3.3.wave-a2-routes.http.spec.ts:270 (already admits and refuses without a grant)"
+      ],
+      "who_writes": "Nominations: ApproversPanel (apps/portal/src/pages/admin/role-grants) to POST /access/schools/:organizationId/approvers. Drafts: the draft route. Versions: the publication route, by a second named approver.",
+      "missing": [
+        "Portal screen is only on origin/feature/q-lane-1-finish-20261231: routes/record-screens.routes.tsx:25",
+        "Its menu binding (same branch, navOperationBindings.ts:158) asks analytics.participation_definition.version_list, which GET /me/capabilities does not emit to a named approver. APPROVER_DUTY_FAMILIES (backend/src/auth/role-grants/pending-route-admissions.ts:81) has no participation entry. Publishing one needs a BP-* id and a ruling; none was minted, so the menu stays closed (PROVISIONAL)"
+      ]
+    },
+    "thesis_reads": {
+      "state": "Not on dev. Done by the J101 lane at 8b5d419de1 (origin/feature/build-thesis-j101-20261231). Nothing duplicated or copied; the tests below were read, not run.",
+      "code": [
+        "8b5d419de1:backend/src/university/university-thesis-list.controller.ts:21,36-49 (university.research.thesis.read on thesis and pending/thesis)",
+        "8b5d419de1:backend/src/auth/role-grants/school-capability.catalogue.ts:38",
+        "8b5d419de1:backend/src/university/university-thesis-grant.FR-025.spec.ts:185 (grant refusals), :215 (support session), :227 (sibling school)"
+      ],
+      "missing": ["Reaches dev only through the J101 lane's own join"]
+    },
+    "identity_status_AC9_AC14": {
+      "state": "Already settled on dev: both suites pass (authority 51, transition 59: 110 tests). No code or test added.",
+      "spec": "docs/evidence/account-status-effects-spec.md AC9 (line 41), AC14, AC19 (PROVISIONAL)",
+      "cause": "The five red cases reproduce on origin/feature/q-lane-1-finish-20261231 (4 authority, 1 transition). That head lacks 03549939ea (AC19, a tenant-less live platform operator), which is on dev",
+      "ruling_per_case": [
+        "platform operator suspends a second school administrator: succeeds (AC14, AC19); identity-account-status-authority.spec.ts:188",
+        "keeps the last school administrator, two cases: refused LAST_ADMINISTRATOR (AC14); same file :206",
+        "scheduled grant does not count as the last administrator: refused (AC14); same file :218",
+        "owner who cannot act is not a remaining owner: conflict (AC9); identity-account-status-transition.spec.ts:673"
+      ],
+      "join_step": "When that lane lifts onto dev, take dev's backend/src/identity account-status files."
+    }
+  },
+  "spec_map": [
+    {
+      "criterion": "participation definition routes refuse another school and a support session, and admit a named approver with access_grants rows only",
+      "clause": "Feature 63 FR-013, FR-017",
+      "test": "backend/src/analytics/participation-definition.admission.http.spec.ts",
+      "red": "none for behaviour: it already held. The first run was red only from an incomplete account fake (402 SUBSCRIPTION.INACTIVE), fixed in the test",
+      "green": "Tests: 16 passed, 16 total",
+      "code": "backend/src/approver-grants/named-approver.service.ts:62"
+    }
+  ],
+  "tests": {
+    "jest src/analytics/": "Test Suites: 145 passed, 145 total; Tests: 1319 passed, 1319 total",
+    "jest src/analytics/ without the new file (df4e8c8304)": "Test Suites: 144 passed; Tests: 1303 passed",
+    "jest -c jest.repo-contract.config.js src/analytics (df4e8c8304)": "Test Suites: 1 passed; Tests: 9 passed",
+    "tsc --noEmit -p tsconfig.json (backend)": "exit 0",
+    "unbounded-queries": "PASS: 9123 backend files, 1940 findMany calls, zero unbounded",
+    "god-files": "PASS: 8568 source files scanned with four per-tree floors",
+    "portal typecheck": "not run: no portal file changed"
+  },
+  "self_check": {
+    "participation_definitions": {
+      "1_menu": "NO (no screen on dev)",
+      "2_picked_from_lists": "not applicable (no screen on dev)",
+      "3_route_mounted": "yes",
+      "4_stored_grant": "yes (named approver nomination)",
+      "5_catalogue_rows": "yes, all four, on requirement BP-BLUEPRINT-0669-001 as dev has them; not changed",
+      "6_real_guard_chain": "yes: admits; refuses no nomination, another school, support session",
+      "7_type_checks": "backend yes; portal not run",
+      "8_no_key_like_values": "yes"
+    },
+    "thesis_reads": "not built here; see items",
+    "identity_status": "no new route or screen"
+  },
+  "changed_assertions": [],
+  "owner_must_add": [],
+  "migration_numbers_needed": 0,
+  "provisional": [
+    "No menu id is published to a participation definition named approver",
+    "AC19 platform operator containment of an owner, as dev already marks it"
+  ],
+  "not_done": [
+    "participation definitions screen and menu entry on dev",
+    "thesis reads on dev (J101 lane's join)"
+  ]
+}

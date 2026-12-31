@@ -167,6 +167,10 @@ describe('FR-010 prototype modules stay absent', () => {
       // published only by a non-restricted runtime, to the live owner of record (FR-009d).
       ['/owner/schools/topology', 'school.rename'],
       ['/owner/settings/domain', 'tenant.slug.claim'],
+      // Feature 33 AC-J132-2 / AC-J133-2, PROVISIONAL: the facilities screens,
+      // bound to stored named school grants; reads only.
+      ['/security/work-order-types', 'facility.workorder.manage'],
+      ['/security/site-safety', 'facility.workorder.manage'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -785,6 +785,17 @@ function waveC2Entries(): CatalogueEntry[] {
 const WAVE_A2_ACCEPTANCE: Readonly<Record<string, readonly string[]>> = {
   'BP-TERTIARY-PROGRAMME-VERSION-001': ['BP-TERTIARY-PROGRAMME-VERSION-AC-001'],
   'BP-BLUEPRINT-0669-001': ['BP-BLUEPRINT-0669-AC-001'],
+  'BP-UNIVERSITY-COURSE-LIST-001': ['BP-UNIVERSITY-COURSE-LIST-AC-001'],
+  'BP-UNIVERSITY-COURSE-DRAFTLIST-001': [
+    'BP-UNIVERSITY-COURSE-DRAFTLIST-AC-001',
+  ],
+  'BP-UNIVERSITY-COURSE-DEPARTMENT-001': [
+    'BP-UNIVERSITY-COURSE-DEPARTMENT-AC-001',
+  ],
+  'BP-UNIVERSITY-COURSE-DRAFT-001': ['BP-UNIVERSITY-COURSE-DRAFT-AC-001'],
+  'BP-UNIVERSITY-COURSE-EDIT-001': ['BP-UNIVERSITY-COURSE-EDIT-AC-001'],
+  'BP-UNIVERSITY-COURSE-PUBLISH-001': ['BP-UNIVERSITY-COURSE-PUBLISH-AC-001'],
+  'BP-UNIVERSITY-COURSE-RETIRE-001': ['BP-UNIVERSITY-COURSE-RETIRE-AC-001'],
 };
 
 /** Who may reach the operation: decides scope, data class and gates. */
@@ -868,6 +879,86 @@ const NAMED_PUBLISHES =
 const READ_ONLY = 'read-only; no record is changed by this read';
 
 const WAVE_A2_OPERATIONS: readonly WaveA2Operation[] = [
+  // feature 88 FR-025, DISABLED: each requirement id is PENDING REGISTRATION (ledger BM-242).
+  {
+    id: 'university.course.list',
+    binding: 'GET /api/v1/university/course-catalogue/courses',
+    requirement: 'BP-UNIVERSITY-COURSE-LIST-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose:
+      'list the published and retired courses of the caller schools with their figures',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 courses and three counts',
+  },
+  {
+    id: 'university.course.draft_list',
+    binding: 'GET /api/v1/university/course-catalogue/drafts',
+    requirement: 'BP-UNIVERSITY-COURSE-DRAFTLIST-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the open course drafts of the caller schools',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 course drafts',
+  },
+  {
+    id: 'university.course.department_list',
+    binding: 'GET /api/v1/university/course-catalogue/departments',
+    requirement: 'BP-UNIVERSITY-COURSE-DEPARTMENT-001',
+    family: 'SCHOOL',
+    write: false,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'list the departments a course can be drafted for',
+    duty: READ_ONLY,
+    view: 'a keyset page of at most 100 department names and codes',
+  },
+  {
+    id: 'university.course.draft',
+    binding: 'POST /api/v1/university/course-catalogue/drafts',
+    requirement: 'BP-UNIVERSITY-COURSE-DRAFT-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'draft a course or its next version',
+    duty: DRAFTER_NEVER_APPROVES,
+    view: 'the course draft view only',
+  },
+  {
+    id: 'university.course.draft_edit',
+    binding: 'PUT /api/v1/university/course-catalogue/drafts/:draftId',
+    requirement: 'BP-UNIVERSITY-COURSE-EDIT-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'edit one open course draft',
+    duty: DRAFTER_NEVER_APPROVES,
+    view: 'the course draft view only',
+  },
+  {
+    id: 'university.course.publish',
+    binding: 'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',
+    requirement: 'BP-UNIVERSITY-COURSE-PUBLISH-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'publish one course draft written by another person',
+    duty: NAMED_PUBLISHES,
+    view: 'the published version view only',
+  },
+  {
+    id: 'university.course.retire',
+    binding:
+      'POST /api/v1/university/course-catalogue/courses/:courseId/retire',
+    requirement: 'BP-UNIVERSITY-COURSE-RETIRE-001',
+    family: 'SCHOOL',
+    write: true,
+    data: 'TENANT_ACADEMIC_RECORD',
+    purpose: 'retire one published course, keeping its history',
+    duty: NAMED_PUBLISHES,
+    view: 'the course id and state only',
+  },
   {
     id: 'university.programme.draft',
     binding: 'POST /api/v1/university/programmes/drafts',

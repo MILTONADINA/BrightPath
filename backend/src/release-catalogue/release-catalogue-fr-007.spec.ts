@@ -36,6 +36,18 @@ const PINNED: Record<string, string> = {
   'organization.staff.transfer': 'POST /api/v1/organization/staff-transfers',
   'organization.staff.transfer_candidates_read':
     'GET /api/v1/organization/staff-transfers/candidates',
+  'university.course.list': 'GET /api/v1/university/course-catalogue/courses',
+  'university.course.draft_list':
+    'GET /api/v1/university/course-catalogue/drafts',
+  'university.course.department_list':
+    'GET /api/v1/university/course-catalogue/departments',
+  'university.course.draft': 'POST /api/v1/university/course-catalogue/drafts',
+  'university.course.draft_edit':
+    'PUT /api/v1/university/course-catalogue/drafts/:draftId',
+  'university.course.publish':
+    'POST /api/v1/university/course-catalogue/drafts/:draftId/publish',
+  'university.course.retire':
+    'POST /api/v1/university/course-catalogue/courses/:courseId/retire',
   'publication.grade.awaiting.read':
     'GET /api/v1/academic-publication/grades/awaiting-publication',
   // Operator-roster operations (ledger BM-242, order O97).

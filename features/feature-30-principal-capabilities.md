@@ -205,6 +205,30 @@ A grant-only school administrator needs an academic year and a grade level befor
 
 Not built. `GET /academic/years` and `GET /classes/grade-levels` stay role-label only.
 
+### Founder set-up grants (brief b1231)
+
+PROVISIONAL: CTO ruling, brief b1231 (2026-12-31); the owner confirms before main.
+
+**Who is issued them.** The founding sign-up issues the founder, in the same transaction that creates the school, one stored named grant (FR-081 shape: no role, one operation, that school only, not delegable, no purpose, second factor NONE) for each act of this CLOSED list:
+
+| Set-up act | Capability id | Read by a route today |
+| --- | --- | --- |
+| Grade levels, and the grade-level list | `BP-ACADEMIC-LEVEL-001` | Yes: the two creates and `GET /academic/grade-levels` |
+| Calendar years and terms, and their lists | `BP-ACADEMIC-CALENDAR-001` | No: stored only; the founder's role grant admits |
+| Cohorts and sections, and their lists | `BP-ACADEMIC-COHORT-001` | No: stored only; the founder's role grant admits |
+| Staff invitation | `BP-INVITATION-ISSUE-001` | No: stored only; the founder's role grant admits |
+
+A named grant adds nothing to the list by being stored. An id with "No" is not in the closed catalogue (FR-080), so no reader answers for it and nobody can be given it through the grant routes. A reader added for one of them MUST NOT admit a publication or an approval. NOT issued: anything the spec asks two people for, publishing, approving, money, permissions of other people, records of learners.
+
+**Issuer and evidence.** The issuer is the platform's sign-up service: `granted_by` and the issue event's actor are the effective sign-up policy version's id, never the founder, and the issue event's reason names the sign-up. The window has no end (the exception to FR-081's end date: the founder's role grant has none). The database refuses any other named grant from that issuer.
+
+**Existing schools.** A one-time, replay-safe back-fill in migration `20261230012400` gives the same list to the only administrator of a school: an active leaf school where exactly one live profile holds a live `school_administrator` role grant, and only for an act that person has never had a named grant of (a withdrawn one is not issued again). A school with two or more administrators is not back-filled: one gives the other the grant through FR-082.
+
+- **AS-FS1**: After the founding sign-up the founder, who has only `access_grants` rows, creates the first grade level of the new school over the real routes and lists it, and `GET /me/capabilities` offers `BP-ACADEMIC-LEVEL-001`.
+- **AS-FS2**: A second administrator of that school who holds only the role grant is refused the create; so is the founder at another school and in a support session; nothing is written.
+- **AS-FS3**: A person holding only the founder's named grants is refused every publication and approval route.
+- **AS-FS4**: The back-fill run twice over the replayed chain grants once, gives nothing to a school with two administrators, a revoked or ended role grant, or a non-leaf organization, and changes no existing row.
+
 ### Tertiary and TVET sources bound to the reader (FR-072c, PROVISIONAL)
 
 PROVISIONAL (roadmap item 43, 2026-12-29; safest default on each open point; the owner confirms before main).
@@ -270,10 +294,10 @@ PROVISIONAL: build default under brief b1229 doors 2 (BM-263, BM-264, 2026-12-30
 Who may act: the school administrator of the school, through a live grant holding `BP-ACADEMIC-LEVEL-001`.
 
 - **FR-096 (set the institution level)**: `PUT /organization/institution-level` MUST set `schools.level` of the school named by `organization_id`, admitted only by a live grant holding `BP-ACADEMIC-LEVEL-001` at that school; a role label admits nobody. The value MUST be one of the closed institution levels. The write sets an unset level once, under the tenant and school predicates, with one audit row in the same transaction; the same value again answers the same result and writes nothing; a different value MUST be refused as a conflict and change nothing.
-- **FR-097 (create a grade level)**: Where the role gate would refuse `POST /classes/grade-levels`, a live grant holding `BP-ACADEMIC-LEVEL-001` at the active leaf school named by `organization_id` MUST admit, and the grade level MUST be written to exactly that school and tenant. The role-label path MUST be unchanged, and no other grade-level route admits by this declaration.
+- **FR-097 (create a grade level)**: `POST /classes/grade-levels` and `POST /academic/grade-levels` admit only a stored named grant of `BP-ACADEMIC-LEVEL-001` at the school (see "Who may create a grade level"): a `school_administrator` role grant or a role label no longer admits either create. The level is written to exactly the granted school and tenant. No other grade-level route changes by this declaration. PROVISIONAL: CTO ruling, brief b1231 (2026-12-31); the owner confirms before main.
 
 - **AS-SD1**: A person with no role label and a live administrator grant at school A sets A's level to `primary`; the calendar draft institution check of A then passes.
-- **AS-SD2**: The same person creates grade level `G4` at A; the cohort publish level check of A then accepts `G4`.
+- **AS-SD2**: The same person, holding a named grant of `BP-ACADEMIC-LEVEL-001` at A, creates grade level `G4` at A; the cohort publish level check of A then accepts `G4`.
 - **AS-SD3**: Each of these is refused on both routes and writes nothing: a teacher grant; no grant; an ended, scheduled or revoked grant; a sibling school; another tenant's school; an impersonated session; a missing school.
 - **AS-SD4**: A second, different level for A is refused as a conflict and the stored level is unchanged.
 - **AS-SD5**: A release-restricted runtime refuses both routes with nothing admitted.

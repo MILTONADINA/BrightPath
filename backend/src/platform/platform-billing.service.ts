@@ -1,10 +1,30 @@
 import { Injectable, Logger } from '@nestjs/common';
+import type { plan_entitlements } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
 import { upsertPlatformPlanAggregate } from './platform-plan-catalog-write.helper';
 import { listSupportTicketPage } from './platform-support-ticket-page.helper';
 import { findSupportTicketTenantId } from './platform-audit-tenant.helper';
 import { fixedMoney } from './revenue-math.util';
+
+// Match current_plan_entitlements: later publication wins even when it
+// corrects a previously scheduled version with an earlier effective date.
+type FeatureVersion = plan_entitlements & {
+  effective_at?: Date | null;
+  version?: number | null;
+};
+
+function currentFeatures(rows: FeatureVersion[], now: Date) {
+  const result = new Map<string, FeatureVersion>();
+  for (const row of rows) {
+    if (row.effective_at && row.effective_at > now) continue;
+    const previous = result.get(row.feature_key);
+    if (!previous || (row.version ?? 0) > (previous.version ?? 0)) {
+      result.set(row.feature_key, row);
+    }
+  }
+  return [...result.values()];
+}
 
 @Injectable()
 export class PlatformBillingService {
@@ -13,6 +33,7 @@ export class PlatformBillingService {
   constructor(private prisma: PrismaService) {}
 
   async getAllPlans() {
+    const now = new Date();
     const plans = await this.prisma.plan_definitions.findMany({
       // prisma-scan-allow-unbounded: INV-TRUTH-004 requires each platform-owned
       // plan's complete entitlement matrix; the small catalogue owns this set.
@@ -21,7 +42,7 @@ export class PlatformBillingService {
     });
 
     return plans.map((plan) => {
-      const planEntitlements = plan.plan_entitlements;
+      const planEntitlements = currentFeatures(plan.plan_entitlements, now);
 
       return {
         id: plan.id,

@@ -8,17 +8,19 @@
 // Read through Vite: the portal TypeScript project does not list backend files.
 type Catalogue = { ROLE_CAPABILITIES: { school_administrator: readonly string[] } };
 const [catalogue] = Object.values(
-  import.meta.glob<Catalogue>('../../../../../backend/src/auth/role-grants/first-school-role.catalogue.ts', {
-    eager: true,
-  }),
+  import.meta.glob<Catalogue>(
+    '../../../../../backend/src/auth/role-grants/first-school-role.catalogue.ts',
+    {
+      eager: true,
+    }
+  )
 );
 
 export const ENROLMENT_CAPABILITY = 'BP-ENROLMENT-CREATE-001';
 
 /** Everything a school administrator's grant holds, approval marks excluded. */
-export const ADMINISTRATOR_IDS: readonly string[] = catalogue.ROLE_CAPABILITIES.school_administrator.filter(
-  (id) => !id.endsWith(':APPROVE'),
-);
+export const ADMINISTRATOR_IDS: readonly string[] =
+  catalogue.ROLE_CAPABILITIES.school_administrator.filter((id) => !id.endsWith(':APPROVE'));
 
 export const readyProjection = (ids: readonly string[]) => ({
   status: 'ready' as const,
@@ -71,25 +73,33 @@ export const membersAnswer = (rows: (typeof MEMBER)[], nextCursor: string | null
   });
 
 export function schoolGet(path: string): Promise<unknown> {
-  if (path === '/enrolment-prerequisite-policies/published') return Promise.resolve({ data: { policy: null } });
+  if (path === '/enrolment-prerequisite-policies/published')
+    return Promise.resolve({ data: { policy: null } });
   if (path === '/enrolment-memberships') return membersAnswer([]);
   // The calendar choices of the publish form on the same screen.
   if (path === '/academic/calendar-years') {
     return Promise.resolve({ data: { data: [], meta: { limit: 25, hasMore: false, nextCursor: null } } });
   }
   if (path === '/academic/cohorts') {
-    return Promise.resolve({ data: { data: [COHORT], meta: { limit: 50, hasMore: false, nextCursor: null } } });
+    return Promise.resolve({
+      data: { data: [COHORT], meta: { limit: 50, hasMore: false, nextCursor: null } },
+    });
   }
   if (path === '/access/role-grants') {
     return Promise.resolve({
-      data: { data: [{ school_id: SCHOOL, state: 'ACTIVE' }], meta: { page: 1, limit: 100, total: 1 } },
+      data: {
+        data: [{ school_id: SCHOOL, state: 'ACTIVE' }],
+        meta: { page: 1, limit: 100, total: 1 },
+      },
     });
   }
   if (path === '/academic/calendar-years') {
-    return Promise.resolve({ data: { data: [], meta: { limit: 25, hasMore: false, nextCursor: null } } });
+    return Promise.resolve({
+      data: { data: [], meta: { limit: 25, hasMore: false, nextCursor: null } },
+    });
   }
-  if (path === '/students') {
-    return Promise.resolve({ data: [LEARNER], meta: { total: 1, page: 1, limit: 50, hasMore: false } });
+  if (path === '/students/picker') {
+    return Promise.resolve({ data: { items: [LEARNER], next_cursor: null } });
   }
   return Promise.reject(new Error(`unexpected GET ${path}`));
 }
@@ -105,7 +115,9 @@ export function schoolPost(path: string): Promise<unknown> {
   const policy = { id: POLICY_ID, version_no: 1, prerequisite_kinds: ['ACCEPTED_OFFER'] };
   if (path === POSTS.draft) return Promise.resolve({ data: { ...policy, status: 'draft' } });
   if (path === POSTS.publish) return Promise.resolve({ data: { ...policy, status: 'published' } });
-  if (path === POSTS.authorize) return Promise.resolve({ data: { id: RECORD_ID, consumed: false } });
-  if (path === POSTS.enrol) return Promise.resolve({ data: { id: 'membership-1', status: 'active' } });
+  if (path === POSTS.authorize)
+    return Promise.resolve({ data: { id: RECORD_ID, consumed: false } });
+  if (path === POSTS.enrol)
+    return Promise.resolve({ data: { id: 'membership-1', status: 'active' } });
   return Promise.reject(new Error(`unexpected POST ${path}`));
 }

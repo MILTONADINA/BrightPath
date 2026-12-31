@@ -179,6 +179,10 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'platform.pricing.school_offer.approve',
     proofs: ['src/platform-pricing/price-list.service.spec.ts'],
   },
+  {
+    id: 'platform.plan_entitlements.publish',
+    proofs: ['src/platform/plan-entitlement.service.spec.ts'],
+  },
   { id: 'finance.settlement.record_manual', proofs: [FR_011, REVERSAL_PROOF] },
   { id: 'finance.correction.prepare', proofs: [FR_011] },
   { id: 'finance.correction.approve', proofs: [FR_011] },
@@ -420,6 +424,15 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     id: 'communication.quiet_hours.sign',
     proofs: ['src/communication/audiences/comm-approver.binding.spec.ts'],
   },
+  // Feature 36 FR-018b: the author never publishes.
+  {
+    id: 'saas.cancellation_terms.draft',
+    proofs: ['src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts'],
+  },
+  {
+    id: 'saas.cancellation_terms.publish',
+    proofs: ['src/tenancy-lifecycle/cancellation-terms.FR-018b.spec.ts'],
+  },
   {
     id: 'saas.catalog.offer_draft',
     proofs: ['src/tenancy-lifecycle/commercial-offer.FR-008.spec.ts'],
@@ -481,6 +494,9 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // Feature 36 FR-018b reads.
+  'saas.cancellation_terms.organizations',
+  'saas.cancellation_terms.list',
   // Feature 77 FR-032: the enrolled student alone; no second actor.
   'university.research_thesis.submit',
   // Supporting reads of the thesis screens: read-only; no second actor.
@@ -556,9 +572,33 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'notification.inbox.unread-count',
   'notification.inbox.mark-read',
   // Supporting read of a screen: read-only; no second actor.
+  // Class form supporting reads: read-only; no second actor.
+  'classes.class_form.class_list',
+  'classes.class_form.grade_level_list',
+  // Learner batches: one school administrator's own intake run.
+  'enrolment.batch.create',
+  'enrolment.batch.commit',
+  'enrolment.batch.cancel',
+  'enrolment.batch.item.supersede',
+  'enrolment.batch.read',
+  'enrolment.batch.item.list',
+  // Supporting reads of screens: read-only; no second actor.
+  'academic.assessment_definition.list',
+  'academic.assessment_assignment.list_mine',
   'assessments.assessment.list',
   // Supporting read of a screen: read-only; no second actor.
   'publication.grade.review_queue.read',
+  // Supporting read of a screen: read-only; no second actor.
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.assessment_assignment.list_school',
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.level_structure.list',
+  // Supporting read of a screen: read-only; no second actor.
+  'academic.subject.list',
+  // Supporting read of a screen: read-only; no second actor.
+  // Supporting read of a screen: read-only; no second actor.
+  // Supporting read of a screen: read-only; no second actor.
+  'students.picker.list',
   'meta.health.liveness',
   'meta.health.readiness',
   'meta.version_policy.check',
@@ -684,9 +724,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'academic.subject.archive',
   'academic.subject.in_force',
   // Feature 24 LG-6 and LG-7: effect-free reads, no second actor.
-  'academic.level_structure.list',
   'academic.level_structure.read',
-  'academic.subject.list',
   'academic.subject.read',
   'academic.locale_policy.read',
   // BP-LEARNER-ONBOARD-001 names one school administrator, no second actor.
@@ -816,6 +854,13 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'platform.pricing.version.in_force_read',
   'platform.pricing.version.draft',
   'platform.pricing.school_offer.draft',
+  // Plan features: one operator drafts or reads; publishing is above.
+  'platform.plan_entitlements.list',
+  'platform.plan_entitlements.choices',
+  'platform.plan_entitlements.read',
+  'platform.plan_entitlements.draft',
+  // The owner's read of the own contract.
+  'owner.billing.contract_read',
   // Lanes 4 join: one actor. Owner-only, one roster entry or one named capability; no second actor in the text.
   'organization.school.create',
   'organization.school.rename',
@@ -852,6 +897,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tenant.slug.claim',
   'tenant.domain.claim',
   'platform.tenant.delete',
+  // Feature 36 FR-017b AC3: single-owner acts, not approvals.
+  'tenant.cancellation.read',
+  'tenant.slug.read',
+  'tenant.domain.read',
+  'tenant.slug.confirm',
+  'tenant.slug.release',
+  'tenant.domain.verify',
+  'tenant.domain.rotate',
+  'tenant.domain.remove',
 ];
 
 describe('PREFLIGHT G1.6 separation-of-duty census', () => {

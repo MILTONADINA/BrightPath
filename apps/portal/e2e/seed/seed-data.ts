@@ -136,9 +136,10 @@ async function ensureClass(x: SchoolSeed, name: string, teacher: boolean): Promi
   // Class names are unique per tenant+year, so each class of each school gets its own.
   let classId = one(x.env, `select id from classes where tenant_id = ${q(x.tenantId)} and organization_id = ${q(x.orgId)} and academic_year_id = ${q(x.yearId)} and name = ${q(name)}`);
   if (!classId) {
+    const intent = crypto.randomUUID();
     const r = await api(x.env, x.adminToken, 'POST', '/classes', {
-      name, organization_id: x.orgId, academic_year_id: x.yearId, grade_level_id: gradeLevelId, capacity: 40,
-    });
+      name, organization_id: x.orgId, academic_year_id: x.yearId, grade_level_id: gradeLevelId, capacity: 40, intent_id: intent,
+    }, { 'Idempotency-Key': intent });
     classId = mustId('class', r);
   }
   if (teacher) {

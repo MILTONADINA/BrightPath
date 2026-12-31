@@ -48,6 +48,7 @@ import {
   InstitutionRulesCapabilityGuard,
   RequireInstitutionRulesCapability,
 } from './institution-rules-capability.guard';
+import { ProgrammeReaderGuard } from './programme-reader.guard';
 import {
   InstitutionRulesRequest,
   requireIdempotencyKey,
@@ -115,7 +116,7 @@ export class AcademicProgrammeController {
   }
 
   @Get('drafts')
-  @UseGuards(InstitutionRulesCapabilityGuard)
+  @UseGuards(ProgrammeReaderGuard)
   @RequireInstitutionRulesCapability('university.curriculum_rule.read')
   @ApiOperation({ summary: 'List a school programme drafts' })
   @ProjectedResponse(AcademicProgrammeDraftPageDto, docs.PAGE)
@@ -128,7 +129,7 @@ export class AcademicProgrammeController {
   }
 
   @Get()
-  @UseGuards(InstitutionRulesCapabilityGuard)
+  @UseGuards(ProgrammeReaderGuard)
   @RequireInstitutionRulesCapability('university.curriculum_rule.read')
   @ApiOperation({ summary: 'List a school programmes as they are in force' })
   @ProjectedResponse(AcademicProgrammePageDto, docs.PAGE)

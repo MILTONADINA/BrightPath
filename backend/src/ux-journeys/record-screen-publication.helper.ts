@@ -13,7 +13,10 @@ import { NamedApproverService } from '../approver-grants/named-approver.service'
 import { isReleaseRestrictedRuntime } from '../common/guards/release-admission.guard';
 import type { PrismaService } from '../prisma/prisma.service';
 
-/** Approver family to the list operation of its screen. */
+/**
+ * Approver family to the list operation of its screen (feature 41 FR-009f). A
+ * family is listed only when that list route admits the nomination.
+ */
 export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   Partial<Record<ApproverFamily, string>>
 > = Object.freeze({
@@ -25,6 +28,10 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   developmental_milestone: 'institution.milestone_definition.version.list',
   'analytics.participation_definition':
     'analytics.participation_definition.version_list',
+  'security.entry_procedures': 'security.entry_procedure.draft.read',
+  'security.retention_policy': 'security.retention_policy.draft.read',
+  'security.round_assignments': 'security.round.assignment.read',
+  'institution.programme': 'university.programme.draft_list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

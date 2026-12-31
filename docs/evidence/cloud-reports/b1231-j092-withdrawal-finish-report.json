@@ -1,0 +1,129 @@
+{
+  "verdict": "DONE",
+  "scope_of_verdict": "Verifier findings F1, F2, F3 (HIGH and MEDIUM). F4 is an inventory join step (join_steps). F5 and F6 are LOW, named for the ledger. Self-check gaps are in not_done.",
+  "head_before_report": "552c042746fbf8c13212c5f681e830309cf8b05c",
+  "spec_map": [
+    {
+      "criterion": "F1 supervision rules",
+      "clause": "FR-029",
+      "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: supervision rules: assignment and capacity",
+      "red": "after withdrawal: expected RULE_NOT_CONFIGURED, received SUPERVISOR_NOT_ELIGIBLE (the rule still applied)",
+      "green": "passed",
+      "code": "backend/src/university/examination-policies/published-policy.helper.ts (inForceRowId); research-supervisor-facts.helper.ts; university-research-supervision-read.service.ts"
+    },
+    {
+      "criterion": "F1 examiner rules",
+      "clause": "FR-029",
+      "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: examiner rules: appointment and review state",
+      "red": "Received promise resolved instead of rejected (rule_version 1 still appointed)",
+      "green": "passed",
+      "code": "backend/src/university/university-research-examiner.service.ts; university-research-review-receipt.helper.ts"
+    },
+    {
+      "criterion": "F1 decision vocabularies",
+      "clause": "FR-029",
+      "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: decision vocabularies: defence record and decision",
+      "red": "Received promise resolved instead of rejected (defence recorded after withdrawal)",
+      "green": "passed",
+      "code": "backend/src/university/university-research-defence.service.ts; university-research-decision.service.ts"
+    },
+    {
+      "criterion": "F1 capstone rules",
+      "clause": "FR-029",
+      "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: capstone rules: presentation and award",
+      "red": "expected CAPSTONE_RULE_NOT_CONFIGURED, received CAPSTONE_AUTHORITY_MISSING",
+      "green": "passed",
+      "code": "backend/src/university/university-research-capstone.helper.ts"
+    },
+    {
+      "criterion": "F1 non_capstone",
+      "clause": "FR-029",
+      "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: non_capstone in force",
+      "red": "expected {ok:true}, received CAPSTONE_AUTHORITY_MISSING from the earlier rule",
+      "green": "passed",
+      "code": "backend/src/university/university-research-capstone.helper.ts (capstoneUngated)"
+    },
+    {
+      "criterion": "F1 expired successor",
+      "clause": "FR-029",
+      "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: an expired successor does not revive the rule it replaced",
+      "red": "expected no rule, received version 1",
+      "green": "passed",
+      "code": "backend/src/university/examination-policies/published-policy.helper.ts (inForceRowId)"
+    },
+    {
+      "criterion": "F2 later effective ending",
+      "clause": "FR-031",
+      "test": "backend/src/university/research-governance-endings.FR-031.spec.ts :: revocation, panel ending, ledger current read (3 tests)",
+      "red": "Tests: 3 failed, 4 passed (authority still held)",
+      "green": "Tests: 7 passed",
+      "code": "backend/src/university/panels/research-governance-read.helper.ts"
+    },
+    {
+      "criterion": "F3 two-actor proofs",
+      "clause": "FR-029, FR-031",
+      "test": "backend/src/university/research-policy-withdrawal.FR-029.spec.ts :: nobody decides their own policy; backend/src/university/research-governance-endings.FR-031.spec.ts :: nobody records their own %s",
+      "red": "policy self checks disabled by hand: 2 failed (then restored). Governance self-decision tests had no red run.",
+      "green": "passed",
+      "code": "backend/src/common/separation-of-duty.census.spec.ts (six entries repointed)"
+    }
+  ],
+  "changed_assertions": [
+    "No expected value was changed. Eight university-research service/branches specs and research-supervision-row-proof-fr016-023.spec.ts gained a research_policy_events stub saying a publication is in force.",
+    "auth/role-grants/testing/authority-source.school-nomination.spec-helper.ts: ledger publications and matching row ids added; the fake learned the `not` operator.",
+    "separation-of-duty.census.spec.ts: six proof paths moved from policy-validation.spec.ts to the two new specs."
+  ],
+  "commits": [
+    "7af1e78cb7 fix(research-policy): gates apply only the publication in force in the ledger (FR-029)",
+    "173498e867 test(research): existing gate specs supply the publication in force",
+    "3783579eb1 fix(research-governance): a recorded ending stops authority on the next request (FR-031); two-actor proofs",
+    "c37ab7915e test(research): capability-route and row-proof fixtures carry the publication in force",
+    "bea94c24f9 test(research): lint in the research test helpers",
+    "552c042746 test(research): the approvers hold stored grants only, no role label row"
+  ],
+  "design_choices": [
+    "Gates filter the policy-table read by the id of the publication in force; no projection row is updated or deleted and no migration was added.",
+    "A recorded ending or revocation stops authority from the moment it is recorded, whatever valid_from it states (FR-031). Stored effective times are unchanged.",
+    "Capstone: not gated only when a non_capstone publication is in force, or no capstone publication has taken effect and no capstone row is stored."
+  ],
+  "owner_questions": [
+    "PROVISIONAL (FR-029): in-flight work reads the publication in force now, not the one in force when it began. Effects: a completed review can read as pending after a withdrawal; a decision on a defence recorded under vocabulary A is refused once vocabulary B supersedes A, not only after a withdrawal.",
+    "PROVISIONAL (FR-029): a policy row stored outside the publication ledger no longer applies at any gate. Before the join, check whether any deployed database holds such rows that a school relies on."
+  ],
+  "join_steps": [
+    "F4: production-mode-admission-census.spec.ts is red on 4befc0bc7e and on this head. Regenerate docs/security/inventories/production-mode-admission-census.json and its copy under backend/test/fixtures/canonical-mount/ with rows for university.research_policy.{draft,publish,withdraw,read,list_drafts,current,version} and university.research_decision.{record,end,issue,revoke,read,version}. First red: university.research_decision.end BFF_SESSION, committed row undefined.",
+    "Merge current origin/dev and run ratchets [36], [43], [44]; not done in this round.",
+    "Three migrations on the branch keep provisional numbers (20261222151000, 151100, 152000). migration_numbers_needed: 3."
+  ],
+  "checks": {
+    "new_specs": "FR-029 spec 9 passed; FR-031 spec 7 passed",
+    "backend_tsc": "npx tsc --noEmit -p tsconfig.json: exit 0",
+    "portal_typecheck": "portal typecheck: 0 errors (baseline 0); no portal file changed in this round",
+    "unbounded_queries": "PASS: 8845 backend files, 1848 findMany calls, zero unbounded",
+    "god_files": "PASS: 8423 source files scanned with four per-tree floors",
+    "eslint": "changed backend files: no errors. Whole-project lint:ci was killed for memory (exit 137), so it has no result.",
+    "folders": "src/university, common, release-catalogue, release-authority, auth, approver-grants. First head run: 47 failed of 22913; 8 were this round's (fixtures), fixed. The 27 red suites rerun on head and on 4befc0bc7e: 39 failed, 701 passed on both, identical test names. The full folders were not rerun a second time after the fixture fixes.",
+    "repo_contract": "release-catalogue, university, common: 4 failed, 198 passed on head and on 4befc0bc7e, identical names (wire-contract round trip, surface-repo-conformance)"
+  },
+  "self_check": {
+    "1_menu": "Research Policies screen has its menu entry (builder). The governance decision routes have no screen.",
+    "2_lists": "Programme and drafts are picked from lists on the policy screen (source read, not run).",
+    "3_mounted": "/university/governance/research is mounted in routes/index.tsx.",
+    "4_stored_grant": "Policy routes: stored grant; publish and withdraw now proved over HTTP with a named approver and no user_roles row. Governance: service-level tests only.",
+    "5_catalogue_rows": "Rows exist from the builder round; nothing added or changed here.",
+    "6_guard_chain": "Partial: drafting admits and refuses (no grant, other school); publish and withdraw admit. No support-session case; reads and decision routes not tested over HTTP.",
+    "7_typecheck": "Both pass.",
+    "8_secrets": "No key-like value added; pre-commit secret scan passed on each commit."
+  },
+  "low_findings_for_ledger": [
+    "F5: LifecyclePanel.tsx:39-41 shows 404/409/422 as nothing in force",
+    "F6: menu gated on university.research_policy.read, not a BP- id; no portal screen or menu spec"
+  ],
+  "owner_must_add": [],
+  "not_done": [
+    "F4 inventory (join step)",
+    "F5, F6",
+    "Self-check 6 gaps above",
+    "No database migration applied; gates tested over the in-memory client only"
+  ]
+}

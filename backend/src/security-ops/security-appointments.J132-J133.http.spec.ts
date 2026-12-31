@@ -47,6 +47,8 @@ const SAFETY = `/security-ops/work-orders/${ORDER}/safety-decisions`;
 const SECURITY_TABLES = new Set<string | symbol>([
   'facility_work_orders',
   'facility_work_order_types',
+  'facility_work_order_events',
+  'facility_work_order_type_drafts',
   'facility_work_order_safety_decisions',
   'security_incidents',
   'security_entry_procedures',
@@ -63,6 +65,7 @@ let w: ReturnType<typeof world>;
 let records: GovernedFakeDb;
 let caller: string;
 let session: Record<string, unknown>;
+let freshProof: boolean;
 
 /** A staff member of a school by a stored role grant, never a role label. */
 function member(id: string, school: string) {
@@ -111,6 +114,7 @@ beforeEach(async () => {
   w = world();
   records = new GovernedFakeDb();
   session = {};
+  freshProof = true;
   (w.db.user_roles.rows as unknown[]).length = 0;
   for (const id of [ADMIN, PERSON, OTHER, SECOND]) member(id, SCHOOL);
   member(SIBLING_ADMIN, SIBLING);
@@ -134,10 +138,11 @@ beforeEach(async () => {
       if (property === 'session_reauth_proofs')
         return {
           findFirst: () =>
-            Promise.resolve({
-              authenticated_at: new Date(),
-              method: 'password',
-            }),
+            Promise.resolve(
+              freshProof
+                ? { authenticated_at: new Date(), method: 'password' }
+                : null,
+            ),
         };
       return Reflect.get(target, property) as unknown;
     },
@@ -339,6 +344,152 @@ describe('J132 work-order type publication', () => {
     caller = PERSON;
     const refused = await http().post(TYPES).send(type()).expect(403);
     expect(codeOf(refused.body)).toBe('SECURITY.CAPABILITY.REQUIRED');
+  });
+});
+
+const DRAFTS = `${TYPES}/drafts`;
+const draftBody = (expected_version = 0, kinds = ['photo']) => ({
+  intent_id: randomUUID(),
+  expected_version,
+  type_code: 'electrical',
+  required_evidence_kinds: kinds,
+});
+const types = () => records.rows('facility_work_order_types');
+const drafts = () => records.rows('facility_work_order_type_drafts');
+
+async function drafted(by: string, kinds = ['photo']): Promise<string> {
+  caller = by;
+  const answer = await http()
+    .post(DRAFTS)
+    .send(draftBody(0, kinds))
+    .expect(201);
+  return (answer.body as { id: string }).id;
+}
+
+function publishType(by: string, draftId: string, intent = randomUUID()) {
+  caller = by;
+  return http()
+    .post(`${DRAFTS}/${draftId}/publish`)
+    .send({ intent_id: intent });
+}
+
+describe('J132 drafted by a manage holder, published by another appointee', () => {
+  beforeEach(async () => {
+    holds(PERSON, 'facility.workorder.manage');
+    holds(SECOND, 'facility.workorder.manage');
+    await name(TYPE_FAMILY, SECOND);
+  });
+
+  it('publishes the reviewed draft once and records both people', async () => {
+    const id = await drafted(PERSON);
+    const intent = randomUUID();
+    await publishType(SECOND, id, intent).expect(201);
+    const again = await publishType(SECOND, id, intent).expect(201);
+    expect((again.body as { replayed: boolean }).replayed).toBe(true);
+    expect(types()).toEqual([
+      expect.objectContaining({
+        type_code: 'electrical',
+        version: 1,
+        required_evidence_kinds: ['photo'],
+        created_by: SECOND,
+      }),
+    ]);
+    expect(drafts()).toEqual([
+      expect.objectContaining({ drafted_by: PERSON }),
+    ]);
+    expect(w.db.user_roles.rows).toEqual([]);
+  });
+
+  it('lists the drafts of the caller’s school with their author', async () => {
+    await drafted(PERSON);
+    caller = SECOND;
+    const page = await http().get(DRAFTS).expect(200);
+    expect(page.body).toMatchObject({
+      data: [{ drafted_by: PERSON, base_version: 0, revision: 1 }],
+      has_more: false,
+    });
+  });
+
+  it('refuses everyone who drafted or edited the type', async () => {
+    await name(TYPE_FAMILY, PERSON);
+    await drafted(PERSON);
+    const edited = await drafted(SECOND, ['photo', 'note']);
+    for (const author of [PERSON, SECOND]) {
+      const refused = await publishType(author, edited).expect(403);
+      expect(codeOf(refused.body)).toBe(
+        'SECURITY_LIFECYCLE_SECOND_PERSON_REQUIRED',
+      );
+    }
+    expect(types()).toEqual([]);
+  });
+
+  it('answers 409 when the draft changed after it was reviewed', async () => {
+    const reviewed = await drafted(PERSON);
+    await drafted(PERSON, ['note']);
+    const refused = await publishType(SECOND, reviewed).expect(409);
+    expect(codeOf(refused.body)).toBe('SECURITY_LIFECYCLE_STALE_OR_REUSED');
+    expect(types()).toEqual([]);
+  });
+
+  it('asks for a fresh step-up before anything is written', async () => {
+    const id = await drafted(PERSON);
+    const intent = randomUUID();
+    freshProof = false;
+    const refused = await publishType(SECOND, id, intent).expect(403);
+    expect(codeOf(refused.body)).toBe('AUTH.REAUTH.REQUIRED');
+    expect(types()).toEqual([]);
+    freshProof = true;
+    await publishType(SECOND, id, intent).expect(201);
+    expect(types()).toHaveLength(1);
+  });
+
+  it('refuses no grant, another school and a support session', async () => {
+    const id = await drafted(PERSON);
+    await name(TYPE_FAMILY, OTHER);
+    await publishType(OTHER, id).expect(403);
+    caller = OTHER;
+    await http().post(DRAFTS).send(draftBody()).expect(403);
+    await http().get(DRAFTS).expect(403);
+    holds(SIBLING_APPOINTEE, 'facility.workorder.manage', SIBLING);
+    await name(TYPE_FAMILY, SIBLING_APPOINTEE, SIBLING_ADMIN, SIBLING);
+    await publishType(SIBLING_APPOINTEE, id).expect(404);
+    const theirs = await http().get(DRAFTS).expect(200);
+    expect((theirs.body as { data: unknown[] }).data).toEqual([]);
+    session = {
+      actorSub: ADMIN,
+      impersonationSessionId: '60000000-0000-4000-8000-000000000001',
+    };
+    await publishType(SECOND, id).expect(403);
+    caller = PERSON;
+    await http().post(DRAFTS).send(draftBody()).expect(403);
+    expect(types()).toEqual([]);
+  });
+});
+
+describe('J133 the whole way behind a published type', () => {
+  it('drafts, publishes, raises an order, stops use and releases it', async () => {
+    holds(PERSON, 'facility.workorder.manage');
+    holds(SECOND, 'facility.workorder.manage');
+    await name(TYPE_FAMILY, SECOND);
+    await name(SAFETY_FAMILY, SECOND);
+    await name(SAFETY_FAMILY, OTHER);
+    await publishType(SECOND, await drafted(PERSON)).expect(201);
+    caller = PERSON;
+    const raised = await http()
+      .post('/security-ops/work-orders')
+      .send({
+        id: ORDER,
+        type_code: 'electrical',
+        title: 'Exposed wiring',
+        location_label: 'Block A',
+      })
+      .expect(201);
+    expect(raised.body).toBeDefined();
+    const stop = await decide(SECOND, 'not_safe').expect(201);
+    await later();
+    await decide(OTHER, 'site_safe', idOf(stop.body)).expect(201);
+    expect(decisions()).toHaveLength(2);
+    expect(w.db.user_roles.rows).toEqual([]);
   });
 });
 

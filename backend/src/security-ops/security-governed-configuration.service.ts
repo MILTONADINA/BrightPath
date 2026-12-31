@@ -4,6 +4,7 @@ import {
   Injectable,
   Optional,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { parseWorkOrderEvidenceKinds } from '../common/graph-security-operations-policy-helper';
@@ -34,6 +35,8 @@ export interface WorkOrderTypePublication {
   expectedVersion: number;
   typeCode: string;
   requiredEvidenceKinds: string[];
+  /** Part of the replay digest: the reviewed draft this publishes. */
+  draftId?: string;
 }
 
 /** Unregistered, non-activating publication primitive. No tenant CRUD route.
@@ -51,7 +54,7 @@ export class SecurityGovernedConfigurationService {
 
   /**
    * FR-017 (PROVISIONAL ruling): another person drafts what the appointee
-   * publishes, and no draft record exists yet, so the route writes nothing.
+   * publishes, so this one-step route writes nothing; see the drafts routes.
    */
   async refuseUndraftedPublication(actor: SecurityActor, now = new Date()) {
     await this.prisma.$transaction(async (tx) => {
@@ -70,6 +73,8 @@ export class SecurityGovernedConfigurationService {
     actor: SecurityActor,
     command: WorkOrderTypePublication,
     now = new Date(),
+    /** Runs under the publication lock, after a replay is answered. */
+    refuseDraft?: (tx: Prisma.TransactionClient) => Promise<void>,
   ) {
     assertLifecycleId(command.id);
     const kinds = parseWorkOrderEvidenceKinds(command.requiredEvidenceKinds);
@@ -110,6 +115,7 @@ export class SecurityGovernedConfigurationService {
           );
           return { publication: prior, replayed: true };
         }
+        await refuseDraft?.(tx);
         const current = await tx.facility_work_order_types.findFirst({
           where: { ...scope, type_code: command.typeCode },
           orderBy: { version: 'desc' },

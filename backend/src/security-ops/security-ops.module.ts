@@ -26,6 +26,8 @@ import {
 } from './security-operations-incidents.helper';
 import { familyControllersInBuild } from '../common/department-family-release.helper';
 import { SecurityGovernedController } from './security-governed.controller';
+import { SecurityWorkOrderTypeDraftsController } from './security-work-order-type-drafts.controller';
+import { SecurityWorkOrderTypeDraftsService } from './security-work-order-type-drafts.service';
 import { SecurityRoundAssignmentsController } from './security-round-assignments.controller';
 import { FacilitySafetyDecisionsController } from './facility-safety-decisions.controller';
 import { SecurityGovernedConfigurationService } from './security-governed-configuration.service';
@@ -53,6 +55,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
     SecurityIncidentRecordsController,
     FacilityWorkOrdersController,
     SecurityGovernedController,
+    SecurityWorkOrderTypeDraftsController,
     FacilitySafetyDecisionsController,
     SecurityRoundAssignmentsController,
   ],
@@ -104,6 +107,7 @@ export const SECURITY_OPS_CONTROLLERS = familyControllersInBuild(
       inject: [NamedApproverService],
     },
     SecurityGovernedConfigurationService,
+    SecurityWorkOrderTypeDraftsService,
     FacilitySafetyDecisionService,
     SecurityRoundAssignmentLifecycleService,
   ],

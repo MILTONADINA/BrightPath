@@ -52,7 +52,7 @@ export class SecurityGovernedController {
   @ProjectedResponse(WorkOrderTypePublished, { created: true })
   @ApiResponse({ status: 403, description: 'No current school appointment' })
   @ApiResponse({ status: 409, description: 'Stale version or reused id' })
-  @ApiResponse({ status: 503, description: 'Appointment source not available' })
+  @ApiResponse({ status: 503, description: 'Appointment source not bound' })
   async publishType(
     @Body() _dto: WorkOrderTypePublishDto,
     @Request() req: ExpressRequest,

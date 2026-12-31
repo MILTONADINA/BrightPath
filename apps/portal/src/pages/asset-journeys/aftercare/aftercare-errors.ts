@@ -86,6 +86,9 @@ export function explainAftercareCode(code: string | null): string | null {
       return 'The asset class is not activated: required operating inputs are missing.';
     case 'ASSET.REPORT.DEPENDENCY_MISSING':
       return 'This report needs the stock movement ledger, which is not part of this release.';
+    case 'SECURITY.STEP_UP.REQUIRED':
+    case 'MFA_REQUIRED':
+      return 'This action needs a second factor. Confirm it on your security page, then submit again.';
     case 'RESOURCE.NOT_FOUND':
       return 'The record was not found in this school.';
     default:

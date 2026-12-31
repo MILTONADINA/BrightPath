@@ -196,6 +196,10 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/platform-admin/admit-locale', 'profile.locale.admit'],
       ['/platform-admin/draft-inventory', 'ops.signal_inventory.draft'],
       ['/platform-admin/approve-inventory', 'ops.signal_inventory.approve'],
+      // Feature 58: AssetJourneysWorkspace calls the journey routes, each admitted
+      // by a named school capability at its door (asj-doors.ts, 58:203); this id
+      // is the report duty, the other stage duties are in NAV_ALSO_ADMITS.
+      ['/admin/asset-journeys', 'asset.report.view'],
     ]);
     for (const item of prototypeItems) {
       expect(Object.keys(NAV_OPERATION_BINDINGS)).not.toContain(item.href);

@@ -176,6 +176,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/admit-locale': 'profile.locale.admit',
   '/platform-admin/draft-inventory': 'ops.signal_inventory.draft',
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
+  // Feature 58 asset journeys workspace; the other stage duties are in
+  // NAV_ALSO_ADMITS. Named school grants only, appended last.
+  '/admin/asset-journeys': 'asset.report.view',
 });
 
 /**
@@ -198,6 +201,23 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
     'staffing.department_membership.version.list',
     'staffing.subject_assignment.version.list',
     'institution.milestone_definition.version.list',
+  ],
+  '/admin/asset-journeys': [
+    'asset.receipt.record',
+    'procurement.commitment.record',
+    'asset.assignment.reserve',
+    'asset.handover.create',
+    'asset.assignment.transition',
+    'maintenance.fault.report',
+    'maintenance.workorder.issue',
+    'maintenance.inspection.accept',
+    'asset.disposal.request',
+    'asset.disposal.approve',
+    'asset.disposal.reverse',
+    'asset.disposal.correct',
+    'asset.class.activate',
+    'asset.scan.capture',
+    'asset.advisory.view',
   ],
 });
 

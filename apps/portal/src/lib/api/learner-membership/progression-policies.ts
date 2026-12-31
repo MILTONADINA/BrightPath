@@ -26,10 +26,14 @@ export interface PolicyVersion {
   effective_from: string;
   effective_to: string | null;
   rule_ref: string;
+  notice_ref: string | null;
+  appeal_ref: string | null;
+  required_evidence: string[];
 }
 export interface PolicyPage {
   data: PolicyVersion[];
   next_cursor: number | null;
+  complete: boolean;
 }
 
 async function page(cursor?: number): Promise<PolicyPage> {
@@ -63,6 +67,8 @@ export async function fetchPolicyVersions(): Promise<PolicyPage> {
     if (next.next_cursor !== null && next.next_cursor <= cursor) throw new Error('Invalid policy cursor');
     result.data.push(...next.data);
     result.next_cursor = next.next_cursor;
+    result.complete = next.complete;
   }
+  if (!result.complete) throw new Error('Incomplete policy list');
   return result;
 }

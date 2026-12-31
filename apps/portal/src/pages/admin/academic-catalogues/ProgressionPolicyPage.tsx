@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ReferenceList, type SchoolReference } from './ReferenceList';
+import { storedReferences } from './ReferenceList';
 import { Alert, Button, List, ListItem, ListItemText, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
-import { newIntentId } from '@/lib/domain-persistence/intent-id';
+import { useCatalogueIntent } from './useCatalogueIntent';
 import {
   approvePolicyVersion,
   draftPolicyVersion,
@@ -37,7 +37,8 @@ export default function ProgressionPolicyPage() {
 }
 
 function Workspace({school}: {school: string}) {
-  const [references, setReferences] = useState<SchoolReference[]>([]);
+  const saveIntent = useCatalogueIntent();
+  const approveIntent = useCatalogueIntent();
   const [required, setRequired] = useState<string[]>([]);
   const queryClient = useQueryClient();
 
@@ -54,19 +55,22 @@ function Workspace({school}: {school: string}) {
     evidence_ref: form.evidence_ref.trim(),
     provenance_ref: form.provenance_ref.trim(),
   };
-  const recordReady = Object.values(record).every(Boolean);
+  const references = storedReferences(versions.isSuccess && !versions.isFetching ? versions.data.data : []);
+  const available = (value: string) => references.some(item => item.id === value);
+  const recordReady = Object.values(record).every(available);
   const draft = useMutation({
-    mutationFn: () =>
-      draftPolicyVersion({
+    mutationFn: () => {
+      const body = {
         ...record,
-        intent_id: newIntentId(),
         effective_from: from,
         effective_to: to || null,
         rule_ref: form.rule_ref.trim(),
         required_evidence: required,
         notice_ref: form.notice_ref.trim(),
         appeal_ref: form.appeal_ref.trim(),
-      }),
+      };
+      return saveIntent(body, intent_id => draftPolicyVersion({...body, intent_id}));
+    },
     onSuccess: async () => {
       setForm(EMPTY);
       setRequired([]);
@@ -75,18 +79,21 @@ function Workspace({school}: {school: string}) {
   });
   // The approved version on this page is the one a new approval replaces; the server refuses a stale one.
   const current = versions.data?.data.find((row) => row.status === 'approved');
+  const latest = versions.isSuccess && !versions.isFetching
+    ? versions.data.data[versions.data.data.length - 1] : undefined;
   const approve = useMutation({
     mutationFn: (id: string) =>
-      approvePolicyVersion(id, { ...record, intent_id: newIntentId(), base_version_id: current?.id ?? null }),
+      approveIntent({id, ...record, base: current?.id}, intent_id =>
+        approvePolicyVersion(id, { ...record, intent_id, base_version_id: current?.id ?? null })),
     onSuccess: refresh,
   });
-  const ready = recordReady && from !== '' && !!form.rule_ref.trim() && !!form.notice_ref.trim() && !!form.appeal_ref.trim();
+  const ready = recordReady && from !== '' && Object.values(form).every(available) && required.every(available);
   return (
     <Stack spacing={2} sx={{ p: 2 }}>
       <Typography variant="h5" component="h1">Progression policy</Typography>
       <TextField type="date" label="Effective from" value={from} slotProps={{ inputLabel: { shrink: true } }} onChange={(event) => setFrom(event.target.value)} />
       <TextField type="date" label="Effective to (optional)" value={to} slotProps={{ inputLabel: { shrink: true } }} onChange={(event) => setTo(event.target.value)} />
-      <ReferenceList school={school} onChange={items => {setForm(EMPTY); setRequired([]); setReferences(items);}} />
+      {versions.isSuccess && !versions.isFetching && !references.length && <Alert severity="warning">The school reference list is empty. No stored policy references are available.</Alert>}
       <label>Required evidence (optional)
         <select multiple value={required} onChange={e => setRequired(Array.from(e.target.selectedOptions, option => option.value))}>
           {references.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
@@ -119,7 +126,7 @@ function Workspace({school}: {school: string}) {
           <ListItem
             key={row.id}
             secondaryAction={
-              row.status === 'draft' ? (
+              row.status === 'draft' && row.id === latest?.id ? (
                 <Button sx={{ minHeight: 48 }} disabled={!recordReady || approve.isPending} onClick={() => approve.mutate(row.id)}>
                   Approve
                 </Button>

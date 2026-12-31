@@ -96,31 +96,36 @@ const PENDING_REGISTRATION = [
   {
     operation: 'tenant.slug.confirm',
     requirement: 'tenant.slug.confirm',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/confirm',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.slug.release',
     requirement: 'tenant.slug.release',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/slug-claims/:claimId/release',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.verify',
     requirement: 'tenant.domain.verify',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/verify',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.rotate',
     requirement: 'tenant.domain.rotate',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/rotate',
     ledger: 'BM-074',
   },
   {
     operation: 'tenant.domain.remove',
     requirement: 'tenant.domain.remove',
-    binding: 'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
+    binding:
+      'POST /api/v1/platform/tenants/:tenantId/domain-claims/:claimId/remove',
     ledger: 'BM-074',
   },
   // PENDING REGISTRATION: the thesis submission surface (feature 77 FR-032).
@@ -475,6 +480,27 @@ const PENDING_REGISTRATION = [
     binding: 'POST /api/v1/learner-records/sports-team-membership/versions',
     ledger: 'BM-236',
   },
+  // J115 / BM-242: no registered subject designation requirement yet; disabled.
+  // merge-receipts/verifier-j115-1fa4b67a9b.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    operation: 'academic.subject_catalogue.draft',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.publish',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'POST /api/v1/subject-catalogue/drafts/:draftId/publish',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'academic.subject_catalogue.draft_list',
+    requirement: 'BP-SUBJECT-DESIGNATION-001',
+    binding: 'GET /api/v1/subject-catalogue/drafts',
+    ledger: 'BM-242',
+  },
   {
     operation: 'school.record_choices.read',
     requirement: 'school.record_choices.read',
@@ -521,7 +547,8 @@ const PENDING_REGISTRATION = [
   {
     operation: 'saas.cancellation_terms.publish',
     requirement: 'BP-SAAS-CANCELLATION-TERMS-PUBLISH-001',
-    binding: 'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
+    binding:
+      'POST /api/v1/platform/cancellation-terms/:tenantId/versions/:versionId/publications',
     ledger: 'BM-242',
   },
   {

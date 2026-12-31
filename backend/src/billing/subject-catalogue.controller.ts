@@ -21,6 +21,9 @@ import {
   ApiTags,
   ApiUnprocessableEntityResponse,
 } from '@nestjs/swagger';
+import { SchoolDutyFactorGuard } from '../common/guards/school-duty-factor.guard';
+import { requireSchoolCapability } from '../auth/role-grants/school-capability-holding.helper';
+import { secondFactorProven } from '../auth/role-grants/session-second-factor';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SkipRoles } from '../auth/skip-roles.decorator';
@@ -35,6 +38,7 @@ import {
 } from './dto/subject-catalogue.dto';
 import {
   SubjectCatalogueDraftGuard,
+  SubjectCataloguePublishGuard,
   SubjectCatalogueReadGuard,
 } from './subject-catalogue.guards';
 import { SubjectCatalogueService } from './subject-catalogue.service';
@@ -75,7 +79,7 @@ export class SubjectCatalogueController {
 
   @Post('drafts')
   @SkipRoles()
-  @UseGuards(SubjectCatalogueDraftGuard)
+  @UseGuards(SchoolDutyFactorGuard, SubjectCatalogueDraftGuard)
   @ApiOperation({ summary: 'Draft a core-subject designation' })
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ProjectedResponse(SubjectCatalogueDraftResponseDto, { created: true })
@@ -87,12 +91,27 @@ export class SubjectCatalogueController {
   })
   draft(@Req() req: Request, @Body() dto: DraftSubjectCatalogueDto) {
     const key = idempotencyKey(req);
-    return this.svc.draft(actorOf(req), dto, key);
+    return this.svc.draft(
+      {
+        ...actorOf(req),
+        authorize: (tx) =>
+          requireSchoolCapability(
+            req,
+            dto.organization_id,
+            'academic.subject.write',
+            tx,
+            secondFactorProven(req),
+          ),
+      },
+      dto,
+      key,
+    );
   }
 
   // Authority is the school's named approver, checked in the service; a role
   // neither grants nor is required (STRUCT-SUBJ-002).
   @Post('drafts/:draftId/publish')
+  @UseGuards(SchoolDutyFactorGuard, SubjectCataloguePublishGuard)
   @SkipRoles()
   @ApiOperation({ summary: 'Publish a draft as the school-named approver' })
   @ApiParam({ name: 'draftId', format: 'uuid' })

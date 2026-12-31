@@ -20,6 +20,7 @@ import {
   requestTenantId,
 } from '../common/request-identity';
 import { PrismaService } from '../prisma/prisma.service';
+import { refusals } from './subject-catalogue.helper';
 import {
   SUBJECT_CATALOGUE_APPROVERS,
   SUBJECT_CATALOGUE_APPROVER_FAMILY,
@@ -81,6 +82,38 @@ export class SubjectCatalogueDraftGuard implements CanActivate {
       this.prisma,
       sessionFactor(request),
     ).catch(beforeWrite);
+    return true;
+  }
+}
+
+/** Check nomination even on a replay, before the interceptor can answer. */
+@Injectable()
+export class SubjectCataloguePublishGuard implements CanActivate {
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(SUBJECT_CATALOGUE_APPROVERS)
+    private readonly approvers: SubjectCatalogueApprovers,
+  ) {}
+
+  async canActivate(context: ExecutionContext) {
+    const request = context.switchToHttp().getRequest<SchoolRequest>();
+    const person = requestGrantPrincipalId(request);
+    const school = schoolOf(request.body?.organization_id);
+    const found = await this.prisma.organizations.findFirst({
+      where: {
+        id: school,
+        tenant_id: requestTenantId(request),
+        type: 'school',
+      },
+      select: { id: true },
+    });
+    if (!found) throw refusals.schoolNotFound();
+    const named = await this.approvers.isNamedApprover(
+      school,
+      SUBJECT_CATALOGUE_APPROVER_FAMILY,
+      person,
+    );
+    if (!named) throw refusals.approverRequired();
     return true;
   }
 }

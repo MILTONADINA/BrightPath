@@ -10,6 +10,7 @@ import {
 } from '../learner-membership/testing/progression-policy-world';
 import { PrismaService } from '../prisma/prisma.service';
 import { BillingModule } from './billing.module';
+import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';
 import { catalogueDb } from './subject-catalogue.spec-helper';
 import { listed } from '../ux-journeys/grant-rows.spec-helper';
 
@@ -38,15 +39,39 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
   p.grantRow(other, p.otherTenantSchool, nomination);
   const people = new Map([
     ['writer', writer],
+    ['again', { ...writer, session: 'session-2' }],
+    ['missing', { ...writer, proofUntil: null }],
+    ['expired', { ...writer, proofUntil: Date.now() - 1 }],
+    ['expiredPublisher', { ...publisher, proofUntil: 1 }],
+    ['missingPublisher', { ...publisher, proofUntil: null }],
     ['publisher', publisher],
     ['reader', reader],
     ['none', p.person()],
+    ['label', p.labelOnly()],
     ['other', other],
     ['support', { ...writer, impersonatedBy: publisher.id }],
   ]);
   const db = await catalogueDb({
     subjects: [
-      { id: 's1', tenant_id: ids.tenant, code: 'MATH', is_active: true },
+      {
+        id: 's1',
+        tenant_id: ids.tenant,
+        code: 'MATH',
+        is_active: true,
+        source_organization_id: null,
+      },
+      {
+        tenant_id: ids.tenant,
+        code: 'ENG',
+        is_active: true,
+        source_organization_id: ids.school,
+      },
+      {
+        tenant_id: ids.tenant,
+        code: 'ART',
+        is_active: true,
+        source_organization_id: ids.sibling,
+      },
     ],
   });
   const { subjects, subject_catalogue_drafts, subject_catalogue_versions } =
@@ -61,7 +86,7 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
     .overrideProvider(PrismaService)
     .useValue(prisma)
     .overrideGuard(SupabaseGuard)
-    .useValue(sessionGuard(people))
+    .useValue(sessionGuard(people, Date.now() + 60_000))
     .compile();
   const app = moduleRef.createNestApplication();
   app.useGlobalPipes(new ValidationPipe(BRIGHTPATH_VALIDATION_PIPE_OPTIONS));
@@ -84,16 +109,36 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
         .send({ ...body, organization_id: school });
     const list = (caller: string) =>
       http.get(path).set('x-test-person', caller).query(scope);
-    for (const caller of ['none', 'support', 'other']) {
+    for (const caller of ['none', 'label', 'support', 'other']) {
       await draft(caller).expect(403);
       await list(caller).expect(403);
     }
     await draft('reader').expect(403);
     await draft('writer', ids.sibling).expect(403);
     expect(db.data.subject_catalogue_drafts).toHaveLength(0);
+    for (const caller of ['missing', 'expired'])
+      await draft(caller).expect(403);
+    expect(
+      (await list('reader')).body.subjects.map((s: { code: string }) => s.code),
+    ).toEqual(['ENG', 'MATH']);
+    const send = (subject_code: string) =>
+      http
+        .post(path)
+        .set('x-test-person', 'writer')
+        .set('Idempotency-Key', 'idem-0003')
+        .send({ ...body, subject_code });
+    await send('ART').expect(422);
+    const extra = Array.from({ length: 99 }, (_, index) => ({
+      ...db.data.subjects[0],
+      code: `C${index}`,
+    }));
+    db.data.subjects.push(...extra);
+    await send('MATH').expect(422);
+    db.data.subjects.splice(3);
     const result = await draft('writer').expect(201);
     const { id } = result.body as { id: string };
     await draft('writer').expect(201);
+    expect((await send('MATH').expect(201)).body.id).toBe(id);
     expect(db.data.subject_catalogue_drafts).toHaveLength(1);
     for (const caller of ['writer', 'reader', 'publisher']) {
       const page = await list(caller).expect(200);
@@ -108,7 +153,15 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
         .set('Idempotency-Key', 'idem-0002')
         .send(scope);
     p.grantRow(writer, ids.school, nomination);
-    for (const caller of ['writer', 'support', 'none', 'reader'])
+    for (const caller of [
+      'writer',
+      'again',
+      'support',
+      'none',
+      'reader',
+      'missingPublisher',
+      'expiredPublisher',
+    ])
       await publish(caller).expect(403);
     await publish('other').expect(404);
     expect(db.data.subject_catalogue_versions).toHaveLength(0);
@@ -119,6 +172,9 @@ it('STRUCT-SUBJ-005: grants alone draft, list and publish; refuse support, self,
       is_core: true,
     });
     expect(db.data.subject_catalogue_versions).toHaveLength(1);
+    await expect(
+      loadAllCoreSubjectCodes(db.prisma, ids.tenant, ids.school),
+    ).resolves.toEqual([{ subject_code: 'MATH' }]);
   } finally {
     await app.close();
   }

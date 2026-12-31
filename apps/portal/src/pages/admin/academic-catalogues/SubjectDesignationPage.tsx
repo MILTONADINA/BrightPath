@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, FormControlLabel, List, ListItem, ListItemText, MenuItem, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
-import { newIntentId } from '@/lib/domain-persistence/intent-id';
+import { useCatalogueIntent } from './useCatalogueIntent';
 import {
   draftSubjectDesignation,
   fetchSubjectDesignations,
@@ -36,19 +36,20 @@ function Workspace({ school }: { school: string }) {
       .filter((row) => row.subject_code === code)
       .map((row) => row.published_version ?? 0),
   );
+  const saveIntent = useCatalogueIntent();
+  const publishIntent = useCatalogueIntent();
   const draft = useMutation({
-    mutationFn: (intent: string) =>
-      draftSubjectDesignation(
-        { organization_id: school, subject_code: code, is_core: isCore, base_version: baseVersion, reason: reason.trim() },
-        intent,
-      ),
+    mutationFn: () => {
+      const body = { organization_id: school, subject_code: code, is_core: isCore, base_version: baseVersion, reason: reason.trim() };
+      return saveIntent(body, intent => draftSubjectDesignation(body, intent));
+    },
     onSuccess: async () => {
       setReason('');
       await refresh();
     },
   });
   const publish = useMutation({
-    mutationFn: (draftId: string) => publishSubjectDesignation(draftId, school, newIntentId()),
+    mutationFn: (draftId: string) => publishIntent({school, draftId}, intent => publishSubjectDesignation(draftId, school, intent)),
     onSuccess: refresh,
   });
   return (
@@ -69,7 +70,7 @@ function Workspace({ school }: { school: string }) {
         variant="contained"
         sx={{ minHeight: 48 }}
         disabled={!drafts.data?.subjects.some(subject => subject.code === code) || !reason.trim() || draft.isPending || !drafts.data}
-        onClick={() => draft.mutate(newIntentId())}
+        onClick={() => draft.mutate()}
       >
         Save draft
       </Button>
@@ -83,7 +84,7 @@ function Workspace({ school }: { school: string }) {
           <ListItem
             key={row.id}
             secondaryAction={
-              row.published_version === null ? (
+              drafts.isSuccess && !drafts.isFetching && row.published_version === null && drafts.data.data.find(item => item.subject_code === row.subject_code)?.id === row.id ? (
                 <Button sx={{ minHeight: 48 }} disabled={publish.isPending} onClick={() => publish.mutate(row.id)}>
                   Publish
                 </Button>

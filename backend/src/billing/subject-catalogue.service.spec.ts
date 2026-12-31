@@ -19,7 +19,11 @@ jest.mock('../audit/integrity/audit-legacy-with-fact.helper', () => ({
 
 const audit = writeAuditWithFact as jest.Mock;
 
-const drafter = { userId: DRAFTER, tenantId: T1 };
+const drafter = {
+  userId: DRAFTER,
+  tenantId: T1,
+  authorize: () => Promise.resolve(),
+};
 const approver = { userId: APPROVER, tenantId: T1 };
 
 const namedInA = {
@@ -144,7 +148,11 @@ describe('STRUCT-SUBJ-002 draft, publish, supersede', () => {
 
   it('refuses a draft based on a version that is no longer current', async () => {
     const { service } = await setup();
-    const stale = await service.draft(drafter, draftDto(), 'stale');
+    const stale = await service.draft(
+      drafter,
+      draftDto({ reason: 'Earlier decision' }),
+      'stale',
+    );
     await publishOne(service, {}, 'k1');
     expect(
       await code(
@@ -212,6 +220,19 @@ describe('STRUCT-SUBJ-001 drafts', () => {
       ).toBe('422 SUBJECT_CATALOGUE_SUBJECT_UNKNOWN');
     },
   );
+
+  it('marks only known pre-write refusals as effect-free', async () => {
+    const { service, tables } = await setup();
+    await expect(
+      service.draft(drafter, draftDto({ subject_code: 'OLD' }), 'idem-1'),
+    ).rejects.toMatchObject({ provenNoEffect: true });
+    const failure = new Error('lost answer');
+    tables.subject_catalogue_drafts.create.mockRejectedValueOnce(failure);
+    await expect(service.draft(drafter, draftDto(), 'idem-1')).rejects.toBe(
+      failure,
+    );
+    expect(failure).not.toHaveProperty('provenNoEffect');
+  });
 
   it('refuses a school outside the tenant', async () => {
     const { service } = await setup({
@@ -307,7 +328,11 @@ describe('STRUCT-SUBJ-004 isolation and paging', () => {
   it('pages 101 drafts as 100 and then 1', async () => {
     const { service } = await setup();
     for (let i = 0; i < 101; i += 1) {
-      await service.draft(drafter, draftDto(), `k${i}`);
+      await service.draft(
+        drafter,
+        draftDto({ reason: `Decision ${i}` }),
+        `k${i}`,
+      );
     }
     const first = await service.list(drafter, {
       organization_id: SCHOOL_A,

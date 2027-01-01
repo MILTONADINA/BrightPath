@@ -67,6 +67,7 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Finance Reports", href: "/finance/reports", icon: AssessmentIcon },
   { label: "Audit Search", href: "/admin/audit-search", icon: ManageSearchIcon },
   { label: "Learner Records", href: "/records/learners", icon: AssignmentTurnedInIcon },
+  { label: "Online learning reviews", href: "/records/lms-governance", icon: AssignmentTurnedInIcon },
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },

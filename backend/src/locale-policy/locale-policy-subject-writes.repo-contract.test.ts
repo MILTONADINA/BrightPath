@@ -5,17 +5,21 @@
  * fixture; only the identity step is a stand-in.
  */
 import { type ExecutionContext, type INestApplication } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { IdempotencyInterceptor } from '../common/interceptors/idempotency.interceptor';
 import { BrightPathValidationPipe } from '../common/validation/brightpath-validation.pipe';
 import {
   admittedCurriculumVariant,
   classifySchool,
   grantSchoolAdministrator,
+  siblingSchool,
   signUpSchool,
+  tenantPerson,
   startWholeChain,
 } from '../common/testing/whole-chain-school.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
@@ -38,6 +42,8 @@ let variantId: string;
 type Wait = (tx: Prisma.TransactionClient) => Promise<unknown>;
 const nothing: Wait = () => Promise.resolve();
 let whileWaiting: Wait = nothing;
+/** What the identity step says about the caller, over the granted person. */
+let caller: Record<string, unknown> = {};
 
 beforeAll(async () => {
   db = await startWholeChain();
@@ -71,11 +77,15 @@ beforeAll(async () => {
         sub: person,
         tenant_id: tenant,
         sessionId: SESSION,
+        ...caller,
       };
       return true;
     },
   });
   app.useGlobalPipes(new BrightPathValidationPipe());
+  app.useGlobalInterceptors(
+    new IdempotencyInterceptor(db.prisma, new Reflector()),
+  );
   await app.init();
 });
 afterAll(async () => {
@@ -108,9 +118,10 @@ const versions = () =>
     select: { version_no: true, status: true },
     orderBy: { version_no: 'asc' },
   });
-const post = (path: string, body: object) =>
+const post = (path: string, body: { intent_id: string }) =>
   request(app.getHttpServer() as never)
     .post(`/academic/subject-versions${path}`)
+    .set('Idempotency-Key', body.intent_id)
     .send(body);
 const createBody = () => ({
   intent_id: randomUUID(),
@@ -190,10 +201,77 @@ describe('J050 subject writes read proof and grant again in the transaction', ()
       intent_id: randomUUID(),
       base_version_no: 2,
     });
-    expect(refused.status).toBe(403);
+    expect([refused.status, refused.body.code]).toEqual([403, undefined]);
+    expect(refused.body.message).toBe(
+      'The capability for this operation is required.',
+    );
     expect((await versions()).map((v) => v.status)).toEqual([
       'superseded',
       'active',
     ]);
+  });
+
+  it('refuses through the guard chain: no grant, label only, another school or tenant, support', async () => {
+    whileWaiting = nothing;
+    await db.prisma.access_grants.updateMany({
+      where: { principal_id: person },
+      data: { status: 'ACTIVE' },
+    });
+    await prove();
+    const before = await versions();
+    const labelled = await tenantPerson(db.prisma, tenant, school);
+    const sibling = await siblingSchool(db.prisma, tenant);
+    const cases: Array<[string, Record<string, unknown>, string]> = [
+      ['no grant', { sub: randomUUID() }, school],
+      ['label only', { sub: labelled }, school],
+      ['sibling school', {}, sibling],
+      ['other tenant', { tenant_id: randomUUID() }, school],
+      [
+        'support',
+        { actorSub: randomUUID(), impersonationSessionId: 's' },
+        school,
+      ],
+    ];
+    for (const [name, as, organization] of cases) {
+      caller = as;
+      const refused = await post('', {
+        ...createBody(),
+        organization_id: organization,
+        code: 'SCI',
+        name: 'Science',
+      });
+      expect([name, [403, 404].includes(refused.status)]).toEqual([name, true]);
+    }
+    caller = {};
+    expect(await versions()).toEqual(before);
+  });
+
+  it('a stored answer passes the same live read, and one intent holds one content', async () => {
+    whileWaiting = nothing;
+    await prove();
+    const body = { ...createBody(), code: 'ART', name: 'Art' };
+    const first = await post('', body).expect(201);
+    const count = (await versions()).length;
+    // No header: the harness drops its connection on the interceptor's
+    // duplicate key, so the school's own intent record answers the replay.
+    const again = () =>
+      request(app.getHttpServer() as never)
+        .post('/academic/subject-versions')
+        .send(body);
+    const replay = await again().expect(201);
+    expect((replay.body as { id: string }).id).toBe(
+      (first.body as { id: string }).id,
+    );
+    const other = await request(app.getHttpServer() as never)
+      .post('/academic/subject-versions')
+      .send({ ...body, name: 'Fine art' });
+    expect(other.status).toBe(409);
+    await unprove();
+    const unproven = await again();
+    expect([unproven.status, unproven.body.code]).toEqual([
+      403,
+      'SECURITY.STEP_UP.REQUIRED',
+    ]);
+    expect(await versions()).toHaveLength(count);
   });
 });

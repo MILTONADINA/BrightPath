@@ -2,34 +2,46 @@ import { BadRequestException } from '@nestjs/common';
 
 export const PROTECTED_REFERENCE = 'Protected reference';
 
-/** One calendar date (2026-12-31), standing alone. */
-const DATE =
-  /(?<!\p{Nd}[\s./-]?)((?:19|20)[0-9]{2})-([0-9]{2})-([0-9]{2})(?![\s./-]?\p{Nd})/u;
-/** One document number: letters, a year and a running number (INV-2026-000123). */
-const NUMBERED =
-  /(?<![\p{L}\p{Nd}])(?<!\p{Nd}[\s./-])\p{L}{2,12}[-/](?:19|20)[0-9]{2}[-/][0-9]{1,6}(?![\s./-]?\p{Nd})/u;
+/** FR-033: grouping, punctuation and alternate decimal scripts do not
+ * turn an account number into a reference. Eight digits or more are an account
+ * number, unless the text holds one calendar date (2026-12-31) or one document
+ * number (INV-2026-000123) that stands alone. */
+const DATE = /((?:19|20)[0-9]{2})-([0-9]{2})-([0-9]{2})/gu;
+const NUMBERED = /\p{L}{2,12}[-/](?:19|20)[0-9]{2}[-/][0-9]{1,6}/gu;
+/** Other digits that may stand beside the reference (a build, a page). */
+const BESIDE = 3;
 
-function realDate([, year, month, day]: RegExpExecArray): boolean {
-  const date = new Date(`${year}-${month}-${day}T00:00:00Z`);
+const digits = (text: string): number => (text.match(/\p{Nd}/gu) ?? []).length;
+
+function realDate(text: string): boolean {
+  const date = new Date(`${text}T00:00:00Z`);
   return (
-    !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === `${year}-${month}-${day}`
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text
   );
 }
 
-/** The text without the one date or document number it may hold. */
-function withoutReference(text: string): string {
-  const date = DATE.exec(text);
-  if (date && realDate(date)) return text.replace(date[0], '');
-  return text.replace(NUMBERED, '');
+/** A reference stands alone when a letter separates it from every other digit. */
+function standsAlone(before: string, after: string): boolean {
+  return (
+    !/\p{Nd}[^\p{L}]*$/u.test(before) &&
+    !/^[^\p{L}]*\p{Nd}/u.test(after) &&
+    digits(before + after) <= BESIDE
+  );
 }
 
-/** FR-033: grouping, punctuation and alternate decimal scripts do not
- * turn an account number into a reference; one date or one document number
- * is left out of the count, never more than one. */
+function isReference(text: string): boolean {
+  const dates = [...text.matchAll(DATE)].filter(([day]) => realDate(day));
+  return [...dates, ...text.matchAll(NUMBERED)].some((found) =>
+    standsAlone(
+      text.slice(0, found.index),
+      text.slice(found.index + found[0].length),
+    ),
+  );
+}
+
 export function holdsAccountNumber(value: string): boolean {
-  const text = withoutReference(value.normalize('NFKC'));
-  return (text.match(/\p{Nd}/gu)?.length ?? 0) >= 8;
+  const text = value.normalize('NFKC');
+  return digits(text) >= 8 && !isReference(text);
 }
 
 /** New text only: refuses before a write and never echoes the value. */

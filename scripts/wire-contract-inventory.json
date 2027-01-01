@@ -1,12 +1,12 @@
 {
   "totals": {
-    "fields": 497,
+    "fields": 493,
     "decimal": 201,
-    "date": 296,
+    "date": 292,
     "mappedFields": 45,
     "mappings": 50,
-    "unmapped": 452,
-    "handlersWithResponseDto": 1048
+    "unmapped": 448,
+    "handlersWithResponseDto": 1053
   },
   "mapped": [
     {
@@ -193,7 +193,7 @@
       "property": "effective_from",
       "dtoFile": "backend/src/enrolment-create/dto/enrolment-response.dto.ts",
       "projected": false,
-      "handler": "backend/src/enrolment-create/enrolment-create.controller.ts:40"
+      "handler": "backend/src/enrolment-create/enrolment-create.controller.ts:41"
     },
     {
       "model": "gpa_projections",
@@ -1555,34 +1555,6 @@
       "field": "valid_until",
       "kind": "Date",
       "serializer": "backend/src/security/security-onprem.service.ts:66"
-    },
-    {
-      "model": "governed_catalogue_sources",
-      "table": "governed_catalogue_sources",
-      "field": "schema_effective_from",
-      "kind": "Date",
-      "serializer": "NONE"
-    },
-    {
-      "model": "governed_catalogue_sources",
-      "table": "governed_catalogue_sources",
-      "field": "schema_effective_to",
-      "kind": "Date",
-      "serializer": "NONE"
-    },
-    {
-      "model": "governed_school_catalogue_sources",
-      "table": "governed_school_catalogue_sources",
-      "field": "mapping_effective_from",
-      "kind": "Date",
-      "serializer": "NONE"
-    },
-    {
-      "model": "governed_school_catalogue_sources",
-      "table": "governed_school_catalogue_sources",
-      "field": "mapping_effective_to",
-      "kind": "Date",
-      "serializer": "NONE"
     },
     {
       "model": "grade_revisions",

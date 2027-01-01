@@ -129,6 +129,8 @@ PurposeElevationGuard uses password + TOTP, purpose, session and BFF generation.
 - PlatformTenantsController.createTenant: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - PlatformTenantsController.updateTenant: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - PlatformTenantsController.deleteTenant: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- CohortMembershipsController.draft: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- CohortMembershipsController.publish: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - TenantPlatformLifecycleController.provision: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - TenantRestrictionController.restrict: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - TenantRestrictionController.lift: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF

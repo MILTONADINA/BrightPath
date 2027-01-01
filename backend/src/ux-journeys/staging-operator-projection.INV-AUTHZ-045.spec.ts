@@ -55,6 +55,8 @@ import {
   OPERATOR_ROSTER_SOURCE,
 } from '../auth/role-grants/authority-source.ports';
 import type { CohortProfileCapability } from '../common/capabilities/cohort-profiles.capabilities';
+import { RosterCohortProfileLifecycleAuthority } from '../cohort-profiles/cohort-membership-roster.authority';
+import { requireReader } from '../cohort-profiles/cohort-profile-lifecycle.helper';
 import { OPERATOR_SCREEN_CAPABILITIES } from './operator-screen-admission';
 import { PlatformOperatorGrantGuard } from '../platform/platform-operator-grant.guard';
 import { PlatformOperatorActs } from '../platform/platform-operator-acts';
@@ -117,6 +119,7 @@ const BOOTSTRAP_OPERATOR = [
   'profile.claims.tenant_read',
   'profile.locale.admit',
   'profile.locale.evidence_submit',
+  'release.cohort_membership.draft_list',
 ];
 
 type Row = Record<string, unknown>;
@@ -359,7 +362,11 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
     try {
       await expect(answered(operator)).resolves.toEqual(
         BOOTSTRAP_OPERATOR.filter(
-          (id) => id !== 'profile.claims.tenant_read' && id !== POLICY,
+          (id) =>
+            id !== 'profile.claims.tenant_read' &&
+            id !== POLICY &&
+            // Its duties admit only the recorded roster, like the read screen.
+            id !== 'release.cohort_membership.draft_list',
         ),
       );
       await expect(marks.read({} as never)).resolves.toBeNull();
@@ -536,6 +543,26 @@ describe('INV-AUTHZ-045 FR-009b the staging projection for the platform operator
           : screen(capability as CohortProfileCapability),
       ]),
     ),
+    // FR-011: this screen's own check, the roster drafter or approver.
+    'release.cohort_membership.draft_list': (who, world) =>
+      admits(() =>
+        requireReader(
+          new RosterCohortProfileLifecycleAuthority(
+            new AuthoritySourceResolver(
+              prisma(world),
+              undefined,
+              undefined,
+              undefined,
+              { current: () => Promise.resolve(roster) },
+              marks,
+            ),
+            prisma(world),
+            {} as never,
+          ),
+          'release.cohort_membership',
+          who.sub,
+        ),
+      ),
     'BP-TENANT-PROVISION-001': (who, world) =>
       admits(() =>
         new TenantProvisioningOperatorGuard(prisma(world)).canActivate(

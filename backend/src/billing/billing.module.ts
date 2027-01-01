@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { OptionsController } from './options.controller';
+import { OptionsService } from './options.service';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -30,6 +32,7 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
   controllers: [
+    OptionsController,
     BillingCatalogController,
     BillingUpgradeRequestsController,
     BillingOwnerController,
@@ -39,6 +42,7 @@ import { SubjectCatalogueService } from './subject-catalogue.service';
     BillingSubjectEnrollmentController,
   ],
   providers: [
+    OptionsService,
     BillingCatalogService,
     BillingUpgradeRequestsService,
     BillingUsageHistoryService,

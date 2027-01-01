@@ -27,9 +27,9 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 524,
+      "random": 526,
       "signature": 17,
-      "webcrypto": 51
+      "webcrypto": 50
     },
     "findings": 35,
     "unreviewed_findings": 0
@@ -343,7 +343,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            50
+            51
           ]
         }
       ],
@@ -2336,8 +2336,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            196,
-            349
+            185,
+            304
           ]
         }
       ],
@@ -5881,14 +5881,15 @@
           "category": "random",
           "operation": "csprng-uuid",
           "algorithm": null,
-          "count": 6,
+          "count": 7,
           "lines": [
-            120,
             131,
-            220,
-            230,
-            237,
-            239
+            142,
+            263,
+            297,
+            337,
+            344,
+            346
           ]
         }
       ],
@@ -6223,7 +6224,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            65
+            61
           ]
         }
       ],
@@ -10034,7 +10035,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            87
+            86
           ]
         }
       ],
@@ -10985,6 +10986,22 @@
       "key_sources": []
     },
     {
+      "file": "apps/portal/src/pages/academic/options/submit-option.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            14
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "apps/portal/src/pages/activities/activitiesApi.ts",
       "surface": "portal",
       "uses": [
@@ -11237,22 +11254,6 @@
       "key_sources": []
     },
     {
-      "file": "apps/portal/src/pages/finance/ProviderDecisionDraftForm.tsx",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "random",
-          "operation": "csprng-uuid",
-          "algorithm": null,
-          "count": 1,
-          "lines": [
-            40
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
       "file": "apps/portal/src/pages/finance/collection/use-collection-intent.ts",
       "surface": "portal",
       "uses": [
@@ -11263,22 +11264,6 @@
           "count": 1,
           "lines": [
             12
-          ]
-        }
-      ],
-      "key_sources": []
-    },
-    {
-      "file": "apps/portal/src/pages/finance/providerDecisionsApi.ts",
-      "surface": "portal",
-      "uses": [
-        {
-          "category": "webcrypto",
-          "operation": "subtle",
-          "algorithm": "SHA-256",
-          "count": 1,
-          "lines": [
-            58
           ]
         }
       ],
@@ -11439,9 +11424,25 @@
           "algorithm": null,
           "count": 3,
           "lines": [
-            33,
-            39,
-            43
+            35,
+            41,
+            45
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/platform/cohort-profiles/useSteppedUpPost.ts",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            22
           ]
         }
       ],
@@ -11948,7 +11949,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            181
+            189
           ]
         }
       ],

@@ -1,3 +1,5 @@
+import { TvetCompetencyReadGuard } from '../../tvet/competency/tvet-competency-read.guard';
+import { OptionsController } from '../../billing/options.controller';
 import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catalogue.entries';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
@@ -66,6 +68,7 @@ type Decider =
   | 'StoredSchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
+  | 'TvetCompetencyReadGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -106,6 +109,9 @@ type Decider =
   | 'ParticipationDefinitionApprover' // lifecycle service assertApprover in all four methods
   | 'ProgressionPolicyHandlerAdmission'
   | 'SchoolRecordPortAuthority' // in-handler drafting source or school-named approver (wave a1 records)
+  // J081 own-record option routes (ledger BM-242): no grant; the service
+  // admits only the learner record linked to the caller's own profile.
+  | 'LinkedLearnerHandler'
   // The three guardian diet-limit routes (feature-06 FR-014):
   | 'GuardianLinkHandler' // findCurrentDietLimitGuardian in all three methods
   // Wiring wave b. Grant proofs live in the named feature specs.
@@ -167,6 +173,8 @@ const NAMED_APPROVER_HANDLERS: ReadonlyArray<
     'publish',
     'WirePrerequisiteNamedApprover',
   ],
+  [OptionsController, 'mine', 'LinkedLearnerHandler'],
+  [OptionsController, 'propose', 'LinkedLearnerHandler'],
 ];
 
 function namedApproverDeciderOf(r: CompiledRoute): Decider | undefined {
@@ -188,6 +196,8 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     !Reflect.getMetadata(ROLES_KEY, r.controller)
   )
     return 'SchoolGrantDoor';
+  if (guards.includes(TvetCompetencyReadGuard))
+    return 'TvetCompetencyReadGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))

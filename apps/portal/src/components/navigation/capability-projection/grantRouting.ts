@@ -75,6 +75,8 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/platform-admin/administrator-invitations',
   '/platform-admin/webhook-event-types',
   '/platform/subscription-policies',
+  // Feature 38 FR-015: no role label admits the named grant.
+  '/transport/handover-authorities',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {

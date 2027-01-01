@@ -15,12 +15,16 @@ import {
 } from '../auth/role-grants/authority-source.ports';
 import { PrismaService } from '../prisma/prisma.service';
 
-type ScreenCapability =
-  CohortProfileCapability | 'platform.subscription_policy.read';
+/** A roster capability a screen can be offered for. */
+export type OperatorScreenCapability =
+  | CohortProfileCapability
+  | 'platform.subscription_policy.read'
+  | 'release.cohort_membership.draft'
+  | 'release.cohort_membership.publish';
 
 /** Each operator screen's operation id and the capability its route asks for. */
 export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
-  Partial<Record<string, ScreenCapability>>
+  Partial<Record<string, OperatorScreenCapability>>
 > = Object.freeze({
   'platform.subscription_policy.version.list':
     'platform.subscription_policy.read',
@@ -31,10 +35,23 @@ export const OPERATOR_SCREEN_CAPABILITIES: Readonly<
   'profile.locale.admit': 'profile.locale.admit',
   'ops.signal_inventory.draft': 'ops.signal_inventory.draft',
   'ops.signal_inventory.approve': 'ops.signal_inventory.approve',
+  // FR-011: the drafter and the publisher both work on this screen.
+  'release.cohort_membership.draft_list': 'release.cohort_membership.draft',
+});
+
+/** A second duty that works on the same screen. */
+export const OPERATOR_SCREEN_ALSO: Readonly<
+  Partial<Record<string, OperatorScreenCapability>>
+> = Object.freeze({
+  // FR-011: the publisher works on the screen the drafter drafts on.
+  'release.cohort_membership.draft_list': 'release.cohort_membership.publish',
 });
 
 export interface OperatorScreenAdmission {
-  wouldAdmit(personId: string, capability: ScreenCapability): Promise<boolean>;
+  wouldAdmit(
+    personId: string,
+    capability: OperatorScreenCapability,
+  ): Promise<boolean>;
 }
 
 export const NO_OPERATOR_SCREENS: OperatorScreenAdmission = {
@@ -53,7 +70,7 @@ export class RosterOperatorScreenAdmission implements OperatorScreenAdmission {
 
   async wouldAdmit(
     personId: string,
-    capability: ScreenCapability,
+    capability: OperatorScreenCapability,
   ): Promise<boolean> {
     try {
       const refusal = await operatorRefusal(

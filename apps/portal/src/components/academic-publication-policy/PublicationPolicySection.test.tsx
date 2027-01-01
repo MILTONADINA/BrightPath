@@ -41,6 +41,29 @@ beforeEach(() => { vi.clearAllMocks(); post.mockResolvedValue({ data: draft }); 
 afterEach(cleanup);
 
 describe('publication policy receipts', () => {
+  it('refreshes unsigned drafts after remount and reload and removes the signed offer', async () => {
+    const cache = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+    let latest: PublicationPolicy | null = draft;
+    get.mockImplementation(async (url: string) => ({ data: { policy: url.endsWith('/open') ? latest : null } }));
+    const page = <QueryClientProvider client={cache}><PublicationPolicySection organizationId="school-1" /></QueryClientProvider>;
+    const first = render(page);
+    await screen.findByText('Open unsigned draft version 17');
+    first.unmount();
+    latest = { ...draft, id: 'draft-18', version: 18 };
+    render(page);
+    expect(screen.queryByText('Open unsigned draft version 17')).toBeNull();
+    await screen.findByText('Open unsigned draft version 18');
+    latest = { ...draft, id: 'draft-19', version: 19 };
+    fireEvent.click(screen.getByText('Reload signed policy'));
+    fireEvent.click(await screen.findByText('Open unsigned draft version 19'));
+    fireEvent.click(await screen.findByText('Review and sign draft version 19'));
+    post.mockResolvedValueOnce({ data: { ...signed, ...latest, signed_at: signed.signed_at, signed_by: signed.signed_by } });
+    latest = null;
+    fireEvent.click(await screen.findByText('Confirm signature'));
+    await screen.findByText('Publication policy version 19 signed.');
+    expect(screen.queryByText(/Open unsigned draft/)).toBeNull();
+  });
+
   it('shows the unsigned call to action; template prefill never establishes a signature', async () => {
     mount();
     await screen.findByText(/No signed policy: grade entry is disabled/);

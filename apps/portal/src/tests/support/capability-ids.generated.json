@@ -414,6 +414,7 @@
     "recruitment.policy.manage",
     "recruitment.protected-evidence.read",
     "recruitment.requisition.publish",
+    "release.cohort_membership.draft_list",
     "safeguarding.boarding.read",
     "safeguarding.conduct.read",
     "safeguarding.counselling.read",
@@ -1023,7 +1024,8 @@
       "profile.claims.check",
       "profile.claims.tenant_read",
       "profile.locale.admit",
-      "profile.locale.evidence_submit"
+      "profile.locale.evidence_submit",
+      "release.cohort_membership.draft_list"
     ],
     "school_administrator": [
       "BP-ACADEMIC-ASSIGNMENT-001",

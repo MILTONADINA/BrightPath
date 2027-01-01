@@ -13,6 +13,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -41,7 +42,7 @@ export class UniversityResearchEthicsReadsController {
   @ApiOperation({
     summary: 'Projects waiting for, or holding, an ethics approval',
   })
-  @ApiResponse({ status: 200, type: ResearchProjectPageView })
+  @ProjectedResponse(ResearchProjectPageView)
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   requests(
     @Query() query: ResearchEthicsRequestQueryDto,
@@ -54,7 +55,7 @@ export class UniversityResearchEthicsReadsController {
   @SkipRoles()
   @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({ summary: 'The ethics approvals of one project' })
-  @ApiResponse({ status: 200, type: UniversityResearchEthicsApprovalPageView })
+  @ProjectedResponse(UniversityResearchEthicsApprovalPageView)
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   approvals(
     @Param('id', ParseUUIDPipe) id: string,

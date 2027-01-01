@@ -116,9 +116,7 @@ describe('ethics approval screens (feature 77 FR-035)', () => {
     });
     await callOver(at, PERSON, async (call) => {
       expect((await call.get(requests())).body).toMatchObject({ items: [] });
-      expect(
-        (await call.post(approvals, approvalBody())).status,
-      ).toBeGreaterThanOrEqual(400);
+      expect((await call.post(approvals, approvalBody())).status).toBe(403);
     });
     expect(at.approvals).toHaveLength(0);
   });
@@ -134,7 +132,9 @@ describe('ethics approval screens (feature 77 FR-035)', () => {
 
   it('answers not found for a project of another school', async () => {
     const at = waiting();
+    alsoInSibling(at, PERSON);
     await name(at, PERSON);
+    await name(at, PERSON, ETHICS, SIBLING);
     await callOver(at, PERSON, async (call) => {
       const other = `${ROOT}/${SIBLING_PROJECT}/ethics-approvals`;
       expect(
@@ -178,9 +178,7 @@ describe('ethics approval screens (feature 77 FR-035)', () => {
           expect(
             (await call.get(`${approvals}?organization_id=${SCHOOL}`)).status,
           ).toBe(403);
-          expect(
-            (await call.post(approvals, approvalBody())).status,
-          ).toBeGreaterThanOrEqual(403);
+          expect((await call.post(approvals, approvalBody())).status).toBe(403);
         },
         { tenant, ...session },
       );
@@ -203,6 +201,23 @@ describe('ethics approval screens (feature 77 FR-035)', () => {
       expect((await call.post(approvals, sent)).status).toBe(201);
     });
     expect(at.approvals).toHaveLength(1);
+  });
+
+  it('refuses a factor that runs out while the write waits for the lock', async () => {
+    const at = waiting();
+    await name(at, PERSON);
+    at.db.$executeRaw.mockImplementation(() => {
+      at.factor.live = false;
+      return Promise.resolve(1);
+    });
+    await callOver(at, PERSON, async (call) => {
+      const refused = await call.post(approvals, approvalBody());
+      expect(refused.status).toBe(403);
+      expect(refused.body).toMatchObject({
+        code: 'SECURITY.STEP_UP.REQUIRED',
+      });
+    });
+    expect(at.approvals).toHaveLength(0);
   });
 
   it('reads the nomination again after the school lock', async () => {
@@ -235,8 +250,7 @@ describe('ethics approval screens (feature 77 FR-035)', () => {
       });
       expect((await call.post(approvals, body)).status).toBe(201);
       expect(
-        (await call.post(approvals, { ...body, scope: ['animal_subjects'] }))
-          .status,
+        (await call.post(approvals, { ...body, scope: ['animals'] })).status,
       ).toBe(409);
       await new ApproverGrantsService(at.prisma).revoke(actor(ADMIN), {
         organizationId: SCHOOL,

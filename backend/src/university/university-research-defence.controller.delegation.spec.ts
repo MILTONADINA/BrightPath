@@ -3,6 +3,7 @@
 // exactly what its dependency returned, called once with the handler inputs.
 /* eslint-disable */
 import { UniversityResearchDefenceController } from './university-research-defence.controller';
+import { researchAuthorityContext } from './research-impersonation.helper';
 import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
@@ -88,7 +89,7 @@ describe('UniversityResearchDefenceController (generated delegation)', () => {
     const target = deps.defences.record;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, dto);
+    expect(target).toHaveBeenCalledWith(researchAuthorityContext(req), id, dto);
   });
 
   it('issueDecision delegates to decisions.issue', async () => {

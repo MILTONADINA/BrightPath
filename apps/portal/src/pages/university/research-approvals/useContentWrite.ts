@@ -11,21 +11,21 @@ import {
 } from '../research-supervision/research-error.helper';
 
 export function useContentWrite(onDone: () => void) {
-  const intents = useRef(new Map<string, string>());
+  const intents = useRef<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ResearchApiError | null>(null);
   const [saved, setSaved] = useState(false);
 
   async function run(content: unknown[], act: (intentId: string) => Promise<void>) {
     const key = JSON.stringify(content);
-    const intentId = intents.current.get(key) ?? newResearchIntentId();
-    intents.current.set(key, intentId);
+    const intentId = intents.current[key] ?? newResearchIntentId();
+    intents.current[key] = intentId;
     setBusy(true);
     setError(null);
     setSaved(false);
     try {
       await act(intentId);
-      intents.current.delete(key);
+      delete intents.current[key];
       setSaved(true);
       onDone();
     } catch (failure) {

@@ -13,6 +13,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ProjectedResponse } from '../common/validation/response-projection';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
@@ -39,7 +40,7 @@ export class UniversityResearchGrantReadsController {
   @SkipRoles()
   @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({ summary: 'Approved projects of the acting school' })
-  @ApiResponse({ status: 200, type: ResearchProjectPageView })
+  @ProjectedResponse(ResearchProjectPageView)
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   projects(
     @Query() query: ResearchScreenPageQueryDto,
@@ -52,7 +53,7 @@ export class UniversityResearchGrantReadsController {
   @SkipRoles()
   @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({ summary: 'The data grants of one project' })
-  @ApiResponse({ status: 200, type: ResearchGrantPageView })
+  @ProjectedResponse(ResearchGrantPageView)
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   grants(
     @Param('id', ParseUUIDPipe) id: string,
@@ -66,7 +67,7 @@ export class UniversityResearchGrantReadsController {
   @SkipRoles()
   @UseGuards(ResearchSchoolScopeGuard)
   @ApiOperation({ summary: 'Members who may hold a data grant' })
-  @ApiResponse({ status: 200, type: ResearchRecipientPageView })
+  @ProjectedResponse(ResearchRecipientPageView)
   @ApiResponse({ status: 403, description: 'RESEARCH.AUTHORITY.MISSING' })
   recipients(
     @Param('id', ParseUUIDPipe) id: string,

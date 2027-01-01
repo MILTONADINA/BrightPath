@@ -122,6 +122,8 @@ describe('research data grant screens (feature 77 FR-037)', () => {
 
   it('answers not found for a project of another school', async () => {
     const at = await issuer();
+    alsoInSibling(at, PERSON);
+    await name(at, PERSON, GRANT_FAMILY, SIBLING);
     await callOver(at, PERSON, async (call) => {
       const other = `${ROOT}/${SIBLING_PROJECT}`;
       expect(
@@ -164,9 +166,7 @@ describe('research data grant screens (feature 77 FR-037)', () => {
           expect(
             (await call.get(`${grants}?organization_id=${SCHOOL}`)).status,
           ).toBe(403);
-          expect(
-            (await call.post(grants, body())).status,
-          ).toBeGreaterThanOrEqual(403);
+          expect((await call.post(grants, body())).status).toBe(403);
         },
         { tenant, ...session },
       );
@@ -188,6 +188,22 @@ describe('research data grant screens (feature 77 FR-037)', () => {
       expect((await call.post(grants, sent)).status).toBe(201);
     });
     expect(stored(at)).toHaveLength(1);
+  });
+
+  it('refuses a factor that runs out while the write waits for the lock', async () => {
+    const at = await issuer();
+    at.db.$executeRaw.mockImplementation(() => {
+      at.factor.live = false;
+      return Promise.resolve(1);
+    });
+    await callOver(at, PERSON, async (call) => {
+      const refused = await call.post(grants, body());
+      expect(refused.status).toBe(403);
+      expect(refused.body).toMatchObject({
+        code: 'SECURITY.STEP_UP.REQUIRED',
+      });
+    });
+    expect(stored(at)).toHaveLength(0);
   });
 
   it('reads the nomination again after the school lock', async () => {
@@ -215,8 +231,8 @@ describe('research data grant screens (feature 77 FR-037)', () => {
       expect((await call.post(grants, sent)).status).toBe(201);
       expect((await call.post(grants, sent)).status).toBe(201);
       expect(
-        (await call.post(grants, { ...sent, purpose: 'other_data' })).status,
-      ).toBeGreaterThanOrEqual(400);
+        (await call.post(grants, { ...sent, purpose: 'draft_access' })).status,
+      ).toBe(409);
       await new ApproverGrantsService(at.prisma).revoke(actor(ADMIN), {
         organizationId: SCHOOL,
         family: GRANT_FAMILY,

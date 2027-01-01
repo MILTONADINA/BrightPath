@@ -13,7 +13,12 @@ import {
   TENANT,
 } from '../approver-grants/approver-grants.spec-helper';
 import * as factor from '../auth/role-grants/session-second-factor';
-import { researchReplayView } from './research-act-fence.helper';
+import { UniversityResearchEthicsController } from './university-research-ethics.controller';
+import { UniversityResearchGrantsController } from './university-research-grants.controller';
+import {
+  lockAndProveFactor,
+  researchReplayView,
+} from './research-act-fence.helper';
 
 const family = 'university.research_ethics_approval';
 
@@ -45,6 +50,39 @@ describe('the stored answer of a research write', () => {
 
   it('asks for the second factor again', async () => {
     await expect(replay(false, answer)).rejects.toMatchObject({
+      code: 'SECURITY.STEP_UP.REQUIRED',
+      provenNoEffect: true,
+    });
+  });
+});
+
+describe('the four research writes (FR-038)', () => {
+  const ethics = UniversityResearchEthicsController.prototype;
+  const grants = UniversityResearchGrantsController.prototype;
+
+  it.each<[string, object]>([
+    ['recording an approval', ethics.recordApproval],
+    ['revoking an approval', ethics.revokeApproval],
+    ['issuing a grant', grants.createGrant],
+    ['revoking a grant', grants.revokeGrant],
+  ])('releases a stored answer through the live read: %s', (_act, handler) => {
+    expect(
+      Reflect.getMetadata('idempotency:replay-view', handler),
+    ).toBeInstanceOf(Function);
+  });
+
+  it('marks a factor lost inside the transaction as proven no effect', async () => {
+    const at = campus();
+    at.factor.live = false;
+    await expect(
+      at.prisma.$transaction((tx) =>
+        lockAndProveFactor(
+          tx,
+          { tenantId: TENANT, userId: PERSON, sessionId: 'session-1' },
+          SCHOOL,
+        ),
+      ),
+    ).rejects.toMatchObject({
       code: 'SECURITY.STEP_UP.REQUIRED',
       provenNoEffect: true,
     });

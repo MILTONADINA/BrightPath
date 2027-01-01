@@ -3,7 +3,7 @@
 // exactly what its dependency returned, called once with the handler inputs.
 /* eslint-disable */
 import { UniversityResearchReviewReceiptController } from './university-research-review-receipt.controller';
-import { universityAuthorizationContext } from './university-authorization-context.helper';
+import { researchAuthorityContext } from './research-impersonation.helper';
 
 const TENANT = '00000000-0000-4000-8000-0000000000a1';
 const ACTOR = '00000000-0000-4000-8000-0000000000a2';
@@ -88,7 +88,7 @@ describe('UniversityResearchReviewReceiptController (generated delegation)', () 
     const target = deps.service.record;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, aid, dto);
+    expect(target).toHaveBeenCalledWith(researchAuthorityContext(req), id, aid, dto);
   });
 
   it('state delegates to service.state', async () => {
@@ -100,6 +100,6 @@ describe('UniversityResearchReviewReceiptController (generated delegation)', () 
     const target = deps.service.state;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(universityAuthorizationContext(req), id, aid);
+    expect(target).toHaveBeenCalledWith(researchAuthorityContext(req), id, aid);
   });
 });

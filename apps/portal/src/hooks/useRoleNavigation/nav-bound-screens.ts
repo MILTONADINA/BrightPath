@@ -80,6 +80,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Research catalogue", href: "/university/research-catalogue", icon: FactCheckIcon },
   { label: "Staff Records", href: "/records/staff", icon: GroupsIcon },
   { label: "Participation Indicators", href: "/records/participation-indicators", icon: AssessmentIcon },
+  { label: "Enter outcome receipts", href: "/alumni/outcomes/receipts/enter", icon: EditNoteIcon },
+  { label: "Verify outcome receipts", href: "/alumni/outcomes/receipts/verify", icon: FactCheckIcon },
   { label: "Tenant Provisioning", href: "/platform-admin/tenants/provisioning", icon: AddBusinessIcon },
   { label: "Plan features", href: "/platform-admin/plan-features", icon: ListAltIcon },
   { label: "Duty rules", href: "/platform-admin/duty-rules", icon: RuleIcon },

@@ -110,6 +110,24 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'communication.moderation.decision.remedy_targets',
       'communication.moderation.decision.restore',
       'communication.moderation.decision.restrict',
+      // Feature 49 evidence routes (ledger BM-242): pending requirement ids on
+      // no release list; supervisor ruling 2026-12-23, owner confirms before main.
+      'alumni.evidence_receipt.enter',
+      'alumni.evidence_receipt.list',
+      'alumni.evidence_receipt.measures',
+      'alumni.evidence_receipt.verify',
+      'alumni.geography_evidence.list',
+      'alumni.geography_evidence.publish',
+      'alumni.geography_evidence.read',
+      'alumni.geography_evidence.submit',
+      'alumni.journey_evidence.list',
+      'alumni.journey_evidence.publish',
+      'alumni.journey_evidence.read',
+      'alumni.journey_evidence.submit',
+      'alumni.metric_values_evidence.list',
+      'alumni.metric_values_evidence.publish',
+      'alumni.metric_values_evidence.read',
+      'alumni.metric_values_evidence.submit',
       // Ledger BM-242, order O97; no verifier has run.
       'ops.signal_inventory.approve',
       // Ledger BM-242, order O97; no verifier has run.

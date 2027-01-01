@@ -192,6 +192,7 @@ import { proveTvetCompetencyRead } from './G3.3.tvet-competency-read-rows.spec-h
 import { proveTenantOwnerLifecycle } from './G3.3.tenant-owner-rows.spec-helper';
 import { proveOwnerContractRead } from './G3.3.owner-contract-rows.spec-helper';
 import { proveWirePrerequisite } from './G3.3.wire-rows.spec-helper';
+import { proveAlumniEvidence } from './G3.3.alumni-evidence-rows.spec-helper';
 import { proveAdmissionsPolicy } from './G3.3.admissions-policy-rows.spec-helper';
 import { proveDietLimit } from './G3.3.diet-limit-rows.spec-helper';
 import { proveLmsGovernance } from './G3.3.governance-rows.spec-helper';
@@ -279,6 +280,7 @@ const PROVERS = {
   LMS_GOVERNANCE: proveLmsGovernance,
   ALUMNI_POLICY: proveAlumniPolicy,
   WIRE_PREREQUISITE_ADMITS_NOBODY: proveWirePrerequisite,
+  ALUMNI_EVIDENCE: proveAlumniEvidence,
   GUARDIAN_DIET_LIMIT: proveDietLimit,
   // Wiring wave b.
   NAMED_APPROVER: proveNamedApprover,
@@ -368,6 +370,26 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   OWN_RESEARCH: [
     'university.research_thesis.submit',
     'university.research_thesis.own_project_list',
+  ],
+  // Feature 49 evidence routes held by a stored school capability. Ledger
+  // BM-242. supervisor ruling 2026-12-23, owner confirms before main
+  ALUMNI_EVIDENCE: [
+    'alumni.metric_values_evidence.submit',
+    'alumni.metric_values_evidence.publish',
+    'alumni.metric_values_evidence.list',
+    'alumni.metric_values_evidence.read',
+    'alumni.geography_evidence.submit',
+    'alumni.geography_evidence.publish',
+    'alumni.geography_evidence.list',
+    'alumni.geography_evidence.read',
+    'alumni.journey_evidence.submit',
+    'alumni.journey_evidence.publish',
+    'alumni.journey_evidence.list',
+    'alumni.journey_evidence.read',
+    'alumni.evidence_receipt.measures',
+    'alumni.evidence_receipt.list',
+    'alumni.evidence_receipt.enter',
+    'alumni.evidence_receipt.verify',
   ],
   SCHOOL_GRANT_DOOR: [
     'university.research_thesis.dvc_list',

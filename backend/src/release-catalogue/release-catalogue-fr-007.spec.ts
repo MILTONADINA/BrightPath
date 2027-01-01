@@ -799,6 +799,38 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/alumni/international/wire-prerequisites',
   'alumni.wire_prerequisite.publish':
     'POST /api/v1/alumni/international/wire-prerequisites/:id/publish',
+  // Feature 49 evidence routes (ledger BM-242): pending requirement ids on no
+  // release list; supervisor ruling 2026-12-23, owner confirms before main.
+  'alumni.geography_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/geography',
+  'alumni.geography_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/geography/:id/publish',
+  'alumni.geography_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/geography',
+  'alumni.geography_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/geography/:subjectKey',
+  'alumni.evidence_receipt.measures':
+    'GET /api/v1/alumni/outcomes/receipts/measures',
+  'alumni.evidence_receipt.list': 'GET /api/v1/alumni/outcomes/receipts',
+  'alumni.evidence_receipt.enter': 'POST /api/v1/alumni/outcomes/receipts',
+  'alumni.evidence_receipt.verify':
+    'POST /api/v1/alumni/outcomes/receipts/:id/verify',
+  'alumni.journey_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/journeys',
+  'alumni.journey_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/journeys/:id/publish',
+  'alumni.journey_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/journeys',
+  'alumni.journey_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/journeys/:subjectKey',
+  'alumni.metric_values_evidence.submit':
+    'POST /api/v1/alumni/outcomes/evidence/metric-values',
+  'alumni.metric_values_evidence.publish':
+    'POST /api/v1/alumni/outcomes/evidence/metric-values/:id/publish',
+  'alumni.metric_values_evidence.list':
+    'GET /api/v1/alumni/outcomes/evidence/metric-values',
+  'alumni.metric_values_evidence.read':
+    'GET /api/v1/alumni/outcomes/evidence/metric-values/:subjectKey',
   // Wiring wave b (BP-SECURITY-*, audit evidence, report-card delivery, offline refusals): listed, none admitted.
   'security.entry_procedure.draft.create':
     'POST /api/v1/security-ops/entry-procedures/drafts',

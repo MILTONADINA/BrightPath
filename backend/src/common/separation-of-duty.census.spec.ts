@@ -127,6 +127,26 @@ const COST_APPROVAL_PROOF =
 const ALUMNI_APPROVERS_PROOF = 'src/alumni/alumni.module.approvers.spec.ts';
 const WIRE_PREREQUISITE_PROOF =
   'src/alumni-outcomes/alumni-wire-prerequisites.spec.ts';
+const EVIDENCE_PROOF =
+  'src/alumni-outcomes/governed-evidence/evidence-lifecycle.spec.ts';
+/** Feature 49 evidence routes (ledger BM-242). */
+// FR-019 receipts. merge-receipts/verifier-b0101-alumni-outcomes.json;
+// supervisor ruling 2026-12-23, owner confirms before main
+const ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  ...['enter', 'verify'].map((act) => ({
+    id: `alumni.evidence_receipt.${act}`,
+    proofs: [
+      'src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts',
+    ],
+  })),
+  ...['metric_values', 'geography', 'journey'].flatMap((family) =>
+    ['submit', 'publish'].map((act) => ({
+      id: `alumni.${family}_evidence.${act}`,
+      proofs: [EVIDENCE_PROOF],
+    })),
+  ),
+];
+
 const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   {
     id: 'tvet.assessor_qualification_request.create',
@@ -253,6 +273,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/academic-publication/academic-publication-policy-signing.spec.ts',
     ],
   },
+  ...ALUMNI_EVIDENCE_TWO_ACTOR_ENTRIES,
   {
     id: 'identity.platform_administrator.invitation_issue',
     proofs: [
@@ -750,6 +771,15 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.cost_owner_approval.list',
   'alumni.cost_owner_approval.revoke',
   'alumni.wire_prerequisite.list',
+  // Feature 49 evidence reads (ledger BM-242): no second actor.
+  'alumni.metric_values_evidence.list',
+  'alumni.metric_values_evidence.read',
+  'alumni.geography_evidence.list',
+  'alumni.geography_evidence.read',
+  'alumni.journey_evidence.list',
+  'alumni.journey_evidence.read',
+  'alumni.evidence_receipt.measures',
+  'alumni.evidence_receipt.list',
   // FR-026 reads and authoring: the text names no second person.
   'admissions.evidence_criteria.record.list',
   'admissions.evidence_criteria.record.create',

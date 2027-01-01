@@ -87,6 +87,8 @@ export const PORTAL_RELEASE_PROFILE_ROUTES: Readonly<
   "/alumni/outcomes/employment": "ABSENT",
   "/alumni/outcomes/geography": "ABSENT",
   "/alumni/journeys": "ABSENT",
+  "/alumni/outcomes/receipts/enter": "ABSENT",
+  "/alumni/outcomes/receipts/verify": "ABSENT",
   "/alumni/international": "ABSENT",
   "/admin/alumni": "ABSENT",
   // Feature 10 FR-009 (LB-06-F15): no counseling operation is in

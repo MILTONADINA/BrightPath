@@ -1,0 +1,133 @@
+{
+  "brief": "lead-b0101-alumni-outcomes",
+  "verdict": "PARTIAL",
+  "branch": "feature/cloud-b0101-alumni-outcomes",
+  "base": "487a994598 (origin/dev at branch start; dev later advanced to b04cc7ec91, not merged)",
+  "head": "3643ddb39b4395672ca5724966f1da0b4975aea1",
+  "items": [
+    {
+      "item": "1. receipt writer and screens for the three evidence families",
+      "final": "no",
+      "done": [
+        "J177 metric values and J178 geography: server computes the receipt, one person enters, another named approver verifies, publish refuses enterer and measure author",
+        "screens /alumni/outcomes/receipts/enter and /verify with menu entries",
+        "release catalogue rows (deny_only) and census entries",
+        "FR-019 in features/feature-49-alumni-outcomes-international.md and INV-AUTHZ-613"
+      ],
+      "missing": [
+        "J179 journey receipts: no stored recorded source for consent, privacy and recovery evidence per journey; backend/src/alumni-outcomes/receipts/stored-evidence-receipt.reader.ts returns null for JOURNEY, so journey publication stays refused",
+        "publish path is proved with a test stand-in for the approver adapter (PGlite has one connection): backend/src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts"
+      ]
+    },
+    {
+      "item": "2. menu entries and screens for chapters, metrics, cohorts, journeys; catalogue rows for existing feature 49 routes",
+      "final": "no",
+      "missing": [
+        "screens and menu entries: not started (apps/portal/src/lib/api/alumni-outcomes.ts, alumni-international.ts)",
+        "no catalogue rows for backend/src/alumni-outcomes/alumni-chapters.controller.ts:60,79,95; alumni-metrics.controller.ts:63,81,98,115; alumni-outcome-reports.controller.ts:62; alumni-international.controller.ts:66"
+      ]
+    },
+    {
+      "item": "3. P5-41 contribution map as named school capabilities, bound to stored offers and acceptances",
+      "final": "no",
+      "missing": [
+        "not started; unconfigured ports remain, no stand-in was wired: backend/src/alumni/alumni-contribution-engagement.helper.ts:24,240; alumni-contributions-legacy.helper.ts:36; alumni-contribution-model.controller.ts:45,94; alumni-contribution-model.helper.ts:56; alumni-contribution-acceptance.helper.ts:57; alumni-contribution-offer-alias.controller.ts:33,79; alumni-contribution-custody.helper.ts:21,62; alumni-contribution-read.controller.ts:74,103"
+      ]
+    }
+  ],
+  "tests": [
+    "backend tsc --noEmit: 0 errors",
+    "backend repo-contract src/alumni-outcomes + src/release-catalogue: Tests: 219 passed, 219 total (before the last receipt test additions); stored-holder suite after them: Tests: 15 passed, 15 total",
+    "backend jest src/release-catalogue src/common src/release-authority src/alumni-outcomes src/auth/role-grants: Tests: 48 failed, 17151 passed, 17199 total; no failing name that the base lacks",
+    "portal typecheck: 0 errors; vitest navigation, routes and hooks: Tests 1 failed | 3980 passed (3981); the failure is listed under reds",
+    "portal vitest src/tests/pages/alumni/FR-019: Tests 2 passed (2)",
+    "census-pins --check: PASS compiledBindings=3488 typedCatalogueBindings=457 cataloguedTenantRoutes=250",
+    "gitleaks git --log-opts=origin/dev..HEAD: no leaks found"
+  ],
+  "not_run": [
+    "scripts/ci-local-gates.sh stopped at preflight (docker, semgrep, deno, dart, flutter, trivy and others absent)",
+    "canonical backend verification (no docker)",
+    "check-openapi-freshness.mjs stops on 'Cannot find name jest' in src/common/testing/app-module-routes.spec-helper.ts; openapi.json was exported from the built app",
+    "Dart clients not regenerated (per rules)",
+    "full portal suite"
+  ],
+  "reds": {
+    "portal": [
+      "FR-010.prototypeModulesAbsent 'ships exactly the reviewed list A bindings': the base bindings have /admin/classes and the base test does not (also in newer dev); the two receipt entries were added to the test, the other item's was not"
+    ],
+    "other": [
+      "check-spec-traceability: INV-AUTHZ-610 cites session_elevations_school_duty.test.mjs which nothing runs (base)",
+      "scan-unbounded-materialization: 9 sites, none in alumni files",
+      "evidence-registration 'with release and receipts opened, the default approver still refuses': fixtures expire 2027-01-01 (red on base too)"
+    ],
+    "backend_on_base": [
+      "AC3 registered default bindings \u203a with release and receipts opened, the default approver still refuses",
+      "ADR-007 TCB measurement import closure \u203a a measured module value-imports no unmeasured module outside the allowlist",
+      "ADR-007 envelope end to end over one real catalogued business read \u203a pins the tenant business read separately from this school-scoped read",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /assessments \u203a keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /assessments \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /enrollments/batches/options \u203a refuses foreign and sibling ids as an unknown one and continues from an own id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /finance/students/list-for-statements \u203a keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /finance/students/list-for-statements \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations answers an error, not an empty page, when the caller left the first unseen conversation",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations \u203a keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /messages/conversations \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications \u203a keeps the rest of the list when the first unseen row changes state",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications \u203a refuses a foreign-tenant and a sibling cursor exactly as an unknown id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /notifications?unreadOnly=true keeps the rest when the first unseen row is read",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /onboarding/state \u203a refuses another user's id as an unknown one and continues from an own id",
+      "API-PAGE-AC-002: the seven reachable list routes \u203a GET /onboarding/status \u203a refuses another user's id as an unknown one and continues from an own id",
+      "FR-001 every route binds a request DTO and a response schema \u203a BP-BLUEPRINT-0387-001 FR-001 SC-004 introduces no new route without a request DTO or explicit response schema",
+      "FR-002 no source file replaces or weakens the global pipe (R-3) \u203a BP-BLUEPRINT-0387-001 FR-002 finds no local ValidationPipe, @UsePipes or whitelist switch in production source",
+      "FR-003 every collection, string and integer is bounded \u203a BP-BLUEPRINT-0387-001 FR-003 introduces no new unbounded collection, string or integer",
+      "FR-003 parameterised queries and the Prisma.raw closed allowlist \u203a lists every Prisma.raw call site on the reviewed allowlist",
+      "FR-004 DTOs do not declare caller-supplied authority fields \u203a BP-BLUEPRINT-0387-001 FR-004 introduces no new DTO that accepts an authority field as input",
+      "FR-006 route-wide projection ratchet \u203a BP-BLUEPRINT-0387-001 FR-006 the unprojected route count never exceeds its shrink-only ceiling",
+      "FR-014 / FR-015 DTO bounds inventory \u203a every string, array, nested object and page size is bounded beyond the ratchet baseline",
+      "FR-014 list page size is capped at 100 (repo-wide, every list query DTO) \u203a no page-size field lacks a literal @Max <= 100 beyond the ratchet baseline",
+      "FR-020 no direct process.env reads of inventoried secrets \u203a every direct read is a recorded, still-present pre-existing call site",
+      "FR-020 no direct process.env reads of inventoried secrets \u203a no file outside config/ reads ENCRYPTION_KEY from process.env",
+      "G3.6 release catalogue route census \u203a rejects a hostile nested shape in every validated field of every such DTO, naming that field",
+      "INV-AUTHZ-355 every writer of a profile row \u203a is in the closed list, the stated number of times",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding \u203a BP-GRANT-REBIND-RATCHET: label-gated list A controllers only shrink",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding \u203a DenyAllCommCapabilityGrants gives way to the stored named grants in exactly its bound modules",
+      "OWNER-GRANT-001 DenyAll grant-source rebinding \u203a enumerates every DenyAll* source definition (a new or removed one fails here)",
+      "OWNER-GRANT-001 closed catalogue \u203a the @Roles rank map is never the grant source (gate [37])",
+      "PREFLIGHT G1.6 separation-of-duty census \u203a classifies every catalogue entry exactly once",
+      "PREFLIGHT G3.3 enumeration (INV-TENANCY-099) \u203a G3.3 every catalogue entry has a row, named here when it has none",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 analytics.participation_definition.publish [PARTICIPATION_DEFINITION]: authority scenarios through the real deciding class",
+      "PREFLIGHT G3.3 per-operation authority scenarios through the real deciding guard \u203a G3.3 students.picker.list [STUDENTS_LIST_READ]: authority scenarios through the real deciding class",
+      "SEC-F18 scrub patterns run in linear time \u203a SEC-F18 sibling ICT reference secret check on a 50,000-character scheme-like run is linear",
+      "US-79.1 bounded input, safe queries and quarantined uploads (hostile corpus) \u203a SQL-like filter text stays a bound parameter \u203a no source file uses $queryRawUnsafe/$executeRawUnsafe and every Prisma.raw site is reviewed",
+      "a:48 production import closure \u203a non-test sources never import a source excluded by tsconfig.build.json",
+      "feature 79 row proofs \u203a BP-BLUEPRINT-0422-001 FR-003: no unsafe raw API outside tests and every Prisma.raw call site is on the closed allowlist",
+      "feature 79 row proofs \u203a BP-BLUEPRINT-0422-001 FR-005: conformance is established per endpoint by the inventory ratchet, not assumed",
+      "installs two admitted manifests and one exact ENABLED baseline; exact replay is a no-op",
+      "raw SQL call sites pass a closed allow-list to the guard \u203a subject delete counts nothing and deletes nothing when the guard refuses",
+      "raw SQL call sites pass a closed allow-list to the guard \u203a subject delete guards each dependent table against the closed list",
+      "records a different bootstrap pin once without changing the previously enabled baseline",
+      "refuses revocation and rolls back the installation receipt with the baseline",
+      "validates exact baseline operations, signature and pinned digest again at database time",
+      "wave a2 admitting case through the real route \u203a analytics.participation_definition.publish admits a holder of access_grants rows only, and no one without them"
+    ]
+  },
+  "landing_moves": [
+    "migration 20261230031252_alumni_evidence_receipts.sql is provisional",
+    "census pins",
+    "generated files to be rewritten from dev's"
+  ],
+  "provisional": [
+    "only EMPLOYER and COUNTRY consent, purpose RESEARCH, audience STAFF count",
+    "a current job is employed, only ended jobs not employed, no record is nonresponse",
+    "geography is country level, filter ALL, governed by a picked metric definition",
+    "snapshot stale after 90 days, policy validity 365 days, cohort refused above 5000",
+    "enter and verify use alumni.outcomes.metric.activate; verifier is a named METRIC_VALUES or GEOGRAPHY approver, not the enterer or measure author; publisher likewise",
+    "J179 receipts refused until a recorded source exists",
+    "J180 untouched"
+  ],
+  "hand_written_lines": [
+    "apps/portal/src/routes/release-profile-routes.ts: two receipt routes marked ABSENT (admits nothing)",
+    "NOT_IN_RELEASE_BUILD and the FR-010 bindings snapshot: two receipt routes",
+    "G5.5 DENY_ONLY_BINDINGS, US-39.3, FR-007, G3.3, separation-of-duty and release-list review entries for four receipt rows (deny_only, on no release list), each marked for verifier receipt merge-receipts/verifier-b0101-alumni-outcomes.json and supervisor ruling 2026-12-23, owner confirms before main"
+  ]
+}

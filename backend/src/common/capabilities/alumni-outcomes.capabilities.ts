@@ -1,12 +1,9 @@
 /**
- * Feature 49 capabilities. Authority is a capability per purpose plus the
- * tenant/leaf predicate (spec "API Requirements"); a role label never grants
- * a capability by itself (CLAUDE.md rule 10, RBAC.md).
- *
- * Grants are DENY-BY-DEFAULT: OWNER-GRANT-001 (which role holds which alumni
- * outcome capability) is undecided, so the grant table is empty and every
- * capability check refuses. Adding a grant is an owner decision recorded in
- * the register, never an agent default.
+ * Feature 49 capability ids. A role label grants nothing (CLAUDE.md rule 10).
+ * The listed ids are held only through a named school grant
+ * (school-capability.catalogue.ts; PROVISIONAL, feature 49 "Stored holders").
+ * An id that catalogue does not list, the retired ones and the wire ones
+ * included, is held by nobody.
  */
 export const ALUMNI_OUTCOMES_CAPABILITIES = {
   METRIC_ACTIVATE: 'alumni.outcomes.metric.activate',
@@ -28,23 +25,3 @@ export const ALUMNI_OUTCOMES_CAPABILITIES = {
 
 export type AlumniOutcomesCapability =
   (typeof ALUMNI_OUTCOMES_CAPABILITIES)[keyof typeof ALUMNI_OUTCOMES_CAPABILITIES];
-
-/** role -> capabilities. Empty until OWNER-GRANT-001 is decided. */
-export const ALUMNI_OUTCOMES_GRANTS: Readonly<
-  Record<string, readonly AlumniOutcomesCapability[]>
-> = Object.freeze({});
-
-export function rolesHoldAlumniOutcomesCapability(
-  roles: readonly string[] | undefined,
-  capability: AlumniOutcomesCapability,
-  grants: Readonly<
-    Record<string, readonly AlumniOutcomesCapability[]>
-  > = ALUMNI_OUTCOMES_GRANTS,
-): boolean {
-  if (!roles || roles.length === 0) return false;
-  return roles.some((role) =>
-    Object.prototype.hasOwnProperty.call(grants, role)
-      ? (grants[role] ?? []).includes(capability)
-      : false,
-  );
-}

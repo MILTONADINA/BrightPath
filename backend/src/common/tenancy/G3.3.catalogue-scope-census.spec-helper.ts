@@ -4,6 +4,7 @@ import { RELEASE_CATALOGUE_ENTRIES } from '../../release-catalogue/release-catal
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
+import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
 import { RolesGuard } from '../../auth/roles.guard';
@@ -80,6 +81,7 @@ type Decider =
   | 'RetainedReportDataGuard'
   | 'SchoolCapabilityGuard'
   | 'ModerationCaseSchoolAuthority' // service: stored grant at the case's school (FR-024.b)
+  | 'StoredSchoolCapabilityGuard'
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'TvetCompetencyReadGuard'
@@ -342,6 +344,11 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'UniversityCourseCatalogueGuard';
   if (r.handler === OwnerContractController.prototype.read)
     return 'OwnerContractAuthorityResolver';
+  // Feature 49 evidence routes: the stored school capability guard, driven by
+  // G3.3.alumni-evidence-rows.spec-helper.ts. Ledger BM-242.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  if (guards.includes(StoredSchoolCapabilityGuard))
+    return 'StoredSchoolCapabilityGuard';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

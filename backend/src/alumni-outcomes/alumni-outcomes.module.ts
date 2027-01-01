@@ -27,20 +27,25 @@ import {
   EvidenceReleaseAdmission,
   NAMED_EVIDENCE_APPROVER,
   NamedEvidenceApprover,
-  NoEvidenceReleaseAdmission,
-  UnavailableEvidenceReceipts,
 } from './governed-evidence/evidence-contract';
 import { GovernedAlumniEvidenceService } from './governed-evidence/governed-alumni-evidence.service';
 import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import { evidenceApprovers } from './governed-evidence/evidence-approver.binding';
+import { evidenceReleaseAdmission } from './governed-evidence/evidence-release-admission.binding';
+import { AlumniMetricValuesEvidenceController } from './alumni-metric-values-evidence.controller';
+import { AlumniGeographyEvidenceController } from './alumni-geography-evidence.controller';
+import { AlumniJourneyEvidenceController } from './alumni-journey-evidence.controller';
+import { AlumniEvidenceReceiptsController } from './receipts/alumni-evidence-receipts.controller';
+import { AlumniEvidenceReceiptsService } from './receipts/alumni-evidence-receipts.service';
+import { StoredEvidenceReceiptReader } from './receipts/stored-evidence-receipt.reader';
 
 /**
- * Feature 49 (BPB-ALUMNI-OUTCOMES-INTERNATIONAL). Non-activating: every route
- * is behind AlumniOutcomesActivationGuard, which refuses while the row's
- * register cells are PENDING (FR-016). Must be imported BEFORE AlumniModule
- * so `/alumni/journeys` and `/alumni/chapters` are not shadowed by
- * `/alumni/:id`.
+ * Feature 49 (BPB-ALUMNI-OUTCOMES-INTERNATIONAL). Every route is behind
+ * AlumniOutcomesActivationGuard, which refuses a release-restricted runtime
+ * while the row's register cells are PENDING (FR-016), and behind the stored
+ * school capability. Must be imported BEFORE AlumniModule so
+ * `/alumni/journeys` and `/alumni/chapters` are not shadowed by `/alumni/:id`.
  */
 @Module({
   imports: [PrismaModule, ApproverGrantsModule],
@@ -51,6 +56,10 @@ import { evidenceApprovers } from './governed-evidence/evidence-approver.binding
     AlumniChaptersController,
     AlumniInternationalController,
     AlumniWirePrerequisitesController,
+    AlumniMetricValuesEvidenceController,
+    AlumniGeographyEvidenceController,
+    AlumniJourneyEvidenceController,
+    AlumniEvidenceReceiptsController,
   ],
   providers: [
     AlumniOutcomesActivationGuard,
@@ -61,13 +70,14 @@ import { evidenceApprovers } from './governed-evidence/evidence-approver.binding
     AlumniRegulatorSubmissionsService,
     AlumniJourneysService,
     AlumniWiresService,
+    AlumniEvidenceReceiptsService,
     {
       provide: ALUMNI_OUTCOME_GRANT_READER,
       useClass: NoAlumniOutcomeGrantsReader,
     },
-    // Governed evidence: the receipt and release bindings refuse (FR-016); the
-    // approver is the school-named grant (FR-018), request scoped.
-    { provide: EVIDENCE_RECEIPT_READER, useClass: UnavailableEvidenceReceipts },
+    // Governed evidence: the reader answers only for a receipt a second
+    // person verified (FR-019); the approver is the school-named grant (FR-018), request scoped.
+    { provide: EVIDENCE_RECEIPT_READER, useClass: StoredEvidenceReceiptReader },
     {
       provide: NAMED_EVIDENCE_APPROVER,
       inject: [NamedApproverService, PrismaService],
@@ -75,7 +85,7 @@ import { evidenceApprovers } from './governed-evidence/evidence-approver.binding
     },
     {
       provide: EVIDENCE_RELEASE_ADMISSION,
-      useClass: NoEvidenceReleaseAdmission,
+      useFactory: () => evidenceReleaseAdmission(),
     },
     {
       provide: GovernedAlumniEvidenceService,

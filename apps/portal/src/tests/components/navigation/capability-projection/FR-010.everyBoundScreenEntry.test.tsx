@@ -77,6 +77,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/platform-admin/job-retention',
   // J115/J165: pending school publication operations, not release screens.
   '/admin/core-subjects',
+  // Feature 49 FR-019: pending receipt operations, on no release list.
+  '/alumni/outcomes/receipts/enter',
+  '/alumni/outcomes/receipts/verify',
   '/admin/progression-policy',
   '/owner/billing',
   // J160: the authority rule capabilities' routes are on no release list (BM-242).

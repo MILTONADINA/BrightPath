@@ -1290,6 +1290,46 @@ export const API_OPERATIONS = {
     path: '/api/v1/alumni/events/{id}/thanks/{childId}/dispatch',
     tags: ['Alumni event operations'],
   },
+  AlumniEvidenceReceiptsController_enter: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/receipts',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniEvidenceReceiptsController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/receipts',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniEvidenceReceiptsController_measures: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/receipts/measures',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniEvidenceReceiptsController_verify: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/receipts/{id}/verify',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/geography',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/geography/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/geography/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniGeographyEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/geography',
+    tags: ['Alumni Outcomes'],
+  },
   AlumniInternationalController_initiateWire: {
     method: 'POST',
     path: '/api/v1/alumni/international/wires',
@@ -1344,6 +1384,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/alumni/jobs/{id}/reports',
     tags: ['Alumni'],
+  },
+  AlumniJourneyEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/journeys',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/journeys/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/journeys/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniJourneyEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/journeys',
+    tags: ['Alumni Outcomes'],
   },
   AlumniMentorshipController_offer: {
     method: 'POST',
@@ -1404,6 +1464,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/mentorship/relationships/{id}/exit',
     tags: ['Alumni Mentorship'],
+  },
+  AlumniMetricValuesEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_publish: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values/{id}/publish',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_read: {
+    method: 'GET',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values/{subjectKey}',
+    tags: ['Alumni Outcomes'],
+  },
+  AlumniMetricValuesEvidenceController_submit: {
+    method: 'POST',
+    path: '/api/v1/alumni/outcomes/evidence/metric-values',
+    tags: ['Alumni Outcomes'],
   },
   AlumniMetricsController_activate: {
     method: 'POST',

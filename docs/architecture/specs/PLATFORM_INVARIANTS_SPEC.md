@@ -21090,6 +21090,28 @@ knows are listed by name);
 and `supabase/migrations/tests/session_elevations_school_duty.test.mjs` (the
 purpose).
 
+### INV-AUTHZ-613 — Alumni outcome evidence MUST come from the school's own records, through two people, for the school of the record
+
+**Applies to:** the alumni outcome routes and the evidence receipt routes under
+`backend/src/alumni-outcomes/` (feature 49 FR-019).
+
+**Normative:** Each act MUST be admitted only by a stored grant at the school of
+the record, never by a role label. A published figure MUST come from a receipt
+the server computed, one person entered and another verified, whose data still
+matches its digest. No person MUST verify or publish what they entered or whose
+measure they authored. The writing transaction MUST read the live grant and
+second factor again, and a replayed answer MUST pass the same read.
+
+**Falsified by:** a figure a client supplied, an unverified or changed receipt
+reaching publication, one person holding both halves, or an act admitted for
+another school, another tenant, a support session or a lapsed second factor.
+
+**Why:** the evidence ports had no writer, so the only ways forward were a
+stand-in or a figure typed by the person who wanted it published.
+
+**Enforced by:**
+`backend/src/alumni-outcomes/alumni-outcomes-stored-holder.repo-contract.test.ts`.
+
 ### INV-VERIFY-240 — The G5.5 and G3.3 census pins MUST live in their pin files, equal the measured values, and move only by the writer under a named pin
 
 **Applies to:** the compiled and typed binding counts of the G5.5 census

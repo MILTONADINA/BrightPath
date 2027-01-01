@@ -11,7 +11,7 @@
     "docs/security/inventories/portal-release-calls.allow.json"
   ],
   "enabled_requirement_count": 55,
-  "catalogue_entry_count": 445,
+  "catalogue_entry_count": 448,
   "counts": {
     "OK": 104,
     "UNCATALOGUED": 4028,
@@ -18425,7 +18425,7 @@
       "source_path": "/organization/{*}/config",
       "expression": "backendApi.post<TenantConfig>(`/organization/${tenantId}/config`, { config })",
       "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:37",
+        "apps/portal/src/routes/admin.routes.tsx:38",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:87",
         "apps/portal/src/pages/admin/AcademicStructure.tsx:21",
         "apps/portal/src/components/academic/ProgramsTab.tsx:42",
@@ -29407,7 +29407,7 @@
       "source_path": "/organization/{*}/config",
       "expression": "backendApi.post<TenantConfig>(`/organization/${tenantId}/config`, { config })",
       "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:38",
+        "apps/portal/src/routes/admin.routes.tsx:39",
         "apps/portal/src/pages/admin/Enrollment.tsx:216",
         "apps/portal/src/pages/admin/Enrollment.tsx:15",
         "apps/portal/src/components/students/AddStudentDialog.tsx:68",
@@ -32940,7 +32940,7 @@
       "source_path": "/organization/{*}/config",
       "expression": "backendApi.post(`/organization/${tenantId}/config`, { config })",
       "import_chain": [
-        "apps/portal/src/routes/admin.routes.tsx:36",
+        "apps/portal/src/routes/admin.routes.tsx:37",
         "apps/portal/src/pages/admin/SchoolSettings.tsx:26",
         "apps/portal/src/pages/admin/hooks/useSchoolSettings.ts:23",
         "apps/portal/src/pages/admin/hooks/useSchoolSettingsConfig.ts:38",

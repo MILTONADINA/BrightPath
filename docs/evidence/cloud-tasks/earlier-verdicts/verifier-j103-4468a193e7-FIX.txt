@@ -1,0 +1,459 @@
+VERDICT: FIX
+
+J103 FINAL: NO. Do not merge 4468a193e7 into dev.
+
+HIGH
+
+1. Institution-rule writes survive grant withdrawal. The new binding admits programme drafting, curriculum versioning, TVET certification versioning and certification decisions, but those writers do not recheck the duty inside their transaction. All four committed after withdrawal between request reservation and execution. Recheck the exact school and duty under the writing transaction, before persistence.
+
+   backend/src/institution-rules/institution-rules.module.ts:45–48
+   backend/src/institution-rules/academic-programme.service.ts:56–59
+   backend/src/institution-rules/institution-rules-curriculum.service.ts:75
+   backend/src/institution-rules/institution-rules-certification.service.ts:93
+   backend/src/tvet/tvet-certification-decision.service.ts:60–77
+
+2. Cross-school replay in the same four institution-rule operations. After losing A but retaining B, a fresh A request returned 404; the original request returned 201 with A's data. The guard populates institutionRulesScope, but the replay fingerprint uses organizationScope. Bind the actual granted scope and reauthorize the requested school before returning the stored answer.
+
+   backend/src/institution-rules/institution-rules-capability.guard.ts:83–85
+   backend/src/common/interceptors/idempotency.interceptor.ts:237,469–472
+
+3. Department deletion detaches an unpublished programme. A legitimately drafted programme returned 201; deleting its department returned 200, leaving one orphan draft. The named approver then received ACADEMIC_PROGRAMME_DEPARTMENT_NOT_FOUND. Include academic_programme_drafts in the locked dependency check and coordinate draft creation with deletion.
+
+   backend/src/university/university-department-delete.helper.ts:77–99
+   backend/src/institution-rules/academic-programme.service.ts:56–59
+
+4. Course replay still returns moved records. After moving a department from A to B, the course disappeared from A's current list and appeared in B's. A's original create, edit and publish requests nevertheless returned 201/200/200 with the course name and department. Check the department's present faculty and school on both replay paths, including the original intent lookup.
+
+   backend/src/university/university-structure-replay.helper.ts:75–81
+   backend/src/university/university-course-writer.service.ts:42–52
+   backend/src/university/university-course-catalogue-read.service.ts:111–117
+
+MEDIUM
+
+- Department deletion takes row locks and rechecks the duty but does not take the required tenant structure lock. Use the shared structure transaction for deletion as well. university-departments.service.ts:124–127.
+- A programme draft refused before persistence because its department moved retained the request key; after restoration the same request returned IDEMPOTENCY_OUTCOME_INDETERMINATE. Mark demonstrated no-effect refusals appropriately. academic-programme.service.ts:56; idempotency.interceptor.ts:381–386.
+- The three named duties are visible to the grant reader but have no release-requirement mapping. The menu tests supply the projection themselves. Complete the projection mapping through the governed registration process; do not enable a release row as part of this repair. school-capability.catalogue.ts:581–583; verified-release-catalogue.adapter.ts:117–123,249–253.
+- The separation-of-duty census omits all seven new structure operations. Classify them explicitly, without relaxing its equality assertion. common/separation-of-duty.census.spec.ts:969–974.
+
+LOW
+
+- The earlier discard-key and double-send findings are closed. The earlier expired-factor signal finding is also closed against the current portal broker.
+- The named programme publisher's old answer remains replayable after nomination withdrawal. Its controller and service are unchanged against origin/dev; record this separately from the new binding defects. academic-programme.controller.ts:96–115.
+
+AC1 — PASS for the structure and course admission matrix. AppModule HTTP routes, stored grants only for admitting holders, SupabaseGuard substituted for session identity. No grant, administrator label, support, missing factor and expired factor each refused all 16 cases. Sibling and foreign holders could not act on A's records.
+
+AC2 — FAIL for current-school replay and institution-rule authority. The course author and editor were both refused publication in second sessions.
+
+AC3 — FAIL for programme refusal recovery. Concurrent course submissions produced one draft and one audit. Structure grant withdrawal and publisher withdrawal produced no effect and freed the request key in the ordered probes.
+
+AC4 — NO. The portal forms, product pickers and menu bindings exist, but the actual named-grant projection is incomplete. The programme and replay defects also remain.
+
+AC5 — Earlier findings: HIGH 1 closed; HIGH 2 closed; HIGH 3 closed; HIGH 4 closed for structure but reopened for course replay; HIGH 5 closed for the tested structure/course grant-withdrawal interleavings. Programme authoring and named publication now work on the normal path. The other callers of the new institution-rules binding have the failures above. The four vocabulary/regulator grant names remain outside the school capability catalogue.
+
+AC6 — The course-chain and course-writer contracts passed. The named portal navigation snapshot is inherited: identical extra routes on origin/dev and HEAD. The separation-of-duty census is red by the same test name on origin/dev, but HEAD introduces seven distinct omissions. G3.3 was not executed because its unconditional practice fixture writes files.
+
+Limit: PGlite used one application pool connection. Controlled interleavings and concurrent HTTP submissions do not establish the behavior of two independent PostgreSQL transactions waiting on real locks.
+
+Worktree clean. No commits or changes.
+
+```json
+{
+  "status": "done",
+  "summary": "VERDICT: FIX\nJ103 FINAL: NO. The new institution-rule binding permits stale-authority writes and cross-school replay. Department deletion can orphan a programme draft. Course replay returns moved records. The original structure and course grant-withdrawal probes otherwise passed.",
+  "claims": [
+    {
+      "kind": "fact",
+      "claim": "Verified the assigned candidate and finished with a clean worktree.",
+      "evidence_command": "git status --porcelain; test -z \"$(git status --porcelain)\" && printf 'clean HEAD=%s origin/dev=%s merge-base=%s\\n' \"$(git rev-parse HEAD)\" \"$(git rev-parse origin/dev)\" \"$(git merge-base origin/dev HEAD)\"",
+      "evidence_log_line": "clean HEAD=4468a193e703f197a2d5b84edcba8bd3dcc8d803 origin/dev=a9a6d453e86d25b2a33c22c7a0ef2b7bcf315da9 merge-base=c06729cee0ba50e6d1bfc076aaba92e56efa779e"
+    },
+    {
+      "kind": "fact",
+      "claim": "The three-dot candidate difference contains 103 files.",
+      "evidence_command": "git diff --shortstat origin/dev...4468a193e7",
+      "evidence_log_line": " 103 files changed, 9014 insertions(+), 846 deletions(-)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Both SQL migration changes are additions; no existing SQL migration was changed.",
+      "evidence_command": "git diff --name-status origin/dev...4468a193e7 -- '../supabase/migrations/*.sql' | python3 -B -c 'import sys;rows=sys.stdin.read().splitlines();print(\"SQL changes:\",len(rows),\"adds:\",sum(s.startswith(\"A\\t\") for s in rows),\"other:\",sum(not s.startswith(\"A\\t\") for s in rows))'",
+      "evidence_log_line": "SQL changes: 2 adds: 2 other: 0"
+    },
+    {
+      "kind": "fact",
+      "claim": "AppModule global guard chain used by the independent HTTP probe.",
+      "evidence_command": "node --no-experimental-strip-types -i; show('J103 app guards',app.config.getGlobalGuards().map(g=>g.constructor.name).join('>'))",
+      "evidence_log_line": "J103 app guards ReleasePreGateThrottlerGuard>ReleaseAdmissionGuard>MachineCredentialBoundaryGuard>ReleaseOperationGuard>WorkflowTransitionGuard>AmbiguousCredentialGuard>CredentialChannelGuard>CredentialChannelGuard>AppThrottlerGuard>LoginBudgetGuard>AuthorityFieldGuard>SubscriptionGuard>MustChangePasswordGuard>MfaPolicyGuard>AuthorityGenerationGuard>LifecycleBoundaryGuard>LegacyMembershipTransitionGuard"
+    },
+    {
+      "kind": "fact",
+      "claim": "The independent accepting manager, author, publisher and programme participants had no user_roles rows.",
+      "evidence_command": "node --no-experimental-strip-types -i; p.user_roles.count for the admitting principals",
+      "evidence_log_line": "holder roles (M/D/P and named programmer) 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: all structure and course route refusal cases denied absent grants, label alone, impersonation, missing proof and old proof.",
+      "evidence_command": "node --no-experimental-strip-types -i; await compactAC1()",
+      "evidence_log_line": "AC1 HTTP 403 counts (structure8 draft+reads6 publish+retire2) none=16/16 admin-label=16/16 impersonated=16/16 no-proof=16/16 expired=16/16"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC1: sibling and foreign holders were restricted to their own school picker, denied A writes and could not list A's draft.",
+      "evidence_command": "node --no-experimental-strip-types -i; await denialFocus(mB,bd,bp,null,b); await denialFocus(mC,cd,cp,null,c)",
+      "evidence_log_line": "AC1 refreshed picker/A writes 5+3+2/A draft hidden; sibling then foreign true:404/404/404/404/404:404/409/409:404/404:true true:404/404/404/404/404:404/409/409:404/404:true"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC2: course author and editor cannot publish their draft from another session.",
+      "evidence_command": "node --no-experimental-strip-types -i; await flip(auth,gd); await flip(editor,ge)",
+      "evidence_log_line": "AC2 second sessions author/editor 403:COURSE_PUBLISHER_IS_DRAFTER 403:COURSE_PUBLISHER_IS_DRAFTER"
+    },
+    {
+      "kind": "pass",
+      "claim": "Prior HIGH 1: changed faculty and department create and rename content was refused on the original request key.",
+      "evidence_command": "node --no-experimental-strip-types -i; tag('H1 createF/createD/renameF/renameD', changed structure requests)",
+      "evidence_log_line": "H1 createF/createD/renameF/renameD 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 200:OK 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 200:OK 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+    },
+    {
+      "kind": "pass",
+      "claim": "Prior HIGH 1: changed course destination, different body intent, reused body intent with changed department, changed edit and stale publication were refused.",
+      "evidence_command": "node --no-experimental-strip-types -i; tag('H1 course: destination/other intent/same intent new header changed dep/first edit/changed edit/stale publish', course requests)",
+      "evidence_log_line": "H1 course: destination/other intent/same intent new header changed dep/first edit/changed edit/stale publish 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 409:INTENT_ID_REUSED 200:OK 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 409:STALE_COURSE_DRAFT"
+    },
+    {
+      "kind": "pass",
+      "claim": "Changed publish, delete, discard and retirement payloads were refused under their original keys.",
+      "evidence_command": "node --no-experimental-strip-types -i; tag('H1 changed publish/dept-delete discard+changed retire+changed', requests)",
+      "evidence_log_line": "H1 changed publish/dept-delete discard+changed retire+changed 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 200:OK 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST 200:OK 409:IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST"
+    },
+    {
+      "kind": "pass",
+      "claim": "Prior HIGH 2: moving the faculty before department creation produced no department, audit or retained key.",
+      "evidence_command": "node --no-experimental-strip-types -i; await timeIt(moveH,()=>mov(b))",
+      "evidence_log_line": "H2 moved=true create=404 rows=0 auditDelta=0 keys=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Restoring the faculty allowed the same request to succeed and replay with one row.",
+      "evidence_command": "node --no-experimental-strip-types -i; await mov(a); await call(...moveH); await call(...moveH)",
+      "evidence_log_line": "H2 same-key retry/replay 201 201 1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Prior HIGH 3: rename responses after movement disclosed neither the A dean nor the A chair.",
+      "evidence_command": "node --no-experimental-strip-types -i; await mov(b); await call(...bF); await call(...bH); sensitive(fBans); sensitive(hBans)",
+      "evidence_log_line": "H3 B rename F/D after move with A dean/chair 200 200 person fields or values false false"
+    },
+    {
+      "kind": "pass",
+      "claim": "Prior HIGH 4: B's keyed rename responses were refused when the units returned to A.",
+      "evidence_command": "node --no-experimental-strip-types -i; await mov(a); await tag('H4 B replay after return to A',[bF,bH])",
+      "evidence_log_line": "H4 B replay after return to A 404:NOT_FOUND 404:NOT_FOUND"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: the analogous direct department move left course create, edit and publication replay readable to A although the course was listed only by B.",
+      "evidence_command": "node --no-experimental-strip-types -i; await qMove(fb); hasN(auth); hasN(bd); replay reqH,rh,pr,editReq,pubReq",
+      "evidence_log_line": "H4 direct move lists A=false B=true old department create/rename course create/edit/publish (status:full name+department) 404:false/404:false/201:true/200:true/200:true"
+    },
+    {
+      "kind": "finding",
+      "claim": "An open draft of a moved department remains listed to the old school and readable through both replay paths, despite publication correctly refusing the move.",
+      "evidence_command": "node --no-experimental-strip-types -i; qMove(fb,reassigned); seesDraft(auth); seesDraft(bd); replay mvcreate and publish",
+      "evidence_log_line": "moved open draft list A/B=true/false replay key/body=201/201 publish=409:COURSE_DEPARTMENT_MOVED"
+    },
+    {
+      "kind": "pass",
+      "claim": "Retirement replay did check the moved department.",
+      "evidence_command": "node --no-experimental-strip-types -i; await qMove(fb); await codeOf(call(...endRoute))",
+      "evidence_log_line": "retire moved replay 404:NOT_FOUND"
+    },
+    {
+      "kind": "pass",
+      "claim": "Prior HIGH 5: faculty creation rechecked authority behind one structure lock and released the refused key.",
+      "evidence_command": "node --no-experimental-strip-types -i; await raceTest(0)",
+      "evidence_log_line": "H5 faculty+ revoked=true refusal=403 unchangedRowsAndAudits=true keys=0 lock/live=1/true retry=201 lock/live=1/true replay=201 noSecondEffect=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "Faculty rename denied a withdrawn duty and recovered once.",
+      "evidence_command": "node --no-experimental-strip-types -i; await raceTest(1)",
+      "evidence_log_line": "H5 faculty~ revoked=true refusal=403 unchangedRowsAndAudits=true keys=0 lock/live=1/true retry=200 lock/live=1/true replay=200 noSecondEffect=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "Department creation denied a withdrawn duty and recovered once.",
+      "evidence_command": "node --no-experimental-strip-types -i; await raceTest(2)",
+      "evidence_log_line": "H5 dept+ revoked=true refusal=403 unchangedRowsAndAudits=true keys=0 lock/live=1/true retry=201 lock/live=1/true replay=201 noSecondEffect=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "Department rename denied a withdrawn duty and recovered once.",
+      "evidence_command": "node --no-experimental-strip-types -i; await raceTest(3)",
+      "evidence_log_line": "H5 dept~ revoked=true refusal=403 unchangedRowsAndAudits=true keys=0 lock/live=1/true retry=200 lock/live=1/true replay=200 noSecondEffect=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "Department deletion denied the withdrawn duty and recovered, but did not acquire the shared tenant structure lock.",
+      "evidence_command": "node --no-experimental-strip-types -i; await raceTest(4)",
+      "evidence_log_line": "H5 dept- revoked=true refusal=403 unchangedRowsAndAudits=true keys=0 lock/live=0/false retry=200 lock/live=0/false replay=200 noSecondEffect=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "Prior HIGH 5: publication after publisher withdrawal was refused and the same request succeeded once after restoration.",
+      "evidence_command": "node --no-experimental-strip-types -i; await raceTest(5)",
+      "evidence_log_line": "H5 publish revoked=true refusal=403 unchangedRowsAndAudits=true keys=0 lock/live=1/true retry=200 lock/live=1/true replay=200 noSecondEffect=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "A real appended structure revocation also prevented a new write and an old replay.",
+      "evidence_command": "node --no-experimental-strip-types -i; await timeIt(keyRefusal,()=>realEnd(mg)); await call(...rf)",
+      "evidence_log_line": "manager append revocation true 403 key count 0 old replay 403"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC3: concurrent HTTP course requests produced exactly one draft and one audit, with successful replay.",
+      "evidence_command": "node --no-experimental-strip-types -i; await Promise.all([call(...ac3new),call(...ac3new)]); await call(...ac3new)",
+      "evidence_log_line": "AC3 concurrent HTTP (one DB pool slot) statuses=201/409 then=201 drafts=1 auditDelta=1"
+    },
+    {
+      "kind": "pass",
+      "claim": "Discard replay was successful and neither create replay path resurrected the discarded course.",
+      "evidence_command": "node --no-experimental-strip-types -i; await tag('AC3 discard repeat/create repeat/new header, retire repeat',[discard,reqDc,reqDc.slice(0,4),endRoute])",
+      "evidence_log_line": "AC3 discard repeat/create repeat/new header, retire repeat 200:OK 409:COURSE_DRAFT_DISCARDED 409:COURSE_DRAFT_DISCARDED 200:OK"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q5: faculty deletion remains administrator-only.",
+      "evidence_command": "node --no-experimental-strip-types -i; call(m,'delete',delf,{}); call(admin,'delete',delf,{})",
+      "evidence_log_line": "Q5 faculty DELETE manager/admin 403:OPERATION.NOT_PERMITTED 200:OK 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q5: a chair blocks deletion, the key is released and the duty is reread after a row lock.",
+      "evidence_command": "node --no-experimental-strip-types -i; await chair(ctrl,m.sub); await check(...chairReq); await keyCt(chairReq)",
+      "evidence_log_line": "Q5 chair delete=409 still=1 keys=0 tenantLocks=0 rowLockThenLive=true"
+    },
+    {
+      "kind": "pass",
+      "claim": "After chair removal the original delete request succeeded and replayed.",
+      "evidence_command": "node --no-experimental-strip-types -i; await chair(ctrl,null); await call(...chairReq); await call(...chairReq)",
+      "evidence_log_line": "Q5 chair removed same-key retry/replay 200 200 0"
+    },
+    {
+      "kind": "pass",
+      "claim": "A retained course blocked department deletion without consuming its key.",
+      "evidence_command": "node --no-experimental-strip-types -i; await call(...courseDel); await keyCt(courseDel)",
+      "evidence_log_line": "Q5 retired course delete/refused/parent/keys 409:CONFLICT 1 0"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: deletion detached a programme draft created by a legitimate grant holder.",
+      "evidence_command": "node --no-experimental-strip-types -i; await call(...cleanReq); await call(...cleanEnd); await progCt(cleanDep)",
+      "evidence_log_line": "Q5 one normally granted programme draft=201 delete=200 departments=0 orphanDrafts=1"
+    },
+    {
+      "kind": "finding",
+      "claim": "The orphan programme draft could no longer be published by the named approver.",
+      "evidence_command": "node --no-experimental-strip-types -i; await codeOf(call(...publishPm(named,cleanDraft.d.id)))",
+      "evidence_log_line": "named fail? undefined orphan publish 404:ACADEMIC_PROGRAMME_DEPARTMENT_NOT_FOUND"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q6: normal programme authoring now works; the author cannot publish in another session; the named approver can; the published programme blocks department deletion without retaining its key.",
+      "evidence_command": "node --no-experimental-strip-types -i; post(ca,Z,pmData); publishPm(second session); call(...pmWrite); call(...pmDel)",
+      "evidence_log_line": "Q6 grant author=201 author second session=403 named=201 academic_programs=1 delete=409 keys=0 parent=1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: a programme draft committed after withdrawal through the real revocation table.",
+      "evidence_command": "node --no-experimental-strip-types -i; await timeIt(blocked,()=>realEnd(gv)); await call(...blocked)",
+      "evidence_log_line": "Q6 revocations table: A withdrawal after reservation=true POST=201 persisted=1 A fresh=404 A replay=201 revealsDraftIdAndReason=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: the curriculum rule, certification rule and certification decision each persisted after withdrawal between admission and write.",
+      "evidence_command": "node --no-experimental-strip-types -i; timeIt(cuReq,()=>rev(gv)); timeIt(certReq,()=>rev(tvA)); timeIt(decReq,()=>rev(tvD)); database counts",
+      "evidence_log_line": "Q6 fired/post/persisted curriculum certification decision true 201 1 true 201 1 true 201 1"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: an originally authorized programme draft discloses its id, reason and department through replay after A authority ends.",
+      "evidence_command": "node --no-experimental-strip-types -i; await call(...abReq); await realEnd(abA); await call(...abReq)",
+      "evidence_log_line": "normally committed programme=201 fresh after A revocation=404 replay=201 A id, reason and department=true"
+    },
+    {
+      "kind": "finding",
+      "claim": "HIGH: B-only holders could replay A programme, curriculum, certification-rule and certification-decision responses.",
+      "evidence_command": "node --no-experimental-strip-types -i; await q6replay()",
+      "evidence_log_line": "Q6 B only; fresh/replay/returns A: programme curriculum certification decision 404/201/true 404/201/true 404/201/true 404/201/true"
+    },
+    {
+      "kind": "finding",
+      "claim": "Programme draft pre-write refusal retained a key and exact retry became indeterminate with no draft stored.",
+      "evidence_command": "node --no-experimental-strip-types -i; await timeIt(deny3,()=>mov(b)); await mov(a); await call(...deny3)",
+      "evidence_log_line": "Q6 before-write moved dept fired=true refusal=404 keys=1 retry=409:IDEMPOTENCY_OUTCOME_INDETERMINATE rows=0"
+    },
+    {
+      "kind": "pass",
+      "claim": "Institution-rule reader, named approver, absent grant, support and expired-proof cases were exercised through HTTP.",
+      "evidence_command": "node --no-experimental-strip-types -i; ctxRead(ad); ctxRead(named); ctxRead(student); ctxRead(supp(ad)); ctxRead(await cold(ad))",
+      "evidence_log_line": "Q6 reads programmes/drafts/rules reader, named, no, support, expired 200/200/200 200/200/403 403/403/403 403/403/403 403/403/403"
+    },
+    {
+      "kind": "fact",
+      "claim": "The five vocabulary and regulator routes refused; their four capability names are not in the school catalogue.",
+      "evidence_command": "node --no-experimental-strip-types -i; tvBlocked.map(schoolCap); await sel(tv,vocabulary and regulator requests)",
+      "evidence_log_line": "Q6 TVET vocabulary GET/GET/POST regulator GET/POST; issuable=false/false/false/false 403/403/403/403/403"
+    },
+    {
+      "kind": "finding",
+      "claim": "The named programme publisher could replay an answer after nomination revocation, although a fresh request was refused.",
+      "evidence_command": "node --no-experimental-strip-types -i; await unname(); await tag('named programme publisher revoked fresh/replay',[pmWrite.slice(0,4),pmWrite])",
+      "evidence_log_line": "named programme publisher revoked fresh/replay 403:ACADEMIC_PROGRAMME_APPROVER_REQUIRED 201:OK"
+    },
+    {
+      "kind": "fact",
+      "claim": "The programme publication controller and service are unchanged against origin/dev.",
+      "evidence_command": "git diff --quiet origin/dev HEAD -- src/institution-rules/academic-programme.controller.ts src/institution-rules/academic-programme.service.ts && printf 'origin/dev = HEAD: academic-programme.controller.ts and academic-programme.service.ts\\n'",
+      "evidence_log_line": "origin/dev = HEAD: academic-programme.controller.ts and academic-programme.service.ts"
+    },
+    {
+      "kind": "pass",
+      "claim": "AC4: the school, faculty, department and course pickers answered grant-only callers.",
+      "evidence_command": "node --no-experimental-strip-types -i; await sel(m,str.slice(0,3)); await sel(auth,rd); await sel(pub,rd)",
+      "evidence_log_line": "AC4 after fresh proof pickers schools/faculty/dept, department/draft/course for author and publisher 200/200/200 200/200/200 200/200/200"
+    },
+    {
+      "kind": "finding",
+      "claim": "Q7: all three named duties were visible to the stored reader but had neither a release-requirement binding nor a first-school role source.",
+      "evidence_command": "node --no-experimental-strip-types -i; await heldVisible()",
+      "evidence_log_line": "stored-visible:requirement:role academic.structure.manage:true:undefined:false university.course.draft:true:undefined:false university.course.publish:true:undefined:false"
+    },
+    {
+      "kind": "pass",
+      "claim": "Q7: every course change sent once on a double press and retained its request id on an unconfirmed retry, using the actual hook and adapter with a transport stub.",
+      "evidence_command": "node --no-experimental-strip-types -i; await twiceCheck()",
+      "evidence_log_line": "Q7 create/edit/publish/discard/retire double-press sends=1/1/1/1/1 retained ids on unconfirmed retry=true distinct=5"
+    },
+    {
+      "kind": "pass",
+      "claim": "The current portal step-up broker recognized the actual expired-factor response for structure and courses.",
+      "evidence_command": "node --no-experimental-strip-types -i; await stepProbe(oldM,S+'/faculties'); await stepProbe(oldD,J)",
+      "evidence_log_line": "expired real body / portal broker SECURITY.STEP_UP.REQUIRED/true SECURITY.STEP_UP.REQUIRED/true"
+    },
+    {
+      "kind": "pass",
+      "claim": "Course-chain repository contract passed.",
+      "evidence_command": "nice -n 10 backend/node_modules/.bin/jest -c backend/jest.repo-contract.config.js --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --verbose --runTestsByPath backend/src/university/university-course-chain.FR-025.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       8 passed, 8 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Course-writer repository contract passed.",
+      "evidence_command": "bash \"$HOME/Library/Application Support/BrightPath/tools/session-20261127/relaunch-20261206-2135/heavy-lane.sh\" \"codex:verify-j103-land-1231\" nice -n 10 backend/node_modules/.bin/jest -c backend/jest.repo-contract.config.js --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --verbose --runTestsByPath backend/src/university/university-course-writer.FR-025.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       14 passed, 14 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Course menu and catalogue portal tests passed with their supplied projection.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/tests/features/feature-88/FR-025.courseCatalogue.test.tsx",
+      "evidence_log_line": "      Tests  14 passed (14)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal receipt, discard-key and double-press tests passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache --reporter=verbose src/tests/features/feature-88/FR-025.courseDraftReceipt.test.tsx",
+      "evidence_log_line": "      Tests  6 passed (6)"
+    },
+    {
+      "kind": "pass",
+      "claim": "Portal bound-screen navigation tests passed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/tests/components/navigation/capability-projection/FR-010.everyBoundScreenEntry.test.tsx",
+      "evidence_log_line": "      Tests  119 passed (119)"
+    },
+    {
+      "kind": "fail",
+      "claim": "Portal exact reviewed binding snapshot failed.",
+      "evidence_command": "nice -n 10 node_modules/.bin/vitest run --maxWorkers=2 --no-cache src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts",
+      "evidence_log_line": "FAIL  src/components/navigation/capability-projection/FR-010.prototypeModulesAbsent.test.ts > FR-010 prototype modules stay absent > ships exactly the reviewed list A bindings, so no unbound portal entry is admitted"
+    },
+    {
+      "kind": "fact",
+      "claim": "The origin/dev snapshot comparison fails on the same two unrelated routes.",
+      "evidence_command": "node -e in-memory git show comparison of FR-010.prototypeModulesAbsent.test.ts, navOperationBindings.ts and tenant-owner-operations.generated.ts for origin/dev and HEAD",
+      "evidence_log_line": "origin/dev FAIL ships exactly the reviewed list A bindings, so no unbound portal entry is admitted 62 60 delta /university/dvc/dashboard,/admin/classes"
+    },
+    {
+      "kind": "fact",
+      "claim": "HEAD has the identical two-route navigation delta.",
+      "evidence_command": "node -e in-memory git show comparison of FR-010.prototypeModulesAbsent.test.ts, navOperationBindings.ts and tenant-owner-operations.generated.ts for origin/dev and HEAD",
+      "evidence_log_line": "HEAD FAIL ships exactly the reviewed list A bindings, so no unbound portal entry is admitted 63 61 delta /university/dvc/dashboard,/admin/classes"
+    },
+    {
+      "kind": "fail",
+      "claim": "The actual separation-of-duty census failed.",
+      "evidence_command": "nice -n 10 backend/node_modules/.bin/jest -c backend/package.json --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath backend/src/common/separation-of-duty.census.spec.ts",
+      "evidence_log_line": "  ● PREFLIGHT G1.6 separation-of-duty census › classifies every catalogue entry exactly once"
+    },
+    {
+      "kind": "fact",
+      "claim": "The same census assertion was already red on origin/dev for different operation names.",
+      "evidence_command": "node --no-experimental-strip-types -i; compareSod('origin/dev')",
+      "evidence_log_line": "origin/dev classifies every catalogue entry exactly once: FAIL classified=440 catalogue=442 missing=transport.handover_authority.learner.list,school.record_choices.read"
+    },
+    {
+      "kind": "finding",
+      "claim": "HEAD leaves the seven J103 structure entries unclassified.",
+      "evidence_command": "node --no-experimental-strip-types -i; compareSod('HEAD')",
+      "evidence_log_line": "HEAD classifies every catalogue entry exactly once: FAIL classified=446 catalogue=453 missing=academic.structure.faculties,academic.structure.departments,academic.structure.manage,academic.structure.faculty_rename,academic.structure.department_create,academic.structure.department_rename,academic.structure.department_end"
+    },
+    {
+      "kind": "pass",
+      "claim": "Department deletion race tests passed.",
+      "evidence_command": "nice -n 10 backend/node_modules/.bin/jest -c backend/package.json --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath backend/src/university/university-department-delete-race.spec.ts",
+      "evidence_log_line": "Tests:       7 passed, 7 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "The isolated course release-control tests passed.",
+      "evidence_command": "nice -n 10 backend/node_modules/.bin/jest -c backend/package.json --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath backend/src/university/university-course-catalogue.release.spec.ts",
+      "evidence_log_line": "Tests:       49 passed, 49 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Institution programme wiring tests passed.",
+      "evidence_command": "nice -n 10 backend/node_modules/.bin/jest -c backend/package.json --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath backend/src/institution-rules/academic-programme.wiring.spec.ts",
+      "evidence_log_line": "Tests:       3 passed, 3 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Shared interceptor tests passed.",
+      "evidence_command": "nice -n 10 backend/node_modules/.bin/jest -c backend/package.json --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath backend/src/common/interceptors/idempotency.interceptor.spec.ts",
+      "evidence_log_line": "Tests:       65 passed, 65 total"
+    },
+    {
+      "kind": "pass",
+      "claim": "Release registration repository contract passed.",
+      "evidence_command": "nice -n 10 backend/node_modules/.bin/jest -c backend/jest.repo-contract.config.js --cacheDirectory=\"$TMPDIR/jest\" --maxWorkers=2 --runTestsByPath backend/src/release-catalogue/release-list-cites-registered-rows.repo-contract.test.ts",
+      "evidence_log_line": "Tests:       159 passed, 159 total"
+    },
+    {
+      "kind": "fact",
+      "claim": "G3.3 was excluded because its required practice fixture writes files.",
+      "evidence_command": "search_files for writeFileSync in src/release-authority/testing/practice-generated-root.fixtures.ts",
+      "evidence_log_line": "  193:     writeFileSync(join(dir, name), content, { mode: 0o444 });"
+    },
+    {
+      "kind": "fact",
+      "claim": "The HTTP application and migration fixture were shut down. One-connection PGlite does not prove two independent PostgreSQL transaction races.",
+      "evidence_command": "node --no-experimental-strip-types -i; await app.close(); await db.stop(); show('AppModule closed; boot-sign-in PGlite stopped; pool max='+process.env.PG_POOL_MAX)",
+      "evidence_log_line": "AppModule closed; boot-sign-in PGlite stopped; pool max=1"
+    }
+  ],
+  "changed_files": [],
+  "commits": [],
+  "open_questions": []
+}
+```

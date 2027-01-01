@@ -27,7 +27,7 @@
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 528,
+      "random": 526,
       "signature": 17,
       "webcrypto": 50
     },
@@ -2336,8 +2336,8 @@
           "algorithm": "SHA256",
           "count": 2,
           "lines": [
-            196,
-            349
+            185,
+            304
           ]
         }
       ],
@@ -5881,14 +5881,15 @@
           "category": "random",
           "operation": "csprng-uuid",
           "algorithm": null,
-          "count": 6,
+          "count": 7,
           "lines": [
-            120,
             131,
-            220,
-            230,
-            237,
-            239
+            142,
+            263,
+            297,
+            337,
+            344,
+            346
           ]
         }
       ],
@@ -11996,7 +11997,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            181
+            189
           ]
         }
       ],

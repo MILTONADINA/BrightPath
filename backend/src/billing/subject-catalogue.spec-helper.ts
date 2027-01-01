@@ -12,6 +12,9 @@ export type Row = Record<string, unknown>;
 /** Equality, `in` and `lte` predicates, as the queries under test use them. */
 function matches(row: Row, where: Row): boolean {
   return Object.entries(where).every(([key, want]) => {
+    if (key === 'OR' && Array.isArray(want))
+      return want.some((part: Row) => matches(row, part));
+    if (key === 'source_organization_id') return (row[key] ?? null) === want;
     if (want && typeof want === 'object' && !(want instanceof Date)) {
       if ('in' in want) return (want.in as unknown[]).includes(row[key]);
       throw new Error(`Unsupported predicate on ${key}`);
@@ -94,6 +97,7 @@ export async function catalogueDb(seed: Record<string, Row[]> = {}) {
     ],
     subject_catalog: [],
     subject_catalogue_drafts: [],
+    subject_catalogue_draft_intents: [],
     subject_catalogue_versions: [],
     ...seed,
   };
@@ -102,6 +106,7 @@ export async function catalogueDb(seed: Record<string, Row[]> = {}) {
   );
   const client = {
     ...tables,
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: (work: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
       work(client),
   };

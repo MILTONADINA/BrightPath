@@ -1,4 +1,4 @@
-import { localePolicyActor } from './locale-policy-request';
+import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 import { LocalePolicySubjectWriteCheck } from './locale-policy-subject-write-check';
 /**
  * features/feature-24, "Who holds a locale-policy capability on the school
@@ -183,8 +183,9 @@ async function appOver(world: World) {
       LocalePolicySubjectService,
       {
         provide: LocalePolicySubjectWriteCheck,
-        useValue: { actor: localePolicyActor },
+        useClass: LocalePolicySubjectWriteCheck,
       },
+      { provide: LocalePolicyWriteFence, useValue: { hold: jest.fn() } },
       { provide: PrismaService, useValue: prisma },
     ],
   })

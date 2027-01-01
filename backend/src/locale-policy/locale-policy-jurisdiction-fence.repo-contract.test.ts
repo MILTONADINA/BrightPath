@@ -214,4 +214,22 @@ describe('J127 jurisdiction profiles over HTTP', () => {
     await w.revoke(people.drafter);
     await post(`${BASE}/drafts`, payload).expect(403);
   });
+
+  it('[LC-010] the draft list marks only the newest draft', async () => {
+    w.as(people.both);
+    const old = await post(`${BASE}/drafts`, body()).expect(201);
+    const next = await post(`${BASE}/drafts`, body()).expect(201);
+    const list = await w
+      .http()
+      .get(`${BASE}/drafts?tenant_id=${tenantId}&limit=100`)
+      .expect(200);
+    const marks = Object.fromEntries(
+      (list.body.data as { id: string; is_newest: boolean }[]).map((d) => [
+        d.id,
+        d.is_newest,
+      ]),
+    );
+    expect(marks[old.body.id]).toBe(false);
+    expect(marks[next.body.id]).toBe(true);
+  });
 });

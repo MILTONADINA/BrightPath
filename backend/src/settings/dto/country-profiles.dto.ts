@@ -283,7 +283,18 @@ export class CountryProfilePageDto {
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
 }
 
+export class CountryProfilePublicationBlockerDto {
+  @ApiProperty() claim!: string;
+  @ApiProperty({ enum: ['NO_EVIDENCE', 'NOT_VERIFIED'] }) problem!: string;
+}
+
 export class CountryProfileVersionDto extends CountryProfileSummaryDto {
+  @ApiPropertyOptional({
+    type: [CountryProfilePublicationBlockerDto],
+    description: 'On a proposal: what is missing before it can be published',
+  })
+  publication_blockers?: CountryProfilePublicationBlockerDto[];
+
   @ApiProperty({ type: [String] }) institution_types!: string[];
   @ApiProperty({ type: [String] }) scripts!: string[];
   @ApiProperty({ enum: TEXT_DIRECTIONS }) direction!: string;

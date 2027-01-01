@@ -45,7 +45,7 @@ export const EMPTY_FORM = {
   labelSets: [] as string[],
   currencies: '',
   deviceEnvelope: '',
-  evidence: {} as Record<string, string>,
+  evidence: {} as Record<string, string[]>,
 };
 export type ProfileForm = typeof EMPTY_FORM;
 
@@ -82,9 +82,9 @@ export function toContent(f: ProfileForm): ProfileContent {
       label_sets: f.labelSets,
     },
     currencies: list(f.currencies),
-    device_envelope_ref: f.deviceEnvelope.trim() || null,
+    device_envelope_ref: f.deviceEnvelope || null,
     evidence_refs: Object.fromEntries(
-      CLAIMS.filter((c) => f.evidence[c]?.trim()).map((c) => [c, list(f.evidence[c])]),
+      CLAIMS.filter((c) => f.evidence[c]?.length).map((c) => [c, f.evidence[c]]),
     ),
   };
 }

@@ -9913,7 +9913,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Pick the institution type of an unclassified school",
+        "summary": "Save an unclassified school’s institution type for another person to publish",
         "tags": [
           "Organization"
         ]
@@ -176816,6 +176816,172 @@
         ]
       }
     },
+    "/api/v1/tertiary/registration-rules/{family}": {
+      "get": {
+        "operationId": "RegistrationRulesController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleHistoryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review institution registration rule versions",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      },
+      "post": {
+        "operationId": "RegistrationRulesController_record",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleActDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft or independently publish registration rules",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      }
+    },
     "/api/v1/university/research-catalogue/{organizationId}/activations": {
       "get": {
         "operationId": "ResearchCatalogueController_list",
@@ -185998,6 +186164,230 @@
         "summary": "Propose, publish or retire a catalogue version (platform operator only)",
         "tags": [
           "Settings: Country Profiles"
+        ]
+      }
+    },
+    "/api/v1/platform/country-evidence-records": {
+      "get": {
+        "operationId": "CountryEvidenceController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "after",
+            "required": false,
+            "in": "query",
+            "description": "Cursor: the last record of the previous page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CountryEvidencePageDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "List evidence records, newest first (max 100)",
+        "tags": [
+          "Country profiles"
+        ]
+      },
+      "post": {
+        "operationId": "CountryEvidenceController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountryEvidenceDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CountryEvidenceRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft an evidence record",
+        "tags": [
+          "Country profiles"
+        ]
+      }
+    },
+    "/api/v1/platform/country-evidence-records/{id}/verification": {
+      "post": {
+        "operationId": "CountryEvidenceController_verify",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountryEvidenceVerifyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CountryEvidenceRecordDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Verify an evidence record another person drafted",
+        "tags": [
+          "Country profiles"
         ]
       }
     },
@@ -249945,12 +250335,27 @@
               "UNIVERSITY"
             ],
             "nullable": true
+          },
+          "draft_institution_type": {
+            "type": "string",
+            "enum": [
+              "PRE_PRIMARY",
+              "PRIMARY",
+              "SECONDARY",
+              "COLLEGE",
+              "POLYTECHNIC",
+              "TVET",
+              "UNIVERSITY"
+            ],
+            "nullable": true,
+            "description": "Saved for an unclassified school and not yet published"
           }
         },
         "required": [
           "organization_id",
           "name",
-          "institution_type"
+          "institution_type",
+          "draft_institution_type"
         ]
       },
       "SchoolInstitutionTypeMetaDto": {
@@ -250051,14 +250456,14 @@
               "UNIVERSITY"
             ]
           },
-          "version_no": {
+          "draft_no": {
             "type": "number"
           }
         },
         "required": [
           "organization_id",
           "institution_type",
-          "version_no"
+          "draft_no"
         ]
       },
       "TenancyLifecycleCreateSchoolDto": {
@@ -365521,6 +365926,163 @@
           "pagination"
         ]
       },
+      "RuleLimitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "limit"
+        ]
+      },
+      "RuleVersionDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "effectiveFrom",
+          "reason",
+          "ownDraft",
+          "recordedAt"
+        ]
+      },
+      "RuleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "RuleActDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "intentId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "action",
+          "reason"
+        ]
+      },
       "ResearchCatalogueChoiceDto": {
         "type": "object",
         "properties": {
@@ -371554,6 +372116,25 @@
           "next_cursor"
         ]
       },
+      "CountryProfilePublicationBlockerDto": {
+        "type": "object",
+        "properties": {
+          "claim": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string",
+            "enum": [
+              "NO_EVIDENCE",
+              "NOT_VERIFIED"
+            ]
+          }
+        },
+        "required": [
+          "claim",
+          "problem"
+        ]
+      },
       "CountryProfileVersionDto": {
         "type": "object",
         "properties": {
@@ -371588,6 +372169,13 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "publication_blockers": {
+            "description": "On a proposal: what is missing before it can be published",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryProfilePublicationBlockerDto"
+            }
           },
           "institution_types": {
             "type": "array",
@@ -372061,6 +372649,122 @@
           "currencies",
           "evidence_refs",
           "intent_id"
+        ]
+      },
+      "CountryEvidenceRecordDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_title": {
+            "type": "string"
+          },
+          "record_source": {
+            "type": "string"
+          },
+          "source_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "content_digest": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string",
+            "description": "What a country profile cites"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "drafted_by_me": {
+            "type": "boolean",
+            "description": "The caller drafted it, so cannot verify it"
+          }
+        },
+        "required": [
+          "id",
+          "record_title",
+          "record_source",
+          "source_date",
+          "content_digest",
+          "ref",
+          "verified",
+          "drafted_by_me"
+        ]
+      },
+      "CountryEvidencePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryEvidenceRecordDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "pagination"
+        ]
+      },
+      "CountryEvidenceDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "record_title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "record_source": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Where the evidence comes from: publisher, document or address"
+          },
+          "source_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date of the source"
+          }
+        },
+        "required": [
+          "intent_id",
+          "record_title",
+          "record_source",
+          "source_date"
+        ]
+      },
+      "CountryEvidenceVerifyDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content_digest": {
+            "type": "string",
+            "description": "The content digest of the record as it was reviewed"
+          }
+        },
+        "required": [
+          "intent_id",
+          "content_digest"
         ]
       },
       "SchoolSchemaVariantDto": {

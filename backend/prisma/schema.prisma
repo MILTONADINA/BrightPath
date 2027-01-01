@@ -32203,3 +32203,24 @@ model lms_governed_record_items {
   @@unique([tenant_id, organization_id, record_id, item_kind, contribution_id], map: "lms_governed_record_items_key")
   @@schema("public")
 }
+
+/// Feature 11 (b0101): PLATFORM_CATALOGUE. Evidence a country profile cites;
+/// drafted by one operator and verified by another.
+model country_evidence_records {
+  id                   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  record_title         String
+  record_source        String
+  source_date          DateTime  @db.Date
+  content_digest       String
+  intent_id            String    @unique(map: "country_evidence_records_intent_key") @db.Uuid
+  intent_digest        String
+  drafted_by           String    @db.Uuid
+  created_at           DateTime  @default(now()) @db.Timestamptz(6)
+  verify_intent_id     String?   @unique(map: "country_evidence_records_verify_intent_key") @db.Uuid
+  verify_intent_digest String?
+  verified_by          String?   @db.Uuid
+  verified_at          DateTime? @db.Timestamptz(6)
+
+  @@index([created_at(sort: Desc), id(sort: Desc)], map: "idx_country_evidence_records_newest")
+  @@schema("public")
+}

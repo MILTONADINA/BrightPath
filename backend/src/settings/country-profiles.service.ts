@@ -27,6 +27,7 @@ import {
   COUNTRY_PROFILE_RELEASE_OPERATIONS as RELEASE_OPS,
   type CountryProfileReleaseOperation,
 } from './country-profiles-release.helper';
+import { publicationBlockers } from './country-evidence-refs.helper';
 import {
   assertStillPublisher,
   releasedWhenRefused,
@@ -79,9 +80,19 @@ export class CountryProfilesService {
   /** GET /settings/country-profiles/:code/versions/:version */
   async getVersion(actorId: string, code: string, version: number) {
     const operator = await isCatalogueOperator(this.sources, actorId);
-    return toVersion(
-      await findCatalogueVersion(this.prisma, code, version, operator),
+    const row = await findCatalogueVersion(
+      this.prisma,
+      code,
+      version,
+      operator,
     );
+    // Only an operator is ever answered a proposal.
+    return row.status === 'PROPOSAL'
+      ? {
+          ...toVersion(row),
+          publication_blockers: await publicationBlockers(this.prisma, row),
+        }
+      : toVersion(row);
   }
 
   /** GET /settings/country-profile — caller's tenant AND school. */

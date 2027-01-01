@@ -986,7 +986,8 @@ describe('the owner’s school type takes two people (b0101 AC2)', () => {
   });
 });
 
-const EVIDENCE = `docs/evidence/fixture.md@sha256:${'a'.repeat(64)}`;
+/** The stored, verified record every claim cites; set by the first case below. */
+let EVIDENCE = '';
 const profile = (status: string) => ({
   version: 1,
   status,
@@ -1037,8 +1038,139 @@ const profile = (status: string) => ({
 });
 
 describe('country profile: two operators publish, a school holder selects', () => {
+  const records = 'platform/country-evidence-records';
+  const draftRecord = (over: object = {}) => ({
+    intent_id: randomUUID(),
+    record_title: 'Ghana statistical service: schools',
+    record_source: 'Annual education census, table 3',
+    source_date: '2026-03-01',
+    ...over,
+  });
+  const verify = (actor: Actor, id: string, digest: string, key?: string) =>
+    send(
+      actor,
+      'post',
+      `${records}/${id}/verification`,
+      { intent_id: randomUUID(), content_digest: digest },
+      key,
+    );
   const put = (actor: Actor, body: object, key?: string) =>
     send(actor, 'put', 'platform/country-profiles/GH', body, key);
+
+  it('takes two operators for an evidence record, and publishes only on verified ones', async () => {
+    const count = () => prisma().country_evidence_records.count();
+    await send(nobody, 'get', records).expect(403);
+    await send(nobody, 'post', records, draftRecord()).expect(403);
+    // A school holder and a role label are not the platform duty.
+    await elevate(admin);
+    await send(admin, 'post', records, draftRecord()).expect(403);
+    // Without the second factor: refused, nothing written, the key still free.
+    const key = randomUUID();
+    const body = draftRecord();
+    const noFactor = await send(author, 'post', records, body, key);
+    // The platform's session-wide second-factor rule answers first here.
+    expect([noFactor.body.error.code, await count()]).toEqual([
+      'MFA_REQUIRED',
+      0,
+    ]);
+    await elevate(author);
+    const made = await send(author, 'post', records, body, key).expect(201);
+    const record = made.body.data;
+    expect(record).toMatchObject({ verified: false, drafted_by_me: true });
+    await send(author, 'post', records, body).expect(201);
+    await send(author, 'post', records, {
+      ...body,
+      record_title: 'Another title',
+    }).expect(409);
+    await send(author, 'post', records, {
+      ...draftRecord(),
+      source_date: '2026-02-30',
+    }).expect(400);
+    expect(await count()).toBe(1);
+
+    const own = await verify(author, record.id, record.content_digest);
+    expect([own.status, own.body.error.code]).toEqual([
+      403,
+      'SECURITY.VERSION.SELF_APPROVAL',
+    ]);
+
+    // A proposal may cite it while unverified; publication may not.
+    EVIDENCE = record.ref;
+    await elevate(reviewer);
+    await put(author, profile('PROPOSAL')).expect(200);
+    const shown = await send(
+      reviewer,
+      'get',
+      'settings/country-profiles/GH/versions/1',
+    ).expect(200);
+    expect(shown.body.data.publication_blockers).toContainEqual({
+      claim: 'locales',
+      problem: 'NOT_VERIFIED',
+    });
+    const early = await put(reviewer, profile('EVIDENCED'));
+    expect([early.status, early.body.error.code]).toEqual([
+      422,
+      'COUNTRY_PROFILE.VERSION.INVALID',
+    ]);
+    // A reference no record answers blocks publication too.
+    const typed = `docs/evidence/typed.md@sha256:${'b'.repeat(64)}`;
+    await put(author, {
+      ...profile('PROPOSAL'),
+      device_envelope_ref: typed,
+    }).expect(200);
+    await put(reviewer, {
+      ...profile('EVIDENCED'),
+      device_envelope_ref: typed,
+    }).expect(422);
+
+    // The factor, then the operator grant, ends while the verification waits.
+    const at = (actor: Actor) =>
+      verify(actor, record.id, record.content_digest);
+    await send(reviewer, 'post', `${records}/${record.id}/verification`, {
+      intent_id: randomUUID(),
+      content_digest: 'c'.repeat(64),
+    }).expect(409);
+    // One earlier transaction: the guard's record of the roster order.
+    let restore = whileWaiting(() => endElevation(reviewer), 1);
+    const lapsed = await at(reviewer);
+    restore();
+    expect(lapsed.body.error.code).toBe('SECURITY.STEP_UP.REQUIRED');
+    await elevate(reviewer);
+    await at({ ...reviewer, actorSub: nobody.id }).expect(403);
+    await prisma().$executeRaw`DELETE FROM public.rate_limit`;
+    restore = whileWaiting(
+      () =>
+        prisma().access_grants.updateMany({
+          where: { principal_id: reviewer.id, scope_kind: 'PLATFORM' },
+          data: { status: 'REVOKED' },
+        }),
+      1,
+    );
+    await at(reviewer).expect(403);
+    restore();
+    await prisma().access_grants.updateMany({
+      where: { principal_id: reviewer.id, scope_kind: 'PLATFORM' },
+      data: { status: 'ACTIVE' },
+    });
+    await prisma().$executeRaw`DELETE FROM public.rate_limit`;
+    const done = await at(reviewer).expect(200);
+    expect(done.body.data.verified).toBe(true);
+    await at(reviewer).expect(409);
+
+    const page = await send(author, 'get', `${records}?limit=1`).expect(200);
+    expect(page.body.data.items).toHaveLength(1);
+    expect(page.body.data.pagination).toBe('LIVE_KEYSET');
+    await send(author, 'get', `${records}?limit=101`).expect(400);
+
+    await put(author, profile('PROPOSAL')).expect(200);
+    const clear = await send(
+      reviewer,
+      'get',
+      'settings/country-profiles/GH/versions/1',
+    ).expect(200);
+    expect(clear.body.data.publication_blockers).toEqual([]);
+    await prisma().$executeRaw`DELETE FROM public.rate_limit`;
+  });
 
   it('publishes with two operators and admits a school holder', async () => {
     const stored = () => prisma().country_profile_versions.findMany();
@@ -1050,6 +1182,7 @@ describe('country profile: two operators publish, a school holder selects', () =
 
     const key = randomUUID();
     const approval = profile('EVIDENCED');
+    await endElevation(reviewer);
     await put(reviewer, approval, key).expect(403);
     await elevate(reviewer);
     // Not what was reviewed.

@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:9134f03c6b2074d7d6f23a6ec5a53a0c0aecd594615e7de0ba840f4fc95f0a73",
+  "count": 3717,
   "unclassified_count": 67,
   "operations": [
     {
@@ -16680,6 +16680,21 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/platform/country-evidence-records",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/platform/country-evidence-records",
+      "owning_module": "settings",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CountryProfilePublishGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/settings/country-evidence.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/platform/coverage/census",
@@ -42176,6 +42191,36 @@
       ],
       "public_marker": false,
       "source": "backend/src/tenancy-lifecycle/commercial-offer.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/country-evidence-records",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/country-evidence-records",
+      "owning_module": "settings",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CountryProfilePublishGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/settings/country-evidence.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/platform/country-evidence-records/:id/verification",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/platform/country-evidence-records/:id/verification",
+      "owning_module": "settings",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CountryProfilePublishGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/settings/country-evidence.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/platform/feature-catalogue",

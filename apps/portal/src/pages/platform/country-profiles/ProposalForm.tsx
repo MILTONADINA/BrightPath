@@ -7,6 +7,7 @@ import {
   SCRIPTS,
   type ProfileForm,
 } from './form';
+import type { EvidenceRecord } from './recordsApi';
 
 type TextKey = {
   [K in keyof ProfileForm]: ProfileForm[K] extends string ? K : never;
@@ -28,7 +29,6 @@ const TEXT_FIELDS: readonly (readonly [TextKey, string])[] = [
   ['addressMaxLines', 'Address: most lines'],
   ['addressLineLength', 'Address: longest line'],
   ['nameMaxLength', 'Name: longest length'],
-  ['deviceEnvelope', 'Device envelope evidence reference'],
 ];
 
 const LIST_FIELDS: readonly (readonly [ListKey, string, readonly string[]])[] = [
@@ -40,13 +40,19 @@ const LIST_FIELDS: readonly (readonly [ListKey, string, readonly string[]])[] = 
 interface Props {
   form: ProfileForm;
   busy: boolean;
+  records: EvidenceRecord[];
   onChange: (form: ProfileForm) => void;
   onSave: () => void;
 }
 
 /** A proposal: it is not in force until a second operator publishes it. */
-export function ProposalForm({ form, busy, onChange, onSave }: Props) {
+export function ProposalForm({ form, busy, records, onChange, onSave }: Props) {
   const put = (patch: Partial<ProfileForm>) => onChange({ ...form, ...patch });
+  const options = records.map((record) => (
+    <MenuItem key={record.ref} value={record.ref}>
+      {record.record_title} ({record.source_date}{record.verified ? '' : ', not verified'})
+    </MenuItem>
+  ));
   return (
     <Box component="section" aria-labelledby="proposal-title" sx={{ maxWidth: 720 }}>
       <Typography id="proposal-title" variant="h5" component="h2" sx={{ mb: 2 }}>
@@ -80,16 +86,24 @@ export function ProposalForm({ form, busy, onChange, onSave }: Props) {
         {TEXT_FIELDS.map(([key, label]) => (
           <TextField key={key} label={label} value={form[key]} onChange={(e) => put({ [key]: e.target.value })} />
         ))}
+        <TextField select label="Device envelope evidence record" value={form.deviceEnvelope} onChange={(e) => put({ deviceEnvelope: e.target.value })}>
+          <MenuItem value="">None</MenuItem>
+          {options}
+        </TextField>
         <Typography color="text.secondary">
-          Evidence references, as path@sha256:hash. Every claim needs one before publication.
+          Pick the evidence records of each claim. Every claim needs a verified one before publication.
         </Typography>
         {CLAIMS.map((claim) => (
           <TextField
             key={claim}
+            select
             label={`Evidence: ${claim.replace(/_/g, ' ')}`}
-            value={form.evidence[claim] ?? ''}
-            onChange={(e) => put({ evidence: { ...form.evidence, [claim]: e.target.value } })}
-          />
+            value={form.evidence[claim] ?? []}
+            SelectProps={{ multiple: true }}
+            onChange={(e) => put({ evidence: { ...form.evidence, [claim]: e.target.value as unknown as string[] } })}
+          >
+            {options}
+          </TextField>
         ))}
         <Box>
           <Button variant="contained" onClick={onSave} disabled={busy || !form.code}>

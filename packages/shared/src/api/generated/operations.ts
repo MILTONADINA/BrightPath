@@ -4015,6 +4015,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/moderation/decisions/{decisionId}/restrictions',
     tags: ['Communication'],
   },
+  CommModerationRemedyTargetsController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets',
+    tags: ['Communication'],
+  },
   CommOutboxController_enqueue: {
     method: 'POST',
     path: '/api/v1/communication/outbox',
@@ -4759,6 +4764,21 @@ export const API_OPERATIONS = {
     method: 'DELETE',
     path: '/api/v1/counseling/cases/{caseId}/support-plan/actions/{actionId}/share',
     tags: ['Counseling'],
+  },
+  CountryEvidenceController_draft: {
+    method: 'POST',
+    path: '/api/v1/platform/country-evidence-records',
+    tags: ['Country profiles'],
+  },
+  CountryEvidenceController_list: {
+    method: 'GET',
+    path: '/api/v1/platform/country-evidence-records',
+    tags: ['Country profiles'],
+  },
+  CountryEvidenceController_verify: {
+    method: 'POST',
+    path: '/api/v1/platform/country-evidence-records/{id}/verification',
+    tags: ['Country profiles'],
   },
   CountryProfilesController_getSelection: {
     method: 'GET',
@@ -9755,6 +9775,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_sources: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/sources',
+    tags: ['LMS Governance'],
+  },
   LmsGovernedRecordsController_draftHold: {
     method: 'POST',
     path: '/api/v1/lms/governed/discussion-holds/drafts',
@@ -12627,6 +12662,26 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
+  ProgressionPolicyReferencesController_add: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
+    },
+  },
+  ProgressionPolicyReferencesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',
@@ -13246,6 +13301,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/recruitment/staff-candidates',
     tags: ['Recruitment'],
+  },
+  RegistrationRulesController_history: {
+    method: 'GET',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
+  RegistrationRulesController_record: {
+    method: 'POST',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
   },
   ReleaseActivationController_getProfile: {
     method: 'GET',

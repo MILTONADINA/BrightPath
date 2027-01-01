@@ -287,6 +287,8 @@ const DENY_ONLY_BINDINGS = [
   // 2026-12-23, owner confirms before main; no verifier has run.
   'GET /api/v1/platform/cancellation-terms/organizations',
   'GET /api/v1/platform/commercial-offers',
+  // b0101, ledger BM-242: described, on no release list.
+  'GET /api/v1/platform/country-evidence-records',
   // Pending registration, deny-only (ledger BM-242, CTO default 19).
   // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -489,6 +491,10 @@ const DENY_ONLY_BINDINGS = [
   // Operator-roster operation (ledger BM-242, order O97); supervisor ruling
   // 2026-12-23, owner confirms before main; no verifier has run.
   'POST /api/v1/platform/commercial-offers/:offerId/approve',
+  // b0101, ledger BM-242: described, on no release list.
+  'POST /api/v1/platform/country-evidence-records',
+  // b0101, ledger BM-242: described, on no release list.
+  'POST /api/v1/platform/country-evidence-records/:id/verification',
   'POST /api/v1/platform/feature-catalogue',
   'POST /api/v1/platform/feature-catalogue/:id/publications',
   // Operator price list: no release may run it yet (CTO ruling 2026-12-31,

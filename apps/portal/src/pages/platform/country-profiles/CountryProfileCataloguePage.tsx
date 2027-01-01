@@ -9,8 +9,10 @@ import {
   publishProfile,
   readProfile,
 } from './api';
+import { EvidenceRecords } from './EvidenceRecords';
 import { EMPTY_FORM, toContent } from './form';
 import { ProposalForm } from './ProposalForm';
+import { type EvidenceRecord, draftRecord, listRecords, verifyRecord } from './recordsApi';
 import { VersionReview } from './VersionReview';
 
 const messageOf = (error: unknown) =>
@@ -22,6 +24,8 @@ export default function CountryProfileCataloguePage() {
   const [next, setNext] = useState<string | null>(null);
   const [open, setOpen] = useState<ProfileVersion | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [records, setRecords] = useState<EvidenceRecord[]>([]);
+  const [moreRecords, setMoreRecords] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -30,8 +34,10 @@ export default function CountryProfileCataloguePage() {
     setFailure(null);
     try {
       await work();
+      return true;
     } catch (error) {
       setFailure(messageOf(error));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -43,9 +49,16 @@ export default function CountryProfileCataloguePage() {
     setNext(page.next_cursor);
   }, []);
 
+  const loadRecords = useCallback(async (after?: string) => {
+    const page = await listRecords(after);
+    setRecords((held) => (after ? [...held, ...page.items] : page.items));
+    setMoreRecords(page.next_cursor);
+  }, []);
+
   useEffect(() => {
     void run(() => load());
-  }, [run, load]);
+    void run(() => loadRecords());
+  }, [run, load, loadRecords]);
 
   const publish = (code: string, status: ProfileSummary['status'], content: ReturnType<typeof toContent>) =>
     run(async () => {
@@ -60,6 +73,22 @@ export default function CountryProfileCataloguePage() {
         Country profiles
       </Typography>
       {failure && <Alert severity="error" role="alert" sx={{ mb: 2 }}>{failure}</Alert>}
+
+      <EvidenceRecords
+        records={records}
+        more={moreRecords !== null}
+        busy={busy}
+        onMore={() => { void run(() => loadRecords(moreRecords ?? undefined)); }}
+        onDraft={(record) => run(async () => { await draftRecord(record); await loadRecords(); })}
+        onVerify={(record) => {
+          void run(async () => {
+            await verifyRecord(record);
+            await loadRecords();
+            // The open proposal's missing list changes with the verification.
+            if (open) setOpen(await readProfile(open));
+          });
+        }}
+      />
 
       <List aria-label="Country profile versions" sx={{ maxWidth: 720 }}>
         {rows.map((row) => (
@@ -90,6 +119,7 @@ export default function CountryProfileCataloguePage() {
       <ProposalForm
         form={form}
         busy={busy}
+        records={records}
         onChange={setForm}
         onSave={() => { void publish(form.code, 'PROPOSAL', toContent(form)); }}
       />

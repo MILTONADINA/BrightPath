@@ -15514,6 +15514,10 @@ function institutionCountrySetupEntries(): CatalogueEntry[] {
     authority: 'operator-roster',
     duty: 'roster and live operator grant; a second operator publishes',
   };
+  const verifier: Holder = {
+    ...publisher,
+    duty: 'roster and live operator grant; a second operator verifies',
+  };
   const row = (
     id: string,
     binding: string,
@@ -15707,6 +15711,30 @@ function institutionCountrySetupEntries(): CatalogueEntry[] {
       'propose, publish or retire a country-profile version',
       platform,
       'the catalogue version and its event',
+    ),
+    row(
+      'platform.country_evidence.list',
+      'GET /api/v1/platform/country-evidence-records',
+      verifier,
+      'list the evidence records a country profile may cite',
+      platform,
+      'one page of records',
+    ),
+    row(
+      'platform.country_evidence.draft',
+      'POST /api/v1/platform/country-evidence-records',
+      verifier,
+      'draft an evidence record with its title, source and date',
+      platform,
+      'the record',
+    ),
+    row(
+      'platform.country_evidence.verify',
+      'POST /api/v1/platform/country-evidence-records/:id/verification',
+      verifier,
+      'verify an evidence record another operator drafted',
+      platform,
+      'the verified record',
     ),
   ];
 }

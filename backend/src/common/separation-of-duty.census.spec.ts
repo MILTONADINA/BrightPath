@@ -617,6 +617,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
       'src/organization/P5-44.institution-country-setup.repo-contract.test.ts',
     ],
   },
+  // b0101: verifier and drafter of an evidence record are two people; no
+  // accepted review on file, ledger BM-402.
+  {
+    id: 'platform.country_evidence.verify',
+    proofs: [
+      'src/organization/P5-44.institution-country-setup.repo-contract.test.ts',
+    ],
+  },
   {
     id: 'platform.country_profile.publish',
     proofs: [
@@ -1210,6 +1218,10 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'staffing.subject_assignment.version.list',
   // P5-44 set-up and country profile rows: one actor (same receipt).
   'institution.operation_access.read',
+  // b0101: the list changes nothing; a draft is verified by another person.
+  // No accepted review on file, ledger BM-402.
+  'platform.country_evidence.draft',
+  'platform.country_evidence.list',
   'institution.policy_draft.read',
   'institution.policy_draft.save',
   'institution.policy_version.list',

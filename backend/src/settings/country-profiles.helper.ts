@@ -1,3 +1,4 @@
+import { publicationBlockers } from './country-evidence-refs.helper';
 import { Logger } from '@nestjs/common';
 import type {
   Prisma,
@@ -741,6 +742,17 @@ async function assertSecondPublisher(
     throw new DomainException(
       ErrorCode.COUNTRY_PROFILE_STALE_BASE,
       'Someone changed this; review.',
+    );
+  }
+  // The validator already refused a claim with no reference at all.
+  const blockers = (await publicationBlockers(tx, existing)).filter(
+    (b) => b.problem === 'NOT_VERIFIED',
+  );
+  if (blockers.length > 0) {
+    throw new DomainException(
+      ErrorCode.COUNTRY_PROFILE_INVALID,
+      'Every claim needs a verified evidence record before publication.',
+      { reasons: blockers.map((b) => `${b.problem}:${b.claim}`) },
     );
   }
 }

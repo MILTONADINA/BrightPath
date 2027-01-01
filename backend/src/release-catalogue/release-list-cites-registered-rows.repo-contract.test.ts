@@ -1040,6 +1040,24 @@ const PENDING_REGISTRATION = [
     binding: 'PUT /api/v1/platform/country-profiles/:code',
     ledger: 'BM-242',
   },
+  {
+    operation: 'platform.country_evidence.list',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'GET /api/v1/platform/country-evidence-records',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.country_evidence.draft',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'POST /api/v1/platform/country-evidence-records',
+    ledger: 'BM-242',
+  },
+  {
+    operation: 'platform.country_evidence.verify',
+    requirement: 'BP-COUNTRY-PROFILE-SCREEN-001',
+    binding: 'POST /api/v1/platform/country-evidence-records/:id/verification',
+    ledger: 'BM-242',
+  },
   // PENDING REGISTRATION: the publisher's list of approved, unpublished grades
   // (feature 01 FR-022). Ledger BM-242. Reason: no registered id covers a read
   // of unpublished versions; the publish row is on list A and would grow it.

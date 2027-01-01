@@ -235,6 +235,9 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'platform.feature_catalogue.publish',
       'ops.signals.read',
       // P5-44, ledger BM-242: described, on no release list.
+      'platform.country_evidence.draft',
+      'platform.country_evidence.list',
+      'platform.country_evidence.verify',
       'platform.country_profile.publish',
       // Operator price list: no release may run it yet (CTO ruling 2026-12-31,
       // owner confirms before main).

@@ -19,6 +19,19 @@ export function VersionReview({ profile, busy, onPublish, onRetire }: Props) {
       <Box component="pre" sx={{ p: 2, bgcolor: 'action.hover', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
         {JSON.stringify(contentOf(profile), null, 2)}
       </Box>
+      {profile.status === 'PROPOSAL' && (profile.publication_blockers?.length ?? 0) > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Missing before this can be published:
+          <Box component="ul" aria-label="Missing before publication" sx={{ my: 0, pl: 2 }}>
+            {profile.publication_blockers?.map(({ claim, problem }) => (
+              <li key={claim}>
+                {claim === 'device_envelope_ref' ? 'device envelope record' : claim.replace(/_/g, ' ')}
+                {problem === 'NO_EVIDENCE' ? ': no evidence record picked' : ': a record that another operator has not verified'}
+              </li>
+            ))}
+          </Box>
+        </Alert>
+      )}
       {profile.status === 'PROPOSAL' && (
         <Alert severity="info" sx={{ mb: 2 }}>
           An operator who never edited this proposal publishes it.
@@ -26,7 +39,7 @@ export function VersionReview({ profile, busy, onPublish, onRetire }: Props) {
       )}
       <Stack direction="row" spacing={1}>
         {profile.status === 'PROPOSAL' && (
-          <Button variant="contained" onClick={onPublish} disabled={busy}>
+          <Button variant="contained" onClick={onPublish} disabled={busy || (profile.publication_blockers?.length ?? 0) > 0}>
             Publish as evidenced
           </Button>
         )}

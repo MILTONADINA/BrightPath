@@ -26,6 +26,7 @@ export interface ProfileContent {
 export interface ProfileVersion extends ProfileContent {
   country_code: string;
   status: ProfileSummary['status'];
+  publication_blockers?: { claim: string; problem: 'NO_EVIDENCE' | 'NOT_VERIFIED' }[];
 }
 
 export interface ProfilePage {

@@ -161,6 +161,12 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/settings/locale/validate-contact',
   'settings.locale.name_check': 'POST /api/v1/settings/locale/validate-name',
   'settings.labels.manage': 'PUT /api/v1/settings/locale/labels',
+  'platform.country_evidence.draft':
+    'POST /api/v1/platform/country-evidence-records',
+  'platform.country_evidence.list':
+    'GET /api/v1/platform/country-evidence-records',
+  'platform.country_evidence.verify':
+    'POST /api/v1/platform/country-evidence-records/:id/verification',
   'platform.country_profile.publish':
     'PUT /api/v1/platform/country-profiles/:code',
   // Feature 36 tenant lifecycle rows (J035/J036/J041-J043).

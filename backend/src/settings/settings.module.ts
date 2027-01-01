@@ -12,6 +12,8 @@ import { SettingsCommsService } from './settings-comms.service';
 import { SettingsIntegrationsExtService } from './settings-integrations-ext.service';
 import { SettingsSystemService } from './settings-system.service';
 import { SettingsDataPrivacyService } from './settings-data-privacy.service';
+import { CountryEvidenceController } from './country-evidence.controller';
+import { CountryEvidenceService } from './country-evidence.service';
 import { CountryProfilesService } from './country-profiles.service';
 import { CountryProfilePublishGuard } from './country-profiles-publish.guard';
 import { RoleGrantsModule } from '../auth/role-grants/role-grants.module';
@@ -28,6 +30,7 @@ import { CommonModule } from '../common/common.module';
     SettingsSystemController,
     SettingsDataPrivacyController,
     CountryProfilesController,
+    CountryEvidenceController,
   ],
   providers: [
     SettingsService,
@@ -37,6 +40,7 @@ import { CommonModule } from '../common/common.module';
     SettingsSystemService,
     SettingsDataPrivacyService,
     CountryProfilesService,
+    CountryEvidenceService,
     CountryProfilePublishGuard,
   ],
   exports: [SettingsService],

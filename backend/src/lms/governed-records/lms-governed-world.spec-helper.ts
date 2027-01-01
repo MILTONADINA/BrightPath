@@ -103,14 +103,22 @@ export function school(of: Case, options: Boot = {}) {
   const access = world.db.access_grants as ReturnType<typeof table>;
   const findMany = access.findMany;
   access.findMany = (query) => {
-    const wanted = (query?.where?.operations as { equals?: string[] })?.equals;
-    return findMany(
-      wanted
-        ? {
-            ...query,
-            where: { ...query?.where, operations: { has: wanted[0] } },
-          }
-        : query,
+    const ops = query?.where?.operations as
+      { equals?: string[]; hasSome?: string[] } | undefined;
+    if (ops?.equals)
+      return findMany({
+        ...query,
+        where: { ...query?.where, operations: { has: ops.equals[0] } },
+      });
+    if (!ops?.hasSome) return findMany(query);
+    const wanted = ops.hasSome;
+    return findMany({
+      ...query,
+      where: { ...query?.where, operations: undefined },
+    }).then((rows) =>
+      rows.filter((row) =>
+        (row.operations as string[]).some((op) => wanted.includes(op)),
+      ),
     );
   };
   const state = { secondFactor: options.secondFactor ?? true };

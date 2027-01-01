@@ -201,7 +201,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
   // Feature 67 FR-013 GovernedRecordsPage calls /lms/governed/*; the other
-  // drafting grants and the named approvers are in NAV_ALSO_ADMITS.
+  // drafting grants and the approvers' list are in NAV_ALSO_ADMITS.
   '/lms/governed-records': 'lms.discussion.hold.draft',
 });
 
@@ -223,9 +223,8 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
   '/lms/governed-records': [
     'lms.discussion.retention_plan.draft',
     'lms.offline.quiz.proof.draft',
-    'school.named_approver.lms.discussion_holds',
-    'school.named_approver.lms.discussion_retention',
-    'school.named_approver.lms.offline_quiz_proofs',
+    // A named approver of any of the three families is answered this list.
+    'lms.governed.record.list',
   ],
   '/records/staff': [
     'staffing.subject_assignment.version.draft',

@@ -183,6 +183,9 @@ const TABLE = Object.entries({
   'security.round_assignments': 'security.round.assignment.read',
   'institution.programme': 'university.programme.draft_list',
   'academic.subject_catalogue': 'academic.subject_catalogue.draft_list',
+  'lms.discussion_holds': 'lms.governed.record.list',
+  'lms.discussion_retention': 'lms.governed.record.list',
+  'lms.offline_quiz_proofs': 'lms.governed.record.list',
 });
 
 beforeAll(() => {

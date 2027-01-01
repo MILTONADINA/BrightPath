@@ -72,6 +72,8 @@ const people = {
   unlisted: '',
   /** On the roster for the duty, with no grant. */
   noGrant: '',
+  /** Holds the platform_admin role label and nothing else. */
+  labelOnly: '',
 };
 let userId = '';
 let tenantId: string | null = null;
@@ -116,6 +118,8 @@ beforeAll(async () => {
     reason: 'First platform operator',
   });
   if (!bootstrapped.ok) throw new Error(bootstrapped.reason);
+  await prisma
+    .$executeRaw`INSERT INTO public.user_roles (user_id, tenant_id, role) VALUES (${people.labelOnly}::uuid, NULL, 'platform_admin')`;
   await copyOperatorGrant(people.holder, people.otherDuty);
   await copyOperatorGrant(people.holder, people.unlisted);
   roster = await installEvidenceRoster(
@@ -239,7 +243,7 @@ describe('J056 platform performance duty', () => {
     expect(await statuses()).toEqual([200, 200]);
   });
 
-  it.each(['otherDuty', 'unlisted', 'noGrant'] as const)(
+  it.each(['otherDuty', 'unlisted', 'noGrant', 'labelOnly'] as const)(
     'refuses the %s person on both reads and offers no entry',
     async (name) => {
       as(people[name]);

@@ -1,4 +1,5 @@
 import { HttpException } from '@nestjs/common';
+import { AuditFactUnavailableException } from '../../common/custody/audit-atomicity.helper';
 
 /**
  * A leave request or decision refuses either before its first write or inside
@@ -12,7 +13,11 @@ export async function refusalWroteNothing<T>(
   try {
     return await work();
   } catch (error) {
-    if (error instanceof HttpException)
+    // An audit failure says for itself whether the commit may have happened.
+    if (
+      error instanceof HttpException &&
+      !(error instanceof AuditFactUnavailableException)
+    )
       Object.assign(error, { provenNoEffect: true });
     throw error;
   }

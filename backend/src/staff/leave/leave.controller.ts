@@ -130,7 +130,10 @@ export class LeaveController {
     @Body() body: WorkLeaveVersionedIntentDto,
     @Req() req: Request,
   ) {
-    return cancelLeaveRequest(this.ctx.deps, actorOf(req), requestId, body);
+    const actor = actorOf(req);
+    return refusalWroteNothing(() =>
+      cancelLeaveRequest(this.ctx.deps, actor, requestId, body),
+    );
   }
 
   @Get('balance/:staffId')

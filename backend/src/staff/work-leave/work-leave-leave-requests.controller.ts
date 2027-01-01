@@ -1,3 +1,4 @@
+import { refusalWroteNothing } from './work-leave-no-effect.helper';
 import {
   Body,
   Controller,
@@ -65,7 +66,10 @@ export class WorkLeaveLeaveRequestsController {
     @Body() body: WorkLeaveLeaveAppealDto,
     @Req() req: Request,
   ) {
-    return appealLeaveRequest(this.ctx.deps, actorOf(req), requestId, body);
+    const actor = actorOf(req);
+    return refusalWroteNothing(() =>
+      appealLeaveRequest(this.ctx.deps, actor, requestId, body),
+    );
   }
 
   @Get('requests/:id/evidence')

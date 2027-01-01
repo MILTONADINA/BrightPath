@@ -9,6 +9,10 @@ import { backendApi } from '@/lib/backend-api';
 import { unwrapEnvelope } from '@/lib/api/academic-versions';
 
 const RECORD_OPERATIONS = {
+  LmsGovernanceController_publish: API_OPERATIONS.LmsGovernanceController_publish,
+  LmsGovernanceDraftsController_draft: API_OPERATIONS.LmsGovernanceDraftsController_draft,
+  LmsGovernanceDraftsController_list: API_OPERATIONS.LmsGovernanceDraftsController_list,
+  LmsGovernanceDraftsController_sendBack: API_OPERATIONS.LmsGovernanceDraftsController_sendBack,
   LmsGovernedRecordsReadsController_pending: API_OPERATIONS.LmsGovernedRecordsReadsController_pending,
   LmsGovernedRecordsController_publish: API_OPERATIONS.LmsGovernedRecordsController_publish,
   DepartmentMembershipController_draft: API_OPERATIONS.DepartmentMembershipController_draft,

@@ -8,6 +8,9 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'reviewer' }, profile: { tenant_id: 'tenant' }, getCurrentOrganizationId: () => 'school' }),
 }));
 vi.mock('@/lib/web-session/session-mode', () => ({ isBffSessionMode: () => true }));
+// FR-009.d sections have their own tests; this one counts the proof requests.
+vi.mock('@/pages/record-screens/LmsGovernanceApprovals', () => ({ default: () => null }));
+vi.mock('@/pages/record-screens/LmsResourceDrafts', () => ({ default: () => null }));
 import { registerStepUpHandler } from '@/lib/web-session/step-up-broker';
 
 it('AC2a reviews a pending proof, retries once with the same intent, then hides revoked data', async () => {

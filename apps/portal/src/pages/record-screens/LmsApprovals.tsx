@@ -3,6 +3,8 @@ import { Alert, Button, Stack, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import { withStepUp } from '@/lib/web-session/step-up-broker';
 import { callOperation } from './recordApi';
+import LmsGovernanceApprovals from './LmsGovernanceApprovals';
+import LmsResourceDrafts from './LmsResourceDrafts';
 
 interface Draft {
   id: string;
@@ -104,9 +106,14 @@ export default function LmsApprovals() {
   const schoolId = getCurrentOrganizationId();
   return <Stack spacing={2} sx={{ p: 2, maxWidth: 720, overflowWrap: 'anywhere' }}>
     <Typography variant="h4" component="h1">Learning approvals</Typography>
-    <Typography>Review offline quiz proofs for your school. Discussion holds and retention decisions are not available.</Typography>
+    <Typography>Learning resources, transfer limits and offline quiz proofs for your school. Discussion holds and retention decisions are not available.</Typography>
     {schoolId && user && profile?.tenant_id
-      ? <Reviews key={`${profile.tenant_id}:${user.id}:${schoolId}`} schoolId={schoolId} />
+      ? <Stack spacing={3} key={`${profile.tenant_id}:${user.id}:${schoolId}`}>
+          <LmsGovernanceApprovals schoolId={schoolId} />
+          <LmsResourceDrafts schoolId={schoolId} />
+          <Typography variant="h5" component="h2">Offline quiz proofs</Typography>
+          <Reviews schoolId={schoolId} />
+        </Stack>
       : <Alert severity="info">Select a school to review its drafts.</Alert>}
   </Stack>;
 }

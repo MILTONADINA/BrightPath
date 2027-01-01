@@ -210,6 +210,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
+  // FR-009.d: the governance approver, and the teacher who drafts.
+  '/records/lms-approvals': ['lms.governance.drafts.list', 'lms.governance.drafts.create'],
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).

@@ -63,6 +63,9 @@ import { TvetStatsController } from './tvet-stats.controller';
 import { TvetCompetencyUnitsController } from './tvet-competency-units.controller';
 import { TvetCompetencyAttemptsController } from './tvet-competency-attempts.controller';
 import { TvetCompetencyAwardsController } from './tvet-competency-awards.controller';
+import { TvetCompetencyReadsController } from './tvet-competency-reads.controller';
+import { TvetCompetencyReadsService } from './competency/tvet-competency-reads.service';
+import { TvetCompetencyReadGuard } from './competency/tvet-competency-read.guard';
 import { TvetCompetencyUnitsService } from './competency/tvet-competency-units.service';
 import { TvetCompetencyAttemptsService } from './competency/tvet-competency-attempts.service';
 import { TvetCompetencyProgressService } from './competency/tvet-competency-progress.service';
@@ -109,6 +112,7 @@ const TVET_CONTROLLERS = [
   TvetCompetencyUnitsController,
   TvetCompetencyAttemptsController,
   TvetCompetencyAwardsController,
+  TvetCompetencyReadsController,
   TvetCompetencyProgrammesController,
   TvetAssessorQualificationController,
   TvetPlacementRecordController,
@@ -155,6 +159,8 @@ const TVET_CONTROLLERS = [
     TvetCompetencyAttemptsService,
     TvetCompetencyProgressService,
     TvetCompetencyAwardsService,
+    TvetCompetencyReadsService,
+    TvetCompetencyReadGuard,
     TvetCompetencyOutcomesService,
     TvetCompetencyAccommodationsService,
     TvetCompetencyProgrammeReferencesService,

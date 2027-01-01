@@ -19,6 +19,7 @@ import { ClassesGradeLevelsService } from '../classes/classes-grade-levels.servi
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   admittedCurriculumVariant,
+  classifySchool,
   grantSchoolAdministrator,
   siblingSchool,
   signUpSchool,
@@ -53,6 +54,8 @@ beforeAll(async () => {
   const own = await signUpSchool(prisma);
   ({ tenant: tenantId, school, person } = own);
   sibling = await siblingSchool(prisma, tenantId);
+  await classifySchool(prisma, tenantId, school);
+  await classifySchool(prisma, tenantId, sibling);
   variantId = (await admittedCurriculumVariant(prisma)).id;
   levels = new LocalePolicyLevelStructureService(prisma);
   subjects = new LocalePolicySubjectService(prisma);
@@ -252,6 +255,7 @@ describe('a published level structure writes the grade levels', () => {
 describe('through the real route, with a grant-only administrator', () => {
   it('publishing a level structure writes that school’s grade levels', async () => {
     const third = await siblingSchool(prisma, tenantId);
+    await classifySchool(prisma, tenantId, third);
     const administrator = await tenantPerson(prisma, tenantId, third);
     await grantSchoolAdministrator(prisma, {
       tenantId,

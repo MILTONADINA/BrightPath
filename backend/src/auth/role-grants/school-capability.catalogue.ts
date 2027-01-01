@@ -292,6 +292,29 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'ict.ticket.list': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.read': { spec: '20:28', mfa: 'NONE' },
   'ict.ticket.status': { spec: '20:28', mfa: 'NONE' },
+  'institution-model.merchant-binding.approve': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.merchant-binding.propose': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.merchant-binding.read': { spec: '62:388', mfa: 'NONE' },
+  'institution-model.merchant-binding.revoke': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.network-report.read': { spec: '62:388', mfa: 'NONE' },
+  'institution-model.staff-assignment.create': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
+  'institution-model.staff-assignment.read': { spec: '62:388', mfa: 'NONE' },
+  'institution-model.staff-assignment.revoke': {
+    spec: '62:388',
+    mfa: 'REQUIRED',
+  },
   'institution-model.communication.compose': { spec: '62:113', mfa: 'NONE' },
   'institution-model.communication.dispatch': {
     spec: '62:113',
@@ -577,6 +600,9 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'tvet.certification_decision.record': { spec: '91:78', mfa: 'REQUIRED' },
   'tvet.certification_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'tvet.certification_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
+  'tvet.competency.attempt.read': { spec: '91:744', mfa: 'NONE' },
+  'tvet.competency.award.decision.read': { spec: '91:745', mfa: 'NONE' },
+  'tvet.competency.rule_version.read': { spec: '91:743', mfa: 'NONE' },
   'university.curriculum_rule.read': { spec: '91:28', mfa: 'REQUIRED' },
   'university.curriculum_rule.version': { spec: '91:28', mfa: 'REQUIRED' },
   'university.research_decision.read': { spec: '77:164', mfa: 'NONE' },

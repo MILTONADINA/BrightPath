@@ -10212,6 +10212,23 @@ model subject_catalogue_drafts {
   @@schema("public")
 }
 
+/// STRUCT-SUBJ-006: each accepted request id, bound to the draft it was answered with.
+model subject_catalogue_draft_intents {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id       String   @db.Uuid
+  organization_id String   @db.Uuid
+  intent_id       String   @db.VarChar(128)
+  draft_id        String   @db.Uuid
+  subject_code    String   @db.VarChar(50)
+  is_core         Boolean
+  drafted_by      String   @db.Uuid
+  created_at      DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([tenant_id, organization_id, intent_id], map: "subject_catalogue_draft_intents_scope_key")
+  @@index([draft_id, tenant_id, organization_id, subject_code, is_core, drafted_by], map: "subject_catalogue_draft_intents_draft_idx")
+  @@schema("public")
+}
+
 /// STRUCT-SUBJ-002: append-only publication by a second, school-named person.
 model subject_catalogue_versions {
   id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid

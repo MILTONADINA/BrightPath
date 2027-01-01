@@ -9750,6 +9750,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/privacy/rights-cases/{id}',
     tags: ['Locale Policy'],
   },
+  LocalePolicySchoolVariantsController_list: {
+    method: 'GET',
+    path: '/api/v1/academic/institution-schema-variants/in-force',
+    tags: ['Locale Policy'],
+  },
   LocalePolicySettingsController_view: {
     method: 'GET',
     path: '/api/v1/settings/locale-policy',
@@ -13312,6 +13317,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/access/duty-rules/school/drafts/{id}/publications',
     tags: ['Access - Duty rules'],
   },
+  SchoolInstitutionTypeController_list: {
+    method: 'GET',
+    path: '/api/v1/organization/school-institution-types',
+    tags: ['Organization'],
+  },
+  SchoolInstitutionTypeController_pick: {
+    method: 'POST',
+    path: '/api/v1/organization/school-institution-types/{id}',
+    tags: ['Organization'],
+  },
   SchoolMoveController_move: {
     method: 'POST',
     path: '/api/v1/organization/schools/{id}/move',
@@ -14311,6 +14326,21 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/staffing/schools/{organizationId}/subject-assignments/versions/{versionId}/publication',
     tags: ['HOD'],
+  },
+  SubjectCatalogueController_draft: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_list: {
+    method: 'GET',
+    path: '/api/v1/subject-catalogue/drafts',
+    tags: ['Subject catalogue'],
+  },
+  SubjectCatalogueController_publish: {
+    method: 'POST',
+    path: '/api/v1/subject-catalogue/drafts/{draftId}/publish',
+    tags: ['Subject catalogue'],
   },
   SubjectsAdminController_create: {
     method: 'POST',
@@ -15976,6 +16006,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/transport/handover-authorities',
     tags: ['Transport handover authorities'],
   },
+  TransportHandoverAuthoritiesController_learners: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities/learners',
+    tags: ['Transport handover authorities'],
+  },
   TransportHandoverAuthoritiesController_list: {
     method: 'GET',
     path: '/api/v1/transport/handover-authorities',
@@ -16229,6 +16264,21 @@ export const API_OPERATIONS = {
   TvetCompetencyProgrammesController_createReference: {
     method: 'POST',
     path: '/api/v1/tvet/programs/{programId}/unit-references',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_attempts: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/units/{unitKey}/attempts',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_awardDecisions: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/awards/decisions',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_ruleVersion: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-versions/{ruleVersionId}',
     tags: ['TVET'],
   },
   TvetCompetencyUnitsController_createVersion: {

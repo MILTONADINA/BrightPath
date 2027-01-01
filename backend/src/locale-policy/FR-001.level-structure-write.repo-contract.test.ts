@@ -6,6 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   admittedCurriculumVariant,
+  classifySchool,
   signUpSchool,
   startWholeChain,
 } from '../common/testing/whole-chain-school.spec-helper';
@@ -34,6 +35,7 @@ it('FR-001 publishes then supersedes, and every level carries the tenant and sch
   const { prisma } = db;
   const { person, tenant, school } = await signUpSchool(prisma);
   const variant = await admittedCurriculumVariant(prisma);
+  await classifySchool(prisma, tenant, school);
   const service = new LocalePolicyLevelStructureService(prisma);
   const actor = {
     tenantId: tenant,

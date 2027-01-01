@@ -56,6 +56,7 @@ const enrolment = (student_id: string, extra: Row = {}): Row => ({
   student_id,
   class_section_id: SECTION,
   status: 'active',
+  deleted_at: null,
   academic_years: { is_current: true },
   students: {
     organization_id: SCHOOL,

@@ -1,10 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { ConsentClassCheckDto } from './dto/consent-class-check.dto';
 
 const PAGE = 100;
-/** Enrolment states of a learner who is in the class now. */
-const IN_CLASS = ['active', 'enrolled'];
 
 export interface ConsentCheckScope {
   tenantId: string;
@@ -77,7 +76,8 @@ export class ConsentClassCheckService {
       where: {
         tenant_id: tenantId,
         class_section_id: section.id,
-        status: { in: IN_CLASS },
+        status: { in: ENROLLED_STATUSES },
+        deleted_at: null,
         academic_years: { is_current: true },
         students: { organization_id: schoolId, deleted_at: null },
         ...(dto.cursor ? { student_id: { gt: dto.cursor } } : {}),

@@ -171,6 +171,11 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'alumni.profile_consent.grant_status.read': { spec: '50:54', mfa: 'NONE' },
   'alumni.profile_consent.history.read': { spec: '50:54', mfa: 'NONE' },
   'alumni.story.publish': { spec: '45:174', mfa: 'REQUIRED' },
+  // feature 63 FR-023 (PROVISIONAL, J062): the welfare holder's view of one learner.
+  'analytics.learner_indicators.welfare_read': {
+    spec: '63:676',
+    mfa: 'REQUIRED',
+  },
   'analytics.participation.collection_policy.manage': {
     spec: '63:18',
     mfa: 'REQUIRED',

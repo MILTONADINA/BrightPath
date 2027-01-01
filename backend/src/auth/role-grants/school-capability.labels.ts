@@ -156,6 +156,8 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       'Propose alumni directory disclosure policy',
   },
   'Learning analytics and recognition': {
+    'analytics.learner_indicators.welfare_read':
+      "View a learner's participation indicators for welfare",
     'analytics.participation.collection_policy.manage':
       'Set what engagement information is collected',
     'analytics.participation.contest.review':

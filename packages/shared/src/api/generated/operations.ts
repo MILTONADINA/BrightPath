@@ -8430,6 +8430,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/enrollments/batches/{batchId}/items/{itemIndex}/supersede',
     tags: ['Enrollments'],
   },
+  LearnerIndicatorViewController_taught: {
+    method: 'GET',
+    path: '/api/v1/analytics/schools/{schoolId}/taught-learners',
+    tags: ['Analytics'],
+  },
+  LearnerIndicatorViewController_taughtIndicators: {
+    method: 'GET',
+    path: '/api/v1/analytics/schools/{schoolId}/taught-learners/{studentId}/indicators',
+    tags: ['Analytics'],
+  },
+  LearnerIndicatorViewController_welfare: {
+    method: 'GET',
+    path: '/api/v1/analytics/schools/{schoolId}/welfare-learners',
+    tags: ['Analytics'],
+  },
+  LearnerIndicatorViewController_welfareIndicators: {
+    method: 'GET',
+    path: '/api/v1/analytics/schools/{schoolId}/welfare-learners/{studentId}/indicators',
+    tags: ['Analytics'],
+  },
   LearnerOnboardController_onboard: {
     method: 'POST',
     path: '/api/v1/schools/{organizationId}/learner-onboarding',

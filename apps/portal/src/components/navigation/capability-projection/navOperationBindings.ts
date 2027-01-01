@@ -204,6 +204,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/admin/classes': 'BP-ACADEMIC-COHORT-001',
   // Feature 83 FR-020: the named consent-check grant. Appended last.
   '/consents/class-check': 'consent.class_status.read',
+  // Feature 63 FR-023: the teacher's grant; the welfare grant also opens it.
+  '/analytics/learner-view': 'analytics.participation.indicators.read',
 });
 
 /**
@@ -212,6 +214,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  * approval, FeePolicyDraftReadAuthority) and holds no preparer grant.
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/analytics/learner-view': 'analytics.learner_indicators.welfare_read',
   '/records/lms-governance': [
     'lms.governance.lms_external_resource_registry.manage',
     'lms.governance.lms_transfer_limits.manage',

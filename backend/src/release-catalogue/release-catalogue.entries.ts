@@ -1340,6 +1340,55 @@ const CONSENT_CLASS_CHECK_ENTRIES: readonly CatalogueEntry[] = [
   ),
 ];
 
+// Feature 63 FR-023 (J062): four reads, each under its own pending id.
+function learnerViewEntry(
+  id: string,
+  binding: string,
+  purpose: string,
+  projection: string,
+  audited: boolean,
+): CatalogueEntry {
+  return {
+    ...consentClassCheckEntry(id, binding, purpose, projection),
+    audit_policy: audited
+      ? 'view-audited-before-disclosure'
+      : 'denial-audited-no-payload',
+    resource_scope: 'learners the named grant and relation cover',
+    duty_separation: 'holders of the named grant only',
+  };
+}
+
+const LEARNER_VIEW_ENTRIES: readonly CatalogueEntry[] = [
+  learnerViewEntry(
+    'analytics.learner_indicators.taught.learner.list',
+    'GET /api/v1/analytics/schools/:schoolId/taught-learners',
+    'list the learners the caller teaches',
+    'at most 100 learners: id, name, admission number',
+    false,
+  ),
+  learnerViewEntry(
+    'analytics.learner_indicators.taught.read',
+    'GET /api/v1/analytics/schools/:schoolId/taught-learners/:studentId/indicators',
+    'read one taught learner indicator values',
+    'at most 100 values; one audit row',
+    true,
+  ),
+  learnerViewEntry(
+    'analytics.learner_indicators.welfare.learner.list',
+    'GET /api/v1/analytics/schools/:schoolId/welfare-learners',
+    'list the learners of the school for welfare',
+    'at most 100 learners: id, name, admission number',
+    false,
+  ),
+  learnerViewEntry(
+    'analytics.learner_indicators.welfare.read',
+    'GET /api/v1/analytics/schools/:schoolId/welfare-learners/:studentId/indicators',
+    'read one learner indicator values for welfare',
+    'at most 100 values; one audit row',
+    true,
+  ),
+];
+
 // Literal copy of fragments/enrolment-prerequisite-reads.entries.ts (the build
 // check refuses a runtime import here); its spec holds the two equal.
 // PENDING REGISTRATION (ledger BM-041, PROVISIONAL): the reads' own id. Not
@@ -1817,6 +1866,7 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
   }),
   ...HANDOVER_AUTHORITY_ENTRIES,
   ...CONSENT_CLASS_CHECK_ENTRIES,
+  ...LEARNER_VIEW_ENTRIES,
   ...SCHEMA_VARIANT_ENTRIES,
   ...SCHOOL_INSTITUTION_TYPE_ENTRIES,
   // Amendment 6: scheduler.jobs.drain; closed list membership is not admission.

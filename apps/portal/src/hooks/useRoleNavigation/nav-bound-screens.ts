@@ -79,6 +79,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Incident Review", href: "/security/incidents", icon: FactCheckIcon },
   // Feature 83 FR-020: the named consent-check grant.
   { label: "Consent check", href: "/consents/class-check", icon: FactCheckIcon },
+  // Feature 63 FR-023: one learner's published indicators.
+  { label: "Learner indicators", href: "/analytics/learner-view", icon: AssessmentIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
   { label: "Check claims", href: "/platform-admin/check-claims", icon: FactCheckIcon },

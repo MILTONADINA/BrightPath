@@ -77,6 +77,8 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/transport/handover-authorities',
   // Feature 83 FR-020: no role label admits the named grant.
   '/consents/class-check',
+  // Feature 63 FR-023: the same for the learner view.
+  '/analytics/learner-view',
   '/platform-admin/tenants/provisioning/schema-variants',
   '/settings/locale-policy/schema-variants',
 ];

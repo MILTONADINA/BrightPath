@@ -5,7 +5,7 @@ import { routesInBuild } from "./release-profile-routes";
 import {
   ActivitiesDashboard, MediaPublicationReviewPage, UsageTrackingPage, ActivityFeed,
   CalendarEventsManager,
-  TransportDashboard, TransportFleet, TransportRouteManagement, TransportCustodyOversight, TransportHandoverAuthorities, ClassConsentCheck,
+  TransportDashboard, TransportFleet, TransportRouteManagement, TransportCustodyOversight, TransportHandoverAuthorities, ClassConsentCheck, LearnerIndicatorView,
   MedicalRecordsPage, ClinicVisitsPage,
   ReportTemplatesManager,
   AlumniDonations, AlumniManager,
@@ -39,6 +39,7 @@ export const sharedRoutesOperations: RouteObject[] = [
   rbacRoute("/transport/custody", TransportCustodyOversight),
   rbacRoute("/transport/handover-authorities", TransportHandoverAuthorities),
   rbacRoute("/consents/class-check", ClassConsentCheck),
+  rbacRoute("/analytics/learner-view", LearnerIndicatorView),
 
   // Health
   rbacRoute("/health/medical-records", MedicalRecordsPage),

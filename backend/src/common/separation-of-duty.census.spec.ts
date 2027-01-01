@@ -552,6 +552,11 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'consent.class_status.class.list',
   'consent.class_status.purpose.list',
   'consent.class_status.check',
+  // Feature 63 FR-023: audited reads of one learner; they decide nothing.
+  'analytics.learner_indicators.taught.learner.list',
+  'analytics.learner_indicators.taught.read',
+  'analytics.learner_indicators.welfare.learner.list',
+  'analytics.learner_indicators.welfare.read',
   // Feature 31 FR-041/FR-042/FR-021: reads under the enrolment capability of
   // one school; they write nothing and name no second actor.
   'enrolment.prerequisite-policy.read',

@@ -13022,6 +13022,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/grades/result-mappings/{gradeId}',
     tags: ['Grades'],
   },
+  RetentionRuleController_draft: {
+    method: 'POST',
+    path: '/api/v1/sync/retention-rules/draft',
+    tags: ['Sync'],
+  },
+  RetentionRuleController_publish: {
+    method: 'POST',
+    path: '/api/v1/sync/retention-rules/publish',
+    tags: ['Sync'],
+  },
+  RetentionRuleController_state: {
+    method: 'GET',
+    path: '/api/v1/sync/retention-rules',
+    tags: ['Sync'],
+  },
+  RetentionRuleController_terminate: {
+    method: 'POST',
+    path: '/api/v1/sync/retention-rules/terminate',
+    tags: ['Sync'],
+  },
   RightsCaseExportController_issue: {
     method: 'POST',
     path: '/api/v1/privacy/rights-cases/{id}/access-export/capabilities',

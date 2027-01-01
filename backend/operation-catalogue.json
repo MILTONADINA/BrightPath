@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
-  "count": 3551,
+  "digest": "sha256:46947af878592e8df07531d4957e655c85bee8d191b2e9163d84a81c0f6d9ab4",
+  "count": 3556,
   "unclassified_count": 67,
   "operations": [
     {
@@ -19733,6 +19733,21 @@
       "source": "backend/src/sync/native-offline-journeys.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/sync/retained-reports",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/sync/retained-reports",
+      "owning_module": "sync",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RetainedReportDataGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/sync/sync-retained-report.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/sync/retained-reports/:reportId",
       "surface": "backend-http",
       "method": "GET",
@@ -19740,11 +19755,26 @@
       "owning_module": "sync",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "RetainedReportDataGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/sync/sync-retained-report.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/sync/retention-rules",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/sync/retention-rules",
+      "owning_module": "sync",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/sync/retention-rule.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/teacher/:teacherId/assignment-stats",
@@ -44409,11 +44439,54 @@
       "owning_module": "sync",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "RetainedReportDataGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/sync/sync-retained-report.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/sync/retention-rules/draft",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/sync/retention-rules/draft",
+      "owning_module": "sync",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/sync/retention-rule.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/sync/retention-rules/publish",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/sync/retention-rules/publish",
+      "owning_module": "sync",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/sync/retention-rule.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/sync/retention-rules/terminate",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/sync/retention-rules/terminate",
+      "owning_module": "sync",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/sync/retention-rule.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/teacher/assessments",

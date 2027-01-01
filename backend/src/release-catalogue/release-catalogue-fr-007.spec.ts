@@ -53,6 +53,18 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/tertiary/academic-periods/versions',
   'tertiary.academic_period.versions':
     'GET /api/v1/tertiary/academic-periods/:periodKey/versions',
+  'tertiary.attendance_rule.engagement_draft':
+    'POST /api/v1/tertiary/attendance-rules/engagement-drafts',
+  'tertiary.attendance_rule.engagement_read':
+    'GET /api/v1/tertiary/attendance-rules/engagement',
+  'tertiary.attendance_rule.programme_draft':
+    'POST /api/v1/tertiary/attendance-rules/programme-drafts',
+  'tertiary.attendance_rule.programme_list':
+    'GET /api/v1/tertiary/attendance-rules/programmes',
+  'tertiary.attendance_rule.publish':
+    'POST /api/v1/tertiary/attendance-rules/drafts/:draftId/publication',
+  'tertiary.attendance_rule.version_list':
+    'GET /api/v1/tertiary/attendance-rules/versions',
   'tertiary.enrolment.allocate':
     'POST /api/v1/tertiary/enrolments/:id/admission-identifier',
   'tertiary.enrolment.create': 'POST /api/v1/tertiary/enrolments',

@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { ApproverGrantsModule } from '../approver-grants/approver-grants.module';
+import { TertiaryRuleApproverGuard } from './tertiary-rule-approver.guard';
+import { TertiaryRuleLifecycleController } from './tertiary-rule-lifecycle.controller';
+import { TertiaryRuleReadsController } from './tertiary-rule-reads.controller';
 import { TertiaryAttendanceDecisionsController } from './tertiary-attendance-decisions.controller';
 import { TertiaryAttendancePolicyController } from './tertiary-attendance-policy.controller';
 import { TertiaryAttendanceActivationController } from './tertiary-attendance-activation.controller';
@@ -28,7 +32,10 @@ import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
  * registered.
  */
 @Module({
+  imports: [ApproverGrantsModule],
   controllers: [
+    TertiaryRuleLifecycleController,
+    TertiaryRuleReadsController,
     TertiaryAttendanceDecisionsController,
     TertiaryAttendancePolicyController,
     TertiaryAttendanceActivationController,
@@ -38,6 +45,7 @@ import { NOTICE_DISPATCH_ADAPTERS } from './tertiary-notice-dispatch.adapter';
     TertiaryNoticeDispatchCronController,
   ],
   providers: [
+    TertiaryRuleApproverGuard,
     TertiaryEligibilityService,
     TertiaryExamEligibilityService,
     TertiaryLatePolicyService,

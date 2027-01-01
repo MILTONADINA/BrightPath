@@ -219,6 +219,7 @@ import {
 import { proveUniversityCourse } from './G3.3.university-course-rows.spec-helper';
 import { proveRecordChoices } from './G3.3.choice-rows.spec-helper';
 import { proveSubjectDesignation } from './G3.3.subject-designation-rows.spec-helper';
+import { proveTertiaryRuleApprover } from './G3.3.tertiary-rule-rows.spec-helper';
 
 import { MODERATION_PROVERS } from './G3.3.moderation-rows.spec-helper';
 import { proveCohortHolderRead } from './G3.3.cohort-holder-rows.spec-helper';
@@ -340,6 +341,7 @@ const PROVERS = {
   UNIVERSITY_COURSE: proveUniversityCourse,
   OWNER_CONTRACT: proveOwnerContractRead,
   FEATURE_CATALOGUE: proveFeatureCatalogue,
+  TERTIARY_ATTENDANCE_RULE: proveTertiaryRuleApprover,
 } satisfies Record<string, Prover>;
 
 /** The kinds proven by the harness of this file rather than by PROVERS. */
@@ -356,6 +358,16 @@ type GuardKind = HarnessKind | keyof typeof PROVERS;
 
 /** One id per line: a wave adds its own lines. See "HOW TO ADD A ROW". */
 const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
+  // J148/J149: the school-named rule approver; no accepted review on file,
+  // ledger BM-402.
+  TERTIARY_ATTENDANCE_RULE: [
+    'tertiary.attendance_rule.programme_list',
+    'tertiary.attendance_rule.version_list',
+    'tertiary.attendance_rule.engagement_read',
+    'tertiary.attendance_rule.programme_draft',
+    'tertiary.attendance_rule.engagement_draft',
+    'tertiary.attendance_rule.publish',
+  ],
   // J203, BM-242: stored grant and data scope. Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   RETAINED_REPORT: ['sync.retained_report.list', 'sync.retained_report.read'],

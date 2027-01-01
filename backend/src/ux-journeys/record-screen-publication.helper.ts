@@ -46,6 +46,8 @@ export const RECORD_SCREEN_APPROVER_LISTS: Readonly<
   'lms.discussion_holds': 'lms.governed.record.list',
   'lms.discussion_retention': 'lms.governed.record.list',
   'lms.offline_quiz_proofs': 'lms.governed.record.list',
+  // J148, J149 (PROVISIONAL): one family, the rule and definition screens.
+  tertiary_attendance_rule: 'tertiary.attendance_rule.version_list',
 });
 
 const restricted = () => isReleaseRestrictedRuntime(process.env);

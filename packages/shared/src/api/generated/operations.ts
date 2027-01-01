@@ -4015,6 +4015,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/moderation/decisions/{decisionId}/restrictions',
     tags: ['Communication'],
   },
+  CommModerationRemedyTargetsController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets',
+    tags: ['Communication'],
+  },
   CommOutboxController_enqueue: {
     method: 'POST',
     path: '/api/v1/communication/outbox',
@@ -9755,6 +9760,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_sources: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/sources',
+    tags: ['LMS Governance'],
+  },
   LmsGovernedRecordsController_draftHold: {
     method: 'POST',
     path: '/api/v1/lms/governed/discussion-holds/drafts',
@@ -12627,6 +12647,26 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
+  ProgressionPolicyReferencesController_add: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
+    },
+  },
+  ProgressionPolicyReferencesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',
@@ -13246,6 +13286,16 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/recruitment/staff-candidates',
     tags: ['Recruitment'],
+  },
+  RegistrationRulesController_history: {
+    method: 'GET',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
+  RegistrationRulesController_record: {
+    method: 'POST',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
   },
   ReleaseActivationController_getProfile: {
     method: 'GET',
@@ -16108,6 +16158,36 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/tertiary/registrations/withdraw',
     tags: ['Tertiary Registration'],
+  },
+  TertiaryRuleLifecycleController_draftEngagementRule: {
+    method: 'POST',
+    path: '/api/v1/tertiary/attendance-rules/engagement-drafts',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryRuleLifecycleController_draftProgrammeRule: {
+    method: 'POST',
+    path: '/api/v1/tertiary/attendance-rules/programme-drafts',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryRuleLifecycleController_publish: {
+    method: 'POST',
+    path: '/api/v1/tertiary/attendance-rules/drafts/{draftId}/publication',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryRuleReadsController_engagement: {
+    method: 'GET',
+    path: '/api/v1/tertiary/attendance-rules/engagement',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryRuleReadsController_programmes: {
+    method: 'GET',
+    path: '/api/v1/tertiary/attendance-rules/programmes',
+    tags: ['Tertiary attendance decisions'],
+  },
+  TertiaryRuleReadsController_versions: {
+    method: 'GET',
+    path: '/api/v1/tertiary/attendance-rules/versions',
+    tags: ['Tertiary attendance decisions'],
   },
   TertiarySectionAllocationController_allocate: {
     method: 'POST',

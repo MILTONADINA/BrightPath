@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:f211a9b3fbe5527c7a11287a0bc3589a9a01fcc4152cb047a9dbe523d4f3e44a",
+  "count": 3720,
   "unclassified_count": 67,
   "operations": [
     {
@@ -21309,6 +21309,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-admission.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/attendance-rules/engagement",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/attendance-rules/engagement",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryRuleApproverGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/tertiary-rule-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/attendance-rules/programmes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/attendance-rules/programmes",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryRuleApproverGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/tertiary-rule-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/attendance-rules/versions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/attendance-rules/versions",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryRuleApproverGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/tertiary-rule-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tertiary/attendance/boundary-cases/:operation/completeness",
@@ -46578,6 +46620,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/tertiary/tertiary-admission.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/attendance-rules/drafts/:draftId/publication",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/attendance-rules/drafts/:draftId/publication",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryRuleApproverGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/tertiary-rule-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/attendance-rules/engagement-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/attendance-rules/engagement-drafts",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryRuleApproverGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/tertiary-rule-lifecycle.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tertiary/attendance-rules/programme-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/attendance-rules/programme-drafts",
+      "owning_module": "attendance",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TertiaryRuleApproverGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/attendance/tertiary-rule-lifecycle.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/tertiary/attendance/appeals",

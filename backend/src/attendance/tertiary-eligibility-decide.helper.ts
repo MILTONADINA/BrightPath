@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   eligibilityDecisionAdmissible,
   projectionNumerator,
+  projectionUnderRule,
 } from '../common/graph-tertiary-attendance-decisions-policy-helper';
 import { TertiaryRecordEligibilityDecisionDto } from './dto/tertiary-attendance-decisions.dto';
 import {
@@ -61,11 +62,14 @@ export function recordEligibilityDecision(
     const rule = parseEligibilityRule(
       await loadApprovedRule(prisma, actor, 'ELIGIBILITY', dto.rule_id, now),
     );
-    const projection = await computeTertiaryProjection(
-      prisma,
-      actor,
-      dto.learner_id,
-      dto.cohort_id,
+    const projection = projectionUnderRule(
+      await computeTertiaryProjection(
+        prisma,
+        actor,
+        dto.learner_id,
+        dto.cohort_id,
+      ),
+      rule,
     );
     const verdict = eligibilityDecisionAdmissible({
       rule,

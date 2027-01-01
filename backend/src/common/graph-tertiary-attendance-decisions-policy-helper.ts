@@ -47,10 +47,31 @@ export function projectionNumerator(
   rule: TertiaryEligibilityRule | null,
 ): number | null {
   if (!rule || rule.attendedStatuses.length === 0) return null;
-  return rule.attendedStatuses.reduce(
+  const counted = new Set(rule.attendedStatuses);
+  if (rule.excusedTreatment === 'ATTENDED') counted.add('excused');
+  else if (rule.excusedTreatment) counted.delete('excused');
+  return [...counted].reduce(
     (sum, status) => sum + (projection.statusCounts[status] ?? 0),
     0,
   );
+}
+
+/**
+ * The projection as the rule counts it: excused marks a rule leaves out leave
+ * the denominator too, and nothing left to count is incomplete evidence.
+ */
+export function projectionUnderRule(
+  projection: TertiaryAttendanceProjection,
+  rule: TertiaryEligibilityRule | null,
+): TertiaryAttendanceProjection {
+  if (rule?.excusedTreatment !== 'LEFT_OUT') return projection;
+  const denominator =
+    projection.denominator - (projection.statusCounts.excused ?? 0);
+  return {
+    ...projection,
+    denominator,
+    isComplete: projection.isComplete && denominator > 0,
+  };
 }
 
 // --------------------------------------------------------------- eligibility
@@ -71,6 +92,7 @@ export interface TertiaryEligibilityRule {
   ruleVersionId: string;
   requiresAttendance: boolean;
   attendedStatuses: string[];
+  excusedTreatment?: 'ATTENDED' | 'ABSENT' | 'LEFT_OUT';
 }
 
 export interface TertiaryEligibilityDecisionFacts {

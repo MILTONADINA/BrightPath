@@ -15,7 +15,8 @@ import type { TertiaryActor } from './tertiary-attendance-decisions.helper';
  * exists only when an institution policy supplies it; this code never supplies
  * a threshold, grace, cohort size or wording. A rule whose stored shape does
  * not parse is treated as ABSENT (fail closed), never repaired with a default.
- * Authoring rules is an open owner/institution decision (no route here).
+ * ELIGIBILITY and ENGAGEMENT_MODEL rules are written by the two-person
+ * lifecycle (tertiary-rule-lifecycle); the other kinds have no route.
  */
 export const TERTIARY_RULE_KINDS = [
   'ELIGIBILITY',
@@ -31,6 +32,9 @@ export interface ApprovedRuleRow {
   version_no: number;
   rule: Prisma.JsonValue;
 }
+
+/** How an excused mark counts: as attended, as absent, or left out entirely. */
+export const EXCUSED_TREATMENTS = ['ATTENDED', 'ABSENT', 'LEFT_OUT'] as const;
 
 type RuleReader = Pick<PrismaService, 'tertiary_attendance_policy_rules'>;
 
@@ -79,10 +83,14 @@ export function parseEligibilityRule(
     return null;
   const attended = stringList(rule.attended_statuses);
   if (!attended) return null;
+  const excused = EXCUSED_TREATMENTS.find((t) => t === rule.excused_treatment);
+  // A stored treatment nobody can read makes the rule unreadable, never dropped.
+  if (rule.excused_treatment !== undefined && !excused) return null;
   return {
     ruleVersionId: row.id,
     requiresAttendance: rule.requires_attendance,
     attendedStatuses: attended,
+    ...(excused ? { excusedTreatment: excused } : {}),
   };
 }
 

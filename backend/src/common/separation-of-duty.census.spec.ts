@@ -33,6 +33,8 @@ interface FindingRow {
   readonly note: string;
 }
 
+const TERTIARY_RULE_PROOF =
+  'src/attendance/tertiary-rule-lifecycle.http.spec.ts';
 const FR_011 = 'src/finance-adjustments/rows/FR-011.spec.ts';
 const PROGRAMME_PROOF =
   'src/institution-rules/academic-programme.wiring.spec.ts';
@@ -196,6 +198,20 @@ const AUTHORITY_DRAFT_PROOF =
   'src/institution-rules/institution-rules-drafts.repo-contract.test.ts';
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // J148/J149: the drafter never publishes. no accepted review on file,
+  // ledger BM-402.
+  {
+    id: 'tertiary.attendance_rule.programme_draft',
+    proofs: [TERTIARY_RULE_PROOF],
+  },
+  {
+    id: 'tertiary.attendance_rule.engagement_draft',
+    proofs: [TERTIARY_RULE_PROOF],
+  },
+  {
+    id: 'tertiary.attendance_rule.publish',
+    proofs: [TERTIARY_RULE_PROOF],
+  },
   // J203: another person than the drafter publishes the retention rule.
   // Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
@@ -794,6 +810,10 @@ const FINDINGS: readonly FindingRow[] = [
 
 /** Entries whose duty-separation text does not name two distinct actors. */
 const SINGLE_ACTOR_ENTRIES: readonly string[] = [
+  // J148/J149 reads: no second actor. no accepted review on file, ledger BM-402.
+  'tertiary.attendance_rule.programme_list',
+  'tertiary.attendance_rule.version_list',
+  'tertiary.attendance_rule.engagement_read',
   // J160 authority data reads.
   'tvet.regulator_authority_draft.list',
   'tvet.accreditor_vocabulary_draft.list',

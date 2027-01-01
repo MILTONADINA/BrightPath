@@ -1,4 +1,5 @@
 import { LmsGovernedRecordsReadsController } from '../../lms/governed-records/lms-governed-records-reads.controller';
+import { TertiaryRuleApproverGuard } from '../../attendance/tertiary-rule-approver.guard';
 import { LmsGovernedRecordsController } from '../../lms/governed-records/lms-governed-records.controller';
 import { SecurityGuardRoundsController } from '../../security-ops/security-guard-rounds.controller';
 import { SecurityRoundPickersController } from '../../security-ops/security-round-pickers.controller';
@@ -203,7 +204,10 @@ type Decider =
   | 'UniversityCourseCatalogueGuard'
   // In-handler: AuthoritySourceResolver with tenant.lifecycle.read (feature 36
   // J108), the current tenant owner of the session's tenant after step-up.
-  | 'OwnerContractAuthorityResolver';
+  | 'OwnerContractAuthorityResolver'
+  // J148/J149: the school-named rule approver at the acting school.
+  // no accepted review on file; ledger BM-402
+  | 'TertiaryRuleApproverGuard';
 
 const REPORT_CARD_DELIVERY_CONTROLLERS: readonly CompiledRoute['controller'][] =
   [
@@ -430,6 +434,9 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     COUNTRY_PROFILE_SCHOOL_READS.includes(r.handler.name)
   )
     return 'CountryProfileSchoolResolution';
+  // J148/J149: no accepted review on file; ledger BM-402
+  if (guards.includes(TertiaryRuleApproverGuard))
+    return 'TertiaryRuleApproverGuard';
   return namedApproverDeciderOf(r) ?? 'NONE';
 }
 

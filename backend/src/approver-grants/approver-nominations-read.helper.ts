@@ -10,7 +10,7 @@ import {
   approverOperation,
 } from './approver-families';
 import { databaseNow } from './approver-grants-clock.helper';
-import { activePerson } from './approver-grants-read.helper';
+import { activePerson, schoolMember } from './approver-grants-read.helper';
 import type {
   ApproverNominationDto,
   ApproverNominationPageDto,
@@ -71,6 +71,32 @@ function stateAt(row: Row, withdrawn: boolean, at: Date): NominationState {
   return row.effective_from > at ? 'SCHEDULED' : 'ACTIVE';
 }
 
+/**
+ * The people who could approve today: the test the approval check itself makes
+ * (FR-022), so the list never calls active a person the act refuses.
+ */
+async function activeMembers(
+  prisma: PrismaService,
+  scope: SchoolScope,
+  personIds: string[],
+  at: Date,
+): Promise<Set<string>> {
+  const members = new Set<string>();
+  for (const id of new Set(personIds))
+    if (
+      (await activePerson(prisma, scope.tenantId, id)) &&
+      (await schoolMember(
+        prisma,
+        scope.tenantId,
+        scope.organizationId,
+        id,
+        at,
+      ))
+    )
+      members.add(id);
+  return members;
+}
+
 /** Rows as the school sees them; withdrawal is read from the appended facts,
  * since a withdrawn row itself stays ACTIVE and unchanged.
  */
@@ -104,7 +130,16 @@ export async function presentNominations(
       })
     : [];
   const names = new Map(people.map((row) => [row.id, row.full_name]));
-  return rows.map((row) => {
+  const states = rows.map((row) => stateAt(row, ended.has(row.id), at));
+  const open = (state: NominationState) =>
+    state === 'ACTIVE' || state === 'SCHEDULED';
+  const members = await activeMembers(
+    prisma,
+    scope,
+    rows.filter((_, i) => open(states[i])).map((row) => row.principal_id),
+    at,
+  );
+  return rows.map((row, i) => {
     const fact = ended.get(row.id);
     return {
       id: row.id,
@@ -114,7 +149,10 @@ export async function presentNominations(
       named_by: row.granted_by,
       effective_from: row.effective_from,
       effective_to: row.effective_to,
-      state: stateAt(row, fact !== undefined, at),
+      state:
+        open(states[i]) && !members.has(row.principal_id)
+          ? 'NOT_ACTIVE'
+          : states[i],
       withdrawn_at: fact?.revoked_at ?? null,
       withdrawal_reason: fact?.reason ?? null,
       supersedes_id: row.parent_grant_id,

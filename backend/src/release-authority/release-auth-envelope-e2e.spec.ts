@@ -577,6 +577,11 @@ describe('ADR-007 envelope end to end over one real catalogued business read', (
         .filter((entry) => entry.scope_kind === 'TENANT')
         .map((entry) => [entry.catalogue_operation_id, entry.binding]),
     ).toEqual([
+      // Listed, not enabled: the recorded owner's school-type list (feature 24 SV-8).
+      [
+        'school.institution_type.list',
+        'GET /api/v1/organization/school-institution-types',
+      ],
       ['security.lockouts.read', 'GET /api/v1/security/lockouts'],
       // Listed, not enabled: the grant-only teacher's by-id assessment read.
       ['assessments.assessment.read', 'GET /api/v1/assessments/:id'],

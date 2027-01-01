@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import LevelStructuresPage from '@/pages/settings/locale-policy/LevelStructuresPage';
 import SubjectVersionsPage from '@/pages/settings/locale-policy/SubjectVersionsPage';
 import TenantRestrictionDialog from '@/pages/tenancy-lifecycle/TenantRestrictionDialog';
+import { withSchoolVariants } from '@/tests/support/school-variants-stub';
 import { mountGuarded, unloadPrevented } from './guard-test-helper';
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/lib/backend-api', () => ({ backendApi: api }));
@@ -13,9 +14,10 @@ vi.mock('@/components/web-session/useStepUp', () => ({
 }));
 beforeEach(() => {
   api.post.mockReset();
-  api.get.mockReset().mockImplementation((url: string) => Promise.resolve({ data: url === '/settings/locale-policy'
+  api.get.mockReset().mockImplementation(withSchoolVariants((url: string) => Promise.resolve({ data: url === '/settings/locale-policy'
     ? { institution_type: 'secondary', variants: [{ id: 'variant-1', name: 'Test variant', version: '1', availability: 'available' }] }
-    : { data: [], meta: { complete: true }, version: null } }));
+    : { data: [], meta: { complete: true }, version: null } }),
+    () => [{ id: 'variant-1', name: 'Test variant', version: '1' }]));
 });
 function deferred() {
   let resolve: (value: { data: { version_no: number; code: string } }) => void = () => undefined;

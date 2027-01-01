@@ -40,6 +40,17 @@ const draft = (id: string, tenantId: string, orgId: string, key: string) =>
   `INSERT INTO public.subject_catalogue_drafts
      (id, tenant_id, organization_id, subject_code, is_core, base_version, reason, drafted_by, intent_id)
    VALUES ('${id}', '${tenantId}', '${orgId}', 'MATH', true, 0, 'minute', '${DRAFTER}', '${key}')`;
+const intent = (
+  tenantId: string,
+  orgId: string,
+  draftId: string,
+  key: string,
+  by = DRAFTER,
+  core = true,
+) =>
+  `INSERT INTO public.subject_catalogue_draft_intents
+     (tenant_id, organization_id, intent_id, draft_id, subject_code, is_core, drafted_by)
+   VALUES ('${tenantId}', '${orgId}', '${key}', '${draftId}', 'MATH', ${core}, '${by}')`;
 const publish = (
   tenantId: string,
   orgId: string,
@@ -62,7 +73,11 @@ const bind = (value: string) =>
   `UPDATE public.student_course_enrollments SET academic_period_version_id = ${value}
    WHERE id = '${ENROLMENT}'`;
 
-const NEW_TABLES = ['subject_catalogue_drafts', 'subject_catalogue_versions'];
+const NEW_TABLES = [
+  'subject_catalogue_draft_intents',
+  'subject_catalogue_drafts',
+  'subject_catalogue_versions',
+];
 
 const STEPS = {
   // Triggers off for the parent rows only (a school needs a profile row and
@@ -85,6 +100,15 @@ const STEPS = {
                 unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) p`,
   foreignSchool: draft(uid(4, 9), T1, ORG2, 'x'),
   draft: draft(DRAFT, T1, ORG1, 'd'),
+  intents: [intent(T1, ORG1, DRAFT, 'd'), intent(T1, ORG1, DRAFT, 'd2')].join(
+    ';',
+  ),
+  intentTwice: intent(T1, ORG1, DRAFT, 'd2'),
+  intentOtherAuthor: intent(T1, ORG1, DRAFT, 'd3', APPROVER),
+  intentOtherContent: intent(T1, ORG1, DRAFT, 'd3', DRAFTER, false),
+  intentOtherSchool: intent(T2, ORG2, DRAFT, 'd3'),
+  updateIntent: `UPDATE public.subject_catalogue_draft_intents SET intent_id = 'z'`,
+  deleteIntent: `DELETE FROM public.subject_catalogue_draft_intents`,
   selfPublish: publish(T1, ORG1, DRAFT, DRAFTER),
   otherContent: publish(T1, ORG1, DRAFT, APPROVER, false),
   publish: publish(T1, ORG1, DRAFT, APPROVER),
@@ -113,6 +137,7 @@ const STEPS = {
   thirdTenantRows: [
     'SET session_replication_role = replica',
     draft(DRAFT3, T3, ORG3, 'd3'),
+    intent(T3, ORG3, DRAFT3, 'd3'),
     publish(T3, ORG3, DRAFT3, APPROVER),
     period(PERIOD3, T3, ORG3),
     `DELETE FROM public.tenants WHERE id = '${T3}'`,
@@ -126,6 +151,7 @@ const STEPS = {
     .map((t) => `DELETE FROM public.${t} WHERE tenant_id = '${T3}'`)
     .join(';'),
   left: `SELECT
+    (SELECT count(*)::int FROM public.subject_catalogue_draft_intents WHERE tenant_id = '${T3}') AS intents,
     (SELECT count(*)::int FROM public.subject_catalogue_versions WHERE tenant_id = '${T3}') AS versions,
     (SELECT count(*)::int FROM public.tertiary_academic_period_versions WHERE tenant_id = '${T3}') AS periods`,
 };
@@ -160,6 +186,7 @@ describe('academic structure records in PostgreSQL', () => {
     for (const key of [
       'seed',
       'draft',
+      'intents',
       'publish',
       'periods',
       'enrolment',
@@ -183,6 +210,12 @@ describe('academic structure records in PostgreSQL', () => {
 
   it.each([
     ['foreignSchool', '23503'],
+    ['intentTwice', '23505'],
+    ['intentOtherAuthor', '23503'],
+    ['intentOtherContent', '23503'],
+    ['intentOtherSchool', '23503'],
+    ['updateIntent', '55000'],
+    ['deleteIntent', '55000'],
     ['selfPublish', '23514'],
     ['otherContent', '23503'],
     ['updateDraft', '55000'],
@@ -208,6 +241,6 @@ describe('academic structure records in PostgreSQL', () => {
   it('lets the records of a removed tenant be removed', () => {
     expect(got.thirdTenantRows.error).toBeUndefined();
     expect(got.removeOrphans.error).toBeUndefined();
-    expect(got.left.rows).toEqual([{ versions: 0, periods: 0 }]);
+    expect(got.left.rows).toEqual([{ intents: 0, versions: 0, periods: 0 }]);
   });
 });

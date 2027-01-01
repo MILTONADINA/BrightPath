@@ -11,6 +11,7 @@ export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
 
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
+  '/admin/core-subjects': 'academic.subject.write',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),
   // attendance-policy controller) name the same school-catalogue operation.
@@ -109,6 +110,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/tenants/:id/restriction': 'BP-TENANT-RESTRICT-001',
   '/platform-admin/tenants/:id/lifecycle': 'BP-SAAS-ACTIVATE-001',
   '/platform-admin/signals': 'BP-OPS-SIGNAL-001',
+  // SV-4: the acting school's named grant, not a role label.
+  '/settings/locale-policy/schema-variants': 'academic.level.read',
   // FR-018b: shown to the operator who holds tenant activation; the server
   // decides the drafting and publishing duties.
   '/platform-admin/cancellation-terms': 'BP-SAAS-ACTIVATE-001',
@@ -181,6 +184,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/owner/settings/custom-domain': TENANT_OWNER_OPERATIONS['tenant.domain.claim'],
   '/owner/settings/lifecycle': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/cancellation': TENANT_OWNER_OPERATIONS['tenant.cancel'],
+  // Feature 24 SV-8: the routes ask the owner's school-record authority.
+  '/owner/schools/institution-type': TENANT_OWNER_OPERATIONS['school.rename'],
   // Feature 77 FR-025-AC-THESIS-SCREEN: the stored school grant.
   '/university/dvc/dashboard': 'university.research.thesis.read',
   // operator claims and signals
@@ -205,6 +210,7 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
   '/finance/collection/reversals': 'BP-PAYMENT-REVERSAL-001:APPROVE',
+  '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [

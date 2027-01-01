@@ -114,6 +114,7 @@
     "academic.level.write",
     "academic.subject.read",
     "academic.subject.write",
+    "academic.subject_catalogue.draft_list",
     "academic_structure.definition.change",
     "academic_structure.definition.define",
     "academic_structure.definition.preview",
@@ -1012,6 +1013,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "academic.subject_catalogue.draft_list",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",
       "learner.record.version.list",
@@ -1520,6 +1522,7 @@
       "webhook.verify"
     ],
     "school_named_approver": [
+      "academic.subject_catalogue.draft_list",
       "analytics.participation_definition.version_list",
       "institution.milestone_definition.version.list",
       "learner.record.version.list",

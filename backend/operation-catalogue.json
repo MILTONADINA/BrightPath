@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:5d6bf519e79fdc1dc35c3b119e62d7421ce6bc258c6a1093a8f2ee7e283cf148",
-  "count": 3557,
+  "digest": "sha256:f929c59627ac8d79bf13fb5d6d52053fc01d873a3664b96ce1b1aeecbcba1370",
+  "count": 3562,
   "unclassified_count": 67,
   "operations": [
     {
@@ -15136,6 +15136,76 @@
       ],
       "public_marker": false,
       "source": "backend/src/organization/organization-billing-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/own-records/children",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/own-records/children",
+      "owning_module": "own-records",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OwnRecordGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/own-records/own-records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/own-records/children/:studentId/invoices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/own-records/children/:studentId/invoices",
+      "owning_module": "own-records",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OwnRecordGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/own-records/own-records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/own-records/children/:studentId/payments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/own-records/children/:studentId/payments",
+      "owning_module": "own-records",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OwnRecordGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/own-records/own-records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/own-records/fees/invoices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/own-records/fees/invoices",
+      "owning_module": "own-records",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OwnRecordGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/own-records/own-records.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/own-records/fees/payments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/own-records/fees/payments",
+      "owning_module": "own-records",
+      "auth_class": "supabase-session",
+      "guards": [
+        "OwnRecordGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/own-records/own-records.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/owner/analytics/aggregated-report",

@@ -11010,6 +11010,31 @@ export const API_OPERATIONS = {
     path: '/api/v1/organization/translations/{id}',
     tags: ['Organization'],
   },
+  OwnRecordsController_childInvoices: {
+    method: 'GET',
+    path: '/api/v1/own-records/children/{studentId}/invoices',
+    tags: ['Own records'],
+  },
+  OwnRecordsController_childPayments: {
+    method: 'GET',
+    path: '/api/v1/own-records/children/{studentId}/payments',
+    tags: ['Own records'],
+  },
+  OwnRecordsController_children: {
+    method: 'GET',
+    path: '/api/v1/own-records/children',
+    tags: ['Own records'],
+  },
+  OwnRecordsController_ownInvoices: {
+    method: 'GET',
+    path: '/api/v1/own-records/fees/invoices',
+    tags: ['Own records'],
+  },
+  OwnRecordsController_ownPayments: {
+    method: 'GET',
+    path: '/api/v1/own-records/fees/payments',
+    tags: ['Own records'],
+  },
   OwnerAnalyticsController_getAggregatedReport: {
     method: 'GET',
     path: '/api/v1/owner/analytics/aggregated-report',

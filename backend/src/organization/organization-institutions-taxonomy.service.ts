@@ -95,7 +95,6 @@ export class OrganizationInstitutionsTaxonomyService {
       organizationId,
       dto,
       idempotencyKey,
-      undefined,
       approval,
     );
   }

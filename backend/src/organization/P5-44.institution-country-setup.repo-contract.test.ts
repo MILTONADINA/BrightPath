@@ -686,29 +686,56 @@ describe('institution set-up by stored school grants', () => {
     expect(await policyDrafts()).toBe(before);
   });
 
-  it('lets only the recorded tenant owner create an institution, and two people classify it', async () => {
+  it('keeps the legacy creation retired, and takes two people to classify a campus', async () => {
     const body = {
       intent_id: randomUUID(),
       name: 'Second Campus',
       institution_type: 'SECONDARY',
       institution_level: 'secondary',
     };
-    const key = randomUUID();
-    await send(holder, 'post', 'organization/institutions', body).expect(403);
-    await send(owner, 'post', 'organization/institutions', body, key).expect(
-      403,
-    );
     await elevate(owner);
-    const made = await send(
+    const retired = await send(
       owner,
       'post',
       'organization/institutions',
       body,
-      key,
-    ).expect(201);
+    );
+    expect(retired.body.error.code).toBe('PLATFORM.OPERATION.RETIRED');
+    // A campus with its first version, as the school-creation writers leave it.
+    const campus = await prisma().$transaction(async (tx) => {
+      const made = await tx.organizations.create({
+        data: {
+          tenant_id: school.tenantId,
+          name: 'Second Campus',
+          type: 'school',
+          is_active: true,
+        },
+      });
+      await tx.schools.create({
+        data: {
+          tenant_id: school.tenantId,
+          organization_id: made.id,
+          name: 'Second Campus',
+          type: 'secondary',
+        },
+      });
+      await tx.institution_taxonomy_versions.create({
+        data: {
+          tenant_id: school.tenantId,
+          organization_id: made.id,
+          version_no: 1,
+          institution_type: 'SECONDARY',
+          operation_id: 'institution_model.taxonomy_version.append',
+          intent_id: randomUUID(),
+          intent_digest: 'seeded',
+          idempotency_key: randomUUID(),
+          created_by: school.founder,
+        },
+      });
+      return made.id;
+    });
 
     // The new campus: its administrator, two hires, and duties given there.
-    const campus = made.body.data.organization_id as string;
     await seedGrant({
       principal: admin.id,
       tenantId: school.tenantId,
@@ -802,6 +829,160 @@ describe('institution set-up by stored school grants', () => {
       institution(sibling, 'taxonomy-publications'),
       approve(first.body.data),
     ).expect(201);
+  });
+});
+
+describe('the owner’s school type takes two people (b0101 AC2)', () => {
+  const pick = (actor: Actor, at: string, type: string, key?: string) =>
+    send(
+      actor,
+      'post',
+      `organization/school-institution-types/${at}`,
+      { intent_id: randomUUID(), institution_type: type, reason: 'Registered' },
+      key,
+    );
+  const versionsAt = (at: string) =>
+    prisma().institution_taxonomy_versions.findMany({
+      where: { organization_id: at },
+    });
+
+  /** A school with no version, and the people given the duty there. */
+  async function unclassified(name: string, holders: Actor[]): Promise<string> {
+    const made = await prisma().$transaction(async (tx) => {
+      const organization = await tx.organizations.create({
+        data: {
+          tenant_id: school.tenantId,
+          name,
+          type: 'school',
+          is_active: true,
+        },
+      });
+      await tx.schools.create({
+        data: {
+          tenant_id: school.tenantId,
+          organization_id: organization.id,
+          name,
+          type: 'secondary',
+        },
+      });
+      return organization.id;
+    });
+    await seedGrant({
+      principal: admin.id,
+      tenantId: school.tenantId,
+      organizationId: made,
+      role: 'school_administrator',
+    });
+    await elevate(admin, 'ROLE_GRANT');
+    for (const staff of holders) {
+      await send(admin, 'post', 'access/role-grants', {
+        intent_id: randomUUID(),
+        principal_id: staff.id,
+        role: 'teacher',
+        organization_id: made,
+      }).expect(201);
+      for (const cap of ['append', 'read'])
+        await give(staff, `institution_model.taxonomy_version.${cap}`, made);
+      await elevate(staff);
+    }
+    return made;
+  }
+
+  it('never lets the person who drafted publish, on either route', async () => {
+    await elevate(owner);
+    const publisher = await secondHolder();
+    // The owner also holds the stored publishing grant at the school.
+    const at = await unclassified('Third Campus', [owner, publisher]);
+    await elevate(owner);
+
+    const drafted = await pick(owner, at, 'SECONDARY').expect(201);
+    expect(drafted.body.data.draft_no).toBe(1);
+    expect(await versionsAt(at)).toEqual([]);
+
+    const shown = await send(
+      owner,
+      'get',
+      institution(at, 'taxonomy-draft'),
+    ).expect(200);
+    const approval = approve(shown.body.data.draft);
+    const own = await send(
+      owner,
+      'post',
+      institution(at, 'taxonomy-publications'),
+      approval,
+    );
+    expect([own.status, own.body.error.code]).toEqual([
+      403,
+      'SECURITY.VERSION.SELF_APPROVAL',
+    ]);
+    expect(await versionsAt(at)).toEqual([]);
+
+    await send(
+      publisher,
+      'post',
+      institution(at, 'taxonomy-publications'),
+      approve(shown.body.data.draft),
+    ).expect(201);
+    expect(await versionsAt(at)).toEqual([
+      expect.objectContaining({
+        version_no: 1,
+        drafted_by: owner.id,
+        created_by: publisher.id,
+      }),
+    ]);
+    // Classified now: the owner's pick answers a conflict.
+    const again = await pick(owner, at, 'PRIMARY');
+    expect([again.status, again.body.error.code]).toEqual([
+      409,
+      'INSTITUTION.VERSION.CONFLICT',
+    ]);
+
+    // The other order: a draft saved on the duty route, then the owner's.
+    const next = await unclassified('Fourth Campus', [owner, publisher]);
+    await elevate(owner);
+    await send(owner, 'post', institution(next, 'taxonomy-drafts'), {
+      intent_id: randomUUID(),
+      base_version_no: 0,
+      institution_type: 'PRIMARY',
+    }).expect(201);
+    const theirs = await send(
+      publisher,
+      'post',
+      institution(next, 'taxonomy-drafts'),
+      {
+        intent_id: randomUUID(),
+        base_version_no: 0,
+        institution_type: 'SECONDARY',
+      },
+    ).expect(201);
+    // The owner drafted since the last publication, so is still an author.
+    await send(
+      owner,
+      'post',
+      institution(next, 'taxonomy-publications'),
+      approve(theirs.body.data),
+    ).expect(403);
+    expect(await versionsAt(next)).toEqual([]);
+  });
+
+  it('reads the owner’s second factor again once the school is locked', async () => {
+    await elevate(owner);
+    const at = await unclassified('Fifth Campus', []);
+    await elevate(owner);
+    const restore = whileWaiting(
+      () =>
+        prisma().$executeRaw`
+        UPDATE public.session_elevations SET revoked_at = now()
+         WHERE user_id = ${owner.id}::uuid`,
+    );
+    const lapsed = await pick(owner, at, 'SECONDARY');
+    restore();
+    expect(lapsed.status).toBe(403);
+    expect(
+      await prisma().institution_taxonomy_drafts.count({
+        where: { organization_id: at },
+      }),
+    ).toBe(0);
   });
 });
 

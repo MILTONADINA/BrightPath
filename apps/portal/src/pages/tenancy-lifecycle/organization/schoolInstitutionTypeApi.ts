@@ -11,6 +11,8 @@ export interface SchoolTypeRow {
   organization_id: string;
   name: string;
   institution_type: string | null;
+  /** Saved and waiting for another person to publish it. */
+  draft_institution_type?: string | null;
 }
 
 export interface SchoolTypePage {

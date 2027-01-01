@@ -135,8 +135,12 @@ export class TenancyLifecycleAuthority {
     capability: TenancyLifecycleCapability,
     request?: Request,
     tenantId?: string,
+    /** Asked again inside the writing transaction, after its locks. */
+    tx?: Prisma.TransactionClient,
   ): Promise<void> {
-    const acting = { request, tenantId };
+    const acting = tx
+      ? { request, tenantId, records: false, tx }
+      : { request, tenantId };
     await this.requireGrant(actorUserId, capability, acting);
   }
 

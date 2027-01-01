@@ -103,13 +103,13 @@ describe('SV-AC10 the owner picks the institution type', () => {
 
   it('chooses, confirms and sends the pick for the listed school', async () => {
     const user = userEvent.setup();
-    mockPost.mockResolvedValue({ data: { success: true, data: { organization_id: SCHOOL, institution_type: 'PRIMARY', version_no: 1 } } });
+    mockPost.mockResolvedValue({ data: { success: true, data: { organization_id: SCHOOL, institution_type: 'PRIMARY', draft_no: 1 } } });
     await open();
     const dialog = await choose(user);
     expect(mockPost).not.toHaveBeenCalled();
     expect(dialog).toHaveTextContent('Set Hill School to Primary');
     await user.click(within(dialog).getByRole('button', { name: 'Confirm' }));
-    expect(await screen.findByText('Hill School is now set to Primary.')).toBeInTheDocument();
+    expect(await screen.findByText(/Primary is saved for Hill School\. Another person must publish it/)).toBeInTheDocument();
     const [path, body, config] = mockPost.mock.calls[0];
     expect(path).toBe(`/organization/school-institution-types/${SCHOOL}`);
     expect(body).toMatchObject({ institution_type: 'PRIMARY', reason: 'Registered as primary' });
@@ -129,13 +129,19 @@ describe('SV-AC10 the owner picks the institution type', () => {
     expect(mockPost).toHaveBeenCalledTimes(1);
     await act(async () => finish(confirmed));
     if (confirmed) {
-      expect(await screen.findByText('Hill School is now set to Primary.')).toBeInTheDocument();
+      expect(await screen.findByText(/Primary is saved for Hill School\. Another person must publish it/)).toBeInTheDocument();
       expect(mockPost).toHaveBeenCalledTimes(2);
       expect(mockPost.mock.calls[1]).toEqual(mockPost.mock.calls[0]);
     } else {
       expect(mockPost).toHaveBeenCalledTimes(1);
       expect(dialog).toBeInTheDocument();
     }
+  });
+
+  it('says which saved type still waits for another person to publish it', async () => {
+    mockGet.mockResolvedValue(page([{ ...SCHOOLS[0], draft_institution_type: 'PRIMARY' }]));
+    await open();
+    expect(await screen.findByText('Primary is waiting for another person to publish it.')).toBeInTheDocument();
   });
 
   it('keeps the dialog and announces a refused pick', async () => {

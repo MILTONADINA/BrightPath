@@ -59,6 +59,13 @@ export class SchoolInstitutionTypeItemDto {
   @ApiProperty() name!: string;
   @ApiProperty({ type: String, enum: INSTITUTION_TYPES, nullable: true })
   institution_type!: string | null;
+  @ApiProperty({
+    type: String,
+    enum: INSTITUTION_TYPES,
+    nullable: true,
+    description: 'Saved for an unclassified school and not yet published',
+  })
+  draft_institution_type!: string | null;
 }
 
 export class SchoolInstitutionTypeMetaDto {
@@ -85,5 +92,5 @@ export class SchoolInstitutionTypePageDto {
 export class SchoolInstitutionTypeViewDto {
   @ApiProperty({ format: 'uuid' }) organization_id!: string;
   @ApiProperty({ enum: INSTITUTION_TYPES }) institution_type!: string;
-  @ApiProperty() version_no!: number;
+  @ApiProperty() draft_no!: number;
 }

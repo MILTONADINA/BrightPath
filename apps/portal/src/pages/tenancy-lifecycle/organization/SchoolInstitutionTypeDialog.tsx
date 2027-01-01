@@ -80,7 +80,7 @@ export default function SchoolInstitutionTypeDialog({ school, choices, online, o
       <DialogContent>
         {confirming && type ? (
           <DialogContentText>
-            Set {school.name} to {type.name}? It is set once and cannot be changed here.
+            Set {school.name} to {type.name}? It takes effect when another person publishes it.
           </DialogContentText>
         ) : (
           <>

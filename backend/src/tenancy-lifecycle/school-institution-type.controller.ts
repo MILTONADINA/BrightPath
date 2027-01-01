@@ -97,7 +97,8 @@ export class SchoolInstitutionTypeController {
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   @ApiParam({ name: 'id', format: 'uuid', description: 'Leaf organization id' })
   @ApiOperation({
-    summary: 'Pick the institution type of an unclassified school',
+    summary:
+      'Save an unclassified school’s institution type for another person to publish',
   })
   @ApiNotFoundResponse({ description: 'School not found in the caller tenant' })
   @ApiConflictResponse({
@@ -110,7 +111,7 @@ export class SchoolInstitutionTypeController {
     @Req() req: OwnerRequest,
     @Headers('idempotency-key') key?: string,
   ): Promise<SchoolInstitutionTypeViewDto> {
-    const actor = ownerIdentity(req);
-    return this.types.pick(actor, id, dto, requireIdempotencyKey(key));
+    requireIdempotencyKey(key);
+    return this.types.pick(ownerIdentity(req), id, dto, req);
   }
 }

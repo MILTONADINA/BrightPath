@@ -25,6 +25,8 @@ interface DraftSave<C> {
   base: number;
   digest: string;
   content: C;
+  /** Further audit facts of a taxonomy draft. */
+  audit?: Record<string, string>;
 }
 
 const scopeOf = (ctx: LeafContext) => ({
@@ -108,7 +110,7 @@ export async function saveTaxonomyDraft(
     'taxonomy.draft.saved',
     'institution_taxonomy_draft',
     row.id,
-    { draft_no: row.draft_no },
+    { draft_no: row.draft_no, ...save.audit },
   );
   return taxonomyDraftView(row);
 }

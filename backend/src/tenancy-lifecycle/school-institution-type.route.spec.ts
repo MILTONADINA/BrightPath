@@ -331,6 +331,15 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
   const rows = async () =>
     (
       await db.sql(
+        `SELECT organization_id, draft_no, institution_type
+           FROM public.institution_taxonomy_drafts
+          ORDER BY organization_id, draft_no`,
+      )
+    ).map((r) => `${r.organization_id}:${r.draft_no}:${r.institution_type}`);
+
+  const versions = async () =>
+    (
+      await db.sql(
         `SELECT organization_id, version_no, institution_type
            FROM public.institution_taxonomy_versions ORDER BY organization_id`,
       )
@@ -377,7 +386,7 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
     expect(await rows()).toEqual([]);
   });
 
-  it('lists the schools and records the owner’s pick once', async () => {
+  it('lists the schools and saves the owner’s pick once, as a draft', async () => {
     asOwner(home);
     const before = await server().get(PATH).query({ limit: 100 }).expect(200);
     expect(before.body.institution_types).toEqual(
@@ -402,7 +411,7 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
     expect(first.body).toEqual({
       organization_id: home.schoolId,
       institution_type: 'PRIMARY',
-      version_no: 1,
+      draft_no: 1,
     });
     const replay = await pick(home.schoolId, chosen).expect(201);
     expect(replay.body).toEqual(first.body);
@@ -420,16 +429,22 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
       randomUUID(),
     ).expect(409);
     expect(reused.body.code).not.toBe('INSTITUTION.VERSION.CONFLICT');
-    const again = await pick(
-      home.schoolId,
-      body({ institution_type: 'SECONDARY' }),
-    ).expect(409);
-    expect(again.body.code).toBe('INSTITUTION.VERSION.CONFLICT');
+    // One person's pick classifies nothing.
+    expect(await versions()).toEqual([]);
     expect(await rows()).toEqual([`${home.schoolId}:1:PRIMARY`]);
+    const waiting = await server().get(PATH).query({ limit: 100 }).expect(200);
+    expect(
+      waiting.body.data.find(
+        (s: { organization_id: string }) => s.organization_id === home.schoolId,
+      ),
+    ).toMatchObject({
+      institution_type: null,
+      draft_institution_type: 'PRIMARY',
+    });
 
     const audit = await db.sql(
       `SELECT user_id, changes FROM public.audit_logs
-        WHERE tenant_id = $1 AND action = 'taxonomy.version.appended'`,
+        WHERE tenant_id = $1 AND action = 'taxonomy.draft.saved'`,
       [home.tenantId],
     );
     expect(audit).toEqual([
@@ -441,6 +456,22 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
         }),
       },
     ]);
+
+    // Published (the row a second person's publication writes): classified.
+    await replica(
+      `INSERT INTO public.institution_taxonomy_versions
+         (tenant_id, organization_id, version_no, institution_type, operation_id,
+          intent_id, intent_digest, idempotency_key, created_by)
+       VALUES ($1, $2, 1, 'PRIMARY', 'institution_model.taxonomy_version.append',
+               $3, 'seeded', $4, $5)`,
+      [home.tenantId, home.schoolId, randomUUID(), randomUUID(), admin],
+    );
+    const again = await pick(
+      home.schoolId,
+      body({ institution_type: 'SECONDARY' }),
+    ).expect(409);
+    expect(again.body.code).toBe('INSTITUTION.VERSION.CONFLICT');
+    expect(await rows()).toEqual([`${home.schoolId}:1:PRIMARY`]);
 
     const after = await server().get(PATH).query({ limit: 1 }).expect(200);
     const next = await server()
@@ -501,7 +532,7 @@ describe('the owner picks the institution type (SV-8, SV-AC9)', () => {
     ).toEqual([`${other.schoolId}:1:PRIMARY`]);
     expect(
       await db.sql(
-        `SELECT user_id FROM public.audit_logs WHERE tenant_id = $1 AND action = 'taxonomy.version.appended'`,
+        `SELECT user_id FROM public.audit_logs WHERE tenant_id = $1 AND action = 'taxonomy.draft.saved'`,
         [other.tenantId],
       ),
     ).toEqual([{ user_id: other.owner }]);

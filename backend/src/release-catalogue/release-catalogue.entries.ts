@@ -1436,8 +1436,8 @@ const SCHOOL_INSTITUTION_TYPE_ENTRIES: readonly CatalogueEntry[] = [
     purpose: 'classify one unclassified school',
     resource_scope:
       'one active school of the session tenant, for its live recorded owner',
-    duty_separation: 'a set type is never rewritten by this operation',
-    projection: 'the school id, type and version number',
+    duty_separation: 'saves a draft only; another person publishes it',
+    projection: 'the school id, type and draft number',
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: 'sem.v1:school.institution_type.pick',
   },

@@ -1,5 +1,6 @@
 /**
- * Feature 24 SV-8 (audit J049): the institution owner picks each school's type.
+ * Feature 24 SV-8 (audit J049): the institution owner drafts each school's type;
+ * another person publishes it.
  * The server admits only the recorded owner after a step-up; online only.
  */
 import { useState } from 'react';
@@ -101,6 +102,11 @@ function SchoolTypes() {
                     {school.institution_type ? names.get(school.institution_type) ?? school.institution_type : 'Not classified'}
                   </Typography>
                 </Stack>
+                {!school.institution_type && school.draft_institution_type && (
+                  <Typography variant="body2">
+                    {`${names.get(school.draft_institution_type) ?? school.draft_institution_type} is waiting for another person to publish it.`}
+                  </Typography>
+                )}
               </Box>
               {!school.institution_type && (
                 <Button
@@ -130,7 +136,7 @@ function SchoolTypes() {
           online={online}
           onClose={() => setPicking(null)}
           onPicked={(name) => {
-            setNotice(`${picking.name} is now set to ${name}.`);
+            setNotice(`${name} is saved for ${picking.name}. Another person must publish it under Institution setup.`);
             setPicking(null);
             void schools.refetch();
           }}

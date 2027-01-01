@@ -1,8 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import type { Request } from 'express';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { StepUpRefusal } from '../common/errors/step-up-refusal.exception';
-import { appendTaxonomyVersion } from '../organization/organization-institutions-taxonomy-append.helper';
+import { saveTaxonomyDraft } from '../organization/organization-institution-draft-write.helper';
+import {
+  idempotencyConflict,
+  isUniqueViolation,
+  semanticDigest,
+} from '../organization/organization-institutions-scope.helper';
 import {
   INSTITUTION_TYPES,
   type InstitutionType,
@@ -14,6 +19,7 @@ import type {
   SchoolInstitutionTypeQueryDto,
   SchoolInstitutionTypeViewDto,
 } from './dto/school-institution-type.dto';
+import { TenancyLifecycleAuthority } from './tenancy-lifecycle-authority.port';
 
 const DEFAULT_PAGE = 25;
 const TYPE_NAMES: Record<InstitutionType, string> = {
@@ -36,11 +42,15 @@ const activeSchools = (tenantId: string) => ({
 
 /**
  * Feature 24 SV-8. Prisma runs as service_role, so every query names the
- * caller's tenant. It classifies an unclassified school and nothing else.
+ * caller's tenant. The owner's pick is a draft for an unclassified school:
+ * another person publishes it (feature 62 taxonomy publications).
  */
 @Injectable()
 export class SchoolInstitutionTypeService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authority: TenancyLifecycleAuthority,
+  ) {}
 
   async list(
     tenantId: string,
@@ -71,6 +81,21 @@ export class SchoolInstitutionTypeService {
     const types = new Map(
       versions.map((v) => [v.organization_id, v.institution_type]),
     );
+    // The newest first draft of each school, shown while it has no version.
+    const drafts = await this.prisma.institution_taxonomy_drafts.findMany({
+      where: {
+        tenant_id: tenantId,
+        organization_id: { in: page.map((school) => school.id) },
+        base_version_no: 0,
+      },
+      select: { organization_id: true, institution_type: true },
+      orderBy: [{ organization_id: 'asc' }, { draft_no: 'desc' }],
+      distinct: ['organization_id'],
+      take: limit,
+    });
+    const waiting = new Map(
+      drafts.map((d) => [d.organization_id, d.institution_type]),
+    );
     const complete = found.length <= limit;
     return {
       institution_types: INSTITUTION_TYPES.map((code) => ({
@@ -81,6 +106,9 @@ export class SchoolInstitutionTypeService {
         organization_id: school.id,
         name: school.name,
         institution_type: types.get(school.id) ?? null,
+        draft_institution_type: types.has(school.id)
+          ? null
+          : (waiting.get(school.id) ?? null),
       })),
       meta: {
         nextCursor: complete ? null : (page[page.length - 1]?.id ?? null),
@@ -90,58 +118,70 @@ export class SchoolInstitutionTypeService {
     };
   }
 
+  /**
+   * Saves the first draft of an unclassified school. The school's lock, then
+   * the owner record and its second factor read again, then the draft.
+   */
   async pick(
     actor: { tenantId: string; userId: string },
     organizationId: string,
     dto: SchoolInstitutionTypePickDto,
-    idempotencyKey: string,
+    request: Request,
   ): Promise<SchoolInstitutionTypeViewDto> {
     const school = await this.prisma.organizations.findFirst({
       where: { ...activeSchools(actor.tenantId), id: organizationId },
       select: { id: true },
     });
     if (!school) {
-      throw new DomainException(
-        ErrorCode.RESOURCE_NOT_FOUND,
-        'School not found',
+      throw Object.assign(
+        new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'School not found'),
+        { provenNoEffect: true },
       );
     }
-    // Base version null: a school that already has a type answers a conflict.
-    const row = await appendTaxonomyVersion(
-      this.prisma,
-      { ...actor, organizationId },
-      organizationId,
-      {
-        intent_id: dto.intent_id,
-        base_version_no: null,
-        institution_type: dto.institution_type,
-      },
-      idempotencyKey,
-      {
-        reason: dto.reason,
-        assertOwner: async (tx) => {
-          const owner = await tx.tenant_owner_records.findFirst({
-            where: {
-              tenant_id: actor.tenantId,
-              owner_person_id: actor.userId,
-              recorded_at: { lte: new Date() },
-              ended_at: null,
-            },
-            select: { owner_person_id: true },
-          });
-          if (!owner) {
-            throw new StepUpRefusal(
-              ErrorCode.LIFECYCLE_OPERATION_NOT_GRANTED,
-              'This lifecycle operation is not granted',
-            );
-          }
-        },
-      },
-    );
-    return {
-      organization_id: row.organization_id,
-      institution_type: row.institution_type,
-      version_no: row.version_no,
+    const content = {
+      institution_type: dto.institution_type,
+      local_label: null,
     };
+    const digest = semanticDigest('school.institution_type.pick.draft', {
+      actor: actor.userId,
+      organization_id: organizationId,
+      reason: dto.reason,
+      ...content,
+    });
+    try {
+      const draft = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`
+          SELECT id FROM public.organizations
+           WHERE id = ${organizationId}::uuid AND tenant_id = ${actor.tenantId}::uuid
+             FOR NO KEY UPDATE`;
+        await this.authority.assertGranted(
+          actor.userId,
+          'school.rename',
+          request,
+          actor.tenantId,
+          tx,
+        );
+        return saveTaxonomyDraft(tx, {
+          ctx: { ...actor, organizationId },
+          intentId: dto.intent_id,
+          base: 0,
+          digest,
+          content,
+          audit: {
+            institution_type: dto.institution_type,
+            reason: dto.reason,
+          },
+        });
+      });
+      return {
+        organization_id: organizationId,
+        institution_type: draft.institution_type,
+        draft_no: draft.draft_no,
+      };
+    } catch (error) {
+      // The intent is unique in the tenant: it was used for another school.
+      if (!isUniqueViolation(error)) throw error;
+      throw Object.assign(idempotencyConflict(), { provenNoEffect: true });
+    }
   }
 }

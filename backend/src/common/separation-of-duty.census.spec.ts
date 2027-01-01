@@ -824,7 +824,8 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tvet.competency.award.decision.list',
   'academic.options.list',
   'academic.options.mine',
-  // Feature 24 SV-8: the recorded owner alone reads and sets; no second actor.
+  // Feature 24 SV-8: the recorded owner reads, and saves a draft only. The second
+  // actor is at institution.taxonomy_version.publish.
   'school.institution_type.list',
   'school.institution_type.pick',
   // Feature 36 FR-018b reads.

@@ -1,0 +1,78 @@
+{
+ "verdict": "PARTIAL",
+ "head": "ca99b18055892d5a6d12ef49845dd53bdb882e15 (last code commit; this report is committed on top of it)",
+ "base": "origin/feature/ready-group3-20270101 (5bc53dcc90)",
+ "items": {
+  "J124 profile cells": {
+   "FINAL": "no",
+   "done": [
+    "backend/src/cohort-profiles/cohort-membership-roster.authority.ts: duties release.profile_cells.draft/.publish",
+    "backend/src/cohort-profiles/profile-cell-operator.authority.ts bound in cohort-profiles.module.ts:91",
+    "backend/src/cohort-profiles/profile-cell-write.guard.ts, profile-cell-check.helper.ts, profile-cell-publish-request.helper.ts: live read before replay and after the key lock; newest draft only",
+    "apps/portal/src/pages/platform/cohort-profiles/ProfileCells.tsx, ProfileCellEditor.tsx: menu page /platform-admin/profile-cells",
+    "features/feature-08-cohort-profiles.md FR-010 AC-J124-1..3",
+    "backend/src/cohort-profiles/profile-cell-operator.authority.ts: the in-transaction check reads both the purpose elevation and loadSessionElevation"
+   ],
+   "missing": [
+    "backend/src/cohort-profiles/operator-choices.service.ts profiles(): lists only profiles named by an admitted release manifest. With no manifest the screen can choose no profile, so a first cell set can only be drafted over HTTP. A product list of profile keys is needed (ProfileCells.tsx, OperatorChoices).",
+    "No product route lists evidence: ProfileCellEditor.tsx cannot set a new EVIDENCED cell, it only carries published ones.",
+    "No G3.3 decider row for ProfileCellWriteGuard: the census takes only TENANT_SCHOOL_RESOURCE entries (backend/src/common/tenancy/G3.3.catalogue-scope-census.spec-helper.ts:443) and these routes are platform scope. The two writes are already in the MFA_PROOF list (G3.3.first-half-operations.spec.ts:1155) and in separation-of-duty.census.spec.ts:708,1408."
+   ]
+  },
+  "J125 cohort membership": {
+   "FINAL": "yes",
+   "note": "Already built on the base; tests added for the same draft intent and the same publish intent from another person. Its in-transaction second-factor read is the purpose elevation (session_elevations), not loadSessionElevation: see provisional.",
+   "evidence": [
+    "backend/src/cohort-profiles/cohort-profiles.module.ts:86 roster authority bound",
+    "backend/src/cohort-profiles/cohort-memberships.controller.ts:80-101 both writes behind CohortMembershipWriteGuard",
+    "backend/src/cohort-profiles/cohort-membership-lifecycle.service.ts:88 and cohort-membership-publish.helper.ts:175 read again in the writing transaction",
+    "backend/src/cohort-profiles/cohort-membership-roster.repo-contract.test.ts:434-700 refusals and journey",
+    "apps/portal/src/pages/platform/cohort-profiles/MembershipChanges.tsx and .test.tsx"
+   ]
+  },
+  "second factor keeps the form": {
+   "FINAL": "yes",
+   "evidence": [
+    "ProfileCells.test.tsx: cancelled confirmation keeps the fields; lost answer resends one intent",
+    "useSteppedUpPost.ts (reused)"
+   ]
+  }
+ },
+ "tests": [
+  "backend jest src/cohort-profiles: Tests: 353 passed, 353 total (last code commit)",
+  "backend jest.repo-contract src/cohort-profiles: 90 passed, 1 failed of 91, three runs; after the last commit the profile-cell suites: Tests: 43 passed, 43 total",
+  "backend jest src/common src/cohort-profiles src/release-catalogue: 50 failed of 12321, no name the base lacks",
+  "backend jest src/ux-journeys/staging-operator-projection: 3 failed, 24 passed, 27 total (the base's three)",
+  "portal vitest, full suite: Test Files 13 failed | 3590 passed (3603); Tests 37 failed | 31544 passed (31581); the 13 files run on the base fail 39, mine 37, no new name",
+  "AC4: FR-010.everyBoundScreenEntry.test.tsx cases \"'/platform-admin/profile-cells': a person holding only 'profile.cells.draft_list' sees the entry and follows it\" and \"... holding everything but ... does not see the entry\" pass; ProfileCells.test.tsx passes",
+  "backend tsc: 0 errors; eslint on changed files: clean; gitleaks: no leaks",
+  "semgrep ratchet: not evaluated, 2 scan errors in untouched university repo-contract tests"
+ ],
+ "reds_by_name": [
+  "BASE operator-step-up-retry.repo-contract.test.ts: FR-061 platform duty-rule draft: refused, stepped up, retried under the same key, done once",
+  "BASE staging-operator-projection.INV-AUTHZ-045.spec.ts: three list-order failures (FR-094 AS-R10-AC2 before any write; bootstrap operator own screens; role ids need no manifest naming)",
+  "BASE 78 failing tests in 38 suites of release-catalogue, common, ux-journeys, tenancy-lifecycle, auth, cohort-profiles (full run on 5bc53dcc90)",
+  "BASE portal typecheck ratchet: 3 errors in src/pages/record-screens/recordApi.ts (6 before the projection writer ran); openapi.json lacks RegistrationRulesController operations and cannot be re-exported (nest build red)",
+  "BASE scripts/check-openapi-freshness.mjs: nest build fails on backend/src/common/testing/app-module-routes.spec-helper.ts:64,69 (jest unknown). openapi.json not re-exported; no route or DTO changed.",
+  "BASE scripts/census-pins.mjs --check: stale deciderCounts pins, identical to the base; no REFUSED line",
+  "BASE full portal suite, by file: FR-010.prototypeModulesAbsent, AssessmentsManagement.quiz-journey, AssessmentsManagement, RegistrationRulesPage, operations-census, screen-states, portal-capability-id-census, teacherEntries.declarations, g52-receipt-census, env-projection, no-api-service-worker-cache, portal-csv-guard, attendance-wrappers.openapi"
+ ],
+ "fixed_base_reds": [
+  "cohort-membership-roster.repo-contract.test.ts: both AC1 AC-B replay tests (test harness now recognises the closed PGlite socket by message; assertions unchanged)"
+ ],
+ "provisional": [
+  "Cell duties are the roster names release.profile_cells.draft and .publish, with a live platform grant and PLATFORM_TENANT_LIFECYCLE elevation.",
+  "Withdrawal is a new version with every cell UNAVAILABLE, drafted by one person and published by another; there is no one-person withdraw route. Drafting it needs the draft duty.",
+  "Only the newest draft of a profile key can be published.",
+  "The screen never types a profile key or an evidence reference.",
+  "Admitted-profile choices are now also readable by the two cell duties.",
+  "ProfileCellEditor.tsx Subject and Description are typed text (new content of a cell, not a reference to a listed record). If a subject must be picked from a list, that list is missing.",
+  "Cohort membership keeps its one second-factor read (purpose elevation, on the transaction); the added rule naming loadSessionElevation is applied to cells only."
+ ],
+ "generated": [
+  "apps/portal/src/tests/support/capability-ids.generated.json by scripts/generate-portal-capability-ids.mjs --write",
+  "backend/operation-catalogue.json by scripts/generate-operation-catalogue.mjs",
+  "packages/shared/src/api/generated/operations.ts by scripts/shared-ts-projection.mjs --write"
+ ],
+ "hand_written_lines": "see git diff --stat 5bc53dcc90..head, minus the generated file"
+}

@@ -1,4 +1,4 @@
-// P8-60 (INV-AUTHZ-554): the versions two operators publish over HTTP are the
+// P8-60, P8-65, P8-73 (INV-AUTHZ-554): the versions two operators publish over HTTP are the
 // versions a new school signs up against. One built application, its real global
 // and route guards, over the replayed migration chain. Stood in for: the
 // identity provider (HTTP, issuing tokens signed with the test secret), the
@@ -148,8 +148,8 @@ test('what two operators publish over HTTP is what a new school signs up against
     assert.deepEqual(data(reply).price, { status: 'unpublished' });
     return browser;
   }
-  const open = (browser, intent) => http().post(`${signup}/school`).set(browser).set('Idempotency-Key', intent)
-    .send({ name: 'Synthetic school', country_code: 'KE', institution_type: 'PRIMARY', topology: 'standalone',
+  const open = (browser, intent, name = 'Synthetic school') => http().post(`${signup}/school`).set(browser).set('Idempotency-Key', intent)
+    .send({ name, country_code: 'KE', institution_type: 'PRIMARY', topology: 'standalone',
       expected_student_count: 80, password });
 
   const founder = await confirmed('founder@example.test');
@@ -202,6 +202,48 @@ test('what two operators publish over HTTP is what a new school signs up against
     .send({ kind: 'region_map', effective_at: new Date(Date.now() + 60_000).toISOString(), intent_id: 'draft-stale', countries: { KE: 'KENYA' } });
   assert.deepEqual([stale.status, stale.body.error?.code], [403, 'LIFECYCLE.STEP_UP.REQUIRED'], JSON.stringify(stale.body));
   steppedUp.add(drafter.subject);
+
+  // P8-65 / P8-73: two schools sign up at the same time, from the same empty
+  // database. Each person's mail, session, price and rows stay their own.
+  async function registered(email) {
+    const boot = await http().post(`${signup}/bootstrap`).set(headers).send({}).expect(200);
+    const browser = { ...headers, Cookie: boot.headers['set-cookie'][0].split(';')[0], 'X-BP-CSRF': boot.headers['x-bp-csrf'] };
+    await http().post(`${signup}/register`).set(browser).send({ email, password }).expect(200);
+    return browser;
+  }
+  const emails = ['north@example.test', 'south@example.test'];
+  const [north, south] = await Promise.all(emails.map(registered));
+  const [northCode, southCode] = emails.map((email) => {
+    const message = mailbox.take(email);
+    assert.equal(message.to, email);
+    assert.equal(mailbox.take(email), null, 'one registration sends one message');
+    return message.text.match(/\d{6}/)[0];
+  });
+  if (northCode !== southCode) {
+    const crossed = await http().post(`${signup}/confirm`).set(south).send({ code: northCode });
+    assert.ok(crossed.status >= 400, `another person's code answered ${crossed.status}`);
+  }
+  await Promise.all([[north, northCode], [south, southCode]].map(([browser, code]) =>
+    http().post(`${signup}/confirm`).set(browser).send({ code }).expect(200)));
+  const opened = await Promise.all([open(north, 'idem-north', 'North school'), open(south, 'idem-south', 'South school')]);
+  for (const one of opened) assert.equal(one.status, 200, JSON.stringify(one.body));
+  const { rows: commits } = await pg.query(`SELECT verified_email, founder_subject, result FROM school_signup_commits
+    WHERE verified_email = ANY($1::text[]) ORDER BY verified_email`, [emails]);
+  assert.equal(commits.length, 2);
+  const [first, second] = commits;
+  assert.notEqual(first.founder_subject, second.founder_subject);
+  for (const key of ['tenantId', 'schoolId']) assert.notEqual(first.result[key], second.result[key]);
+  for (const [own, other, email] of [[first, second, emails[0]], [second, first, emails[1]]]) {
+    assert.equal(own.verified_email, email);
+    const tenant = own.result.tenantId;
+    const count = async (sql, values) => (await pg.query(sql, values)).rows[0].n;
+    // One priced offer and one trial record each, on the published terms.
+    const { rows: priced } = await pg.query('SELECT trial_days, terms_ref FROM commercial_offers WHERE tenant_id=$1', [tenant]);
+    assert.deepEqual(priced, [{ trial_days: 21, terms_ref: `trial-terms:${published.trial_terms};price-list:${published.price_list}` }]);
+    assert.equal(await count('SELECT count(*)::int n FROM school_trial_lifecycle WHERE tenant_id=$1', [tenant]), 1);
+    assert.equal(await count('SELECT count(*)::int n FROM access_grants WHERE tenant_id=$1 AND principal_id=$2', [tenant, other.founder_subject]), 0);
+    assert.ok(await count('SELECT count(*)::int n FROM access_grants WHERE tenant_id=$1 AND principal_id=$2', [tenant, own.founder_subject]) > 0);
+  }
 
   // Nobody else reaches the publication routes.
   // A grant with no roster duty admits no write.

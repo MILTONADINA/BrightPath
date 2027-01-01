@@ -63,6 +63,7 @@ const RegistrarDashboard = lazyWithRetry(() => import("@/pages/university/regist
 const DepartmentChairDashboard = lazyWithRetry(() => import("@/pages/university/department-chair/Dashboard"), "DepartmentChairDashboard");
 const DVCDashboard = lazyWithRetry(() => import("@/pages/university/dvc/Dashboard"), "DVCDashboard");
 const OfferingSectionMappingsPage = lazyWithRetry(() => import("@/pages/tertiary/offering-section-mappings/OfferingSectionMappingsPage"), "OfferingSectionMappingsPage");
+const OfferingApprovalsPage = lazyWithRetry(() => import("@/pages/tertiary/offering-approvals/OfferingApprovalsPage"), "OfferingApprovalsPage");
 const ResearchSupervisionPage = lazyWithRetry(() => import("@/pages/university/research-supervision/ResearchSupervisionPage"), "ResearchSupervisionPage");
 const CourseCataloguePage = lazyWithRetry(() => import("@/pages/university/course-catalogue/CourseCataloguePage"), "CourseCataloguePage");
 const AcademicStructurePage = lazyWithRetry(() => import("@/pages/university/AcademicStructurePage"), "AcademicStructurePage");
@@ -160,6 +161,7 @@ export const supportRoutes: RouteObject[] = [
   rbacRoute("/tertiary/offerings/publish", TertiaryOfferingPublicationPage),
   rbacRoute("/tertiary/catalogue", TertiaryCatalogueAuthoringPage),
   rbacRoute("/tertiary/offering-section-mappings", OfferingSectionMappingsPage),
+  rbacRoute("/tertiary/offering-approvals", OfferingApprovalsPage),
 
   // University Admin Routes
   rbacRoute("/university/vc/dashboard", VCDashboard),

@@ -21,7 +21,6 @@ import {
   fetchPrograms,
   createCourse,
   fetchCourses,
-  createCourseOffering,
   fetchCourseOfferings,
   enrollStudentInProgram,
   registerStudentForCourse,
@@ -221,22 +220,6 @@ describe('Tertiary API', () => {
       expect(mockGet).toHaveBeenNthCalledWith(2, '/university/course-offerings', {
         params: expect.objectContaining({ page: 2, limit: 100, search: 'biology' }),
       });
-    });
-  });
-
-  describe('createCourseOffering', () => {
-    it('creates a new course offering', async () => {
-      const input = {
-        course_id: 'co1',
-        academic_year_id: 'ay-1',
-        semester: 1,
-        is_active: true,
-      };
-      const created = { id: 'off1', tenant_id: 't1', current_enrollment: 0, created_at: '', updated_at: '', ...input };
-      mockPost.mockResolvedValue({ data: created });
-      const result = await createCourseOffering(input);
-      expect(mockPost).toHaveBeenCalledWith('/university/course-offerings', input);
-      expect(result.id).toBe('off1');
     });
   });
 

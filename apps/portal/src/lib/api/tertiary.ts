@@ -167,16 +167,6 @@ export async function fetchCourses(level?: number): Promise<Course[]> {
 }
 
 /**
- * Create course offering
- */
-export async function createCourseOffering(
-  input: Omit<CourseOffering, 'id' | 'tenant_id' | 'current_enrollment' | 'created_at' | 'updated_at'>
-): Promise<CourseOffering> {
-  const { data } = await backendApi.post<CourseOffering>('/university/course-offerings', input);
-  return data;
-}
-
-/**
  * Enroll student in program
  */
 export async function enrollStudentInProgram(

@@ -166395,7 +166395,7 @@
                       ]
                     },
                     "data": {
-                      "$ref": "#/components/schemas/MappingChoicePageView"
+                      "$ref": "#/components/schemas/UnlinkedOfferingPageView"
                     },
                     "message": {
                       "type": "string"
@@ -347883,6 +347883,58 @@
           "next_cursor",
           "pagination",
           "items"
+        ]
+      },
+      "UnlinkedOfferingChoiceView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "academic_year_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "semester": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "academic_year_id",
+          "semester"
+        ]
+      },
+      "UnlinkedOfferingPageView": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UnlinkedOfferingChoiceView"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          },
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "pagination"
         ]
       },
       "OfferingSectionMappingView": {

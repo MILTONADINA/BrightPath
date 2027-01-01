@@ -8,15 +8,18 @@ import Typography from '@mui/material/Typography';
 import { ReadFailure } from '@/components/tertiary/request-feedback';
 import type { KeysetPage, MappingChoice } from '@/lib/api/tertiary-offering-section-mappings';
 
-interface Props {
+interface Props<T> {
   label: string;
   queryKey: readonly string[];
-  load: (cursor: string | null) => Promise<KeysetPage<MappingChoice>>;
+  load: (cursor: string | null) => Promise<KeysetPage<T>>;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (value: string, item?: T) => void;
+  /** Adds a "None" choice and does not require one. */
+  optional?: boolean;
 }
 
-export function ChoiceSelect({ label, queryKey, load, value, onChange }: Props) {
+export function ChoiceSelect<T extends MappingChoice>(props: Props<T>) {
+  const { label, queryKey, load, value, onChange, optional } = props;
   const choices = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => load(pageParam),
@@ -30,7 +33,11 @@ export function ChoiceSelect({ label, queryKey, load, value, onChange }: Props) 
 
   return (
     <Box sx={{ display: 'grid', gap: 1 }}>
-      <TextField select required label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+      <TextField select required={!optional} label={label} value={value} onChange={(e) =>
+          onChange(e.target.value, items.find((item) => item.id === e.target.value))
+        }
+      >
+        {optional && <MenuItem value="">None</MenuItem>}
         {items.map((item) => (
           <MenuItem key={item.id} value={item.id}>{item.label}</MenuItem>
         ))}

@@ -9,7 +9,10 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProjectedResponse } from '../common/validation/response-projection';
 import { PrismaService } from '../prisma/prisma.service';
-import { OfferingSchoolQueryDto } from './dto/tertiary-offering-draft.dto';
+import {
+  OfferingSchoolQueryDto,
+  UnlinkedOfferingPageView,
+} from './dto/tertiary-offering-draft.dto';
 import {
   MappingChoicePageView,
   OfferingSectionMappingPageView,
@@ -73,7 +76,7 @@ export class TertiaryOfferingDraftChoicesController {
   @Get('unlinked-offerings')
   @CourseDuties(DRAFT)
   @ApiOperation({ summary: 'List stored offerings that name no course yet' })
-  @ProjectedResponse(MappingChoicePageView)
+  @ProjectedResponse(UnlinkedOfferingPageView)
   unlinked(
     @Query() query: OfferingSchoolQueryDto,
     @Req() req: RoleScopedRequest,

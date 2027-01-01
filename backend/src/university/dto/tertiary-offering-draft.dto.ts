@@ -83,3 +83,20 @@ export class CourseOfferingDraftPageView {
   @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
   @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
 }
+
+export class UnlinkedOfferingChoiceView {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty() label!: string;
+  @ApiProperty({ format: 'uuid' }) academic_year_id!: string;
+  @ApiProperty() semester!: number;
+}
+
+export class UnlinkedOfferingPageView {
+  @ApiProperty({
+    type: [UnlinkedOfferingChoiceView],
+    maxItems: MAPPING_PAGE_MAX,
+  })
+  items!: UnlinkedOfferingChoiceView[];
+  @ApiProperty({ type: String, nullable: true }) next_cursor!: string | null;
+  @ApiProperty({ enum: ['LIVE_KEYSET'] }) pagination!: 'LIVE_KEYSET';
+}

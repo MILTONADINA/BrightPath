@@ -235,6 +235,9 @@ describe('FR-010 prototype modules stay absent', () => {
       // Reviewed (feature 89 FR-021): OfferingSectionMappingsPage calls only the
       // mapping routes, @AdmitsSchoolGrant('academic.timetable.manage').
       ['/tertiary/offering-section-mappings', 'academic.timetable.manage'],
+      // Reviewed (FR-021): OfferingApprovalsPage calls only the draft, publish and
+      // confirm routes, each admitted by a stored offering grant.
+      ['/tertiary/offering-approvals', 'tertiary.course_offering.draft'],
       ['/platform-admin/cohort-members', 'release.cohort_membership.draft_list'],
     ]);
     for (const item of prototypeItems) {

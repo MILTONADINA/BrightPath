@@ -5,6 +5,7 @@ export interface OfferingSectionMapping {
   id: string;
   offering_label: string;
   class_section_name: string;
+  confirmed_at: string | null;
 }
 
 export interface MappingChoice {

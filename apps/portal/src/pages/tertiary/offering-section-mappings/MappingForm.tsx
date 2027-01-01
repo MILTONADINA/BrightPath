@@ -10,23 +10,19 @@ import {
   listMappableSections,
 } from '@/lib/api/tertiary-offering-section-mappings';
 import { ChoiceSelect } from './ChoiceSelect';
+import { useContentIntent } from './useContentIntent';
 
 export function MappingForm({ organizationId }: { organizationId: string }) {
   const client = useQueryClient();
   const [offeringId, setOfferingId] = useState('');
   const [sectionId, setSectionId] = useState('');
-  // One intent per chosen pair, so a retry after a lost response is the same act.
-  const [intentId, setIntentId] = useState(() => crypto.randomUUID());
-  const choose = (set: (value: string) => void) => (value: string) => {
-    set(value);
-    setIntentId(crypto.randomUUID());
-  };
+  const { intentFor, forget } = useContentIntent();
   const save = useMutation({
     mutationFn: createMapping,
     onSuccess: async () => {
       setOfferingId('');
       setSectionId('');
-      setIntentId(crypto.randomUUID());
+      forget();
       await client.invalidateQueries({ queryKey: ['offering-section-mappings'] });
     },
   });
@@ -34,7 +30,7 @@ export function MappingForm({ organizationId }: { organizationId: string }) {
     event.preventDefault();
     save.mutate({
       organization_id: organizationId,
-      intent_id: intentId,
+      intent_id: intentFor([organizationId, offeringId, sectionId]),
       offering_id: offeringId,
       class_section_id: sectionId,
     });
@@ -47,17 +43,19 @@ export function MappingForm({ organizationId }: { organizationId: string }) {
         queryKey={['offering-section-choices', 'offerings', organizationId]}
         load={(cursor) => listMappableOfferings(organizationId, cursor)}
         value={offeringId}
-        onChange={choose(setOfferingId)}
+        onChange={setOfferingId}
       />
       <ChoiceSelect
         label="Class section"
         queryKey={['offering-section-choices', 'sections', organizationId]}
         load={(cursor) => listMappableSections(organizationId, cursor)}
         value={sectionId}
-        onChange={choose(setSectionId)}
+        onChange={setSectionId}
       />
       <WriteFailure error={save.error} />
-      {save.isSuccess && <Typography role="status">Saved.</Typography>}
+      {save.isSuccess && (
+        <Typography role="status">Saved. It takes effect when another person confirms it.</Typography>
+      )}
       <Button
         type="submit"
         variant="contained"

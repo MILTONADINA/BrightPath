@@ -78,6 +78,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // BM-242 J103: structure duty is pending, not released. merge-receipts/verifier-j103-902cfa1542.json
   // supervisor ruling 2026-12-23, owner confirms before main
   '/university/academic-structure',
+  // J086: the offering operations are pending, on no release list. merge-receipts/verifier-b0101-offerings-j086.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  '/tertiary/offering-approvals',
   // Feature 24 SV-8, SV-10: the school type pick is on no release list.
   '/owner/schools/institution-type',
   // Feature 24 SV-5: the school variant list is on no release list.

@@ -204,6 +204,8 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/platform-admin/approve-inventory': 'ops.signal_inventory.approve',
   // J086: every /tertiary/offering-section-mappings route needs this stored grant.
   '/tertiary/offering-section-mappings': 'academic.timetable.manage',
+  // J086: drafting an offering; the publishing duty reads the same page (below).
+  '/tertiary/offering-approvals': 'tertiary.course_offering.draft',
   '/platform-admin/cohort-members': 'release.cohort_membership.draft_list',
   // P1-3: ClassesManagement reads /classes/form/* and posts /classes, both under
   // the BP-ACADEMIC-COHORT-001 school grant. Appended last: no grant home moves.
@@ -224,6 +226,7 @@ export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]
   '/admin/core-subjects': ['academic.subject.read', 'academic.subject_catalogue.draft_list'],
   '/finance/collection/fee-drafts': 'BP-FEE-POLICY-PUBLISH-001',
   '/university/course-catalogue': 'university.course.publish',
+  '/tertiary/offering-approvals': 'tertiary.course_offering.publish',
   // The other drafting grants, and the named approvers (FR-019, SR-010).
   '/records/learners': [
     'activity.participation.record',

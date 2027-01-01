@@ -71,6 +71,18 @@ describe('FR-021 offering section mappings', () => {
     );
   });
 
+  it('says a mapping waits for a second person until it is confirmed', async () => {
+    const row = { id: 'm-1', offering_label: 'BIT101 Networks', class_section_name: 'Year 1 A' };
+    api.get.mockImplementation(async (url: string) =>
+      url === `${HREF}/schools/school-1`
+        ? page([{ ...row, confirmed_at: null }, { ...row, id: 'm-2', confirmed_at: '2027-01-01T00:00:00Z' }])
+        : page([]),
+    );
+    show();
+    expect(await screen.findByText('Awaiting confirmation by another person')).toBeTruthy();
+    expect(screen.getByText('In force')).toBeTruthy();
+  });
+
   it('does not show a failed read as an empty list', async () => {
     api.get.mockRejectedValue(new Error('offline'));
     show();

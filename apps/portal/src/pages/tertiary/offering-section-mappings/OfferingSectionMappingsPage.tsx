@@ -41,6 +41,9 @@ function Mappings({ organizationId }: { organizationId: string }) {
           <CardContent sx={{ display: 'grid', gap: 1 }}>
             <Typography variant="h6" component="h3">{mapping.offering_label}</Typography>
             <Typography variant="body2">{`Class section: ${mapping.class_section_name}`}</Typography>
+            <Typography variant="body2">
+              {mapping.confirmed_at ? 'In force' : 'Awaiting confirmation by another person'}
+            </Typography>
             <Button
               variant="outlined"
               disabled={end.isPending}
@@ -73,8 +76,8 @@ export default function OfferingSectionMappingsPage() {
       {organizationId ? (
         <>
           <Typography variant="h5" component="h2">Map an offering</Typography>
-          <MappingForm organizationId={organizationId} />
-          <Typography variant="h5" component="h2">Mappings in force</Typography>
+          <MappingForm key={organizationId} organizationId={organizationId} />
+          <Typography variant="h5" component="h2">Mappings</Typography>
           <Mappings organizationId={organizationId} />
         </>
       ) : (

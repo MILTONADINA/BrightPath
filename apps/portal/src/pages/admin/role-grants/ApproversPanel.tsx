@@ -3,8 +3,9 @@
  * step-up. The server authorizes each call; its refusal is shown with its code.
  */
 import { useEffect, useState } from 'react';
+import { BlockOutlined } from '@mui/icons-material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Box, Button, Skeleton, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Chip, Skeleton, Stack, TextField, Typography } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStepUp } from '@/components/web-session/useStepUp';
 import { useUnsavedInputGuard } from '@/hooks/useUnsavedInputGuard';
@@ -70,7 +71,7 @@ export function ApproversPanel({ school, canWithdraw }: { school: string; canWit
     setLastRequest(request);
     mutation.mutate(request);
   };
-  const current = (approvers.data?.items ?? []).filter((n) => n.state === 'ACTIVE' || n.state === 'SCHEDULED');
+  const current = (approvers.data?.items ?? []).filter((n) => n.state !== 'ENDED' && n.state !== 'WITHDRAWN');
   const families = (approvers.data?.families ?? []).filter((family) =>
     familyLabel(family).toLowerCase().includes(filter.trim().toLowerCase())
   );
@@ -125,6 +126,7 @@ export function ApproversPanel({ school, canWithdraw }: { school: string; canWit
                           {n.state === 'SCHEDULED' ? `, from ${day(n.effective_from)}` : ''}
                           {n.effective_to ? `, until ${day(n.effective_to)}` : ''}
                         </Typography>
+                        {n.state === 'NOT_ACTIVE' && <Chip size="small" icon={<BlockOutlined />} label="Not active" />}
                         {canWithdraw && (
                           <Button disabled={!online || pending} onClick={() => setWithdrawing(n)}>
                             Withdraw {nameOf(n)}

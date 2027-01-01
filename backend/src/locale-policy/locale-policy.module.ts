@@ -12,6 +12,7 @@ import { LocalePolicyRightsAuthorityService } from './locale-policy-rights-autho
 import { LocalePolicyRightsIntakeService } from './locale-policy-rights-intake.service';
 import { LocalePolicyRightsController } from './locale-policy-rights.controller';
 import { LocalePolicySafeguardingBoundaryGuard } from './locale-policy-safeguarding-boundary.guard';
+import { LocalePolicySchoolVariantsController } from './locale-policy-school-variants.controller';
 import { LocalePolicySubjectController } from './locale-policy-subject.controller';
 import { LocalePolicySubjectInForceController } from './locale-policy-subject-in-force.controller';
 import { LocalePolicySubjectService } from './locale-policy-subject.service';
@@ -24,6 +25,7 @@ import { LocalePolicySubjectService } from './locale-policy-subject.service';
 @Module({
   imports: [PrismaModule],
   controllers: [
+    LocalePolicySchoolVariantsController,
     LocalePolicyLevelStructureController,
     // Before LocalePolicySubjectController: `in-force` must not match `:id`.
     LocalePolicySubjectInForceController,

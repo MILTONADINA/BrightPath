@@ -19,7 +19,7 @@ part 'approver_nomination_dto.g.dart';
 /// * [namedBy]
 /// * [effectiveFrom]
 /// * [effectiveTo]
-/// * [state]
+/// * [state] - NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are
 /// * [withdrawnAt]
 /// * [withdrawalReason]
 /// * [supersedesId]
@@ -48,9 +48,10 @@ abstract class ApproverNominationDto
   @BuiltValueField(wireName: r'effective_to')
   DateTime? get effectiveTo;
 
+  /// NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are
   @BuiltValueField(wireName: r'state')
   ApproverNominationDtoStateEnum get state;
-  // enum stateEnum {  SCHEDULED,  ACTIVE,  ENDED,  WITHDRAWN,  };
+  // enum stateEnum {  SCHEDULED,  ACTIVE,  ENDED,  WITHDRAWN,  NOT_ACTIVE,  };
 
   @BuiltValueField(wireName: r'withdrawn_at')
   DateTime? get withdrawnAt;
@@ -292,18 +293,30 @@ class _$ApproverNominationDtoSerializer
 }
 
 class ApproverNominationDtoStateEnum extends EnumClass {
+  /// NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are
   @BuiltValueEnumConst(wireName: r'SCHEDULED')
   static const ApproverNominationDtoStateEnum SCHEDULED =
       _$approverNominationDtoStateEnum_SCHEDULED;
+
+  /// NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are
   @BuiltValueEnumConst(wireName: r'ACTIVE')
   static const ApproverNominationDtoStateEnum ACTIVE =
       _$approverNominationDtoStateEnum_ACTIVE;
+
+  /// NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are
   @BuiltValueEnumConst(wireName: r'ENDED')
   static const ApproverNominationDtoStateEnum ENDED =
       _$approverNominationDtoStateEnum_ENDED;
+
+  /// NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are
   @BuiltValueEnumConst(wireName: r'WITHDRAWN')
   static const ApproverNominationDtoStateEnum WITHDRAWN =
       _$approverNominationDtoStateEnum_WITHDRAWN;
+
+  /// NOT_ACTIVE: not ended or withdrawn, but the person is not now an active member of the school, so it counts for nothing until they are
+  @BuiltValueEnumConst(wireName: r'NOT_ACTIVE')
+  static const ApproverNominationDtoStateEnum NOT_ACTIVE =
+      _$approverNominationDtoStateEnum_NOT_ACTIVE;
 
   static Serializer<ApproverNominationDtoStateEnum> get serializer =>
       _$approverNominationDtoStateEnumSerializer;

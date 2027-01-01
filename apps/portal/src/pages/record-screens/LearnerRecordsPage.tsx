@@ -29,6 +29,7 @@ import { useChoiceLabels } from './useChoiceLabels';
 import { useRecordAction } from './useRecordAction';
 import { LearnerRecordForm } from './LearnerRecordForm';
 import { LearnerDraftReview } from './LearnerDraftReview';
+import { NewTeamDialog } from './NewTeamDialog';
 import { RevokeDialog } from './RevokeDialog';
 import { useFirstOpenTab } from './useFirstOpenTab';
 import { FAMILIES, type LearnerFamily, type LearnerRecordRow } from './learnerRecordsModel';
@@ -199,6 +200,7 @@ function FamilyRecords({
 export default function LearnerRecordsPage() {
   const online = useOnline();
   const { current: family, pick, refused } = useFirstOpenTab(FAMILY_KEYS);
+  const [creatingTeam, setCreatingTeam] = useState(false);
   return (
     <Box component="main" aria-labelledby="learner-records-title" sx={{ p: { xs: 2, md: 3 } }}>
       <Typography id="learner-records-title" variant="h4" component="h1" gutterBottom>
@@ -215,6 +217,17 @@ export default function LearnerRecordsPage() {
           <Tab key={key} value={key} label={FAMILIES[key].title} />
         ))}
       </Tabs>
+      {family === 'sports-team-membership' && (
+        <Button
+          variant="outlined"
+          disabled={!online}
+          onClick={() => setCreatingTeam(true)}
+          sx={{ mb: 2, minHeight: 48 }}
+        >
+          New team
+        </Button>
+      )}
+      <NewTeamDialog open={creatingTeam} online={online} onClose={() => setCreatingTeam(false)} />
       <FamilyRecords key={family} family={family} online={online} onRefused={refused} />
     </Box>
   );

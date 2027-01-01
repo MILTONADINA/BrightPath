@@ -106,6 +106,7 @@ describe('ActivitiesController', () => {
   const tenantWideScope = { tenantWide: true, organizationIds: [] };
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    tenantId: 'tenant-1',
     organizationScope: tenantWideScope,
   } as any;
   const mockReqNoTenant = {
@@ -662,14 +663,14 @@ describe('ActivitiesController', () => {
   });
 
   describe('createSportsTeam', () => {
-    it('should call service.createSportsTeam with tenant and dto', () => {
+    it('should call service.createSportsTeam with the admitted actor and dto', () => {
       const dto = { name: 'Football A' } as any;
       mockActivitiesService.createSportsTeam.mockResolvedValue({
         id: 'team-1',
       });
       const result = controller.createSportsTeam(dto, mockReq);
       expect(mockActivitiesService.createSportsTeam).toHaveBeenCalledWith(
-        'tenant-1',
+        { tenantId: 'tenant-1', userId: 'user-1' },
         dto,
       );
       return expect(result).resolves.toEqual({ id: 'team-1' });
@@ -1564,7 +1565,7 @@ describe('ActivitiesController', () => {
     it('createSportsTeam with tenant present', () => {
       controller.createSportsTeam({} as any, mockReq);
       expect(mockActivitiesService.createSportsTeam).toHaveBeenCalledWith(
-        'tenant-1',
+        { tenantId: 'tenant-1', userId: 'user-1' },
         {},
       );
     });

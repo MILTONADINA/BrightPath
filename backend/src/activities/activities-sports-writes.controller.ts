@@ -22,9 +22,11 @@ import { ActivitiesSportsFacadeService } from './activities-sports-facade.servic
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
+import { AdmitsSchoolGrant } from '../auth/role-grants/school-grant-door.helper';
+import { schoolGrantActor } from '../common/school-grant-actor.helper';
 import {
-  ACTIVITIES_MANAGER_ROLES,
   ACTIVITIES_OPERATOR_ROLES,
+  SPORTS_TEAM_MANAGE_CAPABILITY,
 } from './activities-access';
 import {
   CreateSportsTeamDto,
@@ -55,7 +57,7 @@ export class ActivitiesSportsWritesController {
   constructor(private readonly sportsFacade: ActivitiesSportsFacadeService) {}
 
   @Post('sports/teams')
-  @Roles(...ACTIVITIES_MANAGER_ROLES)
+  @AdmitsSchoolGrant(SPORTS_TEAM_MANAGE_CAPABILITY)
   @ApiOperation({
     summary: 'Create a sports team',
     // INV-CONTRACT-032: keep the released operationId (generated clients name methods from it)
@@ -66,9 +68,13 @@ export class ActivitiesSportsWritesController {
     @Body() dto: CreateSportsTeamDto,
     @Req() req: RoleScopedRequest,
   ): Promise<ActivitiesSportsTeamViewDto> {
-    assertTenantWideOrganizationScope(req.organizationScope);
-    const tenantId = requireTenantId(req.user?.tenant_id);
-    return this.sportsFacade.createSportsTeam(tenantId, dto);
+    // FR-024: the stored school grant is the authority; the role label alone
+    // admits nothing, and the handler reads only the admitted actor.
+    const actor = schoolGrantActor(req);
+    return this.sportsFacade.createSportsTeam(
+      { tenantId: actor.tenantId, userId: actor.userId },
+      dto,
+    );
   }
 
   @Post('sports/events')

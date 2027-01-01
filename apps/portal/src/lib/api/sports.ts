@@ -25,8 +25,23 @@ export interface SportsTeam {
   name: string;
   sport: string;
   category?: string | null;
+  season?: string | null;
   coach_id?: string | null;
   sports_team_members?: { id: string; status: string }[];
+}
+
+/**
+ * J095: the "New team" form payload. `intent_id` is one id per content: the
+ * server replays it instead of creating the team twice, so a second-factor
+ * step, a lost response or a retry answers with the first team.
+ */
+export interface CreateSportsTeamInput {
+  name: string;
+  sport: string;
+  category?: string;
+  coach_id?: string;
+  season?: string;
+  intent_id: string;
 }
 
 export interface SportsEvent {
@@ -105,7 +120,7 @@ export async function fetchSportsTeams(
  * Create a sports team.
  */
 export async function createSportsTeam(
-  input: Omit<SportsTeam, 'id' | 'tenant_id'>
+  input: CreateSportsTeamInput
 ): Promise<SportsTeam> {
   const { data } = await backendApi.post<SportsTeam>(
     '/activities/sports/teams',

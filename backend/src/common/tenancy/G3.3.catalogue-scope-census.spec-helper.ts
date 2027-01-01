@@ -51,6 +51,7 @@ import { ReportCardDeliveryPolicyController } from '../../record-boundaries/repo
 import { DepartmentMembershipController } from '../../departments/school-records/department-membership.controller';
 import { SubjectAssignmentController } from '../../hod/subject-assignments/subject-assignment.controller';
 import { MilestoneDefinitionController } from '../../institution/services/milestone-definitions/milestone-definition.controller';
+import { LmsAccessGuard } from '../../lms/access-grants/access-guard';
 import { LearnerRecordController } from '../../students/learner-records/learner-record.controller';
 import { OwnerContractController } from '../../platform/owner-contract.controller';
 
@@ -66,6 +67,11 @@ type Decider =
   // RolesGuard with no role declared: only its school-grant door admits.
   | 'SchoolGrantDoor'
   | 'TvetCompetencyReadGuard'
+  // J145/J146: the school-named approver of the family at the acting school,
+  // asked again by the service after the school grant lock.
+  // Review file: merge-receipts/verifier-old-access-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  | 'LmsAccessGuard'
   | 'FinanceCollectionCapabilityGuard'
   | 'FinanceAdjustmentsAdmissionGuard'
   | 'LocalePolicyCapabilityGuard'
@@ -193,6 +199,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'SchoolGrantDoor';
   if (guards.includes(TvetCompetencyReadGuard))
     return 'TvetCompetencyReadGuard';
+  if (guards.includes(LmsAccessGuard)) return 'LmsAccessGuard';
   if (guards.includes(FinanceCollectionCapabilityGuard))
     return 'FinanceCollectionCapabilityGuard';
   if (guards.includes(FinanceAdjustmentsAdmissionGuard))

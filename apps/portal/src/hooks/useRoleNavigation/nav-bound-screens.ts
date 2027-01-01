@@ -10,7 +10,6 @@ import AddBusinessIcon from "@mui/icons-material/AddBusiness";
 import AssessmentIcon from "@mui/icons-material/Assessment";
 import DomainIcon from "@mui/icons-material/Domain";
 import EscalatorWarningIcon from "@mui/icons-material/EscalatorWarning";
-import GavelIcon from "@mui/icons-material/Gavel";
 import AssignmentIndIcon from "@mui/icons-material/AssignmentInd";
 import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import BedtimeIcon from "@mui/icons-material/Bedtime";

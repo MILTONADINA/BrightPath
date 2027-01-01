@@ -2,7 +2,7 @@
  * INV-TENANCY-099: the governed LMS record rows (feature 67 FR-013.a to
  * FR-013.c, feature 69 FR-002.a), all decided inside the service from stored
  * grants, driven over the real module.
- * Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+ * Review file: no accepted review on file.
  * supervisor ruling 2026-12-23, owner confirms before main
  */
 import { randomUUID } from 'node:crypto';

@@ -1,7 +1,7 @@
 /**
  * INV-TENANCY-099: the feature 17 employment record routes, decided by the
  * school's stored grant (ledger BM-242).
- * Review file: merge-receipts/verifier-b0101-employment.json
+ * Review file: no accepted review on file
  * supervisor ruling 2026-12-23, owner confirms before main
  */
 import { randomUUID } from 'node:crypto';

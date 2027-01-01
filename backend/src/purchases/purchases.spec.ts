@@ -598,7 +598,14 @@ describe('J109/J110', () => {
           capabilities: new Set<string>(),
           takenAt: new Date().toISOString(),
         });
-        return view(db, TENANT_A, { id: 'cached' }, req);
+        return view(
+          db,
+          TENANT_A,
+          { id: 'cached' },
+          {
+            switchToHttp: () => ({ getRequest: () => req }),
+          },
+        );
       };
       const finder = jest.fn().mockResolvedValue({ id: request_id });
       const original = (db[table] as { findFirst?: jest.Mock }).findFirst;

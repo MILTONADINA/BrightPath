@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import type { Request } from 'express';
 import { NamedApproverService } from '../approver-grants/named-approver.service';
 import type { SchoolCapabilityRequest } from '../auth/role-grants/school-capability.guard';
 import type { ReplayView } from '../common/interceptors/idempotency.interceptor';
@@ -32,9 +33,12 @@ function replayed<Body extends { intent_id: string }>({
   approves,
   stored,
 }: Replay<Body>): ReplayView {
-  return (prisma, _tenantId, cached, request) =>
-    refusedWhole(() =>
-      prisma.$transaction(async (tx) => {
+  return (prisma, _tenantId, cached, context) =>
+    refusedWhole(() => {
+      const request = context?.switchToHttp().getRequest<Request>();
+      // No request to judge the duty by: the stored answer is not given.
+      if (!request) throw new ForbiddenException('Not recorded at this school');
+      return prisma.$transaction(async (tx) => {
         const who = actor(request as unknown as SchoolCapabilityRequest);
         const body = request.body as Body;
         const nomination = approves(body);
@@ -52,8 +56,8 @@ function replayed<Body extends { intent_id: string }>({
         if (!(await stored(tx, { ...who.scope, intent_id: body.intent_id })))
           throw new ForbiddenException('Not recorded at this school');
         return cached;
-      }),
-    );
+      });
+    });
 }
 
 export const submitReplay = replayed<{ intent_id: string }>({

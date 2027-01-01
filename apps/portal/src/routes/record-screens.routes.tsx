@@ -17,9 +17,9 @@ const ParticipationDefinitionsPage = lazyWithRetry(
   'ParticipationDefinitionsPage',
 );
 
-const GovernedRecordsPage = lazyWithRetry(
+const LmsGovernedRecordsPage = lazyWithRetry(
   () => import('@/pages/lms/governed/GovernedRecordsPage'),
-  'GovernedRecordsPage',
+  'LmsGovernedRecordsPage',
 );
 
 export const recordScreenRoutes: RouteObject[] = [
@@ -29,7 +29,7 @@ export const recordScreenRoutes: RouteObject[] = [
   rbacRoute('/platform-admin/job-retention', GovernedRecordsPage),
   rbacRoute('/records/learners', LearnerRecordsPage),
   rbacRoute('/records/learning-access', LearningAccessPage),
-  rbacRoute('/lms/governed-records', GovernedRecordsPage),
+  rbacRoute('/lms/governed-records', LmsGovernedRecordsPage),
   rbacRoute('/records/staff', StaffRecordsPage),
   rbacRoute('/records/participation-indicators', ParticipationDefinitionsPage),
 ];

@@ -102,7 +102,7 @@ const PENDING_REGISTRATION = [
   })),
   // J109/J110 have no registered procurement row; BM-242, pending review
   // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
-  // Review: merge-receipts/verifier-b0101-procurement-2.json
+  // Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'finance.supplier.list',
@@ -357,7 +357,7 @@ const PENDING_REGISTRATION = [
   })),
   // PENDING REGISTRATION: guard rounds with a school and the issue pickers
   // (feature 33, b0101). No register row names them; on no release list.
-  // Review file: merge-receipts/verifier-b0101-facilities.json,
+  // Review file: no accepted review on file,
   // supervisor ruling 2026-12-23, owner confirms before main
   ...(
     [
@@ -485,7 +485,7 @@ const PENDING_REGISTRATION = [
   // PENDING REGISTRATION: the work-order type drafts and their publication
   // (feature 33 FR-017). Ledger BM-242. Reason: no registered id covers a type
   // draft and a list A id would grow a release list. Review:
-  // merge-receipts/verifier-b0101-facilities.json,
+  // no accepted review on file,
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'facility.workorder_type.draft.create',
@@ -509,7 +509,7 @@ const PENDING_REGISTRATION = [
   // PENDING REGISTRATION: the work-order list the site-safety screen picks from
   // (feature 33 AC-J133-3). Ledger BM-242. Reason: the list had no catalogue
   // row and a list A id would grow a release list. Review:
-  // merge-receipts/verifier-b0101-facilities.json,
+  // no accepted review on file,
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     operation: 'facility.workorder.read',

@@ -199,11 +199,11 @@ describe('FR-010 prototype modules stay absent', () => {
       ['/records/lms-governance', 'lms.governance.lms_capability_profile.manage'],
       ['/records/staff', 'department.manage'],
       // BM-242: the grant-only funds page in non-release builds.
-      // merge-receipts/verifier-alumni-funds-7e919396be.json
+      // no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/funds', 'finance.fund.allocate'],
       // J175: ContributionLinks calls only the finance-links routes of this grant.
-      // merge-receipts/verifier-b0101-j175-finish.json
+      // no accepted review on file
       // supervisor ruling 2026-12-23, owner confirms before main
       ['/finance/contribution-links', 'alumni.contribution.link-finance'],
       ['/records/participation-indicators', 'analytics.participation_definition.version_list'],

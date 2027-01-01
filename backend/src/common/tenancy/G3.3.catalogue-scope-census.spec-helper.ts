@@ -10,9 +10,7 @@ import { RecruitmentReadCapabilityGuard } from '../../recruitment/recruitment-re
 import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { EmploymentCapabilityGuard } from '../../staff/employment-relationships-capability.guard';
 import { SchoolCapabilityGuard } from '../../auth/role-grants/school-capability.guard';
-import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { RetainedReportDataGuard } from '../../sync/retained-report-data.guard';
-import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { FinanceStudentStatementGuard } from '../../finance/finance-student-statement.guard';
 import { SCHOOL_GRANT_DOOR_KEY } from '../../auth/role-grants/school-grant-door.helper';
 import { ROLES_KEY } from '../../auth/roles.decorator';
@@ -66,7 +64,6 @@ import {
   routeGuards,
   type CompiledRoute,
 } from '../testing/app-module-routes.spec-helper';
-import { StoredSchoolCapabilityGuard } from '../../auth/role-grants/stored-school-capability.guard';
 import { CountryProfilesController } from '../../settings/country-profiles.controller';
 import { SecurityOperationsCapabilityGuard } from '../../security-ops/security-operations-capability.guard';
 import { SecurityRoundAssignmentsController } from '../../security-ops/security-round-assignments.controller';
@@ -165,7 +162,7 @@ type Decider =
   | 'SectionLinkServiceAuthority'
   // Governed LMS records (feature 67 FR-013, feature 69 FR-002.a): the named
   // capability or the school-named approver, asked inside the service.
-  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'LmsGovernedRecordsAuthority'
   // Path school guard, then the live school_administrator grant at that school
@@ -188,7 +185,7 @@ type Decider =
   // In-handler: the school-named round approver (security.round_assignments).
   | 'SecurityRoundApproverHandler'
   // Sign-in only; the service admits by the stored security.round.record grant.
-  // b0101 facilities. Review file: merge-receipts/verifier-b0101-facilities.json.
+  // b0101 facilities. Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   | 'SecurityRoundSchoolGrant'
   // RolesGuard over record-boundary roles (no role holds them today), then the
@@ -334,7 +331,7 @@ export function deciderOf(r: CompiledRoute): Decider | 'NONE' {
     return 'SectionLinkServiceAuthority';
   if (ASSIGNMENT_CONTROLLERS.includes(r.controller))
     return 'AssignmentNamedApprover';
-  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   if (
     r.controller === LmsGovernedRecordsController ||

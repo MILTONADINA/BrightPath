@@ -1,4 +1,3 @@
-import type { Prisma } from '@prisma/client';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import type { Request } from 'express';
@@ -59,7 +58,6 @@ export interface TenancyLifecycleStepUpPort {
     purpose: TenancyLifecycleCapability,
     request?: Request,
     /** Asked again inside the writing transaction, after its locks. */
-    tx?: Prisma.TransactionClient,
     tx?: Prisma.TransactionClient,
   ): Promise<boolean>;
 }

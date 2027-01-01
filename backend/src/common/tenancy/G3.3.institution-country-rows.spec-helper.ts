@@ -2,7 +2,7 @@
  * INV-TENANCY-099: institution creation (feature 62) and the country profile
  * catalogue and school reads (feature 11, P5-44). The real guard, controller
  * and service decide over doubles that honour the where they are sent.
- * merge-receipts/verifier-b0101-institution-setup.json; supervisor ruling
+ * no accepted review on file; supervisor ruling
  * 2026-12-23, owner confirms before main.
  */
 import { attachSnapshot } from '../../auth-ceremonies/authorization-snapshot.helper';

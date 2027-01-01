@@ -249,14 +249,14 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: [AUTHORITY_DRAFT_PROOF],
   },
   // Feature 17 employment records. Ledger BM-242.
-  // Review file: merge-receipts/verifier-b0101-employment.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   ...['exit_cancel', 'link_propose', 'link_confirm'].map((act) => ({
     id: `employment.record.${act}`,
     proofs: ['src/staff/employment-ruled-acts.spec.ts'],
   })),
   // Governed LMS records: the drafter never publishes.
-  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   ...[
     'lms.discussion.hold.draft',
@@ -279,7 +279,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
   // J175: the author of a fund never approves or closes it alone, and an
   // allocation rests on a fund a second person approved.
-  // merge-receipts/verifier-b0101-j175-finish.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   ...[
     'finance.restricted_fund.draft',
@@ -293,7 +293,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/finance/restricted-fund-routes.http.spec.ts'],
   })),
   // J175: the linker is never the alumnus whose money it is.
-  // merge-receipts/verifier-b0101-j175-finish.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'alumni.contribution.link-finance',
@@ -301,7 +301,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
   },
   // J109/J110: school grant routes; BM-242.
   // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
-  // Review: merge-receipts/verifier-b0101-procurement-2.json
+  // Review: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   {
     id: 'finance.supplier.change',
@@ -603,7 +603,7 @@ const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
     proofs: ['src/hod/subject-assignments/subject-assignment.spec.ts'],
   },
   // P5-44: publisher and drafter are two people.
-  // merge-receipts/verifier-b0101-institution-setup.json; supervisor ruling
+  // no accepted review on file; supervisor ruling
   // 2026-12-23, owner confirms before main.
   {
     id: 'institution.policy_version.publish',
@@ -796,7 +796,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'tvet.certification_rule_programme.list',
   'university.curriculum_rule_version.list',
   // Governed LMS reads: they record and decide nothing.
-  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   'lms.governed.record.list',
   'lms.governed.record.post_options',
@@ -892,7 +892,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'alumni.evidence_receipt.measures',
   'alumni.evidence_receipt.list',
   // J175: a read of linkable payments; no second actor.
-  // merge-receipts/verifier-b0101-j175-finish.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'alumni.contribution.linkable_payment.list',
   // J175: reads of the fund pages; they record no act.
@@ -1264,7 +1264,7 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'offline.boundary.manifest.publish',
   'sync.retained_report.create',
   // Feature 17 employment records. Ledger BM-242.
-  // Review file: merge-receipts/verifier-b0101-employment.json
+  // Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   'employment.record.choices_read',
   'employment.record.create',

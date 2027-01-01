@@ -269,7 +269,7 @@ const PROVERS = {
   HIRE_EXISTING_MEMBER: proveHireExistingMember,
   EMPLOYMENT_RECORD: proveEmploymentRecord,
   SECTION_LINK: proveSectionLink,
-  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   LMS_GOVERNED: proveLmsGoverned,
   SCHOOL_CAPABILITY_GRANT: proveSchoolCapabilityGrant,
@@ -405,7 +405,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   ],
   OBSERVABILITY_SIGNALS: ['ops.signals.read'],
   // J175: the stored link grant at the contribution's school.
-  // merge-receipts/verifier-b0101-j175-finish.json
+  // no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   CONTRIBUTION_LINK: [
     'alumni.contribution.linkable_payment.list',
@@ -423,7 +423,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'finance.fund_allocation.correct',
   ],
   // P5-44, feature 62 IS-AC1..7 and feature 11: the stored school capability.
-  // merge-receipts/verifier-b0101-institution-setup.json; supervisor ruling
+  // no accepted review on file; supervisor ruling
   // 2026-12-23, owner confirms before main.
   INSTITUTION_CREATE: ['institution.setup.create'],
   COUNTRY_PUBLISHER: ['platform.country_profile.publish'],
@@ -632,7 +632,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
   SCHOOL: [
     // J109/J110: school grant routes; BM-242.
     // No receipt for the completion yet. Earlier check: verifier-procurement-87db51c28f.json.
-    // Review: merge-receipts/verifier-b0101-procurement-2.json
+    // Review: no accepted review on file
     // supervisor ruling 2026-12-23, owner confirms before main
     'finance.supplier.list',
     'finance.supplier.change',
@@ -795,7 +795,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'progression.policy.reference.add',
     'progression.policy.references.list',
   ],
-  // Review file: merge-receipts/verifier-lead-b0101-old-records.json.
+  // Review file: no accepted review on file.
   // supervisor ruling 2026-12-23, owner confirms before main
   LMS_GOVERNED: [
     'lms.discussion.hold.draft',
@@ -858,7 +858,7 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'access.school_capability.grantee.read',
   ],
   // Feature 17 employment records (G3.3.employment-rows.spec-helper.ts).
-  // Ledger BM-242. Review file: merge-receipts/verifier-b0101-employment.json
+  // Ledger BM-242. Review file: no accepted review on file
   // supervisor ruling 2026-12-23, owner confirms before main
   EMPLOYMENT_RECORD: [
     'employment.record.choices_read',

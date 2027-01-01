@@ -348,7 +348,7 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/academic/grade-levels',
   // Guard rounds with a school and the issue pickers (feature 33, b0101): on
   // no release list yet; supervisor ruling 2026-12-23, owner confirms before
-  // main; merge-receipts/verifier-b0101-facilities.json.
+  // main; no accepted review on file.
   'GET /api/v1/security-ops/guard-rounds/schools',
   'GET /api/v1/security-ops/round-appointments/officers',
   'GET /api/v1/security-ops/round-appointments/rounds',

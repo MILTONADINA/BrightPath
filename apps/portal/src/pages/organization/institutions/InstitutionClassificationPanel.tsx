@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Box, Button, List, ListItem, ListItemText, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import {
-  INSTITUTION_TYPES,
   INSTITUTION_TYPE_LABELS,
   type InstitutionType,
   type TaxonomyVersion,
@@ -60,8 +59,8 @@ export function InstitutionClassificationPanel({ organizationId }: { organizatio
       {latest && (
         <Stack spacing={2} alignItems="flex-start">
           <TextField select fullWidth label="Classification" value={type} onChange={(e) => setType(e.target.value as InstitutionType)} helperText={TYPE_NOTE}>
-            {INSTITUTION_TYPES.map((t) => (
-              <MenuItem key={t} value={t}>{INSTITUTION_TYPE_LABELS[t]}</MenuItem>
+            {Object.entries(INSTITUTION_TYPE_LABELS).map(([t, name]) => (
+              <MenuItem key={t} value={t}>{name}</MenuItem>
             ))}
           </TextField>
           <TextField fullWidth label="Local name (optional)" value={label} onChange={(e) => setLabel(e.target.value)} inputProps={{ maxLength: 120 }} />

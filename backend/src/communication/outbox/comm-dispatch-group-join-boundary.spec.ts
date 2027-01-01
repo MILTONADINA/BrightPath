@@ -32,6 +32,7 @@ function authorityFor(type: string, joinedAt: Date): Promise<boolean> {
     comm_dispatch_audiences: {
       findFirst: jest.fn().mockResolvedValue({
         id: 'aud-1',
+        sender_principal_id: 'author',
         conversation_id: 'c-1',
         organization_id: 's-1',
         purpose: 'general',
@@ -49,7 +50,7 @@ function authorityFor(type: string, joinedAt: Date): Promise<boolean> {
     conversation_participants: {
       findFirst: jest.fn(({ where }: { where: { user_id: string } }) =>
         Promise.resolve(
-          where.user_id === 'sender'
+          where.user_id === 'author'
             ? { id: 'p-sender' }
             : {
                 id: 'p-guardian',
@@ -60,6 +61,7 @@ function authorityFor(type: string, joinedAt: Date): Promise<boolean> {
         ),
       ),
     },
+    comm_user_blocks: { findMany: jest.fn().mockResolvedValue([]) },
     communication_language_activations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'lang-1' }),
     },

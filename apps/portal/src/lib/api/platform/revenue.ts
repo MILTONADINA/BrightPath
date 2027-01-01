@@ -248,7 +248,3 @@ export async function fetchPlanFeatures(): Promise<PlanFeatureItem[]> {
   return mapPlanFeatures(unwrapList<BackendPlan>(data));
 }
 
-export async function deletePlanCatalogItem(planId: string): Promise<void> {
-  // Plan deletion lives under the finance platform-writes controller.
-  await backendApi.delete(`/finance/subscription-plans/${planId}`);
-}

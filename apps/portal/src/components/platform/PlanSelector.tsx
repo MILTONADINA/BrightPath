@@ -1,5 +1,4 @@
 import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import Box from "@mui/material/Box";
 import {
@@ -18,7 +17,6 @@ interface PlanSelectorProps {
   isLoading: boolean;
   onCreatePlan: () => void;
   onEditPlan: (plan: SubscriptionPlanData) => void;
-  onDeletePlan: (planId: string) => void;
 }
 
 export function PlanSelector({
@@ -26,7 +24,6 @@ export function PlanSelector({
   isLoading,
   onCreatePlan,
   onEditPlan,
-  onDeletePlan,
 }: PlanSelectorProps) {
   return (
     <Card>
@@ -88,16 +85,6 @@ export function PlanSelector({
                         aria-label={`Edit ${plan.name}`}
                       >
                         <EditIcon sx={{ height: 16, width: 16 }} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => onDeletePlan(plan.id)}
-                        aria-label={`Delete ${plan.name}`}
-                      >
-                        <DeleteIcon
-                          sx={{ height: 16, width: 16, color: "error.main" }}
-                        />
                       </Button>
                     </Box>
                   </Box>

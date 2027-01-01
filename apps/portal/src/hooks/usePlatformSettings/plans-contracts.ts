@@ -100,33 +100,3 @@ export function usePlanFeatures() {
   });
 }
 
-export function useDeletePlanCatalogItem() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (planId: string) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      await requirePermission(profile.id, "manage", "plan_catalog");
-
-      const { deletePlanCatalogItem } = await import("@/lib/api/platform");
-      await deletePlanCatalogItem(planId);
-
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "plan.deleted",
-        entityType: "plan_catalog_item",
-        entityId: planId,
-      });
-    },
-    onSuccess: () => {
-      toast.success("Plan deleted");
-      void queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to delete: ${error.message}`);
-    },
-  });
-}

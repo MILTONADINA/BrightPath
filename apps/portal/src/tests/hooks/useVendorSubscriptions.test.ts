@@ -48,12 +48,11 @@ describe('useVendorSubscriptions', () => {
     expect(result.current).toHaveProperty('editPlanOpen');
     expect(result.current).toHaveProperty('createAddonOpen');
     expect(result.current).toHaveProperty('setCreateAddonOpen');
-    expect(result.current).toHaveProperty('deleteConfirmOpen');
-    expect(result.current).toHaveProperty('setDeleteConfirmOpen');
+    expect(result.current).not.toHaveProperty('deleteConfirmOpen');
     expect(result.current).toHaveProperty('selectedPlan');
     expect(result.current).toHaveProperty('handleCreatePlan');
     expect(result.current).toHaveProperty('handleUpdatePlan');
-    expect(result.current).toHaveProperty('handleDeletePlan');
+    expect(result.current).not.toHaveProperty('handleDeletePlan');
     expect(result.current).toHaveProperty('openEditDialog');
     expect(result.current).toHaveProperty('closeDialogs');
     expect(result.current).toHaveProperty('resetAddonForm');
@@ -99,11 +98,6 @@ describe('useVendorSubscriptions', () => {
   it('handleUpdatePlan is a function', () => {
     const { result } = renderHook(() => useVendorSubscriptions(), { wrapper });
     expect(typeof result.current.handleUpdatePlan).toBe('function');
-  });
-
-  it('handleDeletePlan does nothing when planToDelete is null', () => {
-    const { result } = renderHook(() => useVendorSubscriptions(), { wrapper });
-    expect(() => act(() => { result.current.handleDeletePlan(); })).not.toThrow();
   });
 
   it('openEditDialog sets selectedPlan and opens editPlanOpen', () => {

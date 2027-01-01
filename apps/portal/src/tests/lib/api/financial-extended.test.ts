@@ -25,7 +25,6 @@ import {
   fetchSubscriptionPlans,
   createSubscriptionPlan,
   updateSubscriptionPlan,
-  deleteSubscriptionPlan,
   fetchOrganizationInstitutions,
   assignInstitutionToOrg,
   removeInstitutionFromOrg,
@@ -104,14 +103,6 @@ describe('Financial API Extended', () => {
         monthly_price: undefined,
         yearly_price: undefined,
       });
-    });
-  });
-
-  describe('deleteSubscriptionPlan', () => {
-    it('should delete subscription plan', async () => {
-      mockDelete.mockResolvedValue({ data: {} });
-      await deleteSubscriptionPlan('sp1');
-      expect(mockDelete).toHaveBeenCalledWith('/finance/subscription-plans/sp1');
     });
   });
 

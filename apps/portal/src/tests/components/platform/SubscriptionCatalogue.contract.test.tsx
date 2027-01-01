@@ -24,7 +24,7 @@ const plan = {
 describe('subscription catalogue contract', () => {
   it('renders backend student and staff limits without class or teacher limits', () => {
     render(<PlanSelector plans={[plan]} isLoading={false} onCreatePlan={vi.fn()}
-      onEditPlan={vi.fn()} onDeletePlan={vi.fn()} />);
+      onEditPlan={vi.fn()} />);
     expect(screen.getByText('Students:')).toBeInTheDocument();
     expect(screen.getByText('250')).toBeInTheDocument();
     expect(screen.getByText('Staff:')).toBeInTheDocument();

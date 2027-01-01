@@ -95,42 +95,6 @@ export function useUpdateSubscriptionPlan() {
   });
 }
 
-export function useDeleteSubscriptionPlan() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (planId: string) => {
-      if (!profile?.id) throw new Error("Not authenticated");
-
-      // Authorization check
-      await requirePermission(profile.id, "delete", "subscription_plans", planId);
-
-      const result = await financialApi.deleteSubscriptionPlan(planId);
-
-      // Audit log
-      await logAuditEvent({
-        userId: profile.id,
-        tenantId: profile.tenant_id,
-        action: "subscription_plan.deleted",
-        entityType: "subscription_plan",
-        entityId: planId,
-        details: { deleted: true },
-      });
-
-      return result;
-    },
-    onSuccess: () => {
-      toast.success("Plan deleted successfully");
-      void queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
-    },
-    onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to delete plan';
-      toast.error(`Failed to delete plan: ${message}`);
-    },
-  });
-}
-
 // Organization Institutions
 export function useOrganizationInstitutions(organizationId?: string) {
   return useQuery({

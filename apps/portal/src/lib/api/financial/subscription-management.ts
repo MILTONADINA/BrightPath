@@ -51,7 +51,7 @@ export async function fetchSubscriptionPlans(): Promise<SubscriptionPlanData[]> 
 }
 
 // The write route is POST /platform/subscription-plans (an UPSERT — include id
-// to update). /finance/subscription-plans exposes only GET+DELETE, so the old
+// to update). /finance/subscription-plans is read-only here (its DELETE always refuses), so the old
 // POST/PATCH there 404'd. Body must match UpsertSubscriptionPlanDto
 // ({ id?, name, tier, monthly_price, yearly_price }); other keys 400 under
 // forbidNonWhitelisted.
@@ -100,10 +100,6 @@ export async function updateSubscriptionPlan(
       'yearly_price',
     ),
   });
-}
-
-export async function deleteSubscriptionPlan(planId: string): Promise<void> {
-  await backendApi.delete(`/finance/subscription-plans/${planId}`);
 }
 
 export async function fetchOrganizationInstitutions(

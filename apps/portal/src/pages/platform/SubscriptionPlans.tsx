@@ -9,7 +9,6 @@ import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import PeopleIcon from "@mui/icons-material/People";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -26,7 +25,6 @@ import { backendApi } from "@/lib/api/backendApi";
 import {
   fetchPlanCatalog,
   fetchPlanFeatures,
-  deletePlanCatalogItem,
   type PlanCatalogItem,
   type PlanFeatureItem,
 } from "@/lib/api/platform";
@@ -96,21 +94,6 @@ export default function SubscriptionPlans() {
   const { data: planFeatures, isLoading: featuresLoading, error: featuresError, refetch: refetchFeatures } = useQuery({
     queryKey: ["plan-features"],
     queryFn: () => fetchPlanFeatures(),
-  });
-
-  const deletePlan = useMutation({
-    mutationFn: (planId: string) => deletePlanCatalogItem(planId),
-    onSuccess: () => {
-      toast({ title: "Success", description: "Plan deleted successfully" });
-      void queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: `Failed to delete plan: ${error.message}`,
-        variant: "destructive",
-      });
-    },
   });
 
   if (isLoading || featuresLoading) {
@@ -223,13 +206,6 @@ export default function SubscriptionPlans() {
                   <Button variant="outline" size="sm" sx={{ flex: 1 }} onClick={() => openEdit(plan)}>
                     <EditIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                     Edit
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => deletePlan.mutate(plan.id)}
-                  >
-                    <DeleteIcon sx={{ height: 12, width: 12 }} />
                   </Button>
                 </Box>
               </CardContent>

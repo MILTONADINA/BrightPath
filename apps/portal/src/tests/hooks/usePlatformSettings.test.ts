@@ -65,7 +65,6 @@ vi.mock('@/lib/api/platform', () => ({
   saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
   fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', tier_name: 'basic', display_name: 'Basic' }]),
   fetchPlanFeatures: vi.fn().mockResolvedValue([{ id: 'pf1', plan_id: 'plan1', feature_key: 'sms', is_enabled: true }]),
-  deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
   fetchPlatformSettingsValue: vi.fn().mockResolvedValue({ webhooks: [] }),
   updatePlatformSettingsArray: vi.fn().mockResolvedValue(undefined),
   deletePlatformSettingsArrayItem: vi.fn().mockResolvedValue(undefined),
@@ -136,7 +135,6 @@ import {
   useCreateContractOverride,
   usePlanCatalog,
   usePlanFeatures,
-  useDeletePlanCatalogItem,
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
   useTenantCountsByLevel,
@@ -328,12 +326,6 @@ describe('usePlatformSettings hooks', () => {
       expires_at: null,
     });
     expect(contractOverridesApi.createContractOverride).toHaveBeenCalled();
-  });
-
-  it('useDeletePlanCatalogItem deletes plan', async () => {
-    const { result } = renderHook(() => useDeletePlanCatalogItem(), { wrapper: createWrapper() });
-    await result.current.mutateAsync('plan1');
-    expect(platformApi.deletePlanCatalogItem).toHaveBeenCalled();
   });
 
   it('useSavePlatformSettingsValue saves value', async () => {

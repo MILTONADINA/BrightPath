@@ -85,7 +85,6 @@ import {
   fetchAuditLogUniqueEntityTypes,
   fetchPlanCatalog,
   fetchPlanFeatures,
-  deletePlanCatalogItem,
   createNetwork,
   fetchNetworks,
   checkPlatformAdminRole,
@@ -1016,14 +1015,6 @@ describe('Platform API', () => {
           updated_at: '2026-01-02',
         },
       ]);
-    });
-  });
-
-  describe('deletePlanCatalogItem', () => {
-    it('should delete plan', async () => {
-      mockDelete.mockResolvedValue({ data: undefined });
-      await deletePlanCatalogItem('p1');
-      expect(mockDelete).toHaveBeenCalledWith('/finance/subscription-plans/p1');
     });
   });
 

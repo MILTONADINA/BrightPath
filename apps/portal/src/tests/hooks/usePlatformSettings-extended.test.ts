@@ -66,7 +66,6 @@ vi.mock('@/lib/api/platform', () => ({
   saveTenantCRMData: vi.fn().mockResolvedValue(undefined),
   fetchPlanCatalog: vi.fn().mockResolvedValue([{ id: 'plan1', name: 'Basic' }]),
   fetchPlanFeatures: vi.fn().mockResolvedValue([{ key: 'sms', label: 'SMS' }]),
-  deletePlanCatalogItem: vi.fn().mockResolvedValue(undefined),
   fetchPlatformSettingsValue: vi.fn().mockResolvedValue({ webhooks: [] }),
   updatePlatformSettingsArray: vi.fn().mockResolvedValue(undefined),
   deletePlatformSettingsArrayItem: vi.fn().mockResolvedValue(undefined),
@@ -123,7 +122,6 @@ import {
   useBulkAssignHODs,
   useSaveTenantCRM,
   useCreateContractOverride,
-  useDeletePlanCatalogItem,
   useSavePlatformSettingsArrayItem,
   useDeletePlatformSettingsArrayItem,
   useSavePlatformSettingsValue,
@@ -282,19 +280,6 @@ describe('usePlatformSettings Extended Mutations', () => {
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(contractOverridesApi.createContractOverride).toHaveBeenCalled();
-    });
-  });
-
-  describe('useDeletePlanCatalogItem', () => {
-    it('should delete plan', async () => {
-      const { result } = renderHook(() => useDeletePlanCatalogItem(), { wrapper: createWrapper() });
-
-      await act(async () => {
-        result.current.mutate('plan1');
-      });
-
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(platformApi.deletePlanCatalogItem).toHaveBeenCalledWith('plan1');
     });
   });
 

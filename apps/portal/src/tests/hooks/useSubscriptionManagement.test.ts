@@ -38,7 +38,6 @@ import {
   useSubscriptionPlans,
   useCreateSubscriptionPlan,
   useUpdateSubscriptionPlan,
-  useDeleteSubscriptionPlan,
   useOrganizationInstitutions,
   useAssignInstitutionToOrg,
   useRemoveInstitutionFromOrg,
@@ -72,14 +71,6 @@ describe('useCreateSubscriptionPlan', () => {
 describe('useUpdateSubscriptionPlan', () => {
   it('returns mutation object', () => {
     const { result } = renderHook(() => useUpdateSubscriptionPlan(), { wrapper });
-    expect(result.current).toHaveProperty('mutate');
-    expect(result.current).toHaveProperty('isPending');
-  });
-});
-
-describe('useDeleteSubscriptionPlan', () => {
-  it('returns mutation object', () => {
-    const { result } = renderHook(() => useDeleteSubscriptionPlan(), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
   });

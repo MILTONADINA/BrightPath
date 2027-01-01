@@ -9926,10 +9926,10 @@ denial events were silently lost.
 `backend/src/grades/hod-department-guard.spec.ts`, and
 `backend/src/auth/impersonation-end-atomic.spec.ts` (an impersonation end and
 its audit row commit in one transaction, so a failed audit insert leaves the
-session open and retryable). The subscription-plan delete writes its audit row on
-the same transaction as the delete and fails closed when that row cannot be
-written, as proved by `backend/src/finance/finance-adjudication-writes.spec.ts`
-and `backend/src/finance/finance-platform-writes.service.spec.ts`; and the enrolment CREATE audit names the authenticated actor rather than `system`
+session open and retryable). The subscription-plan delete is refused before any
+read or write (feature 19 PLAN-TABLE-3), as proved by
+`backend/src/finance/finance-adjudication-writes.spec.ts` and
+`backend/src/finance/finance-platform-writes.service.spec.ts`; and the enrolment CREATE audit names the authenticated actor rather than `system`
 (`backend/src/enrollments/enrollment-create-audit.spec.ts`). Also: The READ access-audit path is covered by
 `backend/src/audit/audit-read-persist-swallow.spec.ts` (a failed insert rejects,
 so decrypted PHI is not released without its access row), the R70 contract in

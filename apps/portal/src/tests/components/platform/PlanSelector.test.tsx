@@ -79,7 +79,6 @@ const defaultProps = {
   isLoading: false,
   onCreatePlan: vi.fn(),
   onEditPlan: vi.fn(),
-  onDeletePlan: vi.fn(),
 };
 
 describe('PlanSelector', () => {
@@ -152,11 +151,10 @@ describe('PlanSelector', () => {
     expect(screen.getByText('200')).toBeTruthy();
   });
 
-  it('renders edit and delete buttons for each plan', () => {
+  it('renders an edit button for each plan', () => {
     wrap(<PlanSelector {...defaultProps} />);
     const buttons = screen.getAllByRole('button');
-    // Create + 2 edit + 2 delete = 5 buttons min
-    expect(buttons.length).toBeGreaterThanOrEqual(5);
+    expect(buttons.length).toBeGreaterThanOrEqual(3);
   });
 
   it('calls onEditPlan when edit button clicked', () => {
@@ -168,13 +166,9 @@ describe('PlanSelector', () => {
     expect(onEditPlan).toHaveBeenCalled();
   });
 
-  it('calls onDeletePlan with plan id when delete clicked', () => {
-    const onDeletePlan = vi.fn();
-    wrap(<PlanSelector {...defaultProps} onDeletePlan={onDeletePlan} />);
-    const buttons = screen.getAllByRole('button');
-    // button order: Create Plan, Edit (plan1), Delete (plan1), Edit (plan2), Delete (plan2)
-    buttons[2].click();
-    expect(onDeletePlan).toHaveBeenCalledWith('plan-1');
+  it('offers no delete control: the server refuses every plan delete', () => {
+    wrap(<PlanSelector {...defaultProps} />);
+    expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
   });
 
   it('renders plan descriptions', () => {

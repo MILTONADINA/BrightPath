@@ -37,7 +37,6 @@ describe('useSubscriptionForm', () => {
     expect(result.current).toHaveProperty('createPlanOpen');
     expect(result.current).toHaveProperty('editPlanOpen');
     expect(result.current).toHaveProperty('createAddonOpen');
-    expect(result.current).toHaveProperty('deleteConfirmOpen');
   });
 
   it('dialog states default to false', () => {
@@ -45,7 +44,6 @@ describe('useSubscriptionForm', () => {
     expect(result.current.createPlanOpen).toBe(false);
     expect(result.current.editPlanOpen).toBe(false);
     expect(result.current.createAddonOpen).toBe(false);
-    expect(result.current.deleteConfirmOpen).toBe(false);
   });
 
   it('returns formData with default values', () => {
@@ -63,11 +61,15 @@ describe('useSubscriptionForm', () => {
     expect(result.current.addonFormData.currency).toBe('KES');
   });
 
+  it('offers no way to delete a plan', () => {
+    const { result } = renderHook(() => useSubscriptionForm(), { wrapper });
+    expect(result.current).not.toHaveProperty('handleDeletePlan');
+  });
+
   it('returns handler functions', () => {
     const { result } = renderHook(() => useSubscriptionForm(), { wrapper });
     expect(typeof result.current.handleCreatePlan).toBe('function');
     expect(typeof result.current.handleUpdatePlan).toBe('function');
-    expect(typeof result.current.handleDeletePlan).toBe('function');
     expect(typeof result.current.handleCreateAddon).toBe('function');
     expect(typeof result.current.openEditDialog).toBe('function');
   });
@@ -88,8 +90,4 @@ describe('useSubscriptionForm', () => {
     expect(result.current.formData.name).toBe('Gold Plan');
   });
 
-  it('planToDelete defaults to null', () => {
-    const { result } = renderHook(() => useSubscriptionForm(), { wrapper });
-    expect(result.current.planToDelete).toBeNull();
-  });
 });

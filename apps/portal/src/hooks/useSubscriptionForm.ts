@@ -5,7 +5,6 @@ import {
   useSubscriptionPlans,
   useCreateSubscriptionPlan,
   useUpdateSubscriptionPlan,
-  useDeleteSubscriptionPlan,
   useSubscriptionAddons,
   useCreateAddon,
 } from "@/hooks/useSubscriptionManagement";
@@ -71,14 +70,11 @@ export function useSubscriptionForm() {
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlanData | null>(
     null
   );
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [planToDelete, setPlanToDelete] = useState<string | null>(null);
 
   const { data: plans, isLoading } = useSubscriptionPlans();
   const { data: addons } = useSubscriptionAddons();
   const createPlan = useCreateSubscriptionPlan();
   const updatePlan = useUpdateSubscriptionPlan();
-  const deletePlan = useDeleteSubscriptionPlan();
   const createAddon = useCreateAddon();
 
   const [formData, setFormData] = useState<PlanFormData>(DEFAULT_PLAN_FORM);
@@ -128,17 +124,6 @@ export function useSubscriptionForm() {
         resetForm();
       },
     });
-  };
-
-  const handleDeletePlan = () => {
-    if (planToDelete) {
-      deletePlan.mutate(planToDelete, {
-        onSuccess: () => {
-          setDeleteConfirmOpen(false);
-          setPlanToDelete(null);
-        },
-      });
-    }
   };
 
   const handleCreateAddon = () => {
@@ -198,16 +183,11 @@ export function useSubscriptionForm() {
     setEditPlanOpen,
     createAddonOpen,
     setCreateAddonOpen,
-    deleteConfirmOpen,
-    setDeleteConfirmOpen,
-    planToDelete,
-    setPlanToDelete,
     createPlan,
     updatePlan,
     createAddon,
     handleCreatePlan,
     handleUpdatePlan,
-    handleDeletePlan,
     handleCreateAddon,
     openEditDialog,
   };

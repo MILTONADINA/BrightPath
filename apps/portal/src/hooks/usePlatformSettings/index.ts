@@ -41,7 +41,6 @@ export {
   useCreateContractOverride,
   usePlanCatalog,
   usePlanFeatures,
-  useDeletePlanCatalogItem,
 } from "./plans-contracts";
 
 export {

@@ -1,5 +1,4 @@
 import AddIcon from "@mui/icons-material/Add";
-import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import Box from "@mui/material/Box";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -7,7 +6,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { formatCurrency } from "@/lib/utils";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { toast } from "sonner";
@@ -34,12 +32,8 @@ const VendorSubscriptionManagement = () => {
     editPlanOpen,
     createAddonOpen,
     setCreateAddonOpen,
-    deleteConfirmOpen,
-    setDeleteConfirmOpen,
-    setPlanToDelete,
     handleCreatePlan,
     handleUpdatePlan,
-    handleDeletePlan,
     openEditDialog,
     closeDialogs,
     resetAddonForm,
@@ -94,9 +88,6 @@ const VendorSubscriptionManagement = () => {
                               <Button variant="ghost" size="icon" onClick={() => openEditDialog(plan)} aria-label={`Edit ${plan.name}`}>
                                 <EditIcon sx={{ height: 16, width: 16 }} />
                               </Button>
-                                <Button variant="ghost" size="icon" onClick={() => { setPlanToDelete(plan.id); setDeleteConfirmOpen(true); }} aria-label={`Delete ${plan.name}`}>
-                                  <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
-                                </Button>
                               </Box>
                             </Box>
                           </CardHeader>
@@ -228,17 +219,6 @@ const VendorSubscriptionManagement = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="Delete Subscription Plan"
-        description="Are you sure you want to delete this plan? This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
-        onConfirm={handleDeletePlan}
-        variant="destructive"
-      />
     </DashboardLayout>
   );
 };

@@ -1,5 +1,4 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PlanSelector } from "@/components/platform/PlanSelector";
 import { BillingHistory } from "@/components/platform/BillingHistory";
 import {
@@ -24,15 +23,11 @@ export function SubscriptionManager() {
     setEditPlanOpen,
     createAddonOpen,
     setCreateAddonOpen,
-    deleteConfirmOpen,
-    setDeleteConfirmOpen,
-    setPlanToDelete,
     createPlan,
     updatePlan,
     createAddon,
     handleCreatePlan,
     handleUpdatePlan,
-    handleDeletePlan,
     handleCreateAddon,
     openEditDialog,
   } = useSubscriptionForm();
@@ -54,10 +49,6 @@ export function SubscriptionManager() {
             isLoading={isLoading}
             onCreatePlan={() => setCreatePlanOpen(true)}
             onEditPlan={openEditDialog}
-            onDeletePlan={(planId) => {
-              setPlanToDelete(planId);
-              setDeleteConfirmOpen(true);
-            }}
           />
         </TabsContent>
 
@@ -106,18 +97,6 @@ export function SubscriptionManager() {
         onFormDataChange={setAddonFormData}
         onSubmit={handleCreateAddon}
         isPending={createAddon.isPending}
-      />
-
-      {/* Delete Confirmation */}
-      <ConfirmDialog
-        open={deleteConfirmOpen}
-        onOpenChange={setDeleteConfirmOpen}
-        title="Delete Subscription Plan"
-        description="Are you sure you want to delete this plan? This action cannot be undone."
-        onConfirm={handleDeletePlan}
-        confirmText="Delete"
-        cancelText="Cancel"
-        variant="destructive"
       />
     </Box>
   );

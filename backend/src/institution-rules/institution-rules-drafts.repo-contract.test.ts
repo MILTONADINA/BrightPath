@@ -33,6 +33,7 @@ import {
   withdrawCapability,
 } from '../school-capability-grants/school-capability-grants.lifecycle.helper';
 import { SearchService } from '../search/search.service';
+import { InstitutionRulesDraftDecisionsService } from './institution-rules-draft-decisions.service';
 
 jest.setTimeout(300_000);
 
@@ -643,6 +644,36 @@ describe('J160 two-person rule versions', () => {
     ).toEqual(OTHER_CONTENT);
     as(drafter);
     expect(answer(await post(route, publication))).toEqual(OTHER_CONTENT);
+  });
+
+  it('service level: the second publication call returns the stored answer', async () => {
+    const draft = await drafted(regulatorPath(), regulatorBody());
+    const service = new InstitutionRulesDraftDecisionsService(prisma);
+    const ctx = {
+      tenantId,
+      organizationId: school,
+      userId: publisher,
+      sessionId: elevated.get(publisher)!,
+    };
+    const dto = publishBody(draft);
+    const first = await service.publish(
+      ctx,
+      'regulator_authority',
+      draft.id,
+      dto,
+    );
+    const second = await service.publish(
+      ctx,
+      'regulator_authority',
+      draft.id,
+      dto,
+    );
+    expect(second).toEqual({ ...first, replayed: true });
+    expect(
+      await prisma.regulator_authority_versions.count({
+        where: { intent_id: draft.id },
+      }),
+    ).toBe(1);
   });
 
   it('publishes only the newest draft; an older or stale one can only be withdrawn', async () => {

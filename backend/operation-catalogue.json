@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:7ed191760ae684b769ab9f5e9019bdfbaf0b1e39adcc1da5330c230db3e44596",
-  "count": 3589,
+  "digest": "sha256:61ae6e69ce79cb0829fa58f1d3073c66d72b7e24cdd04bd0b6eca52b9917df7e",
+  "count": 3638,
   "unclassified_count": 67,
   "operations": [
     {
@@ -2399,6 +2399,7 @@
       "owning_module": "auth",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -7091,6 +7092,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -7105,6 +7107,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -7119,6 +7122,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -7133,6 +7137,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -7147,6 +7152,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -11939,6 +11945,34 @@
       "source": "backend/src/identity/identity-account.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/identity/me/guardian-access",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/identity/me/guardian-access",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/identity/schools/:organizationId/guardian-reviews",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/identity/schools/:organizationId/guardian-reviews",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "GuardianReviewProofGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/immunizations/coverage",
       "surface": "backend-http",
       "method": "GET",
@@ -14294,6 +14328,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14308,6 +14343,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14379,6 +14415,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14393,6 +14430,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14407,6 +14445,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14435,6 +14474,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -14449,6 +14489,7 @@
       "owning_module": "messages",
       "auth_class": "supabase-session",
       "guards": [
+        "GuardianThreadGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -17452,6 +17493,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/learner-membership/progression-decisions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/progression/policy-references",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/progression/policy-references",
+      "owning_module": "learner-membership",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LearnerMembershipOperationGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/learner-membership/progression-policy-references.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/progression/policy-versions",
@@ -20486,7 +20541,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20500,7 +20555,21 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-academic-period.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/academic-periods/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/academic-periods/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20514,7 +20583,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20528,7 +20597,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20598,7 +20667,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20800,6 +20869,34 @@
       "source": "backend/src/tertiary/tertiary-deferral.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tertiary/enrolments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/enrolments",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/programme-enrolment-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tertiary/enrolments/offers",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tertiary/enrolments/offers",
+      "owning_module": "tertiary",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tertiary/programme-enrolment-read.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tertiary/exams/:id/eligibility",
       "surface": "backend-http",
       "method": "GET",
@@ -20947,7 +21044,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -20961,7 +21058,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -21589,6 +21686,20 @@
       "source": "backend/src/transport/transport-vehicle-records.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/accreditor-vocabulary-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/accreditor-vocabulary-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-lists.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/accreditor-vocabulary-versions",
       "surface": "backend-http",
       "method": "GET",
@@ -21797,6 +21908,34 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-placement-result.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/certification-rule-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/certification-rule-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-lists.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/certification-rule-programmes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/certification-rule-programmes",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-lists.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/competency-rule-versions/:ruleVersionId",
@@ -22077,6 +22216,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-placement-assessment-schema.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/regulator-authority-drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/regulator-authority-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-lists.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/regulator-authority-versions",
@@ -22878,6 +23031,118 @@
       "source": "backend/src/university/university-faculty-versions.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/governance/research-decisions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-decisions",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decision-lists.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-decisions/choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-decisions/choices",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decision-lists.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-decisions/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-decisions/current",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-decisions/versions/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-decisions/versions/:id",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-policies/:family/current",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-policies/:family/current",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-policies/:family/drafts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-policies/:family/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-policies/:family/versions/:id",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-policies/:family/versions/:id",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policy-reads.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/governance/research-policies/programmes",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/governance/research-policies/programmes",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policy-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/lecturer/courses",
       "surface": "backend-http",
       "method": "GET",
@@ -23233,6 +23498,34 @@
       "source": "backend/src/university/university-research-own-projects.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/university/research/staff/:staffId/conflicts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/staff/:staffId/conflicts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-conflicts.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/staff/:staffId/qualifications",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/university/research/supervision/assigned",
       "surface": "backend-http",
       "method": "GET",
@@ -23246,6 +23539,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-supervision-read.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/supervisor-choices",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/supervisor-choices",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/supervisor-projects",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/supervisor-projects",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/university/research/supervisor-projects/:id/assignments",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/university/research/supervisor-projects/:id/assignments",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/university/structure/departments",
@@ -26396,6 +26731,8 @@
       "owning_module": "auth",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
+        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -26409,6 +26746,8 @@
       "owning_module": "auth",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
+        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -26422,6 +26761,8 @@
       "owning_module": "auth",
       "auth_class": "supabase-session",
       "guards": [
+        "PlatformOperatorGrantGuard",
+        "RecentReauthGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -36160,7 +36501,8 @@
       "owning_module": "guardians",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "GuardianLinkAdminGuard",
+        "GuardianReviewProofGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -36532,6 +36874,22 @@
       ],
       "public_marker": false,
       "source": "backend/src/identity/identity-account.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/identity/schools/:organizationId/guardian-reviews",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/identity/schools/:organizationId/guardian-reviews",
+      "owning_module": "identity",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ApproverPathSchoolGuard",
+        "GuardianReviewProofGuard",
+        "ReviewDecisionGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/identity/guardian-review.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/identity/users/:userId/recovery-link",
@@ -41932,6 +42290,22 @@
       "source": "backend/src/learner-membership/progression-decisions.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/progression/policy-references",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/progression/policy-references",
+      "owning_module": "learner-membership",
+      "auth_class": "supabase-session",
+      "guards": [
+        "LearnerMembershipOperationGuard",
+        "ProgressionPolicyWriteGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/learner-membership/progression-policy-references.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/progression/policy-versions",
       "surface": "backend-http",
       "method": "POST",
@@ -41940,6 +42314,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "LearnerMembershipOperationGuard",
+        "ProgressionPolicyWriteGuard",
+        "SchoolDutyFactorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -41954,6 +42330,8 @@
       "auth_class": "supabase-session",
       "guards": [
         "LearnerMembershipOperationGuard",
+        "ProgressionPolicyWriteGuard",
+        "SchoolDutyFactorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -44976,6 +45354,20 @@
       "source": "backend/src/teacher/teacher-analytics.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tertiary/academic-periods/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tertiary/academic-periods/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "StoredSchoolCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/tertiary-academic-period.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tertiary/academic-periods/versions",
       "surface": "backend-http",
       "method": "POST",
@@ -44983,7 +45375,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45053,7 +45445,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45067,7 +45459,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45611,7 +46003,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45625,7 +46017,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45695,7 +46087,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45709,7 +46101,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45751,7 +46143,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45765,7 +46157,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45779,7 +46171,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -45793,7 +46185,7 @@
       "owning_module": "tertiary",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
+        "StoredSchoolCapabilityGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -46594,6 +46986,48 @@
       "source": "backend/src/tvet/tvet-competency-attempts.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/accreditor-vocabulary-drafts/:draftId/endings",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-endings.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/accreditor-vocabulary-drafts/:draftId/publications",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/accreditors/:id/vocabulary-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/accreditors/:id/vocabulary-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-drafts.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/accreditors/:id/vocabulary-versions",
       "surface": "backend-http",
       "method": "POST",
@@ -46602,6 +47036,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "InstitutionRulesCapabilityGuard",
+        "SingleWriterVersionRefusedGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -46888,6 +47323,34 @@
       "source": "backend/src/tvet/tvet-competency-attempts.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/certification-rule-drafts/:draftId/endings",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/certification-rule-drafts/:draftId/endings",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-endings.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/certification-rule-drafts/:draftId/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/certification-rule-drafts/:draftId/publications",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-publications.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/competency-assessments/:id/certification-decision",
       "surface": "backend-http",
       "method": "POST",
@@ -47168,6 +47631,20 @@
       "source": "backend/src/tvet/tvet-placement-evidence.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/programmes/:id/certification-rule-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/programmes/:id/certification-rule-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-drafts.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/programmes/:id/certification-rule-versions",
       "surface": "backend-http",
       "method": "POST",
@@ -47176,6 +47653,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "InstitutionRulesCapabilityGuard",
+        "SingleWriterVersionRefusedGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -47210,6 +47688,48 @@
       "source": "backend/src/tvet/tvet-competency-programmes.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/tvet/regulator-authority-drafts/:draftId/endings",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/regulator-authority-drafts/:draftId/endings",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-endings.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/regulator-authority-drafts/:draftId/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/regulator-authority-drafts/:draftId/publications",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-draft-publications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/tvet/regulators/:id/authority-drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/tvet/regulators/:id/authority-drafts",
+      "owning_module": "institution-rules",
+      "auth_class": "supabase-session",
+      "guards": [
+        "InstitutionRulesCapabilityGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/institution-rules/institution-rules-drafts.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/tvet/regulators/:id/authority-versions",
       "surface": "backend-http",
       "method": "POST",
@@ -47218,6 +47738,7 @@
       "auth_class": "supabase-session",
       "guards": [
         "InstitutionRulesCapabilityGuard",
+        "SingleWriterVersionRefusedGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -47427,7 +47948,6 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
-        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -48092,6 +48612,110 @@
       "source": "backend/src/university/university-faculty-versions.controller.ts"
     },
     {
+      "id": "backend:POST /api/v1/university/governance/research-decisions/appointments",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-decisions/appointments",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-decisions/capability-issues",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-decisions/capability-issues",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-decisions/capability-revocations",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-decisions/capability-revocations",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-decisions/endings",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-decisions/endings",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-decisions.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-policies/:family/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-policies/:family/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-policies/:family/publications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-policies/:family/publications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policies.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/governance/research-policies/:family/withdrawals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/governance/research-policies/:family/withdrawals",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-policies.controller.ts"
+    },
+    {
       "id": "backend:POST /api/v1/university/professional-registration/cases",
       "surface": "backend-http",
       "method": "POST",
@@ -48183,7 +48807,9 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "CatalogueWriteGuard",
         "RolesGuard",
+        "SchoolDutyFactorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -48197,7 +48823,25 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "CatalogueWriteGuard",
         "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/research-catalogue/research-catalogue.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research-catalogue/:organizationId/activations/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research-catalogue/:organizationId/activations/drafts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "CatalogueWriteGuard",
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
@@ -48562,6 +49206,94 @@
       ],
       "public_marker": false,
       "source": "backend/src/university/university-research-calendar.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/conflicts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/conflicts",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-conflicts.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/qualifications",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/approve",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications/:qualificationId/approve",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/staff/:staffId/qualifications/:qualificationId/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-qualifications.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/supervisor-projects/:id/assignments",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/supervisor-projects/:id/assignments",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/university/research/supervisor-projects/:id/assignments/:assignmentId/end",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/university/research/supervisor-projects/:id/assignments/:assignmentId/end",
+      "owning_module": "university",
+      "auth_class": "supabase-session",
+      "guards": [
+        "ResearchSupervisorStepUpGuard",
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/university/university-research-supervisor-projects.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/upgrade-requests",

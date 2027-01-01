@@ -19,15 +19,15 @@
   ],
   "note": "Line numbers and per-kind counts are as of generation and are not compared; an entry is one file x category x operation x algorithm kind, and each weak-shape finding is its own entry.",
   "totals": {
-    "files": 720,
+    "files": 727,
     "uses_by_category": {
       "cipher": 13,
       "compare": 38,
-      "hash": 277,
+      "hash": 280,
       "kdf": 9,
       "key-storage": 3,
       "mac": 27,
-      "random": 535,
+      "random": 546,
       "signature": 17,
       "webcrypto": 50
     },
@@ -327,7 +327,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            18
+            20
           ]
         }
       ],
@@ -2032,7 +2032,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            65
+            71
           ]
         }
       ],
@@ -2112,7 +2112,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            18
+            19
           ]
         }
       ],
@@ -4465,9 +4465,9 @@
           "algorithm": "SHA256",
           "count": 3,
           "lines": [
-            264,
-            850,
-            878
+            270,
+            898,
+            926
           ]
         }
       ],
@@ -4939,6 +4939,50 @@
       "key_sources": []
     },
     {
+      "file": "backend/src/identity/guardian-link-hold.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 2,
+          "lines": [
+            68,
+            194
+          ]
+        },
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 2,
+          "lines": [
+            53,
+            181
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/identity/guardian-review-decide.helper.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 2,
+          "lines": [
+            237,
+            289
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
       "file": "backend/src/identity/identity-contact-change-crypto.helper.ts",
       "surface": "backend",
       "uses": [
@@ -5178,6 +5222,22 @@
           "count": 1,
           "lines": [
             78
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/institution-rules/institution-rules-drafts.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            77
           ]
         }
       ],
@@ -5500,6 +5560,22 @@
           "count": 1,
           "lines": [
             114
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/learner-membership/progression-policy-references.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            61
           ]
         }
       ],
@@ -7294,7 +7370,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            140
+            148
           ]
         }
       ],
@@ -7310,7 +7386,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            20
+            26
           ]
         }
       ],
@@ -7407,6 +7483,22 @@
           "count": 1,
           "lines": [
             59
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "backend/src/university/examination-policies/examination-policies.service.ts",
+      "surface": "backend",
+      "uses": [
+        {
+          "category": "hash",
+          "operation": "createHash",
+          "algorithm": "SHA256",
+          "count": 1,
+          "lines": [
+            44
           ]
         }
       ],
@@ -7712,7 +7804,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            33
+            37
           ]
         }
       ],
@@ -7728,7 +7820,7 @@
           "algorithm": "SHA256",
           "count": 1,
           "lines": [
-            44
+            45
           ]
         }
       ],
@@ -8216,7 +8308,7 @@
           "algorithm": null,
           "count": 1,
           "lines": [
-            70
+            71
           ]
         }
       ],
@@ -8833,6 +8925,22 @@
           "count": 1,
           "lines": [
             120
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/components/governed/FieldsDialog.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 1,
+          "lines": [
+            52
           ]
         }
       ],
@@ -12142,6 +12250,25 @@
           "count": 1,
           "lines": [
             55
+          ]
+        }
+      ],
+      "key_sources": []
+    },
+    {
+      "file": "apps/portal/src/pages/university/governance/research-supervisors/Assignments.tsx",
+      "surface": "portal",
+      "uses": [
+        {
+          "category": "random",
+          "operation": "csprng-uuid",
+          "algorithm": null,
+          "count": 4,
+          "lines": [
+            85,
+            97,
+            155,
+            168
           ]
         }
       ],

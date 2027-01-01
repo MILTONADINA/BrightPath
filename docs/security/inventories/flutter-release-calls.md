@@ -125,6 +125,12 @@ PurposeElevationGuard uses password + TOTP, purpose, session and BFF generation.
 - JobRetentionController.draft: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - JobRetentionController.publish: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - JobRetentionController.withdraw: PLATFORM_TENANT_LIFECYCLE — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- PlatformDutyRulesController.draft: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- PlatformDutyRulesController.approve: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- PlatformDutyRulesController.publish: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolDutyRulesController.draft: SCHOOL_DUTY — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolDutyRulesController.approve: SCHOOL_DUTY — REFUSED_NO_NATIVE_PURPOSE_PROOF
+- SchoolDutyRulesController.publish: SCHOOL_DUTY — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.issue: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.revoke: ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF
 - RoleGrantsController.issuePlatform: PLATFORM_ROLE_GRANT — REFUSED_NO_NATIVE_PURPOSE_PROOF

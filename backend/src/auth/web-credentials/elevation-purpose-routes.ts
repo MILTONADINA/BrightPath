@@ -41,6 +41,18 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
     list: 'TENANT_LIFECYCLE',
     pick: 'TENANT_LIFECYCLE',
   }),
+  WebhookRetentionController: Object.freeze({
+    list: 'PLATFORM_TENANT_LIFECYCLE',
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+    withdraw: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
+  JobRetentionController: Object.freeze({
+    list: 'PLATFORM_TENANT_LIFECYCLE',
+    draft: 'PLATFORM_TENANT_LIFECYCLE',
+    publish: 'PLATFORM_TENANT_LIFECYCLE',
+    withdraw: 'PLATFORM_TENANT_LIFECYCLE',
+  }),
   RoleGrantsController: Object.freeze({
     issue: 'ROLE_GRANT',
     revoke: 'ROLE_GRANT',

@@ -198,6 +198,7 @@ const GROUPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     'facility.workorder.complete': 'Close maintenance work orders',
     'facility.workorder.manage': 'Create and assign maintenance work orders',
     'file.attach': 'Attach files',
+    'file.evidence_hold.manage': 'Manage evidence holds on school files',
   },
   'Staff and employment': {
     'staffing.subject_assignment.version.draft':

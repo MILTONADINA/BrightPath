@@ -94,6 +94,25 @@ const PINNED: Record<string, string> = {
   'profile.claims.check': 'POST /api/v1/profile/claims/check',
   'profile.budget.record': 'POST /api/v1/profile/budgets',
   'profile.locale.admit': 'POST /api/v1/profile/locales/:locale/admission',
+  // Feature 55 J163, J198, J202: immutable bindings, not release admission.
+  // Review: merge-receipts/verifier-old-platform-a9a6d453e8.json
+  // supervisor ruling 2026-12-23, owner confirms before main
+  'file.evidence_hold.manage': 'GET /api/v1/governed/evidence-holds',
+  'file.evidence_hold.draft': 'POST /api/v1/governed/evidence-holds/draft',
+  'file.evidence_hold.publish': 'POST /api/v1/governed/evidence-holds/publish',
+  'file.evidence_hold.withdraw':
+    'POST /api/v1/governed/evidence-holds/withdraw',
+  'ops.job_retention.manage': 'GET /api/v1/governed/job-retention',
+  'ops.job_retention.draft': 'POST /api/v1/governed/job-retention/draft',
+  'ops.job_retention.publish': 'POST /api/v1/governed/job-retention/publish',
+  'ops.job_retention.withdraw': 'POST /api/v1/governed/job-retention/withdraw',
+  'ops.webhook_retention.manage': 'GET /api/v1/governed/webhook-retention',
+  'ops.webhook_retention.draft':
+    'POST /api/v1/governed/webhook-retention/draft',
+  'ops.webhook_retention.publish':
+    'POST /api/v1/governed/webhook-retention/publish',
+  'ops.webhook_retention.withdraw':
+    'POST /api/v1/governed/webhook-retention/withdraw',
   'ops.signal_inventory.approve': 'POST /api/v1/ops/signal-inventories',
   'ops.signal_inventory.draft': 'POST /api/v1/ops/signal-inventory-drafts',
   'release.manifest.admit': 'POST /api/v1/control/manifests',

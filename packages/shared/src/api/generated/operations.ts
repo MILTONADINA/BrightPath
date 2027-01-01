@@ -5420,6 +5420,26 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/evidence-holds/{id}/snapshot',
     tags: ['Communication'],
   },
+  EvidenceHoldsController_draft: {
+    method: 'POST',
+    path: '/api/v1/governed/evidence-holds/draft',
+    tags: ['Governed records'],
+  },
+  EvidenceHoldsController_list: {
+    method: 'GET',
+    path: '/api/v1/governed/evidence-holds',
+    tags: ['Governed records'],
+  },
+  EvidenceHoldsController_publish: {
+    method: 'POST',
+    path: '/api/v1/governed/evidence-holds/publish',
+    tags: ['Governed records'],
+  },
+  EvidenceHoldsController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/governed/evidence-holds/withdraw',
+    tags: ['Governed records'],
+  },
   ExamTimetableSlotsController_createSlot: {
     method: 'POST',
     path: '/api/v1/exams/timetable/slots',
@@ -8304,6 +8324,26 @@ export const API_OPERATIONS = {
     method: 'GET',
     path: '/api/v1/queues/jobs/{jobId}/result',
     tags: ['Queues'],
+  },
+  JobRetentionController_draft: {
+    method: 'POST',
+    path: '/api/v1/governed/job-retention/draft',
+    tags: ['Governed records'],
+  },
+  JobRetentionController_list: {
+    method: 'GET',
+    path: '/api/v1/governed/job-retention',
+    tags: ['Governed records'],
+  },
+  JobRetentionController_publish: {
+    method: 'POST',
+    path: '/api/v1/governed/job-retention/publish',
+    tags: ['Governed records'],
+  },
+  JobRetentionController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/governed/job-retention/withdraw',
+    tags: ['Governed records'],
   },
   KcseAnalyticsController_getYear: {
     method: 'GET',
@@ -17651,6 +17691,26 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/auth/web-session/mfa/verify',
     tags: ['Auth'],
+  },
+  WebhookRetentionController_draft: {
+    method: 'POST',
+    path: '/api/v1/governed/webhook-retention/draft',
+    tags: ['Governed records'],
+  },
+  WebhookRetentionController_list: {
+    method: 'GET',
+    path: '/api/v1/governed/webhook-retention',
+    tags: ['Governed records'],
+  },
+  WebhookRetentionController_publish: {
+    method: 'POST',
+    path: '/api/v1/governed/webhook-retention/publish',
+    tags: ['Governed records'],
+  },
+  WebhookRetentionController_withdraw: {
+    method: 'POST',
+    path: '/api/v1/governed/webhook-retention/withdraw',
+    tags: ['Governed records'],
   },
   WelfareRecordsController_create: {
     method: 'POST',

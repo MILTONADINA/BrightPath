@@ -85,6 +85,13 @@ Every owned row carries the per-row cells of `docs/product/PRODUCT_REQUIREMENT_R
 
 ---
 
+### GR-07 / GR-06 — governed holds and retention (pending, online only)
+
+- AC1 J163: the school grants `file.evidence_hold.manage` through Permissions. A holder selects a file of the acting school, drafts a hold with purpose and expiry and another holder publishes the exact newest draft. Publication locks the file against cleanup and records the hold atomically. PROVISIONAL: only usable file objects, one active placement per object; no message, legal hold, unconfirmed cleanup or early release of a published hold.
+- AC1 J198 and J202: a signed, installed roster must name `ops.webhook_retention.manage` or `ops.job_retention.manage` respectively in addition to live platform standing. A second such operator publishes the outbox/history or completed/terminal periods as the next immutable policy version; no period is supplied by the product. PROVISIONAL: only existing queues, effective at publication for later evaluations, no backdating or retroactive change.
+- AC2: refuse support sessions, wrong scope, missing authority or second factor, self-publication and stale versions. PROVISIONAL: withdrawal cancels only one's own newest undecided draft. Correction requires a new version. Preserve actor, reason, timestamps and typed decision history; no policy values are seeded.
+- AC-D: check standing before replay and again after locks in the writing transaction. Only a pre-write refusal proves no effect. Keep one intent per normalized content and acting scope across retries, prevent concurrent submission, and isolate pages by scope. Each family has a separate, unpublished operation binding and paged history. No release activation follows from registration.
+
 ## Assumptions
 
 - Release 1 has no payment, SMS, WhatsApp or push provider (OWNER-PROVIDER-001 Option A: Resend email only; fees are recorded manually). The callback contract is therefore specified and proven now on fixtures, but no provider callback is enabled in V1; `BP-PAYMENT-CALLBACK-001` and `BP-COMMS-PROVIDER-CHANNEL-001` are disabled (FIRST_SCHOOL_PORTAL_V1 list C).

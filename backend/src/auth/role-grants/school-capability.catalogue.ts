@@ -236,6 +236,11 @@ export const SCHOOL_CAPABILITIES: Readonly<
   'facility.workorder.complete': { spec: '33:167', mfa: 'NONE' },
   'facility.workorder.manage': { spec: '33:167', mfa: 'NONE' },
   'file.attach': { spec: '54:27', mfa: 'NONE' },
+  'file.evidence_hold.manage': {
+    spec: '55:90',
+    mfa: 'REQUIRED',
+    requirement: 'PENDING-J163',
+  },
   'finance.correction.append': { spec: '18:246', mfa: 'REQUIRED' },
   'finance.correction.approve': {
     spec: '18:246',

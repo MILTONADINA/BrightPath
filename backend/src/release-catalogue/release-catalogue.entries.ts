@@ -9023,6 +9023,51 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
       };
     },
   ),
+  // Feature 55 GR-06/07: pending only. No profile admits these bindings.
+  ...(
+    [
+      ['evidence-holds', 'file.evidence_hold', 'PENDING-J163'],
+      ['webhook-retention', 'ops.webhook_retention', 'PENDING-J198'],
+      ['job-retention', 'ops.job_retention', 'PENDING-J202'],
+    ] as const
+  ).flatMap(([path, prefix, requirement_id]) =>
+    ['manage', 'draft', 'publish', 'withdraw'].map((act): CatalogueEntry => {
+      const school = path === 'evidence-holds';
+      const write = act !== 'manage';
+      const id = `${prefix}.${act}`;
+      return {
+        catalogue_operation_id: id,
+        operation_class: 'BUSINESS_HTTP',
+        artifact_member: BACKEND_ARTIFACT_MEMBER,
+        binding: `${write ? 'POST' : 'GET'} /api/v1/governed/${path}${write ? '/' + act : ''}`,
+        client_versions: [],
+        requirement_id,
+        acceptance_ids: ['AC1', 'AC2', 'AC-D'],
+        deny_only: true,
+        scope_kind: school ? 'TENANT_SCHOOL' : 'PUBLICATION',
+        authentication_class: school ? 'USER' : 'CONTROL_PLANE',
+        dependencies: [],
+        data_class: school ? 'TENANT_RECORD' : 'CONTROL_PLANE',
+        effect_class: write ? 'ZERO_OR_ONE' : 'NONE',
+        idempotency: write ? 'INTENT_ID' : 'NONE',
+        gates: ['supabase-session', 'governed-standing', 'manifest-admission'],
+        audit_policy: write
+          ? 'append-only-decision'
+          : 'denial-audited-no-payload',
+        signals: [DENIAL_SIGNAL],
+        recovery_path: 'retry the same request; correct by a new version',
+        purpose: `${act} ${path}`,
+        resource_scope: school
+          ? 'acting school of the tenant'
+          : 'platform policy',
+        duty_separation:
+          'publisher differs from drafter; only drafter withdraws',
+        projection: write ? 'draft reference' : 'bounded history and choices',
+        effect_time_revalidation: ['RELATIONSHIP', 'PROFILE'],
+        semantic_digest: `sem.v1:${id}`,
+      };
+    }),
+  ),
   // Feature 96 FR-013: fragments/cohort-section-links.entries.ts, PENDING REGISTRATION.
   {
     operation_class: 'BUSINESS_HTTP',

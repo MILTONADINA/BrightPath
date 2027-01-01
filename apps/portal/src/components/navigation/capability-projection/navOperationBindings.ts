@@ -162,6 +162,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // activity result, participation or certificate grant (FR-018).
   '/records/learners': 'activity.result.record',
   '/records/lms-governance': 'lms.governance.lms_capability_profile.manage',
+  '/records/evidence-holds': 'file.evidence_hold.manage',
+  '/platform-admin/webhook-retention': 'ops.webhook_retention.manage',
+  '/platform-admin/job-retention': 'ops.job_retention.manage',
   // Feature 62 StaffRecordsPage calls /staffing/schools/:organizationId/... and
   // the milestone definitions; the other families are in NAV_ALSO_ADMITS.
   '/records/staff': 'department.manage',

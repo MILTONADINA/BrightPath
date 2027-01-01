@@ -77,6 +77,9 @@ const GRANT_ONLY_ROUTES: readonly string[] = [
   '/transport/handover-authorities',
   '/platform-admin/tenants/provisioning/schema-variants',
   '/settings/locale-policy/schema-variants',
+  // Feature 30 FR-100: a role label alone never opens an own-record screen.
+  '/student/fees',
+  '/parent/child-fees',
 ];
 
 export function isGrantOnlyRoute(path: string): boolean {

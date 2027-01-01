@@ -95,6 +95,9 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/academic/selections',
   '/platform-admin/cohort-members',
   '/platform-admin/cancellation-terms',
+  // Feature 30 FR-100: own-record screens, on no release list.
+  '/student/fees',
+  '/parent/child-fees',
 ];
 
 /** A `:param` binding is a page about one record: it is reached from a list, not a menu. */

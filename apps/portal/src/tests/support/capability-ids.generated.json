@@ -8,7 +8,8 @@
     "backend/src/ux-journeys/approve-duty-publication.helper.ts",
     "backend/src/auth/role-grants/pending-route-admissions.ts",
     "backend/src/auth/role-grants/school-capability.catalogue.ts",
-    "backend/src/ux-journeys/record-screen-publication.helper.ts"
+    "backend/src/ux-journeys/record-screen-publication.helper.ts",
+    "backend/src/auth/role-grants/relationship-held-operations.catalogue.ts"
   ],
   "capability_ids": [
     "BP-ACADEMIC-ASSIGNMENT-001",
@@ -44,6 +45,7 @@
     "BP-GRADE-WITHDRAW-001",
     "BP-GRANT-ISSUE-001",
     "BP-GRANT-REVOKE-001",
+    "BP-GUARDIAN-CHILD-FEES-READ-001",
     "BP-IDENTITY-RECOVERY-ASSIST-001",
     "BP-INVITATION-ISSUE-001",
     "BP-INVITATION-REISSUE-001",
@@ -51,6 +53,7 @@
     "BP-INVOICE-ISSUE-001",
     "BP-LEARNER-ONBOARD-001",
     "BP-LEARNER-ONBOARD-BATCH-001",
+    "BP-LEARNER-OWN-FEES-READ-001",
     "BP-NAMED-CAPABILITY-001",
     "BP-OPS-SIGNAL-001",
     "BP-PAYMENT-ALLOCATE-001",
@@ -1022,6 +1025,10 @@
       "staffing.department_membership.version.list",
       "staffing.subject_assignment.version.list",
       "university.programme.draft_list"
+    ],
+    "relationship_holder": [
+      "BP-GUARDIAN-CHILD-FEES-READ-001",
+      "BP-LEARNER-OWN-FEES-READ-001"
     ]
   },
   "staging": {
@@ -1530,6 +1537,10 @@
       "staffing.department_membership.version.list",
       "staffing.subject_assignment.version.list",
       "university.programme.draft_list"
+    ],
+    "relationship_holder": [
+      "BP-GUARDIAN-CHILD-FEES-READ-001",
+      "BP-LEARNER-OWN-FEES-READ-001"
     ]
   }
 }

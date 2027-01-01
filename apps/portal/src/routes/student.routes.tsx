@@ -35,7 +35,7 @@ function studentRouteTable(): RouteObject[] {
     () => import('@/pages/student/StudentMaterials'),
     'StudentMaterials'
   );
-  const StudentFees = lazyWithRetry(() => import('@/pages/student/StudentFees'), 'StudentFees');
+  const MyFees = lazyWithRetry(() => import('@/pages/own-records/MyFeesPage'), 'MyFeesPage');
   const StudentAnnouncements = lazyWithRetry(
     () => import('@/pages/student/StudentAnnouncements'),
     'StudentAnnouncements'
@@ -82,7 +82,7 @@ function studentRouteTable(): RouteObject[] {
     rbacRoute('/student/attendance', StudentAttendance),
     rbacRoute('/student/timetable', StudentTimetable),
     rbacRoute('/student/materials', StudentMaterials),
-    rbacRoute('/student/fees', StudentFees),
+    rbacRoute('/student/fees', MyFees),
     rbacRoute('/student/announcements', StudentAnnouncements),
     rbacRoute('/student/thesis', StudentThesis),
     // FR-009: a runtime routesInBuild filter removes the route but still emits

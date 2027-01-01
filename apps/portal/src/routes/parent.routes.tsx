@@ -23,7 +23,7 @@ import { routesInBuild } from "./release-profile-routes";
 const ParentHome = lazyWithRetry(() => import("@/pages/parent/ParentHome"), "ParentHome");
 const ParentGrades = lazyWithRetry(() => import("@/pages/parent/ChildGrades"), "ParentGrades");
 const ParentAttendance = lazyWithRetry(() => import("@/pages/parent/ChildAttendance"), "ParentAttendance");
-const ParentFees = lazyWithRetry(() => import("@/pages/parent/ChildFees"), "ParentFees");
+const ChildFeesView = lazyWithRetry(() => import("@/pages/own-records/ChildFeesViewPage"), "ChildFeesViewPage");
 const ParentMessages = lazyWithRetry(() => import("@/pages/parent/ParentMessages"), "ParentMessages");
 const ParentProfile = lazyWithRetry(() => import("@/pages/parent/ParentProfile"), "ParentProfile");
 const ParentalConsent = lazyWithRetry(() => import("@/pages/parent/ParentalConsentPage"), "ParentalConsent");
@@ -34,7 +34,7 @@ export const parentRoutes: RouteObject[] = routesInBuild([
   rbacRoute("/parent/dashboard", ParentHome),
   rbacRoute("/parent/child-grades", ParentGrades),
   rbacRoute("/parent/child-attendance", ParentAttendance),
-  rbacRoute("/parent/child-fees", ParentFees),
+  rbacRoute("/parent/child-fees", ChildFeesView),
   rbacRoute("/parent/messages", ParentMessages),
   rbacRoute("/parent/profile", ParentProfile),
   rbacRoute("/parent/consent", ParentalConsent),

@@ -28,7 +28,8 @@ describe('the generated capability id list', () => {
     const owner = read('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts');
     const school = read('backend/src/auth/role-grants/school-capability.catalogue.ts');
     const approvers = read('backend/src/ux-journeys/record-screen-publication.helper.ts');
-    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner, school, approvers));
+    const related = read('backend/src/auth/role-grants/relationship-held-operations.catalogue.ts');
+    expect(listed.capability_ids).toEqual(capabilityIdsFrom(catalogue, routes, admissions, owner, school, approvers, related));
     expect(listed.roles).toEqual({ ...roleIdsFrom(catalogue), ...holderIdsFrom(read) });
     expect(listed.staging).toEqual({ ...stagingIdsFrom(read), ...holderIdsFrom(read) });
   });
@@ -58,6 +59,7 @@ describe('the generated capability id list', () => {
         source('backend/src/auth/role-grants/tenant-owner-operations.catalogue.ts'),
         source(school),
         source('backend/src/ux-journeys/record-screen-publication.helper.ts'),
+        source('backend/src/auth/role-grants/relationship-held-operations.catalogue.ts'),
       );
     expect(holderIdsFrom(read).school_grant_holder).toContain(retired);
     expect(ids(read)).toContain(retired);

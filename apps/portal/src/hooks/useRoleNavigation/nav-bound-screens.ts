@@ -44,6 +44,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   // Listed once: an administrator's dashboard block adds "Classes" first.
   { label: "Classes", href: "/admin/classes", icon: GroupsIcon },
   { label: "Classes and Cohorts", href: "/academic/cohort-versions", icon: GroupsIcon },
+  // Feature 30 FR-100: a person with no role row reaches these from the menu.
+  { label: "My fees", href: "/student/fees", icon: ReceiptLongIcon },
+  { label: "Children's fees", href: "/parent/child-fees", icon: ReceiptLongIcon },
   { label: "Subject option groups", href: "/academic/options", icon: GroupsIcon },
   { label: "Learner subject choices", href: "/academic/selections", icon: GroupsIcon },
   { label: "My subject choices", href: "/student/subject-options", icon: GroupsIcon, operationId: "academic.options.mine" },

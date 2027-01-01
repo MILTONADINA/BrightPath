@@ -7,9 +7,8 @@
  *   node scripts/generate-portal-capability-ids.mjs --write   regenerate
  *   node scripts/generate-portal-capability-ids.mjs --check   exit 1 on drift
  *
- * The sources are read with the TypeScript parser. An entry that is not a
- * string literal stops the run: a list that could silently lose ids is refused.
- * The freshness test imports the two readers and gives them the source texts.
+ * The sources are read with the TypeScript parser; an entry that is not a
+ * string literal stops the run. The freshness test uses the same readers.
  *
  * Two runtimes are listed. `capability_ids` is everything a release runtime can
  * emit under a signed profile. `staging` is what a non-restricted stack
@@ -40,6 +39,7 @@ const APPROVE_DUTIES = 'backend/src/ux-journeys/approve-duty-publication.helper.
 const ADMISSIONS = 'backend/src/auth/role-grants/pending-route-admissions.ts';
 const SCHOOL_CATALOGUE = 'backend/src/auth/role-grants/school-capability.catalogue.ts';
 const RECORD_APPROVERS = 'backend/src/ux-journeys/record-screen-publication.helper.ts';
+const RELATIONSHIP_HELD = 'backend/src/auth/role-grants/relationship-held-operations.catalogue.ts';
 const OUTPUT = 'apps/portal/src/tests/support/capability-ids.generated.json';
 const OWNER_OUTPUT = 'packages/shared/src/capabilities/tenant-owner-operations.generated.ts';
 
@@ -212,6 +212,10 @@ function approverListIdsFrom(approversText) {
     .map(([family, value]) => literal(value, family));
 }
 
+/** Feature 30 FR-102: ids a live relationship holds. */
+export const relationshipIdsFrom = (text) =>
+  literals(declared(RELATIONSHIP_HELD, text, 'RELATIONSHIP_HELD_OPERATION_IDS'), 'RELATIONSHIP_HELD_OPERATION_IDS');
+
 /** The holder groups of the ids no role, route, admission or owner list declares. */
 export function holderIdsFrom(read) {
   const admissions = admissionsFrom(read(ADMISSIONS));
@@ -229,11 +233,12 @@ export function holderIdsFrom(read) {
   return {
     school_grant_holder: only(schoolCapabilityIdsFrom(read(SCHOOL_CATALOGUE))),
     school_named_approver: only(approverListIdsFrom(read(RECORD_APPROVERS))),
+    relationship_holder: only(relationshipIdsFrom(read(RELATIONSHIP_HELD))),
   };
 }
 
 /** The sorted ids the source texts declare. */
-export function capabilityIdsFrom(catalogueText, routesText, admissionsText, ownerText, schoolText, approversText) {
+export function capabilityIdsFrom(catalogueText, routesText, admissionsText, ownerText, schoolText, approversText, relationshipText) {
   const roles = declared(ROLE_CATALOGUE, catalogueText, 'ROLE_CAPABILITIES');
   if (!ts.isObjectLiteralExpression(roles)) throw new Error('ROLE_CAPABILITIES: expected an object literal');
   const ids = roles.properties.flatMap((property) => {
@@ -246,7 +251,7 @@ export function capabilityIdsFrom(catalogueText, routesText, admissionsText, own
   ids.push(...Object.values(admissions.pending_admissions).map((row) => row.id));
   ids.push(...ownerOperationIdsFrom(ownerText));
   ids.push(...Object.values(admissions.approver_duties));
-  ids.push(...schoolCapabilityIdsFrom(schoolText), ...approverListIdsFrom(approversText));
+  ids.push(...schoolCapabilityIdsFrom(schoolText), ...approverListIdsFrom(approversText), ...relationshipIdsFrom(relationshipText));
   if (ids.length === 0) throw new Error('no capability id found');
   return [...new Set(ids)].sort();
 }
@@ -257,10 +262,10 @@ function main(mode) {
   const text = `${JSON.stringify(
     {
       generated_by: 'scripts/generate-portal-capability-ids.mjs',
-      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, OWNER_OPERATIONS, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS, SCHOOL_CATALOGUE, RECORD_APPROVERS],
+      sources: [ROLE_CATALOGUE, PLATFORM_ROUTES, OWNER_OPERATIONS, STAGING_OPERATOR, APPROVE_DUTIES, ADMISSIONS, SCHOOL_CATALOGUE, RECORD_APPROVERS, RELATIONSHIP_HELD],
       capability_ids: capabilityIdsFrom(
         read(ROLE_CATALOGUE), read(PLATFORM_ROUTES), read(ADMISSIONS), read(OWNER_OPERATIONS),
-        read(SCHOOL_CATALOGUE), read(RECORD_APPROVERS),
+        read(SCHOOL_CATALOGUE), read(RECORD_APPROVERS), read(RELATIONSHIP_HELD),
       ),
       ...admissionsFrom(read(ADMISSIONS)),
       roles: { ...roleIdsFrom(read(ROLE_CATALOGUE)), ...holderIdsFrom(read) },

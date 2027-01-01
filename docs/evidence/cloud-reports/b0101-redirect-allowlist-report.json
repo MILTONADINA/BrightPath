@@ -3,11 +3,14 @@
   "verdict": "PARTIAL",
   "branch": "feature/cloud-b0101-redirect-allowlist",
   "base": "origin/feature/ready-group3-20270101",
-  "head": "7a33c21d7408 (last code commit; the commit adding this report follows it)",
+  "head": "6f9fc4b926e389ea7e68349e63b4269f846ffbf1",
   "items": {
     "1 draft, second-person publish, end, exact match": {
-      "FINAL": "yes, with the PROVISIONAL points on path and ending",
-      "missing": []
+      "FINAL": "no",
+      "missing": [
+        "path is not matched (FR-032: origins only; the brief asks for path)",
+        "ending is one operator, a sixth route (see PROVISIONAL)"
+      ]
     },
     "2 every place that sends a browser back asks the list": {
       "FINAL": "no",
@@ -18,7 +21,8 @@
         "not wired: supabase/functions/bulk-create-users/index.ts:309",
         "not wired: backend/src/identity/invitation-setup-link-delivery.adapter.ts:35 (no non-spec caller of its binding was found)",
         "not examined fully: backend/src/auth-ceremonies/recovery.service.ts:87 onward (no backend-built URL seen)",
-        "not changed, fixed or own address: backend/src/integrations/provider-custody.controller.ts:111 (fixed relative route); apps/portal SSOConfigDialog.tsx:155 (window.location.origin)"
+        "not changed, fixed or own address: backend/src/integrations/provider-custody.controller.ts:111 (fixed relative route); apps/portal SSOConfigDialog.tsx:155 (window.location.origin)",
+        "sign-in: git grep for returnTo|return_to|returnUrl|redirect_to|redirectTo over apps/portal/src, backend/src/auth and backend/src/auth-ceremonies shows no post-sign-in return parameter; apps/portal/src/components/integrations/SSOConfigDialog.tsx:155 sends its own origin; apps/portal/src/lib/auth/authService.ts:33 signInWithOAuth throws"
       ]
     },
     "3 operator page: list, draft, approve, end, from the platform menu": {
@@ -28,9 +32,9 @@
       ]
     },
     "4 ended address refused from the next request": {
-      "FINAL": "yes for the places that ask the list",
+      "FINAL": "no",
       "missing": [
-        "places listed under item 2"
+        "refused at the wired places only; the places listed under item 2 do not ask"
       ]
     },
     "AC1": {
@@ -38,11 +42,15 @@
       "where": "backend/src/common/security-content/redirect-allowlist-step-up.repo-contract.test.ts"
     },
     "AC2": {
-      "FINAL": "yes; another school and another tenant are covered as a school-bound account being refused, because the list is platform scope",
-      "where": "redirect-allowlist-lifecycle.http.spec.ts, redirect-allowlist-acts.spec.ts"
+      "FINAL": "yes",
+      "where": "redirect-allowlist-lifecycle.http.spec.ts, redirect-allowlist-acts.spec.ts",
+      "note": "platform scope: another school and another tenant are a school-bound account, refused"
     },
     "AC3": {
-      "FINAL": "yes in the HTTP spec (real interceptor, in-memory keys); not in the whole-chain test, whose database harness drops the connection on any unique violation"
+      "FINAL": "no",
+      "missing": [
+        "replay is proven in the HTTP spec (real interceptor, in-memory keys), not in the whole-chain test, whose database harness drops the connection on any unique violation"
+      ]
     },
     "AC4": {
       "FINAL": "no",
@@ -55,9 +63,11 @@
     "portal: vitest src/pages/platform/redirect-allowlist src/components/navigation src/tests/components/navigation src/routes": "Tests  5 failed | 431 passed (436)",
     "backend: jest src/release-catalogue release-list-cites domain-persistence-contract src/common/security-content separation-of-duty G3.3": "Tests:       16 failed, 2051 passed, 2067 total",
     "backend: tsc -p tsconfig.json": "exit 0",
-    "eslint on changed files": "clean (one synckit warning)",
+    "eslint on changed files": "clean except G3.3.catalogue-scope-census.spec-helper.ts:105,111,126 (duplicate union constituents, same three on the base)",
     "portal: tsc -p tsconfig.app.json": "6 error lines, the same count as on the base (src/pages/record-screens/recordApi.ts)",
-    "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found"
+    "gitleaks git --log-opts=origin/dev..HEAD": "no leaks found",
+    "backend: failure bodies of separation-of-duty, G3.3, us-39.3 against the base": "identical apart from line numbers and a count offset of six (698/697 to 704/703); no redirect id appears",
+    "backend: jest separation-of-duty.census G3.3 release-catalogue-us-39 after the decider": "Tests:       10 failed, 659 passed, 669 total"
   },
   "reds_by_name": {
     "backend, same names on the base": [
@@ -98,9 +108,23 @@
   ],
   "missing_registrations": [
     "backend/src/common/domain-persistence-contract/scope-class.helper.ts:208 SECURITY_CONTENT_VERSION_CONTRACTS has no entry for redirect_allowlist_origin_endings; no accepted review on file, ledger BM-402.",
-    "release-list-cites-registered-rows.repo-contract.test.ts: no pending-registration entry added (exception list). The test is not red.",
-    "RedirectOperatorDutyGuard is not in the G3.3 catalogue-scope decider union (platform routes; the census did not move)."
+    "release-list-cites-registered-rows.repo-contract.test.ts: no pending-registration entry added (exception list). The test is not red."
   ],
-  "hand_written": "git diff --numstat origin/feature/ready-group3-20270101...HEAD: 58 files, 3564 insertions, 202 deletions, including operation-catalogue.json (92/2, written by scripts/generate-operation-catalogue.mjs). Migration: supabase/migrations/20261230031402_redirect_allowlist_origin_endings.sql",
-  "stale_comment": "supabase/migrations/20261229225400 still says the reader only falls back; not edited."
+  "hand_written": "git diff --shortstat origin/feature/ready-group3-20270101...HEAD before this report update: 60 files changed, 3679 insertions(+), 202 deletions(-). operation-catalogue.json (92/2) is written by scripts/generate-operation-catalogue.mjs. Migration: supabase/migrations/20261230031402_redirect_allowlist_origin_endings.sql",
+  "stale_comment": "supabase/migrations/20261229225400 still says the reader only falls back; not edited.",
+  "head_note": "Last commit before the commit that adds this report.",
+  "changed_assertions": [
+    "backend/src/security-ops/wave-b-module-wiring.spec.ts:225 route count 26 to 32, and the redirect module is now asserted to ship a controller and bind OperatorGrantPlatformOperators. The exact count and binding are still asserted; the expectation moved with the six new routes."
+  ],
+  "hand_edited_lists_that_grew": [
+    "release-operation-disabled.census.G5.5.spec.ts",
+    "release-catalogue-fr-007.spec.ts PINNED",
+    "release-catalogue-us-39.3.spec.ts",
+    "separation-of-duty.census.spec.ts (two-actor and single-actor)",
+    "G3.3.first-half-operations.spec.ts rows and STEP_UP",
+    "G3.3.catalogue-scope-census.spec-helper.ts decider",
+    "elevation-purpose-routes.ts",
+    "FR-010.everyBoundScreenEntry.test.tsx NOT_IN_RELEASE_BUILD",
+    "emailed-link and web-ceremony test doubles (empty list added)"
+  ]
 }

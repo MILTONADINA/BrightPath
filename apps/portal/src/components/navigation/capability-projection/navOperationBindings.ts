@@ -12,6 +12,8 @@ export { TEACHER_NAV_DECLARATIONS } from './teacherEntries';
 export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.freeze({
   '/admin/role-grants': 'BP-GRANT-REVOKE-001',
   '/admin/core-subjects': 'academic.subject.write',
+  // Feature 17 CAP-READ: the page lists GET /hr/employment-choices first.
+  '/hr/employment-records': 'hr.employment.read',
   // BP-UX-WORKFLOW-SURFACE-001: bound because the page header and the backend
   // handler (@SchoolCapability('BP-ATTENDANCE-POLICY-001'),
   // attendance-policy controller) name the same school-catalogue operation.

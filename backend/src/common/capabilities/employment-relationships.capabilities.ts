@@ -2,11 +2,9 @@
  * feature-17 (BPA-EMPLOYMENT-RELATIONSHIPS) capability vocabulary.
  *
  * Capabilities are the only authority for these operations (RBAC.md): a role
- * label, rank or wildcard never grants one. The grant model is OWNER-GRANT-001,
- * which is undecided, so the grant table below is EMPTY and every capability
- * is denied by default. No release profile admits any of the five rows
- * (Release Status: "Not listed: disabled"), so the admitted-operation set is
- * empty too (FR-005 / BP-RELEASE-AC-001).
+ * label, rank or wildcard never grants one. Each route is admitted by a live
+ * stored school grant of the id here (school-capability.catalogue.ts; CTO
+ * defaults 20 and 21, PROVISIONAL).
  */
 
 export const EMPLOYMENT_CAPABILITIES = {
@@ -65,17 +63,14 @@ export type EmploymentCapability =
   | ReturnType<typeof partitionReadCapability>;
 
 /**
- * Role -> capability grants. EMPTY by design: OWNER-GRANT-001 is undecided and
- * grants are deny-by-default. Adding an entry here is an owner decision, never
- * a code default.
+ * Role -> capability grants. EMPTY for ever: the role map is retired and admits
+ * nobody to any route. It only answers the field-level projection, which keeps
+ * no partition field for anyone.
  */
 export const EMPLOYMENT_CAPABILITY_GRANTS: ReadonlyMap<
   string,
   ReadonlySet<EmploymentCapability>
 > = new Map();
-
-/** Operations the active release profile admits for this feature: none. */
-export const EMPLOYMENT_ADMITTED_OPERATIONS: ReadonlySet<string> = new Set();
 
 export const EMPLOYMENT_OPERATIONS = {
   CREATE: 'employment.create',
@@ -89,6 +84,16 @@ export const EMPLOYMENT_OPERATIONS = {
   LINKAGE_LIST: 'employment.linkage.list',
   DUPLICATE_SIGNALS: 'employment.linkage.duplicate_signals',
 } as const;
+
+/**
+ * Acts refused to everyone. A linkage record takes its verifier as a typed
+ * field, so one person can assert a second person's check; it stays off until
+ * the verifier approves in their own session (feature 17, "Linkage record
+ * stays refused").
+ */
+export const EMPLOYMENT_WITHHELD_OPERATIONS: ReadonlySet<string> = new Set([
+  EMPLOYMENT_OPERATIONS.LINKAGE_RECORD,
+]);
 
 /** True only when some held role carries an explicit grant for the capability. */
 export function employmentCapabilityGranted(

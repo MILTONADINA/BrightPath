@@ -744,6 +744,20 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/schools/:organizationId/staff-candidates',
   'employment.existing_member.hire':
     'POST /api/v1/schools/:organizationId/staff-records',
+  // Feature 17 employment records (P5-40), pending registration.
+  'employment.record.create': 'POST /api/v1/hr/employments',
+  'employment.record.version': 'POST /api/v1/hr/employments/:id/versions',
+  'employment.record.list': 'GET /api/v1/hr/employments',
+  'employment.record.read': 'GET /api/v1/hr/employments/:id',
+  'employment.record.choices_read': 'GET /api/v1/hr/employment-choices',
+  'employment.record.partition_read':
+    'GET /api/v1/hr/staff/:id/partitions/:partition',
+  'employment.record.exit_schedule': 'POST /api/v1/hr/employments/:id/exit',
+  'employment.record.exit_cancel': 'DELETE /api/v1/hr/employments/:id/exit',
+  'employment.record.link_record': 'POST /api/v1/hr/linkages',
+  'employment.record.link_list': 'GET /api/v1/hr/linkages',
+  'employment.record.duplicate_list':
+    'GET /api/v1/hr/linkages/possible-duplicates',
   // Lanes 4 join: feature 82 duty rules, release evidence, feature 08 lifecycles, communications.
   'access.duty_rules.platform.draft_list':
     'GET /api/v1/access/duty-rules/platform/drafts',

@@ -52,6 +52,11 @@ export interface EmploymentTabsContainerProps {
    * default; a role label never implies one).
    */
   heldPartitions?: readonly StaffDataPartition[];
+  /** The record the server already holds for this person, to reopen it. */
+  initialRecord?: { id: string; version: HrEmploymentVersionRecord; exit: HrExitRecord | null } | null;
+  schoolName?: string;
+  /** Called after a record, a version or an exit changes. */
+  onChanged?: () => void;
 }
 
 const TAB_LABELS = ['Employment', 'Staff information', 'Linkage review'] as const;
@@ -83,14 +88,14 @@ function initialVersion(result: HrEmploymentCreateResult): HrEmploymentVersionRe
 }
 
 export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
-  const { staffId, userId, organizationId, personName, heldPartitions = [] } = props;
+  const { staffId, userId, organizationId, personName, heldPartitions = [], initialRecord, onChanged } = props;
   const online = useOnlineStatus();
   const [tab, setTab] = useState(0);
   const [hireOpen, setHireOpen] = useState(false);
   const [rolesOpen, setRolesOpen] = useState(false);
-  const [employmentId, setEmploymentId] = useState<string | null>(null);
-  const [versions, setVersions] = useState<HrEmploymentVersionRecord[]>([]);
-  const [exit, setExit] = useState<HrExitRecord | null>(null);
+  const [employmentId, setEmploymentId] = useState<string | null>(initialRecord?.id ?? null);
+  const [versions, setVersions] = useState<HrEmploymentVersionRecord[]>(initialRecord ? [initialRecord.version] : []);
+  const [exit, setExit] = useState<HrExitRecord | null>(initialRecord?.exit ?? null);
 
   const probe = useQuery({
     queryKey: employmentProbeKey(staffId),
@@ -141,8 +146,8 @@ export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
             employmentId ? (
               <Box sx={{ display: 'grid', gap: 4 }}>
                 <EmploymentTermsTimeline employmentId={employmentId} versions={versions} online={online}
-                  onVersionAdded={(v) => setVersions((list) => [...list, v])} />
-                <ExitScheduler employmentId={employmentId} exit={exit} online={online} onChange={setExit} />
+                  onVersionAdded={(v) => { setVersions((list) => [...list, v]); onChanged?.(); }} />
+                <ExitScheduler employmentId={employmentId} exit={exit} online={online} onChange={(v) => { setExit(v); onChanged?.(); }} />
               </Box>
             ) : (
               <Box>
@@ -157,7 +162,7 @@ export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
           {tab === 2 && (
             <LinkageReview organizationId={organizationId} online={online}
               signals={toSource(signalsQuery, online)} linkages={toSource(linkagesQuery, online)}
-              onRecorded={() => void linkagesQuery.refetch()} />
+              canRecord={false} onRecorded={() => void linkagesQuery.refetch()} />
           )}
         </Box>
         <HireEmploymentDialog
@@ -167,12 +172,14 @@ export function EmploymentTabsContainer(props: EmploymentTabsContainerProps) {
           personName={personName}
           organizationId={organizationId}
           online={online}
+          schoolName={props.schoolName}
           onHired={(result) => {
+            onChanged?.();
             setEmploymentId(result.employment.id);
             setVersions([initialVersion(result)]);
             setExit(null);
           }}
-          onOpenGrantWorkflow={() => setRolesOpen(true)}
+          onOpenGrantWorkflow={userId ? () => setRolesOpen(true) : undefined}
         />
         {userId && (
           <ManageRolesDialog open={rolesOpen} onOpenChange={setRolesOpen} userId={userId} organizationId={organizationId} />

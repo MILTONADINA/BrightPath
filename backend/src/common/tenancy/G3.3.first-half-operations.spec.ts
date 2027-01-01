@@ -809,6 +809,7 @@ const STEP_UP: readonly string[] = [
   'access.named_approver.withdraw',
   'access.school_capability.issue',
   'access.school_capability.withdraw',
+  'employment.record.exit_schedule',
   'access.duty_rules.school.draft',
   'access.duty_rules.school.approve',
   'access.duty_rules.school.publish',

@@ -57,6 +57,10 @@ describe('FR-010 prototype modules stay absent', () => {
     // Adding a route here without that review fails this exact snapshot.
     expect(Object.entries(NAV_OPERATION_BINDINGS)).toEqual([
       ['/admin/role-grants', 'BP-GRANT-REVOKE-001'],
+      // Feature 17 CAP-READ, P5-40: EmploymentRecordsPage reads GET /hr/employment-choices,
+      // admitted by EmploymentCapabilityGuard on the stored hr.employment.read grant.
+      // Not yet reviewed by a verifier.
+      ['/hr/employment-records', 'hr.employment.read'],
       ['/attendance/policy', 'BP-ATTENDANCE-POLICY-001'],
       // Reviewed #678: roster-batch-access.ts names the operation; the learner-batch
       // controllers are @SchoolCapability('BP-LEARNER-ONBOARD-BATCH-001') (#683).

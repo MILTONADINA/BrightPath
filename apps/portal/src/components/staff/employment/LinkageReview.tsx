@@ -51,6 +51,8 @@ export interface LinkageReviewProps {
   linkages?: ReviewSource<HrLinkageListItem>;
   /** Called after a link is recorded so the container can reload the list. */
   onRecorded?: () => void;
+  /** False where the release refuses a link record (it needs a second person). */
+  canRecord?: boolean;
 }
 
 const EMPTY_SOURCE = { status: 'ready', data: [] } as const;
@@ -114,7 +116,7 @@ function describeSignal(s: HrDuplicateSignal): string {
 }
 
 export function LinkageReview(props: LinkageReviewProps) {
-  const { organizationId, online, signals = EMPTY_SOURCE, linkages = EMPTY_SOURCE, onRecorded } = props;
+  const { organizationId, online, signals = EMPTY_SOURCE, linkages = EMPTY_SOURCE, onRecorded, canRecord = true } = props;
   const [draft, setDraft] = useState<LinkDraft>(EMPTY);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState<EmploymentError | null>(null);
@@ -182,7 +184,12 @@ export function LinkageReview(props: LinkageReviewProps) {
           ) : null)}
       </Box>
 
-      <Box component="form" noValidate onSubmit={(e) => void submit(e)} aria-label="Record a verified link" sx={{ display: 'grid', gap: 2 }}>
+      {!canRecord && (
+        <Alert severity="info" role="note">
+          Recording a link is not available in your school&apos;s release.
+        </Alert>
+      )}
+      {canRecord && <Box component="form" noValidate onSubmit={(e) => void submit(e)} aria-label="Record a verified link" sx={{ display: 'grid', gap: 2 }}>
         {error && <EmploymentErrorAlert error={error} />}
         <TextField select label="Kind of link" required value={draft.kind} onChange={(e) => set('kind', e.target.value)}>
           {EMPLOYMENT_LINKAGE_KINDS.map((k) => <MenuItem key={k} value={k}>{KIND_LABELS[k]}</MenuItem>)}
@@ -203,7 +210,7 @@ export function LinkageReview(props: LinkageReviewProps) {
         <Box>
           <Button type="submit" variant="contained" disabled={pending || !online}>Record verified link</Button>
         </Box>
-      </Box>
+      </Box>}
 
       {pending && <EmploymentLoading label="Recording link (pending)…" />}
       <Box component="section" aria-labelledby="verified-links-heading">

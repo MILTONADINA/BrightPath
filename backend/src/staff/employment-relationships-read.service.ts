@@ -108,6 +108,7 @@ export class EmploymentRelationshipsReadService {
     const page = rows.slice(0, limit);
     const held = heldPartitions(roles);
     return {
+      pagination: 'LIVE_KEYSET' as const,
       data: page.map((row) => projectEmployment(this.view(row), held)),
       meta: {
         limit,

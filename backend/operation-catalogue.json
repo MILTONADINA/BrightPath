@@ -1,6 +1,6 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
+  "digest": "sha256:bb7cab779cc609e3aa74a6a209d4f08830f2442643c2b7d3a54f61008bdd228c",
   "count": 3551,
   "unclassified_count": 67,
   "operations": [
@@ -47637,6 +47637,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "CatalogueWriteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],
@@ -47651,6 +47652,7 @@
       "owning_module": "university",
       "auth_class": "supabase-session",
       "guards": [
+        "CatalogueWriteGuard",
         "RolesGuard",
         "SupabaseGuard"
       ],

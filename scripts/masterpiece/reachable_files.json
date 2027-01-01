@@ -4719,6 +4719,8 @@
 "apps/portal/src/pages/university/registrar/recognition/RecognitionFieldsCheck.tsx",
 "apps/portal/src/pages/university/registrar/recognition/RecognitionPanel.tsx",
 "apps/portal/src/pages/university/registrar/recognition/recognition-labels.ts",
+"apps/portal/src/pages/university/research-catalogue/ResearchCatalogue.tsx",
+"apps/portal/src/pages/university/research-catalogue/catalogue.ts",
 "apps/portal/src/pages/university/research-examination/DeadlineStateSummary.tsx",
 "apps/portal/src/pages/university/research-examination/DecisionPanel.tsx",
 "apps/portal/src/pages/university/research-examination/DefenceRecordPanel.tsx",

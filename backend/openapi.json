@@ -85347,6 +85347,626 @@
         ]
       }
     },
+    "/api/v1/school-leave/policy": {
+      "get": {
+        "operationId": "SchoolLeavePolicyController_read",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeavePolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Read the school's leave policy and open draft",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/school-leave/policy/drafts": {
+      "post": {
+        "operationId": "SchoolLeavePolicyController_draft",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolLeaveDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeavePolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft the leave policy for another to publish",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/school-leave/policy/versions": {
+      "post": {
+        "operationId": "SchoolLeavePolicyController_publish",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolLeavePublishDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeavePolicyViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Publish the reviewed leave policy draft",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/school-leave/mine": {
+      "get": {
+        "operationId": "SchoolLeaveController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeaveMineDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "My leave: balances and requests",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/school-leave/requests": {
+      "post": {
+        "operationId": "SchoolLeaveController_request",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolLeaveRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeaveRequestViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Ask for leave",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/school-leave/requests/{id}/cancel": {
+      "post": {
+        "operationId": "SchoolLeaveController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkLeaveVersionedIntentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeaveRequestViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Cancel my leave request",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/school-leave/requests/{id}/appeals": {
+      "post": {
+        "operationId": "SchoolLeaveController_appeal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SchoolLeaveAppealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeaveRequestViewDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Appeal a decision on my leave request",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/school-leave/decisions/pending": {
+      "get": {
+        "operationId": "SchoolLeaveController_pending",
+        "parameters": [
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Last id of the page",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeavePendingDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Leave requests waiting for a decision",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
+    "/api/v1/school-leave/requests/{id}/decisions": {
+      "post": {
+        "operationId": "SchoolLeaveController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkLeaveDecisionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SchoolLeaveDecidedDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Capability not granted"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Decide a leave request",
+        "tags": [
+          "Staff Leave"
+        ]
+      }
+    },
     "/api/v1/library/books": {
       "post": {
         "operationId": "LibraryController_createBook",
@@ -176813,6 +177433,172 @@
         "summary": "Departments of the schools the caller acts for",
         "tags": [
           "University course catalogue"
+        ]
+      }
+    },
+    "/api/v1/tertiary/registration-rules/{family}": {
+      "get": {
+        "operationId": "RegistrationRulesController_history",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "schoolId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleHistoryDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Review institution registration rule versions",
+        "tags": [
+          "Tertiary registration rules"
+        ]
+      },
+      "post": {
+        "operationId": "RegistrationRulesController_record",
+        "parameters": [
+          {
+            "name": "family",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "enum": [
+                "registration_policy",
+                "late_transition_policy"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleActDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/RuleVersionDto"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service unavailable - a required database migration is pending (requireAppliedSchema fails closed) or a dependency is unavailable"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Draft or independently publish registration rules",
+        "tags": [
+          "Tertiary registration rules"
         ]
       }
     },
@@ -300268,6 +301054,10 @@
           "created_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "draft_revision": {
+            "type": "integer",
+            "nullable": true
           }
         },
         "required": [
@@ -300281,7 +301071,8 @@
           "published_by",
           "intent_id",
           "request_digest",
-          "created_at"
+          "created_at",
+          "draft_revision"
         ]
       },
       "WorkLeaveAccrualDto": {
@@ -301068,6 +301859,466 @@
           "grounds",
           "state",
           "intent_id"
+        ]
+      },
+      "SchoolLeaveKindDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ANNUAL"
+          },
+          "category": {
+            "type": "string",
+            "example": "ANNUAL",
+            "description": "Shown to managers"
+          },
+          "days_per_year": {
+            "type": "string",
+            "example": "21",
+            "description": "Days in one calendar year"
+          },
+          "notice_days": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 365
+          },
+          "half_days_allowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "category",
+          "days_per_year",
+          "notice_days",
+          "half_days_allowed"
+        ]
+      },
+      "SchoolLeaveVersionViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "effective_from": {
+            "type": "string"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolLeaveKindDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "effective_from",
+          "kinds"
+        ]
+      },
+      "SchoolLeaveDraftViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "effective_from": {
+            "type": "string"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolLeaveKindDto"
+            }
+          },
+          "drafted_by_you": {
+            "type": "boolean",
+            "description": "The reader drafted, so cannot publish"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "effective_from",
+          "kinds",
+          "drafted_by_you"
+        ]
+      },
+      "SchoolLeavePolicyViewDto": {
+        "type": "object",
+        "properties": {
+          "published": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SchoolLeaveVersionViewDto"
+              }
+            ]
+          },
+          "draft": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SchoolLeaveDraftViewDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "published",
+          "draft"
+        ]
+      },
+      "SchoolLeaveDraftDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "effective_from": {
+            "type": "string",
+            "example": "2027-01-01"
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolLeaveKindDto"
+            }
+          }
+        },
+        "required": [
+          "intent_id",
+          "effective_from",
+          "kinds"
+        ]
+      },
+      "SchoolLeavePublishDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "draft_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Reviewed"
+          }
+        },
+        "required": [
+          "intent_id",
+          "draft_id",
+          "revision"
+        ]
+      },
+      "SchoolLeaveBalanceDto": {
+        "type": "object",
+        "properties": {
+          "leave_type_code": {
+            "type": "string"
+          },
+          "days_per_year": {
+            "type": "string"
+          },
+          "days_left": {
+            "type": "string"
+          },
+          "notice_days": {
+            "type": "integer"
+          },
+          "half_days_allowed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "leave_type_code",
+          "days_per_year",
+          "days_left",
+          "notice_days",
+          "half_days_allowed"
+        ]
+      },
+      "SchoolLeaveRequestViewDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_type_code": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string"
+          },
+          "end_date": {
+            "type": "string"
+          },
+          "days": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "leave_type_code",
+          "start_date",
+          "end_date",
+          "days",
+          "state",
+          "version"
+        ]
+      },
+      "SchoolLeaveMineDto": {
+        "type": "object",
+        "properties": {
+          "policy_published": {
+            "type": "boolean",
+            "description": "False: no published policy, so no request"
+          },
+          "balances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolLeaveBalanceDto"
+            }
+          },
+          "requests": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolLeaveRequestViewDto"
+            }
+          }
+        },
+        "required": [
+          "policy_published",
+          "balances",
+          "requests"
+        ]
+      },
+      "SchoolLeaveRequestDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_type_code": {
+            "type": "string",
+            "example": "ANNUAL"
+          },
+          "start_date": {
+            "type": "string",
+            "example": "2027-04-06"
+          },
+          "end_date": {
+            "type": "string",
+            "example": "2027-04-08"
+          },
+          "half_day": {
+            "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "leave_type_code",
+          "start_date",
+          "end_date"
+        ]
+      },
+      "WorkLeaveVersionedIntentDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "maximum": 2147483647
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version"
+        ]
+      },
+      "SchoolLeaveAppealDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "maximum": 2147483647
+          },
+          "grounds": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version",
+          "grounds"
+        ]
+      },
+      "SchoolLeavePendingItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_type_code": {
+            "type": "string"
+          },
+          "start_date": {
+            "type": "string"
+          },
+          "end_date": {
+            "type": "string"
+          },
+          "days": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "staff_name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "appeal_grounds": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "leave_type_code",
+          "start_date",
+          "end_date",
+          "days",
+          "state",
+          "version",
+          "staff_name",
+          "reason",
+          "appeal_grounds"
+        ]
+      },
+      "SchoolLeavePendingDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SchoolLeavePendingItemDto"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ]
+      },
+      "WorkLeaveDecisionDto": {
+        "type": "object",
+        "properties": {
+          "intent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_version": {
+            "type": "number",
+            "maximum": 2147483647
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "PARTLY_APPROVED",
+              "REJECTED"
+            ]
+          },
+          "approved_days": {
+            "type": "string",
+            "example": "1.5",
+            "description": "Required for PARTLY_APPROVED"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "intent_id",
+          "expected_version",
+          "outcome",
+          "reason"
+        ]
+      },
+      "SchoolLeaveDecidedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "leave_request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "approved_days": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "leave_request_id",
+          "outcome",
+          "approved_days"
         ]
       },
       "CreateBookDto": {
@@ -365519,6 +366770,163 @@
           "items",
           "next_cursor",
           "pagination"
+        ]
+      },
+      "RuleLimitDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "limit"
+        ]
+      },
+      "RuleVersionDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "ownDraft": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "action",
+          "effectiveFrom",
+          "reason",
+          "ownDraft",
+          "recordedAt"
+        ]
+      },
+      "RuleHistoryDto": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "type": "string",
+            "enum": [
+              "LIVE_KEYSET"
+            ]
+          },
+          "items": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleVersionDto"
+            }
+          },
+          "before": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "pagination",
+          "items"
+        ]
+      },
+      "RuleActDto": {
+        "type": "object",
+        "properties": {
+          "limits": {
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleLimitDto"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "transitionKinds": {
+            "maxItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notation": {
+            "type": "string"
+          },
+          "noticeRequired": {
+            "type": "boolean"
+          },
+          "refundRequired": {
+            "type": "boolean"
+          },
+          "schoolId": {
+            "type": "string"
+          },
+          "intentId": {
+            "type": "string"
+          },
+          "baseVersion": {
+            "type": "number"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "publish"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "schoolId",
+          "intentId",
+          "baseVersion",
+          "action",
+          "reason"
         ]
       },
       "ResearchCatalogueChoiceDto": {

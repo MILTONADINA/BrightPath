@@ -4015,6 +4015,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/communication/moderation/decisions/{decisionId}/restrictions',
     tags: ['Communication'],
   },
+  CommModerationRemedyTargetsController_list: {
+    method: 'GET',
+    path: '/api/v1/communication/moderation/decisions/{decisionId}/remedy-targets',
+    tags: ['Communication'],
+  },
   CommOutboxController_enqueue: {
     method: 'POST',
     path: '/api/v1/communication/outbox',
@@ -9755,6 +9760,21 @@ export const API_OPERATIONS = {
     path: '/api/v1/lms/forums/{forumId}/posts',
     tags: ['LMS'],
   },
+  LmsGovernanceController_history: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_publish: {
+    method: 'POST',
+    path: '/api/v1/lms/governance/{family}/versions',
+    tags: ['LMS Governance'],
+  },
+  LmsGovernanceController_sources: {
+    method: 'GET',
+    path: '/api/v1/lms/governance/{family}/sources',
+    tags: ['LMS Governance'],
+  },
   LmsGovernedRecordsController_draftHold: {
     method: 'POST',
     path: '/api/v1/lms/governed/discussion-holds/drafts',
@@ -12627,6 +12647,26 @@ export const API_OPERATIONS = {
       'x-brightpath-operation': 'PROGRESSION_POLICY_READ',
     },
   },
+  ProgressionPolicyReferencesController_add: {
+    method: 'POST',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'ZERO_OR_ONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_ADD',
+    },
+  },
+  ProgressionPolicyReferencesController_list: {
+    method: 'GET',
+    path: '/api/v1/progression/policy-references',
+    tags: ['Learner membership'],
+    extensions: {
+      'x-brightpath-capabilities': [],
+      'x-brightpath-effect': 'NONE',
+      'x-brightpath-operation': 'PROGRESSION_POLICY_REFERENCE_LIST',
+    },
+  },
   ProviderCallbackController_receive: {
     method: 'POST',
     path: '/api/v1/integrations/callbacks/{providerOperation}',
@@ -13247,6 +13287,16 @@ export const API_OPERATIONS = {
     path: '/api/v1/recruitment/staff-candidates',
     tags: ['Recruitment'],
   },
+  RegistrationRulesController_history: {
+    method: 'GET',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
+  RegistrationRulesController_record: {
+    method: 'POST',
+    path: '/api/v1/tertiary/registration-rules/{family}',
+    tags: ['Tertiary registration rules'],
+  },
   ReleaseActivationController_getProfile: {
     method: 'GET',
     path: '/api/v1/platform/release/profiles/{profileId}',
@@ -13831,6 +13881,51 @@ export const API_OPERATIONS = {
     method: 'POST',
     path: '/api/v1/organization/school-institution-types/{id}',
     tags: ['Organization'],
+  },
+  SchoolLeaveController_appeal: {
+    method: 'POST',
+    path: '/api/v1/school-leave/requests/{id}/appeals',
+    tags: ['Staff Leave'],
+  },
+  SchoolLeaveController_cancel: {
+    method: 'POST',
+    path: '/api/v1/school-leave/requests/{id}/cancel',
+    tags: ['Staff Leave'],
+  },
+  SchoolLeaveController_decide: {
+    method: 'POST',
+    path: '/api/v1/school-leave/requests/{id}/decisions',
+    tags: ['Staff Leave'],
+  },
+  SchoolLeaveController_mine: {
+    method: 'GET',
+    path: '/api/v1/school-leave/mine',
+    tags: ['Staff Leave'],
+  },
+  SchoolLeaveController_pending: {
+    method: 'GET',
+    path: '/api/v1/school-leave/decisions/pending',
+    tags: ['Staff Leave'],
+  },
+  SchoolLeaveController_request: {
+    method: 'POST',
+    path: '/api/v1/school-leave/requests',
+    tags: ['Staff Leave'],
+  },
+  SchoolLeavePolicyController_draft: {
+    method: 'POST',
+    path: '/api/v1/school-leave/policy/drafts',
+    tags: ['Staff Leave'],
+  },
+  SchoolLeavePolicyController_publish: {
+    method: 'POST',
+    path: '/api/v1/school-leave/policy/versions',
+    tags: ['Staff Leave'],
+  },
+  SchoolLeavePolicyController_read: {
+    method: 'GET',
+    path: '/api/v1/school-leave/policy',
+    tags: ['Staff Leave'],
   },
   SchoolMoveController_move: {
     method: 'POST',

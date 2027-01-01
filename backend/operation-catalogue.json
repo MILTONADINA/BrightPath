@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:968ab0a00cd34d5738ab03633573d460746c3690cc84cd3f4cb58cd189dadbb4",
-  "count": 3714,
+  "digest": "sha256:c4676f748eb4060d39f8aa51fded4f89c0457be2f8e18781008794b6e2a8a266",
+  "count": 3723,
   "unclassified_count": 67,
   "operations": [
     {
@@ -18592,6 +18592,48 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/school-leave/decisions/pending",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/school-leave/decisions/pending",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/school-leave/mine",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/school-leave/mine",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/school-leave/policy",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/school-leave/policy",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave-policy.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/school-records/choices",
@@ -44082,6 +44124,96 @@
       ],
       "public_marker": false,
       "source": "backend/src/grades/rubrics-scoring.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/school-leave/policy/drafts",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/school-leave/policy/drafts",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/school-leave/policy/versions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/school-leave/policy/versions",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave-policy.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/school-leave/requests",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/school-leave/requests",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/school-leave/requests/:id/appeals",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/school-leave/requests/:id/appeals",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/school-leave/requests/:id/cancel",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/school-leave/requests/:id/cancel",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave.controller.ts"
+    },
+    {
+      "id": "backend:POST /api/v1/school-leave/requests/:id/decisions",
+      "surface": "backend-http",
+      "method": "POST",
+      "path": "/api/v1/school-leave/requests/:id/decisions",
+      "owning_module": "staff",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SchoolDutyFactorGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/staff/school-leave/school-leave.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/schools/:organizationId/learner-onboarding",

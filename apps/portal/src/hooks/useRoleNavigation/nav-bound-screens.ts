@@ -107,6 +107,9 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Research Decisions", href: "/university/governance/research-decisions", icon: GavelIcon },
   { label: "Research Supervisors", href: "/university/governance/research-supervisors", icon: GavelIcon },
   { label: "Placement records", href: "/tvet/governed-records", icon: FactCheckIcon },
+  { label: "School leave policy", href: "/school-leave/policy", icon: FactCheckIcon },
+  { label: "My leave requests", href: "/school-leave/mine", icon: FactCheckIcon },
+  { label: "Leave decisions", href: "/school-leave/decisions", icon: FactCheckIcon },
   // operator claims and signals
   { label: "Tenant claims", href: "/platform-admin/tenant-claims", icon: ManageSearchIcon },
   { label: "Check claims", href: "/platform-admin/check-claims", icon: FactCheckIcon },

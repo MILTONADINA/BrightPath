@@ -134,6 +134,10 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   '/communication/emergency',
   // J085: a screen of the school-named approver; no release list names its operations.
   '/tvet/governed-records',
+  // J097: governed school leave; its operations are on no release list (BM-402).
+  '/school-leave/policy',
+  '/school-leave/mine',
+  '/school-leave/decisions',
 ];
 
 /**

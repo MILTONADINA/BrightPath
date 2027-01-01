@@ -277,6 +277,11 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   '/communication/moderation': 'communication.moderation.triage',
   '/communication/emergency': 'communication.emergency.initiate',
   '/tvet/governed-records': 'tvet.placement_record_request.list',
+  // J097: governed school leave; stored school grants only. The publisher's id
+  // is in NAV_ALSO_ADMITS. Appended last: no grant home moves.
+  '/school-leave/policy': 'employment.leave.policy.draft',
+  '/school-leave/mine': 'employment.leave.request',
+  '/school-leave/decisions': 'employment.leave.decide',
 });
 
 // J111: keep the staging-only grant out of the release vocabulary. Both the
@@ -304,6 +309,7 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
  * FeePolicyDraftReadAuthority, any emergency duty of feature 09 FR-024.a).
  */
 export const NAV_ALSO_ADMITS: Readonly<Record<string, string | readonly string[]>> = Object.freeze({
+  '/school-leave/policy': ['employment.leave.policy.publish'],
   '/tertiary/registration-rules': [
     'tertiary.registration_policy.publish',
     'tertiary.late_transition_policy.draft',

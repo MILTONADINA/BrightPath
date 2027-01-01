@@ -86,6 +86,9 @@ LANGUAGE sql STABLE SET search_path = pg_catalog, public AS $$
   JOIN public.subscription_invoices i ON i.tenant_id = q.tenant_id AND i.currency = q.currency
     AND q.tenant_id = p_tenant AND q.school_id = p_school AND i.tenant_id = p_tenant
     AND i.status IN ('pending','partial','overdue')
+    -- PROVISIONAL: a plan checkout invoice is paid only by settlement, which
+    -- also activates the plan; a held payment for it can only be returned.
+    AND NOT COALESCE(i.line_items @> '[{"checkout_kind":"plan_upgrade_v1"}]'::jsonb, false)
   CROSS JOIN LATERAL (
     SELECT COALESCE(sum(s.amount), 0) AS paid,
       COALESCE(bool_and(s.currency IS NOT DISTINCT FROM i.currency), true) AS one_currency

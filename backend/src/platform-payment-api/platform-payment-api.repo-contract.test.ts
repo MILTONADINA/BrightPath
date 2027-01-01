@@ -14,6 +14,7 @@ const SECTIONS = [
   'the review list holds attempted unfinished payments only',
   'a school lists its bill and publishes the quote it pays',
   'a held payment is applied by two operators once',
+  'a held payment is never applied to a plan checkout',
   'return owed settles nothing and stays listed',
   'an unheld or unequal payment is not applied',
   'the re-drive offers paid unsettled rows only',

@@ -465,6 +465,28 @@ await h.section('a held payment is applied by two operators once', async () => {
   );
 });
 
+await h.section('a held payment is never applied to a plan checkout', async () => {
+  const scope = await held();
+  const checkout = await openInvoice(scope);
+  await h.db.query(
+    `UPDATE public.subscription_invoices SET line_items=$2::jsonb WHERE id=$1`,
+    [checkout, JSON.stringify([{ checkout_kind: 'plan_upgrade_v1' }])],
+  );
+  const listed = (await item(scope.paymentId)).held;
+  assert.deepEqual(listed.invoices, []);
+  assert.equal(
+    await refusal(() =>
+      exits.draft(FIRST, scope.paymentId, {
+        exit: 'apply',
+        invoice_id: checkout,
+        reason: 'plan',
+      }),
+    ),
+    'PLATFORM_PAYMENT_EXIT_REFUSED',
+  );
+  assert.equal(await invoiceStatus(checkout), 'pending');
+});
+
 await h.section('return owed settles nothing and stays listed', async () => {
   const scope = await held();
   const target = await openInvoice(scope);

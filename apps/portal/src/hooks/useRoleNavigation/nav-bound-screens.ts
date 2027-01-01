@@ -94,6 +94,8 @@ const BOUND_SCREENS: readonly NavItem[] = [
   { label: "Custom domain", href: "/owner/settings/custom-domain", icon: DomainIcon },
   { label: "Service history", href: "/owner/settings/lifecycle", icon: ListAltIcon },
   { label: "Cancel service", href: "/owner/settings/cancellation", icon: UndoIcon },
+  // J160: shown only to a person holding one of the authority rule capabilities.
+  { label: "Authority rules", href: "/tvet/authority-rules", icon: RuleIcon },
 ];
 
 export function addBoundScreenNavItems(addItem: AddItemFn, canAccessRoute: CanAccessRouteFn): void {

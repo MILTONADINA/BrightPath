@@ -1,6 +1,5 @@
 /** J160: one person drafts. The draft is kept as sent and is never changed. */
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import type {
@@ -88,7 +87,7 @@ export class InstitutionRulesDraftsService {
             source_document_date: new Date(
               `${input.sourceDocumentDate}T00:00:00.000Z`,
             ),
-            content: content as Prisma.InputJsonObject,
+            content,
             draft_digest: rulesIntentDigest(`tvet.${family}.draft`, {
               draft_id: id,
               ...scopeOf(ctx),

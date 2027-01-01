@@ -53,9 +53,7 @@ export function RegulatorAuthoritySelector({ organizationId, value, onChange }: 
         label="Regulator authority version"
         value={selected ? selected.id : ''}
         displayEmpty
-        onChange={(event) =>
-          onChange(versions.find((v) => v.id === event.target.value) ?? null)
-        }
+        onChange={(event) => onChange(versions.find((v) => v.id === event.target.value) ?? null)}
       >
         <MenuItem value="" disabled>
           <em>Choose a regulator authority version</em>
@@ -67,6 +65,7 @@ export function RegulatorAuthoritySelector({ organizationId, value, onChange }: 
           </MenuItem>
         ))}
       </Select>
+      <FormHelperText>Every version here is recorded by the school.</FormHelperText>
       <FormHelperText>
         No regulator is chosen for you. Certification uses only the version you select.
       </FormHelperText>

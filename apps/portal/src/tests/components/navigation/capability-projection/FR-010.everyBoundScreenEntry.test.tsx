@@ -71,6 +71,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // J115: pending school publication operations, not release screens.
   '/admin/core-subjects',
   '/owner/billing',
+  // J160: the authority rule capabilities' routes are on no release list (BM-242).
+  '/tvet/authority-rules',
   '/owner/schools/topology',
   '/owner/settings/cancellation',
   // Feature 24 SV-8, SV-10: the school type pick is on no release list.

@@ -582,12 +582,8 @@ describe('J160 two-person rule versions', () => {
             ? publishBody(target)
             : endBody(target, 'rejected');
       as(publisher);
-      let revocation = '';
       whileWaiting(async () => {
-        revocation = await revoke(
-          publisher,
-          'tvet.regulator_authority.version',
-        );
+        await revoke(publisher, 'tvet.regulator_authority.version');
       });
       expect(answer(await send())).toEqual(NO_GRANT);
       expect(await counts()).toEqual(before);

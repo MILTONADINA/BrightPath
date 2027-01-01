@@ -13,11 +13,15 @@ import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import Typography from '@mui/material/Typography';
+import { useCapabilityProjection } from '@/components/navigation/capability-projection/useCapabilityProjection';
 import { useAuth } from '@/contexts/AuthContext';
 import { AccreditorVocabularySelector } from './AccreditorVocabularySelector';
-import { CompositionRuleDisplay } from './CompositionRuleDisplay';
+import { AuthorityDraftList } from './AuthorityDraftList';
+import { CertificationSection } from './CertificationSection';
 import { CurriculumRuleHistory } from './CurriculumRuleHistory';
 import { RegulatorAuthoritySelector } from './RegulatorAuthoritySelector';
+import { RegulatorDraftForm } from './RegulatorDraftForm';
+import { VocabularyDraftForm } from './VocabularyDraftForm';
 import type { RegulatorVersion, VocabularyVersion } from './authorityRulesApi';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,6 +42,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export default function AuthorityRulesPage() {
   const { getCurrentOrganizationId } = useAuth();
   const organizationId = getCurrentOrganizationId();
+  const projection = useCapabilityProjection();
+  const ready = projection.status === 'ready';
+  const writesVocabulary = ready && projection.admitted.has('tvet.accreditor_vocabulary.version');
+  const writesRegulator = ready && projection.admitted.has('tvet.regulator_authority.version');
+  // Once the answer is in, a section the person cannot read sends no request.
+  const hidesVocabulary = ready && !projection.admitted.has('tvet.accreditor_vocabulary.read');
+  const hidesRegulator = ready && !projection.admitted.has('tvet.regulator_authority.read');
+  const readsCertification = ready && projection.admitted.has('tvet.certification_rule.read');
+  const writesCertification = ready && projection.admitted.has('tvet.certification_rule.version');
+  const hidesCertification = ready && !readsCertification;
   const [searchParams] = useSearchParams();
   const tvetProgramme = searchParams.get('programme');
   const universityProgramme = searchParams.get('universityProgramme');
@@ -64,26 +78,58 @@ export default function AuthorityRulesPage() {
       </Box>
 
       <Section title="Accreditor vocabulary">
-        <AccreditorVocabularySelector
-          organizationId={organizationId}
-          value={vocabulary?.id ?? null}
-          onChange={setVocabulary}
-        />
+        {hidesVocabulary ? (
+          <Alert severity="info">
+            Your school has not given you access to accreditor vocabularies.
+          </Alert>
+        ) : (
+          <AccreditorVocabularySelector
+            organizationId={organizationId}
+            value={vocabulary?.id ?? null}
+            onChange={setVocabulary}
+          />
+        )}
+        {writesVocabulary && (
+          <>
+            <VocabularyDraftForm key={organizationId} organizationId={organizationId} />
+            <AuthorityDraftList family="accreditor-vocabulary" organizationId={organizationId} />
+          </>
+        )}
       </Section>
 
       <Section title="Regulator authority">
-        <RegulatorAuthoritySelector
-          organizationId={organizationId}
-          value={regulator?.id ?? null}
-          onChange={setRegulator}
-        />
+        {hidesRegulator ? (
+          <Alert severity="info">
+            Your school has not given you access to regulator authorities.
+          </Alert>
+        ) : (
+          <RegulatorAuthoritySelector
+            organizationId={organizationId}
+            value={regulator?.id ?? null}
+            onChange={setRegulator}
+          />
+        )}
+        {writesRegulator && (
+          <>
+            <RegulatorDraftForm key={organizationId} organizationId={organizationId} />
+            <AuthorityDraftList family="regulator-authority" organizationId={organizationId} />
+          </>
+        )}
       </Section>
 
       <Section title="Certification rule (theory and practical composition)">
-        {tvetProgramme && UUID.test(tvetProgramme) ? (
-          <CompositionRuleDisplay organizationId={organizationId} programmeId={tvetProgramme} />
+        {hidesCertification ? (
+          <Alert severity="info">
+            Your school has not given you access to certification rules.
+          </Alert>
         ) : (
-          <Alert severity="info">Open this page from a TVET programme to see its rules.</Alert>
+          <CertificationSection
+            key={organizationId}
+            organizationId={organizationId}
+            linkedProgrammeId={tvetProgramme && UUID.test(tvetProgramme) ? tvetProgramme : null}
+            reads={readsCertification}
+            writes={writesCertification}
+          />
         )}
       </Section>
 
@@ -94,7 +140,9 @@ export default function AuthorityRulesPage() {
             programmeId={universityProgramme}
           />
         ) : (
-          <Alert severity="info">Open this page from a programme to see its curriculum rules.</Alert>
+          <Alert severity="info">
+            Open this page from a programme to see its curriculum rules.
+          </Alert>
         )}
       </Section>
     </Box>

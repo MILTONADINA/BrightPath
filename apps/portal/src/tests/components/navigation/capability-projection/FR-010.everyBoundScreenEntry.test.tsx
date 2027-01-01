@@ -132,6 +132,8 @@ const NOT_IN_RELEASE_BUILD: readonly string[] = [
   // Feature 09 FR-024.a: the communication screens are on no release list.
   '/communication/moderation',
   '/communication/emergency',
+  // Feature 33 FR-032: its operations cite a pending requirement on no release list.
+  '/platform-admin/redirect-allowlist',
 ];
 
 /**

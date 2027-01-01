@@ -28,6 +28,8 @@ import {
   PLATFORM_OPERATORS,
   REFUSING_PLATFORM_OPERATORS,
 } from '../common/security-content/governed-record.helper';
+import { RedirectAllowlistLifecycleController } from '../common/security-content/redirect-allowlist-lifecycle.controller';
+import { OperatorGrantPlatformOperators } from '../common/security-content/redirect-allowlist-operators';
 import { RedirectAllowlistLifecycleModule } from '../common/security-content/redirect-allowlist-lifecycle.module';
 import { SecurityProfileLifecycleModule } from '../common/session-custody/security-profile-lifecycle.module';
 import { PrismaModule } from '../prisma/prisma.module';
@@ -65,6 +67,11 @@ const WAVE: Array<[string, Type<unknown>, Array<Type<object>>]> = [
       FacilitySafetyDecisionsController,
       SecurityRoundAssignmentsController,
     ],
+  ],
+  [
+    'RedirectAllowlistLifecycleModule',
+    RedirectAllowlistLifecycleModule,
+    [RedirectAllowlistLifecycleController],
   ],
   ['AuditModule', AuditModule, [OperationEvidencePublicationsController]],
   [
@@ -110,11 +117,17 @@ describe('AC3 a port with no owner stays refusing', () => {
 
   it.each([
     ['security profile operator', SecurityProfileLifecycleModule],
-    ['redirect allowlist operator', RedirectAllowlistLifecycleModule],
   ])('keeps the refusing %s', async (_name, module) => {
     const testing = await compile(module);
     expect(testing.get(PLATFORM_OPERATORS, { strict: false })).toBe(
       REFUSING_PLATFORM_OPERATORS,
+    );
+  });
+
+  it('binds the redirect allowlist operator to the live operator grant', async () => {
+    const testing = await compile(RedirectAllowlistLifecycleModule);
+    expect(testing.get(PLATFORM_OPERATORS, { strict: false })).toBeInstanceOf(
+      OperatorGrantPlatformOperators,
     );
   });
 
@@ -208,7 +221,7 @@ describe('AC2 every wave route is refused in a release runtime', () => {
 
   it('answers RELEASE_AUTHORITY_UNAVAILABLE on all of them', async () => {
     const routes = controllers.flatMap(routesOf);
-    expect(routes).toHaveLength(26);
+    expect(routes).toHaveLength(31);
     const previous = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     try {

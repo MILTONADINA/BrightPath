@@ -295,6 +295,8 @@ export const SURFACE_BINDINGS: Readonly<Record<string, string>> = Object.freeze(
   '/settings/country': 'settings.country_profile.select',
   '/settings/locale': 'settings.labels.manage',
   '/platform-admin/country-profiles': 'platform.country_profile.publish',
+  // Feature 33 FR-032: the drafts list, on a pending requirement (no release list).
+  '/platform-admin/redirect-allowlist': 'platform.redirect_allowlist.draft.read',
 });
 
 /**

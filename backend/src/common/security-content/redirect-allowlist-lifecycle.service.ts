@@ -7,6 +7,7 @@ import {
   intentConflict,
   intentDigest,
   pageByField,
+  REFUSING_PLATFORM_OPERATORS,
   requirePlatformOperator,
   versionRefusal,
   type PageQuery,
@@ -176,9 +177,18 @@ export class RedirectAllowlistLifecycleService {
   }
 
   private async requireReader(personId: string | undefined): Promise<void> {
-    const approves =
-      !!personId && (await this.operators.mayApprove(FAMILY, personId));
-    if (approves) return;
-    await requirePlatformOperator(this.operators, 'draft', FAMILY, personId);
+    const { operators } = this;
+    // A port with its own read question is final: a read records no roster order.
+    if (operators.mayRead) {
+      if (personId && (await operators.mayRead(FAMILY, personId))) return;
+    } else if (personId && (await operators.mayApprove(FAMILY, personId))) {
+      return;
+    }
+    await requirePlatformOperator(
+      operators.mayRead ? REFUSING_PLATFORM_OPERATORS : operators,
+      'draft',
+      FAMILY,
+      personId,
+    );
   }
 }

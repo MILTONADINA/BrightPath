@@ -244,6 +244,13 @@ describe('US-39.3 only individually declared operations can be executed', () => 
       'platform.pricing.version.draft',
       'platform.pricing.version.in_force_read',
       'platform.pricing.version.list',
+      // Feature 33 FR-032 (J199), ledger BM-242; CTO default 19, 2026-12-31,
+      // owner confirms before main.
+      'platform.redirect_allowlist.draft.create',
+      'platform.redirect_allowlist.draft.read',
+      'platform.redirect_allowlist.in_force.read',
+      'platform.redirect_allowlist.publish',
+      'platform.redirect_allowlist.version.read',
       // Feature 36 tenant lifecycle rows (J035/J036/J041-J043): described,
       // never enabled by a restricted runtime.
       'platform.tenant.cancel',

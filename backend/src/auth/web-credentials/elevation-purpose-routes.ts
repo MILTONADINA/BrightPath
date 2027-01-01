@@ -159,6 +159,12 @@ export const ELEVATION_PURPOSE_ROUTES: Readonly<
   PlatformAdministratorInvitationsController: Object.freeze({
     issue: 'PLATFORM_ROLE_GRANT',
   }),
+  // Feature 33 FR-032 (PROVISIONAL, J199): drafting and publishing the redirect
+  // allowlist change where the platform may send people; tenant-less operator.
+  RedirectAllowlistLifecycleController: Object.freeze({
+    draft: 'PLATFORM_ROLE_GRANT',
+    publish: 'PLATFORM_ROLE_GRANT',
+  }),
 });
 
 /** Exact-route delegation; sibling handlers keep their normal elevation policy. */

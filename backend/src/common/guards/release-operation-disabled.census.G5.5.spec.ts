@@ -297,6 +297,12 @@ const DENY_ONLY_BINDINGS = [
   // owner confirms before main).
   'GET /api/v1/platform/pricing/versions',
   'GET /api/v1/platform/pricing/versions/in-force',
+  // Redirect allowlist operator routes (feature 33 FR-032, J199): no release may
+  // run them until a signed release profile names them (ledger BM-242; CTO
+  // default 19, 2026-12-31, owner confirms before main).
+  'GET /api/v1/platform/redirect-allowlist/drafts',
+  'GET /api/v1/platform/redirect-allowlist/in-force',
+  'GET /api/v1/platform/redirect-allowlist/versions',
   // J035/J041/J042 owner acts (feature 36 FR-017b): deny-only, no release identity.
   'GET /api/v1/platform/tenants/:tenantId/cancellations',
   'GET /api/v1/platform/tenants/:tenantId/domain-claims',
@@ -497,6 +503,11 @@ const DENY_ONLY_BINDINGS = [
   'POST /api/v1/platform/pricing/schools/:schoolId/offers',
   'POST /api/v1/platform/pricing/versions',
   'POST /api/v1/platform/pricing/versions/:draftId/approve',
+  // Redirect allowlist operator routes (feature 33 FR-032, J199): no release may
+  // run them until a signed release profile names them (ledger BM-242; CTO
+  // default 19, 2026-12-31, owner confirms before main).
+  'POST /api/v1/platform/redirect-allowlist/drafts',
+  'POST /api/v1/platform/redirect-allowlist/drafts/:draftId/publish',
   'POST /api/v1/platform/tenants/:tenantId/cancellations',
   'POST /api/v1/platform/tenants/:tenantId/deletion-plans',
   'POST /api/v1/platform/tenants/:tenantId/domain-claims',

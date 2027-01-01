@@ -239,6 +239,8 @@ import {
   proveInstitutionCreate,
 } from './G3.3.institution-country-rows.spec-helper';
 
+import { proveRedirectAllowlistOperator } from './G3.3.redirect-allowlist-rows.spec-helper';
+
 const reflector = new Reflector();
 const PROVERS = {
   TERTIARY_SCHOOL: proveTertiarySchool,
@@ -251,6 +253,7 @@ const PROVERS = {
   INSTITUTION_CREATE: proveInstitutionCreate,
   COUNTRY_PUBLISHER: proveCountryPublisher,
   COUNTRY_PROFILE_READ: proveCountryProfileRead,
+  REDIRECT_OPERATOR: proveRedirectAllowlistOperator,
   SCHOOL: proveSchoolCapability,
   LOCALE: proveLocalePolicy,
   TIMETABLE: proveTimetable,
@@ -952,6 +955,13 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
     'platform.plan_entitlements.draft',
     'platform.plan_entitlements.publish',
   ],
+  REDIRECT_OPERATOR: [
+    'platform.redirect_allowlist.draft.create',
+    'platform.redirect_allowlist.publish',
+    'platform.redirect_allowlist.draft.read',
+    'platform.redirect_allowlist.version.read',
+    'platform.redirect_allowlist.in_force.read',
+  ],
   OFFLINE_RECOVERY: [
     'sync.reconciliation.conflict_read',
     'legacy.sync.table_push',
@@ -1107,6 +1117,8 @@ const ROWS: Readonly<Record<GuardKind, readonly string[]>> = {
 
 /** Routes that declare RecentReauthGuard: their step-up is proven too. */
 const STEP_UP: readonly string[] = [
+  'platform.redirect_allowlist.draft.create',
+  'platform.redirect_allowlist.publish',
   'platform.tenant.subscription_activate',
   'platform.tenant.activation_offers_read',
   'identity.platform_administrator.invitation_issue',

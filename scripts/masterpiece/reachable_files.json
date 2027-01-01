@@ -12641,6 +12641,7 @@
 "backend/src/transport/transport-handover-authorities.helper.ts",
 "backend/src/transport/transport-handover-authorities.service.ts",
 "backend/src/transport/transport-handover-learners.service.ts",
+"backend/src/transport/transport-handover-lock.helper.ts",
 "backend/src/transport/transport-incidents.helper.ts",
 "backend/src/transport/transport-incidents.service.ts",
 "backend/src/transport/transport-money.swagger.ts",

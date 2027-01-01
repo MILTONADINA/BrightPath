@@ -176,7 +176,7 @@ export async function chain(): Promise<Chain> {
       canActivate(context: ExecutionContext) {
         const req = context.switchToHttp().getRequest<{
           headers: Record<string, string>;
-          user?: { sub?: string };
+          user?: Record<string, unknown>;
         }>();
         const sub = String(req.headers['x-person']);
         req.user = {
@@ -188,7 +188,8 @@ export async function chain(): Promise<Chain> {
           role: 'school_administrator',
           roles: ['school_administrator', 'registrar', 'super_admin'],
         };
-        attachSnapshot(req, {
+        const snapshot = {
+          kind: 'request',
           subjectId: sub,
           tenantId: state.tenant,
           leafSchoolId: SCHOOL,
@@ -200,7 +201,8 @@ export async function chain(): Promise<Chain> {
           capabilities: new Set<string>(),
           takenAt: new Date().toISOString(),
           mfa: { sessionProven: state.proven },
-        });
+        };
+        attachSnapshot(req, snapshot as never);
         return true;
       },
     })

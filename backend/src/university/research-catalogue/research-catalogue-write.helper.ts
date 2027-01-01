@@ -12,6 +12,7 @@ import {
   catalogueIntentConflict,
   catalogueNow,
   lockSchoolCatalogue,
+  requireLiveFactor,
   requireCatalogueApprover,
   type CatalogueScope,
 } from './research-catalogue.helper';
@@ -27,7 +28,7 @@ interface Deps {
 
 /**
  * One catalogue change: approver check (which takes the nomination lock), then
- * the school catalogue lock, in one transaction. A replay is answered only
+ * the school catalogue lock, then the live second factor, in one transaction. A replay is answered only
  * after the caller is checked again.
  */
 export async function change<T>(
@@ -39,6 +40,7 @@ export async function change<T>(
     return await deps.prisma.$transaction(async (tx) => {
       await requireCatalogueApprover(deps.approver, scope, tx);
       await lockSchoolCatalogue(tx, scope);
+      await requireLiveFactor(tx, scope);
       return work(tx);
     });
   } catch (error) {

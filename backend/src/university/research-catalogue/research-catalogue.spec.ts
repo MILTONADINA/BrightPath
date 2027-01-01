@@ -24,7 +24,11 @@ jest.mock('../../audit/integrity/audit-legacy-with-fact.helper', () => ({
   writeAuditWithFact: jest.fn(() => Promise.resolve({})),
 }));
 
-const ACTOR = { tenantId: TENANT, userId: APPROVER };
+const ACTOR = {
+  tenantId: TENANT,
+  userId: APPROVER,
+  sessionId: 'session',
+};
 const FAMILY = 'BP-RESEARCH-001';
 const activation = (n: number, version = '2027.1') => ({
   family: FAMILY,

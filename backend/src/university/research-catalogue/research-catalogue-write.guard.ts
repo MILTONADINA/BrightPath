@@ -25,7 +25,7 @@ export function catalogueActor(req: RoleScopedRequest): CatalogueActor {
   if (!tenantId || !userId) {
     throw new ForbiddenException('University authorization context is missing');
   }
-  return { tenantId, userId };
+  return { tenantId, userId, sessionId: req.user.sessionId ?? null };
 }
 
 /** A cached POST bypasses the handler, but never this nomination check. */

@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { loadSessionElevation } from '../../auth/mfa-session-proof.helper';
+import { StepUpRefusal } from '../../common/errors/step-up-refusal.exception';
 import { writeAuditWithFact } from '../../audit/integrity/audit-legacy-with-fact.helper';
 import { DomainException } from '../../common/errors/domain.exception';
 import { ErrorCode } from '../../common/errors/error-codes';
@@ -13,6 +15,8 @@ const logger = new Logger('ResearchCatalogue');
 export interface CatalogueActor {
   readonly tenantId: string;
   readonly userId: string;
+  /** The provider session whose second factor each write reads again. */
+  readonly sessionId: string | null;
 }
 
 /** The actor inside one school: every query and write predicates both. */
@@ -57,6 +61,18 @@ export async function requireCatalogueApprover(
       : 'Only the named research catalogue approver can do this',
   );
   throw Object.assign(denial, { provenNoEffect: true });
+}
+
+/** FR-029: the proof may have run out while the change waited for its locks. */
+export async function requireLiveFactor(
+  tx: Prisma.TransactionClient,
+  { userId, sessionId }: CatalogueScope,
+): Promise<void> {
+  if (await loadSessionElevation(tx, userId, sessionId)) return;
+  throw new StepUpRefusal(
+    ErrorCode.SECURITY_STEP_UP_REQUIRED,
+    'Verify your second factor before saving this school record.',
+  );
 }
 
 /** Thrown before the first write only, so the same key works once the cause is gone. */

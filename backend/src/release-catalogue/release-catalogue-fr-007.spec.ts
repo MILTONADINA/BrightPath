@@ -491,6 +491,8 @@ const PINNED: Record<string, string> = {
   'enrolment.prerequisite.list': 'GET /api/v1/enrolment-prerequisites',
   'university.research_catalogue.activation_list':
     'GET /api/v1/university/research-catalogue/:organizationId/activations',
+  'university.research_catalogue.draft':
+    'POST /api/v1/university/research-catalogue/:organizationId/activations/drafts',
   'university.research_catalogue.activate':
     'POST /api/v1/university/research-catalogue/:organizationId/activations',
   'university.research_catalogue.revoke':

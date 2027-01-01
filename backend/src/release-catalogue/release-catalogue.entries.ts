@@ -9679,6 +9679,16 @@ export const RELEASE_CATALOGUE_ENTRIES: readonly CatalogueEntry[] = [
     recovery_path: 'stateless read; no effect to replay',
   }),
   researchCatalogueEntry({
+    id: 'university.research_catalogue.draft',
+    binding:
+      'POST /api/v1/university/research-catalogue/:organizationId/activations/drafts',
+    effect: 'ZERO_OR_ONE',
+    purpose: 'draft one research family version for another person to activate',
+    projection: 'the drafted family and version',
+    recovery_path:
+      'resume the same intent_id and content; changed content under that intent is refused',
+  }),
+  researchCatalogueEntry({
     id: 'university.research_catalogue.activate',
     binding:
       'POST /api/v1/university/research-catalogue/:organizationId/activations',
@@ -11230,7 +11240,7 @@ function researchCatalogueEntry(spec: ResearchCatalogueSpec): CatalogueEntry {
     purpose: spec.purpose,
     resource_scope: 'one leaf school inside the session tenant',
     duty_separation:
-      'the school-named research-catalogue approver only; no role, administrator or platform operator',
+      'the school-named research-catalogue approver only, and another one than the drafter activates; no role, administrator or platform operator',
     projection: spec.projection,
     effect_time_revalidation: ['ENTITLEMENT', 'RELATIONSHIP', 'PROFILE'],
     semantic_digest: `sem.v1:${spec.id}`,

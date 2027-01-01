@@ -44,7 +44,12 @@ const signedIn = {
   canActivate(context: ExecutionContext) {
     const req = context.switchToHttp().getRequest<RoleScopedRequest>();
     academicSession(req, APPROVER, TENANT);
-    req.user = { sub: APPROVER, tenant_id: TENANT, actorSub: impersonator };
+    req.user = {
+      sub: APPROVER,
+      tenant_id: TENANT,
+      sessionId: 'session',
+      actorSub: impersonator,
+    };
     return true;
   },
 };

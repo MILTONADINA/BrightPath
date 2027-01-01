@@ -132,7 +132,20 @@ export class FakeDb {
   research_family_activations = this.table(() => this.activations);
   research_family_activation_revocations = this.table(() => this.revocations);
   $executeRaw = jest.fn(() => Promise.resolve(1));
-  $queryRaw = jest.fn(() => Promise.resolve([{ now: this.now }]));
+  /** false = the session's proof has run out. */
+  proven = true;
+  $queryRaw = jest.fn((query?: Prisma.Sql | TemplateStringsArray) =>
+    Promise.resolve(
+      query && 'sql' in query && query.sql.includes('auth_mfa_elevations')
+        ? this.elevation()
+        : [{ now: this.now }],
+    ),
+  );
+  elevation() {
+    return this.proven
+      ? [{ factor_id: 'factor', elevated_at: this.now, principal_epoch: 0 }]
+      : [];
+  }
   $transaction = jest.fn((work: (tx: FakeDb) => unknown) =>
     Promise.resolve(work(this)),
   );

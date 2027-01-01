@@ -74,7 +74,9 @@ describe('J022 FR-025 catalogue admission with access_grants only', () => {
       $queryRaw: (sql: Parameters<typeof query>[0] | TemplateStringsArray) =>
         Array.isArray(sql) && sql[0].includes('AS now')
           ? Promise.resolve([{ now: w.clock.now }])
-          : query(sql as Parameters<typeof query>[0]),
+          : 'sql' in sql && sql.sql.includes('auth_mfa_elevations')
+            ? Promise.resolve(catalogue.elevation())
+            : query(sql as Parameters<typeof query>[0]),
     });
     const module = await Test.createTestingModule({
       imports: [ResearchCatalogueModule],
@@ -88,7 +90,7 @@ describe('J022 FR-025 catalogue admission with access_grants only', () => {
           academicSession(req, person, TENANT, proof);
           req.user = {
             sub: person,
-            session_id: session,
+            sessionId: session,
             tenant_id: TENANT,
             actorSub,
           };
@@ -217,6 +219,36 @@ describe('J022 FR-025 catalogue admission with access_grants only', () => {
       else await activate().expect(403);
       expect(catalogue.drafts).toHaveLength(0);
       expect(catalogue.activations).toHaveLength(0);
+    },
+  );
+
+  it.each(['activate', 'draft', 'revoke'])(
+    'refuses %s if the second factor runs out while it waits, and the same request works after a new proof',
+    async (act) => {
+      w.nominated({ operations });
+      await prepare();
+      let id = intent(5);
+      if (act === 'revoke')
+        id = ((await activate().expect(201)).body as { id: string }).id;
+      const call = () =>
+        act === 'draft'
+          ? draft('v9', 19)
+          : act === 'revoke'
+            ? http().post(`${path}/${id}/revoke`).send(end)
+            : activate();
+      const before = [catalogue.drafts.length, catalogue.activations.length];
+      w.db.$transaction.mockImplementationOnce((fn) => {
+        catalogue.proven = false;
+        return fn(w.tx);
+      });
+      const refused = await call().expect(403);
+      expect(refused.body.code).toBe('SECURITY.STEP_UP.REQUIRED');
+      expect([catalogue.drafts.length, catalogue.activations.length]).toEqual(
+        before,
+      );
+      expect(catalogue.revocations).toHaveLength(0);
+      catalogue.proven = true;
+      await call().expect(201);
     },
   );
 

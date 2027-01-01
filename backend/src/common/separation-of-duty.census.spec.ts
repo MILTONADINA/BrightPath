@@ -165,6 +165,15 @@ const WAVE_C1_TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
 
 /** Entries whose duty-separation text names two distinct actors, with proofs. */
 const TWO_ACTOR_ENTRIES: readonly TwoActorRow[] = [
+  // J022 FR-029: another named approver than the drafter activates.
+  // Review file: merge-receipts/verifier-j022-land.json.
+  // supervisor ruling 2026-12-23, owner confirms before main
+  {
+    id: 'university.research_catalogue.activate',
+    proofs: [
+      'src/university/research-catalogue/research-catalogue.named.http.spec.ts',
+    ],
+  },
   ...['draft', 'publish', 'propose', 'confirm', 'select', 'withdraw'].map(
     (act) => ({
       id: `academic.options.${act}`,
@@ -552,9 +561,9 @@ const SINGLE_ACTOR_ENTRIES: readonly string[] = [
   'attendance.register.mark.correct',
   'attendance.register.reopen',
   // Feature 77 FR-025 to FR-028: the school-named research catalogue approver
-  // alone lists, activates and revokes; the text names no second actor.
+  // alone lists, drafts and revokes; activation takes a second person (FR-029).
   'university.research_catalogue.activation_list',
-  'university.research_catalogue.activate',
+  'university.research_catalogue.draft',
   'university.research_catalogue.revoke',
   // Wave c1 reads and the cost revocation: the text names no second person.
   'tvet.assessor_qualification_request.list',

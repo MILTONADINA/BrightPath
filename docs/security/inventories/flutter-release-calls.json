@@ -1762,6 +1762,56 @@
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
     },
     {
+      "handler": "SchoolInstitutionTypeController.list",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "SchoolInstitutionTypeController.pick",
+      "purpose": "TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "WebhookRetentionController.list",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "WebhookRetentionController.draft",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "WebhookRetentionController.publish",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "WebhookRetentionController.withdraw",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "JobRetentionController.list",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "JobRetentionController.draft",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "JobRetentionController.publish",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
+      "handler": "JobRetentionController.withdraw",
+      "purpose": "PLATFORM_TENANT_LIFECYCLE",
+      "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"
+    },
+    {
       "handler": "RoleGrantsController.issue",
       "purpose": "ROLE_GRANT",
       "verdict": "REFUSED_NO_NATIVE_PURPOSE_PROOF"

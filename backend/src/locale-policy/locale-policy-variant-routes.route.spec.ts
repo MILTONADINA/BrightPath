@@ -16,6 +16,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { variantsForInstitution } from '../settings/locale-policy.helper';
 import { admittedVariant } from './locale-policy-level-structure.helper';
 import { LocalePolicyLifecycleModule } from './locale-policy-lifecycle.module';
+import { openFence } from './locale-policy-variant-lifecycle.scenarios.spec-helper';
+import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 import { memoryDb, type Row } from './locale-policy-memory-db.spec-helper';
 
 const BASE = '/platform/institution-schema-variants';
@@ -71,6 +73,8 @@ async function world() {
   })
     .overrideProvider(PrismaService)
     .useValue(prisma)
+    .overrideProvider(LocalePolicyWriteFence)
+    .useValue(openFence)
     .overrideGuard(SupabaseGuard)
     .useValue({
       canActivate: (context: ExecutionContext) => {

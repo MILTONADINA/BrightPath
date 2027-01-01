@@ -24,6 +24,7 @@ import {
   variantDraftView,
   variantPublicationView,
 } from './locale-policy-variant-lifecycle.helper';
+import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 
 const FAMILY = 'institution_schema_variants';
 
@@ -37,14 +38,21 @@ export class LocalePolicyVariantLifecycleService {
     private readonly prisma: PrismaService,
     @Inject(CONTROL_PLANE_AUTHORITY)
     private readonly authority: ControlPlaneAuthorityPort,
+    private readonly fence: LocalePolicyWriteFence,
   ) {}
 
-  async draft(actorId: string, dto: LocalePolicyDraftSchemaVariantDto) {
+  async draft(
+    actorId: string,
+    dto: LocalePolicyDraftSchemaVariantDto,
+    sessionId: string | null = null,
+  ) {
     this.require(await this.authority.mayDraft(FAMILY, actorId));
     return mapLifecycleRace(
       () =>
-        this.prisma.$transaction((tx) =>
-          runWithControlIntent(
+        this.prisma.$transaction(async (tx) => {
+          await this.fence.hold(tx, FAMILY, actorId, sessionId);
+          this.require(await this.authority.mayDraft(FAMILY, actorId, tx));
+          return runWithControlIntent(
             tx,
             {
               actorId,
@@ -56,8 +64,8 @@ export class LocalePolicyVariantLifecycleService {
               create: () => insertVariantDraft(tx, actorId, dto),
               read: (id) => readVariantDraft(tx, id),
             },
-          ),
-        ),
+          );
+        }),
       'LOCALE.LIFECYCLE.STALE_BASE',
     );
   }
@@ -66,12 +74,15 @@ export class LocalePolicyVariantLifecycleService {
     actorId: string,
     draftId: string,
     dto: LocalePolicyApproveDraftDto,
+    sessionId: string | null = null,
   ) {
     this.require(await this.authority.mayApprove(FAMILY, actorId));
     return mapLifecycleRace(
       () =>
-        this.prisma.$transaction((tx) =>
-          runWithControlIntent(
+        this.prisma.$transaction(async (tx) => {
+          await this.fence.hold(tx, FAMILY, actorId, sessionId);
+          this.require(await this.authority.mayApprove(FAMILY, actorId, tx));
+          return runWithControlIntent(
             tx,
             {
               actorId,
@@ -84,8 +95,8 @@ export class LocalePolicyVariantLifecycleService {
                 publishVariantDraft(tx, actorId, draftId, dto.decision_ref),
               read: (id) => readVariantPublication(tx, id),
             },
-          ),
-        ),
+          );
+        }),
       'LOCALE.LIFECYCLE.STALE_BASE',
     );
   }

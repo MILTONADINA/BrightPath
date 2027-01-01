@@ -53,7 +53,11 @@ export class LocalePolicyVariantLifecycleController {
     @Headers('idempotency-key') key?: string,
   ): Promise<LocalePolicySchemaVariantDraftDto> {
     requireIntentId(key, dto.intent_id);
-    return this.variants.draft(requestGrantPrincipalId(req), dto);
+    return this.variants.draft(
+      requestGrantPrincipalId(req),
+      dto,
+      req.user?.sessionId ?? null,
+    );
   }
 
   @Post('drafts/:id/publish')
@@ -70,7 +74,12 @@ export class LocalePolicyVariantLifecycleController {
     @Headers('idempotency-key') key?: string,
   ): Promise<LocalePolicySchemaVariantPublicationDto> {
     requireIntentId(key, dto.intent_id);
-    return this.variants.publish(requestGrantPrincipalId(req), id, dto);
+    return this.variants.publish(
+      requestGrantPrincipalId(req),
+      id,
+      dto,
+      req.user?.sessionId ?? null,
+    );
   }
 
   @Get('drafts')

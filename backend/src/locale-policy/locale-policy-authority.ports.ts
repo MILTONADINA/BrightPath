@@ -15,8 +15,17 @@ export const CONTROL_PLANE_AUTHORITY = Symbol(
 );
 
 export interface ControlPlaneAuthorityPort {
-  mayDraft(family: ControlPlaneFamily, personId: string): Promise<boolean>;
-  mayApprove(family: ControlPlaneFamily, personId: string): Promise<boolean>;
+  /** A caller that writes on the answer passes its own transaction. */
+  mayDraft(
+    family: ControlPlaneFamily,
+    personId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
+  mayApprove(
+    family: ControlPlaneFamily,
+    personId: string,
+    tx?: Prisma.TransactionClient,
+  ): Promise<boolean>;
 }
 
 @Injectable()

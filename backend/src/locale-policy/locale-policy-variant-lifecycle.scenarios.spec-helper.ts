@@ -4,6 +4,7 @@ import { variantsForInstitution } from '../settings/locale-policy.helper';
 import type { ControlPlaneAuthorityPort } from './locale-policy-authority.ports';
 import { admittedVariant } from './locale-policy-level-structure.helper';
 import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lifecycle.service';
+import type { LocalePolicyWriteFence } from './locale-policy-write-fence';
 
 /** Two operators who may draft and approve, and one person nobody named. */
 export const DRAFTER: string = randomUUID();
@@ -16,6 +17,11 @@ export const operators: ControlPlaneAuthorityPort = {
     Promise.resolve([DRAFTER, APPROVER].includes(id)),
 };
 
+/** The lock and second factor have their own tests over HTTP (LC-009). */
+export const openFence: LocalePolicyWriteFence = {
+  hold: () => Promise.resolve(),
+};
+
 const intent = () => `intent-${randomUUID()}`;
 const PAST = '2026-01-01T00:00:00.000Z';
 const LATER = '2026-02-01T00:00:00.000Z';
@@ -23,7 +29,7 @@ const FUTURE = '2999-01-01T00:00:00.000Z';
 
 export function variantScenarios(db: () => PrismaService): void {
   const service = () =>
-    new LocalePolicyVariantLifecycleService(db(), operators);
+    new LocalePolicyVariantLifecycleService(db(), operators, openFence);
   const draftDto = (over: Record<string, unknown> = {}) => ({
     intent_id: intent(),
     kind: 'curriculum' as const,

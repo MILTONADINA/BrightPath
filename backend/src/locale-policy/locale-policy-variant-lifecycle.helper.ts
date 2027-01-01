@@ -164,6 +164,12 @@ export async function publishVariantDraft(
   if (await publications.findFirst({ where: { draft_id: draftId } }))
     throw new LifecycleRefusalException('LOCALE.LIFECYCLE.ALREADY_PUBLISHED');
   const line = { kind: draft.kind, code: draft.code };
+  // LC-010: only the newest draft of the line is published.
+  const newer = await tx.institution_schema_variant_drafts.findFirst({
+    where: { ...line, created_at: { gt: draft.created_at } },
+    select: { id: true },
+  });
+  if (newer) throw new LifecycleRefusalException('LOCALE.LIFECYCLE.STALE_BASE');
   const taken = await tx.institution_schema_variants.findFirst({
     where: { ...line, version: draft.version },
     select: { id: true },

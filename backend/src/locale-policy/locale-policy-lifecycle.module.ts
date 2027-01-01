@@ -11,6 +11,7 @@ import { PlatformOperatorVariantAuthority } from './locale-policy-control-author
 import { LocalePolicyLegalHoldService } from './locale-policy-legal-hold.service';
 import { LocalePolicyVariantLifecycleController } from './locale-policy-variant-lifecycle.controller';
 import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lifecycle.service';
+import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 
 /**
  * The record lifecycles of feature 24 (audit J126, J127, J128), registered
@@ -26,6 +27,7 @@ import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lif
   providers: [
     { provide: NAMED_APPROVER, useExisting: NamedApproverService },
     LocalePolicyLegalHoldService,
+    LocalePolicyWriteFence,
     {
       provide: CONTROL_PLANE_AUTHORITY,
       useClass: PlatformOperatorVariantAuthority,

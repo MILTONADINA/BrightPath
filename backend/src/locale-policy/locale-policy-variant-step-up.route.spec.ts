@@ -16,6 +16,8 @@ import { requestSnapshotReads } from '../auth/request-snapshot-prisma.spec-helpe
 import { prismaStub } from '../grades/prisma-stub.spec-helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { LocalePolicyLifecycleModule } from './locale-policy-lifecycle.module';
+import { openFence } from './locale-policy-variant-lifecycle.scenarios.spec-helper';
+import { LocalePolicyWriteFence } from './locale-policy-write-fence';
 import { memoryDb } from './locale-policy-memory-db.spec-helper';
 
 const BASE = '/platform/institution-schema-variants';
@@ -75,6 +77,8 @@ async function world(proven: boolean) {
   })
     .overrideProvider(PrismaService)
     .useValue(prisma)
+    .overrideProvider(LocalePolicyWriteFence)
+    .useValue(openFence)
     .overrideGuard(SupabaseGuard)
     .useValue({ canActivate: () => true })
     .compile();

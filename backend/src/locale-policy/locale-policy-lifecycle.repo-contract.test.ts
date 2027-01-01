@@ -17,6 +17,7 @@ import {
   APPROVER,
   DRAFTER,
   operators,
+  openFence,
 } from './locale-policy-variant-lifecycle.scenarios.spec-helper';
 import { LocalePolicyVariantLifecycleService } from './locale-policy-variant-lifecycle.service';
 
@@ -78,7 +79,11 @@ describe('feature 24 lifecycles change only their own tables', () => {
   };
 
   const variant = async () => {
-    const service = new LocalePolicyVariantLifecycleService(prisma, operators);
+    const service = new LocalePolicyVariantLifecycleService(
+      prisma,
+      operators,
+      openFence,
+    );
     return changedBy(async () => {
       const draft = await service.draft(DRAFTER, {
         intent_id: intent(),

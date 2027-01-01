@@ -14,7 +14,7 @@ import type {
 
 /** Authenticated request shape of the feature 24 routes (tenant, actor, school scope). */
 export type LocalePolicyRequest = {
-  user?: { sub?: string; tenant_id?: string };
+  user?: { sub?: string; tenant_id?: string; sessionId?: string | null };
   organizationScope?: ActorOrganizationScope;
 };
 

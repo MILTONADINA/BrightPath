@@ -6,7 +6,6 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useUnsavedDraft } from '@/components/unsaved-input/useUnsavedDraft';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { newLocalePolicyIntentId } from '@/lib/api/locale-policy';
 import { INSTITUTION_TYPES, INSTITUTION_TYPE_LABELS } from '@/pages/organization/institutions/institutionsApi';
 import { writeOutcomeUnknown } from '@/pages/settings/locale-policy/degradedRules';
 import {
@@ -14,6 +13,7 @@ import {
   type DraftInput, type Publication, type VariantAction, type VariantDraft,
 } from '@/pages/settings/locale-policy/schemaVariantsApi';
 import VariantList from '@/pages/settings/locale-policy/VariantList';
+import { useContentIntent } from '@/pages/settings/locale-policy/useContentIntent';
 
 type Editor = { base?: Publication } | { publish: VariantDraft };
 
@@ -43,15 +43,15 @@ function VariantEditor({ editor, close, saved }: {
   const [retry, setRetry] = useState<VariantAction>();
   const [saving, setSaving] = useState(false);
   const busy = useRef(false);
+  const intentFor = useContentIntent();
   const locked = saving || Boolean(retry);
   const snapshot = { ...form, types: [...form.types] };
   const markSaved = useUnsavedDraft(snapshot, locked);
 
   function action(): VariantAction | undefined {
-    const intent = newLocalePolicyIntentId();
     if (publish) {
       const decision = form.decision.trim();
-      return decision ? { publish, decision, intent } : undefined;
+      return decision ? { publish, decision, intent: intentFor([publish.id, decision]) } : undefined;
     }
     const { kind, availability } = form;
     const date = new Date(form.effective);
@@ -59,12 +59,14 @@ function VariantEditor({ editor, close, saved }: {
         !(availability === 'admitted' || availability === 'unavailable') ||
         !form.name.trim() || !form.version.trim() || !form.reason.trim() ||
         !form.types.size || !Number.isFinite(date.getTime())) return;
-    const draft: DraftInput = {
+    const content: Omit<DraftInput, 'code'> = {
       kind, availability, name: form.name.trim(), version: form.version.trim(),
-      code: base?.code ?? intent, institution_types: [...form.types],
+      institution_types: [...form.types].sort(),
       effective_from: date.toISOString(), reason: form.reason.trim(),
       ...(base && { supersedes_variant_id: base.variant_id }),
     };
+    const intent = intentFor(content);
+    const draft: DraftInput = { ...content, code: base?.code ?? intent };
     return { draft, intent };
   }
 

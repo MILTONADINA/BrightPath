@@ -46,6 +46,20 @@ describe('J130 record a round', () => {
     expect(config.headers['Idempotency-Key']).toBe(body.id);
   });
 
+  it('records the same observation again as a new round once saved', async () => {
+    const user = userEvent.setup();
+    renderSecurityOps(<SecurityRecordRound />);
+    const checkpoint = await screen.findByRole('textbox', { name: /Checkpoint/ });
+    for (const count of [1, 2]) {
+      await user.type(checkpoint, 'Main gate');
+      await user.click(screen.getByRole('button', { name: 'Save observation' }));
+      await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(count));
+      await waitFor(() => expect(checkpoint).toHaveValue(''));
+    }
+    const [first, second] = mockPost.mock.calls.map((call) => call[1].id);
+    expect(second).not.toBe(first);
+  });
+
   it('asks a guard of two schools to pick one, with a separate intent per school', async () => {
     const user = userEvent.setup();
     mockGet.mockResolvedValue(ok({ data: [ONE, TWO] }));

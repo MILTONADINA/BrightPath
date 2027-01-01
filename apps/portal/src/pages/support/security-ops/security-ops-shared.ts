@@ -7,7 +7,7 @@
  * completion: no "all clear", no "round complete", no "site safe", no
  * "cleared" (the SecurityManualProcedurePanel copy gate is the check).
  */
-import { useCallback, useRef } from 'react';
+import { useRef, useMemo } from 'react';
 import { isSaveOutcomeUnknown } from '@/lib/domain-persistence/save-outcome';
 
 export const SECURITY_OPS_UI_COPY = Object.freeze({
@@ -168,17 +168,29 @@ export function newSecurityOpsIntentId(): string {
 }
 
 /**
- * One intent id for one content (school included), for as long as the screen is
- * open: a retry, a step-up resend or an undone edit is the same request.
+ * One intent id for one content (school included): a retry, a step-up resend or
+ * an undone edit is the same request. A confirmed save ends it (`forget`), so
+ * the same content entered again is a new record.
  */
-export function useSecurityOpsIntents(): (content: unknown) => string {
+export function useSecurityOpsIntents() {
   const ids = useRef(new Map<string, string>());
-  return useCallback((content: unknown) => {
-    const key = JSON.stringify(content);
-    const id = ids.current.get(key) ?? newSecurityOpsIntentId();
-    ids.current.set(key, id);
-    return id;
-  }, []);
+  return useMemo(
+    () =>
+      Object.assign(
+        (content: unknown): string => {
+          const key = JSON.stringify(content);
+          const id = ids.current.get(key) ?? newSecurityOpsIntentId();
+          ids.current.set(key, id);
+          return id;
+        },
+        {
+          forget: (content: unknown): void => {
+            ids.current.delete(JSON.stringify(content));
+          },
+        }
+      ),
+    []
+  );
 }
 
 export function formatSecurityOpsTime(iso: string | null | undefined): string {

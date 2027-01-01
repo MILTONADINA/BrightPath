@@ -33,7 +33,10 @@ export function SecurityRetentionPolicyForm() {
           period_days: days,
           reason: reason.trim(),
         };
-        draft.mutate({ intent_id: intentFor(content), ...content });
+        draft.mutate(
+          { intent_id: intentFor(content), ...content },
+          { onSuccess: () => intentFor.forget(content) }
+        );
       }}
     >
       <TextField

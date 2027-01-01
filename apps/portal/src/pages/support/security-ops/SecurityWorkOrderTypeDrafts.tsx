@@ -112,7 +112,10 @@ export function SecurityWorkOrderTypeDrafts({
             required_evidence_kinds: kinds,
             expected_version: published.get(code) ?? 0,
           };
-          save.mutate({ intent_id: intentFor(content), ...content });
+          save.mutate(
+            { intent_id: intentFor(content), ...content },
+            { onSuccess: () => intentFor.forget(content) }
+          );
         }}
       >
         <TextField

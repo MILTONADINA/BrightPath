@@ -42,7 +42,10 @@ export function SecurityEntryProcedureForm() {
           day_boundary_minutes: minutes,
           reason: reason.trim(),
         };
-        draft.mutate({ intent_id: intentFor(content), ...content });
+        draft.mutate(
+          { intent_id: intentFor(content), ...content },
+          { onSuccess: () => intentFor.forget(content) }
+        );
       }}
     >
       <FormGroup aria-label="Fields the visitor must give">

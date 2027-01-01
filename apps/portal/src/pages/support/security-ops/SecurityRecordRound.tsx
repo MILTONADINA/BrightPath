@@ -38,7 +38,18 @@ export default function SecurityRecordRound() {
               status,
               ...(notes.trim() ? { notes: notes.trim() } : {}),
             };
-            record.mutate({ schoolId, id: intentFor({ schoolId, ...content }), ...content });
+            const saved = { schoolId, ...content };
+            record.mutate(
+              { ...saved, id: intentFor(saved) },
+              {
+                onSuccess: () => {
+                  intentFor.forget(saved);
+                  setCheckpoint('');
+                  setNotes('');
+                  setStatus('clear');
+                },
+              }
+            );
           }}
         >
           {held.length > 1 && (

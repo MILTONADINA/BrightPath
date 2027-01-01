@@ -75,7 +75,10 @@ export function SecurityRoundIssueForm() {
           reason_reference: reason,
           evidence_reference: evidence,
         };
-        issue.mutate({ id: intentFor(content), ...content });
+        issue.mutate(
+          { id: intentFor(content), ...content },
+          { onSuccess: () => intentFor.forget(content) }
+        );
       }}
     >
       <TextField

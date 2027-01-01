@@ -37,7 +37,6 @@ import {
 import {
   QUEUE_DUTIES,
   OFFER_DUTIES,
-  IDENTIFIER_READ_ROLES,
   WAITLIST_READ_ROLES,
 } from './tertiary-admission-read.helper';
 import { TertiaryAdmissionReadService } from './tertiary-admission-read.service';
@@ -125,8 +124,8 @@ export class TertiaryAdmissionReadController {
   }
 
   @Get('enrolments/:id/admission-identifier')
-  @UseGuards(RolesGuard)
-  @Roles(...IDENTIFIER_READ_ROLES)
+  @UseGuards(StoredSchoolCapabilityGuard)
+  @StoredSchoolCapability('tertiary.enrolment.create')
   @ApiOperation({
     summary:
       'Read-only admission number of an enrolment (null until allocated)',

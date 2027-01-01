@@ -8,12 +8,14 @@ import {
   type TertiaryTransition,
 } from './tertiary-policy.helper';
 import { requireTransitionPolicies } from './tertiary-policy-store.helper';
+import { TertiaryDraftService } from './tertiary-draft.service';
 import { TertiaryPolicyService } from './tertiary-policy.service';
 import {
   POLICY_BODIES,
   SCHOOL,
   SIBLING_SCHOOL,
   FOREIGN_SCHOOL,
+  REVIEWER,
   actorFor,
   makeWorld,
 } from './tertiary.spec-helper';
@@ -146,54 +148,28 @@ describe('FR-001 / US-84.1 BP-BLUEPRINT-0544-001: policy-bound lifecycle contrac
 
     it('FR-001: publishing validates the body, versions it and supersedes the previous one', async () => {
       const w = makeWorld();
-      const service = new TertiaryPolicyService(w.prisma, w.audit as never);
-      const intent = (n: number) => `intent-policy-publish-${n}`;
-      await expect(
-        service.publish(w.actor, {
+      const service = new TertiaryDraftService(w.prisma, w.audit as never);
+      const other = { ...w.actor, actorId: REVIEWER };
+      const draft = (body: Record<string, unknown>, n: number) =>
+        service.draftPolicy(w.actor, {
           organization_id: SCHOOL,
           policy_kind: 'award',
-          body: { scale_version: 'only-this' },
-          intent_id: intent(0),
-        }),
-      ).rejects.toMatchObject(refusal(ErrorCode.TERTIARY_POLICY_INVALID));
-      expect(w.db.rows('tertiary_policy_versions')).toHaveLength(0);
-
-      const first = await service.publish(w.actor, {
-        organization_id: SCHOOL,
-        policy_kind: 'award',
-        body: POLICY_BODIES.award,
-        intent_id: intent(1),
-      });
-      expect(first).toMatchObject({
-        version_no: 1,
-        status: 'published',
-        replayed: false,
-      });
-      const replay = await service.publish(w.actor, {
-        organization_id: SCHOOL,
-        policy_kind: 'award',
-        body: POLICY_BODIES.award,
-        intent_id: intent(1),
-      });
-      expect(replay).toMatchObject({ id: first.id, replayed: true });
-      await expect(
-        service.publish(w.actor, {
+          body,
+          intent_id: `intent-policy-draft-${n}`,
+        });
+      const publish = (id: string, version: number) =>
+        service.publish(other, 'policy', id, {
           organization_id: SCHOOL,
-          policy_kind: 'award',
-          body: { ...POLICY_BODIES.award, decimals: 2 },
-          intent_id: intent(1),
-        }),
-      ).rejects.toMatchObject(
-        refusal(ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST),
-      );
+          draft_version: version,
+          intent_id: `intent-policy-publish-${version}`,
+        });
+      expect(() => draft({ scale_version: 'only-this' }, 0)).toThrow();
+      expect(w.db.rows('tertiary_publication_drafts')).toHaveLength(0);
 
-      const second = await service.publish(w.actor, {
-        organization_id: SCHOOL,
-        policy_kind: 'award',
-        body: { ...POLICY_BODIES.award, decimals: 2 },
-        intent_id: intent(2),
-      });
-      expect(second.version_no).toBe(2);
+      const first = await draft(POLICY_BODIES.award, 1);
+      await publish(first.id, first.version);
+      const second = await draft({ ...POLICY_BODIES.award, decimals: 2 }, 2);
+      await publish(second.id, second.version);
       const statuses = w.db
         .rows('tertiary_policy_versions')
         .map((r) => [r.version_no, r.status]);
@@ -201,15 +177,15 @@ describe('FR-001 / US-84.1 BP-BLUEPRINT-0544-001: policy-bound lifecycle contrac
         [1, 'superseded'],
         [2, 'published'],
       ]);
-      // Every publish wrote its audit fact inside the same transaction.
+      // Every act wrote its audit fact inside the same transaction.
       expect(
         w.db.auditCalls.filter((c) => c.opts?.tx !== undefined),
-      ).toHaveLength(2);
+      ).toHaveLength(4);
     });
 
     it('FR-001: a school outside the caller scope, a sibling school or a foreign-tenant school answers the same not-found', async () => {
       const w = makeWorld();
-      const service = new TertiaryPolicyService(w.prisma, w.audit as never);
+      const service = new TertiaryDraftService(w.prisma, w.audit as never);
       const dto = (organization_id: string) => ({
         organization_id,
         policy_kind: 'fee' as const,
@@ -221,16 +197,16 @@ describe('FR-001 / US-84.1 BP-BLUEPRINT-0544-001: policy-bound lifecycle contrac
         [actorFor([], true), FOREIGN_SCHOOL],
         [actorFor([FOREIGN_SCHOOL]), FOREIGN_SCHOOL],
       ] as const) {
-        await expect(service.publish(actor, dto(school))).rejects.toMatchObject(
-          refusal(ErrorCode.TERTIARY_NOT_FOUND),
-        );
+        await expect(
+          service.draftPolicy(actor, dto(school)),
+        ).rejects.toMatchObject(refusal(ErrorCode.TERTIARY_NOT_FOUND));
       }
-      expect(w.db.rows('tertiary_policy_versions')).toHaveLength(0);
+      expect(w.db.rows('tertiary_publication_drafts')).toHaveLength(0);
     });
 
     it('FR-001: listing is bounded and keyset-paged', async () => {
       const w = makeWorld();
-      const service = new TertiaryPolicyService(w.prisma, w.audit as never);
+      const service = new TertiaryPolicyService(w.prisma);
       w.seedPolicies(['fee', 'grading', 'award']);
       const first = await service.list(w.actor, {
         organization_id: SCHOOL,

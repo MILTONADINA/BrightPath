@@ -11,6 +11,7 @@ import {
   requestTenantId,
 } from '../common/request-identity';
 import type { PrismaService } from '../prisma/prisma.service';
+import { beforeEffect } from './tertiary-authority.helper';
 
 /** Tenant, school leaf and actor every tertiary query and write is predicated on. */
 export interface TertiaryCtx {
@@ -66,13 +67,13 @@ export async function resolveTertiaryCtx(
   organizationId: string,
 ): Promise<TertiaryCtx> {
   if (!scopeCoversOrganization(actor.scope, organizationId)) {
-    throw tertiaryNotFound('School');
+    throw beforeEffect(tertiaryNotFound('School'));
   }
   const school = await prisma.organizations.findFirst({
     where: { id: organizationId, tenant_id: actor.tenantId },
     select: { id: true },
   });
-  if (!school) throw tertiaryNotFound('School');
+  if (!school) throw beforeEffect(tertiaryNotFound('School'));
   return {
     tenantId: actor.tenantId,
     organizationId,

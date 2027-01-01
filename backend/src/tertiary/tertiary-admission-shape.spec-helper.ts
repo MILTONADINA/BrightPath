@@ -3,6 +3,7 @@ import { TertiaryAdmissionDecisionService } from './tertiary-admission-decision.
 import { TertiaryAdmissionService } from './tertiary-admission.service';
 import { TertiaryEquivalencyService } from './tertiary-equivalency.service';
 import { TertiaryOfferResponseService } from './tertiary-offer-response.service';
+import { seedLearner } from './programme-enrolment.spec-helper';
 import { shapeWorld } from './tertiary-shape.spec-helper';
 import { SCHOOL } from './tertiary.spec-helper';
 
@@ -18,12 +19,13 @@ export function admissionShapeWorld(applicantUserId?: string) {
   w.seedPolicy('qualification');
   const offering = w.seedOffering();
   const args = [w.prisma, w.audit as never] as const;
+  const applicant = seedLearner(w, 1);
   const admission = new TertiaryAdmissionService(...args);
   const submit = () =>
     admission.submit(w.actor, {
       organization_id: SCHOOL,
       offering_id: offering.id,
-      applicant_ref: 'applicant-1',
+      applicant_ref: applicant,
       applicant_user_id: applicantUserId,
       evidence: [
         {
@@ -37,6 +39,7 @@ export function admissionShapeWorld(applicantUserId?: string) {
     });
   return {
     w,
+    applicant,
     programme,
     admission,
     submit,

@@ -1,10 +1,8 @@
-import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
+  ConflictException,
   Controller,
   Get,
-  HttpCode,
-  HttpStatus,
   Post,
   Query,
   Req,
@@ -12,10 +10,10 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -28,13 +26,16 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import {
   TertiaryPolicyListQueryDto,
-  TertiaryPolicyView,
   TertiaryPublishPolicyDto,
 } from './dto/tertiary-policy.dto';
+import { beforeEffect } from './tertiary-authority.helper';
 import { TertiaryPolicyService } from './tertiary-policy.service';
 import { tertiaryActor } from './tertiary-scope.helper';
 import { TERTIARY_STAFF_THROTTLE } from './tertiary-throttle';
 import { TertiaryPolicyPageView } from './dto/tertiary-admission-response.dto';
+
+const SECOND_PERSON =
+  'Draft at POST /tertiary/policy-drafts; another person publishes at POST /tertiary/policy-drafts/{id}/publication.';
 
 /** Versioned tertiary policies; no policy exists until a school publishes one. */
 @ApiTags('Tertiary')
@@ -47,20 +48,14 @@ export class TertiaryPolicyController {
   constructor(private readonly policies: TertiaryPolicyService) {}
 
   @Post()
-  @HttpCode(HttpStatus.CREATED)
   @StoredSchoolCapability('tertiary.policy.publish')
-  @replayDuty('tertiary.policy.publish')
-  @Throttle(TERTIARY_STAFF_THROTTLE)
   @ApiOperation({
-    summary:
-      'Publish a versioned tertiary policy (supersedes the previous version)',
+    summary: 'Refused: a policy is published by a second person',
+    deprecated: true,
   })
-  @ApiCreatedResponse({ type: TertiaryPolicyView })
-  publish(
-    @Req() req: RoleScopedRequest,
-    @Body() dto: TertiaryPublishPolicyDto,
-  ) {
-    return this.policies.publish(tertiaryActor(req), dto);
+  @ApiResponse({ status: 409, description: SECOND_PERSON })
+  publish(@Body() _dto: TertiaryPublishPolicyDto): never {
+    throw beforeEffect(new ConflictException(SECOND_PERSON));
   }
 
   @Get()

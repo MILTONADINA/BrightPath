@@ -67,7 +67,7 @@ describe('INV-CONTRACT-023 tertiary admission responses match their published DT
       organization_id: SCHOOL,
       response: 'ACCEPT',
       offer_version: 1,
-      applicant_ref: 'applicant-1',
+      applicant_ref: s.applicant,
       intent_id: 'intent-offer-accept-1',
     });
     const other = setup();

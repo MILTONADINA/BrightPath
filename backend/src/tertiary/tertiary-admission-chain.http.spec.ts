@@ -135,8 +135,9 @@ it('J094-AC1 stored grants alone carry an empty school to an enrolled student', 
     `applications/${id}/decisions`,
     decisionBody(criteria),
   ).expect(201);
-  expect((await get(RESPONDER, `admissions/cases/${id}`).expect(200)).body)
-    .toMatchObject({ id, status: 'OFFERED', applicant_ref: c.learner });
+  expect(
+    (await get(RESPONDER, `admissions/cases/${id}`).expect(200)).body,
+  ).toMatchObject({ id, status: 'OFFERED', applicant_ref: c.learner });
   await get(RESPONDER, 'admissions/cases').expect(200);
   await post(
     RESPONDER,
@@ -162,18 +163,21 @@ describe('second person', () => {
   it.each([
     ['policies', { policy_kind: 'fee', body: POLICY_BODIES.fee }],
     ['programme-offerings', OFFERING],
-  ])('the one-person route %s refuses, writes nothing and names the new one', async (path, body) => {
-    const key = intent();
-    const res = await post(
-      PUBLISHER,
-      path,
-      { ...body, intent_id: key },
-      key,
-    ).expect(409);
-    expect(JSON.stringify(res.body)).toContain('/publication');
-    expect(c.w.db.rows('tertiary_policy_versions')).toHaveLength(0);
-    expect(c.w.db.rows('tertiary_programme_offerings')).toHaveLength(0);
-  });
+  ])(
+    'the one-person route %s refuses, writes nothing and names the new one',
+    async (path, body) => {
+      const key = intent();
+      const res = await post(
+        PUBLISHER,
+        path,
+        { ...body, intent_id: key },
+        key,
+      ).expect(409);
+      expect(JSON.stringify(res.body)).toContain('/publication');
+      expect(c.w.db.rows('tertiary_policy_versions')).toHaveLength(0);
+      expect(c.w.db.rows('tertiary_programme_offerings')).toHaveLength(0);
+    },
+  );
 
   it('an author never publishes the own draft, also an earlier editor', async () => {
     const first = await draft('policy', policy, DRAFTER);
@@ -245,7 +249,9 @@ it('an application is only for one of the school people, never the sender', asyn
     applicant_ref: STRANGER,
   }).expect(409);
   c.state.grants.set(c.applicantUser, new Set(['tertiary.application.submit']));
-  await post(c.applicantUser, 'applications', application(offering)).expect(403);
+  await post(c.applicantUser, 'applications', application(offering)).expect(
+    403,
+  );
   expect(c.w.db.rows('tertiary_admission_cases')).toHaveLength(0);
 });
 
@@ -377,7 +383,8 @@ const writes: Write[] = [
 describe.each(writes)('refusals: $name', (w) => {
   it('refuses every caller without a live grant and leaves the key free', async () => {
     const { path, body } = await w.prepare();
-    const rows = () => JSON.stringify([...c.w.db.tables]);
+    const rows = () =>
+      JSON.stringify([...c.w.db.tables].filter(([, list]) => list.length));
     const before = rows();
     const send = (who = w.who, school = SCHOOL) =>
       post(who, path, { ...body, organization_id: school }, 'w-key');

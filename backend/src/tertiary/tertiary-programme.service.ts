@@ -1,20 +1,18 @@
 import { OFFERING_SELECT, inquiryView } from './programme-inquiry.helper';
-import { requireTertiaryDuty } from './tertiary-authority.helper';
+import { beforeEffect, requireTertiaryDuty } from './tertiary-authority.helper';
+import {
+  recordWithdrawal,
+  withdrawnBefore,
+} from './tertiary-withdrawal.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   TertiaryInquiryQueryDto,
-  TertiaryPublishOfferingDto,
   TertiaryWithdrawOfferingDto,
 } from './dto/tertiary-programme.dto';
 import { inquiryVisible } from './tertiary-admission-rules.helper';
-import {
-  auditTertiary,
-  createIdempotent,
-  keysetPage,
-  tertiaryClock,
-} from './tertiary-db.helper';
+import { auditTertiary, keysetPage, tertiaryClock } from './tertiary-db.helper';
 import {
   resolveTertiaryCtx,
   scopeWhere,
@@ -34,68 +32,6 @@ export class TertiaryProgrammeService {
     private readonly audit: AuditService,
   ) {}
 
-  async publish(actor: TertiaryActor, dto: TertiaryPublishOfferingDto) {
-    const ctx = await resolveTertiaryCtx(
-      this.prisma,
-      actor,
-      dto.organization_id,
-    );
-    const { row, replayed } = await createIdempotent({
-      find: () =>
-        this.prisma.tertiary_programme_offerings.findFirst({
-          where: {
-            ...scopeWhere(ctx),
-            intent_id: dto.intent_id,
-            published_by: ctx.actorId,
-          },
-          select: OFFERING_SELECT,
-        }),
-      expected: {
-        programme_ref: dto.programme_ref,
-        title: dto.title,
-        audience: dto.audience,
-        published_from: dto.published_from,
-        published_to: dto.published_to ?? null,
-      },
-      create: () =>
-        this.prisma.$transaction(async (tx) => {
-          await requireTertiaryDuty(tx, ctx, 'tertiary.programme.publish');
-          const created = await tx.tertiary_programme_offerings.create({
-            data: {
-              ...scopeWhere(ctx),
-              programme_ref: dto.programme_ref,
-              title: dto.title,
-              audience: dto.audience,
-              published_from: dto.published_from,
-              published_to: dto.published_to ?? null,
-              status: 'published',
-              published_by: ctx.actorId,
-              intent_id: dto.intent_id,
-            },
-            select: OFFERING_SELECT,
-          });
-          await auditTertiary(
-            this.audit,
-            ctx,
-            tx,
-            'tertiary_programme_offering',
-            created.id,
-          );
-          return created;
-        }),
-    });
-    if (replayed)
-      await this.prisma.$transaction((tx) =>
-        requireTertiaryDuty(tx, ctx, 'tertiary.programme.publish'),
-      );
-    return {
-      ...inquiryView(row),
-      audience: row.audience,
-      status: row.status,
-      replayed,
-    };
-  }
-
   /** Withdraw an offering; reinstatement and new offers then see it unavailable. */
   async withdraw(
     actor: TertiaryActor,
@@ -109,11 +45,13 @@ export class TertiaryProgrammeService {
     );
     return this.prisma.$transaction(async (tx) => {
       await requireTertiaryDuty(tx, ctx, 'tertiary.programme.publish');
+      const replayed = await withdrawnBefore(tx, ctx, id, dto.intent_id);
       const offering = await tx.tertiary_programme_offerings.findFirst({
         where: { id, ...scopeWhere(ctx) },
         select: OFFERING_SELECT,
       });
-      if (!offering) throw tertiaryNotFound('Programme offering');
+      if (!offering) throw beforeEffect(tertiaryNotFound('Programme offering'));
+      if (!replayed) await recordWithdrawal(tx, ctx, id, dto.intent_id);
       if (offering.status === 'withdrawn') {
         return {
           ...inquiryView(offering),

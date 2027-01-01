@@ -54,6 +54,10 @@ import { TertiaryPolicyController } from './tertiary-policy.controller';
 import { TertiaryPolicyService } from './tertiary-policy.service';
 import { TertiaryProgrammeController } from './tertiary-programme.controller';
 import { TertiaryProgrammeService } from './tertiary-programme.service';
+import { TertiaryDraftController } from './tertiary-draft.controller';
+import { TertiaryDraftService } from './tertiary-draft.service';
+import { TertiaryAdmissionListsController } from './tertiary-admission-lists.controller';
+import { TertiaryAdmissionListsService } from './tertiary-admission-lists.service';
 
 /**
  * BPB-TERTIARY-ADMISSION-PROGRESSION (feature 84). Not admitted by any release
@@ -63,6 +67,8 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
 @Module({
   imports: [PrismaModule],
   controllers: [
+    TertiaryDraftController,
+    TertiaryAdmissionListsController,
     TertiaryPolicyController,
     TertiaryProgrammeController,
     TertiaryAdmissionController,
@@ -83,6 +89,8 @@ import { TertiaryProgrammeService } from './tertiary-programme.service';
     TertiaryGraduationReadController,
   ],
   providers: [
+    TertiaryDraftService,
+    TertiaryAdmissionListsService,
     TertiaryPolicyService,
     TertiaryProgrammeService,
     TertiaryAdmissionService,

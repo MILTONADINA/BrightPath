@@ -96,8 +96,9 @@ function store(w: TertiaryWorld, state: ChainState) {
       get(target, field): unknown {
         if (field === 'access_grants')
           return { findMany: (a: { where: never }) => grantsFor(a.where) };
-        if (field === 'access_grant_revocations')
-          return { findMany: () => [] };
+        if (field === 'access_grant_revocations') return { findMany: () => [] };
+        if (field === 'organizations')
+          return { findFirst: () => ({ id: SCHOOL }) };
         if (field === 'profiles')
           return {
             findFirst: () => ({ status: 'active', archived_at: null }),

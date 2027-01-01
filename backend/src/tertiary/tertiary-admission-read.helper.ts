@@ -1,8 +1,9 @@
 export const QUEUE_DUTIES = [
   'tertiary.application.review',
   'tertiary.enrolment.create',
+  'tertiary.offer.respond',
 ];
-export const OFFER_DUTIES = [...QUEUE_DUTIES, 'tertiary.offer.respond'];
+export const OFFER_DUTIES = QUEUE_DUTIES;
 import type { Prisma } from '@prisma/client';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';

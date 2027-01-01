@@ -29,9 +29,17 @@ function makeReq(): any {
     tenantId: TENANT,
     tenant_id: TENANT,
     schoolId: SCHOOL,
-    organizationScope: { tenantId: TENANT, actorId: ACTOR, tenantWide: true, organizationIds: [SCHOOL], schoolIds: [SCHOOL] },
+    organizationScope: {
+      tenantId: TENANT,
+      actorId: ACTOR,
+      tenantWide: true,
+      organizationIds: [SCHOOL],
+      schoolIds: [SCHOOL],
+    },
     authorizedRoleRows: [{ role: 'admin', organization_id: null }],
-    capabilityGrants: { 'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] } },
+    capabilityGrants: {
+      'generated.capability': { tenantWide: false, organizationIds: [SCHOOL] },
+    },
     principalActor: { tenantId: TENANT, actorId: ACTOR, principalId: ACTOR },
     headers: { 'idempotency-key': IDEM },
     ip: '127.0.0.1',
@@ -40,13 +48,17 @@ function makeReq(): any {
   };
 }
 
-function makeDep(label: string): Record<string, jest.Mock & { sentinel: object }> {
+function makeDep(
+  label: string,
+): Record<string, jest.Mock & { sentinel: object }> {
   return new Proxy({} as Record<string, jest.Mock & { sentinel: object }>, {
     get(target, key) {
       if (typeof key !== 'string' || key === 'then') return undefined;
       if (!target[key]) {
         const sentinel = { __sentinel: label + '.' + key };
-        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & { sentinel: object };
+        const fn = jest.fn().mockReturnValue(sentinel) as jest.Mock & {
+          sentinel: object;
+        };
         fn.sentinel = sentinel;
         target[key] = fn;
       }
@@ -65,8 +77,13 @@ async function thrown(run: () => unknown): Promise<unknown> {
 }
 
 function errorText(error: any): string {
-  const response = typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
-  return JSON.stringify({ message: error?.message, response, code: error?.code });
+  const response =
+    typeof error?.getResponse === 'function' ? error.getResponse() : undefined;
+  return JSON.stringify({
+    message: error?.message,
+    response,
+    code: error?.code,
+  });
 }
 
 describe('TertiaryAdmissionReadController (generated delegation)', () => {
@@ -98,7 +115,11 @@ describe('TertiaryAdmissionReadController (generated delegation)', () => {
     const target = deps.reads.caseOffer;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(tertiaryActor(req), id, query.organization_id);
+    expect(target).toHaveBeenCalledWith(
+      tertiaryActor(req),
+      id,
+      query.organization_id,
+    );
   });
 
   it('caseWaitlist delegates to reads.caseWaitlist', async () => {
@@ -110,7 +131,11 @@ describe('TertiaryAdmissionReadController (generated delegation)', () => {
     const target = deps.reads.caseWaitlist;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(tertiaryActor(req), id, query.organization_id);
+    expect(target).toHaveBeenCalledWith(
+      tertiaryActor(req),
+      id,
+      query.organization_id,
+    );
   });
 
   it('offeringWaitlist delegates to reads.offeringWaitlist', async () => {
@@ -130,10 +155,18 @@ describe('TertiaryAdmissionReadController (generated delegation)', () => {
     const req: any = makeReq();
     const id: any = '00000000-0000-4000-8000-000000000002';
     const query: any = { __arg: 'admissionIdentifier.query' };
-    const result = await (controller as any).admissionIdentifier(req, id, query);
+    const result = await (controller as any).admissionIdentifier(
+      req,
+      id,
+      query,
+    );
     const target = deps.reads.admissionIdentifier;
     expect(result).toBe(target.sentinel);
     expect(target).toHaveBeenCalledTimes(1);
-    expect(target).toHaveBeenCalledWith(tertiaryActor(req), id, query.organization_id);
+    expect(target).toHaveBeenCalledWith(
+      tertiaryActor(req),
+      id,
+      query.organization_id,
+    );
   });
 });

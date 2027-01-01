@@ -1,5 +1,8 @@
-import { applicantIdentity } from './applicant-identity.helper';
-import { requireTertiaryDuty } from './tertiary-authority.helper';
+import {
+  applicantIdentity,
+  requireOtherApplicant,
+} from './applicant-identity.helper';
+import { beforeEffect, requireTertiaryDuty } from './tertiary-authority.helper';
 import { Injectable } from '@nestjs/common';
 import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
@@ -81,11 +84,18 @@ export class TertiaryAdmissionService {
             select: { id: true },
           });
           if (!offering) {
-            throw new DomainException(
-              ErrorCode.TERTIARY_NOT_FOUND,
-              'Programme offering not found',
+            throw beforeEffect(
+              new DomainException(
+                ErrorCode.TERTIARY_NOT_FOUND,
+                'Programme offering not found',
+              ),
             );
           }
+          // A person of this school, and never the sender.
+          await requireOtherApplicant(tx, ctx, {
+            applicant_ref: dto.applicant_ref,
+            applicant_user_id: null,
+          });
           const created = await tx.tertiary_admission_cases.create({
             data: {
               ...scopeWhere(ctx),

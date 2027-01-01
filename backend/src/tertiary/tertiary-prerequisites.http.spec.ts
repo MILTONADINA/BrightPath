@@ -213,18 +213,9 @@ it('J094-AC7 only the named duty admits each prerequisite up to an accepted offe
   };
   try {
     w.seedPolicy('qualification');
-    const programme = await write('policies', 'policy.publish', {
-      policy_kind: 'programme',
-      body: POLICY_BODIES.programme,
-      intent_id: 'policy-1',
-    });
-    const offering = await write('programme-offerings', 'programme.publish', {
-      programme_ref: 'programme',
-      title: 'Programme',
-      audience: 'group',
-      published_from: '2026-01-01T00:00:00Z',
-      intent_id: 'offering-1',
-    });
+    const programme = w.seedPolicy('programme').id;
+    // Publication takes two people: the chain spec covers it.
+    const offering = w.seedOffering({ audience: 'group' }).id;
     const application = await write('applications', 'application.submit', {
       offering_id: offering,
       applicant_ref: learner,

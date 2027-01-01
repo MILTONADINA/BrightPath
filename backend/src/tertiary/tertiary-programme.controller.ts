@@ -1,6 +1,7 @@
 import { replayDuty } from './tertiary-replay.helper';
 import {
   Body,
+  ConflictException,
   Controller,
   Get,
   HttpCode,
@@ -14,10 +15,10 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -35,12 +36,16 @@ import {
   TertiaryPublishOfferingDto,
   TertiaryWithdrawOfferingDto,
 } from './dto/tertiary-programme.dto';
+import { beforeEffect } from './tertiary-authority.helper';
 import { TertiaryProgrammeService } from './tertiary-programme.service';
 import { tertiaryActor } from './tertiary-scope.helper';
 import {
   TERTIARY_INQUIRY_THROTTLE,
   TERTIARY_STAFF_THROTTLE,
 } from './tertiary-throttle';
+
+const SECOND_PERSON =
+  'Draft at POST /tertiary/offering-drafts; another person publishes at POST /tertiary/offering-drafts/{id}/publication.';
 
 /**
  * Programme offerings and the audience-scoped inquiry (FR-005). The inquiry is
@@ -71,17 +76,14 @@ export class TertiaryProgrammeController {
   }
 
   @Post('programme-offerings')
-  @HttpCode(HttpStatus.CREATED)
   @StoredSchoolCapability('tertiary.programme.publish')
-  @replayDuty('tertiary.programme.publish')
-  @Throttle(TERTIARY_STAFF_THROTTLE)
-  @ApiOperation({ summary: 'Publish a programme offering to one audience' })
-  @ApiCreatedResponse({ type: TertiaryOfferingView })
-  publish(
-    @Req() req: RoleScopedRequest,
-    @Body() dto: TertiaryPublishOfferingDto,
-  ) {
-    return this.programmes.publish(tertiaryActor(req), dto);
+  @ApiOperation({
+    summary: 'Refused: an offering is published by a second person',
+    deprecated: true,
+  })
+  @ApiResponse({ status: 409, description: SECOND_PERSON })
+  publish(@Body() _dto: TertiaryPublishOfferingDto): never {
+    throw beforeEffect(new ConflictException(SECOND_PERSON));
   }
 
   @Post('programme-offerings/:id/withdraw')

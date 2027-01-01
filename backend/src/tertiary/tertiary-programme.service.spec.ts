@@ -132,27 +132,9 @@ describe('FR-005 / US-84.4 BP-BLUEPRINT-0546-INQUIRY-001: audience-scoped progra
     }
   });
 
-  it('FR-005: publishing is idempotent by intent, refuses a changed replay and withdrawal hides the offering', async () => {
+  it('FR-005: withdrawal is idempotent by intent and hides the offering', async () => {
     const { w, service } = setup();
-    const dto = {
-      organization_id: SCHOOL,
-      programme_ref: 'PROG-9',
-      title: 'Nine',
-      audience: 'cohort-a',
-      published_from: new Date('2026-01-01T00:00:00Z'),
-      intent_id: 'intent-offering-publish-1',
-    };
-    const first = await service.publish(w.actor, dto);
-    expect(first.replayed).toBe(false);
-    expect((await service.publish(w.actor, dto)).id).toBe(first.id);
-    await expect(
-      service.publish(w.actor, { ...dto, title: 'Changed' }),
-    ).rejects.toMatchObject({
-      response: {
-        code: ErrorCode.IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST,
-      },
-    });
-    expect(w.db.rows('tertiary_programme_offerings')).toHaveLength(1);
+    const first = w.seedOffering({ programme_ref: 'PROG-9', title: 'Nine' });
 
     const visible = await service.inquire(w.actor, {
       organization_id: SCHOOL,

@@ -92,7 +92,10 @@ describe('tertiary controllers delegate with the request-derived actor', () => {
     >;
     const methods = methodsOf(ctrl);
     expect(methods.length).toBeGreaterThan(0);
-    for (const m of methods) {
+    // The one-person publish routes refuse; their own specs prove it.
+    for (const m of methods.filter(
+      (name) => name !== 'publish' || !/^(policy|programme)$/.test(_name),
+    )) {
       calls.length = 0;
       const out = ctrl[m](req, 'id-1', 'id-2', body);
       expect(out).toBe(sentinel);

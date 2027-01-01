@@ -24,7 +24,7 @@
   },
   "fault_list": {
     "authority_inside_write": "school grant lock, then stored grant and both halves of SCHOOL_DUTY read in the writing transaction, read committed (option-authority.helper.ts)",
-    "intent": "new table school_option_intents, migration 20261231070000 (provisional number)",
+    "intent": "new table school_option_intents, migration 20261230031206 (provisional number)",
     "stored_answer": "guards read grant, purpose elevation and session elevation again; select, propose and confirm also through ReplayedThrough (option-replay.helper.ts)",
     "proven_no_effect": "refusals and database conflicts release the key; an unknown failure keeps it",
     "form": "submit-option.ts keys one intent on the settled content and school"

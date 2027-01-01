@@ -15961,6 +15961,11 @@ export const API_OPERATIONS = {
     path: '/api/v1/transport/handover-authorities',
     tags: ['Transport handover authorities'],
   },
+  TransportHandoverAuthoritiesController_learners: {
+    method: 'GET',
+    path: '/api/v1/transport/handover-authorities/learners',
+    tags: ['Transport handover authorities'],
+  },
   TransportHandoverAuthoritiesController_list: {
     method: 'GET',
     path: '/api/v1/transport/handover-authorities',
@@ -16214,6 +16219,21 @@ export const API_OPERATIONS = {
   TvetCompetencyProgrammesController_createReference: {
     method: 'POST',
     path: '/api/v1/tvet/programs/{programId}/unit-references',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_attempts: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/units/{unitKey}/attempts',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_awardDecisions: {
+    method: 'GET',
+    path: '/api/v1/tvet/students/{studentId}/awards/decisions',
+    tags: ['TVET'],
+  },
+  TvetCompetencyReadsController_ruleVersion: {
+    method: 'GET',
+    path: '/api/v1/tvet/competency-rule-versions/{ruleVersionId}',
     tags: ['TVET'],
   },
   TvetCompetencyUnitsController_createVersion: {

@@ -4,11 +4,11 @@
  * with two leaf assignments and one revoked, only the still-current one
  * permits its exact operation and neither grants a third leaf. Not yet run.
  */
+import { overrideInstitutionAuthorityForTest } from './organization-authority.spec-fixture';
 import {
   INSTITUTION_AUTHORITY_OPERATIONS as OPS,
   assertCurrentAssignment,
   assertLeafAuthority,
-  overrideInstitutionAuthorityForTest,
 } from '../common/capabilities/institution-model-authority.capabilities';
 import { OrganizationStaffAssignmentsService } from './organization-staff-assignments.service';
 import {
@@ -26,8 +26,12 @@ import {
 
 const LEAF_ADMIN = '20000000-0000-4000-8000-000000000001';
 const STAFF = '20000000-0000-4000-8000-000000000002';
-const admin = { tenantId: TENANT, userId: LEAF_ADMIN };
-const staff = { tenantId: TENANT, userId: STAFF };
+const admin = {
+  tenantId: TENANT,
+  userId: LEAF_ADMIN,
+  secondFactorVerified: true,
+};
+const staff = { tenantId: TENANT, userId: STAFF, secondFactorVerified: true };
 const INTENT = '20000000-0000-4000-8000-0000000000aa';
 
 function setup() {

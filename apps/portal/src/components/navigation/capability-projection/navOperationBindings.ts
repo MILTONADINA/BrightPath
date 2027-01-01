@@ -172,6 +172,9 @@ export const NAV_OPERATION_BINDINGS: Readonly<Record<string, string>> = Object.f
   // Feature 36 J108: the owner's way to the cancel control.
   '/settings/billing/standing': TENANT_OWNER_OPERATIONS['tenant.lifecycle.read'],
   '/owner/settings/domain': TENANT_OWNER_OPERATIONS['tenant.slug.claim'],
+  // Feature 38 FR-015.b: the page calls only /transport/handover-authorities
+  // routes, each @AdmitsSchoolGrant of this named grant. Appended last.
+  '/transport/handover-authorities': 'transport.handover_authority.manage',
   // Feature 33 AC-MENU-IR: SecurityIncidentReview lists incidents through
   // GET /security-ops/incidents, @RequireSecurityCapability('security.incident.review').
   '/security/incidents': 'security.incident.review',

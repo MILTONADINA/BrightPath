@@ -1,7 +1,7 @@
 {
   "schema": "brightpath.operation-catalogue.v1",
-  "digest": "sha256:996f753d18042c335ca2bfbb5b1cd0a802f984ec469d95425e94b7b7bd1d431e",
-  "count": 3552,
+  "digest": "sha256:22d30cb5e4250a3c90d76a7cbb9789bc573b7c8514f8ef5cdf88f1dabce1cd71",
+  "count": 3551,
   "unclassified_count": 67,
   "operations": [
     {
@@ -19733,21 +19733,6 @@
       "source": "backend/src/sync/native-offline-journeys.controller.ts"
     },
     {
-      "id": "backend:GET /api/v1/sync/retained-reports",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/sync/retained-reports",
-      "owning_module": "sync",
-      "auth_class": "supabase-session",
-      "guards": [
-        "RetainedReportDataGuard",
-        "StoredSchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/sync/sync-retained-report.controller.ts"
-    },
-    {
       "id": "backend:GET /api/v1/sync/retained-reports/:reportId",
       "surface": "backend-http",
       "method": "GET",
@@ -19755,26 +19740,11 @@
       "owning_module": "sync",
       "auth_class": "supabase-session",
       "guards": [
-        "RetainedReportDataGuard",
-        "StoredSchoolCapabilityGuard",
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/sync/sync-retained-report.controller.ts"
-    },
-    {
-      "id": "backend:GET /api/v1/sync/retention-rules",
-      "surface": "backend-http",
-      "method": "GET",
-      "path": "/api/v1/sync/retention-rules",
-      "owning_module": "sync",
-      "auth_class": "supabase-session",
-      "guards": [
-        "StoredSchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/sync/retention-rule.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/teacher/:teacherId/assignment-stats",
@@ -21279,6 +21249,20 @@
       "source": "backend/src/transport/transport-handover-authorities.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/transport/handover-authorities/learners",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/transport/handover-authorities/learners",
+      "owning_module": "transport",
+      "auth_class": "supabase-session",
+      "guards": [
+        "RolesGuard",
+        "SupabaseGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/transport/transport-handover-authorities.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/transport/incidents",
       "surface": "backend-http",
       "method": "GET",
@@ -21657,6 +21641,20 @@
       "source": "backend/src/tvet/tvet-placement-result.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/competency-rule-versions/:ruleVersionId",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/competency-rule-versions/:ruleVersionId",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetCompetencyReadGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/competency-unit-versions",
       "surface": "backend-http",
       "method": "GET",
@@ -22021,6 +22019,20 @@
       "source": "backend/src/tvet/tvet-stats.controller.ts"
     },
     {
+      "id": "backend:GET /api/v1/tvet/students/:studentId/awards/decisions",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/students/:studentId/awards/decisions",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetCompetencyReadGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-reads.controller.ts"
+    },
+    {
       "id": "backend:GET /api/v1/tvet/students/:studentId/awards/eligibility",
       "surface": "backend-http",
       "method": "GET",
@@ -22062,6 +22074,20 @@
       ],
       "public_marker": false,
       "source": "backend/src/tvet/tvet-assessments.controller.ts"
+    },
+    {
+      "id": "backend:GET /api/v1/tvet/students/:studentId/units/:unitKey/attempts",
+      "surface": "backend-http",
+      "method": "GET",
+      "path": "/api/v1/tvet/students/:studentId/units/:unitKey/attempts",
+      "owning_module": "tvet",
+      "auth_class": "supabase-session",
+      "guards": [
+        "SupabaseGuard",
+        "TvetCompetencyReadGuard"
+      ],
+      "public_marker": false,
+      "source": "backend/src/tvet/tvet-competency-reads.controller.ts"
     },
     {
       "id": "backend:GET /api/v1/tvet/supervisor/placements/:id/view",
@@ -44383,54 +44409,11 @@
       "owning_module": "sync",
       "auth_class": "supabase-session",
       "guards": [
-        "RetainedReportDataGuard",
-        "StoredSchoolCapabilityGuard",
+        "RolesGuard",
         "SupabaseGuard"
       ],
       "public_marker": false,
       "source": "backend/src/sync/sync-retained-report.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/sync/retention-rules/draft",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/sync/retention-rules/draft",
-      "owning_module": "sync",
-      "auth_class": "supabase-session",
-      "guards": [
-        "StoredSchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/sync/retention-rule.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/sync/retention-rules/publish",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/sync/retention-rules/publish",
-      "owning_module": "sync",
-      "auth_class": "supabase-session",
-      "guards": [
-        "StoredSchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/sync/retention-rule.controller.ts"
-    },
-    {
-      "id": "backend:POST /api/v1/sync/retention-rules/terminate",
-      "surface": "backend-http",
-      "method": "POST",
-      "path": "/api/v1/sync/retention-rules/terminate",
-      "owning_module": "sync",
-      "auth_class": "supabase-session",
-      "guards": [
-        "StoredSchoolCapabilityGuard",
-        "SupabaseGuard"
-      ],
-      "public_marker": false,
-      "source": "backend/src/sync/retention-rule.controller.ts"
     },
     {
       "id": "backend:POST /api/v1/teacher/assessments",

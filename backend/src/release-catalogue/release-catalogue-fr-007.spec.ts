@@ -573,6 +573,8 @@ const PINNED: Record<string, string> = {
     'POST /api/v1/transport/handover-authorities/:id/revocation',
   'transport.handover_authority.list':
     'GET /api/v1/transport/handover-authorities',
+  'transport.handover_authority.learner.list':
+    'GET /api/v1/transport/handover-authorities/learners',
   'timetable.policy.create': 'POST /api/v1/timetables/policies',
   'timetable.policy.current_read': 'GET /api/v1/timetables/policies/current',
   'timetable.version.exception_record':
@@ -643,6 +645,12 @@ const PINNED: Record<string, string> = {
     'GET /api/v1/tvet/assessor-qualification-requests',
   'tvet.assessor_qualification_request.review':
     'POST /api/v1/tvet/assessor-qualification-requests/:requestId/review',
+  'tvet.competency.attempt.list':
+    'GET /api/v1/tvet/students/:studentId/units/:unitKey/attempts',
+  'tvet.competency.award.decision.list':
+    'GET /api/v1/tvet/students/:studentId/awards/decisions',
+  'tvet.competency.rule_version.read':
+    'GET /api/v1/tvet/competency-rule-versions/:ruleVersionId',
   'tvet.placement_record_request.create':
     'POST /api/v1/tvet/placement-record-requests',
   'tvet.placement_record_request.list':

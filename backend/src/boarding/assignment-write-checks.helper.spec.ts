@@ -26,7 +26,7 @@ const run = () =>
     request as never,
   );
 
-describe('AS-BA-AC15: a stored assignment receipt passes the live checks again', () => {
+describe('AS-BA-AC11: a stored assignment receipt passes the live checks again', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('answers nothing once the school no longer names the person', async () => {

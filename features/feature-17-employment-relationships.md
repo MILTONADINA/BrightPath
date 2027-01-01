@@ -128,6 +128,9 @@ Acceptance (PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms be
 - **AS-HA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409). A revocation's receipt says when the assignment ends.
 - **AS-HA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
 - **AS-HA-AC10** (PROVISIONAL, ledger BM-185): Whether the caller is the school's named approver is decided before any target is read. A staff member of the school who is not gets the same 403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` for a real target and an unknown one, and nothing is written.
+- **AS-HA-AC11** (PROVISIONAL, b0101): A decision needs the session's second factor, read again inside the writing transaction; without it the answer is 403 `SECURITY.STEP_UP.REQUIRED`, nothing is written and the idempotency key stays free. A stored answer is given again only to a person who is still the named approver with that factor.
+- **AS-HA-AC12** (PROVISIONAL, b0101): The named approver, and nobody else, reads what a decision may name as keyset pages of at most 100, live rows of their own school only, each with the id the decision sends and a name; history rows carry the person's and the place's names.
+- **AS-HA-AC13** (PROVISIONAL, b0101): A refusal before the first write carries proof of no effect, so the same intent can be sent again once the cause is gone.
 
 ## Assumptions
 

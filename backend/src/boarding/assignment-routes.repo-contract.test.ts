@@ -317,7 +317,7 @@ function assignmentCases(entry: (typeof items)[number]): void {
 
   // The decision asks this session's own second factor, read in the writing
   // transaction; the refusal wrote nothing and frees the key.
-  it(`${entry.ac}-AC13: a decision without a live second factor asks for step-up and writes nothing`, async () => {
+  it(`${entry.ac}-AC11: a decision without a live second factor asks for step-up and writes nothing`, async () => {
     caller = named;
     session = 'never-elevated';
     try {
@@ -406,7 +406,7 @@ function assignmentCases(entry: (typeof items)[number]): void {
     await expect(stored()).resolves.toEqual([school]);
   });
 
-  it(`${entry.ac}-AC14: the named person picks every reference from a list of this school and reads names in the history`, async () => {
+  it(`${entry.ac}-AC12: the named person picks every reference from a list of this school and reads names in the history`, async () => {
     caller = named;
     const list = async (query: string) => {
       const res = await request(app.getHttpServer()).get(
@@ -759,7 +759,7 @@ function assignmentCases(entry: (typeof items)[number]): void {
     await expect(written()).resolves.toEqual(before);
   });
 
-  it(`${entry.ac}-AC15: a refusal before the first write frees the Idempotency-Key`, async () => {
+  it(`${entry.ac}-AC13: a refusal before the first write frees the Idempotency-Key`, async () => {
     caller = named;
     const rows = (
       (await read(school)).body as {

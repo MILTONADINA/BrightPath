@@ -20,7 +20,7 @@ import {
 } from './release-gate.spec-helper';
 
 // The decision's own second factor is proven on the real route
-// (assignment-routes.repo-contract.test.ts, AC13); here it is live.
+// (assignment-routes.repo-contract.test.ts, AC11); here it is live.
 jest.mock('../auth/mfa-session-proof.helper', () => ({
   ...jest.requireActual<object>('../auth/mfa-session-proof.helper'),
   loadSessionElevation: () => Promise.resolve({ factorId: 'factor' }),

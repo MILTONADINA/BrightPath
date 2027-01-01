@@ -198,6 +198,9 @@ Acceptance, for each of the two lifecycles (PROVISIONAL, CTO ruling 2026-12-23, 
 - **AS-BA-AC8**: The same intent replays the same decision; a changed reason, evidence reference or provenance is refused (409).
 - **AS-BA-AC9**: Nobody can name themselves approver (`APPROVER_SELF_NAMING`). A named approver who is also the assignee is refused (403 `ASSIGNMENT_SELF_APPROVAL_REFUSED`) on an issue, a correction and a revocation of their own assignment, and nothing is written.
 - **AS-BA-AC10** (PROVISIONAL, ledger BM-185): Whether the caller is the school's named approver is decided before any target is read. A staff member of the school who is not gets the same 403 `ASSIGNMENT_NAMED_APPROVER_REQUIRED` for a real target and an unknown one, and nothing is written.
+- **AS-BA-AC11** (PROVISIONAL, b0101): A decision needs the session's second factor, read again inside the writing transaction; without it the answer is 403 `SECURITY.STEP_UP.REQUIRED`, nothing is written and the idempotency key stays free. A stored answer is given again only to a person who is still the named approver with that factor.
+- **AS-BA-AC12** (PROVISIONAL, b0101): The named approver, and nobody else, reads what a decision may name as keyset pages of at most 100, live rows of their own school only, each with the id the decision sends and a name; history rows carry the person's and the place's names.
+- **AS-BA-AC13** (PROVISIONAL, b0101): A refusal before the first write carries proof of no effect, so the same intent can be sent again once the cause is gone.
 
 - **Placement route admission (BP-BOARDING-PLACE-001; PROVISIONAL, CTO ruling 2026-12-23, ledger BM-152; owner confirms before main)**: `POST /boarding/placements` MUST take the school from the stored room under the caller's tenant, never from the request. Only a live staff member of that school (feature-30 FR-072) outside a support session is admitted, and the service still requires `BOARDING_PLACE` for the dormitory.
 
@@ -316,6 +319,8 @@ Proposed operations (`catalogue_operation_id` assigned by LB-09). All mutations 
 | `GET` | `/boarding/welfare-events?learner_id=` | BP-BOARDING-WELFARE-001 | restricted projection for the purpose-limited audience only; every read writes a `welfare read` audit fact; cursor `limit` <= 100 | 404 for any caller outside the audience (no existence leak) |
 | `POST` | `/boarding/diet-limits` | FR-014 DL-1, DL-2 | `DeclareDietLimitDto` (`intent_id`, `learner_id`, `diet_limit`) -> `DietLimitView`; guardian relationship only | 404 not a current guardian or unknown learner, 409 `INTENT_CONFLICT`, 422 limit cap |
 | `GET` | `/boarding/diet-limits?learner_id=` | FR-014 DL-4 | guardian's view: `items`, `pagination: LIVE_KEYSET`, `total`, `next_cursor`; `limit` <= 100 | 404 as above |
+| `GET` | `/boarding/diet-limits/learners` | FR-014 (PROVISIONAL, b0101) | the learners the caller may declare for: `data` of `id`, `name`; keyset, at most 25 | 401; a person with no qualifying link gets an empty page |
+| `GET` | `/boarding/schools/{schoolId}/welfare-assignments/options`, `.../placement-assignments/options` | AS-BA-AC11..13 (PROVISIONAL, b0101) | pickers of a decision: `kind` = `dormitory` or `staff`; keyset, at most 100 | 403 not the named approver; 404 other school |
 | `POST` | `/boarding/diet-limits/{id}/withdraw` | FR-014 DL-3 | `WithdrawDietLimitDto` (`intent_id`) -> `DietLimitView` with `withdrawn_at`; row kept | 404 as above; 403 another current guardian's declaration while the declarer is still a guardian; 409 `INTENT_CONFLICT` |
 | `GET` | `/boarding/catering/dietary-requirements` (existing) | FR-014 DL-5 | counts per declared limit; never a clinical source | unchanged |
 
